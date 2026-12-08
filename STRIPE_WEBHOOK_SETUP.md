@@ -112,7 +112,9 @@ through MPP), `app/api/stripe/webhook/route.ts`:
 
 If Printful fails in a way that may pass (it's down, busy, or the token is wrong), the owner is told,
 and the webhook answers Stripe with an error so Stripe retries. Retries stop 6 hours after payment:
-the owner then gets an email to place the order by hand (and, with Redis, one if a retry got through).
+the owner then gets an email to place the order by hand (and one if a retry got through). Once an email
+has said to place an order by hand, the shop never sends that order to Printful, even if Stripe delivers
+the payment again.
 
 ### Settings (Vercel environment variables)
 
@@ -124,7 +126,7 @@ the owner then gets an email to place the order by hand (and, with Redis, one if
 | `PRINTFUL_STORE_ID` | Only for an account-level Printful token: which store to use. |
 | `PRINTFUL_FILE_BASE_URL` | Optional: fetch print files from a copy of the archive at this address instead of the signed link. |
 | `PRINTFUL_SEND_TEST_ORDERS` | `true` to send Stripe test-mode orders to Printful too, always as drafts. |
-| `REDIS_URL` | Already used; also stops two overlapping webhook runs from both sending the same order. |
+| `REDIS_URL` | Needed for automatic Printful orders: without it nothing is sent to Printful and every order is placed by hand. Lets the shop remember what it told the owner about each order, stops two overlapping webhook runs from both sending it, and keeps an order it told the owner to place by hand from going to Printful later. |
 
 ### Shipping emails (Printful's webhook)
 

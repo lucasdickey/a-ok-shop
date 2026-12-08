@@ -1,8 +1,16 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type Stripe from "stripe";
-import { describeFulfilment, listAllLineItems, ownerAlertEmail, printfulFollowUp, printfulGaveUpEmail, toOrder } from "../app/lib/paid-orders";
-import type { FulfilmentResult } from "../app/lib/printful";
+import {
+  describeFulfilment,
+  listAllLineItems,
+  ownerAlertEmail,
+  printfulFollowUp,
+  printfulGaveUpEmail,
+  tellsOwnerToPlaceByHand,
+  toOrder,
+} from "../app/lib/paid-orders";
+import { HANDED_OFF_REASON, type FulfilmentResult } from "../app/lib/printful";
 
 function lineItem(n: number): Stripe.LineItem {
   return {
@@ -171,5 +179,73 @@ describe("the follow-up email after a run that ends the retries", () => {
     assert.match(printfulGaveUpEmail(order, off, retryUntil).text, /Automatic Printful orders are off: PRINTFUL_API_TOKEN isn't set/);
     assert.match(printfulGaveUpEmail(order, byHand, retryUntil).text, /Tee: no print file/);
     assert.match(printfulGaveUpEmail(order, nothing, retryUntil).text, /place by hand whatever needs making/);
+  });
+});
+
+describe("after a hand-off whose email never went out", () => {
+  // A run recorded the hand-off, then the email service failed, so Stripe retried. The retry's
+  // result is this one, and its alert is the first email the owner gets about the order.
+  const handedOff: FulfilmentResult = { status: "by-hand", reasons: [HANDED_OFF_REASON], externalId: "cs_0123456789abcdef0123456789abc" };
+  const retryUntil = new Date("2026-01-01T06:00:00Z");
+  const now = new Date("2026-01-01T07:00:00Z");
+
+  it("doesn't say an email already went out, and keeps the line to search Printful first", async () => {
+    const order = toOrder(session, await listAllLineItems(fakeStripe(1), session.id));
+    const { headline, lines } = describeFulfilment(handedOff, retryUntil, now);
+    assert.equal(headline, "place it by hand");
+    const printfulSection = lines.join("\n");
+    assert.doesNotMatch(printfulSection, /email|already told|left this order to you/i);
+    assert.match(printfulSection, /First search Printful for reference cs_0123456789abcdef0123456789abc, in case an earlier attempt got through\./);
+
+    const email = ownerAlertEmail(order, handedOff, retryUntil, now);
+    assert.match(email.subject, /place it by hand/);
+    assert.ok(email.text.includes("First search Printful for reference cs_0123456789abcdef0123456789abc"));
+    assert.ok(email.html.includes("First search Printful for reference cs_0123456789abcdef0123456789abc"));
+    assert.equal(tellsOwnerToPlaceByHand(handedOff, retryUntil, now), true);
+  });
+
+  it("names the reference once in the give-up email, rather than pointing at another email", async () => {
+    const order = toOrder(session, await listAllLineItems(fakeStripe(1), session.id));
+    const email = printfulGaveUpEmail(order, handedOff, retryUntil);
+    assert.doesNotMatch(email.text, /the reference in that email/);
+    assert.equal(email.text.split("First search Printful for reference cs_0123456789abcdef0123456789abc").length - 1, 1);
+  });
+
+  it("adds no search line to a by-hand result that never reached Printful", () => {
+    const unmapped: FulfilmentResult = { status: "by-hand", reasons: ["Tee: no print file"] };
+    assert.doesNotMatch(describeFulfilment(unmapped, retryUntil, now).lines.join(" "), /search Printful/);
+  });
+});
+
+describe("which alerts hand the order to the owner", () => {
+  const retryUntil = new Date("2026-12-08T12:00:00Z");
+  const before = new Date("2026-12-08T07:00:00Z");
+  const after = new Date("2026-12-08T13:00:00Z");
+  const sent: FulfilmentResult = { status: "sent", externalId: "pi_1", printfulId: 101, printfulStatus: "draft", alreadyThere: false };
+  const retryable: FulfilmentResult = { status: "failed", externalId: "pi_1", reason: "Printful down", retry: true };
+  const refused: FulfilmentResult = { status: "failed", externalId: "pi_1", reason: "invalid zip", retry: false };
+  const off: FulfilmentResult = { status: "off", reason: "REDIS_URL isn't set" };
+  const byHand: FulfilmentResult = { status: "by-hand", reasons: ["Tee: no print file"] };
+  const nothing: FulfilmentResult = { status: "nothing-to-ship" };
+
+  it("matches every alert that says \"place it by hand\", and no other", () => {
+    for (const [result, now, expected] of [
+      [sent, before, false],
+      [nothing, before, false],
+      [retryable, before, false],
+      [retryable, after, true],
+      [refused, before, true],
+      [off, before, true],
+      [byHand, before, true],
+    ] as Array<[FulfilmentResult, Date, boolean]>) {
+      assert.equal(tellsOwnerToPlaceByHand(result, retryUntil, now), expected, JSON.stringify(result));
+      const says = /place it by hand/i.test(describeFulfilment(result, retryUntil, now).lines.join(" ") + describeFulfilment(result, retryUntil, now).headline);
+      const saysDont = /Don't place it by hand yet/.test(describeFulfilment(result, retryUntil, now).lines.join(" "));
+      assert.equal(says && !saysDont, expected, `wording of ${JSON.stringify(result)}`);
+    }
+  });
+
+  it("says why Printful is off without Redis", () => {
+    assert.match(describeFulfilment(off, retryUntil, before).lines.join(" "), /Automatic Printful orders are off: REDIS_URL isn't set/);
   });
 });

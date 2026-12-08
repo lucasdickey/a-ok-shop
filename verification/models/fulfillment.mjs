@@ -14,6 +14,10 @@
 // holds them. Printful can fail any call, and a create can time out after Printful made the
 // order. Printful refuses a second order with the same external id (its docs: "Each order's
 // External ID must be unique within the store"). The 6-hour retry window can close at any time.
+// Without REDIS_URL nothing is sent to Printful (printful.ts sendToPrintful returns "off"), so
+// every run's result is "handOff". Before any email that says "place it by hand", a run records
+// the hand-off under the Printful lock (route.ts recordHandOff), and a run that finds it recorded,
+// under the lock, sends nothing to Printful (printful.ts SendOptions.handedOff).
 
 const MAX_DELIVERIES = 3;
 const MAX_OVERLAP = 2;
@@ -24,11 +28,13 @@ function program(order, variant) {
     { kind: "printful" }, // route.ts:149 sendToPrintful, under withLock; route.ts:155 reads the clock once
     variant.markRetryingAfterAlert
       ? null
-      : { kind: "once", step: "retrying", when: "retrying" }, // route.ts:160 runOnce(printful-retrying), before the email
-    { kind: "once", step: "alert" }, // route.ts:162 runOnce(order-alert) -> sendOwnerEmail(ownerAlertEmail)
+      : { kind: "once", step: "retrying", when: "retrying" }, // route.ts fulfilPaidOrder: runOnce(printful-retrying), before the email
+    variant.noHandOffRecord ? null : { kind: "handOff", when: "handsOff" }, // route.ts recordHandOff, before an alert that says "place it by hand"
+    { kind: "once", step: "alert" }, // route.ts runOnce(order-alert) -> sendOwnerEmail(ownerAlertEmail)
     variant.markRetryingAfterAlert ? { kind: "once", step: "retrying", when: "retrying" } : null,
     { kind: "retry" }, // route.ts:166-168: still retrying, so return 500
-    { kind: "once", step: "recovered", when: "sentAfterRetrying" }, // route.ts:171-176
+    { kind: "once", step: "recovered", when: "sentAfterRetrying" }, // route.ts fulfilPaidOrder, printfulFollowUp
+    variant.noHandOffRecord ? null : { kind: "handOff", when: "notSentAndToldRetrying" }, // route.ts recordHandOff, before the give-up email
     { kind: "once", step: "gaveUp", when: "notSentAndToldRetrying" }, // route.ts fulfilPaidOrder, printfulFollowUp in paid-orders.ts
     { kind: "ack" }, // route.ts:116 responds 200, so Stripe stops
   ].filter(Boolean);
@@ -64,6 +70,8 @@ export function spec(config) {
       sent: { receipt: 0, alert: 0, confirm: 0, recovered: 0, gaveUp: 0 }, // emails that reach someone
       printfulOrders: 0, // orders Printful has for this external id
       toldByHand: false, // an email told Lucas to place the order by hand
+      handedOff: false, // Redis once:printful-handed-off:<order> is done
+      orderAfterHandOff: false, // Printful got the order after an email told Lucas to place it by hand
       windowOpen: true, // less than PRINTFUL_RETRY_HOURS since payment
       acked: false,
       deliveriesLeft: MAX_DELIVERIES,
@@ -105,6 +113,8 @@ export function spec(config) {
   /** Whether a conditional once-step applies to this run (route.ts:156-181). */
   function applies(s, run, when) {
     if (when === "retrying") return run.result === "failed" && run.inWindow;
+    // tellsOwnerToPlaceByHand (paid-orders.ts): the alert says "place it by hand".
+    if (when === "handsOff") return run.result === "handOff" || (run.result === "failed" && !run.inWindow);
     // hasRunOnce (kv.ts:47): true/false with Redis, null (unknown) without.
     const toldRetrying = redis ? s.claims.retrying === "done" : null;
     if (when === "sentAfterRetrying") return run.result === "sent" && toldRetrying === true;
@@ -186,6 +196,27 @@ export function spec(config) {
         t.acked = true;
         finish(t, "");
         push("the run answers 200 and Stripe stops retrying (route.ts:116)", t);
+      } else if (op.kind === "handOff") {
+        if (run.phase === "claim" && !applies(s, run, op.when)) {
+          const t = copy(s);
+          t.runs[i].op++;
+          push(`recording a hand-off doesn't apply to this run (route.ts fulfilPaidOrder)`, t);
+        } else if (!redis) {
+          // withLock and runOnce just run; nothing is remembered.
+          const t = copy(s);
+          t.runs[i].op++;
+          push("no REDIS_URL, so recording the hand-off remembers nothing (kv.ts)", t);
+        } else if (s.lock === "held") {
+          const t = copy(s);
+          push(finish(t, "the Printful lock is taken, so recording the hand-off fails and the run returns 500 (route.ts recordHandOff, kv.ts withLock)"), t);
+        } else {
+          // Under the lock, runOnce marks the step done. A run that stops in between leaves the
+          // mark unset (or pending, which a later run reads as unset), as the stop move covers.
+          const t = copy(s);
+          t.handedOff = true;
+          t.runs[i].op++;
+          push("a run records the hand-off under the Printful lock (route.ts recordHandOff)", t);
+        }
       } else if (op.kind === "printful") {
         printfulMoves(s, run, i, push, finish);
       } else if (op.kind === "retry") {
@@ -277,12 +308,15 @@ export function spec(config) {
     };
 
     if (run.pf === "lock") {
-      // printful.ts:402-409: no token, or a line that can't be mapped, returns before any lock or call.
-      done(copy(s), "handOff", "Printful is switched off, or a line no longer maps, so nothing is sent (printful.ts:402-409)");
-      if (!redis) {
+      // printful.ts sendToPrintful: no token, no REDIS_URL, or a line that can't be mapped returns
+      // before any lock or call.
+      done(copy(s), "handOff", "Printful is switched off, or a line no longer maps, so nothing is sent (printful.ts sendToPrintful)");
+      if (!redis && variant.printfulWithoutRedis) {
         const t = copy(s);
         t.runs[i].pf = "lookup";
         push("no REDIS_URL, so withLock just runs (kv.ts:66)", t);
+      } else if (!redis) {
+        // Only the hand-off move above: without Redis, Printful is off.
       } else if (s.lock === "none") {
         const t = copy(s);
         t.lock = "held";
@@ -293,6 +327,9 @@ export function spec(config) {
         const t = copy(s);
         push(finish(t, "the Printful lock is taken, so this run returns 500 with no email (kv.ts:71)"), t);
       }
+    } else if (run.pf === "lookup" && redis && s.handedOff && !variant.noHandOffRecord) {
+      // SendOptions.handedOff, asked under the lock before any Printful call.
+      done(copy(s), "handOff", "the hand-off is already recorded, so nothing is sent to Printful (printful.ts sendToPrintful)");
     } else if (run.pf === "lookup") {
       const t = copy(s);
       if (s.printfulOrders > 0 && !variant.noLookup) done(t, "sent", "a run finds the order in Printful by its external id (printful.ts:424)");
@@ -310,6 +347,7 @@ export function spec(config) {
           push("Printful refuses a second order with the same external id (printful.ts:427)", t);
         } else {
           t.printfulOrders++;
+          if (t.toldByHand) t.orderAfterHandOff = true;
           done(t, "sent", "Printful creates the order (printful.ts:427)");
         }
       }
@@ -321,6 +359,7 @@ export function spec(config) {
       if (!refused) {
         const t = copy(s);
         t.printfulOrders++;
+        if (t.toldByHand) t.orderAfterHandOff = true;
         t.runs[i].pf = "relookup";
         push("creating the order times out after Printful made it (printful.ts:427)", t);
       }
@@ -345,6 +384,7 @@ export function spec(config) {
     "Stripe stops retrying only once Printful has the order or Lucas is told to place it by hand": (s) =>
       !s.acked || s.printfulOrders >= 1 || s.toldByHand,
     "Lucas is never told to place by hand an order Printful already has": (s) => !(s.toldByHand && s.printfulOrders >= 1),
+    "Printful never gets an order after Lucas is told to place it by hand": (s) => !s.orderAfterHandOff,
   };
   if (order === "checkout") rules["The customer gets one Stripe receipt"] = (s) => s.sent.receipt <= 1;
   if (order === "mpp") rules["The agent's customer gets one confirmation email"] = (s) => s.sent.confirm <= 1;
@@ -353,9 +393,9 @@ export function spec(config) {
 }
 
 export const covers = [
-  "app/api/stripe/webhook/route.ts: POST, handlePaidCheckoutSession, fulfilPaidOrder, ensureCustomerReceipt, sendOwnerEmail, sendConfirmationEmail, handleMPPPaymentSucceeded",
-  "app/lib/printful.ts: sendToPrintful, findPrintfulOrder",
-  "app/lib/paid-orders.ts: printfulFollowUp",
+  "app/api/stripe/webhook/route.ts: POST, handlePaidCheckoutSession, fulfilPaidOrder, recordHandOff, ensureCustomerReceipt, sendOwnerEmail, sendConfirmationEmail, handleMPPPaymentSucceeded",
+  "app/lib/printful.ts: printfulSettings, sendToPrintful, findPrintfulOrder, printfulLockKey",
+  "app/lib/paid-orders.ts: printfulFollowUp, tellsOwnerToPlaceByHand",
   "app/lib/kv.ts: runOnce, hasRunOnce, withLock",
 ];
 
@@ -382,4 +422,8 @@ export const variants = {
   // The give-up email only after a failure (the version reviewed at 6df1c98): a run after
   // "retrying" that finds Printful switched off answers 200 with no email.
   "broken-gave-up-only-on-failure": { gaveUpOnlyOnFailure: true },
+  // Printful used without Redis, as merged in #93 (P2): a "retrying" order can end with no hand-off.
+  "broken-printful-without-redis": { printfulWithoutRedis: true },
+  // No hand-off record: a later delivery after a "place it by hand" email makes a Printful order.
+  "broken-no-hand-off-record": { noHandOffRecord: true },
 };
