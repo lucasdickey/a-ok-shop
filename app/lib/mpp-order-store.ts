@@ -1,5 +1,6 @@
 import Redis from 'ioredis';
 import { MPPOrder } from '@/app/types/mpp';
+import { errorForLog } from '@/app/lib/log-safe';
 
 /**
  * MPP Order Store
@@ -38,7 +39,8 @@ export async function saveOrder(order: MPPOrder): Promise<void> {
     );
     console.log('[MPP] Order saved:', order.orderId);
   } catch (error) {
-    console.error('[MPP] Error saving order:', error);
+    // Only the message and stack: a Redis error can carry the command, which holds the whole order.
+    console.error('[MPP] Error saving order:', order.orderId, errorForLog(error));
     throw error;
   }
 }

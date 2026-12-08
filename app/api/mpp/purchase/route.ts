@@ -2,6 +2,7 @@ import { getProductByHandle, isSameId } from '@/app/lib/catalog';
 import { getStripeClient } from '@/app/lib/stripe-client';
 import { createStripePaymentFromSPT, parsePaymentAuthorization } from '@/app/lib/mpp-payment-verifier';
 import { getOrder, saveOrder, MPPOrder } from '@/app/lib/mpp-order-store';
+import { errorForLog } from '@/app/lib/log-safe';
 import { createHash } from 'crypto';
 import { getClothingSizes, isClothing } from '@/app/lib/sizes';
 import { SHIPPING_COUNTRIES } from '@/app/lib/store-checkout';
@@ -186,7 +187,7 @@ export async function POST(request: NextRequest) {
     console.log('[MPP] Returning 402 Payment Required challenge');
     return handlePaymentChallenge(items, totalAmount, shippingCost, amountInCents, agentId);
   } catch (error) {
-    console.error('[MPP] Error in purchase endpoint:', error);
+    console.error('[MPP] Error in purchase endpoint:', errorForLog(error));
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -272,7 +273,7 @@ async function handlePaymentChallenge(
       },
     });
   } catch (error) {
-    console.error('[MPP] Error creating payment challenge:', error);
+    console.error('[MPP] Error creating payment challenge:', errorForLog(error));
     return NextResponse.json({ error: 'Failed to create payment challenge' }, { status: 500 });
   }
 }
@@ -339,7 +340,7 @@ async function handlePaymentAuthorization(
           { status: 409, headers: { 'Retry-After': '2' } }
         );
       }
-      console.error('[MPP] Payment verification failed:', paymentResult.error);
+      console.error('[MPP] Payment verification failed:', errorForLog(paymentResult.error));
       return NextResponse.json({ error: paymentResult.error || 'Payment failed' }, { status: 401 });
     }
 
@@ -371,12 +372,12 @@ async function handlePaymentAuthorization(
       await saveOrder(order);
       console.log('[MPP] Order saved:', orderId);
     } catch (saveError) {
-      console.error('[MPP] Charged but could not save order record:', orderId, saveError);
+      console.error('[MPP] Charged but could not save order record:', orderId, errorForLog(saveError));
     }
 
     return orderConfirmation(orderId, paymentResult.paymentId, amountInCents, items);
   } catch (error) {
-    console.error('[MPP] Error processing payment authorization:', error);
+    console.error('[MPP] Error processing payment authorization:', errorForLog(error));
     return NextResponse.json({ error: 'Payment processing failed' }, { status: 500 });
   }
 }

@@ -1,5 +1,6 @@
 import { getStripeClient } from './stripe-client';
 import type { MPPItem, MPPShipping } from '@/app/types/mpp';
+import { errorForLog } from '@/app/lib/log-safe';
 
 /**
  * MPP Payment Verifier
@@ -112,7 +113,7 @@ export async function createStripePaymentFromSPT(
       timestamp: confirmedIntent.created * 1000,
     };
   } catch (error) {
-    console.error('[MPP] Error creating Stripe payment from SPT:', error);
+    console.error('[MPP] Error creating Stripe payment from SPT:', errorForLog(error));
     const stripeError = error as { type?: string; rawType?: string; code?: string; statusCode?: number } | null;
     if (stripeError?.type === 'StripeIdempotencyError' || stripeError?.rawType === 'idempotency_error') {
       return {

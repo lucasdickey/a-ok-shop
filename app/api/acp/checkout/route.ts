@@ -3,6 +3,7 @@ import type Stripe from "stripe";
 
 import { buildCheckoutLabels, isDryRun, visitorCountry } from "@/app/lib/checkout-labels";
 import { getCorsHeaders } from "@/app/lib/cors";
+import { errorForLog } from "@/app/lib/log-safe";
 import {
   createStoreCheckoutSession,
   parseCartItems,
@@ -109,7 +110,8 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     payload = parseRequest(body);
   } catch (error) {
-    console.error("Invalid ACP checkout payload", error);
+    // A JSON parse error quotes part of the body, which can hold the buyer's email.
+    console.error("Invalid ACP checkout payload", errorForLog(error));
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Invalid JSON payload" },
       { status: 400, headers }
@@ -176,9 +178,8 @@ export async function POST(request: NextRequest) {
       { headers }
     );
   } catch (error) {
-    // Log error type and message without sensitive details
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    console.error("Error creating ACP checkout session:", errorMessage);
+    // Stripe's error text can quote the buyer's email back; errorForLog masks it.
+    console.error("Error creating ACP checkout session:", errorForLog(error));
 
     return NextResponse.json(
       { error: "Failed to create checkout session" },
