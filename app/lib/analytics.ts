@@ -17,6 +17,9 @@ type AnalyticsEvents = {
     reason: GoesWithReasonKind;
     position: number;
   };
+  // The cart's free-shipping note (components/cart/FreeShippingNote.tsx). Amounts in dollars.
+  free_shipping_nudge_shown: { subtotal: number; remaining: number };
+  free_shipping_reached: { subtotal: number };
   game_won: { tokens_collected: number };
   discount_code_issued: Record<string, never>;
   discount_code_failed: { reason: string };
