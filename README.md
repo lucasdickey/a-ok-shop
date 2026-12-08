@@ -132,13 +132,12 @@ Winning Run, Human, Run! calls `/api/discount`:
 
 ## Agentic Commerce Protocol (ACP) Integration
 
-The storefront now exposes a draft implementation of the Agentic Commerce Protocol to support agent-to-merchant interactions over HTTP using Stripe for delegated payments and checkout orchestration. All endpoints live under `/api/acp/*` and share the existing `STRIPE_SECRET_KEY` configuration. Product metadata is served directly from the bundled `product-catalog.json` snapshot.
+The storefront now exposes a draft implementation of the Agentic Commerce Protocol to support agent-to-merchant interactions over HTTP, using Stripe's hosted checkout page for payment. All endpoints live under `/api/acp/*` and share the existing `STRIPE_SECRET_KEY` configuration. Product metadata is served directly from the bundled `product-catalog.json` snapshot.
 
 | Endpoint | Method | Description |
 | --- | --- | --- |
 | `/api/acp/catalog` | `GET` | Returns the full ACP product catalog including variants, media, pricing, and sizing metadata. |
-| `/api/acp/checkout` | `POST` | Creates a Stripe Checkout Session from ACP cart items (variant IDs and quantities) and returns the hosted checkout URL for agent delegation. |
-| `/api/acp/delegate-payment` | `POST` | Creates a Stripe Payment Intent for direct delegate payments and returns the client secret plus next actions. |
+| `/api/acp/checkout` | `POST` | Creates a Stripe Checkout Session from ACP cart items (variant ID, quantity, size and color) and returns the hosted checkout URL, where the shopper enters shipping and payment. With `"dry_run": true` it returns a quote and creates nothing. |
 | `/api/acp/webhook` | `POST` | Mirrors the existing Stripe webhook handler for ACP checkout lifecycle events. |
 
 All POST endpoints accept an optional `Idempotency-Key` header which is forwarded to Stripe to guarantee safe retries.
@@ -172,12 +171,13 @@ POST /api/acp/checkout
 {
   "cart": {
     "items": [
-      { "variantId": "variant_a-ok-glitched-vectors-tee-red", "quantity": 2 }
+      { "variantId": "gid://a-ok/ProductVariant/47200000000932", "quantity": 2, "size": "M", "color": "Red" }
     ]
   },
   "success_url": "https://example.com/success",
   "cancel_url": "https://example.com/cancel",
-  "customer": { "email": "buyer@example.com" }
+  "customer": { "email": "buyer@example.com" },
+  "locale": "en"
 }
 
 Response:
@@ -193,31 +193,9 @@ Response:
 }
 ```
 
-### Delegate Payment Payload
+The checkout also reads `successUrl` and `cancelUrl` as other names for `success_url` and `cancel_url`, and `metadata` (an object of strings). Send `"dry_run": true` to get the price, shipping and the countries we ship to without creating a session. The full request is described in [`/.well-known/openapi.json`](public/.well-known/openapi.json).
 
-```json
-POST /api/acp/delegate-payment
-{
-  "amount": 1200,
-  "currency": "usd",
-  "confirm": false,
-  "metadata": { "orderReference": "agent-123" }
-}
-
-Response:
-
-{
-  "protocol": "acp-draft-2024-12",
-  "payment_intent": {
-    "id": "pi_123",
-    "client_secret": "pi_123_secret_456",
-    "status": "requires_payment_method",
-    "next_action": null
-  }
-}
-```
-
-> **Note:** `amount` should be specified in the smallest currency unit (e.g., cents for USD). When `confirm` is set to `true`, you must provide a `paymentMethodId` from a previously tokenized card or wallet.
+Agents can also pay without a checkout page through the machine-payment purchase at `/api/mpp/purchase`; see [MPP_X402_IMPLEMENTATION.md](MPP_X402_IMPLEMENTATION.md).
 
 ## Project Structure
 
