@@ -343,3 +343,114 @@ test("dry_run: false is a real request", async () => {
   const response = await POST(post(order({ dry_run: false })));
   assert.equal(response.status, 402);
 });
+
+// --- Test flags the shop could miss: refused, never charged ---
+
+/** Like post(), but with the body as written (to repeat a key) and extra headers. */
+function postRaw(text: string, authorization?: string, query = "", headers: Record<string, string> = {}) {
+  return new NextRequest(`https://a-ok.ai/api/mpp/purchase${query}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...(authorization ? { authorization } : {}), ...headers },
+    body: text,
+  });
+}
+
+/** Sends each case with a real payment credential and checks it is refused with nothing charged. */
+async function assertRefused(cases: Array<{ label: string; request: () => NextRequest; error: RegExp }>) {
+  for (const { label, request, error } of cases) {
+    const response = await POST(request());
+    assert.equal(response.status, 400, label);
+    const { error: message } = await response.json();
+    assert.match(message, error, label);
+    assert.match(message, /Nothing was charged/, label);
+  }
+  assert.equal(stripe.calls, 0, "Stripe was never called");
+  assert.equal(stripe.charges, 0, "no card was charged");
+  assert.equal(store.saves, 0, "no order was saved");
+}
+
+test("control: the same request with no flag is a real charge", async () => {
+  const response = await POST(post(order(), credential("spt_flag")));
+  assert.equal(response.status, 200);
+  assert.equal(stripe.charges, 1);
+});
+
+test("misspelt or other test-flag names in the body are refused, not charged", async () => {
+  const names = ["dryrun", "DRY_RUN", "Dry_Run", "dry-run", "DryRun", "is_dry_run", "dry_run_mode", "test", "test_mode", "testMode", "TEST", "sandbox", "simulate", "livemode", "no_charge"];
+  await assertRefused(
+    names.flatMap((name) => [true, false, 1].map((value) => ({
+      label: `${name}: ${value}`,
+      request: () => post(order({ [name]: value }), credential("spt_flag")),
+      error: /Unknown flag .*the test flag is dry_run/,
+    })))
+  );
+});
+
+test("a test flag inside the body, not at its top, is refused, not charged", async () => {
+  await assertRefused([
+    { label: "options.dry_run", request: () => post(order({ options: { dry_run: true } }), credential("spt_flag")), error: /at the top of the body/ },
+    { label: "items[0].dryRun", request: () => post(order({}, { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "M", dryRun: true } as never), credential("spt_flag")), error: /at the top of the body/ },
+    { label: "metadata.test", request: () => post(order({ metadata: { test: true } }), credential("spt_flag")), error: /Unknown flag "metadata.test"/ },
+  ]);
+});
+
+test("misspelt or other test-flag names in the query string are refused, not charged", async () => {
+  const queries = ["?DRY_RUN=1", "?dry-run=1", "?dryrun=1", "?dryrun", "?test=1", "?test_mode=true", "?sandbox=1", "?DryRun=true"];
+  await assertRefused(
+    queries.map((query) => ({
+      label: query,
+      request: () => post(order(), credential("spt_flag"), query),
+      error: /Unknown query flag/,
+    }))
+  );
+});
+
+test("a test flag sent as a header is refused, not charged", async () => {
+  const headers: Array<Record<string, string>> = [{ "X-Dry-Run": "1" }, { "Dry-Run": "true" }, { "X-DryRun": "1" }, { "X-Test-Mode": "1" }, { "X-Sandbox": "true" }];
+  await assertRefused(
+    headers.map((header) => ({
+      label: JSON.stringify(header),
+      request: () => postRaw(JSON.stringify(order()), credential("spt_flag"), "", header),
+      error: /Unknown header .*send the test flag as dry_run/,
+    }))
+  );
+});
+
+test("dry_run sent more than once, the same or conflicting, is refused, not charged", async () => {
+  const body = JSON.stringify(order()).slice(0, -1); // to add keys as written
+  const once = /dry_run was sent more than once/;
+  await assertRefused([
+    { label: "query twice, 0 then 1", request: () => post(order(), credential("spt_flag"), "?dry_run=0&dry_run=1"), error: once },
+    { label: "query twice, 1 then 0", request: () => post(order(), credential("spt_flag"), "?dry_run=1&dry_run=0"), error: once },
+    { label: "query twice, same value", request: () => post(order(), credential("spt_flag"), "?dry_run=1&dry_run=1"), error: once },
+    { label: "query in both spellings", request: () => post(order(), credential("spt_flag"), "?dry_run=1&dryRun=0"), error: once },
+    { label: "body false, query true", request: () => post(order({ dry_run: false }), credential("spt_flag"), "?dry_run=1"), error: once },
+    { label: "body true, query false", request: () => post(order({ dry_run: true }), credential("spt_flag"), "?dry_run=0"), error: once },
+    { label: "body in both spellings", request: () => post(order({ dry_run: true, dryRun: false }), credential("spt_flag")), error: once },
+    { label: "body key twice, true then false", request: () => postRaw(`${body},"dry_run":true,"dry_run":false}`, credential("spt_flag")), error: once },
+    { label: "body key twice, false then true", request: () => postRaw(`${body},"dry_run":false, "dry_run" : true}`, credential("spt_flag")), error: once },
+    { label: "body key twice, one escaped", request: () => postRaw(`${body},"dry_run":true,"dry\\u005frun":false}`, credential("spt_flag")), error: once },
+  ]);
+});
+
+test("a dry_run value that isn't a plain yes or no is refused, not charged", async () => {
+  const values: unknown[] = [null, [], ["true"], [false], {}, { value: true }, -1, 0.5, "on", "y", "null"];
+  await assertRefused(
+    values.map((value) => ({
+      label: JSON.stringify(value),
+      request: () => post(order({ dry_run: value }), credential("spt_flag")),
+      error: /dry_run must be true or false/,
+    }))
+  );
+});
+
+test("a retry that changes only the email's capitals is the same order, charged once", async () => {
+  const first = await POST(post(order({ email: "Buyer@Example.com" }), credential("spt_caps_first")));
+  assert.equal(first.status, 200);
+  const retry = await POST(post(order({ email: "buyer@example.com " }), credential("spt_caps_second")));
+  assert.equal(retry.status, 200);
+  const again = await retry.json();
+  assert.equal(stripe.charges, 1, "the card is charged once");
+  assert.equal(again.orderId, (await first.json()).orderId);
+  assert.equal(again.repeat, true);
+});

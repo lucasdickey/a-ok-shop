@@ -8,6 +8,7 @@ import { getClothingSizes, isClothing } from '@/app/lib/sizes';
 import { SHIPPING_COUNTRIES } from '@/app/lib/store-checkout';
 import { shipsTo } from '@/app/lib/shipping';
 import { cartShippingCountries, isUsOnly, usOnlyNote } from '@/app/lib/us-only';
+import { readDryRunValue } from '@/app/lib/checkout-labels';
 import type { MPPItem, MPPOrderConfirmation, MPPPaymentChallenge, MPPPurchaseRequest, MPPShipping } from '@/app/types/mpp';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -16,26 +17,89 @@ const MAX_QUANTITY_PER_ITEM = 20;
 const NEW_REQUEST_HINT =
   "To pay with another card, send the order without payment to get a new payment request, and send its id back in your credential's challenge field.";
 
+const DRY_RUN_NAMES = ['dry_run', 'dryRun'];
+
 /**
- * Reads the dry-run flag from the body (dry_run or dryRun) and the query string. A value it
- * doesn't understand is refused rather than read as "no", because "no" means a real charge.
+ * Other names an agent might give a test flag, in lower case with only letters and digits.
+ * Any name holding "dryrun" counts too. These are refused, never ignored: an ignored test
+ * flag next to a real payment credential would be a real charge.
  */
-function readDryRun(body: Record<string, unknown>, query: URLSearchParams): boolean | { error: string } {
-  const values: unknown[] = [body.dry_run, body.dryRun];
-  for (const name of ['dry_run', 'dryRun']) {
-    const value = query.get(name);
-    if (value !== null) values.push(value);
-  }
-  let dryRun = false;
-  for (const value of values) {
-    if (value === undefined || value === null) continue;
-    const text = String(value).trim().toLowerCase();
-    if (['true', '1', 'yes', ''].includes(text)) dryRun = true;
-    else if (!['false', '0', 'no'].includes(text)) {
-      return { error: 'dry_run must be true or false. Nothing was charged.' };
+const TEST_FLAG_LOOKALIKES = new Set([
+  'test', 'tests', 'testing', 'testmode', 'istest', 'sandbox', 'sandboxmode', 'simulate',
+  'simulated', 'simulation', 'mock', 'livemode', 'nocharge', 'dontcharge', 'donotcharge',
+]);
+
+function looksLikeTestFlag(name: string): boolean {
+  if (DRY_RUN_NAMES.includes(name)) return false;
+  const plain = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return plain.includes('dryrun') || TEST_FLAG_LOOKALIKES.has(plain);
+}
+
+/** Every key of a parsed JSON body, at any depth, with where it sits (like shipping.address.city). */
+function bodyKeys(value: unknown, at = ''): Array<{ name: string; path: string }> {
+  if (Array.isArray(value)) return value.flatMap((entry, i) => bodyKeys(entry, `${at}[${i}]`));
+  if (!value || typeof value !== 'object') return [];
+  return Object.entries(value).flatMap(([name, entry]) => {
+    const path = at ? `${at}.${name}` : name;
+    return [{ name, path }, ...bodyKeys(entry, path)];
+  });
+}
+
+/**
+ * Reads the dry-run flag: `dry_run` or `dryRun`, once, at the top of the JSON body or in the
+ * query string. Anything that could be a test flag the shop would otherwise miss is refused
+ * before any charge, because missing it means a real payment:
+ * - a value it can't read (2, "maybe", null, a list), rather than reading it as "no";
+ * - a misspelt or other test-flag name (dryrun, DRY_RUN, dry-run, test_mode, sandbox, an
+ *   X-Dry-Run header...), in the body at any depth, the query string or the headers;
+ * - the flag given more than once (twice in the query, in both body and query, both
+ *   spellings, or a key repeated in the JSON text, of which JSON.parse keeps only the last),
+ *   or not at the top of the body.
+ */
+function readDryRun(
+  rawBody: string,
+  body: Record<string, unknown>,
+  query: URLSearchParams,
+  headers: Headers
+): boolean | { error: string } {
+  const refuse = (why: string) => ({ error: `${why} Nothing was charged.` });
+  const quoted = (name: string) => JSON.stringify(name.slice(0, 40));
+
+  for (const { name, path } of bodyKeys(body)) {
+    if (looksLikeTestFlag(name)) {
+      return refuse(`Unknown flag ${quoted(path)}: the test flag is dry_run (true or false).`);
+    }
+    if (DRY_RUN_NAMES.includes(name) && path !== name) {
+      return refuse(`dry_run goes at the top of the body, not in ${quoted(path)}.`);
     }
   }
-  return dryRun;
+  for (const name of Array.from(new Set(query.keys()))) {
+    if (looksLikeTestFlag(name)) {
+      return refuse(`Unknown query flag ${quoted(name)}: the test flag is dry_run (true or false).`);
+    }
+  }
+  for (const name of Array.from(headers.keys())) {
+    if (looksLikeTestFlag(name.replace(/^x-/, ''))) {
+      return refuse(`Unknown header ${quoted(name)}: send the test flag as dry_run, in the body or the query string.`);
+    }
+  }
+
+  const given: unknown[] = [];
+  for (const name of DRY_RUN_NAMES) {
+    if (Object.prototype.hasOwnProperty.call(body, name)) given.push(body[name]);
+  }
+  const inBody = given.length;
+  for (const name of DRY_RUN_NAMES) given.push(...query.getAll(name));
+  // JSON.parse keeps only the last of a repeated key, so count the keys as written.
+  const unescaped = rawBody.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+  const written = (unescaped.match(/"(?:dry_run|dryRun)"\s*:/g) ?? []).length;
+  if (given.length > 1 || written > inBody) {
+    return refuse('dry_run was sent more than once. Send it once, in the body or the query string.');
+  }
+  if (given.length === 0) return false;
+
+  const dryRun = readDryRunValue(given[0]);
+  return dryRun ?? refuse('dry_run must be true or false.');
 }
 
 /** One priced line of an agent order. */
@@ -135,10 +199,24 @@ function parseShipping(raw: unknown): MPPShipping | { error: string } | undefine
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json().catch(() => null);
+    // Read as text first, so readDryRun can see a flag written twice.
+    const rawBody = await request.text().catch(() => '');
+    let body: unknown = null;
+    try {
+      body = JSON.parse(rawBody);
+    } catch {
+      body = null;
+    }
     const parsed = parsePurchaseRequest(body);
     if ('error' in parsed) {
       return NextResponse.json({ error: parsed.error }, { status: 400 });
+    }
+
+    // Before anything else: a test flag the shop can't read, or misses, must never turn
+    // into a real charge.
+    const dryRun = readDryRun(rawBody, body as Record<string, unknown>, request.nextUrl.searchParams, request.headers);
+    if (typeof dryRun === 'object') {
+      return NextResponse.json({ error: dryRun.error }, { status: 400 });
     }
     const { items, agentId = 'unknown-agent', email } = parsed;
     let { shipping } = parsed;
@@ -244,10 +322,6 @@ export async function POST(request: NextRequest) {
     const authHeader = request.headers.get('Authorization');
 
     // A dry run stops here, before Stripe: it only reports what would happen.
-    const dryRun = readDryRun(body as Record<string, unknown>, request.nextUrl.searchParams);
-    if (typeof dryRun === 'object') {
-      return NextResponse.json({ error: dryRun.error }, { status: 400 });
-    }
     if (dryRun) {
       return dryRunAnswer(lineItems, items, totalAmount, shippingCost, amountInCents, email, shipping, authHeader);
     }
@@ -500,7 +574,8 @@ function buildOrderId(
   shipping?: MPPShipping
 ): string {
   const digest = createHash('sha256')
-    .update(JSON.stringify([paymentRef, amountInCents, items, email ?? '', shipping ?? null]))
+    // The email in lower case, so a retry that changes its capitals is still the same order.
+    .update(JSON.stringify([paymentRef, amountInCents, items, (email ?? '').trim().toLowerCase(), shipping ?? null]))
     .digest('hex');
   return `mpp_${digest.slice(0, 32)}`;
 }

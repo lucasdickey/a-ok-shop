@@ -10,7 +10,7 @@
 // the charge can be lost on the way back (timeout), which the agent sees as a failure.
 // The agent is assumed to echo the shop's payment request id, as the payment protocol
 // asks; the "request id left out" config shows what happens when it doesn't (the order is
-// then keyed on its contents, never on the token). A dry run (route.ts:233) returns before
+// then keyed on its contents, never on the token). A dry run (route.ts:308) returns before
 // any of this and charges nothing, so it isn't modelled.
 //
 // Part 2, "what Stripe is asked to charge": the three ways in, given whatever the caller
@@ -50,7 +50,7 @@ function agentSpec({ redis, echoesRequest = true, variant }) {
   ];
   const copy = (s) => structuredClone(s);
 
-  // route.ts:462-488 paymentRefFor + buildOrderId: the order id (and Stripe key) comes from
+  // route.ts:537-564 paymentRefFor + buildOrderId: the order id (and Stripe key) comes from
   // the echoed 402 payment request id, or from the order's contents when the agent leaves
   // the id out, so a new token keeps the same key. The old code made a fresh random id per
   // request (variant randomKey), then fell back to the token (variant tokenKey, finding B2b).
@@ -106,7 +106,7 @@ function agentSpec({ redis, echoesRequest = true, variant }) {
         push("the answer never reaches the agent (timeout)", t);
       }
       if (srv.pc === "lookup") {
-        // route.ts:374 getOrder(orderId) before charging.
+        // route.ts:449 getOrder(orderId) before charging.
         if (s.saved.includes(srv.key)) {
           answer(copy(s), "paid", "the order is already saved, so it is answered as paid without charging");
         } else {
@@ -197,9 +197,9 @@ function handle(endpoint, req, variant) {
     const unit = MONTHLY_DEAL.priceCents;
     return { unit, shipping: unit < FREE_SHIPPING_FROM_CENTS ? SHIPPING_CENTS : 0, size: req.size };
   }
-  // agent purchase: mpp/purchase/route.ts:171 checks the size against this blank's own
-  // list (getClothingSizes), as the store checkout does; :197 takes the price from the
-  // catalog; :221 adds shipping under $50. The old code checked the shop-wide list
+  // agent purchase: mpp/purchase/route.ts:250 checks the size against this blank's own
+  // list (getClothingSizes), as the store checkout does; :276 takes the price from the
+  // catalog; :300 adds shipping under $50. The old code checked the shop-wide list
   // (variant agentUsesShopWideSizes, finding B4).
   const allowed = variant.agentUsesShopWideSizes ? CLOTHING_SIZES : product.sizes;
   if (!allowed.includes(req.size)) return { rejected: true };

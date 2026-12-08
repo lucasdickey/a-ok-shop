@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildCheckoutLabels,
   isDryRun,
+  readDryRunValue,
   parseAnalyticsId,
   parseBrowserChannel,
   visitorCountry,
@@ -72,5 +73,16 @@ test("reads the dry_run flag", () => {
   assert.equal(isDryRun("1"), true);
   assert.equal(isDryRun(false), false);
   assert.equal(isDryRun(undefined), false);
-  assert.equal(isDryRun("yes"), false);
+  // The same yes as the machine-payment purchase (readDryRunValue), so an agent testing one
+  // checkout isn't sent to a real payment page by another.
+  for (const yes of [1, "yes", "TRUE", " true ", ""]) assert.equal(isDryRun(yes), true, String(yes));
+  for (const no of [0, "no", "false", null, "maybe", 2, {}]) assert.equal(isDryRun(no), false, String(no));
+});
+
+test("readDryRunValue: yes, no, or null for a value it can't read", () => {
+  for (const yes of [true, 1, "true", "1", "yes", "Yes", " TRUE ", ""]) assert.equal(readDryRunValue(yes), true, String(yes));
+  for (const no of [false, 0, "false", "0", "no", "NO"]) assert.equal(readDryRunValue(no), false, String(no));
+  for (const odd of [2, -1, 0.5, "y", "on", "maybe", null, undefined, [], ["true"], {}]) {
+    assert.equal(readDryRunValue(odd), null, JSON.stringify(odd) ?? "undefined");
+  }
 });
