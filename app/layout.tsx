@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Space_Grotesk, Barlow_Condensed } from "next/font/google";
+// Vercel's page-view count, with no order reference in the page address (see VercelAnalytics.tsx).
+import Analytics from "./components/analytics/VercelAnalytics";
 import "./globals.css";
 import SiteChrome from "./components/layout/SiteChrome";
 import CartProvider from "./components/cart/CartProvider";
@@ -9,7 +11,6 @@ import WebMcpTools from "./components/WebMcpTools";
 import { SITE_URL } from "./lib/site";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_SHARE_IMAGE, SITE_TITLE } from "./lib/share";
 import PostHogInit from "./components/analytics/PostHogInit";
-import VercelAnalytics from "./components/analytics/VercelAnalytics";
 
 const spaceGrotesk = Space_Grotesk({ 
   subsets: ["latin"],
@@ -80,7 +81,7 @@ export default function RootLayout({
           <WebMcpTools />
         </CartProvider>
         <PostHogInit />
-        <VercelAnalytics />
+        <Analytics />
       </body>
     </html>
   );

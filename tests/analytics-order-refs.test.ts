@@ -104,8 +104,9 @@ test("both analytics tools are wired to their cleaning step", () => {
   assert.match(read("app/lib/analytics.ts"), /before_send: beforeSendToPostHog,/);
   assert.match(read("app/components/analytics/VercelAnalytics.tsx"), /<Analytics beforeSend=\{beforeSendToVercel\} \/>/);
   const layout = read("app/layout.tsx");
-  assert.match(layout, /<VercelAnalytics \/>/);
-  assert.doesNotMatch(layout, /<Analytics \/>|from "@vercel\/analytics/, "the layout still loads Vercel's analytics without cleaning");
+  assert.match(layout, /import Analytics from "\.\/components\/analytics\/VercelAnalytics";/);
+  assert.match(layout, /<Analytics \/>/);
+  assert.doesNotMatch(layout, /from "@vercel\/analytics/, "the layout still loads Vercel's analytics without cleaning");
   // A card link opened straight from a message doesn't start PostHog until the visitor moves on,
   // since PostHog keeps the first page it starts on in a cookie its cleaning step never sees.
   assert.match(
