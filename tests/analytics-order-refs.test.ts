@@ -101,7 +101,8 @@ test("Vercel's page-view count gets the address with no order reference", () => 
 });
 
 test("both analytics tools are wired to their cleaning step", () => {
-  assert.match(read("app/lib/analytics.ts"), /before_send: beforeSendToPostHog,/);
+  // Alone, or in a list beside other cleaning steps (PostHog runs a list in order).
+  assert.match(read("app/lib/analytics.ts"), /before_send: (beforeSendToPostHog|\[[^\]]*\bbeforeSendToPostHog\b[^\]]*\]),/);
   assert.match(read("app/components/analytics/VercelAnalytics.tsx"), /<Analytics beforeSend=\{beforeSendToVercel\} \/>/);
   const layout = read("app/layout.tsx");
   assert.match(layout, /import Analytics from "\.\/components\/analytics\/VercelAnalytics";/);
