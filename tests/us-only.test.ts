@@ -116,8 +116,11 @@ test("a mixed cart with one slow item goes to the US only", async () => {
 test("a cart of fast items keeps both countries", async () => {
   const params = await sessionFor([otherFast, fast]);
   assert.deepEqual(params.shipping_address_collection?.allowed_countries, ["US", "CA"]);
-  // The submit line US buyers see today is unchanged.
-  assert.equal(stripeText(params, "submit"), "Items ship within 3-5 business days after payment confirmation.");
+  // The submit line is the shop's usual delivery note, with no US-only wording added.
+  assert.equal(
+    stripeText(params, "submit"),
+    "Printed to order. Delivery takes about 7-10 business days in the US and 6-9 in Canada.",
+  );
 });
 
 test("the color comes from the variant the server resolves, not from what the browser says", async () => {

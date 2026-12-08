@@ -153,7 +153,7 @@ function MonthlyDealsSuccessContent() {
           <div className="text-left space-y-2 text-yellow-700">
             <p>✓ Your order has been confirmed and payment processed</p>
             <p>✓ You&apos;ll receive an email confirmation shortly</p>
-            <p>✓ Your item will ship within <strong>3-5 business days</strong></p>
+            <p>✓ Your item is printed to order. Delivery takes about <strong>7-10 business days</strong> in the US and <strong>6-9</strong> in Canada, counted from when it goes to print</p>
             <p>✓ You&apos;ll receive tracking information once shipped</p>
           </div>
         </div>

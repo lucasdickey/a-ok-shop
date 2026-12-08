@@ -318,7 +318,7 @@ function generateOrderEmailText(orderData: any, storeName: string) {
     lines.push("", "Items:", ...items.map((item) => `- ${item}`));
   }
 
-  lines.push("", "Your items will ship within 3-5 business days.");
+  lines.push("", "Your items are printed to order. Delivery takes about 7-10 business days in the US and 6-9 in Canada.");
 
   return lines.join("\n");
 }
@@ -337,7 +337,7 @@ function generateOrderEmailHTML(orderData: any, storeName: string) {
       ${orderData.amountTax > 0 ? `<p><strong>Tax:</strong> ${formatAmount(orderData.amountTax)}</p>` : ""}
       ${orderData.amountShipping > 0 ? `<p><strong>Shipping:</strong> ${formatAmount(orderData.amountShipping)}</p>` : ""}
       ${itemList}
-      <p>Your items will ship within 3-5 business days.</p>
+      <p>Your items are printed to order. Delivery takes about 7-10 business days in the US and 6-9 in Canada.</p>
     </div>
   `;
 }
