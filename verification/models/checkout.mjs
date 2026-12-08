@@ -197,7 +197,7 @@ function handle(endpoint, req, variant) {
     const unit = MONTHLY_DEAL.priceCents;
     return { unit, shipping: unit < FREE_SHIPPING_FROM_CENTS ? SHIPPING_CENTS : 0, size: req.size };
   }
-  // agent purchase: mpp/purchase/route.ts:250 checks the size against this blank's own
+  // agent purchase: mpp/purchase/route.ts:298 checks the size against this blank's own
   // list (getClothingSizes), as the store checkout does; :276 takes the price from the
   // catalog; :300 adds shipping under $50. The old code checked the shop-wide list
   // (variant agentUsesShopWideSizes, finding B4).
