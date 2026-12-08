@@ -1,0 +1,46 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { MONTHLY_DEAL } from "@/app/lib/monthly-deal";
+
+/*
+ * The monthly deal page once read "October 2025 Only" for over a year, because the month was
+ * typed into the page and nothing changed it. The page is built ahead of time, so even a month
+ * worked out in code would freeze at the last deploy. Shoppers see no month at all instead.
+ * These checks fail if a month with a year, or "<month> only", comes back into what they see.
+ */
+
+const root = path.resolve(fileURLToPath(import.meta.url), "../..");
+const read = (file: string) => readFileSync(path.join(root, file), "utf8");
+
+const MONTH =
+  "(?:January|February|March|April|May|June|July|August|September|October|November|December|" +
+  "Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)";
+const MONTH_AND_YEAR = new RegExp(`\\b${MONTH}\\.?,?\\s+\\d{4}\\b`, "i");
+const MONTH_ONLY = new RegExp(`\\b${MONTH}\\.?\\s+only\\b`, "i");
+
+function assertNoMonth(text: string, where: string) {
+  assert.doesNotMatch(text, MONTH_AND_YEAR, `${where} names a month and year`);
+  assert.doesNotMatch(text, MONTH_ONLY, `${where} names a month as the deal's end`);
+}
+
+test("the checks catch the wording that went stale", () => {
+  assert.match("Save $25.00 (33% off) - October 2025 Only", MONTH_AND_YEAR);
+  assert.match("Sept. 2026", MONTH_AND_YEAR);
+  assert.match("December only", MONTH_ONLY);
+  assert.doesNotMatch("THIS MONTH'S DEAL: Save $25.00 (33% off)", MONTH_AND_YEAR);
+  assert.doesNotMatch("THIS MONTH'S DEAL: Save $25.00 (33% off)", MONTH_ONLY);
+});
+
+test("the monthly deal page names no month", () => {
+  for (const file of ["app/monthly-deals/page.tsx", "app/monthly-deals/success/page.tsx"]) {
+    assertNoMonth(read(file), file);
+  }
+});
+
+test("the deal's own words, shown on the page, cart and checkout, name no month", () => {
+  const shown = [MONTHLY_DEAL.title, MONTHLY_DEAL.description, ...MONTHLY_DEAL.features];
+  for (const text of shown) assertNoMonth(text, `"${text}"`);
+});
