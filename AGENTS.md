@@ -25,6 +25,7 @@ The A-OK Shop features:
 - Copy `.env.example` to `.env.local` and fill in the values.
 - `STRIPE_SECRET_KEY` enables checkout and real discount codes; without it, `/api/discount` returns mock codes.
 - `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`, and `ORDER_NOTIFICATION_EMAIL` enable the owner's paid-order alerts.
+- `PRINTFUL_API_TOKEN` and `PRINT_FILES_GITHUB_TOKEN` send paid orders to Printful automatically (drafts until `PRINTFUL_AUTO_CONFIRM=true`); see `STRIPE_WEBHOOK_SETUP.md`.
 
 ### Build Checks
 
@@ -34,7 +35,7 @@ The A-OK Shop features:
 ## Catalog and Checkout
 
 - Product data comes from `product-catalog.json` through `app/lib/catalog.ts`. There are no catalog API calls.
-- Every tee and hoodie is printed on demand in XS–2XL; the list lives in `app/lib/sizes.ts`.
+- Tees and hoodies are printed on demand, by default in XS–2XL (`app/lib/sizes.ts`); a product's `supportedSizes` narrows that to the sizes its blank comes in.
 - Checkout (`app/api/catalog/checkout/route.ts`) re-prices every line from the catalog and creates a Stripe Checkout session.
 - Discount codes are Stripe promotion codes created by `/api/discount` (mock codes when Stripe isn't configured).
 - `scripts/sync-stripe-products.js` keeps Stripe products and prices in step with the catalog (see `STRIPE_CATALOG_SYNC.md`).
@@ -54,5 +55,6 @@ The A-OK Shop features:
 
 ## Testing
 
-- This project has no automated test suite yet. Manually verify product listing, filtering, cart, and checkout behavior after code changes.
+- `npm test` runs the unit tests in `tests/` (Node's own test runner, no packages). `node verification/run.mjs` checks the order-flow models.
+- Manually verify product listing, filtering, cart, and checkout behavior after code changes.
 - Test game functionality and discount code generation in both development and production modes.
