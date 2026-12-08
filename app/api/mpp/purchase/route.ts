@@ -9,6 +9,7 @@ import { SHIPPING_COUNTRIES } from '@/app/lib/store-checkout';
 import { shipsTo } from '@/app/lib/shipping';
 import { cartShippingCountries, isUsOnly, usOnlyNote } from '@/app/lib/us-only';
 import { readDryRunValue } from '@/app/lib/checkout-labels';
+import { anyValue, fieldsOf, listOf, quoteFields, unknownFields } from '@/app/lib/request-fields';
 import type { MPPItem, MPPOrderConfirmation, MPPPaymentChallenge, MPPPurchaseRequest, MPPShipping } from '@/app/types/mpp';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -100,6 +101,48 @@ function readDryRun(
 
   const dryRun = readDryRunValue(given[0]);
   return dryRun ?? refuse('dry_run must be true or false.');
+}
+
+/** Every field the purchase reads. Anything else is refused before any charge, never ignored. */
+const PURCHASE_FIELDS = fieldsOf({
+  items: listOf(fieldsOf({ handle: anyValue, variantId: anyValue, quantity: anyValue, size: anyValue })),
+  email: anyValue,
+  shipping: fieldsOf({
+    name: anyValue,
+    address: fieldsOf({
+      line1: anyValue,
+      line2: anyValue,
+      city: anyValue,
+      state: anyValue,
+      postal_code: anyValue,
+      country: anyValue,
+    }),
+  }),
+  agentId: anyValue,
+  dry_run: anyValue,
+  dryRun: anyValue,
+});
+
+const KNOWN_FIELDS_HINT =
+  'The purchase takes items ({ handle, variantId, quantity, size }), email, shipping ({ name, address: { line1, line2, city, state, postal_code, country } }), agentId and dry_run. To test without paying, send "dry_run": true.';
+
+/**
+ * Refuses a body field or query parameter the purchase doesn't read. readDryRun runs first, so a
+ * misspelt test flag gets its own message; this catches every other guess (test_run, preview,
+ * "mode": "test", ?validate_only=1...), which would otherwise be ignored and the order charged.
+ */
+function refuseUnknownFields(body: unknown, query: URLSearchParams): { error: string } | null {
+  const inBody = unknownFields(body, PURCHASE_FIELDS);
+  if (inBody.length > 0) {
+    const what = inBody.length === 1 ? 'Unknown field' : 'Unknown fields';
+    return { error: `${what} ${quoteFields(inBody)}. ${KNOWN_FIELDS_HINT} Nothing was charged.` };
+  }
+  const inQuery = Array.from(new Set(query.keys())).filter((name) => !DRY_RUN_NAMES.includes(name));
+  if (inQuery.length > 0) {
+    const what = inQuery.length === 1 ? 'Unknown query parameter' : 'Unknown query parameters';
+    return { error: `${what} ${quoteFields(inQuery)}: the only one the purchase reads is dry_run. Nothing was charged.` };
+  }
+  return null;
 }
 
 /** One priced line of an agent order. */
@@ -217,6 +260,11 @@ export async function POST(request: NextRequest) {
     const dryRun = readDryRun(rawBody, body as Record<string, unknown>, request.nextUrl.searchParams, request.headers);
     if (typeof dryRun === 'object') {
       return NextResponse.json({ error: dryRun.error }, { status: 400 });
+    }
+    // Then any other field it doesn't read: a guessed test field must not be ignored and paid.
+    const unknown = refuseUnknownFields(body, request.nextUrl.searchParams);
+    if (unknown) {
+      return NextResponse.json({ error: unknown.error }, { status: 400 });
     }
     const { items, agentId = 'unknown-agent', email } = parsed;
     let { shipping } = parsed;

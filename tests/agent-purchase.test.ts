@@ -454,3 +454,94 @@ test("a retry that changes only the email's capitals is the same order, charged 
   assert.equal(again.orderId, (await first.json()).orderId);
   assert.equal(again.repeat, true);
 });
+
+// --- Any field the purchase doesn't read: refused, never ignored and charged ---
+
+test("a guessed test field the purchase doesn't read is refused, not charged", async () => {
+  // The names and values from the review's probe that were charged before this check.
+  const guesses: Array<Record<string, unknown>> = [
+    { test_run: true }, { testrun: true }, { validate_only: true }, { validateOnly: true }, { preview: true },
+    { trial: true }, { demo: true }, { fake: true }, { noop: true }, { dry: true }, { check_only: true },
+    { test_payment: true }, { is_test_order: true }, { simulation_mode: true }, { practice: true },
+    { mode: "test" }, { environment: "sandbox" }, { live: false }, { "ｄｒｙ＿ｒｕｎ": true },
+    // Not test flags, but still not read: refused rather than dropped without a word.
+    { agent_id: "someone" }, { metadata: { order_ref: "42" } }, { constructor: {} },
+  ];
+  await assertRefused(
+    guesses.map((extra) => ({
+      label: JSON.stringify(extra),
+      request: () => post(order(extra), credential("spt_unknown")),
+      error: new RegExp(`Unknown field ${JSON.stringify(Object.keys(extra)[0])}\\. The purchase takes items`),
+    }))
+  );
+});
+
+test("an unknown field inside an item or the address is refused, naming where it is", async () => {
+  const item = { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "M" };
+  await assertRefused([
+    { label: "items[0].preview", request: () => post(order({}, { ...item, preview: true } as never), credential("spt_unknown")), error: /Unknown field "items\[0\]\.preview"/ },
+    { label: "items[0].colour", request: () => post(order({}, { ...item, colour: "Black" } as never), credential("spt_unknown")), error: /Unknown field "items\[0\]\.colour"/ },
+    { label: "shipping.phone", request: () => post(order({ shipping: { ...address, phone: "555-0100" } }), credential("spt_unknown")), error: /Unknown field "shipping\.phone"/ },
+    {
+      label: "shipping.address.test_run",
+      request: () => post(order({ shipping: { ...address, address: { ...address.address, test_run: true } } }), credential("spt_unknown")),
+      error: /Unknown field "shipping\.address\.test_run"/,
+    },
+    { label: "__proto__ written in the JSON", request: () => postRaw(`${JSON.stringify(order()).slice(0, -1)},"__proto__":{"dry":true}}`, credential("spt_unknown")), error: /Unknown field "__proto__"/ },
+  ]);
+});
+
+test("every unknown field is named, and none of their values is repeated", async () => {
+  const response = await POST(post(order({ mode: "test", note: "jane.buyer@example.com" }), credential("spt_unknown")));
+  assert.equal(response.status, 400);
+  const { error } = await response.json();
+  assert.match(error, /^Unknown fields "mode", "note"\./);
+  assert.ok(!error.includes("jane.buyer@example.com"), error);
+  assert.match(error, /To test without paying, send "dry_run": true\. Nothing was charged\.$/);
+  assert.equal(stripe.calls, 0);
+});
+
+test("an unknown field is refused on a dry run and on the first step too", async () => {
+  for (const request of [post(order({ dry_run: true, preview: true })), post(order({ preview: true }))]) {
+    const response = await POST(request);
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error, /Unknown field "preview"/);
+  }
+  assert.equal(stripe.calls, 0);
+});
+
+test("an unknown query parameter is refused, not charged", async () => {
+  await assertRefused(
+    ["?mode=test", "?validate_only=1", "?preview", "?test_run=true&dry_run=0"].map((query) => ({
+      label: query,
+      request: () => post(order(), credential("spt_unknown"), query),
+      error: /Unknown query parameters? "(mode|validate_only|preview|test_run)": the only one the purchase reads is dry_run/,
+    }))
+  );
+});
+
+test("every field the shop documents is still read: the full order is charged once", async () => {
+  const full = {
+    items: [{ handle: "a-ok-sovereign-tee", variantId: tee.variant.id, quantity: 2, size: "L" }],
+    email: "buyer@example.com",
+    shipping: { name: "Test Buyer", address: { line1: "1 Test St", line2: "Apt 2", city: "Portland", state: "OR", postal_code: "97201", country: "US" } },
+    agentId: "test-agent",
+    dry_run: false,
+  };
+  const paid = await POST(post(full, credential("spt_full")));
+  assert.equal(paid.status, 200, JSON.stringify(await paid.clone().json()));
+  assert.equal(stripe.charges, 1);
+
+  // Each spelling of the flag, in the body or the query, is still a dry run.
+  const { dry_run: _flag, ...rest } = full;
+  for (const [body, query] of [[{ ...full, dry_run: true }, ""], [{ ...rest, dryRun: true }, ""], [rest, "?dry_run=1"], [rest, "?dryRun=true"]] as const) {
+    const dry = await POST(post(body, credential("spt_full_dry"), query));
+    assert.equal(dry.status, 200, JSON.stringify({ body, query }));
+    assert.equal((await dry.json()).dry_run, true);
+  }
+  // A digital order with only what it needs, and optional fields left empty, still works.
+  const sticker = forSale("a-ok-machine-payable-sticker");
+  const bare = await POST(post({ items: [{ handle: "a-ok-machine-payable-sticker", variantId: sticker.variant.id, quantity: 1 }], email: "buyer@example.com", shipping: null, agentId: null }, credential("spt_bare")));
+  assert.equal(bare.status, 200);
+  assert.equal(stripe.charges, 2);
+});

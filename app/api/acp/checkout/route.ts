@@ -10,6 +10,7 @@ import {
   quoteStoreCheckout,
   type CartItemInput,
 } from "@/app/lib/store-checkout";
+import { anyValue, fieldsOf, listOf, quoteFields, unknownFields } from "@/app/lib/request-fields";
 import { getStripeClient } from "@/app/lib/stripe-client";
 
 // Agent checkout (ACP): the same Stripe checkout as the store's cart, so agent orders
@@ -28,6 +29,31 @@ type CheckoutRequest = {
 };
 
 const MAX_AGENT_METADATA_KEYS = 40;
+
+/**
+ * Every field the checkout reads; `metadata` is the agent's own, so its keys are free. Anything
+ * else is refused, so a guessed test field (test_run, "mode": "test"...) never opens a real
+ * checkout as if it had been read.
+ */
+const CHECKOUT_FIELDS = fieldsOf({
+  cart: fieldsOf({
+    items: listOf(fieldsOf({ variantId: anyValue, quantity: anyValue, size: anyValue, color: anyValue })),
+  }),
+  customer: fieldsOf({ email: anyValue }),
+  success_url: anyValue,
+  successUrl: anyValue,
+  cancel_url: anyValue,
+  cancelUrl: anyValue,
+  metadata: anyValue,
+  locale: anyValue,
+  dry_run: anyValue,
+});
+
+function refuseUnknownFields(body: unknown): string | null {
+  const unknown = unknownFields(body, CHECKOUT_FIELDS);
+  if (unknown.length === 0) return null;
+  return `${unknown.length === 1 ? "Unknown field" : "Unknown fields"} ${quoteFields(unknown)}. The checkout takes cart ({ items: [{ variantId, quantity, size, color }] }), customer ({ email }), success_url, cancel_url, metadata, locale and dry_run. To test without opening a checkout, send "dry_run": true. No checkout was opened.`;
+}
 
 function normaliseMetadata(value: unknown) {
   if (!value) {
@@ -108,6 +134,10 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
+    const unknown = refuseUnknownFields(body);
+    if (unknown) {
+      return NextResponse.json({ error: unknown }, { status: 400, headers });
+    }
     payload = parseRequest(body);
   } catch (error) {
     // A JSON parse error quotes part of the body, which can hold the buyer's email.

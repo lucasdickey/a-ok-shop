@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
         buy: "/api/mpp/purchase",
       },
       testing:
-        'Add "dry_run": true to the purchase body (or ?dry_run=1) to get the priced order, and to check a payment credential\'s form, without being charged. Send it once, under that name: other test-flag names (dryrun, test_mode, sandbox...) and repeated values are refused, never ignored.',
+        'Add "dry_run": true to the purchase body (or ?dry_run=1) to get the priced order, and to check a payment credential\'s form, without being charged. Send it once, under that name: other test-flag names (dryrun, test_mode, sandbox...), repeated values and any field the purchase doesn\'t read are refused, never ignored.',
     },
     { headers: corsHeaders }
   );
