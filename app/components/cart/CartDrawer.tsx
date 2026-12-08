@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+import GoesWithCart from './GoesWithCart';
 import { MAX_QUANTITY_PER_ITEM, useCart } from './CartProvider';
 import { CLOTHING_SIZES } from '@/app/lib/sizes';
 import { getAnalyticsId, track } from '@/app/lib/analytics';
@@ -309,6 +310,8 @@ export default function CartDrawer() {
                   </div>
                 </div>
               ))}
+              {/* The monthly deal has its own checkout, so it gets no picks. */}
+              {!isMonthlyDeals && <GoesWithCart />}
             </div>
             <div className="border-t-2 border-dashed border-dark pt-4">
               <div className="flex justify-between text-lg font-bold">
