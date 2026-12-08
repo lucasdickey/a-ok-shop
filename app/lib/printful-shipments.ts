@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from "crypto";
 import { runOnce } from "@/app/lib/kv";
 import { escapeHtml } from "@/app/lib/paid-orders";
-import { findPrintfulOrder, printfulSettings, type PrintfulSettings } from "@/app/lib/printful";
+import { printfulSettings, type PrintfulSettings } from "@/app/lib/printful";
 import { SITE_URL } from "@/app/lib/site";
 
 /*
@@ -16,9 +16,11 @@ import { SITE_URL } from "@/app/lib/site";
  * Once per package: each email is claimed in Redis under the Printful order and shipment ids
  * (runOnce), and Resend drops a repeat of the same idempotency key within 24 hours.
  *
- * The order maps back to the shop's sale by its external id, which the Stripe webhook set from the
- * Stripe payment (printfulExternalId). The buyer's email is the one Printful holds for the order,
- * which came from Stripe Checkout.
+ * The order is looked up by Printful's own order id, so orders the owner placed by hand in Printful
+ * get the email too. One the shop sent carries its external id, which the Stripe webhook set from
+ * the Stripe payment (printfulExternalId); when the event names one, it must match the order's. The
+ * buyer's email is the one Printful holds for the order, which for the shop's orders came from
+ * Stripe Checkout.
  *
  * Logs carry ids only: never the buyer's email, name or address.
  */
@@ -44,8 +46,8 @@ export function webhookSecretMatches(given: string | null | undefined, expected:
 export type ShippedEvent = {
   /** Printful's order id. */
   orderId: number;
-  /** The shop's id for the order (the Stripe payment), set when it was sent to Printful. */
-  externalId: string;
+  /** The shop's id for the order (the Stripe payment), set when the shop sent it; null for a hand order. */
+  externalId: string | null;
   /** Printful's id for this package. */
   shipmentId: number;
 };
@@ -78,9 +80,8 @@ export function parsePrintfulEvent(body: unknown): ParsedEvent {
   const shipment = record(data?.shipment);
   const orderId = positiveInteger(order?.id);
   const shipmentId = positiveInteger(shipment?.id);
-  const externalId = typeof order?.external_id === "string" ? order.external_id : "";
+  const externalId = typeof order?.external_id === "string" && EXTERNAL_ID.test(order.external_id) ? order.external_id : null;
   if (!orderId || !shipmentId) return { kind: "invalid", reason: "no order or shipment id" };
-  if (!EXTERNAL_ID.test(externalId)) return { kind: "invalid", reason: "no external id the shop could have set" };
   return { kind: "shipped", event: { orderId, externalId, shipmentId } };
 }
 
@@ -103,6 +104,36 @@ export type PrintfulOrderDetail = {
   items?: Array<{ id: number; name?: string | null; quantity?: number | null }> | null;
   shipments?: PrintfulShipment[] | null;
 };
+
+type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
+
+const PRINTFUL_API = "https://api.printful.com";
+const REQUEST_TIMEOUT_MS = 15_000;
+
+/** Printful's order by its own id, or null if Printful has none. Throws when Printful can't answer. */
+export async function getPrintfulOrder(
+  orderId: number,
+  settings: PrintfulSettings,
+  fetchImpl: FetchLike = fetch
+): Promise<PrintfulOrderDetail | null> {
+  const headers: Record<string, string> = { Authorization: `Bearer ${settings.token}` };
+  if (settings.storeId) headers["X-PF-Store-Id"] = settings.storeId;
+  let response: Response;
+  try {
+    response = await fetchImpl(`${PRINTFUL_API}/orders/${orderId}`, {
+      method: "GET",
+      headers,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch (error) {
+    throw new Error(`Printful didn't answer: ${(error as Error).message}`);
+  }
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Printful answered ${response.status}`);
+  const json = (await response.json().catch(() => null)) as { result?: PrintfulOrderDetail } | null;
+  if (!json?.result || typeof json.result.id !== "number") throw new Error("Printful's answer had no order");
+  return json.result;
+}
 
 /* ------------------------------------------------------------------ the buyer's email */
 
@@ -188,8 +219,6 @@ export function shippedEmail(order: PrintfulOrderDetail, shipment: PrintfulShipm
 
 /* ------------------------------------------------------------------ handling one event */
 
-type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
-
 export type ShippedDeps = {
   settings?: PrintfulSettings;
   /** For Printful's API. */
@@ -222,12 +251,13 @@ export async function handleShippedEvent(event: ShippedEvent, deps: ShippedDeps 
 
   let order: PrintfulOrderDetail | null;
   try {
-    order = (await findPrintfulOrder(event.externalId, settings, deps.fetch ?? fetch)) as PrintfulOrderDetail | null;
+    order = await getPrintfulOrder(event.orderId, settings, deps.fetch ?? fetch);
   } catch (error) {
     return { status: "retry", reason: `Printful order lookup failed: ${(error as Error).message}` };
   }
-  if (!order || order.id !== event.orderId) {
-    return { status: "skipped", reason: `no Printful order ${event.orderId} with reference ${event.externalId}` };
+  if (!order || order.id !== event.orderId) return { status: "skipped", reason: `Printful has no order ${event.orderId}` };
+  if (event.externalId && order.external_id !== event.externalId) {
+    return { status: "skipped", reason: `Printful order ${order.id} doesn't have reference ${event.externalId}` };
   }
 
   const shipment = (order.shipments ?? []).find((item) => item.id === event.shipmentId);

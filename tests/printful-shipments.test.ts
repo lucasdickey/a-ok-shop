@@ -66,13 +66,13 @@ function shippedBody(orderId: number | string = 112233, shipmentId: number | str
 
 const EVENT: ShippedEvent = { orderId: 112233, externalId: "pi_3QabcdEFGHijklMNOPqrst12", shipmentId: 5551 };
 
-/** Answers Printful's GET /orders/@<external id> like the API. */
+/** Answers Printful's GET /orders/<id> like the API. */
 function printfulApi(order: PrintfulOrderDetail | null, status = 200) {
   const calls: string[] = [];
   const fetchImpl = async (url: string) => {
     calls.push(url);
     if (status !== 200) return new Response(JSON.stringify({ code: status, error: { message: "down" } }), { status });
-    if (!order || !url.endsWith(`/orders/@${encodeURIComponent(order.external_id ?? "")}`)) {
+    if (!order || !url.endsWith(`/orders/${order.id}`)) {
       return new Response(JSON.stringify({ code: 404, result: "Not found" }), { status: 404 });
     }
     return new Response(JSON.stringify({ code: 200, result: order }), { status: 200 });
@@ -129,8 +129,12 @@ describe("parsePrintfulEvent", () => {
     assert.equal(parsePrintfulEvent({ data: {} }).kind, "invalid");
     assert.equal(parsePrintfulEvent(shippedBody(0)).kind, "invalid");
     assert.equal(parsePrintfulEvent(shippedBody(112233, "abc")).kind, "invalid");
-    assert.equal(parsePrintfulEvent(shippedBody(112233, 5551, "")).kind, "invalid");
-    assert.equal(parsePrintfulEvent(shippedBody(112233, 5551, "../orders/1")).kind, "invalid");
+  });
+
+  it("reads an order placed by hand, which has no shop reference", () => {
+    assert.deepEqual(parsePrintfulEvent(shippedBody(112233, 5551, "")), { kind: "shipped", event: { ...EVENT, externalId: null } });
+    const odd = parsePrintfulEvent(shippedBody(112233, 5551, "../orders/1"));
+    assert.equal(odd.kind === "shipped" && odd.event.externalId, null);
   });
 });
 
@@ -193,7 +197,22 @@ describe("handleShippedEvent", () => {
     assert.equal(mail.sent.length, 1, "a repeated event sends nothing");
     assert.equal(mail.sent[0].to, BUYER_EMAIL, "the address Printful holds, not one in the event");
     assert.equal(mail.sent[0].key, "printful-shipped-112233-5551");
-    assert.match(api.calls[0], /^https:\/\/api\.printful\.com\/orders\/@pi_3QabcdEFGHijklMNOPqrst12$/);
+    assert.match(api.calls[0], /^https:\/\/api\.printful\.com\/orders\/112233$/);
+  });
+
+  it("emails the buyer of an order placed by hand in Printful", async () => {
+    const order = printfulOrder({ external_id: null });
+    const mail = outbox();
+    const outcome = await handleShippedEvent({ ...EVENT, externalId: null }, { settings: SETTINGS, fetch: printfulApi(order).fetchImpl, sendEmail: mail.sendEmail, once: memoryOnce() });
+    assert.equal(outcome.status, "emailed");
+    assert.match(mail.sent[0].email.text, /Order reference: 112233/);
+  });
+
+  it("does nothing when the event's shop reference isn't the order's", async () => {
+    const mail = outbox();
+    const outcome = await handleShippedEvent({ ...EVENT, externalId: "pi_somethingElse" }, { settings: SETTINGS, fetch: printfulApi(printfulOrder()).fetchImpl, sendEmail: mail.sendEmail, once: memoryOnce() });
+    assert.equal(outcome.status, "skipped");
+    assert.equal(mail.sent.length, 0);
   });
 
   it("emails again for a second package of the same order", async () => {

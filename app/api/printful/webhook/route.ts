@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
 
   const { event } = parsed;
   const outcome = await handleShippedEvent(event);
-  const label = `Printful shipped ${event.orderId}/${event.shipmentId} (${event.externalId})`;
+  const label = `Printful shipped ${event.orderId}/${event.shipmentId} (${event.externalId ?? "no shop reference"})`;
   switch (outcome.status) {
     case "emailed":
       console.log(`${label}: buyer emailed`);

@@ -131,6 +131,7 @@ the owner then gets an email to place the order by hand (and, with Redis, one if
 When Printful ships a package, `app/api/printful/webhook/route.ts` emails the buyer the carrier,
 tracking number and tracking link, once per package, from the same Resend sender as the order
 emails (`ORDER_EMAIL_FROM`).
+Orders you place by hand in Printful get it too, as long as the Printful order has the buyer's email.
 
 - Printful's v1 webhooks aren't signed, so the webhook address carries a long secret
   (`?token=<PRINTFUL_WEBHOOK_SECRET>`) and anything without it is refused. The event is only used
