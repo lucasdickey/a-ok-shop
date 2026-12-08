@@ -1,0 +1,243 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import type Stripe from "stripe";
+import { NextRequest } from "next/server";
+import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
+import { createStoreCheckoutSession, quoteStoreCheckout, type CartItemInput } from "@/app/lib/store-checkout";
+import { cartShippingCountries, isUsOnly, US_ONLY, usOnlyColors, usOnlyNote } from "@/app/lib/us-only";
+import { regionName, shipsTo } from "@/app/lib/shipping";
+import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
+import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
+import { POST as mppPurchase } from "@/app/api/mpp/purchase/route";
+
+/*
+ * Some colors can't reach Canada within two weeks, so a cart holding one ships to US
+ * addresses only (app/lib/us-only.ts). Everything else still ships to the US and Canada.
+ */
+
+const colorOf = (node: { selectedOptions?: Array<{ name: string; value: string }> }) =>
+  node.selectedOptions?.find((option) => option.name.toLowerCase() === "color")?.value;
+
+/** A variant of a real catalog product in one color, for sale. */
+function variantIn(handle: string, color: string) {
+  const product = getProductByHandle(handle);
+  assert.ok(product, `${handle} is in the catalog`);
+  const node = product.variants.edges
+    .map((edge) => edge.node)
+    .find((variant) => variant.availableForSale && colorOf(variant) === color);
+  assert.ok(node, `${handle} sells ${color}`);
+  return { product, variant: node };
+}
+
+function line(handle: string, color: string, size = "M"): CartItemInput {
+  return { variantId: variantIn(handle, color).variant.id, quantity: 1, size, color };
+}
+
+// All Angles: White reaches Canada in 6-9 business days, Natural takes 10-12.
+const slow = line("a-ok-all-angles-tee", "Natural");
+const fast = line("a-ok-all-angles-tee", "White");
+const otherFast = line("a-ok-sovereign-tee", "Red");
+
+/** Stands in for Stripe: keeps the sessions it is asked to create. */
+function fakeStripe() {
+  const created: Stripe.Checkout.SessionCreateParams[] = [];
+  const stripe = {
+    checkout: {
+      sessions: {
+        create: async (params: Stripe.Checkout.SessionCreateParams) => {
+          created.push(params);
+          const now = Math.floor(Date.now() / 1000);
+          return {
+            id: `cs_test_${created.length}`,
+            url: `https://checkout.stripe.com/c/pay/cs_test_${created.length}`,
+            status: "open",
+            created: now,
+            expires_at: now + 24 * 60 * 60,
+            metadata: params.metadata,
+          } as unknown as Stripe.Checkout.Session;
+        },
+        list: async () => ({ data: [] }),
+      },
+    },
+  } as unknown as Stripe;
+  return { stripe, created };
+}
+
+/** The text Stripe shows on its address step, or at the pay button. */
+function stripeText(params: Stripe.Checkout.SessionCreateParams, where: "shipping_address" | "submit") {
+  const text = params.custom_text?.[where];
+  return text ? text.message : undefined;
+}
+
+async function sessionFor(items: CartItemInput[]) {
+  const fake = fakeStripe();
+  const result = await createStoreCheckoutSession(fake.stripe, items, { baseUrl: "https://a-ok.ai" });
+  assert.ok(!("error" in result));
+  assert.equal(fake.created.length, 1);
+  return fake.created[0];
+}
+
+test("a slow color refuses Canada at checkout", async () => {
+  const params = await sessionFor([slow]);
+  assert.deepEqual(params.shipping_address_collection?.allowed_countries, ["US"]);
+  // Stripe's address step says why, naming the item.
+  assert.match(stripeText(params, "shipping_address") ?? "", /All Angles Tee in Natural/);
+  assert.match(stripeText(params, "shipping_address") ?? "", /US addresses only/);
+
+  const quote = quoteStoreCheckout([slow], { country: "CA" });
+  assert.ok(!("error" in quote));
+  assert.deepEqual(quote.shipping_countries, ["US"]);
+  assert.equal(quote.ships_to_visitor_country, false);
+  assert.deepEqual(quote.us_only_items, ["A-OK All Angles Tee in Natural"]);
+  assert.match(quote.note, /ships to addresses in the US;/);
+});
+
+test("the same product's fast color keeps Canada", async () => {
+  const params = await sessionFor([fast]);
+  assert.deepEqual(params.shipping_address_collection?.allowed_countries, ["US", "CA"]);
+  assert.equal(stripeText(params, "shipping_address"), undefined);
+
+  const quote = quoteStoreCheckout([fast], { country: "CA" });
+  assert.ok(!("error" in quote));
+  assert.deepEqual(quote.shipping_countries, ["US", "CA"]);
+  assert.equal(quote.ships_to_visitor_country, true);
+  assert.equal(quote.us_only_items, undefined);
+});
+
+test("a mixed cart with one slow item goes to the US only", async () => {
+  const params = await sessionFor([otherFast, fast, slow]);
+  assert.deepEqual(params.shipping_address_collection?.allowed_countries, ["US"]);
+  const message = stripeText(params, "shipping_address") ?? "";
+  assert.match(message, /All Angles Tee in Natural/);
+  assert.doesNotMatch(message, /Sovereign/);
+});
+
+test("a cart of fast items keeps both countries", async () => {
+  const params = await sessionFor([otherFast, fast]);
+  assert.deepEqual(params.shipping_address_collection?.allowed_countries, ["US", "CA"]);
+  // The submit line US buyers see today is unchanged.
+  assert.equal(stripeText(params, "submit"), "Items ship within 3-5 business days after payment confirmation.");
+});
+
+test("the color comes from the variant the server resolves, not from what the browser says", async () => {
+  // A slow variant id with no color given: the variant's own color counts.
+  const noColor = await sessionFor([{ ...slow, color: undefined }]);
+  assert.deepEqual(noColor.shipping_address_collection?.allowed_countries, ["US"]);
+  // A fast variant id with the slow color named: checkout sells the slow color, so US only.
+  const renamed = await sessionFor([{ ...fast, color: "Natural" }]);
+  assert.equal(renamed.line_items?.[0]?.price_data?.product_data?.metadata?.color, "Natural");
+  assert.deepEqual(renamed.shipping_address_collection?.allowed_countries, ["US"]);
+});
+
+test("products closed in every color ship to the US only", async () => {
+  for (const handle of ["a-ok-blueprint-sweatshirt", "a-ok-data-augmentation-tee", "a-ok-baby-ape-little-operator"]) {
+    const product = getProductByHandle(handle);
+    assert.ok(product);
+    const variant = product.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale);
+    assert.ok(variant, `${handle} has a variant for sale`);
+    const quote = quoteStoreCheckout(
+      [{ variantId: variant.id, quantity: 1, size: "M", color: colorOf(variant) }],
+      { country: null }
+    );
+    assert.ok(!("error" in quote), handle);
+    assert.deepEqual(quote.shipping_countries, ["US"], handle);
+  }
+});
+
+function post(url: string, body: unknown, headers: Record<string, string> = {}) {
+  return new NextRequest(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+}
+
+async function withoutStripe<T>(run: () => Promise<T>): Promise<T> {
+  const saved = process.env.STRIPE_SECRET_KEY;
+  delete process.env.STRIPE_SECRET_KEY;
+  try {
+    return await run();
+  } finally {
+    if (saved !== undefined) process.env.STRIPE_SECRET_KEY = saved;
+  }
+}
+
+test("the store and agent checkouts report the cart's countries in a dry run", async () => {
+  await withoutStripe(async () => {
+    const store = await catalogCheckout(
+      post("https://a-ok.ai/api/catalog/checkout", { items: [fast, slow], dry_run: true }, { "x-vercel-ip-country": "CA" })
+    );
+    assert.equal(store.status, 200);
+    const storeBody = await store.json();
+    assert.deepEqual(storeBody.shipping_countries, ["US"]);
+    assert.equal(storeBody.ships_to_visitor_country, false);
+
+    const agent = await agentCheckout(post("https://a-ok.ai/api/acp/checkout", { cart: { items: [fast] }, dry_run: true }));
+    assert.equal(agent.status, 200);
+    assert.deepEqual((await agent.json()).shipping_countries, ["US", "CA"]);
+  });
+});
+
+const canadianAddress = {
+  name: "Test Buyer",
+  address: { line1: "1 Test St", city: "Toronto", state: "ON", postal_code: "M5V 1A1", country: "CA" },
+};
+const usAddress = {
+  name: "Test Buyer",
+  address: { line1: "1 Test St", city: "Portland", state: "OR", postal_code: "97201", country: "US" },
+};
+
+function mppItem(handle: string, color: string) {
+  return { handle, variantId: variantIn(handle, color).variant.id, quantity: 1, size: "M" };
+}
+
+test("the machine-payments purchase refuses a Canadian address for a slow color", async () => {
+  await withoutStripe(async () => {
+    const refused = await mppPurchase(
+      post("https://a-ok.ai/api/mpp/purchase", {
+        items: [mppItem("a-ok-sovereign-tee", "Red"), mppItem("a-ok-all-angles-tee", "Natural")],
+        shipping: canadianAddress,
+      })
+    );
+    assert.equal(refused.status, 400);
+    assert.match((await refused.json()).error, /All Angles Tee in Natural.*US addresses only/);
+
+    // The same cart to a US address, and a fast color to Canada, get past the shipping check
+    // (to the payment step, which needs Stripe).
+    for (const body of [
+      { items: [mppItem("a-ok-all-angles-tee", "Natural")], shipping: usAddress },
+      { items: [mppItem("a-ok-all-angles-tee", "White")], shipping: canadianAddress },
+    ]) {
+      const response = await mppPurchase(post("https://a-ok.ai/api/mpp/purchase", body));
+      assert.notEqual(response.status, 400, JSON.stringify(body.items));
+    }
+  });
+});
+
+test("every entry in the US-only list names a product and colors the shop sells", () => {
+  const products = new Map(getAllProducts().map((product) => [product.handle, product]));
+  for (const [handle, rule] of Object.entries(US_ONLY)) {
+    const product = products.get(handle);
+    assert.ok(product, `${handle} is a product on sale`);
+    if (rule.colors === "all") continue;
+    const colors = new Set(product.variants.edges.map((edge) => colorOf(edge.node)));
+    for (const color of rule.colors) assert.ok(colors.has(color), `${handle} sells ${color}`);
+  }
+});
+
+test("the list's helpers", () => {
+  assert.equal(isUsOnly("a-ok-drift-hoodie", "Yellow"), true);
+  assert.equal(isUsOnly("a-ok-drift-hoodie", "yellow"), true);
+  assert.equal(isUsOnly("a-ok-drift-hoodie", "White"), false);
+  assert.equal(isUsOnly("a-ok-drift-hoodie"), false);
+  assert.equal(isUsOnly("a-ok-fuzzy-spectrum-sweatshirt"), true);
+  assert.equal(isUsOnly(undefined, "Natural"), false);
+  assert.deepEqual(usOnlyColors("same-vibes-but-more", ["Beige", "Black"]), ["Beige"]);
+  assert.deepEqual(cartShippingCountries([]), ["US", "CA"]);
+  assert.deepEqual(cartShippingCountries([{ handle: "a-ok-for-america", color: "Dark Chocolate" }]), ["US"]);
+  assert.equal(regionName(["US"]), "the US");
+  assert.equal(regionName(["US", "CA"]), "the US and Canada");
+  assert.equal(shipsTo("ca", ["US"]), false);
+  assert.equal(shipsTo("CA"), true);
+  assert.match(usOnlyNote(["A", "B", "C", "D", "E"]), /for A, B, C and 2 more, so/);
+});

@@ -10,6 +10,11 @@ export type CartItem = {
   quantity: number;
   image: string;
   variantId: string;
+  /**
+   * The product's handle, for the cart's shipping note (app/lib/us-only.ts). Display only:
+   * checkout works out where the order can ship from the variant on the server.
+   */
+  handle?: string;
   size?: string;
   color?: string;
 };

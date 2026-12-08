@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import AddToCartButton from '@/app/components/product/AddToCartButton';
 import ShippingNotice from '@/app/components/ShippingNotice';
+import { isUsOnly, usOnlyColors } from '@/app/lib/us-only';
 import GoesWith from '@/app/components/product/GoesWith';
 import type { GoesWithCard } from '@/app/lib/goes-with-card';
 
@@ -220,6 +221,20 @@ export function ProductDetails({
     images.find((image) => image.color === selectedColor) ||
     images[selectedImageIndex];
 
+  // Some colors (or whole products) can't reach Canada within two weeks: app/lib/us-only.ts.
+  // Checkout enforces it; this says so before the shopper gets there.
+  const slowColors = usOnlyColors(product.handle, colorOptions ?? []);
+  const allUsOnly =
+    isUsOnly(product.handle) || (slowColors.length > 0 && slowColors.length === colorOptions?.length);
+  const shipsUsOnly = allUsOnly || isUsOnly(product.handle, selectedColor);
+  const shippingLimit = shipsUsOnly
+    ? allUsOnly || !selectedColor
+      ? "We can't yet promise delivery to Canada within two weeks for this one."
+      : `We can't yet promise delivery to Canada within two weeks in ${selectedColor}.`
+    : slowColors.length > 0
+      ? `${slowColors.join(' and ')} ${slowColors.length > 1 ? 'ship' : 'ships'} to the US only.`
+      : undefined;
+
   return (
     <div className="min-w-0">
       <p className="micro">A–OK / Line item</p>
@@ -229,7 +244,11 @@ export function ProductDetails({
         <span className="micro">Price, before the good decisions</span>
         <p className="text-3xl font-bold">${price.toFixed(2)}</p>
       </div>
-      <ShippingNotice className="mt-2" />
+      <ShippingNotice
+        className="mt-2"
+        countries={shipsUsOnly ? ['US'] : undefined}
+        limit={shippingLimit}
+      />
 
       {/* Color selector for products with color options */}
       {hasColorOptions && colorOptions && (
@@ -279,6 +298,7 @@ export function ProductDetails({
             price: price,
             image: cartImage?.url || '/product-placeholder.jpg',
             variantId: selectedVariantId,
+            handle: product.handle,
             size: selectedSize || undefined,
             color: selectedColor || undefined,
           }}

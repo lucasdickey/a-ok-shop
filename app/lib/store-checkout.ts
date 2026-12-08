@@ -2,7 +2,8 @@ import { createHash } from "crypto";
 import type Stripe from "stripe";
 import { getAllProducts, isSameId, type SimpleProduct } from "@/app/lib/catalog";
 import type { CheckoutLabels } from "@/app/lib/checkout-labels";
-import { SHIPPING_COUNTRIES, shipsTo } from "@/app/lib/shipping";
+import { SHIPPING_COUNTRIES, regionName, shipsTo, type ShippingCountry } from "@/app/lib/shipping";
+import { cartShippingCountries, isUsOnly, usOnlyNote } from "@/app/lib/us-only";
 import { getClothingSizes, isClothing } from "@/app/lib/sizes";
 
 /*
@@ -153,6 +154,10 @@ export type PricedCart = {
   lineItems: Stripe.Checkout.SessionCreateParams.LineItem[];
   subtotalCents: number;
   shippingCents: number;
+  /** Where this cart can ship: the US only if any line is a color we can't get to Canada in time (us-only.ts). */
+  shippingCountries: ShippingCountry[];
+  /** "Product in Color" for each line that ships to the US only. */
+  usOnlyItems: string[];
 };
 
 /**
@@ -166,6 +171,9 @@ export function priceStoreCart(
   const products = getAllProducts();
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [];
   let subtotalCents = 0;
+  // Where each line can ship comes from the product and color resolved here, never from the client.
+  const shipping: Array<{ handle: string; color?: string }> = [];
+  const usOnlyItems: string[] = [];
 
   for (const item of items) {
     const resolved = resolveVariant(products, item);
@@ -179,6 +187,12 @@ export function priceStoreCart(
       return { error: "An item in your cart has an invalid price" };
     }
     subtotalCents += unitAmount * item.quantity;
+
+    const variantColor = getOption(variant, "color");
+    shipping.push({ handle: product.handle, color: variantColor });
+    if (isUsOnly(product.handle, variantColor)) {
+      usOnlyItems.push(variantColor ? `${product.title} in ${variantColor}` : product.title);
+    }
 
     const image = product.images.edges[0]?.node.url;
     lineItems.push({
@@ -212,7 +226,13 @@ export function priceStoreCart(
   const shippingCents =
     subtotalCents < FREE_SHIPPING_THRESHOLD_CENTS ? FLAT_SHIPPING_CENTS : 0;
 
-  return { lineItems, subtotalCents, shippingCents };
+  return {
+    lineItems,
+    subtotalCents,
+    shippingCents,
+    shippingCountries: cartShippingCountries(shipping),
+    usOnlyItems: Array.from(new Set(usOnlyItems)),
+  };
 }
 
 /** What a dry run returns: what checkout would charge, without opening a Stripe session. */
@@ -233,7 +253,10 @@ export type CheckoutQuote = {
   shipping_cents: number;
   /** Subtotal plus shipping. Tax and any promotion code are applied on Stripe's page. */
   total_before_tax_cents: number;
+  /** Where this cart can ship. The US only when it holds a color we can't get to Canada within two weeks. */
   shipping_countries: string[];
+  /** The lines that keep this cart to the US, when there are any. */
+  us_only_items?: string[];
   /** The browser's country, from its IP address. Null when unknown, and for the agent API, where it would be the agent's server. */
   visitor_country: string | null;
   /** Null when the visitor's country is unknown. Shipping depends on the delivery address, not on this. */
@@ -268,11 +291,15 @@ export function quoteStoreCheckout(
     subtotal_cents: priced.subtotalCents,
     shipping_cents: priced.shippingCents,
     total_before_tax_cents: priced.subtotalCents + priced.shippingCents,
-    shipping_countries: [...SHIPPING_COUNTRIES],
+    shipping_countries: [...priced.shippingCountries],
+    ...(priced.usOnlyItems.length > 0 ? { us_only_items: priced.usOnlyItems } : {}),
     visitor_country: options.country,
-    ships_to_visitor_country: shipsTo(options.country),
-    note:
-      "Dry run: no Stripe session was created and nothing was charged. Send the same request without dry_run to get a checkout link. We ship to addresses in the US and Canada; the shopper enters the address on Stripe's page. Tax and promotion codes are applied there too.",
+    ships_to_visitor_country: shipsTo(options.country, priced.shippingCountries),
+    note: [
+      "Dry run: no Stripe session was created and nothing was charged. Send the same request without dry_run to get a checkout link.",
+      `This cart ships to addresses in ${regionName(priced.shippingCountries)}; the shopper enters the address on Stripe's page. Tax and promotion codes are applied there too.`,
+      ...(priced.usOnlyItems.length > 0 ? [usOnlyNote(priced.usOnlyItems)] : []),
+    ].join(" "),
   };
 }
 
@@ -330,7 +357,7 @@ export async function createStoreCheckoutSession(
 
   const priced = priceStoreCart(items, options.serverPricedLines);
   if ("error" in priced) return priced;
-  const { lineItems, shippingCents } = priced;
+  const { lineItems, shippingCents, shippingCountries, usOnlyItems } = priced;
 
   const params: Stripe.Checkout.SessionCreateParams = {
     line_items: lineItems,
@@ -338,8 +365,10 @@ export async function createStoreCheckoutSession(
     success_url:
       options.successUrl || `${options.baseUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: options.cancelUrl || `${options.baseUrl}/products`,
+    // Stripe's address form offers only these countries, so a cart with a US-only color
+    // can't be sent to Canada, whatever the browser said.
     shipping_address_collection: {
-      allowed_countries: [...SHIPPING_COUNTRIES],
+      allowed_countries: [...shippingCountries],
     },
     shipping_options: [
       {
@@ -371,6 +400,9 @@ export async function createStoreCheckoutSession(
     }),
     // Custom branding
     custom_text: {
+      ...(usOnlyItems.length > 0 && {
+        shipping_address: { message: usOnlyNote(usOnlyItems) },
+      }),
       submit: {
         message:
           "Items ship within 3-5 business days after payment confirmation.",
