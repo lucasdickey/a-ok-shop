@@ -19,6 +19,8 @@ import { POST as printfulWebhook } from "../app/api/printful/webhook/route";
 const SECRET = "s3cret-0123456789abcdef0123456789abcdef";
 const SETTINGS: PrintfulSettings = {
   token: "test-printful-token",
+  // REDIS_URL set: the tests stand in for Redis's send-once claim with memoryOnce.
+  redis: true,
   autoConfirm: false,
   sendTestOrders: false,
   siteUrl: "https://a-ok.ai",
