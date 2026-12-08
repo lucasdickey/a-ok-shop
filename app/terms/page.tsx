@@ -87,7 +87,7 @@ export default function TermsOfService() {
           </ul>
           <p className="mb-4">
             A few items and colors ship to the US only, because they can&apos;t reach Canada in
-            that time. Their product pages say so.
+            that time, or we don&apos;t yet know that they can. Their product pages say so.
           </p>
           <p className="mb-4">
             These times are our print partner&apos;s estimates, counted from when your order is
