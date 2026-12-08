@@ -19,12 +19,12 @@ Yes if it changes any of these (the same list is in each model's `covers` export
 |---|---|
 | `verification/models/cart.mjs` | `app/components/cart/CartProvider.tsx` (load, save, addToCart, updateQuantity, updateSize, removeFromCart); `app/components/cart/CartDrawer.tsx` (size picker for retired sizes); `app/products/[handle]/ProductPageClient.tsx` (`cartLineId`); `app/checkout/success/page.tsx` (`CheckoutSuccessContent`) |
 | `verification/models/checkout.mjs` | `app/api/mpp/purchase/route.ts` (`POST`, `handlePaymentAuthorization`); `app/lib/mpp-payment-verifier.ts` (`createStripePaymentFromSPT`, `parsePaymentAuthorization`); `app/lib/mpp-order-store.ts` (`saveOrder`, `getOrder`); `app/lib/monthly-deal.ts` (`MONTHLY_DEAL`); `app/lib/store-checkout.ts` (`resolveVariant`, `createStoreCheckoutSession`); `app/api/catalog/checkout/route.ts`; `app/api/monthly-deals/create-checkout-session/route.ts` |
-| `verification/models/fulfillment.mjs` | `app/api/stripe/webhook/route.ts` (`POST`, `handlePaidCheckoutSession`, `fulfilPaidOrder`, `recordHandOff`, `ensureCustomerReceipt`, `sendOwnerEmail`, `sendConfirmationEmail`, `handleMPPPaymentSucceeded`); `app/lib/printful.ts` (`printfulSettings`, `sendToPrintful`, `findPrintfulOrder`, `printfulLockKey`); `app/lib/paid-orders.ts` (`printfulFollowUp`, `tellsOwnerToPlaceByHand`); `app/lib/kv.ts` (`runOnce`, `hasRunOnce`, `withLock`) |
+| `verification/models/fulfillment.mjs` | `app/api/stripe/webhook/route.ts` (`POST`, `handlePaidCheckoutSession`, `ensureCustomerReceipt`, `sendOwnerOrderAlert`, `sendConfirmationEmail`, `handleMPPPaymentSucceeded`); `app/lib/kv.ts` (`runOnce`) |
 
 Not covered: the ACP checkout route's own request parsing, discount codes, the catalog
 data itself, Stripe's hosted checkout page, and what Lucas does after the owner email.
 
-Sync commit: `f67f9bc43e8085c44cbab0f2c63060f3b17be63b`
+Sync commit: `e86bd46db9c32440d1bb386b62f835090858fc97`
 
 That is the last commit at which someone read the covered code and confirmed the models
 describe it. To see what changed since:
