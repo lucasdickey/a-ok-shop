@@ -151,6 +151,26 @@ test("PostHog waits on a mailing-list page holding something it can't mask, or r
   assert.ok(postHogConfig("https://a-ok.ai/", "https://a-ok.ai/newsletter/unsubscribe"));
 });
 
+test("only this site's own mailing-list pages hold PostHog back as a referrer", () => {
+  // Another site's newsletter page, with a query or hash, is a normal outside visit: it is counted.
+  for (const referrer of [
+    "https://example.com/newsletter/weekly?issue=5",
+    "https://example.com/newsletter/x?y=1",
+    "https://example.com/Newsletter/#latest",
+    "https://a-ok.ai.example.com/newsletter/unsubscribe?t=1", // a look-alike host is not ours
+  ]) {
+    const record = firstVisitRecord("https://a-ok.ai/", referrer);
+    assert.ok(record, `PostHog would not start on https://a-ok.ai/ from ${referrer}`);
+    assert.equal(record.props.$initial_referrer, referrer);
+    assert.ok(postHogConfig("https://a-ok.ai/products/hallucinated-tee", referrer));
+  }
+  // The shop's own mailing-list page with a query still makes PostHog wait, on any page of the shop.
+  for (const href of ["https://a-ok.ai/", "https://a-ok.ai/products/hallucinated-tee?src=x01"]) {
+    assert.equal(postHogConfig(href, `https://a-ok.ai/newsletter/weekly?issue=5`), null);
+    assert.equal(postHogConfig(href, UNSUBSCRIBE), null);
+  }
+});
+
 test("other pages start PostHog as before, with their address and tags whole", () => {
   const href = "https://a-ok.ai/products/hallucinated-tee?utm_source=x&utm_campaign=first-buyers&src=x01#reviews";
   const record = firstVisitRecord(href, "https://news.ycombinator.com/");

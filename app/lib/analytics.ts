@@ -124,8 +124,12 @@ function listPageLeftovers(href: string, maskedParams: string[]): boolean {
   return parts.some((part) => !part.includes('=') || !maskedParams.includes(part.split('=')[0]));
 }
 
-/** A referrer that is a mailing-list page with anything past its path (PostHog never masks the referrer). */
-function listPageReferrer(referrer: string): boolean {
+/**
+ * A referrer that is one of this site's mailing-list pages with anything past its path (PostHog never
+ * masks the referrer). Another site's page is never ours, whatever its path, so a visit from it counts.
+ */
+function listPageReferrer(referrer: string, href: string): boolean {
+  if (!referrer.startsWith(new URL(href).origin + '/')) return false;
   const [path, ...rest] = referrer.split(/[?#]/);
   return isListPage(path) && rest.join('').length > 0;
 }
@@ -148,7 +152,7 @@ export function safeFirstPage(href: string, referrer: string, maskedParams: stri
     !holdsOrderRef([path, ...kept, ...hash].join(' ')) &&
     !holdsOrderRef(referrer) &&
     !listPageLeftovers(href, maskedParams) &&
-    !listPageReferrer(referrer)
+    !listPageReferrer(referrer, href)
   );
 }
 
