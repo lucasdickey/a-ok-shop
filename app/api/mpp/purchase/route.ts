@@ -36,6 +36,37 @@ function looksLikeTestFlag(name: string): boolean {
   return plain.includes('dryrun') || TEST_FLAG_LOOKALIKES.has(plain);
 }
 
+/**
+ * Words that ask not to charge for real, in lower case with only letters and digits. A header
+ * can't be refused wholesale (browsers, proxies and Vercel add their own), so these are looked
+ * for where a test guess would sit: as a header's name (X-Test-Run, X-Validate-Only), in Prefer
+ * (Prefer: dry-run), and as the value of a header named like a mode or an environment
+ * (X-Mode: test, X-Payment-Mode: sandbox, X-Env: test).
+ */
+const TEST_WORDS = new Set([
+  'test', 'tests', 'testing', 'testmode', 'testrun', 'sandbox', 'sandboxmode', 'dry', 'dryrun',
+  'simulate', 'simulated', 'simulation', 'mock', 'fake', 'demo', 'trial', 'noop', 'practice',
+  'validate', 'validateonly', 'validation', 'checkonly', 'nocharge', 'nopayment',
+]);
+
+const plainWord = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** A header named like a test flag: X-Test-Run, X-Validate-Only, X-Noop, X-Stripe-Livemode... */
+function isTestHeaderName(name: string): boolean {
+  const plain = plainWord(name.replace(/^x-/i, ''));
+  return TEST_WORDS.has(plain) || plain.endsWith('livemode');
+}
+
+/** Prefer: dry-run, or a mode or environment header set to a test word (X-Mode: test). */
+function hasTestLookingValue(name: string, value: string): boolean {
+  const lower = name.toLowerCase();
+  if (lower === 'prefer') {
+    // Preferences are comma-separated, each "name" or "name=value", with ;-separated parameters.
+    return value.split(/[,;=]/).some((word) => TEST_WORDS.has(plainWord(word)));
+  }
+  return /(mode|env|environment)$/.test(plainWord(lower.replace(/^x-/, ''))) && TEST_WORDS.has(plainWord(value));
+}
+
 /** Every key of a parsed JSON body, at any depth, with where it sits (like shipping.address.city). */
 function bodyKeys(value: unknown, at = ''): Array<{ name: string; path: string }> {
   if (Array.isArray(value)) return value.flatMap((entry, i) => bodyKeys(entry, `${at}[${i}]`));
@@ -79,9 +110,14 @@ function readDryRun(
       return refuse(`Unknown query flag ${quoted(name)}: the test flag is dry_run (true or false).`);
     }
   }
-  for (const name of Array.from(headers.keys())) {
-    if (looksLikeTestFlag(name.replace(/^x-/, ''))) {
+  for (const [name, value] of Array.from(headers.entries())) {
+    if (looksLikeTestFlag(name.replace(/^x-/, '')) || isTestHeaderName(name)) {
       return refuse(`Unknown header ${quoted(name)}: send the test flag as dry_run, in the body or the query string.`);
+    }
+    if (hasTestLookingValue(name, value)) {
+      return refuse(
+        `Header ${quoted(`${name}: ${value}`)} looks like a test flag, but the shop reads none from headers: send dry_run, in the body or the query string.`
+      );
     }
   }
 
@@ -105,8 +141,9 @@ function readDryRun(
 
 /** Every field the purchase reads. Anything else is refused before any charge, never ignored. */
 const PURCHASE_FIELDS = fieldsOf({
-  items: listOf(fieldsOf({ handle: anyValue, variantId: anyValue, quantity: anyValue, size: anyValue })),
+  items: listOf(fieldsOf({ handle: anyValue, variantId: anyValue, quantity: anyValue, size: anyValue, color: anyValue })),
   email: anyValue,
+  currency: anyValue,
   shipping: fieldsOf({
     name: anyValue,
     address: fieldsOf({
@@ -124,7 +161,83 @@ const PURCHASE_FIELDS = fieldsOf({
 });
 
 const KNOWN_FIELDS_HINT =
-  'The purchase takes items ({ handle, variantId, quantity, size }), email, shipping ({ name, address: { line1, line2, city, state, postal_code, country } }), agentId and dry_run. To test without paying, send "dry_run": true.';
+  'The purchase takes items ({ handle, variantId, quantity, size, color }), email, shipping ({ name, address: { line1, line2, city, state, postal_code, country } }), agentId, currency ("USD") and dry_run. To test without paying, send "dry_run": true.';
+
+/**
+ * Query parameters that say nothing about the order: Vercel's preview access (a preview
+ * deployment's link may carry it) and utm_ tracking tags from a shared link. readDryRun has
+ * already refused any of them that looks like a test flag (utm_dry_run, say).
+ */
+const HARMLESS_QUERY_PARAMETERS = new Set(['x-vercel-protection-bypass', 'x-vercel-set-bypass-cookie']);
+
+function isHarmlessQueryParameter(name: string): boolean {
+  return HARMLESS_QUERY_PARAMETERS.has(name.toLowerCase()) || /^utm_[a-z]+$/i.test(name);
+}
+
+/**
+ * The extras an agent may add, checked so they never mislead: `currency` must be USD, the only
+ * one the shop charges in, and each item's `color`, if given, must be a name. Returns each item's
+ * color, in order, or why the request is refused. The color isn't kept on the order: its variant
+ * decides what is printed, so a retry with or without it is still the same order.
+ */
+function readExtras(body: Record<string, unknown>): { colors: Array<string | undefined> } | { error: string } {
+  const { currency } = body;
+  if (currency !== undefined && currency !== null && !(typeof currency === 'string' && currency.trim().toUpperCase() === 'USD')) {
+    return { error: 'The shop charges in US dollars only: send "currency": "USD", or leave it out. Nothing was charged.' };
+  }
+  const colors: Array<string | undefined> = [];
+  const items = Array.isArray(body.items) ? body.items : [];
+  for (let i = 0; i < items.length; i++) {
+    const color = (items[i] as Record<string, unknown> | null)?.color;
+    if (color === undefined || color === null) {
+      colors.push(undefined);
+    } else if (typeof color === 'string') {
+      colors.push(color.trim() || undefined);
+    } else {
+      return { error: `items[${i}].color must be a color name, like "White", or left out. Nothing was charged.` };
+    }
+  }
+  return { colors };
+}
+
+type VariantOptions = { id: string; availableForSale?: boolean; selectedOptions?: Array<{ name: string; value: string }> };
+
+const optionOf = (variant: VariantOptions, name: string) =>
+  variant.selectedOptions?.find((option) => option.name.toLowerCase() === name)?.value;
+
+/**
+ * An item's color is optional, since its variant already decides what is printed. When given, it
+ * must be that variant's color (in any capitals). A clash is refused, naming the variant to use,
+ * rather than settled by a guess: this purchase charges at once, so a guess could pay for the
+ * wrong shirt. Returns the refusal, or null.
+ */
+function colorClash(
+  product: { title: string; options?: Array<{ name: string; values: string[] }>; variants: { edges: Array<{ node: VariantOptions }> } },
+  variant: VariantOptions,
+  color: string | undefined,
+  size: string | undefined,
+  index: number
+): string | null {
+  if (!color) return null;
+  const wanted = color.toLowerCase();
+  const variantColor = optionOf(variant, 'color');
+  if (variantColor?.toLowerCase() === wanted) return null;
+
+  const shown = JSON.stringify(color.slice(0, 30));
+  const colors = product.options?.find((option) => option.name.toLowerCase() === 'color')?.values ?? [];
+  if (!variantColor && colors.length === 0) {
+    return `${product.title} has no color to choose: leave out items[${index}].color. Nothing was charged.`;
+  }
+  const variantSize = size ?? optionOf(variant, 'size');
+  const inColor = product.variants.edges
+    .map((edge) => edge.node)
+    .filter((node) => node.availableForSale !== false && optionOf(node, 'color')?.toLowerCase() === wanted);
+  const match = inColor.find((node) => !variantSize || !optionOf(node, 'size') || optionOf(node, 'size') === variantSize) ?? inColor[0];
+  if (match) {
+    return `items[${index}]: variant ${variant.id} is ${product.title} in ${variantColor ?? 'its only color'}, not ${shown}. For ${optionOf(match, 'color')}, send variantId ${match.id}. Nothing was charged.`;
+  }
+  return `items[${index}]: ${product.title} comes in ${colors.join(', ')}; ${shown} isn't one of them. Nothing was charged.`;
+}
 
 /**
  * Refuses a body field or query parameter the purchase doesn't read. readDryRun runs first, so a
@@ -137,10 +250,14 @@ function refuseUnknownFields(body: unknown, query: URLSearchParams): { error: st
     const what = inBody.length === 1 ? 'Unknown field' : 'Unknown fields';
     return { error: `${what} ${quoteFields(inBody)}. ${KNOWN_FIELDS_HINT} Nothing was charged.` };
   }
-  const inQuery = Array.from(new Set(query.keys())).filter((name) => !DRY_RUN_NAMES.includes(name));
+  const inQuery = Array.from(new Set(query.keys())).filter(
+    (name) => !DRY_RUN_NAMES.includes(name) && !isHarmlessQueryParameter(name)
+  );
   if (inQuery.length > 0) {
     const what = inQuery.length === 1 ? 'Unknown query parameter' : 'Unknown query parameters';
-    return { error: `${what} ${quoteFields(inQuery)}: the only one the purchase reads is dry_run. Nothing was charged.` };
+    return {
+      error: `${what} ${quoteFields(inQuery)}: the only one the purchase reads is dry_run (Vercel's preview-access parameters and utm_ tags are let through). Nothing was charged.`,
+    };
   }
   return null;
 }
@@ -266,6 +383,12 @@ export async function POST(request: NextRequest) {
     if (unknown) {
       return NextResponse.json({ error: unknown.error }, { status: 400 });
     }
+    // Then the extras it accepts but doesn't need: a currency other than USD, or a color that
+    // isn't the variant's, would mislead the agent about what it pays for.
+    const extras = readExtras(body as Record<string, unknown>);
+    if ('error' in extras) {
+      return NextResponse.json({ error: extras.error }, { status: 400 });
+    }
     const { items, agentId = 'unknown-agent', email } = parsed;
     let { shipping } = parsed;
 
@@ -295,6 +418,11 @@ export async function POST(request: NextRequest) {
       if (!variant) {
         console.warn('[MPP] Variant not found:', item.variantId);
         return NextResponse.json({ error: `Variant not found: ${item.variantId}` }, { status: 404 });
+      }
+
+      const clash = colorClash(product, variant, extras.colors[items.indexOf(item)], item.size, items.indexOf(item));
+      if (clash) {
+        return NextResponse.json({ error: clash }, { status: 400 });
       }
 
       // Tees and hoodies are printed to order, so an order without a size can't be filled.

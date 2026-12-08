@@ -5,18 +5,18 @@ This document outlines the implementation of the Stripe Machine Payments Protoco
 ## Protocol Overview
 
 ### Stripe MPP (Machine Payments Protocol)
-MPP is an open standard co-authored by Stripe and Tempo. It embeds payment negotiation directly into HTTP requests. When a resource (like a product) requires payment, the server returns a 402 status code with a JSON body containing a `challengeId` and a list of supported payment methods.
+MPP is an open standard co-authored by Stripe and Tempo. It embeds payment negotiation directly into HTTP requests. When a resource (like a product) requires payment, the server returns a 402 status code with a `WWW-Authenticate: Payment` header and a JSON body holding the payment request's `id`, the amount and the supported payment methods. The agent pays, then sends the same request again with an `Authorization: Payment` credential that names that `id`.
 
 ### x402 Protocol
 Similar to MPP, x402 is a protocol for internet payments that leverages the HTTP 402 status code. It is backed by Coinbase and Stripe, focusing on protocol minimization and embedding payments directly into HTTP requests, often using cryptocurrency on networks like Base.
 
 ## Wallet & Payment Address Management
 
-A key advantage of using Stripe's MPP implementation is that **you do not need to manually provision a wallet** for the store. Stripe handles the generation of unique deposit addresses for each transaction.
+The store holds no wallet and hands out no payment addresses. The wallet is the agent's: it grants a Stripe Shared Payment Token (`spt_...`) for the amount in the 402 payment request.
 
-- **Automated Generation**: When a purchase is initiated, the store creates a Stripe PaymentIntent in `mode: 'deposit'`.
-- **Dynamic Addresses**: Stripe returns a unique crypto deposit address (e.g., a USDC address on the Base or Tempo network) specifically for that PaymentIntent.
-- **Settlement**: Once the agent sends the crypto to that address, Stripe detects the transaction on-chain, confirms the PaymentIntent, and settles the funds (as USD or stablecoins) into your merchant account.
+- **Charging**: on the second request the store creates and confirms a Stripe PaymentIntent with that token, in US dollars, for the amount it priced itself. The token's own amount and currency are never trusted.
+- **Settlement**: Stripe settles the payment into the merchant account like any card payment, and the store's Stripe webhook records the order.
+- **Crypto deposit addresses** (PaymentIntents in `mode: 'deposit'`, paid on-chain) are not used today; they are on the roadmap below.
 
 ## Endpoints
 
@@ -49,6 +49,10 @@ The body names what to buy and where it goes:
 - `items` is required: `handle` and `variantId` come from the catalog, `quantity` is 1 to 20, and tees and hoodies need a `size` that the garment comes in.
 - `shipping` is required when anything in the order ships; country is `US` or `CA`.
 - `email` (for the receipt) and `agentId` (to tell agents apart in our records) are optional.
+- `color` on an item is optional. The variant already decides the color, so if you send one it must be that variant's color (in any capitals); another color is refused, naming the `variantId` to send for it. `currency` is optional and must be `USD`, the only currency the shop charges in.
+- Any other field, at any level, is refused with `400`, naming it, and nothing is charged: a misspelt or guessed test flag never turns into a payment. Query parameters other than `dry_run` are refused the same way, except Vercel's preview-access parameters (`x-vercel-protection-bypass`, `x-vercel-set-bypass-cookie`) and `utm_` tags, which are let through.
+
+**Dry run (to test without paying)**: send `"dry_run": true` in the body, or `?dry_run=1`. The shop runs the same checks and pricing as a real order and answers `200` with what it would charge: `line_items` (with size and color), `subtotal_cents`, `shipping_cents`, `total_cents` and `shipping_countries`. With an `Authorization: Payment` header it also checks the credential's form and gives the `order_id` that paying would create, without using the credential. Nothing is charged, saved or emailed, and Stripe is never called. Send `dry_run` once: `true`, `1` or `"yes"` mean a dry run; `false`, `0` or `"no"` a real request; any other value is refused. A test flag sent any other way (`test_mode`, `"mode": "test"`, `?test=1`, or a header such as `X-Dry-Run: 1`, `X-Mode: test` or `Prefer: dry-run`) is refused with nothing charged, never ignored.
 
 The flow follows the HTTP 402 pattern:
 

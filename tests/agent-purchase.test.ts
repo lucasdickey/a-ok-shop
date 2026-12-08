@@ -546,6 +546,130 @@ test("every field the shop documents is still read: the full order is charged on
   assert.equal(stripe.charges, 2);
 });
 
+// --- Harmless extras: accepted, so agents aren't turned away for nothing ---
+
+test("an item color that matches its variant, a USD currency and Vercel or utm_ query parameters are accepted and charged once each", async () => {
+  // tee.variant is the Sovereign Tee in Red.
+  const item = { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "M" };
+  const cases: Array<{ label: string; body: unknown; query?: string }> = [
+    { label: "color Red", body: order({}, { ...item, color: "Red" } as never) },
+    { label: "color in other capitals and spaces", body: order({ email: "b@example.com" }, { ...item, color: " rED " } as never) },
+    { label: "color null", body: order({ email: "c@example.com" }, { ...item, color: null } as never) },
+    { label: "currency USD", body: order({ email: "d@example.com", currency: "USD" }) },
+    { label: "currency usd", body: order({ email: "e@example.com", currency: " usd " }) },
+    { label: "Vercel preview access", body: order({ email: "f@example.com" }), query: "?x-vercel-protection-bypass=secret&x-vercel-set-bypass-cookie=true" },
+    { label: "utm_ tags", body: order({ email: "g@example.com" }), query: "?utm_source=hn&utm_medium=post&utm_campaign=show-hn" },
+    { label: "all at once, with dry_run=0", body: order({ email: "h@example.com", currency: "USD" }, { ...item, color: "Red" } as never), query: "?utm_source=hn&dry_run=0" },
+  ];
+  for (let i = 0; i < cases.length; i++) {
+    const { label, body, query } = cases[i];
+    const response = await POST(post(body, credential(`spt_extra_${i}`), query));
+    assert.equal(response.status, 200, `${label}: ${JSON.stringify(await response.clone().json())}`);
+    assert.equal(stripe.charges, i + 1, label);
+  }
+});
+
+test("the harmless extras work on a dry run too, which still charges nothing", async () => {
+  const item = { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "M", color: "red" };
+  const response = await POST(post(order({ currency: "USD", dry_run: true }, item as never), credential("spt_extra_dry"), "?utm_source=hn"));
+  assert.equal(response.status, 200);
+  const quote = await response.json();
+  assert.equal(quote.dry_run, true);
+  assert.equal(quote.line_items[0].color, "Red");
+  assert.equal(stripe.calls, 0);
+});
+
+test("a retry that adds or drops a matching color is the same order, charged once", async () => {
+  const item = { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "M" };
+  const first = await POST(post(order(), credential("spt_color_first")));
+  assert.equal(first.status, 200);
+  const retry = await POST(post(order({}, { ...item, color: "Red" } as never), credential("spt_color_second")));
+  assert.equal(retry.status, 200);
+  const again = await retry.json();
+  assert.equal(stripe.charges, 1, "the card is charged once");
+  assert.equal(again.orderId, (await first.json()).orderId);
+  assert.equal(again.repeat, true);
+});
+
+test("a color that isn't the variant's is refused, naming the variant to send, with nothing charged", async () => {
+  const item = { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "M" };
+  const product = getProductByHandle("a-ok-sovereign-tee");
+  const whiteM = product?.variants.edges
+    .map((edge) => edge.node)
+    .find((node) => node.selectedOptions?.some((o) => o.name === "Color" && o.value === "White") && node.selectedOptions?.some((o) => o.name === "Size" && o.value === "M"));
+  assert.ok(whiteM, "the Sovereign Tee comes in White, M");
+  const sticker = forSale("a-ok-machine-payable-sticker");
+  await assertRefused([
+    {
+      label: "White asked, Red variant sent",
+      request: () => post(order({}, { ...item, color: "white" } as never), credential("spt_clash")),
+      error: new RegExp(`items\\[0\\]: variant .* is A-OK Sovereign Tee in Red, not "white"\\. For White, send variantId ${whiteM.id.replace(/[/]/g, "\\/")}\\.`),
+    },
+    {
+      label: "a color the tee doesn't come in",
+      request: () => post(order({}, { ...item, color: "Black" } as never), credential("spt_clash")),
+      error: /comes in Red, Yellow, White; "Black" isn't one of them/,
+    },
+    {
+      label: "a color on the digital sticker",
+      request: () => post({ items: [{ handle: "a-ok-machine-payable-sticker", variantId: sticker.variant.id, quantity: 1, color: "Black" }], email: "buyer@example.com" }, credential("spt_clash")),
+      error: /has no color to choose: leave out items\[0\]\.color/,
+    },
+    { label: "a color that isn't text", request: () => post(order({}, { ...item, color: 7 } as never), credential("spt_clash")), error: /items\[0\]\.color must be a color name/ },
+    { label: "a color on a dry run", request: () => post(order({ dry_run: true }, { ...item, color: "Black" } as never)), error: /"Black" isn't one of them/ },
+  ]);
+});
+
+test("a currency other than USD is refused, not charged", async () => {
+  await assertRefused(
+    ["EUR", "CAD", "", 840, { code: "USD" }].map((currency) => ({
+      label: JSON.stringify(currency),
+      request: () => post(order({ currency }), credential("spt_currency")),
+      error: /The shop charges in US dollars only/,
+    }))
+  );
+});
+
+test("a test guess sent as a header value or a test-like header name is refused, not charged", async () => {
+  const headers: Array<Record<string, string>> = [
+    { "X-Mode": "test" }, { "Mode": "Test" }, { "X-Payment-Mode": "sandbox" }, { "X-Env": "test" }, { "X-Environment": "testing" },
+    { "X-Stripe-Mode": "test_mode" }, { Prefer: "dry-run" }, { Prefer: "return=minimal, dry-run" }, { Prefer: "test" },
+    { Prefer: 'handling=strict; mode="test"' }, { "X-Test-Run": "1" }, { "X-Validate-Only": "true" }, { "X-Noop": "1" },
+    { "X-Stripe-Livemode": "false" }, { "X-Simulation": "on" },
+  ];
+  await assertRefused(
+    headers.map((header) => ({
+      label: JSON.stringify(header),
+      request: () => postRaw(JSON.stringify(order()), credential("spt_header"), "", header),
+      error: /(Unknown header .*|looks like a test flag, but the shop reads none from headers: )send (the test flag as )?dry_run/,
+    }))
+  );
+});
+
+test("ordinary headers and a live mode still go through, and are charged", async () => {
+  const headers: Array<Record<string, string>> = [
+    { Prefer: "return=minimal" }, { Prefer: "respond-async, wait=10" }, { "Sec-Fetch-Mode": "cors" }, { "X-Mode": "live" },
+    { "X-Env": "production" }, { "X-Vercel-Env": "preview" }, { "User-Agent": "test-harness-agent/1.0" },
+    { "Idempotency-Key": "abc-123" }, { "X-Request-Id": "req_test_1" }, { "X-Vercel-Protection-Bypass": "secret" },
+  ];
+  for (let i = 0; i < headers.length; i++) {
+    const header = headers[i];
+    const response = await POST(postRaw(JSON.stringify(order({ email: `h${i}@example.com` })), credential(`spt_ordinary_${i}`), "", header));
+    assert.equal(response.status, 200, `${JSON.stringify(header)}: ${JSON.stringify(await response.clone().json())}`);
+  }
+  assert.equal(stripe.charges, headers.length);
+});
+
+test("a query parameter outside the let-through list is still refused, even one that looks like a tag", async () => {
+  await assertRefused(
+    ["?utm_dry_run=1", "?utm=1", "?ref=hn", "?x-vercel-protection-bypass=s&mode=test"].map((query) => ({
+      label: query,
+      request: () => post(order(), credential("spt_query"), query),
+      error: /Unknown query (flag|parameter)/,
+    }))
+  );
+});
+
 // --- US-only colors (app/lib/us-only.ts): the agent purchase keeps the store checkout's rule ---
 
 /** A variant of this product in this color, for sale in size M. */
