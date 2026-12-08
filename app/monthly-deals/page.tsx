@@ -87,12 +87,14 @@ export default function MonthlyDealsPage() {
           MONTHLY DEALS
         </h1>
         <p className="text-lg text-gray-600 max-w-xl mx-auto mb-4">
-          Exclusive limited-time offers. New design every month.
+          One hoodie. Marked down. Same ape.
         </p>
-        {/* Inline Deal Banner */}
+        {/* Inline Deal Banner. It names no month: this page is built ahead of time, so a typed or
+            computed month goes stale, as a typed one did for over a year.
+            tests/monthly-deal-no-month.test.ts keeps it that way. */}
         <div className="bg-gradient-to-r from-red-600 to-red-700 text-white rounded-lg py-3 px-6 inline-block">
-          <span className="font-bebas-neue text-lg mr-2">LIMITED TIME:</span>
-          <span className="text-base">Save ${savings.toFixed(2)} ({savingsPercent}% off) - October 2025 Only</span>
+          <span className="font-bebas-neue text-lg mr-2">THIS MONTH&apos;S DEAL:</span>
+          <span className="text-base">Save ${savings.toFixed(2)} ({savingsPercent}% off)</span>
         </div>
       </div>
 
@@ -104,16 +106,12 @@ export default function MonthlyDealsPage() {
           <div className="relative aspect-square overflow-hidden rounded-lg bg-gray-100 border-2 border-[#1F1F1F]">
             <Image
               src={MONTHLY_DEAL.images[selectedImageIndex]}
-              alt={MONTHLY_DEAL.title}
+              alt={`${MONTHLY_DEAL.title} view ${selectedImageIndex + 1}`}
               fill
               className="object-cover"
               priority
               key={selectedImageIndex} // Force re-render when index changes
             />
-            {/* Debug info */}
-            <div className="absolute top-2 left-2 bg-black bg-opacity-50 text-white text-xs px-2 py-1 rounded">
-              Image {selectedImageIndex + 1}
-            </div>
           </div>
           
           {/* Image Thumbnails */}

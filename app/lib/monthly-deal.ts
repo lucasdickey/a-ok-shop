@@ -23,7 +23,6 @@ export const MONTHLY_DEAL = {
     "Simplified A-OK mascot on front",
     "Classic hoodie fit",
     "Designed for prompt engineers & digital therapists",
-    "Limited monthly release",
   ],
 };
 
