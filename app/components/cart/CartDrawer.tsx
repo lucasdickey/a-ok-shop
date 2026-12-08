@@ -5,7 +5,8 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { MAX_QUANTITY_PER_ITEM, useCart } from './CartProvider';
 import { CLOTHING_SIZES } from '@/app/lib/sizes';
-import { track } from '@/app/lib/analytics';
+import { getAnalyticsId, track } from '@/app/lib/analytics';
+import ShippingNotice from '@/app/components/ShippingNotice';
 
 export default function CartDrawer() {
   const { cart, isOpen, closeCart, removeFromCart, updateQuantity, updateSize, subtotal } = useCart();
@@ -13,6 +14,19 @@ export default function CartDrawer() {
   const drawerRef = useRef<HTMLDivElement>(null);
   
   const isMonthlyDeals = pathname?.startsWith('/monthly-deals');
+  // True from the Checkout press until Stripe's page opens, so a second press
+  // doesn't open a second checkout.
+  const [checkingOut, setCheckingOut] = useState(false);
+
+  // Coming back from Stripe with the Back button can restore this page as it was left,
+  // button still busy: free it again.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setCheckingOut(false);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
 
   // Handle click outside to close
   useEffect(() => {
@@ -108,7 +122,8 @@ export default function CartDrawer() {
   }, [isOpen]);
 
   const handleCheckout = async () => {
-    if (cart.length === 0) return;
+    if (cart.length === 0 || checkingOut) return;
+    setCheckingOut(true);
 
     const flow = isMonthlyDeals ? 'monthly_deals' : 'catalog';
     track('checkout_started', {
@@ -130,7 +145,9 @@ export default function CartDrawer() {
         },
         body: JSON.stringify({
           items: cart,
-          subtotal
+          subtotal,
+          channel: 'site',
+          analytics_id: getAnalyticsId(),
         }),
       });
 
@@ -151,6 +168,7 @@ export default function CartDrawer() {
       console.error('Error creating checkout:', error);
       const reason = error instanceof Error ? error.message : '';
       track('checkout_failed', { reason: reason || 'unknown', flow });
+      setCheckingOut(false);
       alert(
         reason && reason !== 'Failed to create checkout session'
           ? `${reason}. Please update your cart and try again.`
@@ -297,16 +315,19 @@ export default function CartDrawer() {
                 <p>SUBTOTAL</p>
                 <p className="font-mono">${subtotal.toFixed(2)}</p>
               </div>
-              <p className="micro mt-1 text-[10px] text-dark-light">
-                Shipping and taxes calculated at checkout.
-              </p>
+              <ShippingNotice className="mt-1" detail="Shipping and taxes calculated at checkout." />
               <div className="mt-4">
+                {/* aria-disabled rather than disabled, so focus stays on the button while it works. */}
                 <button
                   onClick={handleCheckout}
-                  className="btn btn-primary min-h-[52px] w-full justify-between"
+                  aria-disabled={checkingOut}
+                  className="btn btn-primary min-h-[52px] w-full justify-between aria-disabled:cursor-wait aria-disabled:opacity-60"
                 >
-                  Checkout <span aria-hidden="true">↗</span>
+                  {checkingOut ? 'Opening checkout…' : 'Checkout'} <span aria-hidden="true">↗</span>
                 </button>
+                <span role="status" className="sr-only">
+                  {checkingOut ? 'Opening checkout' : ''}
+                </span>
               </div>
               <div className="mt-3 flex justify-center text-xs">
                 <button

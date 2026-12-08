@@ -38,7 +38,7 @@
       "post": {
         "operationId": "createCheckout",
         "summary": "Create checkout session",
-        "description": "Create a Stripe Checkout Session for purchasing products. Returns a hosted checkout URL that can be used to complete the purchase. Supports multiple items and custom success/cancel URLs. Items are priced from the catalog; shipping to the US and Canada is added at checkout (free over $50), and the shopper enters shipping and payment on the hosted page.",
+        "description": "Create a Stripe Checkout Session for purchasing products. Returns a hosted checkout URL that can be used to complete the purchase. Supports multiple items and custom success/cancel URLs. Items are priced from the catalog; shipping to the US and Canada is added at checkout (free over $50), and the shopper enters shipping and payment on the hosted page. To test an agent, send `dry_run: true`: the response is a quote (price, shipping, countries we ship to) and no Stripe session is created.",
         "requestBody": {
           "required": true,
           "content": {
@@ -51,11 +51,14 @@
         },
         "responses": {
           "200": {
-            "description": "Checkout session created successfully",
+            "description": "Checkout session created successfully, or, with dry_run, a quote",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CheckoutResponse"
+                  "anyOf": [
+                    { "$ref": "#/components/schemas/CheckoutResponse" },
+                    { "$ref": "#/components/schemas/CheckoutQuote" }
+                  ]
                 }
               }
             }
@@ -312,6 +315,11 @@
               "type": "string"
             },
             "description": "Custom metadata to attach to the checkout session"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "default": false,
+            "description": "Return a quote (price, shipping, countries we ship to) without creating a Stripe Checkout Session. Use it when testing an agent."
           }
         }
       },
@@ -343,6 +351,37 @@
               }
             }
           }
+        }
+      },
+      "CheckoutQuote": {
+        "type": "object",
+        "description": "What checkout would charge. Nothing was created in Stripe and nothing was charged. Tax and promotion codes are applied on Stripe's page.",
+        "properties": {
+          "protocol": { "type": "string", "example": "acp-draft-2024-12" },
+          "dry_run": { "type": "boolean", "enum": [true] },
+          "would_create": { "type": "string", "example": "stripe_checkout_session" },
+          "currency": { "type": "string", "example": "usd" },
+          "line_items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "quantity": { "type": "integer" },
+                "unit_amount_cents": { "type": "integer" },
+                "variant_id": { "type": "string" },
+                "size": { "type": "string" },
+                "color": { "type": "string" }
+              }
+            }
+          },
+          "subtotal_cents": { "type": "integer" },
+          "shipping_cents": { "type": "integer" },
+          "total_before_tax_cents": { "type": "integer" },
+          "shipping_countries": { "type": "array", "items": { "type": "string" }, "example": ["US", "CA"] },
+          "visitor_country": { "type": "string", "nullable": true, "description": "Always null on this endpoint: the caller is the agent's server, not the shopper. Shipping depends on the delivery address." },
+          "ships_to_visitor_country": { "type": "boolean", "nullable": true },
+          "note": { "type": "string" }
         }
       },
       "DelegatePaymentRequest": {

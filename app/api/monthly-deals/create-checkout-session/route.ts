@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripeClient } from "@/app/lib/stripe-client";
+import { buildCheckoutLabels, parseAnalyticsId, visitorCountry } from "@/app/lib/checkout-labels";
 import {
   createStoreCheckoutSession,
   parseCartItems,
@@ -93,11 +94,18 @@ export async function POST(request: NextRequest) {
     }
 
     const baseUrl = getBaseUrl(request);
+    const analyticsId = parseAnalyticsId(body?.analytics_id);
     const result = await createStoreCheckoutSession(stripe, catalogItems, {
       baseUrl,
       successUrl: `${baseUrl}/monthly-deals/success?session_id={CHECKOUT_SESSION_ID}`,
       cancelUrl: `${baseUrl}/monthly-deals`,
       metadata: { source: "monthly-deals", month: MONTHLY_DEAL.month },
+      labels: buildCheckoutLabels({
+        channel: "monthly_deal",
+        country: visitorCountry(request.headers),
+        analyticsId,
+      }),
+      reuseKey: analyticsId ?? undefined,
       serverPricedLines: dealLines,
     });
     if ("error" in result) {

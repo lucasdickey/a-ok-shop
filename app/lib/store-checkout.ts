@@ -1,5 +1,8 @@
+import { createHash } from "crypto";
 import type Stripe from "stripe";
 import { getAllProducts, isSameId, type SimpleProduct } from "@/app/lib/catalog";
+import type { CheckoutLabels } from "@/app/lib/checkout-labels";
+import { SHIPPING_COUNTRIES, shipsTo } from "@/app/lib/shipping";
 import { getClothingSizes, isClothing } from "@/app/lib/sizes";
 
 /*
@@ -12,8 +15,7 @@ import { getClothingSizes, isClothing } from "@/app/lib/sizes";
 const FREE_SHIPPING_THRESHOLD_CENTS = 5000;
 const FLAT_SHIPPING_CENTS = 999;
 const MAX_QUANTITY_PER_ITEM = 20;
-/** We only ship to these countries. */
-export const SHIPPING_COUNTRIES = ["US", "CA"] as const;
+export { SHIPPING_COUNTRIES };
 
 export type CartItemInput = {
   variantId: string;
@@ -121,7 +123,18 @@ export type CheckoutOptions = {
   locale?: Stripe.Checkout.SessionCreateParams.Locale;
   /** Extra notes on the order; `source` defaults to "a-ok-shop-catalog". */
   metadata?: Record<string, string>;
+  /**
+   * Where the checkout came from (app/lib/checkout-labels.ts). Written after `metadata`,
+   * so a caller's own notes can't overwrite them.
+   */
+  labels?: CheckoutLabels;
   idempotencyKey?: string;
+  /**
+   * Who is checking out, such as the analytics visitor id. When set, the same visitor
+   * checking out the same cart again within 30 minutes gets their open session back
+   * instead of a new one.
+   */
+  reuseKey?: string;
   /**
    * Lines the caller has already priced on the server (for example the monthly deal,
    * which isn't in the catalog). They count toward the free-shipping threshold.
@@ -136,18 +149,20 @@ export type ServerPricedLine = {
   quantity: number;
 };
 
-/**
- * Prices the cart from the server-side catalog (never from the client) and creates the
- * Stripe Checkout Session. Returns an error message for the shopper if an item can't be sold.
- */
-export async function createStoreCheckoutSession(
-  stripe: Stripe,
-  items: CartItemInput[],
-  options: CheckoutOptions
-): Promise<{ session: Stripe.Checkout.Session } | { error: string }> {
-  // Check if Stripe Tax is enabled (requires tax registration in Stripe Dashboard)
-  const automaticTaxEnabled = process.env.STRIPE_AUTOMATIC_TAX_ENABLED === "true";
+export type PricedCart = {
+  lineItems: Stripe.Checkout.SessionCreateParams.LineItem[];
+  subtotalCents: number;
+  shippingCents: number;
+};
 
+/**
+ * Prices the cart from the server-side catalog (never from the client), with shipping.
+ * Returns an error message for the shopper if an item can't be sold.
+ */
+export function priceStoreCart(
+  items: CartItemInput[],
+  serverPricedLines: ServerPricedLine[] = []
+): PricedCart | { error: string } {
   const products = getAllProducts();
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [];
   let subtotalCents = 0;
@@ -187,7 +202,7 @@ export async function createStoreCheckoutSession(
     });
   }
 
-  for (const line of options.serverPricedLines ?? []) {
+  for (const line of serverPricedLines) {
     lineItems.push(line.lineItem);
     subtotalCents += line.unitAmountCents * line.quantity;
   }
@@ -197,51 +212,188 @@ export async function createStoreCheckoutSession(
   const shippingCents =
     subtotalCents < FREE_SHIPPING_THRESHOLD_CENTS ? FLAT_SHIPPING_CENTS : 0;
 
-  const session = await stripe.checkout.sessions.create(
+  return { lineItems, subtotalCents, shippingCents };
+}
+
+/** What a dry run returns: what checkout would charge, without opening a Stripe session. */
+export type CheckoutQuote = {
+  dry_run: true;
+  /** What a real call would make. */
+  would_create: "stripe_checkout_session";
+  currency: "usd";
+  line_items: Array<{
+    name: string;
+    quantity: number;
+    unit_amount_cents: number;
+    variant_id?: string;
+    size?: string;
+    color?: string;
+  }>;
+  subtotal_cents: number;
+  shipping_cents: number;
+  /** Subtotal plus shipping. Tax and any promotion code are applied on Stripe's page. */
+  total_before_tax_cents: number;
+  shipping_countries: string[];
+  /** The browser's country, from its IP address. Null when unknown, and for the agent API, where it would be the agent's server. */
+  visitor_country: string | null;
+  /** Null when the visitor's country is unknown. Shipping depends on the delivery address, not on this. */
+  ships_to_visitor_country: boolean | null;
+  note: string;
+};
+
+/** Prices the cart as checkout would, for a dry run. Creates nothing in Stripe. */
+export function quoteStoreCheckout(
+  items: CartItemInput[],
+  options: { country: string | null; serverPricedLines?: ServerPricedLine[] }
+): CheckoutQuote | { error: string } {
+  const priced = priceStoreCart(items, options.serverPricedLines);
+  if ("error" in priced) return priced;
+
+  return {
+    dry_run: true,
+    would_create: "stripe_checkout_session",
+    currency: "usd",
+    line_items: priced.lineItems.map((line) => {
+      const data = line.price_data;
+      const notes = data?.product_data?.metadata ?? {};
+      return {
+        name: data?.product_data?.name ?? "",
+        quantity: line.quantity ?? 1,
+        unit_amount_cents: data?.unit_amount ?? 0,
+        ...(notes.variantId ? { variant_id: String(notes.variantId) } : {}),
+        ...(notes.size ? { size: String(notes.size) } : {}),
+        ...(notes.color ? { color: String(notes.color) } : {}),
+      };
+    }),
+    subtotal_cents: priced.subtotalCents,
+    shipping_cents: priced.shippingCents,
+    total_before_tax_cents: priced.subtotalCents + priced.shippingCents,
+    shipping_countries: [...SHIPPING_COUNTRIES],
+    visitor_country: options.country,
+    ships_to_visitor_country: shipsTo(options.country),
+    note:
+      "Dry run: no Stripe session was created and nothing was charged. Send the same request without dry_run to get a checkout link. We ship to addresses in the US and Canada; the shopper enters the address on Stripe's page. Tax and promotion codes are applied there too.",
+  };
+}
+
+/** How long an open session can be handed out again for the same cart. */
+const REUSE_WINDOW_SECONDS = 30 * 60;
+/** Sessions last 24 hours; don't hand out one that is about to expire. */
+const MIN_SECONDS_LEFT = 60 * 60;
+
+/** A short, stable hash of everything that makes a session what it is. */
+function fingerprint(reuseKey: string, params: Stripe.Checkout.SessionCreateParams): string {
+  return createHash("sha256")
+    .update(JSON.stringify([reuseKey, params]))
+    .digest("hex")
+    .slice(0, 32);
+}
+
+/** An open session made for this fingerprint in the last 30 minutes, if any. */
+async function findOpenSession(
+  stripe: Stripe,
+  cartFingerprint: string
+): Promise<Stripe.Checkout.Session | null> {
+  const now = Math.floor(Date.now() / 1000);
+  // A short time limit: if Stripe is slow to answer, make a new session instead of waiting.
+  const recent = await stripe.checkout.sessions.list(
     {
-      line_items: lineItems,
-      mode: "payment",
-      success_url:
-        options.successUrl || `${options.baseUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: options.cancelUrl || `${options.baseUrl}/products`,
-      shipping_address_collection: {
-        allowed_countries: [...SHIPPING_COUNTRIES],
+      status: "open",
+      created: { gte: now - REUSE_WINDOW_SECONDS },
+      limit: 100,
+    },
+    { timeout: 3000 }
+  );
+  return (
+    recent.data.find(
+      (session) =>
+        session.metadata?.cart_fingerprint === cartFingerprint &&
+        session.status === "open" &&
+        Boolean(session.url) &&
+        session.expires_at - now > MIN_SECONDS_LEFT
+    ) ?? null
+  );
+}
+
+/**
+ * Prices the cart from the server-side catalog (never from the client) and creates the
+ * Stripe Checkout Session, or hands back the visitor's open one for the same cart (see
+ * `reuseKey`). Returns an error message for the shopper if an item can't be sold.
+ */
+export async function createStoreCheckoutSession(
+  stripe: Stripe,
+  items: CartItemInput[],
+  options: CheckoutOptions
+): Promise<{ session: Stripe.Checkout.Session; reused: boolean } | { error: string }> {
+  // Check if Stripe Tax is enabled (requires tax registration in Stripe Dashboard)
+  const automaticTaxEnabled = process.env.STRIPE_AUTOMATIC_TAX_ENABLED === "true";
+
+  const priced = priceStoreCart(items, options.serverPricedLines);
+  if ("error" in priced) return priced;
+  const { lineItems, shippingCents } = priced;
+
+  const params: Stripe.Checkout.SessionCreateParams = {
+    line_items: lineItems,
+    mode: "payment",
+    success_url:
+      options.successUrl || `${options.baseUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: options.cancelUrl || `${options.baseUrl}/products`,
+    shipping_address_collection: {
+      allowed_countries: [...SHIPPING_COUNTRIES],
+    },
+    shipping_options: [
+      {
+        shipping_rate_data: {
+          type: "fixed_amount",
+          display_name: shippingCents > 0 ? "Standard shipping" : "Free shipping",
+          fixed_amount: { amount: shippingCents, currency: "usd" },
+        },
       },
-      shipping_options: [
-        {
-          shipping_rate_data: {
-            type: "fixed_amount",
-            display_name: shippingCents > 0 ? "Standard shipping" : "Free shipping",
-            fixed_amount: { amount: shippingCents, currency: "usd" },
-          },
-        },
-      ],
-      phone_number_collection: { enabled: true },
-      // Lets shoppers enter the code they win in Run, Human, Run! (created by /api/discount).
-      allow_promotion_codes: true,
-      customer_creation: "always",
-      customer_email: options.customerEmail,
-      locale: options.locale,
-      metadata: {
-        source: "a-ok-shop-catalog",
-        ...options.metadata,
+    ],
+    phone_number_collection: { enabled: true },
+    // Lets shoppers enter the code they win in Run, Human, Run! (created by /api/discount).
+    allow_promotion_codes: true,
+    customer_creation: "always",
+    customer_email: options.customerEmail,
+    locale: options.locale,
+    // The analytics visitor id, so a Stripe order can be matched to the visit.
+    client_reference_id: options.labels?.posthog_distinct_id,
+    metadata: {
+      source: "a-ok-shop-catalog",
+      ...options.metadata,
+      ...options.labels,
+    },
+    // Only enable automatic tax if configured in Stripe Dashboard
+    ...(automaticTaxEnabled && {
+      automatic_tax: {
+        enabled: true,
       },
-      // Only enable automatic tax if configured in Stripe Dashboard
-      ...(automaticTaxEnabled && {
-        automatic_tax: {
-          enabled: true,
-        },
-      }),
-      // Custom branding
-      custom_text: {
-        submit: {
-          message:
-            "Items ship within 3-5 business days after payment confirmation.",
-        },
+    }),
+    // Custom branding
+    custom_text: {
+      submit: {
+        message:
+          "Items ship within 3-5 business days after payment confirmation.",
       },
     },
+  };
+
+  if (options.reuseKey) {
+    const cartFingerprint = fingerprint(options.reuseKey, params);
+    params.metadata = { ...params.metadata, cart_fingerprint: cartFingerprint };
+    try {
+      const open = await findOpenSession(stripe, cartFingerprint);
+      if (open) return { session: open, reused: true };
+    } catch (error) {
+      // Reuse is a nicety: if the lookup fails, make a new session as before.
+      console.error("Couldn't look up open checkout sessions:", error instanceof Error ? error.message : error);
+    }
+  }
+
+  const session = await stripe.checkout.sessions.create(
+    params,
     options.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : undefined
   );
 
-  return { session };
+  return { session, reused: false };
 }

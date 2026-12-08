@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { MAX_QUANTITY_PER_ITEM, useCart, type CartItem } from "@/app/components/cart/CartProvider";
 import { getPrintRequests, setPrintRequest } from "@/app/components/PrintRequestButton";
+import { getAnalyticsId } from "@/app/lib/analytics";
+import { isDryRun } from "@/app/lib/checkout-labels";
 
 /*
  * WebMCP: the shop's own actions, offered as tools to AI agents running in the visitor's browser
@@ -104,6 +106,8 @@ export default function WebMcpTools() {
   // Tools are registered once; these refs give them the current cart, router and page.
   const live = useRef({ cartApi, router, pathname });
   live.current = { cartApi, router, pathname };
+  // Set while begin_checkout is opening a checkout, so a repeated call doesn't open a second one.
+  const checkoutStarting = useRef(false);
 
   useEffect(() => {
     const context: ModelContext | undefined =
@@ -266,29 +270,58 @@ export default function WebMcpTools() {
         name: "begin_checkout",
         title: "Go to checkout",
         description:
-          "Take the shopper to secure checkout (Stripe) for everything in the cart. The shopper enters shipping and payment there themselves; nothing is charged by this tool. Confirm the cart with the shopper first.",
-        inputSchema: { type: "object", properties: {} },
+          "Take the shopper to secure checkout (Stripe) for everything in the cart. The shopper enters shipping and payment there themselves; nothing is charged by this tool. Confirm the cart with the shopper first. We ship to the US and Canada only. Testing your agent? Pass dry_run: true to get the price, shipping and countries we ship to without opening a checkout.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            dry_run: {
+              type: "boolean",
+              description: "Return what checkout would charge, without opening a checkout or leaving the page. Use it for tests.",
+            },
+          },
+        },
         annotations: { consequentialHint: true },
-        execute: async () => {
+        execute: async ({ dry_run }) => {
           const { cart, subtotal, closeCart } = live.current.cartApi;
           if (cart.length === 0) return { error: "The cart is empty." };
           if (live.current.pathname?.startsWith("/monthly-deals")) {
             return { error: "Monthly deals use their own checkout button on this page." };
           }
-          const response = await fetch("/api/catalog/checkout", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ items: cart, subtotal }),
-          });
-          const data = (await response.json().catch(() => ({}))) as { url?: string; error?: unknown };
-          if (!response.ok || !data.url) {
-            return { error: typeof data.error === "string" ? data.error : "Checkout couldn't start. Try again." };
+          // Read the flag as the server does, so "true" never opens a real checkout.
+          const dryRun = isDryRun(dry_run);
+          if (!dryRun && checkoutStarting.current) return { error: "Checkout is already opening." };
+          if (!dryRun) checkoutStarting.current = true;
+          let opening = false;
+          try {
+            const response = await fetch("/api/catalog/checkout", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                items: cart,
+                subtotal,
+                channel: "agent_browser",
+                analytics_id: getAnalyticsId(),
+                dry_run: dryRun,
+              }),
+            });
+            const data = (await response.json().catch(() => ({}))) as { url?: string; error?: unknown };
+            if (!response.ok) {
+              return { error: typeof data.error === "string" ? data.error : "Checkout couldn't start. Try again." };
+            }
+            if (dryRun) return data;
+            if (!data.url) return { error: "Checkout couldn't start. Try again." };
+            closeCart();
+            opening = true;
+            const url = data.url;
+            // Leave a moment for this result to reach the agent before the page changes.
+            window.setTimeout(() => window.location.assign(url), 400);
+            return { status: "Opening secure checkout. The shopper completes shipping and payment there.", checkout_url: url };
+          } finally {
+            // Free the guard at once if checkout didn't start; otherwise keep it up while the
+            // page moves to Stripe, and free it later in case the move is blocked.
+            if (!dryRun && !opening) checkoutStarting.current = false;
+            if (opening) window.setTimeout(() => (checkoutStarting.current = false), 10000);
           }
-          closeCart();
-          const url = data.url;
-          // Leave a moment for this result to reach the agent before the page changes.
-          window.setTimeout(() => window.location.assign(url), 400);
-          return { status: "Opening secure checkout. The shopper completes shipping and payment there.", checkout_url: url };
         },
       },
       {

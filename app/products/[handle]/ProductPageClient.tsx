@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import AddToCartButton from '@/app/components/product/AddToCartButton';
+import ShippingNotice from '@/app/components/ShippingNotice';
 
 type ProductImage = {
   url: string;
@@ -226,6 +227,7 @@ export function ProductDetails({
         <span className="micro">Price, before the good decisions</span>
         <p className="text-3xl font-bold">${price.toFixed(2)}</p>
       </div>
+      <ShippingNotice className="mt-2" />
 
       {/* Color selector for products with color options */}
       {hasColorOptions && colorOptions && (
