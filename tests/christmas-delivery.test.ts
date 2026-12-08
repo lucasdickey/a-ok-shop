@@ -12,8 +12,10 @@ import {
   PLACING_BUSINESS_DAYS,
   SLOWEST_BUSINESS_DAYS,
   addBusinessDays,
+  christmasLateFrom,
   christmasOrderBy,
   christmasOrderByLine,
+  christmasRule,
   latestStart,
   shopToday,
   type ChristmasRule,
@@ -87,7 +89,9 @@ test("the shop's day is US Eastern", () => {
   assert.equal(shopToday(new Date("2026-12-08T05:00:00Z")), "2026-12-08");
 });
 
-test("2026 as it stands: the line shows through 7 December and is gone at midnight Eastern", () => {
+const LATE = "Ordered now, this may not arrive by Christmas.";
+
+test("2026 as it stands: the date shows through 7 December, then plainly that it may not arrive", () => {
   assert.equal(
     christmasOrderByLine([TEE], new Date("2026-12-01T15:00:00Z")),
     "Order by 7 December for delivery by Christmas in the US."
@@ -96,10 +100,10 @@ test("2026 as it stands: the line shows through 7 December and is gone at midnig
     christmasOrderByLine([TEE], new Date("2026-12-08T04:59:59Z")),
     "Order by 7 December for delivery by Christmas in the US."
   );
-  assert.equal(christmasOrderByLine([TEE], new Date("2026-12-08T05:00:00Z")), null);
-  assert.equal(christmasOrderByLine([TEE], new Date("2026-12-20T12:00:00Z")), null);
+  assert.equal(christmasOrderByLine([TEE], new Date("2026-12-08T05:00:00Z")), LATE);
+  assert.equal(christmasOrderByLine([TEE], new Date("2026-12-20T12:00:00Z")), LATE);
   assert.equal(christmasOrderByLine([TEE], new Date("2026-12-26T12:00:00Z")), null);
-  // No rule for a year nobody has read Printful's dates for.
+  // No rule for a year nobody has read Printful's dates for: no date before the worst case.
   assert.equal(christmasOrderByLine([TEE], new Date("2027-12-01T12:00:00Z")), null);
 });
 
@@ -138,12 +142,15 @@ test("each country gets its own date, only where the item can ship", () => {
     christmasOrderByLine([TEE], early, { rules: BOTH, countries: ["US"] }),
     "Order by 7 December for delivery by Christmas in the US."
   );
-  // After the US date, Canada alone.
+  // After the US date: Canada's date, and the US named as one that may not make it.
   assert.equal(
     christmasOrderByLine([TEE], new Date("2026-12-08T15:00:00Z"), { rules: BOTH }),
-    "Order by 9 December for delivery by Christmas in Canada."
+    "Order by 9 December for delivery by Christmas in Canada. Ordered now, this may not arrive by Christmas in the US."
   );
-  assert.equal(christmasOrderByLine([TEE], new Date("2026-12-10T05:00:00Z"), { rules: BOTH }), null);
+  // On a page that ships to the US only, the US is all there is to say.
+  assert.equal(christmasOrderByLine([TEE], new Date("2026-12-08T15:00:00Z"), { rules: BOTH, countries: ["US"] }), LATE);
+  // After both dates: no country named.
+  assert.equal(christmasOrderByLine([TEE], new Date("2026-12-10T05:00:00Z"), { rules: BOTH }), LATE);
   // The same day for both: one date. (Printful's 9 December in both, with no wait to place.)
   const sameDay = { 2026: { deliverBy: "2026-12-24", printfulDeadline: { US: "2026-12-09", CA: "2026-12-09" } } };
   assert.equal(
@@ -156,6 +163,92 @@ test("one calm sentence: no urgency words", () => {
   const line = christmasOrderByLine([TEE], new Date("2026-12-01T15:00:00Z"), { rules: BOTH })!;
   assert.doesNotMatch(line, /!|hurry|last chance|only \d|left|now|soon|quick|don't miss/i);
   assert.equal(line.split(". ").length, 1);
+});
+
+test("edge days, in US Eastern: the day after the date, 25 December itself, and after it", () => {
+  const at = (iso: string) => christmasOrderByLine([TEE], new Date(iso));
+  // The last safe day ends at midnight Eastern (05:00 UTC in December).
+  assert.equal(at("2026-12-08T04:59:59Z"), "Order by 7 December for delivery by Christmas in the US.");
+  assert.equal(at("2026-12-08T05:00:00Z"), LATE);
+  // Late on 7 December in California is already 8 December in the shop's zone: the plainer line.
+  assert.equal(at("2026-12-08T07:30:00Z"), LATE);
+  // Through 25 December, Eastern, and gone at midnight.
+  assert.equal(at("2026-12-25T12:00:00Z"), LATE);
+  assert.equal(at("2026-12-26T04:59:59Z"), LATE);
+  assert.equal(at("2026-12-26T05:00:00Z"), null);
+  assert.equal(at("2026-12-31T23:00:00Z"), null);
+  assert.equal(at("2027-01-02T12:00:00Z"), null);
+});
+
+test("never silent between a country's date and Christmas: every December day of 2026", () => {
+  for (let date = 1; date <= 31; date += 1) {
+    const day = `2026-12-${String(date).padStart(2, "0")}`;
+    const noon = new Date(`${day}T17:00:00Z`); // noon Eastern
+    const expected =
+      day <= "2026-12-07"
+        ? "Order by 7 December for delivery by Christmas in the US."
+        : day <= "2026-12-25"
+          ? LATE
+          : null;
+    assert.equal(christmasOrderByLine([TEE], noon), expected, day);
+  }
+});
+
+test("a country with no date on record: late from the day after the earliest known date, or its own worst case", () => {
+  const rule = CHRISTMAS_RULES[2026];
+  assert.equal(christmasLateFrom("US", rule), "2026-12-08"); // the day after its own 7 December
+  // Canada: its worst case is 9 December (2 + 9 business days back from the 24th), the US date is
+  // the 7th; the earlier wins.
+  assert.equal(christmasLateFrom("CA", rule), "2026-12-08");
+  // With no deadline for anyone, each country's own worst case.
+  const none: ChristmasRule = { deliverBy: "2026-12-24", printfulDeadline: {} };
+  assert.equal(christmasLateFrom("US", none), "2026-12-09");
+  assert.equal(christmasLateFrom("CA", none), "2026-12-10");
+  // A Canada-only view in 2026 (Canada's date unknown) still says it plainly.
+  assert.equal(christmasOrderByLine([TEE], new Date("2026-12-07T17:00:00Z"), { countries: ["CA"] }), null);
+  assert.equal(christmasOrderByLine([TEE], new Date("2026-12-08T17:00:00Z"), { countries: ["CA"] }), LATE);
+});
+
+test("a year with no rule: no date, and the plain line once the worst case has passed", () => {
+  assert.deepEqual(christmasRule(2027), { deliverBy: "2027-12-24", printfulDeadline: {} });
+  assert.equal(christmasRule(2026), CHRISTMAS_RULES[2026]);
+  // 24 December 2027 is a Friday: 12 business days back is Wednesday 8 December.
+  assert.equal(christmasOrderByLine([TEE], new Date("2027-12-08T17:00:00Z")), null);
+  // The US worst case ends on the 8th; Canada's (11 days) on the 9th, so Canada is named alone on the 9th.
+  assert.equal(
+    christmasOrderByLine([TEE], new Date("2027-12-09T17:00:00Z")),
+    "Ordered now, this may not arrive by Christmas in the US."
+  );
+  assert.equal(christmasOrderByLine([TEE], new Date("2027-12-10T17:00:00Z")), LATE);
+  assert.equal(christmasOrderByLine([TEE], new Date("2027-12-26T17:00:00Z")), null);
+});
+
+test("items with no delivery time get no date, but do get the plain line", () => {
+  const unknown = [{ handle: "a-ok-the-typewriter", color: "Black" }];
+  assert.equal(christmasOrderByLine(unknown, new Date("2026-12-01T17:00:00Z")), null);
+  assert.equal(christmasOrderByLine(unknown, new Date("2026-12-08T17:00:00Z")), LATE);
+  assert.equal(christmasOrderByLine([{ handle: MONTHLY_DEAL_HANDLE, color: "Black" }], new Date("2026-12-15T17:00:00Z")), LATE);
+  assert.equal(christmasOrderByLine([TEE, { color: "Black" }], new Date("2026-12-15T17:00:00Z")), LATE);
+  // That tee ships to the US only, so a cart with it has only the US to speak of: no country named.
+  assert.equal(christmasOrderByLine([TEE, ...unknown], new Date("2026-12-08T17:00:00Z"), { rules: BOTH }), LATE);
+  // The sticker ships to Canada too. With Canada's date still open, the cart gives no date (the
+  // sticker has no time on record) and names the US alone.
+  assert.equal(
+    christmasOrderByLine([TEE, { handle: "a-ok-machine-payable-sticker" }], new Date("2026-12-08T17:00:00Z"), { rules: BOTH }),
+    "Ordered now, this may not arrive by Christmas in the US."
+  );
+  assert.equal(christmasOrderByLine(unknown, new Date("2026-12-26T17:00:00Z")), null);
+});
+
+test("the plain line: no date, no promise, no urgency", () => {
+  for (const line of [
+    christmasOrderByLine([TEE], new Date("2026-12-15T17:00:00Z"))!,
+    christmasOrderByLine([TEE], new Date("2026-12-08T17:00:00Z"), { rules: BOTH })!,
+  ]) {
+    const late = line.slice(line.indexOf("Ordered now"));
+    assert.match(late, /may not arrive by Christmas/);
+    assert.doesNotMatch(late, /\d|!|hurry|last chance|only|left|soon|quick|don't miss|guarantee|will arrive/i);
+  }
 });
 
 test("the figures match the shop's own records", () => {

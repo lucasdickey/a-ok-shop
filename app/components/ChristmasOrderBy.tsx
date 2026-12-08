@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react';
 import { christmasOrderByLine, type DeliveryLine } from '@/app/lib/christmas-delivery';
 
 /*
- * The last day to order for Christmas delivery, said once and plainly (app/lib/christmas-delivery.ts).
- * Nothing shows before the browser has the date, after the date has passed, or for an item or
- * country that can't make it. No countdown: the clock is read only to hide the line on time.
+ * The last day to order for Christmas delivery, said once and plainly, and after it, through
+ * 25 December, that an order placed now may not arrive by Christmas (app/lib/christmas-delivery.ts).
+ * Nothing shows before the browser has the date, or from 26 December. No countdown: the clock is
+ * read only to change the line on time.
  */
 export default function ChristmasOrderBy({
   lines,

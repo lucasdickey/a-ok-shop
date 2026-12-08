@@ -11,8 +11,13 @@ import { cartShippingCountries } from "@/app/lib/us-only";
  *      days an order can wait before it is placed with Printful, counted back from 24 December.
  *   2. Printful's own Christmas order deadline for that country, minus that same wait.
  * Business days skip Saturdays and Sundays. No public holiday falls between 1 and 24 December
- * in the US or Canada, so none is listed. After the date the line is gone, and an item or
- * country with no date says nothing.
+ * in the US or Canada, so none is listed.
+ *
+ * From the day after a country's date, through 25 December, the line says plainly that an order
+ * placed now may not arrive by Christmas there (no date, no promise). A country with no date of
+ * its own gets that line from the day after the earliest date on record, or after its own worst
+ * case, whichever comes first: Printful's deadlines fall within days of each other, and silence
+ * would let a shopper assume delivery. From 26 December nothing shows until the next year's.
  *
  * Dates are calendar days in the shop's time zone (US Eastern), so the line goes at midnight
  * Eastern, three hours before Printful's own deadlines close (end of day Pacific).
@@ -128,6 +133,40 @@ export function christmasOrderBy(
   return bySum < byDeadline ? bySum : byDeadline;
 }
 
+/** The day after `day`. */
+function nextDay(day: string): string {
+  const date = parseDay(day);
+  date.setUTCDate(date.getUTCDate() + 1);
+  return formatDay(date);
+}
+
+/**
+ * The year's rule, or, for a year with none on record, Christmas with no Printful deadline: no
+ * "order by" date for anyone, but the late line still shows once the worst case has passed.
+ */
+export function christmasRule(year: number, rules: Readonly<Record<number, ChristmasRule>> = CHRISTMAS_RULES): ChristmasRule {
+  return rules[year] ?? { deliverBy: `${year}-12-24`, printfulDeadline: {} };
+}
+
+/**
+ * The first day an order to this country may not arrive by Christmas: the day after its own date,
+ * or, with none, the day after the earliest date on record for any country or its own worst case
+ * (the slowest time plus the wait to place, back from the deliver-by day), whichever is earlier.
+ */
+export function christmasLateFrom(
+  country: ShippingCountry,
+  rule: ChristmasRule,
+  placingDays: number = PLACING_BUSINESS_DAYS
+): string {
+  const own = christmasOrderBy(country, rule, placingDays);
+  if (own) return nextDay(own);
+  const worstCase = latestStart(rule.deliverBy, placingDays + SLOWEST_BUSINESS_DAYS[country]);
+  const known = SHIPPING_COUNTRIES.map((other) => christmasOrderBy(other, rule, placingDays)).filter(
+    (day): day is string => day !== null
+  );
+  return nextDay([worstCase, ...known].sort()[0]);
+}
+
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
@@ -142,9 +181,13 @@ function dayName(day: string): string {
 export type DeliveryLine = { handle?: string | null; color?: string | null };
 
 /**
- * One calm sentence for a product (one line) or a cart (all its lines), or null: "Order by
- * 9 December for delivery by Christmas in the US." Only countries every line can ship to, with a
- * date not yet past. Null if any line has no delivery time on record.
+ * Calm sentences for a product (one line) or a cart (all its lines), or null. Only countries every
+ * line can ship to (and the page's own limit) count.
+ *   - Before a country's date: "Order by 7 December for delivery by Christmas in the US." Not for
+ *     a line with no delivery time on record.
+ *   - From the day after it through 25 December: "Ordered now, this may not arrive by Christmas."
+ *     naming the countries only when some others still have a date. Every line gets this one.
+ *   - Otherwise nothing.
  */
 export function christmasOrderByLine(
   lines: readonly DeliveryLine[],
@@ -161,15 +204,29 @@ export function christmasOrderByLine(
   } = {}
 ): string | null {
   if (lines.length === 0) return null;
-  if (lines.some((line) => !line.handle || NO_DELIVERY_TIME.has(line.handle))) return null;
+  const unknownTime = lines.some((line) => !line.handle || NO_DELIVERY_TIME.has(line.handle));
 
   const today = shopToday(now);
-  const rule = rules[Number(today.slice(0, 4))];
-  const countries = cartShippingCountries(lines).filter((country) => !limit || limit.includes(country));
-  const dates = SHIPPING_COUNTRIES.filter((country) => countries.includes(country))
-    .map((country) => ({ country, day: christmasOrderBy(country, rule, placingDays) }))
-    .filter((entry): entry is { country: ShippingCountry; day: string } => entry.day !== null && today <= entry.day);
+  const year = Number(today.slice(0, 4));
+  const rule = christmasRule(year, rules);
+  const countries = SHIPPING_COUNTRIES.filter(
+    (country) => cartShippingCountries(lines).includes(country) && (!limit || limit.includes(country))
+  );
+  if (countries.length === 0) return null;
 
+  const christmas = `${year}-12-25`;
+  const late = countries.filter((country) => christmasLateFrom(country, rule, placingDays) <= today && today <= christmas);
+  const dates = unknownTime
+    ? []
+    : countries
+        .map((country) => ({ country, day: christmasOrderBy(country, rule, placingDays) }))
+        .filter((entry): entry is { country: ShippingCountry; day: string } => entry.day !== null && today <= entry.day);
+
+  const sentences = [orderBySentence(dates), lateSentence(late, countries)].filter((s): s is string => s !== null);
+  return sentences.length > 0 ? sentences.join(" ") : null;
+}
+
+function orderBySentence(dates: readonly { country: ShippingCountry; day: string }[]): string | null {
   if (dates.length === 0) return null;
   if (dates.every((entry) => entry.day === dates[0].day)) {
     return `Order by ${dayName(dates[0].day)} for delivery by Christmas in ${regionName(dates.map((entry) => entry.country))}.`;
@@ -177,4 +234,11 @@ export function christmasOrderByLine(
   const [first, ...rest] = [...dates].sort((a, b) => (a.day < b.day ? -1 : 1));
   const others = rest.map((entry) => `by ${dayName(entry.day)} in ${regionName([entry.country])}`).join(", or ");
   return `Order by ${dayName(first.day)} for delivery by Christmas in ${regionName([first.country])}, or ${others}.`;
+}
+
+/** No date and no promise: only that it may not make it. The countries are named only when some others still can. */
+function lateSentence(late: readonly ShippingCountry[], countries: readonly ShippingCountry[]): string | null {
+  if (late.length === 0) return null;
+  if (late.length === countries.length) return "Ordered now, this may not arrive by Christmas.";
+  return `Ordered now, this may not arrive by Christmas in ${regionName(late)}.`;
 }
