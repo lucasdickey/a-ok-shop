@@ -3,11 +3,14 @@ import assert from "node:assert/strict";
 import catalogData from "../product-catalog.json";
 import { findCatalogVariant } from "../app/lib/catalog";
 import {
+  HANDED_OFF_REASON,
   PrintfulError,
   isPrintFilePath,
   planPrintfulOrder,
   printFileUrl,
   printfulExternalId,
+  printfulLockKey,
+  printfulSettings,
   sendToPrintful,
   verifyPrintFilePath,
   type FulfilmentOrder,
@@ -58,6 +61,7 @@ function order(items: FulfilmentOrder["items"], overrides: Partial<FulfilmentOrd
 
 const SETTINGS: PrintfulSettings = {
   token: "test-printful-token",
+  redis: true,
   autoConfirm: false,
   sendTestOrders: false,
   printFilesToken: "test-github-token",
@@ -391,6 +395,22 @@ describe("drafts, the switch and test orders", () => {
     assert.equal(printful.posts.length + printful.orders.size, 0);
   });
 
+  it("is off without Redis, and calls nothing (P2)", async () => {
+    // Without Redis the webhook can't remember a "retrying" or "place it by hand" email, so every
+    // order goes to the owner to place by hand, as before Printful was connected.
+    const printful = new FakePrintful();
+    const result = await sendToPrintful(paid(), { settings: { ...SETTINGS, redis: false }, fetch: printful.fetch });
+    assert.equal(result.status, "off");
+    if (result.status === "off") assert.match(result.reason, /REDIS_URL isn't set/);
+    assert.equal(printful.posts.length + printful.orders.size, 0);
+  });
+
+  it("reads Redis from REDIS_URL, and a blank one counts as unset", () => {
+    assert.equal(printfulSettings({ PRINTFUL_API_TOKEN: "t", REDIS_URL: "redis://localhost:6379" }).redis, true);
+    assert.equal(printfulSettings({ PRINTFUL_API_TOKEN: "t", REDIS_URL: "  " }).redis, false);
+    assert.equal(printfulSettings({ PRINTFUL_API_TOKEN: "t" }).redis, false);
+  });
+
   it("skips Stripe test-mode orders, or sends them only as drafts when asked", async () => {
     const skipped = new FakePrintful();
     const off = await sendToPrintful(order(paid().items, { livemode: false }), { settings: { ...SETTINGS, autoConfirm: true }, fetch: skipped.fetch });
@@ -424,5 +444,61 @@ describe("drafts, the switch and test orders", () => {
     assert.equal(new PrintfulError("x", 503).retry, true);
     assert.equal(new PrintfulError("x", 400).retry, false);
     assert.equal(new PrintfulError("x", 404).retry, false);
+  });
+});
+
+describe("an order the owner was told to place by hand never reaches Printful", () => {
+  it("sends nothing once the hand-off is recorded, even with Printful back up", async () => {
+    const printful = new FakePrintful();
+    const result = await sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch, handedOff: async () => true });
+    assert.equal(result.status, "by-hand");
+    if (result.status === "by-hand") {
+      assert.deepEqual(result.reasons, [HANDED_OFF_REASON]);
+      // The reference an earlier attempt would have used, so the owner can search Printful for it.
+      assert.equal(result.externalId, printfulExternalId(paid()));
+    }
+    assert.equal(printful.posts.length + printful.orders.size, 0);
+  });
+
+  it("words the reason so it holds even if the hand-off email never went out", () => {
+    // The hand-off is recorded before its email; if the email then fails, the next run's alert is
+    // the first the owner sees, so the reason must not say they were already told.
+    assert.doesNotMatch(HANDED_OFF_REASON, /email|told|left this order to you|already/i);
+  });
+
+  it("asks under the order's lock, so a hand-off can't land between the check and the create", async () => {
+    const printful = new FakePrintful();
+    const events: string[] = [];
+    let handedOff = false;
+    const lock = async <T,>(key: string, fn: () => Promise<T>) => {
+      events.push(`lock ${key}`);
+      try {
+        return await fn();
+      } finally {
+        events.push("unlock");
+      }
+    };
+    const check = async () => {
+      events.push("check");
+      return handedOff;
+    };
+    const first = await sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch, lock, handedOff: check });
+    assert.equal(first.status, "sent");
+    assert.deepEqual(events, [`lock ${printfulLockKey(paid())}`, "check", "unlock"]);
+    assert.equal(printfulLockKey(paid()), "printful:pi_3QabcdEFGHijklMNOPqrst12");
+
+    // A later delivery after a hand-off: nothing new is made, not even a look-up.
+    handedOff = true;
+    const calls = printful.posts.length;
+    const again = await sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch, lock, handedOff: check });
+    assert.equal(again.status, "by-hand");
+    assert.equal(printful.posts.length, calls);
+  });
+
+  it("goes ahead as before when no hand-off is recorded", async () => {
+    const printful = new FakePrintful();
+    const result = await sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch, handedOff: async () => false });
+    assert.equal(result.status, "sent");
+    assert.equal(printful.orders.size, 1);
   });
 });

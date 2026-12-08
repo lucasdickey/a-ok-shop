@@ -10,12 +10,13 @@ import {
   printfulFollowUp,
   printfulGaveUpEmail,
   printfulRecoveredEmail,
+  tellsOwnerToPlaceByHand,
   toOrder,
   type Order,
   type OrderItem,
   type OwnerEmail,
 } from "@/app/lib/paid-orders";
-import { sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
+import { printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
 import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import type { MPPItem } from "@/app/types/mpp";
 
@@ -142,7 +143,9 @@ async function handlePaidCheckoutSession(stripeClient: Stripe, sessionId: string
  * Sends the order to Printful, then emails the owner what happened, once. If Printful failed in a
  * way that may pass, this throws so Stripe retries, until PRINTFUL_RETRY_HOURS after payment; then
  * the owner is told to place the order by hand. A retry finds the Printful order an earlier attempt
- * made (by its external id), so Printful never gets an order twice.
+ * made (by its external id), so Printful never gets an order twice. Once an email has told the
+ * owner to place the order by hand, no later run sends it to Printful. Without REDIS_URL nothing is
+ * sent to Printful (sendToPrintful returns "off"), since none of this can be remembered.
  */
 async function fulfilPaidOrder(order: Order, paidAt: Date) {
   const retryUntil = new Date(paidAt.getTime() + PRINTFUL_RETRY_HOURS * 60 * 60 * 1000);
@@ -150,6 +153,7 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
   // A run that finds the lock taken throws here (no email), and Stripe retries it later.
   const result = await sendToPrintful(order, {
     lock: (key, fn) => withLock(key, PRINTFUL_LOCK_SECONDS, fn),
+    handedOff: async () => (await hasRunOnce(handedOffKey(order))) === true,
   });
   // Printful's error text can quote the order back, so mask any email in it.
   console.log(maskEmails(`Printful for ${order.sessionId}: ${describeResult(result)}`));
@@ -161,6 +165,9 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
   // Remember, before the email that says so, that the owner may be told "retrying", so a later
   // run sends the outcome even if this one stops halfway.
   if (retrying) await runOnce(`printful-retrying:${order.sessionId}`, async () => {});
+  // Likewise, remember before the email that it may say "place it by hand", so no later delivery of
+  // this payment (a Stripe retry, duplicate or resend) sends the order to Printful as well.
+  if (tellsOwnerToPlaceByHand(result, retryUntil, now)) await recordHandOff(order);
 
   await runOnce(`order-alert:${order.sessionId}`, () =>
     sendOwnerEmail(ownerAlertEmail(order, result, retryUntil, now), `order-alert-${order.sessionId}`, order.customerEmail)
@@ -180,10 +187,24 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
     );
   }
   if (followUp === "gave-up") {
+    await recordHandOff(order);
     await runOnce(`printful-gave-up:${order.sessionId}`, () =>
       sendOwnerEmail(printfulGaveUpEmail(order, result, retryUntil), `printful-gave-up-${order.sessionId}`)
     );
   }
+}
+
+function handedOffKey(order: Order) {
+  return `printful-handed-off:${order.sessionId}`;
+}
+
+/**
+ * Records that the owner is being told to place this order by hand, under the order's Printful lock,
+ * so a run that is between its hand-off check and creating the order finishes first. A busy lock
+ * throws, and Stripe retries the run before any email goes out.
+ */
+async function recordHandOff(order: Order) {
+  await withLock(printfulLockKey(order), PRINTFUL_LOCK_SECONDS, () => runOnce(handedOffKey(order), async () => {}));
 }
 
 function describeResult(result: FulfilmentResult): string {
