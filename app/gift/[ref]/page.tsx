@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getStripeClient } from "@/app/lib/stripe-client";
-import { loadGiftCard } from "@/app/lib/gift-card";
+import { isOrderRef, loadGiftCard } from "@/app/lib/gift-card";
+import { giftCardLookupAllowed } from "@/app/lib/gift-card-limit";
 import PrintButton from "./PrintButton";
 import { giftCardMetadata } from "./share";
 
@@ -37,7 +39,11 @@ const PRINT_CSS = `
 export default async function GiftCardPage({ params }: { params: { ref: string } }) {
   const stripe = getStripeClient();
   if (!stripe) notFound();
-  // Anything that isn't a Stripe order id is refused before Stripe is asked.
+  // Anything that isn't a Stripe order id is refused before Stripe is asked, and isn't counted.
+  if (!isOrderRef(params.ref)) notFound();
+  // Each lookup asks Stripe, so a visitor (and the whole site) may make only so many (gift-card-limit.ts).
+  // Checked before the lookup, so this answer says nothing about whether the order exists.
+  if (!(await giftCardLookupAllowed(headers()))) return <TooManyLookups />;
   const card = await loadGiftCard(stripe, params.ref);
   if (!card) notFound();
 
@@ -65,7 +71,8 @@ export default async function GiftCardPage({ params }: { params: { ref: string }
             <br />
             <span className="text-primary">on its way.</span>
           </h1>
-          <p className="mt-5 text-center">It&apos;s printed to order, so it&apos;s still being made. This is what&apos;s coming:</p>
+          {/* True in every state (in the making, shipped or delivered): the shop doesn't reliably know which. */}
+          <p className="mt-5 text-center">It&apos;s printed to order, one at a time. This is what&apos;s coming:</p>
 
           <ul className="mt-8 space-y-5 border-t-2 border-dashed border-dark pt-6">
             {card.items.map((item, index) => (
@@ -96,6 +103,20 @@ export default async function GiftCardPage({ params }: { params: { ref: string }
 
           <p className="micro mt-8 text-center">a-ok.ai</p>
         </article>
+      </div>
+    </div>
+  );
+}
+
+function TooManyLookups() {
+  return (
+    <div className="gift-page px-5 py-12 sm:px-8 lg:py-16">
+      <div className="mx-auto max-w-xl space-y-6">
+        <h1 className="display-heading text-[clamp(36px,8vw,56px)]">Please hold.</h1>
+        <p>Too many card lookups from here lately. Wait a few minutes, then reload this page.</p>
+        <Link href="/" className="btn btn-outline justify-between gap-6">
+          Back to the shop <span aria-hidden="true">↗</span>
+        </Link>
       </div>
     </div>
   );

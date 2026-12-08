@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Space_Grotesk, Barlow_Condensed } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
+// Vercel's page-view count, with no order reference in the page address (see VercelAnalytics.tsx).
+import Analytics from "./components/analytics/VercelAnalytics";
 import "./globals.css";
 import SiteChrome from "./components/layout/SiteChrome";
 import CartProvider from "./components/cart/CartProvider";

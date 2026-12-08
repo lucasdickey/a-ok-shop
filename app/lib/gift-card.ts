@@ -114,32 +114,52 @@ export function giftCardItemsFromAgentItems(rawItems: string | undefined): GiftC
 type StripeReader = {
   checkout: {
     sessions: {
-      retrieve: (id: string) => Promise<Stripe.Checkout.Session>;
+      retrieve: (id: string, params?: Stripe.Checkout.SessionRetrieveParams) => Promise<Stripe.Checkout.Session>;
       listLineItems: (
         id: string,
         params: Stripe.Checkout.SessionListLineItemsParams
       ) => Promise<{ data: Stripe.LineItem[]; has_more: boolean }>;
     };
   };
-  paymentIntents: { retrieve: (id: string) => Promise<Stripe.PaymentIntent> };
+  paymentIntents: {
+    retrieve: (id: string, params?: Stripe.PaymentIntentRetrieveParams) => Promise<Stripe.PaymentIntent>;
+  };
 };
 
 /**
+ * True when the money for an order went back: its payment was cancelled, or its charge was
+ * refunded in full. Stripe leaves a refunded Checkout Session marked "paid", so the session alone
+ * can't tell. A partly refunded order keeps its card, since some of it is still coming. When
+ * Stripe didn't send the charge (it always does with the expand below), nothing is assumed.
+ */
+export function isRefundedOrCancelled(paymentIntent: Stripe.PaymentIntent | string | null | undefined): boolean {
+  if (!paymentIntent || typeof paymentIntent === "string") return false;
+  if (paymentIntent.status === "canceled") return true;
+  const charge = paymentIntent.latest_charge;
+  if (!charge || typeof charge === "string") return false;
+  return charge.refunded === true || (charge.amount > 0 && charge.amount_refunded >= charge.amount);
+}
+
+/**
  * The card for an order reference, or null when there is no card to show: a malformed or unknown
- * reference, an order that isn't paid, or one with nothing the shop recognises in it.
+ * reference, an order that isn't paid, one refunded in full or cancelled, or one with nothing the
+ * shop recognises in it. All of these get the same "not found", so the page never tells which.
+ * The payment and its charge come back in the same Stripe call, so the refund check costs nothing.
  */
 export async function loadGiftCard(stripe: StripeReader, ref: unknown): Promise<GiftCard | null> {
   if (!isOrderRef(ref)) return null;
   try {
     let items: GiftCardItem[];
     if (ref.startsWith("cs_")) {
-      const session = await stripe.checkout.sessions.retrieve(ref);
+      const session = await stripe.checkout.sessions.retrieve(ref, { expand: ["payment_intent.latest_charge"] });
       if (session.status !== "complete" || session.payment_status !== "paid") return null;
+      if (isRefundedOrCancelled(session.payment_intent)) return null;
       items = giftCardItemsFromLineItems(await listAllLineItems(stripe, ref));
     } else {
-      const paymentIntent = await stripe.paymentIntents.retrieve(ref);
+      const paymentIntent = await stripe.paymentIntents.retrieve(ref, { expand: ["latest_charge"] });
       // Only the shop's own agent orders are PaymentIntents without a Checkout Session.
       if (paymentIntent.status !== "succeeded" || paymentIntent.metadata?.source !== "mpp-agent") return null;
+      if (isRefundedOrCancelled(paymentIntent)) return null;
       items = giftCardItemsFromAgentItems(paymentIntent.metadata?.items);
     }
     return items.length > 0 ? { items } : null;
