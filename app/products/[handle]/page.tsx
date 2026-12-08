@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { buildProductJsonLd, productMarkdownUrl } from "@/app/lib/agent-docs";
-import { getProductByHandle } from "@/app/lib/catalog";
+import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
+import { pickGoesWith, toGoesWithCard } from "@/app/lib/goes-with";
 import { CLOTHING_SIZES, getClothingSizes, isClothing } from "@/app/lib/sizes";
 import { ProductPageContent } from "./ProductPageClient";
 
@@ -319,6 +320,11 @@ export default async function ProductPage({
   // Set hasColorOptions based on whether we found any colors
   const hasColorOptions = colorValues.length > 0;
 
+  // Other products that go with this one, by the catalog's own series, designs and tags.
+  const goesWith = pickGoesWith(product, getAllProducts()).map(({ product: pick, reason }) =>
+    toGoesWithCard(pick, reason)
+  );
+
   console.log("Product has color options:", hasColorOptions);
   console.log("Color options:", colorValues);
 
@@ -343,6 +349,7 @@ export default async function ProductPage({
         colorOptions={colorValues}
         colorAvailability={colorAvailability}
         requestedColor={typeof searchParams.color === "string" ? searchParams.color : undefined}
+        goesWith={goesWith}
       />
     </div>
   );

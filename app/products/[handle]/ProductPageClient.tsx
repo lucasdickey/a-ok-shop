@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import AddToCartButton from '@/app/components/product/AddToCartButton';
 import ShippingNotice from '@/app/components/ShippingNotice';
+import GoesWith from '@/app/components/product/GoesWith';
+import type { GoesWithCard } from '@/app/lib/goes-with-card';
 
 type ProductImage = {
   url: string;
@@ -337,6 +339,7 @@ export function ProductPageContent({
   colorOptions,
   colorAvailability,
   requestedColor,
+  goesWith = [],
 }: {
   product: any;
   images: ProductImage[];
@@ -351,6 +354,8 @@ export function ProductPageContent({
   colorAvailability: Record<string, boolean>;
   /** Color to open on, e.g. the one a shop tile showed (?color=Blue). */
   requestedColor?: string;
+  /** Other products that go with this one (app/lib/goes-with.ts). */
+  goesWith?: GoesWithCard[];
 }) {
   const firstPhotoColor = images[0]?.color;
   const initialColor =
@@ -391,74 +396,77 @@ export function ProductPageContent({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:gap-14">
-      {/* Product Images */}
-      <div className="min-w-0 space-y-5">
-        <div className="relative aspect-square overflow-hidden border-2 border-dark bg-club-yellow shadow-hard-lg">
-          <Image
-            src={selectedImage?.url || '/product-placeholder.jpg'}
-            alt={selectedImage?.alt || product.title}
-            fill
-            className={imageClassName(selectedImage)}
-            priority
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            unoptimized={!selectedImage?.url?.startsWith('http')}
-          />
-        </div>
-        <p className="micro" aria-live="polite">
-          {selectedImage?.alt || product.title}
-        </p>
-
-        {images.length > 1 && (
-          <div className="grid grid-cols-4 gap-3">
-            {images.map((image, index) => (
-              <button
-                type="button"
-                key={index}
-                aria-label={`Show ${image.alt || `photo ${index + 1} of ${images.length}`}`}
-                aria-pressed={selectedImageIndex === index}
-                // The chosen photo's offset takes its shirt color; photos without one stay red.
-                style={
-                  selectedImageIndex === index && image.color && product.swatches?.[image.color]
-                    ? { boxShadow: `5px 5px 0 ${product.swatches[image.color]}` }
-                    : undefined
-                }
-                className={`relative aspect-square overflow-hidden border-2 border-dark bg-club-sky ${
-                  selectedImageIndex === index ? 'shadow-hard-red' : 'hover:shadow-hard-sm'
-                }`}
-                onClick={() => showImage(index)}
-              >
-                <Image
-                  src={image.url}
-                  alt={image.alt}
-                  fill
-                  className={imageClassName(image)}
-                  sizes="(max-width: 768px) 25vw, (max-width: 1200px) 20vw, 10vw"
-                  unoptimized={!image.url?.startsWith('http')}
-                />
-              </button>
-            ))}
+    <>
+      <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:gap-14">
+        {/* Product Images */}
+        <div className="min-w-0 space-y-5">
+          <div className="relative aspect-square overflow-hidden border-2 border-dark bg-club-yellow shadow-hard-lg">
+            <Image
+              src={selectedImage?.url || '/product-placeholder.jpg'}
+              alt={selectedImage?.alt || product.title}
+              fill
+              className={imageClassName(selectedImage)}
+              priority
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              unoptimized={!selectedImage?.url?.startsWith('http')}
+            />
           </div>
-        )}
-      </div>
+          <p className="micro" aria-live="polite">
+            {selectedImage?.alt || product.title}
+          </p>
 
-      {/* Product Info */}
-      <ProductDetails
-        product={product}
-        images={images}
-        variants={variants}
-        price={price}
-        isClothingItem={isClothingItem}
-        hasSizeOptions={hasSizeOptions}
-        sizeOptions={sizeOptions}
-        sizeAvailability={sizeAvailability}
-        hasColorOptions={hasColorOptions}
-        colorOptions={colorOptions}
-        colorAvailability={colorAvailability}
-        selectedImageIndex={selectedImageIndex}
-        selectedColor={selectedColor}
-        onColorChange={showColor}
-      />
-    </div>
+          {images.length > 1 && (
+            <div className="grid grid-cols-4 gap-3">
+              {images.map((image, index) => (
+                <button
+                  type="button"
+                  key={index}
+                  aria-label={`Show ${image.alt || `photo ${index + 1} of ${images.length}`}`}
+                  aria-pressed={selectedImageIndex === index}
+                  // The chosen photo's offset takes its shirt color; photos without one stay red.
+                  style={
+                    selectedImageIndex === index && image.color && product.swatches?.[image.color]
+                      ? { boxShadow: `5px 5px 0 ${product.swatches[image.color]}` }
+                      : undefined
+                  }
+                  className={`relative aspect-square overflow-hidden border-2 border-dark bg-club-sky ${
+                    selectedImageIndex === index ? 'shadow-hard-red' : 'hover:shadow-hard-sm'
+                  }`}
+                  onClick={() => showImage(index)}
+                >
+                  <Image
+                    src={image.url}
+                    alt={image.alt}
+                    fill
+                    className={imageClassName(image)}
+                    sizes="(max-width: 768px) 25vw, (max-width: 1200px) 20vw, 10vw"
+                    unoptimized={!image.url?.startsWith('http')}
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Product Info */}
+        <ProductDetails
+          product={product}
+          images={images}
+          variants={variants}
+          price={price}
+          isClothingItem={isClothingItem}
+          hasSizeOptions={hasSizeOptions}
+          sizeOptions={sizeOptions}
+          sizeAvailability={sizeAvailability}
+          hasColorOptions={hasColorOptions}
+          colorOptions={colorOptions}
+          colorAvailability={colorAvailability}
+          selectedImageIndex={selectedImageIndex}
+          selectedColor={selectedColor}
+          onColorChange={showColor}
+        />
+      </div>
+      <GoesWith picks={goesWith} from={product.handle} selectedColor={selectedColor} />
+    </>
   );
 }

@@ -1,4 +1,5 @@
 import type { PostHog } from 'posthog-js';
+import type { GoesWithReasonKind } from './goes-with-card';
 
 // Store events sent to PostHog. Page views and clicks are captured automatically.
 type AnalyticsEvents = {
@@ -9,6 +10,16 @@ type AnalyticsEvents = {
   discount_code_issued: Record<string, never>;
   discount_code_failed: { reason: string };
   print_request_changed: { monkey_id: string; wanted: boolean };
+  // A "goes with" pick was opened (product page) or added (cart). `from` is the product page's handle, or the
+  // cart's product handles joined with commas. Added items also send product_added_to_cart as usual.
+  goes_with_pick: {
+    placement: 'product_page' | 'cart';
+    action: 'opened' | 'added';
+    from: string;
+    pick: string;
+    reason: GoesWithReasonKind;
+    position: number;
+  };
 };
 
 let client: PostHog | null = null;
