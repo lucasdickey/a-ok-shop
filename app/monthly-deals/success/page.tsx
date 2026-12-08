@@ -4,6 +4,7 @@ import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
+import OrderPicks from "@/app/components/OrderPicks";
 
 // What the order lookup answers (app/lib/order-summary.ts): items and amounts, nothing about the buyer.
 type OrderSummary = {
@@ -197,6 +198,8 @@ function MonthlyDealsSuccessContent() {
             </Link>
           </div>
         </div>
+
+        <OrderPicks orderRef={sessionId} />
 
         {/* Support */}
         <div className="mt-12 pt-8 border-t border-gray-200">

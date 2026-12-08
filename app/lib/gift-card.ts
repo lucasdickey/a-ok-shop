@@ -42,7 +42,10 @@ export function giftCardEmailLine(ref: unknown): { text: string; html: string } 
   };
 }
 
-type Line = { variantId: string; color?: string; handle?: string; quantity: number };
+/** One line of a paid order, as the shop's own records name it: never a price, size or buyer detail. */
+export type OrderLine = { variantId: string; color?: string; handle?: string; quantity: number };
+
+type Line = OrderLine;
 
 /** The photo for a colour, else the product's first photo. */
 function pickImage(
@@ -74,23 +77,23 @@ function toItem(line: Line): GiftCardItem | null {
   return { name: product.title, color, image: pickImage(product.images.edges, color), quantity };
 }
 
-/** Card items for the lines of a Checkout Session, from each line's catalog variant. */
-export function giftCardItemsFromLineItems(lineItems: Stripe.LineItem[]): GiftCardItem[] {
-  return lineItems
-    .map((lineItem) => {
-      const product = lineItem.price?.product;
-      const metadata = product && typeof product !== "string" && !product.deleted ? product.metadata : {};
-      return toItem({
-        variantId: metadata.variantId ?? "",
-        color: metadata.color || undefined,
-        quantity: lineItem.quantity ?? 1,
-      });
-    })
-    .filter((item): item is GiftCardItem => item !== null);
+const knownItems = (lines: Line[]) => lines.map(toItem).filter((item): item is GiftCardItem => item !== null);
+
+/** The lines of a Checkout Session: each one's catalog variant and colour, from its Stripe product. */
+function linesFromLineItems(lineItems: Stripe.LineItem[]): Line[] {
+  return lineItems.map((lineItem) => {
+    const product = lineItem.price?.product;
+    const metadata = product && typeof product !== "string" && !product.deleted ? product.metadata : {};
+    return {
+      variantId: metadata.variantId ?? "",
+      color: metadata.color || undefined,
+      quantity: lineItem.quantity ?? 1,
+    };
+  });
 }
 
-/** Card items for an agent order, from the items saved on its PaymentIntent. */
-export function giftCardItemsFromAgentItems(rawItems: string | undefined): GiftCardItem[] {
+/** The lines of an agent order, from the items saved on its PaymentIntent. */
+function linesFromAgentItems(rawItems: string | undefined): Line[] {
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawItems ?? "[]");
@@ -99,16 +102,26 @@ export function giftCardItemsFromAgentItems(rawItems: string | undefined): GiftC
   }
   if (!Array.isArray(parsed)) return [];
   return parsed
-    .map((entry) => {
+    .map((entry): Line | null => {
       if (!entry || typeof entry !== "object") return null;
       const { handle, variantId, quantity } = entry as Record<string, unknown>;
-      return toItem({
+      return {
         variantId: typeof variantId === "string" ? variantId : "",
         handle: typeof handle === "string" ? handle : undefined,
         quantity: typeof quantity === "number" ? quantity : 1,
-      });
+      };
     })
-    .filter((item): item is GiftCardItem => item !== null);
+    .filter((line): line is Line => line !== null);
+}
+
+/** Card items for the lines of a Checkout Session, from each line's catalog variant. */
+export function giftCardItemsFromLineItems(lineItems: Stripe.LineItem[]): GiftCardItem[] {
+  return knownItems(linesFromLineItems(lineItems));
+}
+
+/** Card items for an agent order, from the items saved on its PaymentIntent. */
+export function giftCardItemsFromAgentItems(rawItems: string | undefined): GiftCardItem[] {
+  return knownItems(linesFromAgentItems(rawItems));
 }
 
 type StripeReader = {
@@ -141,33 +154,47 @@ export function isRefundedOrCancelled(paymentIntent: Stripe.PaymentIntent | stri
 }
 
 /**
- * The card for an order reference, or null when there is no card to show: a malformed or unknown
- * reference, an order that isn't paid, one refunded in full or cancelled, or one with nothing the
- * shop recognises in it. All of these get the same "not found", so the page never tells which.
- * The payment and its charge come back in the same Stripe call, so the refund check costs nothing.
+ * A paid order's lines and the country it ships to, or null for a malformed or unknown reference,
+ * an order that isn't paid, or one refunded in full or cancelled. Shared by the gift card and the
+ * thank-you pages' "goes with" picks (app/api/order-picks/route.ts), so both open for the same
+ * orders. The country is a two-letter code, or null when Stripe has none. The payment and its
+ * charge come back in the same Stripe call, so the refund check costs nothing.
  */
-export async function loadGiftCard(stripe: StripeReader, ref: unknown): Promise<GiftCard | null> {
+export async function loadPaidOrderLines(
+  stripe: StripeReader,
+  ref: unknown
+): Promise<{ lines: OrderLine[]; country: string | null } | null> {
   if (!isOrderRef(ref)) return null;
   try {
-    let items: GiftCardItem[];
     if (ref.startsWith("cs_")) {
       const session = await stripe.checkout.sessions.retrieve(ref, { expand: ["payment_intent.latest_charge"] });
       if (session.status !== "complete" || session.payment_status !== "paid") return null;
       if (isRefundedOrCancelled(session.payment_intent)) return null;
-      items = giftCardItemsFromLineItems(await listAllLineItems(stripe, ref));
-    } else {
-      const paymentIntent = await stripe.paymentIntents.retrieve(ref, { expand: ["latest_charge"] });
-      // Only the shop's own agent orders are PaymentIntents without a Checkout Session.
-      if (paymentIntent.status !== "succeeded" || paymentIntent.metadata?.source !== "mpp-agent") return null;
-      if (isRefundedOrCancelled(paymentIntent)) return null;
-      items = giftCardItemsFromAgentItems(paymentIntent.metadata?.items);
+      const lines = linesFromLineItems(await listAllLineItems(stripe, ref));
+      return { lines, country: session.collected_information?.shipping_details?.address?.country || null };
     }
-    return items.length > 0 ? { items } : null;
+    const paymentIntent = await stripe.paymentIntents.retrieve(ref, { expand: ["latest_charge"] });
+    // Only the shop's own agent orders are PaymentIntents without a Checkout Session.
+    if (paymentIntent.status !== "succeeded" || paymentIntent.metadata?.source !== "mpp-agent") return null;
+    if (isRefundedOrCancelled(paymentIntent)) return null;
+    return { lines: linesFromAgentItems(paymentIntent.metadata?.items), country: paymentIntent.shipping?.address?.country || null };
   } catch (error) {
-    // Stripe answers an unknown id with an error: the card simply isn't found.
+    // Stripe answers an unknown id with an error: the order simply isn't found.
     const code = (error as { code?: string; statusCode?: number })?.code;
     const status = (error as { statusCode?: number })?.statusCode;
     if (code === "resource_missing" || status === 404) return null;
     throw error;
   }
+}
+
+/**
+ * The card for an order reference, or null when there is no card to show: a malformed or unknown
+ * reference, an order that isn't paid, one refunded in full or cancelled, or one with nothing the
+ * shop recognises in it. All of these get the same "not found", so the page never tells which.
+ */
+export async function loadGiftCard(stripe: StripeReader, ref: unknown): Promise<GiftCard | null> {
+  const order = await loadPaidOrderLines(stripe, ref);
+  if (!order) return null;
+  const items = knownItems(order.lines);
+  return items.length > 0 ? { items } : null;
 }

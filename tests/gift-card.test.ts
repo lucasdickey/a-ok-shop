@@ -7,7 +7,7 @@ import type Stripe from "stripe";
 import { getAllProducts } from "@/app/lib/catalog";
 import { MONTHLY_DEAL, monthlyDealVariantId } from "@/app/lib/monthly-deal";
 import { giftCardEmailLine, giftCardPath, isOrderRef, loadGiftCard } from "@/app/lib/gift-card";
-import { giftCardMetadata } from "@/app/gift/[ref]/share";
+import { giftCardBusyMetadata, giftCardMetadata, giftCardNotFoundMetadata } from "@/app/gift/[ref]/share";
 
 /*
  * The printable gift card (app/gift/[ref]/page.tsx) is opened by anyone who has its link, often
@@ -317,9 +317,13 @@ test("both thank-you pages link to the card by the order's own reference", () =>
 test("the card page is never cached, indexed or sent on as a referrer, and reads nothing private", () => {
   const page = read("app/gift/[ref]/page.tsx");
   assert.match(page, /export const dynamic = "force-dynamic"/);
-  assert.match(page, /export const metadata: Metadata = giftCardMetadata;/);
-  assert.deepEqual(giftCardMetadata.robots, { index: false, follow: false });
-  assert.equal(giftCardMetadata.referrer, "no-referrer");
+  // The head is the card's own only when there is a card; otherwise one of the plain heads.
+  assert.match(page, /return card \? giftCardMetadata : giftCardNotFoundMetadata;/);
+  assert.match(page, /if \(card === "busy"\) return giftCardBusyMetadata;/);
+  for (const head of [giftCardMetadata, giftCardNotFoundMetadata, giftCardBusyMetadata]) {
+    assert.deepEqual(head.robots, { index: false, follow: false });
+    assert.equal(head.referrer, "no-referrer");
+  }
   assert.match(page, /if \(!card\) notFound\(\)/);
   // The page shows only what loadGiftCard returns; it never reads Stripe's order fields itself.
   assert.doesNotMatch(page, /customer_details|shipping_details|amount_|unit_amount|\.price\b|receipt_email|\.size\b|\.metadata\b/);
@@ -365,8 +369,26 @@ test("the card's words hold whether the gift is still being made, on its way or 
 
 test("the card page counts a lookup only for a well-formed reference, and before Stripe is asked", () => {
   const page = read("app/gift/[ref]/page.tsx");
-  const refCheck = page.indexOf("if (!isOrderRef(params.ref)) notFound()");
-  const limit = page.indexOf("if (!(await giftCardLookupAllowed(headers()))) return <TooManyLookups />");
-  const lookup = page.indexOf("await loadGiftCard(stripe, params.ref)");
+  const refCheck = page.indexOf("if (!isOrderRef(ref)) return null;");
+  const limit = page.indexOf("if (!(await giftCardLookupAllowed(headers()))) return \"busy\";");
+  const lookup = page.indexOf("return loadGiftCard(stripe, ref);");
   assert.ok(refCheck > 0 && limit > refCheck && lookup > limit, "the order must be: shape check, limit, Stripe lookup");
+  // One lookup per visit, shared by the page's head and body, so a visit is counted once.
+  assert.match(page, /const lookUpCard = cache\(async \(ref: string\)/);
+  assert.equal(page.match(/giftCardLookupAllowed\(/g)?.length, 1, "the limit is taken in one place");
+  assert.equal(page.match(/lookUpCard\(params\.ref\)/g)?.length, 2, "the head and the body share the lookup");
+  assert.match(page, /if \(card === "busy"\) return <TooManyLookups \/>;/);
+});
+
+test("a reference with no card gets a plain 'Gift card not found' title, with nothing of the order in it", () => {
+  assert.equal(giftCardNotFoundMetadata.title, "Gift card not found | A-OK");
+  assert.equal(giftCardBusyMetadata.title, "Please hold | A-OK");
+  for (const head of [giftCardNotFoundMetadata, giftCardBusyMetadata]) {
+    const json = JSON.stringify(head);
+    assert.doesNotMatch(json, /gift is on its way/i, "a missing card must not say a gift is coming");
+    assert.doesNotMatch(json, /cs_|pi_|\$|\d+\.\d\d|\.png|\.jpe?g|\.webp/i, "the head carries an order reference, a price or a picture");
+    const { openGraph, twitter } = head;
+    assert.ok(openGraph && twitter, "it sets its own preview, so the site's priced share card isn't used");
+    for (const tags of [openGraph, twitter] as Array<Record<string, unknown>>) assert.equal(tags.images, undefined);
+  }
 });

@@ -41,13 +41,24 @@ export function describeReason(reason: GoesWithReason): string {
   }
 }
 
-/** The colour to show a pick in: the first preferred one the pick comes in, else the colour of its first photo. */
+/**
+ * The colour to show a pick in. A pick labelled by colour ("Also in Black") shows that colour, so the
+ * photo and link match the label; else the first preferred one the pick comes in, else the colour of
+ * its first photo. Only colours the pick is for sale in count, so a colour a buyer can't get never shows.
+ */
 export function pickColor(pick: GoesWithCard, preferred: ReadonlyArray<string | null | undefined>): string | undefined {
+  const labelled = pick.reason.kind === "colour" ? [pick.reason.colour] : [];
   return (
-    preferred.find((color): color is string => Boolean(color) && pick.colors.includes(color as string)) ??
+    [...labelled, ...preferred].find((color): color is string => Boolean(color) && pick.colors.includes(color as string)) ??
     pick.images.find((image) => image.color && pick.colors.includes(image.color))?.color ??
     pick.colors[0]
   );
+}
+
+/** A pick's product page, in the colour it shows. The address carries nothing else: no order, no session. */
+export function pickPageHref(pick: Pick<GoesWithCard, "handle">, color: string | undefined): string {
+  const path = `/products/${encodeURIComponent(pick.handle)}`;
+  return color ? `${path}?color=${encodeURIComponent(color)}` : path;
 }
 
 /** The pick's photo in that colour, else its first photo. */

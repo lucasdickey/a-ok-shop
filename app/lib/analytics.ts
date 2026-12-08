@@ -9,12 +9,13 @@ type AnalyticsEvents = {
   product_added_to_cart: { product_id: string; variant_id: string; title: string; price: number; quantity: number; size?: string; color?: string };
   checkout_started: { item_count: number; subtotal: number; flow: 'catalog' | 'monthly_deals' };
   checkout_failed: { reason: string; flow: 'catalog' | 'monthly_deals' };
-  // A "goes with" pick was opened (product page) or added (cart). `from` is the product page's handle, or the
-  // cart's product handles joined with commas. Added items also send product_added_to_cart as usual.
+  // A "goes with" pick was opened (product page, thank-you page) or added (cart). `from` is the product page's
+  // handle, or the cart's product handles joined with commas; the thank-you page leaves it out, so the event
+  // says nothing about the order. Added items also send product_added_to_cart as usual.
   goes_with_pick: {
-    placement: 'product_page' | 'cart';
+    placement: 'product_page' | 'cart' | 'thank_you';
     action: 'opened' | 'added';
-    from: string;
+    from?: string;
     pick: string;
     reason: GoesWithReasonKind;
     position: number;
