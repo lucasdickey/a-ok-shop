@@ -75,6 +75,7 @@ export async function POST(request: NextRequest) {
         sourceTag: parseSourceTag(body?.source_tag),
       }),
       reuseKey: analyticsId ?? undefined,
+      collectPromotionsConsent: true,
     });
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: 400 });

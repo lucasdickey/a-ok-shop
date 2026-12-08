@@ -5,6 +5,7 @@ import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import OrderPicks from "@/app/components/OrderPicks";
+import NewsletterSignup from "@/app/components/NewsletterSignup";
 
 const NEXT_STEPS = [
   "You'll receive an email confirmation shortly",
@@ -108,6 +109,8 @@ function CheckoutSuccessContent() {
             <span aria-hidden="true">✓</span>
           </div>
         </div>
+
+        <NewsletterSignup source="checkout_success" className="relative mt-10 border-2 border-dark bg-club-paper p-5" />
 
         <div className="mt-10 flex flex-col justify-center gap-4 sm:flex-row">
           <Link href="/" className="btn btn-primary justify-between gap-6">

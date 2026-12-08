@@ -12,6 +12,7 @@ import {
 } from "@/app/lib/shipping";
 import { cartShippingCountries, isUsOnly, usOnlyNote } from "@/app/lib/us-only";
 import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
+import { errorForLog } from "@/app/lib/log-safe";
 
 /*
  * Turns a cart into a Stripe Checkout Session. Shared by the store's own checkout
@@ -21,6 +22,8 @@ import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
  */
 
 const MAX_QUANTITY_PER_ITEM = 20;
+/** Stripe's own "keep me updated" box; Stripe decides where it shows (see `collectPromotionsConsent`). */
+const PROMOTIONS_CONSENT: Stripe.Checkout.SessionCreateParams.ConsentCollection = { promotions: "auto" };
 export { SHIPPING_COUNTRIES };
 
 export type CartItemInput = {
@@ -159,6 +162,12 @@ export type CheckoutOptions = {
    * which isn't in the catalog). They count toward the free-shipping threshold.
    */
   serverPricedLines?: ServerPricedLine[];
+  /**
+   * Show Stripe's own "keep me updated" box for marketing email (US shops and shoppers only;
+   * Stripe decides where it appears and whether it starts ticked). The webhook records an opt-in.
+   * For the shop's own checkout pages, not for AI agents.
+   */
+  collectPromotionsConsent?: boolean;
 };
 
 export type ServerPricedLine = {
@@ -436,8 +445,13 @@ export async function createStoreCheckoutSession(
     },
   };
 
+  // The opt-in box is part of what the session is, so it is part of the reuse fingerprint.
+  const consentParams: Stripe.Checkout.SessionCreateParams | null = options.collectPromotionsConsent
+    ? { ...params, consent_collection: PROMOTIONS_CONSENT }
+    : null;
+
   if (options.reuseKey) {
-    const cartFingerprint = fingerprint(options.reuseKey, params);
+    const cartFingerprint = fingerprint(options.reuseKey, consentParams ?? params);
     params.metadata = { ...params.metadata, cart_fingerprint: cartFingerprint };
     try {
       const open = await findOpenSession(stripe, cartFingerprint);
@@ -448,10 +462,30 @@ export async function createStoreCheckoutSession(
     }
   }
 
+  if (consentParams) {
+    try {
+      const session = await stripe.checkout.sessions.create(
+        // Spread again so the fingerprint label added above is on this session too.
+        { ...params, consent_collection: PROMOTIONS_CONSENT },
+        options.idempotencyKey ? { idempotencyKey: `${options.idempotencyKey}:consent` } : undefined
+      );
+      return { session, reused: false };
+    } catch (error) {
+      // If Stripe won't offer the box on this account, sell without it rather than fail checkout.
+      if (!isConsentParamError(error)) throw error;
+      console.error("Checkout: Stripe refused the marketing consent box; continuing without it:", errorForLog(error));
+    }
+  }
+
   const session = await stripe.checkout.sessions.create(
     params,
     options.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : undefined
   );
 
   return { session, reused: false };
+}
+
+function isConsentParamError(error: unknown): boolean {
+  const param = (error as { param?: unknown } | null)?.param;
+  return typeof param === "string" && param.startsWith("consent_collection");
 }

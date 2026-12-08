@@ -31,6 +31,9 @@ type AnalyticsEvents = {
   discount_code_issued: Record<string, never>;
   discount_code_failed: { reason: string };
   print_request_changed: { monkey_id: string; wanted: boolean };
+  // Mailing list. The email address itself is never sent to PostHog.
+  newsletter_signed_up: { source: 'footer' | 'checkout_success' };
+  newsletter_signup_failed: { source: 'footer' | 'checkout_success'; reason: string };
 };
 
 /**
@@ -184,8 +187,8 @@ export function postHogConfig(href: string, referrer: string): Partial<PostHogCo
     // (gclid, fbclid, twclid, rdt_cid and the like) to "<masked>"; utm_ and src tags are kept.
     mask_personal_data_properties: true,
     custom_personal_data_properties: maskedParams,
-    // No order reference leaves the browser in an event (see scrubOrderRefs above).
-    before_send: beforeSendToPostHog,
+    // No mailing-list token (scrubPrivateUrls below) and no order reference (see scrubOrderRefs above) leaves the browser in an event.
+    before_send: [scrubPrivateUrls, beforeSendToPostHog],
   };
 }
 
@@ -208,6 +211,21 @@ export function initAnalytics(key: string) {
     client = posthog;
   });
   return starting;
+}
+
+// Pages whose address carries a private token (a mailing-list unsubscribe link). PostHog
+// gets the page but never its query string, wherever an address is recorded.
+const PRIVATE_PATHS = ['/newsletter/'];
+const stripQuery = (value: unknown) =>
+  typeof value === 'string' && PRIVATE_PATHS.some((path) => value.includes(path)) ? value.split(/[?#]/)[0] : value;
+
+export function scrubPrivateUrls(event: CaptureResult | null): CaptureResult | null {
+  if (!event) return event;
+  for (const bag of [event.properties, event.$set, event.$set_once]) {
+    if (!bag) continue;
+    for (const key of Object.keys(bag)) bag[key] = stripQuery(bag[key]);
+  }
+  return event;
 }
 
 // Events fired before PostHog has loaded, or without a key, are dropped.

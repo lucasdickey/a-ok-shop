@@ -18,6 +18,8 @@ import {
 } from "@/app/lib/paid-orders";
 import { printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
 import { errorForLog, maskEmails } from "@/app/lib/log-safe";
+import { describeErrorForLog, normalizeEmail, STRIPE_CONSENT_TEXT, STRIPE_CONSENT_VERSION } from "@/app/lib/newsletter";
+import { newsletterStorageAvailable, recordConsent } from "@/app/lib/newsletter-store";
 import type { MPPItem } from "@/app/types/mpp";
 import { giftCardEmailLine } from "@/app/lib/gift-card";
 
@@ -138,6 +140,45 @@ async function handlePaidCheckoutSession(stripeClient: Stripe, sessionId: string
     ensureCustomerReceipt(stripeClient, session)
   );
   await fulfilPaidOrder(order, paidAt);
+
+  // Last, so it can never hold up the receipt, the owner's alert or the Printful order.
+  await recordCheckoutOptIn(session);
+}
+
+const OPT_IN_SOURCES = new Set(["a-ok-shop-catalog", "monthly-deals"]);
+
+/**
+ * The buyer ticked Stripe Checkout's "keep me updated" box (consent_collection.promotions):
+ * add them to the mailing list. Only an explicit opt-in counts. A failure is logged, not retried,
+ * so it never makes Stripe resend the order.
+ */
+async function recordCheckoutOptIn(session: Stripe.Checkout.Session) {
+  if (session.consent?.promotions !== "opt_in" || !newsletterStorageAvailable()) return;
+  // Only this shop's own checkouts (the box is never asked for elsewhere).
+  if (!OPT_IN_SOURCES.has(session.metadata?.source ?? "")) return;
+  // Stripe offers the box only to US shoppers and may show it already ticked, which is fine under US
+  // rules but not Canada's, so only orders shipping to the US count.
+  const country =
+    session.collected_information?.shipping_details?.address?.country ?? session.customer_details?.address?.country;
+  if (country !== "US") return;
+  const email = normalizeEmail(session.customer_details?.email);
+  if (!email) return;
+  try {
+    await runOnce(`newsletter-optin:${session.id}`, async () => {
+      await recordConsent({
+        email,
+        source: "stripe_checkout",
+        page: "stripe-checkout",
+        consentText: STRIPE_CONSENT_TEXT,
+        consentVersion: STRIPE_CONSENT_VERSION,
+        // When the checkout opened: the earliest the box could have been ticked.
+        consentedAt: new Date(session.created * 1000),
+        evidence: session.id,
+      });
+    });
+  } catch (error) {
+    console.error(`Newsletter: could not record checkout opt-in for ${session.id}:`, describeErrorForLog(error));
+  }
 }
 
 /**
