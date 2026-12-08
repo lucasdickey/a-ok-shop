@@ -6,6 +6,8 @@ import { MAX_QUANTITY_PER_ITEM, useCart, type CartItem } from "@/app/components/
 import { getPrintRequests, setPrintRequest } from "@/app/components/PrintRequestButton";
 import { getAnalyticsId } from "@/app/lib/analytics";
 import { isDryRun } from "@/app/lib/checkout-labels";
+import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
+import { isUsOnly } from "@/app/lib/us-only";
 
 /*
  * WebMCP: the shop's own actions, offered as tools to AI agents running in the visitor's browser
@@ -166,7 +168,13 @@ export default function WebMcpTools() {
           return {
             ...summary(product),
             description: product.description,
-            colors: product.colors.map((c) => ({ name: c.name, swatch: c.swatch, photo: absolute(c.image) })),
+            colors: product.colors.map((c) => ({
+              name: c.name,
+              swatch: c.swatch,
+              photo: absolute(c.image),
+              // Some colors can't reach Canada within two weeks, so they ship to the US only.
+              ships_to: isUsOnly(product.handle, c.name) ? ["US"] : [...SHIPPING_COUNTRIES],
+            })),
             photo: absolute(product.image),
             printed_on_demand: product.sizes.length > 0,
           };
@@ -221,6 +229,7 @@ export default function WebMcpTools() {
             quantity: count,
             image: product.colors.find((c) => c.name === chosenColor)?.image ?? product.image ?? "/product-placeholder.jpg",
             variantId: variant.id,
+            handle: product.handle,
             size: chosenSize,
             color: chosenColor,
           };

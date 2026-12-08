@@ -8,6 +8,7 @@ import { MAX_QUANTITY_PER_ITEM, useCart } from './CartProvider';
 import { CLOTHING_SIZES } from '@/app/lib/sizes';
 import { getAnalyticsId, track } from '@/app/lib/analytics';
 import ShippingNotice from '@/app/components/ShippingNotice';
+import { isUsOnly, usOnlyNote } from '@/app/lib/us-only';
 
 export default function CartDrawer() {
   const { cart, isOpen, closeCart, removeFromCart, updateQuantity, updateSize, subtotal } = useCart();
@@ -15,6 +16,9 @@ export default function CartDrawer() {
   const drawerRef = useRef<HTMLDivElement>(null);
   
   const isMonthlyDeals = pathname?.startsWith('/monthly-deals');
+  // Lines that keep the whole order to US addresses (app/lib/us-only.ts), said before Stripe's page.
+  // Checkout works this out again on the server; this is only the note.
+  const usOnlyLines = cart.filter((item) => isUsOnly(item.handle, item.color)).map((item) => item.title);
   // True from the Checkout press until Stripe's page opens, so a second press
   // doesn't open a second checkout.
   const [checkingOut, setCheckingOut] = useState(false);
@@ -318,7 +322,12 @@ export default function CartDrawer() {
                 <p>SUBTOTAL</p>
                 <p className="font-mono">${subtotal.toFixed(2)}</p>
               </div>
-              <ShippingNotice className="mt-1" detail="Shipping and taxes calculated at checkout." />
+              <ShippingNotice
+                className="mt-1"
+                detail="Shipping and taxes calculated at checkout."
+                countries={usOnlyLines.length > 0 ? ['US'] : undefined}
+                limit={usOnlyLines.length > 0 ? usOnlyNote(usOnlyLines) : undefined}
+              />
               <div className="mt-4">
                 {/* aria-disabled rather than disabled, so focus stays on the button while it works. */}
                 <button

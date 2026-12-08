@@ -1,12 +1,14 @@
 import { getProductByHandle, isSameId } from '@/app/lib/catalog';
 import { getStripeClient } from '@/app/lib/stripe-client';
 import { createStripePaymentFromSPT, parsePaymentAuthorization } from '@/app/lib/mpp-payment-verifier';
-import { getOrder, saveOrder, MPPOrder } from '@/app/lib/mpp-order-store';
+import { getOrder, saveOrder, type MPPOrder } from '@/app/lib/mpp-order-store';
 import { errorForLog } from '@/app/lib/log-safe';
 import { createHash } from 'crypto';
 import { getClothingSizes, isClothing } from '@/app/lib/sizes';
 import { SHIPPING_COUNTRIES } from '@/app/lib/store-checkout';
-import { MPPItem, MPPOrderConfirmation, MPPPaymentChallenge, MPPPurchaseRequest, MPPShipping } from '@/app/types/mpp';
+import { shipsTo } from '@/app/lib/shipping';
+import { cartShippingCountries, isUsOnly, usOnlyNote } from '@/app/lib/us-only';
+import type { MPPItem, MPPOrderConfirmation, MPPPaymentChallenge, MPPPurchaseRequest, MPPShipping } from '@/app/types/mpp';
 import { NextRequest, NextResponse } from 'next/server';
 
 const MAX_QUANTITY_PER_ITEM = 20;
@@ -108,6 +110,9 @@ export async function POST(request: NextRequest) {
     // Digital goods have nothing to ship. Tracked so a five-cent download
     // doesn't get $9.99 of freight bolted onto it (see the shipping rule below).
     let requiresShipping = false;
+    // Where each line can ship, from the catalog's product and variant color (us-only.ts).
+    const shippingLines: Array<{ handle: string; color?: string }> = [];
+    const usOnlyItems: string[] = [];
 
     for (const item of items) {
       const product = getProductByHandle(item.handle);
@@ -151,6 +156,14 @@ export async function POST(request: NextRequest) {
         requiresShipping = true;
       }
 
+      const variantColor = variant.selectedOptions?.find(
+        (option: { name: string; value: string }) => option.name.toLowerCase() === 'color'
+      )?.value;
+      shippingLines.push({ handle: product.handle, color: variantColor });
+      if (isUsOnly(product.handle, variantColor)) {
+        usOnlyItems.push(variantColor ? `${product.title} in ${variantColor}` : product.title);
+      }
+
       const price = parseFloat(variant.price.amount);
       const itemTotal = price * item.quantity;
       totalAmount += itemTotal;
@@ -171,6 +184,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: `This order ships, so it needs a shipping address. ${SHIPPING_ERROR}` }, { status: 400 });
     }
     if (!requiresShipping) shipping = undefined;
+    // Same rule as the Stripe checkout: a color we can't get to Canada within two weeks ships to the US only.
+    if (shipping && !shipsTo(shipping.address.country, cartShippingCountries(shippingLines))) {
+      return NextResponse.json({ error: usOnlyNote(usOnlyItems) }, { status: 400 });
+    }
 
     const shippingCost = requiresShipping && totalAmount < 50 ? 9.99 : 0;
     const amountInCents = Math.round((totalAmount + shippingCost) * 100);

@@ -13,6 +13,8 @@ type AddToCartButtonProps = {
     price: number;
     image: string;
     variantId: string;
+    /** The product's handle, so the cart can tell where it ships (app/lib/us-only.ts). */
+    handle?: string;
     size?: string;
     color?: string;
   };
@@ -89,6 +91,7 @@ export default function AddToCartButton({
       quantity: itemQuantity,
       image: product.image,
       variantId: product.variantId,
+      handle: product.handle,
       size: product.size,
       color: product.color,
     };
