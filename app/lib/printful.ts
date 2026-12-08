@@ -16,7 +16,10 @@ import { SITE_URL } from "@/app/lib/site";
  * - Never twice: the Printful order's external id comes from the Stripe payment, and the order is
  *   looked up by that id before it is created, and again after any error.
  * - Never lost: every outcome is returned for the owner's email; the webhook retries failures.
- * - Drafts until PRINTFUL_AUTO_CONFIRM is "true"; off without PRINTFUL_API_TOKEN; Stripe test-mode
+ * - Never after a hand-off: once the owner has been told to place an order by hand, a later
+ *   delivery of the same payment never sends it to Printful (SendOptions.handedOff).
+ * - Drafts until PRINTFUL_AUTO_CONFIRM is "true"; off without PRINTFUL_API_TOKEN or without
+ *   REDIS_URL (the webhook needs Redis to remember what it has told the owner); Stripe test-mode
  *   orders are skipped unless PRINTFUL_SEND_TEST_ORDERS is "true", and then only ever drafts.
  */
 
@@ -55,6 +58,12 @@ export type FulfilmentOrder = {
 export type PrintfulSettings = {
   /** Printful private token. Without it, nothing is sent. */
   token?: string;
+  /**
+   * REDIS_URL is set. Without it nothing is sent either: the webhook can't remember that it told
+   * the owner "retrying" or "place it by hand", so a later run could leave an order unplaced with
+   * nobody told, or send Printful an order the owner was told to place by hand.
+   */
+  redis: boolean;
   /** Only for an account-level token: which Printful store to use. */
   storeId?: string;
   /** "true": orders are confirmed (and charged) at once. Otherwise they wait as drafts. */
@@ -72,6 +81,7 @@ export function printfulSettings(env: Record<string, string | undefined> = proce
   const text = (value: string | undefined) => value?.trim() || undefined;
   return {
     token: text(env.PRINTFUL_API_TOKEN),
+    redis: Boolean(text(env.REDIS_URL)),
     storeId: text(env.PRINTFUL_STORE_ID),
     autoConfirm: env.PRINTFUL_AUTO_CONFIRM?.trim() === "true",
     sendTestOrders: env.PRINTFUL_SEND_TEST_ORDERS?.trim() === "true",
@@ -95,6 +105,11 @@ export function printfulExternalId(order: Pick<FulfilmentOrder, "sessionId" | "p
   if (order.paymentIntentId && EXTERNAL_ID.test(order.paymentIntentId)) return order.paymentIntentId;
   if (EXTERNAL_ID.test(order.sessionId)) return order.sessionId;
   return `cs_${createHash("sha256").update(order.sessionId).digest("hex").slice(0, 29)}`;
+}
+
+/** The lock every run holds while it looks up or creates this order in Printful, or records its hand-off. */
+export function printfulLockKey(order: Pick<FulfilmentOrder, "sessionId" | "paymentIntentId">): string {
+  return `printful:${printfulExternalId(order)}`;
 }
 
 /* ------------------------------------------------------------------ print-file links */
@@ -387,7 +402,17 @@ export type SendOptions = {
    * Anything it throws other than a PrintfulError (such as "lock busy") is passed to the caller.
    */
   lock?: <T>(key: string, fn: () => Promise<T>) => Promise<T>;
+  /**
+   * Whether the owner has already been told to place this order by hand. Asked under the lock,
+   * before any Printful call; if so, nothing is sent and the result is "by-hand". The webhook
+   * records the hand-off under the same lock, so a run can't slip an order in between.
+   */
+  handedOff?: () => Promise<boolean>;
 };
+
+/** Why an order the owner was already told to place by hand isn't sent to Printful. */
+export const HANDED_OFF_REASON =
+  "An earlier run of the shop already left this order to you to place by hand, so it won't send it to Printful";
 
 /**
  * Sends a paid order to Printful once. Safe to call again for the same order (as Stripe retries
@@ -400,6 +425,9 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
   const lock = options.lock ?? (<T,>(_key: string, fn: () => Promise<T>) => fn());
 
   if (!settings.token) return { status: "off", reason: "PRINTFUL_API_TOKEN isn't set" };
+  if (!settings.redis) {
+    return { status: "off", reason: "REDIS_URL isn't set, and the shop needs Redis to keep track of each order it sends" };
+  }
   if (!order.livemode && !settings.sendTestOrders) {
     return { status: "off", reason: "this is a Stripe test-mode order (PRINTFUL_SEND_TEST_ORDERS isn't on)" };
   }
@@ -420,7 +448,8 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
   });
 
   try {
-    return await lock(`printful:${externalId}`, async () => {
+    return await lock(printfulLockKey(order), async (): Promise<FulfilmentResult> => {
+      if (await options.handedOff?.()) return { status: "by-hand", reasons: [HANDED_OFF_REASON] };
       const existing = await findPrintfulOrder(externalId, settings, fetchImpl);
       if (existing) return sent(existing, true);
       try {

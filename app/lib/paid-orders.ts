@@ -220,6 +220,16 @@ export function describeFulfilment(
   }
 }
 
+/**
+ * Whether the owner's alert for this result tells them to place the order by hand (describeFulfilment's
+ * "place it by hand" cases): Printful off, a line it can't take, or a failure the shop stops retrying.
+ */
+export function tellsOwnerToPlaceByHand(result: FulfilmentResult, retryUntil: Date, now: Date): boolean {
+  if (result.status === "off" || result.status === "by-hand") return true;
+  if (result.status === "failed") return !(result.retry && now < retryUntil);
+  return false;
+}
+
 /** An email about one order: a heading, what to do, then everything needed to place it. */
 function orderEmail(order: Order, subject: string, heading: string, actionLines: string[]): OwnerEmail {
   const testPrefix = order.livemode ? "" : "[TEST] ";
@@ -310,8 +320,9 @@ export function printfulRecoveredEmail(order: Order, result: FulfilmentResult, r
  *
  * Once the owner has been told "retrying", every outcome but "sent" must end in the give-up email,
  * or the order is paid, never placed, and nobody is told: Printful switched off, a line that no
- * longer maps, or nothing left to ship are all "place it by hand" now. Without Redis each run sends
- * its own alert, which already says so for those outcomes, so only a failure adds the give-up email.
+ * longer maps, or nothing left to ship are all "place it by hand" now. Without Redis (null) the
+ * shop never sends to Printful, so every run's result is "off" and its alert already says "place it
+ * by hand"; only a failure would add the give-up email.
  */
 export function printfulFollowUp(
   result: FulfilmentResult,

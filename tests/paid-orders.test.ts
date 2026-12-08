@@ -1,7 +1,15 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type Stripe from "stripe";
-import { describeFulfilment, listAllLineItems, ownerAlertEmail, printfulFollowUp, printfulGaveUpEmail, toOrder } from "../app/lib/paid-orders";
+import {
+  describeFulfilment,
+  listAllLineItems,
+  ownerAlertEmail,
+  printfulFollowUp,
+  printfulGaveUpEmail,
+  tellsOwnerToPlaceByHand,
+  toOrder,
+} from "../app/lib/paid-orders";
 import type { FulfilmentResult } from "../app/lib/printful";
 
 function lineItem(n: number): Stripe.LineItem {
@@ -171,5 +179,38 @@ describe("the follow-up email after a run that ends the retries", () => {
     assert.match(printfulGaveUpEmail(order, off, retryUntil).text, /Automatic Printful orders are off: PRINTFUL_API_TOKEN isn't set/);
     assert.match(printfulGaveUpEmail(order, byHand, retryUntil).text, /Tee: no print file/);
     assert.match(printfulGaveUpEmail(order, nothing, retryUntil).text, /place by hand whatever needs making/);
+  });
+});
+
+describe("which alerts hand the order to the owner", () => {
+  const retryUntil = new Date("2026-12-08T12:00:00Z");
+  const before = new Date("2026-12-08T07:00:00Z");
+  const after = new Date("2026-12-08T13:00:00Z");
+  const sent: FulfilmentResult = { status: "sent", externalId: "pi_1", printfulId: 101, printfulStatus: "draft", alreadyThere: false };
+  const retryable: FulfilmentResult = { status: "failed", externalId: "pi_1", reason: "Printful down", retry: true };
+  const refused: FulfilmentResult = { status: "failed", externalId: "pi_1", reason: "invalid zip", retry: false };
+  const off: FulfilmentResult = { status: "off", reason: "REDIS_URL isn't set" };
+  const byHand: FulfilmentResult = { status: "by-hand", reasons: ["Tee: no print file"] };
+  const nothing: FulfilmentResult = { status: "nothing-to-ship" };
+
+  it("matches every alert that says \"place it by hand\", and no other", () => {
+    for (const [result, now, expected] of [
+      [sent, before, false],
+      [nothing, before, false],
+      [retryable, before, false],
+      [retryable, after, true],
+      [refused, before, true],
+      [off, before, true],
+      [byHand, before, true],
+    ] as Array<[FulfilmentResult, Date, boolean]>) {
+      assert.equal(tellsOwnerToPlaceByHand(result, retryUntil, now), expected, JSON.stringify(result));
+      const says = /place it by hand/i.test(describeFulfilment(result, retryUntil, now).lines.join(" ") + describeFulfilment(result, retryUntil, now).headline);
+      const saysDont = /Don't place it by hand yet/.test(describeFulfilment(result, retryUntil, now).lines.join(" "));
+      assert.equal(says && !saysDont, expected, `wording of ${JSON.stringify(result)}`);
+    }
+  });
+
+  it("says why Printful is off without Redis", () => {
+    assert.match(describeFulfilment(off, retryUntil, before).lines.join(" "), /Automatic Printful orders are off: REDIS_URL isn't set/);
   });
 });
