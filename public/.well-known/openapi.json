@@ -75,45 +75,6 @@
           }
         }
       }
-    },
-    "/api/acp/delegate-payment": {
-      "post": {
-        "operationId": "createPaymentIntent",
-        "summary": "Create payment intent",
-        "description": "Create a Stripe Payment Intent for delegated payment processing. Returns a client secret that can be used to confirm the payment with a payment method. Supports custom amounts, currency, and metadata.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DelegatePaymentRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Payment intent created successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DelegatePaymentResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request payload",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
@@ -300,6 +261,19 @@
             "type": "string",
             "description": "URL to redirect to if payment is cancelled"
           },
+          "successUrl": {
+            "type": "string",
+            "description": "Same as success_url; read only when success_url is not sent"
+          },
+          "cancelUrl": {
+            "type": "string",
+            "description": "Same as cancel_url; read only when cancel_url is not sent"
+          },
+          "locale": {
+            "type": "string",
+            "description": "Language of Stripe's checkout page, as a Stripe Checkout locale code (for example \"en\", \"fr\" or \"auto\")",
+            "example": "en"
+          },
           "customer": {
             "type": "object",
             "properties": {
@@ -382,72 +356,6 @@
           "visitor_country": { "type": "string", "nullable": true, "description": "Always null on this endpoint: the caller is the agent's server, not the shopper. Shipping depends on the delivery address." },
           "ships_to_visitor_country": { "type": "boolean", "nullable": true },
           "note": { "type": "string" }
-        }
-      },
-      "DelegatePaymentRequest": {
-        "type": "object",
-        "required": ["amount"],
-        "properties": {
-          "amount": {
-            "type": "integer",
-            "description": "Amount in smallest currency unit (cents for USD)",
-            "example": 1200
-          },
-          "currency": {
-            "type": "string",
-            "default": "usd",
-            "example": "usd"
-          },
-          "payment_method": {
-            "type": "string",
-            "description": "Stripe Payment Method ID (required if confirm is true)"
-          },
-          "customer_email": {
-            "type": "string",
-            "format": "email"
-          },
-          "confirm": {
-            "type": "boolean",
-            "default": false,
-            "description": "Whether to immediately confirm the payment (requires payment_method)"
-          },
-          "metadata": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            },
-            "description": "Custom metadata to attach to the payment intent"
-          }
-        }
-      },
-      "DelegatePaymentResponse": {
-        "type": "object",
-        "properties": {
-          "protocol": {
-            "type": "string",
-            "example": "acp-draft-2024-12"
-          },
-          "payment_intent": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "description": "Stripe Payment Intent ID"
-              },
-              "client_secret": {
-                "type": "string",
-                "description": "Client secret for confirming the payment"
-              },
-              "status": {
-                "type": "string",
-                "enum": ["requires_payment_method", "requires_confirmation", "requires_action", "processing", "succeeded", "canceled"]
-              },
-              "next_action": {
-                "type": "object",
-                "description": "Next action required to complete the payment (e.g., 3D Secure)"
-              }
-            }
-          }
         }
       },
       "ErrorResponse": {

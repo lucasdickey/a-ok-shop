@@ -3,7 +3,7 @@
   "name_for_human": "A-OK Shop",
   "name_for_model": "a_ok_shop",
   "description_for_human": "Browse and purchase AI-inspired streetwear from A-OK Shop (Apes on Keys). Nerd streetwear for AI junkies.",
-  "description_for_model": "Access the A-OK Shop product catalog and create checkout sessions for AI-inspired streetwear merchandise. Use the Agentic Commerce Protocol (ACP) to browse products, get detailed product information including variants and pricing, and initiate Stripe-powered checkout flows. You can create both hosted checkout sessions and direct payment intents. All products include detailed sizing charts, color options, and high-quality images.",
+  "description_for_model": "Access the A-OK Shop product catalog and create checkout sessions for AI-inspired streetwear merchandise. Use the Agentic Commerce Protocol (ACP) to browse products, get detailed product information including variants and pricing, and initiate Stripe-powered checkout flows. Purchases go through a hosted Stripe checkout page, where the shopper enters shipping and payment; send dry_run: true to get a quote without opening one. All products include detailed sizing charts, color options, and high-quality images.",
   "auth": {
     "type": "none"
   },
