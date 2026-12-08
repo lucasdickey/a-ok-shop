@@ -7,6 +7,7 @@ import type Stripe from "stripe";
 import { getAllProducts } from "@/app/lib/catalog";
 import { MONTHLY_DEAL, monthlyDealVariantId } from "@/app/lib/monthly-deal";
 import { giftCardEmailLine, giftCardPath, isOrderRef, loadGiftCard } from "@/app/lib/gift-card";
+import { giftCardMetadata } from "@/app/gift/[ref]/share";
 
 /*
  * The printable gift card (app/gift/[ref]/page.tsx) is opened by anyone who has its link, often
@@ -261,11 +262,34 @@ test("both thank-you pages link to the card by the order's own reference", () =>
 test("the card page is never cached, indexed or sent on as a referrer, and reads nothing private", () => {
   const page = read("app/gift/[ref]/page.tsx");
   assert.match(page, /export const dynamic = "force-dynamic"/);
-  assert.match(page, /robots: \{ index: false, follow: false \}/);
-  assert.match(page, /referrer: "no-referrer"/);
+  assert.match(page, /export const metadata: Metadata = giftCardMetadata;/);
+  assert.deepEqual(giftCardMetadata.robots, { index: false, follow: false });
+  assert.equal(giftCardMetadata.referrer, "no-referrer");
   assert.match(page, /if \(!card\) notFound\(\)/);
   // The page shows only what loadGiftCard returns; it never reads Stripe's order fields itself.
   assert.doesNotMatch(page, /customer_details|shipping_details|amount_|unit_amount|\.price\b|receipt_email|\.size\b|\.metadata\b/);
+});
+
+/*
+ * A card link texted to the person getting the gift shows a preview built from the page's head.
+ * The site's own share card is a priced tee ("$30"), so the card page must not inherit it. Next.js
+ * replaces a parent's openGraph and twitter as a whole when the page sets its own, so the page
+ * setting both, with no picture, leaves no picture and no price in the preview.
+ */
+test("the card's link preview has its own title and no picture or price", () => {
+  const { openGraph, twitter } = giftCardMetadata;
+  assert.ok(openGraph && twitter, "the page must set its own openGraph and twitter, or it inherits the site's priced share card");
+  assert.equal(openGraph.title, "A gift is on its way");
+  assert.equal(twitter.title, "A gift is on its way");
+  assert.ok(openGraph.description && twitter.description);
+  assert.equal((twitter as { card?: string }).card, "summary", "a large-picture card with no picture");
+  for (const tags of [openGraph, twitter] as Array<Record<string, unknown>>) {
+    for (const key of ["images", "image", "videos", "audio", "url"]) {
+      assert.equal(tags[key], undefined, `the preview carries ${key}`);
+    }
+  }
+  const head = JSON.stringify(giftCardMetadata);
+  assert.doesNotMatch(head, /\$|\d+\.\d\d|price|og-club-receipt|\.png|\.jpe?g|\.webp/i, "the head carries a price or a picture");
 });
 
 test("the card's words stay plain: no sales push and no prices", () => {

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getStripeClient } from "@/app/lib/stripe-client";
 import { loadGiftCard } from "@/app/lib/gift-card";
 import PrintButton from "./PrintButton";
+import { giftCardMetadata } from "./share";
 
 /*
  * A card to print and hand over when a present is still on its way. Reached from the thank-you
@@ -15,12 +16,8 @@ import PrintButton from "./PrintButton";
 // Read from Stripe on every visit: an order's card is never built ahead of time or cached.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "A gift is on its way | A-OK",
-  // The address holds the order's reference: keep it out of search results and other sites' logs.
-  robots: { index: false, follow: false },
-  referrer: "no-referrer",
-};
+// Not indexed, no referrer, and a link preview with no picture or price (see ./share.ts).
+export const metadata: Metadata = giftCardMetadata;
 
 // When printing, only the card shows, on one page: no site header, footer, buttons or page colour.
 // No ">" or quotes in here: React escapes them in a style tag, and the page would then differ
