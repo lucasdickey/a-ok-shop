@@ -9,6 +9,7 @@ import { CLOTHING_SIZES } from '@/app/lib/sizes';
 import { getAnalyticsId, track } from '@/app/lib/analytics';
 import ShippingNotice from '@/app/components/ShippingNotice';
 import FreeShippingNote from './FreeShippingNote';
+import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyNote } from '@/app/lib/us-only';
 import { cartLineHandle } from '@/app/lib/monthly-deal';
 
@@ -331,6 +332,10 @@ export default function CartDrawer() {
                 detail="Shipping and taxes calculated at checkout."
                 countries={usOnlyLines.length > 0 ? ['US'] : undefined}
                 limit={usOnlyLines.length > 0 ? usOnlyNote(usOnlyLines) : undefined}
+              />
+              <ChristmasOrderBy
+                className="mt-1"
+                lines={cart.map((item) => ({ handle: cartLineHandle(item), color: item.color }))}
               />
               <div className="mt-4">
                 {/* aria-disabled rather than disabled, so focus stays on the button while it works. */}

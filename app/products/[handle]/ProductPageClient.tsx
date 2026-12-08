@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import AddToCartButton from '@/app/components/product/AddToCartButton';
 import ShippingNotice from '@/app/components/ShippingNotice';
+import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyColors } from '@/app/lib/us-only';
 import GoesWith from '@/app/components/product/GoesWith';
 import type { GoesWithCard } from '@/app/lib/goes-with-card';
@@ -248,6 +249,11 @@ export function ProductDetails({
         className="mt-2"
         countries={shipsUsOnly ? ['US'] : undefined}
         limit={shippingLimit}
+      />
+      <ChristmasOrderBy
+        className="mt-1"
+        lines={[{ handle: product.handle, color: selectedColor }]}
+        countries={shipsUsOnly ? ['US'] : undefined}
       />
 
       {/* Color selector for products with color options */}
