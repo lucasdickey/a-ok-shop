@@ -1,13 +1,13 @@
 ---
 name: verify-order-flow
-description: "Check a change to the A-OK shop's cart, checkout or order fulfillment against the order-flow models in verification/. Use before committing any change to the cart (CartProvider, CartDrawer, product page cart ids), the checkout routes (catalog, monthly deals, ACP, MPP purchase), store-checkout.ts, the Stripe webhook, runOnce in kv.ts, or the MPP order store, and whenever someone asks whether orders can be lost, charged twice, mispriced or emailed twice."
+description: "Check a change to the A-OK shop's cart, checkout or order fulfillment against the order-flow models in verification/. Use before committing any change to the cart (CartProvider, CartDrawer, product page cart ids), the checkout routes (catalog, monthly deals, ACP, MPP purchase), store-checkout.ts, the Stripe webhook, the Printful step (app/lib/printful.ts, app/lib/paid-orders.ts), runOnce, hasRunOnce or withLock in kv.ts, or the MPP order store, and whenever someone asks whether orders can be lost, charged twice, mispriced, emailed twice or sent to Printful twice."
 ---
 
 # Verify the order flow
 
 `verification/` holds three small models of how an order moves through the shop: the
 cart in the browser, checkout (how a cart becomes a charge), and fulfillment (what the
-Stripe webhook does once an order is paid). A checker walks every state each model can
+Stripe webhook does once an order is paid, including sending it to Printful). A checker walks every state each model can
 reach and reports, for each rule, either that it holds or the shortest list of steps
 that breaks it. It is plain Node with no packages; the whole run takes under a second.
 
@@ -22,9 +22,11 @@ Yes if it changes any of these (the same list is in each model's `covers` export
 | `verification/models/fulfillment.mjs` | `app/api/stripe/webhook/route.ts` (`POST`, `handlePaidCheckoutSession`, `fulfilPaidOrder`, `recordHandOff`, `ensureCustomerReceipt`, `sendOwnerEmail`, `sendConfirmationEmail`, `handleMPPPaymentSucceeded`); `app/lib/printful.ts` (`printfulSettings`, `sendToPrintful`, `findPrintfulOrder`, `printfulLockKey`); `app/lib/paid-orders.ts` (`printfulFollowUp`, `tellsOwnerToPlaceByHand`); `app/lib/kv.ts` (`runOnce`, `hasRunOnce`, `withLock`) |
 
 Not covered: the ACP checkout route's own request parsing, discount codes, the catalog
-data itself, Stripe's hosted checkout page, and what Lucas does after the owner email.
+data itself, Stripe's hosted checkout page, which cart lines can be sent to Printful (the
+unit tests in `tests/` cover that, `npm test`), what Printful does once it has the order,
+and what Lucas does after an email that says to place an order by hand.
 
-Sync commit: `febfaae0646bf35e8bb71b32e5450d5556256f22`
+Sync commit: `8b0178ecbf37d7ea62da4d50d79985edfcd6fd61`
 
 That is the last commit at which someone read the covered code and confirmed the models
 describe it. To see what changed since:
@@ -82,7 +84,17 @@ A pass covers the model, under these bounds and assumptions, not the whole syste
   run holding it has stopped (real calls finish well inside the 300-second claim).
   Assumes Resend drops a repeat of an idempotency key it has seen, and that Stripe sends
   a receipt each time `receipt_email` is set on a paid PaymentIntent. Delayed payment
-  methods (`async_payment_succeeded`) are not modeled.
+  methods (`async_payment_succeeded`) are not modeled. Checked for a checkout order and an
+  agent (MPP) order, each with Redis on and with no Redis. Every line of the order can go to
+  Printful, but any run can instead find it can't be sent (no `PRINTFUL_API_TOKEN`, or a line
+  that no longer maps after a redeploy): that run sends nothing and its alert says "place it
+  by hand". With no Redis nothing goes to Printful at all. Before any email that says "place
+  it by hand", a run records the hand-off under the Printful lock, and a run that finds it
+  recorded sends nothing to Printful. Printful can fail any call, a create can time out after
+  Printful made the order, and Printful refuses a second order with the same external id (its
+  docs say the id is unique within a store). The 6-hour retry window can close at any moment.
+  A stuck Printful lock expires only after the run holding it has stopped: the webhook may run
+  for 60 seconds (`maxDuration`) and the lock lasts 120.
 - Checkout: one agent order, up to 2 paid requests, each with the same payment token or a
   new one, one at a time; Stripe is assumed to return the first result for a repeated key
   with the same token and to refuse it with a new token, within its 24-hour window (after

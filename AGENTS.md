@@ -14,7 +14,7 @@ The A-OK Shop features:
 
 ## Development
 
-- Node.js 18 or newer is required.
+- Node.js 18 or newer runs the app; `npm test` needs Node 22.18 or newer (it loads TypeScript without a build step).
 - Install dependencies with `npm install`.
 - The app uses the Next.js App Router. Keep new routes and layouts under `app/`.
 - Place reusable components in `app/components` and use TypeScript.
@@ -25,16 +25,17 @@ The A-OK Shop features:
 - Copy `.env.example` to `.env.local` and fill in the values.
 - `STRIPE_SECRET_KEY` enables checkout and real discount codes; without it, `/api/discount` returns mock codes.
 - `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`, and `ORDER_NOTIFICATION_EMAIL` enable the owner's paid-order alerts.
+- `PRINTFUL_API_TOKEN`, `PRINT_FILES_GITHUB_TOKEN` and `REDIS_URL` send paid orders to Printful automatically (drafts until `PRINTFUL_AUTO_CONFIRM=true`); without Redis every order is placed by hand. See `STRIPE_WEBHOOK_SETUP.md`.
 
 ### Build Checks
 
-- Before committing, run `npm run lint` and then `npm run build` to ensure the project compiles.
+- Before committing, run `npm run lint`, `npm test` and then `npm run build` to ensure the project compiles. The Checks workflow (`.github/workflows/checks.yml`) runs the same three on every pull request.
 - The build step runs `scripts/generate-image-list.js` via the `prebuild` script, so ensure it completes successfully.
 
 ## Catalog and Checkout
 
 - Product data comes from `product-catalog.json` through `app/lib/catalog.ts`. There are no catalog API calls.
-- Every tee and hoodie is printed on demand in XS–2XL; the list lives in `app/lib/sizes.ts`.
+- Tees and hoodies are printed on demand, by default in XS–2XL (`app/lib/sizes.ts`); a product's `supportedSizes` narrows that to the sizes its blank comes in.
 - Checkout (`app/api/catalog/checkout/route.ts`) re-prices every line from the catalog and creates a Stripe Checkout session.
 - Discount codes are Stripe promotion codes created by `/api/discount` (mock codes when Stripe isn't configured).
 - `scripts/sync-stripe-products.js` keeps Stripe products and prices in step with the catalog (see `STRIPE_CATALOG_SYNC.md`).
@@ -54,5 +55,6 @@ The A-OK Shop features:
 
 ## Testing
 
-- This project has no automated test suite yet. Manually verify product listing, filtering, cart, and checkout behavior after code changes.
+- `npm test` runs the unit tests in `tests/` (Node's own test runner, no packages). `node verification/run.mjs` checks the order-flow models.
+- Manually verify product listing, filtering, cart, and checkout behavior after code changes.
 - Test game functionality and discount code generation in both development and production modes.
