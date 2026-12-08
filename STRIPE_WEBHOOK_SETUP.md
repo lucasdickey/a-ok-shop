@@ -126,6 +126,35 @@ the owner then gets an email to place the order by hand (and, with Redis, one if
 | `PRINTFUL_SEND_TEST_ORDERS` | `true` to send Stripe test-mode orders to Printful too, always as drafts. |
 | `REDIS_URL` | Already used; also stops two overlapping webhook runs from both sending the same order. |
 
+### Shipping emails (Printful's webhook)
+
+When Printful ships a package, `app/api/printful/webhook/route.ts` emails the buyer the carrier,
+tracking number and tracking link, once per package, from the same Resend sender as the order
+emails (`ORDER_EMAIL_FROM`).
+
+- Printful's v1 webhooks aren't signed, so the webhook address carries a long secret
+  (`?token=<PRINTFUL_WEBHOOK_SECRET>`) and anything without it is refused. The event is only used
+  for its ids: the order, tracking and buyer email are read back from Printful's API with
+  `PRINTFUL_API_TOKEN`, so a made-up event can't choose who gets an email or what it says.
+- With `REDIS_URL` set, a repeated event sends nothing (and Resend drops a repeat of the same email
+  within 24 hours). An answer other than 2xx makes Printful send the event again, after 1, 4, 16, 64,
+  256 and 1024 minutes.
+- Logs show only Printful's order and package ids and the Stripe payment id: no email, name or address.
+
+To turn it on:
+
+1. Make the secret: `openssl rand -hex 32`, and set it as `PRINTFUL_WEBHOOK_SECRET` in Vercel.
+2. Give the Printful token the `webhooks` scope (as well as Orders and File library), and deploy.
+3. With the same settings in your shell, run `node scripts/register-printful-webhook.mjs` to see what
+   Printful has now and what would change, then run it again with `--send`. Printful keeps one
+   webhook address per store; the script keeps event types already on the shop's address and stops
+   if another address is set (`--replace` to point it at the shop anyway).
+4. Check it in Printful's dashboard, or wait for the next shipped order.
+
+| Setting | What it does |
+|---|---|
+| `PRINTFUL_WEBHOOK_SECRET` | 32 or more random characters, in Printful's webhook address. Without it, the shipping webhook is off. |
+
 ---
 
 ## Troubleshooting
