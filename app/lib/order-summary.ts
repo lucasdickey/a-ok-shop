@@ -1,0 +1,133 @@
+import type Stripe from "stripe";
+import { findCatalogVariant } from "@/app/lib/catalog";
+import { MONTHLY_DEAL, isMonthlyDealVariant } from "@/app/lib/monthly-deal";
+import { isRefundedOrCancelled } from "@/app/lib/gift-card";
+import { isOrderRef } from "@/app/lib/gift-card-link";
+import { listAllLineItems } from "@/app/lib/paid-orders";
+
+/*
+ * What the monthly-deal thank-you page (app/monthly-deals/success/page.tsx) shows about an order,
+ * through POST /api/monthly-deals/checkout-session. Anyone who has, or guesses, an order reference
+ * can ask, so the answer holds only what the page shows: each item's name, size, colour, how many
+ * and its amount, and the order's subtotal, shipping, tax and total. Never the buyer's name, email,
+ * phone or address: Stripe's own receipt carries those. It is built field by field, so nothing
+ * else from the Stripe order can slip through, and only for a Checkout Session that is paid and not
+ * refunded in full or cancelled (the same rule as the gift card, app/lib/gift-card.ts).
+ */
+
+export type OrderSummaryLine = {
+  name: string;
+  size?: string;
+  color?: string;
+  quantity: number;
+  /** In the currency's smallest unit, like cents. */
+  amountTotal: number;
+};
+
+export type OrderSummary = {
+  lines: OrderSummaryLine[];
+  currency: string;
+  amountSubtotal: number;
+  amountShipping: number;
+  amountTax: number;
+  amountTotal: number;
+};
+
+type SessionReader = {
+  checkout: {
+    sessions: {
+      retrieve: (id: string, params?: Stripe.Checkout.SessionRetrieveParams) => Promise<Stripe.Checkout.Session>;
+      listLineItems: (
+        id: string,
+        params: Stripe.Checkout.SessionListLineItemsParams
+      ) => Promise<{ data: Stripe.LineItem[]; has_more: boolean }>;
+    };
+  };
+};
+
+const cents = (value: number | null | undefined) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
+
+/** A line's name, size and colour from the shop's own records: the catalog's title where it knows the variant. */
+function toLine(lineItem: Stripe.LineItem): OrderSummaryLine {
+  const product = lineItem.price?.product;
+  const metadata: Record<string, string> =
+    product && typeof product !== "string" && !product.deleted ? product.metadata ?? {} : {};
+  const variantId = metadata.variantId ?? "";
+  const title = isMonthlyDealVariant(variantId)
+    ? MONTHLY_DEAL.title
+    : findCatalogVariant(variantId)?.product.title;
+  const quantity = Number.isInteger(lineItem.quantity) && (lineItem.quantity ?? 0) > 0 ? (lineItem.quantity as number) : 1;
+  return {
+    // The shop writes each line's description at checkout ("Title - Colour / Size"): no buyer text.
+    name: title || lineItem.description || "Item",
+    ...(metadata.size ? { size: metadata.size } : {}),
+    ...(metadata.color ? { color: metadata.color } : {}),
+    quantity,
+    amountTotal: cents(lineItem.amount_total),
+  };
+}
+
+/**
+ * The summary for an order reference, or null for a malformed or unknown reference, an agent
+ * order (a PaymentIntent, which has no thank-you page here), an order that isn't paid, or one
+ * refunded in full or cancelled. All of these get the same "not found", so the answer never tells
+ * which. The payment and its charge come back in the same Stripe call, so the refund check costs
+ * nothing.
+ */
+export async function loadOrderSummary(stripe: SessionReader, ref: unknown): Promise<OrderSummary | null> {
+  if (!isOrderRef(ref) || !ref.startsWith("cs_")) return null;
+  try {
+    const session = await stripe.checkout.sessions.retrieve(ref, { expand: ["payment_intent.latest_charge"] });
+    if (session.status !== "complete" || session.payment_status !== "paid") return null;
+    if (isRefundedOrCancelled(session.payment_intent)) return null;
+    const lineItems = await listAllLineItems(stripe, ref);
+    return {
+      lines: lineItems.map(toLine),
+      currency: typeof session.currency === "string" ? session.currency : "usd",
+      amountSubtotal: cents(session.amount_subtotal),
+      amountShipping: cents(session.total_details?.amount_shipping),
+      amountTax: cents(session.total_details?.amount_tax),
+      amountTotal: cents(session.amount_total),
+    };
+  } catch (error) {
+    // Stripe answers an unknown id with an error: the order simply isn't found.
+    const code = (error as { code?: string })?.code;
+    const status = (error as { statusCode?: number })?.statusCode;
+    if (code === "resource_missing" || status === 404) return null;
+    throw error;
+  }
+}
+
+export type OrderSummaryAnswer = { status: number; body: { order: OrderSummary } | { error: string } };
+
+type HeaderReader = { get(name: string): string | null };
+
+/**
+ * The lookup's whole answer, kept apart from the route so it can be tested without Stripe or
+ * Redis. The reference comes in the request body, so it stays out of the address and request
+ * logs. A malformed reference is refused before anything is counted or asked; every well-formed
+ * one counts against the gift card's lookup limit (app/lib/gift-card-limit.ts), checked before
+ * Stripe is asked, so a "slow down" answer says nothing about whether the order exists.
+ */
+export async function answerOrderSummary(
+  body: unknown,
+  headers: HeaderReader,
+  deps: {
+    stripe: SessionReader | null;
+    lookupAllowed: (headers: HeaderReader) => Promise<boolean>;
+    logError?: (error: unknown) => void;
+  }
+): Promise<OrderSummaryAnswer> {
+  const ref = body && typeof body === "object" ? (body as { ref?: unknown }).ref : undefined;
+  if (!isOrderRef(ref) || !ref.startsWith("cs_")) return { status: 400, body: { error: "Order reference is required" } };
+  if (!deps.stripe) return { status: 503, body: { error: "Order lookup unavailable" } };
+  if (!(await deps.lookupAllowed(headers))) return { status: 429, body: { error: "Too many lookups" } };
+  try {
+    const order = await loadOrderSummary(deps.stripe, ref);
+    if (!order) return { status: 404, body: { error: "Order not found" } };
+    return { status: 200, body: { order } };
+  } catch (error) {
+    deps.logError?.(error);
+    return { status: 502, body: { error: "Order lookup unavailable" } };
+  }
+}
