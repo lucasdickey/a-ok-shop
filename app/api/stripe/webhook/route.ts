@@ -16,6 +16,7 @@ import {
   type OwnerEmail,
 } from "@/app/lib/paid-orders";
 import { sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
+import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import type { MPPItem } from "@/app/types/mpp";
 
 export const runtime = "nodejs";
@@ -107,7 +108,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     // A non-2xx response makes Stripe retry the event (for up to 3 days),
     // so a transient email or API failure never silently drops an order.
-    console.error(`Webhook handler failed for ${event.type} ${event.id}:`, error);
+    console.error(`Webhook handler failed for ${event.type} ${event.id}:`, errorForLog(error));
     return NextResponse.json(
       { error: "Webhook handler failed" },
       { status: 500 }
@@ -150,7 +151,8 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
   const result = await sendToPrintful(order, {
     lock: (key, fn) => withLock(key, PRINTFUL_LOCK_SECONDS, fn),
   });
-  console.log(`Printful for ${order.sessionId}: ${describeResult(result)}`);
+  // Printful's error text can quote the order back, so mask any email in it.
+  console.log(maskEmails(`Printful for ${order.sessionId}: ${describeResult(result)}`));
 
   // One clock reading for the rest of the run, so what the email says and what the run does agree.
   const now = new Date();
@@ -332,31 +334,12 @@ async function sendConfirmationEmail(orderData: any) {
     : "A-OK";
   const subject = `Your ${storeName} Order Confirmation`;
 
-  console.log("=== CONFIRMATION EMAIL ===");
-  console.log("To:", orderData.customerEmail);
-  console.log("Subject:", subject);
-  console.log("Order ID:", String(orderData.sessionId || orderData.paymentIntentId || "").slice(-12));
-  console.log("Order Total:", formatAmount(orderData.amountTotal));
-
-  if (orderData.amountTax > 0) {
-    console.log("Tax:", formatAmount(orderData.amountTax));
-  }
-
-  if (orderData.amountShipping > 0) {
-    console.log("Shipping:", formatAmount(orderData.amountShipping));
-  }
-
-  console.log("Items:", formatOrderItems(orderData.items).join(", "));
-
-  if (orderData.shippingAddress) {
-    console.log("Shipping to:", JSON.stringify(orderData.shippingAddress, null, 2));
-  }
-
-  console.log("Message: Thank you for your order! Your items will ship within 3-5 business days.");
-  console.log("========================");
+  // Only the Stripe id and a count: never the buyer's email, name, address or what they bought.
+  const orderRef = orderData.paymentIntentId || orderData.sessionId;
+  const itemCount = Array.isArray(orderData.items) ? orderData.items.length : 0;
 
   if (!process.env.RESEND_API_KEY) {
-    console.warn("RESEND_API_KEY is not configured; confirmation email was logged but not sent");
+    console.warn(`Confirmation email for ${orderRef} not sent: RESEND_API_KEY is not configured`);
     return;
   }
 
@@ -382,6 +365,7 @@ async function sendConfirmationEmail(orderData: any) {
     const errorBody = await response.text();
     throw new Error(`Resend email failed: ${response.status} ${errorBody}`);
   }
+  console.log(`Confirmation email sent for ${orderRef}: ${itemCount} item(s)`);
 }
 
 
@@ -454,7 +438,7 @@ async function handleMPPPaymentSucceeded(stripeClient: Stripe, paymentIntent: St
       items: parseMPPItems(paymentIntent.metadata?.items),
     };
     await runOnce(`mpp-confirmation:${paymentIntent.id}`, () => sendConfirmationEmail(confirmation)).catch((error) =>
-      console.error('[MPP] Confirmation email not sent:', error)
+      console.error('[MPP] Confirmation email not sent:', errorForLog(error))
     );
   } else {
     console.warn('[MPP] No customer email found for payment:', paymentIntent.id);
