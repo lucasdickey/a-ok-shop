@@ -1,9 +1,8 @@
 import type { CaptureResult, PostHog } from 'posthog-js';
-import type { BeforeSendEvent } from '@vercel/analytics/next';
-
-import { hideOrderRefs } from './gift-card-link';
 
 import type { GoesWithReasonKind } from './goes-with-card';
+import type { BeforeSendEvent } from '@vercel/analytics/next';
+import { hideOrderRefs } from './gift-card-link';
 
 // Store events sent to PostHog. Page views and clicks are captured automatically.
 type AnalyticsEvents = {
