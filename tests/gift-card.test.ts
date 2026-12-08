@@ -98,13 +98,16 @@ function fakeStripe(options: {
   paymentIntent?: Partial<Stripe.PaymentIntent>;
 } = {}) {
   const calls: string[] = [];
+  const expands: string[][] = [];
   const missing = () => Object.assign(new Error("No such object"), { code: "resource_missing", statusCode: 404 });
   return {
     calls,
+    expands,
     checkout: {
       sessions: {
-        retrieve: async (id: string) => {
+        retrieve: async (id: string, params?: { expand?: string[] }) => {
           calls.push(`session:${id}`);
+          expands.push(params?.expand ?? []);
           if (options.session && id === options.session.id) return options.session;
           throw missing();
         },
@@ -115,8 +118,9 @@ function fakeStripe(options: {
       },
     },
     paymentIntents: {
-      retrieve: async (id: string) => {
+      retrieve: async (id: string, params?: { expand?: string[] }) => {
         calls.push(`pi:${id}`);
+        expands.push(params?.expand ?? []);
         if (options.paymentIntent && id === options.paymentIntent.id) return options.paymentIntent as Stripe.PaymentIntent;
         throw missing();
       },
@@ -202,6 +206,57 @@ test("an order that isn't paid gets no card", async () => {
     const stripe = fakeStripe({ session: paidSession(overrides) });
     assert.equal(await loadGiftCard(stripe, SESSION_ID), null, JSON.stringify(overrides));
   }
+});
+
+/** A Checkout order's payment, as Stripe returns it with payment_intent.latest_charge expanded. */
+function payment(status: string, charge: { amount: number; amount_refunded: number; refunded: boolean } | null) {
+  return {
+    id: PI_ID,
+    object: "payment_intent",
+    status,
+    latest_charge: charge ? { id: "ch_1", object: "charge", ...charge } : null,
+  } as unknown as Stripe.PaymentIntent;
+}
+
+test("a refunded or cancelled order gets the same 'not found' as an unknown one", async () => {
+  for (const paymentIntent of [
+    payment("succeeded", { amount: 22222, amount_refunded: 22222, refunded: true }),
+    // Refunded in full in two parts: Stripe sets `refunded` too, but the sum alone is enough.
+    payment("succeeded", { amount: 22222, amount_refunded: 22222, refunded: false }),
+    payment("canceled", null),
+  ]) {
+    const stripe = fakeStripe({ session: paidSession({ payment_intent: paymentIntent }) });
+    assert.equal(await loadGiftCard(stripe, SESSION_ID), null, JSON.stringify(paymentIntent));
+    // The payment and its charge come back with the order itself: no extra Stripe call.
+    assert.deepEqual(stripe.calls, [`session:${SESSION_ID}`]);
+    assert.deepEqual(stripe.expands, [["payment_intent.latest_charge"]]);
+  }
+});
+
+test("a paid order, or one only partly refunded, still opens its card", async () => {
+  for (const paymentIntent of [
+    payment("succeeded", { amount: 22222, amount_refunded: 0, refunded: false }),
+    payment("succeeded", { amount: 22222, amount_refunded: 3000, refunded: false }),
+  ]) {
+    const card = await loadGiftCard(fakeStripe({ session: paidSession({ payment_intent: paymentIntent }) }), SESSION_ID);
+    assert.ok(card, JSON.stringify(paymentIntent));
+    assertNothingPrivate(card);
+  }
+});
+
+test("a refunded agent order gets no card", async () => {
+  const items = JSON.stringify([{ handle: product.handle, variantId: variant.id, quantity: 1 }]);
+  const refunded = {
+    id: PI_ID,
+    status: "succeeded",
+    metadata: { source: "mpp-agent", items },
+    latest_charge: { id: "ch_2", object: "charge", amount: 4321, amount_refunded: 4321, refunded: true },
+  } as unknown as Partial<Stripe.PaymentIntent>;
+  const stripe = fakeStripe({ paymentIntent: refunded });
+  assert.equal(await loadGiftCard(stripe, PI_ID), null);
+  assert.deepEqual(stripe.expands, [["latest_charge"]]);
+  const kept = { ...refunded, latest_charge: { ...(refunded.latest_charge as object), amount_refunded: 0, refunded: false } };
+  assert.ok(await loadGiftCard(fakeStripe({ paymentIntent: kept as Partial<Stripe.PaymentIntent> }), PI_ID));
 });
 
 test("an agent order's card comes from its saved items; other payments get none", async () => {
@@ -297,4 +352,21 @@ test("the card's words stay plain: no sales push and no prices", () => {
   const shown = (page.match(/>([^<>{}]*[A-Za-z][^<>{}]*)</g) ?? []).join(" ");
   assert.match(shown, /A gift is/);
   assert.doesNotMatch(shown, /\$|buy now|shop now|limited|hurry|sale|discount|ho ho|merry|festive|jolly/i);
+});
+
+// The card may be opened the day it's ordered or long after it arrived, and the shop doesn't
+// reliably know which (most orders are placed in Printful by hand), so its words hold for both.
+test("the card's words hold whether the gift is still being made, on its way or delivered", () => {
+  const page = read("app/gift/[ref]/page.tsx");
+  const shown = (page.match(/>([^<>{}]*[A-Za-z][^<>{}]*)</g) ?? []).join(" ");
+  assert.match(shown, /It&apos;s printed to order, one at a time\. This is what&apos;s coming:/);
+  assert.doesNotMatch(shown, /being made|in the making|hasn.t shipped|not shipped|will ship|arrives? (soon|in|by)|tracking/i);
+});
+
+test("the card page counts a lookup only for a well-formed reference, and before Stripe is asked", () => {
+  const page = read("app/gift/[ref]/page.tsx");
+  const refCheck = page.indexOf("if (!isOrderRef(params.ref)) notFound()");
+  const limit = page.indexOf("if (!(await giftCardLookupAllowed(headers()))) return <TooManyLookups />");
+  const lookup = page.indexOf("await loadGiftCard(stripe, params.ref)");
+  assert.ok(refCheck > 0 && limit > refCheck && lookup > limit, "the order must be: shape check, limit, Stripe lookup");
 });
