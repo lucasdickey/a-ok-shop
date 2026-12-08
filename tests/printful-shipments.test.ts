@@ -266,6 +266,27 @@ describe("handleShippedEvent", () => {
     assert.equal(mail.sent.length, 1);
   });
 
+  it("masks the buyer's email in a retry's reason, which the route logs", async () => {
+    const lookupFailed = await handleShippedEvent(EVENT, {
+      settings: SETTINGS,
+      fetch: async () => { throw new Error(`connect failed for order of ${BUYER_EMAIL}`); },
+      sendEmail: outbox().sendEmail,
+      once: memoryOnce(),
+    });
+    const sendFailed = await handleShippedEvent(EVENT, {
+      settings: SETTINGS,
+      fetch: printfulApi(printfulOrder()).fetchImpl,
+      sendEmail: async () => { throw new Error(`422 {"message":"bad to: ${BUYER_EMAIL}"}`); },
+      once: memoryOnce(),
+    });
+    for (const outcome of [lookupFailed, sendFailed]) {
+      assert.equal(outcome.status, "retry");
+      const reason = (outcome as { reason: string }).reason;
+      assert.ok(!reason.includes(BUYER_EMAIL), `reason must not hold the buyer's email: ${reason}`);
+      assert.match(reason, /\[email\]/);
+    }
+  });
+
   it("asks for a retry while there's no Printful token to look the order up", async () => {
     const outcome = await handleShippedEvent(EVENT, { settings: { ...SETTINGS, token: undefined }, sendEmail: outbox().sendEmail, once: memoryOnce() });
     assert.equal(outcome.status, "retry");

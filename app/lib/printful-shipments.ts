@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "crypto";
 import { runOnce } from "@/app/lib/kv";
+import { errorForLog } from "@/app/lib/log-safe";
 import { escapeHtml } from "@/app/lib/paid-orders";
 import { printfulSettings, type PrintfulSettings } from "@/app/lib/printful";
 import { SITE_URL } from "@/app/lib/site";
@@ -22,7 +23,8 @@ import { SITE_URL } from "@/app/lib/site";
  * buyer's email is the one Printful holds for the order, which for the shop's orders came from
  * Stripe Checkout.
  *
- * Logs carry ids only: never the buyer's email, name or address.
+ * Logs carry ids only: never the buyer's email, name or address. Error text from Printful or Resend
+ * can quote an address, so it goes through errorForLog (app/lib/log-safe), which masks it.
  */
 
 /** Shortest webhook secret the shop accepts: 32 characters. */
@@ -253,7 +255,7 @@ export async function handleShippedEvent(event: ShippedEvent, deps: ShippedDeps 
   try {
     order = await getPrintfulOrder(event.orderId, settings, deps.fetch ?? fetch);
   } catch (error) {
-    return { status: "retry", reason: `Printful order lookup failed: ${(error as Error).message}` };
+    return { status: "retry", reason: `Printful order lookup failed: ${errorForLog(error)}` };
   }
   if (!order || order.id !== event.orderId) return { status: "skipped", reason: `Printful has no order ${event.orderId}` };
   if (event.externalId && order.external_id !== event.externalId) {
@@ -273,7 +275,7 @@ export async function handleShippedEvent(event: ShippedEvent, deps: ShippedDeps 
   try {
     await once(key, () => send(to, shippedEmail(order!, shipment), key.replace(/:/g, "-")));
   } catch (error) {
-    return { status: "retry", reason: `shipped email for ${key} not sent: ${(error as Error).message}` };
+    return { status: "retry", reason: `shipped email for ${key} not sent: ${errorForLog(error)}` };
   }
   return { status: "emailed", printfulId: order.id, shipmentId: shipment.id };
 }
