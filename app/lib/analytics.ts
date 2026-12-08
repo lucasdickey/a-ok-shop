@@ -39,6 +39,8 @@ export function initAnalytics(key: string) {
       // Includes page views on client-side navigation.
       defaults: '2026-08-30',
       autocapture: true,
+      // The launch posts' short tag (?src=x01, app/lib/source-tag.ts), read like a utm_ tag. It is already in the page address PostHog gets.
+      custom_campaign_params: ['src'],
       // The PostHog project is shared with other sites; never record sessions here even if replay is
       // switched on there, since the game's win screen shows a live discount code.
       disable_session_recording: true,

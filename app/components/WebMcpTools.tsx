@@ -7,6 +7,7 @@ import { getPrintRequests, setPrintRequest } from "@/app/components/PrintRequest
 import { getAnalyticsId } from "@/app/lib/analytics";
 import { isDryRun } from "@/app/lib/checkout-labels";
 import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
+import { getSourceTag } from "@/app/lib/source-tag";
 import { isUsOnly } from "@/app/lib/us-only";
 
 /*
@@ -310,6 +311,7 @@ export default function WebMcpTools() {
                 subtotal,
                 channel: "agent_browser",
                 analytics_id: getAnalyticsId(),
+                source_tag: getSourceTag(),
                 dry_run: dryRun,
               }),
             });

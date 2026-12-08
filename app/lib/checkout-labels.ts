@@ -2,8 +2,8 @@ import { normaliseCountry, shipsTo } from "@/app/lib/shipping";
 
 /*
  * Labels put on every Stripe Checkout Session, so Stripe's records show where each
- * checkout came from: the visitor's country, how it started, and the analytics visitor id.
- * With them, the weekly numbers can leave out automated runs and test traffic. No IP
+ * checkout came from: the visitor's country, how it started, the analytics visitor id, and
+ * the post or ad whose link brought the visitor (app/lib/source-tag.ts). With them, the weekly numbers can leave out automated runs and test traffic. No IP
  * address, name or email is stored here.
  */
 
@@ -45,6 +45,8 @@ export type CheckoutLabels = {
   visitor_country: string;
   ships_to_visitor_country: "yes" | "no" | "unknown";
   posthog_distinct_id?: string;
+  /** The tag of the post or ad whose link brought the visitor, such as "x01". */
+  source_tag?: string;
 };
 
 /** The labels for one checkout, as Stripe metadata (strings only). */
@@ -52,6 +54,8 @@ export function buildCheckoutLabels(input: {
   channel: CheckoutChannel;
   country: string | null;
   analyticsId?: string | null;
+  /** Already checked with parseSourceTag. */
+  sourceTag?: string | null;
 }): CheckoutLabels {
   const ships = shipsTo(input.country);
   return {
@@ -59,6 +63,7 @@ export function buildCheckoutLabels(input: {
     visitor_country: input.country ?? "unknown",
     ships_to_visitor_country: ships === null ? "unknown" : ships ? "yes" : "no",
     ...(input.analyticsId ? { posthog_distinct_id: input.analyticsId } : {}),
+    ...(input.sourceTag ? { source_tag: input.sourceTag } : {}),
   };
 }
 
