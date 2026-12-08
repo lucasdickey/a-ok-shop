@@ -2872,16 +2872,6 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/45981763567835",
-                  "url": "/images/products/hallucination-club-inference-error-edition-2.png",
-                  "altText": null,
-                  "width": 1280,
-                  "height": 1150,
-                  "color": "Purple"
-                }
-              },
-              {
-                "node": {
                   "id": "gid://a-ok/ProductImage/89500000000024",
                   "url": "/images/products/hallucination-club-inference-error-edition-white-front.webp",
                   "altText": "White HALLUCINATION CLUB v0.0 — Inference Error Edition tee, front",
