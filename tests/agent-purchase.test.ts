@@ -79,7 +79,7 @@ const address = {
   address: { line1: "1 Test St", city: "Portland", state: "OR", postal_code: "97201", country: "US" },
 };
 
-function order(extra: Record<string, unknown> = {}, item: { handle: string; variantId: string; size?: string } = { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "M" }) {
+function order(extra: Record<string, unknown> = {}, item: { handle: string; variantId: string; size?: string; color?: string } = { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "M" }) {
   return { items: [{ ...item, quantity: 1 }], email: "buyer@example.com", shipping: address, agentId: "test-agent", ...extra };
 }
 
@@ -719,6 +719,31 @@ test("US-only: the same product in a color that reaches Canada ships there", asy
 
 test("US-only: the slow color still ships to a US address", async () => {
   const paid = await POST(post(order({}, slowColor), credential("spt_us_yellow")));
+  assert.equal(paid.status, 200);
+  assert.equal(stripe.charges, 1);
+});
+
+// --- US-only colors with the optional item color: the color check never opens Canada to a slow color ---
+
+test("US-only: a slow color named in the item, in any capitals, is still refused for Canada", async () => {
+  for (const color of ["Yellow", "yellow"]) {
+    const refused = await POST(post(order({ shipping: canada }, { ...slowColor, color }), credential(`spt_canada_${color}`)));
+    assert.equal(refused.status, 400);
+    assert.match((await refused.json()).error, /ships to US addresses only/);
+  }
+  assert.equal(stripe.calls, 0);
+});
+
+test("US-only: a slow color named on a fast color's variant is refused as a clash, nothing charged", async () => {
+  const refused = await POST(post(order({ shipping: canada }, { ...fastColor, color: "Yellow" }), credential("spt_clash")));
+  assert.equal(refused.status, 400);
+  const { error } = await refused.json();
+  assert.match(error, new RegExp(`send variantId ${slowColor.variantId}`));
+  assert.equal(stripe.calls, 0);
+});
+
+test("US-only: a fast color named in the item ships to Canada", async () => {
+  const paid = await POST(post(order({ shipping: canada }, { ...fastColor, color: "red" }), credential("spt_canada_red_named")));
   assert.equal(paid.status, 200);
   assert.equal(stripe.charges, 1);
 });
