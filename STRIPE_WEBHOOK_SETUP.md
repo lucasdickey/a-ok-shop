@@ -31,7 +31,9 @@ This redirects to the unified webhook. Can be deleted once Stripe is updated.
    ```
 4. Select events to listen for:
    - ✅ `checkout.session.completed`
-   - ✅ `payment_intent.succeeded`
+   - ✅ `checkout.session.async_payment_succeeded` (delayed payment methods)
+   - ✅ `checkout.session.async_payment_failed`
+   - ✅ `payment_intent.succeeded` (agent payments)
 5. Click "Add endpoint"
 
 ### 2. Get Webhook Signing Secrets
@@ -41,11 +43,14 @@ You have **two webhook destinations** configured in Stripe, both pointing to the
 1. Copy both signing secrets from Stripe
 2. Add to Vercel environment variables:
    ```
-   STRIPE_WEBHOOK_SECRET_1=whsec_Z35wbTt7Sqw6Ipe3YjtiPjeFpivPUZnk
-   STRIPE_WEBHOOK_SECRET_2=whsec_p75EmetZkPhDMW5IZe1bSF3eRGtoPcLf
+   STRIPE_WEBHOOK_SECRET_1=whsec_your-first-destination-secret
+   STRIPE_WEBHOOK_SECRET_2=whsec_your-second-destination-secret
    ```
 
 The webhook handler will automatically try both secrets when verifying incoming webhooks.
+
+Keep signing secrets out of this repository: it is public. Secrets that were ever written here must be
+rolled in Stripe (Developers → Webhooks → the destination → Roll secret) and the new values set in Vercel.
 
 ### 3. Update Stripe Keys to Live Mode
 
@@ -87,49 +92,39 @@ NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_...
 
 ## What the Webhook Does
 
-When a successful checkout occurs:
+For each paid order (store checkout, monthly deal, agent checkout through ACP, and agent payments
+through MPP), `app/api/stripe/webhook/route.ts`:
 
-1. ✅ **Validates** the webhook signature for security
-2. ✅ **Retrieves** full order details from Stripe
-3. ✅ **Identifies** the source (catalog vs monthly-deals)
-4. ✅ **Logs** order information including:
-   - Customer email and name
-   - Shipping address
-   - Items purchased (with size/color metadata)
-   - Total, tax, and shipping amounts
-   - Payment status
-5. ✅ **Prepares** confirmation email data (logs to console)
+1. **Validates** the webhook signature.
+2. **Reads** the whole order from Stripe, every line of it.
+3. **Asks Stripe to email the customer its receipt** (store checkouts), or emails the agent's
+   customer a confirmation once (agent payments).
+4. **Sends the order to Printful** (`app/lib/printful.ts`): each line's catalog SKU names the
+   Printful blank, colour and size, and the product's `printful` field in `product-catalog.json`
+   names its print file, which Printful fetches through a signed link to the private print-files
+   archive (`app/api/printful/print-file`). The Printful order's external id is the Stripe payment
+   id, and it is looked up before it is created, so a retry never orders twice. Orders wait in
+   Printful as drafts until `PRINTFUL_AUTO_CONFIRM=true`. An order that can't be mapped (an item
+   with no Printful design, the monthly deal, an all-over print without a saved template) isn't
+   sent at all.
+5. **Emails the owner once** through Resend with what happened: a Printful draft to confirm, an
+   order already confirmed, or "place it by hand" with the reason, plus the address and items.
 
-### Next Steps (TODO)
+If Printful fails in a way that may pass (it's down, busy, or the token is wrong), the owner is told,
+and the webhook answers Stripe with an error so Stripe retries. Retries stop 6 hours after payment:
+the owner then gets an email to place the order by hand (and, with Redis, one if a retry got through).
 
-Currently the webhook only logs order information. You'll want to add:
+### Settings (Vercel environment variables)
 
-- [ ] **Email service integration** (Resend, SendGrid, Amazon SES)
-- [ ] **Order database storage** (if needed)
-- [ ] **Fulfillment service integration** (Printful, Shipstation, etc.)
-- [ ] **Inventory updates** (if managing stock)
-- [ ] **Analytics tracking** (order conversion events)
-
----
-
-## Email Service Integration Example
-
-Recommended: Use [Resend](https://resend.com) for Next.js apps
-
-1. Install Resend:
-   ```bash
-   npm install resend
-   ```
-
-2. Add API key to environment:
-   ```
-   RESEND_API_KEY=re_...
-   ```
-
-3. Uncomment and customize the email sending code in:
-   ```
-   app/api/stripe/webhook/route.ts (line ~147)
-   ```
+| Setting | What it does |
+|---|---|
+| `PRINTFUL_API_TOKEN` | Printful private token for the store that takes API orders (Orders and File library access). Without it, nothing is sent to Printful and every order is placed by hand, as before. |
+| `PRINT_FILES_GITHUB_TOKEN` | GitHub fine-grained token with read-only Contents access to `lucasdickey/a-ok-print-files` only. Lets Printful fetch print files through the shop's signed link. |
+| `PRINTFUL_AUTO_CONFIRM` | `true` to confirm orders at once (Printful charges and makes them). Anything else: drafts you confirm in Printful. |
+| `PRINTFUL_STORE_ID` | Only for an account-level Printful token: which store to use. |
+| `PRINTFUL_FILE_BASE_URL` | Optional: fetch print files from a copy of the archive at this address instead of the signed link. |
+| `PRINTFUL_SEND_TEST_ORDERS` | `true` to send Stripe test-mode orders to Printful too, always as drafts. |
+| `REDIS_URL` | Already used; also stops two overlapping webhook runs from both sending the same order. |
 
 ---
 
@@ -139,6 +134,13 @@ Recommended: Use [Resend](https://resend.com) for Next.js apps
 - Ensure `STRIPE_WEBHOOK_SECRET` is set correctly
 - Check that you're using the correct secret for test/live mode
 - Verify the webhook URL matches exactly
+
+### An order wasn't sent to Printful
+- The owner email says why. Vercel's logs show a `Printful for <session>:` line for each run.
+- "Print files can't be reached": set `PRINT_FILES_GITHUB_TOKEN` (or `PRINTFUL_FILE_BASE_URL`).
+- "no print file on record": run `node scripts/backfill-printful-designs.mjs` with the print-files archive.
+- All-over prints: save the design in Printful as a product template and put its id in the
+  product's `printful.template` in `product-catalog.json`.
 
 ### Orders not being logged
 - Check Vercel logs for errors

@@ -2,7 +2,9 @@
 
 First checked at commit `4191481` with `node verification/run.mjs` (models in
 `verification/models/`, how to use them in `.claude/skills/verify-order-flow/SKILL.md`).
-B1 and B2 were then fixed on the `fix-checkout-money-bugs` branch; see "Fixed" below.
+B1 and B2 were then fixed on the `fix-checkout-money-bugs` branch, and B3, B4 and B5 on the
+`claude/printful-auto-fulfilment` branch, which also adds the step that sends each paid order
+to Printful and three rules for it; see "Fixed" and "Known risk" below.
 
 Each finding names the rule it breaks, why it matters, the shortest way it happens, and the
 code it traces to. `node verification/run.mjs --paths` prints every path.
@@ -25,47 +27,6 @@ code it traces to. `node verification/run.mjs --paths` prints every path.
   well-behaved agent is covered. Refusing payments without it would also refuse agents that
   use the older direct `spt` field. Worth closing if logs show credentials without it.
 
-### B3. Lucas's order email leaves out line 11 onwards
-- **Why it matters:** the owner email is what Lucas uses to place the order with the
-  printer. An order with more than 10 different lines (item, size, color) arrives with only
-  the first 10, so the rest never get made.
-- **Code:** `app/api/stripe/webhook/route.ts:126-128` re-reads the session with
-  `expand: ["line_items..."]`, and `toOrder` (`:148`) uses `session.line_items.data` as the
-  whole order. Stripe includes only the first page of line items that way, 10 by default
-  (Stripe API reference, "Retrieve a Checkout Session's line items"). Nothing limits the
-  number of lines in a cart (`app/lib/store-checkout.ts:28-52`).
-- **Found by:** reading the code and Stripe's docs, not by a model (the models treat an
-  order as a whole).
-- **Suggested fix:** list the session's line items with
-  `stripe.checkout.sessions.listLineItems(session.id, { limit: 100, expand: ["data.price.product"] })`
-  and page through `has_more`, or cap a cart at 10 lines.
-
-### B4. Agents can buy sizes the printer can't make
-- **Rule broken:** every paid garment is in a size its blank comes in.
-- **Why it matters:** the Fuzzy Spectrum and Blueprint sweatshirts don't come in XS
-  (`product-catalog.json:7205`, `:7407`), but an agent order for an XS one is accepted and
-  paid, and Lucas has to refund or substitute.
-- **Steps:** one request: sweatshirt, size XS.
-- **Code:** `app/api/mpp/purchase/route.ts:131` checks against the shop-wide size list
-  (`CLOTHING_SIZES`) instead of the blank's own list. The store checkout uses
-  `getClothingSizes(product)` (`app/lib/store-checkout.ts:80`).
-- **Suggested fix:** use `getClothingSizes(product)` at `route.ts:128-133`.
-
-### B5. Agent customers get a confirmation email on every webhook retry
-- **Rule broken:** the agent's customer gets one confirmation email.
-- **Why it matters:** each retry or duplicate delivery of the same paid event emails the
-  customer again. If the owner alert keeps failing (for example a missing
-  `ORDER_NOTIFICATION_EMAIL`), Stripe retries for up to 3 days and the customer gets a
-  confirmation every time.
-- **Steps:** Stripe delivers the paid event twice (Stripe allows duplicates); each delivery
-  emails the customer.
-- **Code:** `app/api/stripe/webhook/route.ts:539-541` sends the confirmation outside
-  `runOnce` and with no idempotency key (`:432-445`), before the owner alert at `:562`,
-  whose failure makes Stripe retry.
-- **Suggested fix:** send it through `runOnce(\`order-confirmation:${paymentIntent.id}\`, ...)`
-  and give the Resend call an `Idempotency-Key` like the owner alert's. The
-  `fix-confirmation-once` variant shows the rule holding with that change.
-
 ### B6. After paying, the cart can still hold the order's items
 - **Rule broken:** after a paid order the cart is empty.
 - **Why it matters:** the cart badge still shows the old items after checkout, and the next
@@ -80,6 +41,49 @@ code it traces to. `node verification/run.mjs --paths` prints every path.
 - **Confidence:** likely. Which runs first depends on how React renders the Suspense
   section; a test purchase in Stripe test mode would confirm it in a minute.
 - **Suggested fix:** call `clearCart()` from `useCart()` on the success page.
+
+## Known risk in the Printful step
+
+### P1. A Printful order made in a timeout can still be sent to Lucas to place by hand
+- **Rule broken:** Lucas is never told to place by hand an order Printful already has.
+- **What happens:** creating the Printful order times out after Printful made it, the
+  look-up the code does right after an error fails too, and by then 6 hours have passed
+  since payment. The run can't tell whether Printful has the order, so it stops retrying and
+  tells Lucas to place it by hand. Inside the 6 hours the same failure just makes Stripe
+  retry, and the next run finds the order by its reference.
+- **Steps:** 6 hours pass; Stripe delivers the paid event; the run finds no order in
+  Printful; the create call times out after Printful made the order; the look-up after it
+  fails; the alert says to place it by hand.
+- **Code:** `app/lib/printful.ts:424-438` (look-up, create, look-up again),
+  `app/api/stripe/webhook/route.ts:155-181` (one clock reading decides retry or hand-off).
+- **Why it's left:** the other way out, stopping without telling Lucas, could lose an order,
+  which is worse than a possible second order. It needs two Printful failures in a row at
+  the very end of the window. The email tells Lucas to search Printful for the order's
+  reference first (`app/lib/paid-orders.ts:201`), which finds the order if it was made, and
+  while `PRINTFUL_AUTO_CONFIRM` is off any second order would only be a draft.
+- **A second way in:** the same timeout inside the 6 hours, then Printful switched off (or a
+  line that no longer maps) before Stripe's retry. That run can't look Printful up, so it
+  gives up and says to place it by hand. That email, too, says to search Printful for the
+  reference from the earlier email first.
+
+### P2. Without Redis, a "retrying" order can still end with no hand-off email
+- **Rule broken:** Stripe stops retrying only once Printful has the order or Lucas is told to
+  place it by hand. Only with no `REDIS_URL`; the live site has it set.
+- **What happens:** a run emails "Printful failed, retrying, don't place it by hand yet".
+  Before Stripe's retry, Printful is switched off (`PRINTFUL_API_TOKEN` removed) or a line
+  stops mapping. The retry's alert says "place it by hand", but it carries the same Resend
+  idempotency key as the first alert, so Resend drops it. Without Redis the shop can't know
+  a "retrying" email went out, so it doesn't add the give-up email (adding it would send
+  every hand-placed order two emails), answers 200, and Stripe stops.
+- **Steps:** Stripe delivers the paid event; Printful fails inside the 6 hours and the alert
+  says "retrying"; Printful is switched off; Stripe retries; that run's alert is dropped as
+  a repeat; the run answers 200.
+- **Code:** `app/lib/paid-orders.ts` (`printfulFollowUp`), `app/api/stripe/webhook/route.ts`
+  (`fulfilPaidOrder`), `app/lib/kv.ts:25-28,47-48` (no Redis: nothing is remembered).
+- **Why it's left:** the live site runs with Redis, where the give-up email covers this
+  (`--variant broken-gave-up-only-on-failure` shows the gap with Redis, as reviewed at
+  `6df1c98`). The clean fix is to send orders to Printful automatically only when Redis is
+  set, which also removes the no-Redis reliance on Printful refusing a repeated reference.
 
 ## Fixed on this branch
 
@@ -116,6 +120,45 @@ code it traces to. `node verification/run.mjs --paths` prints every path.
 - **Check:** `node verification/run.mjs checkout` shows both rules holding with and without
   Redis; `--variant broken-before-money-fixes` shows both failing on the old code. B2b
   above is the case this doesn't cover.
+
+### B3. Lucas's order email left out line 11 onwards (fixed)
+- **Was:** the webhook re-read the session with `expand: ["line_items..."]` and used
+  `session.line_items.data` as the whole order. Stripe includes only the first page that
+  way, 10 lines by default, so an order with more lines arrived with only the first 10, and
+  the rest never got made.
+- **Now:** `listAllLineItems` (`app/lib/paid-orders.ts:52`) pages through
+  `stripe.checkout.sessions.listLineItems` 100 at a time until `has_more` is false, and the
+  webhook builds the order from that (`app/api/stripe/webhook/route.ts:127`). The email's
+  items heading says how many lines there are.
+- **Check:** `npm test` (`tests/paid-orders.test.ts`): 205 lines are read in three pages,
+  and a 12-line order's email holds every line. Found by reading the code and Stripe's
+  docs, not by a model (the models treat an order as a whole).
+
+### B4. Garments could be bought in sizes the printer can't make (fixed)
+- **Was:** agent purchases checked sizes against the shop-wide list (`CLOTHING_SIZES`), so an
+  XS Fuzzy Spectrum or Blueprint sweatshirt could be bought though its blank has no XS. The
+  three Gildan 18500 hoodies (Escape Key, Drift, Deepfake) offered XS in every checkout,
+  though the Gildan 18500 starts at S.
+- **Now:** agent purchases and the storefront feed use the blank's own list,
+  `getClothingSizes(product)` (`app/api/mpp/purchase/route.ts:130`,
+  `app/api/storefront/route.ts:47`). The three hoodies list S to 2XL: XS is off the size
+  picker and their XS variants are marked not for sale (kept, not deleted). The design tool
+  now offers only sizes every chosen colour of the blank comes in, so a new product can't
+  repeat this.
+- **Check:** `node verification/run.mjs checkout` shows the size rule holding for all three
+  checkouts; `--variant broken-agent-shop-wide-sizes` shows it failing on the old check.
+  `tests/catalog-printful.test.ts` checks that every size and colour on sale has a Printful
+  variant.
+
+### B5. Agent customers got a confirmation email on every webhook retry (fixed)
+- **Was:** the confirmation was sent outside `runOnce` and with no Resend idempotency key,
+  so each retry or duplicate delivery of the paid event emailed the customer again.
+- **Now:** it goes through `runOnce(\`mpp-confirmation:${paymentIntent.id}\`)` with its own
+  `Idempotency-Key` (`app/api/stripe/webhook/route.ts:366`, `:453`). A failed confirmation
+  is logged and doesn't hold up the order. This had to be fixed here because the Printful
+  step adds retries.
+- **Check:** `node verification/run.mjs fulfillment` shows the rule holding with and without
+  Redis; `--variant broken-confirmation-every-retry` shows it failing on the old code.
 
 ## Smaller cart issues
 
@@ -166,6 +209,20 @@ These only affect carts saved before a size list changed.
   in the cart, and adds shipping under $50 from its own total.
 - An agent order is charged once however often the agent retries, as long as it sends back
   the payment request id (B2b covers the case where it doesn't).
+- Printful gets at most one order per paid order, with or without Redis, through repeat
+  deliveries, overlapping runs, crashes, failed calls and a create that times out after
+  Printful made the order. The code looks the order up by its reference before creating it
+  and again after any error, and Printful refuses a second order with the same reference
+  (`--variant broken-printful-repeats` shows two orders without both).
+- Stripe stops retrying only once Printful has the order or Lucas has been told to place it
+  by hand, with Redis (P2 is the no-Redis case). That includes a retry that finds Printful
+  switched off after a "retrying" email: it sends the give-up email
+  (`--variant broken-printful-failure-acked`, `--variant broken-retrying-marked-after-email`
+  and `--variant broken-gave-up-only-on-failure` show the order dropped). The second variant
+  is the first version of this branch: it remembered "still trying" only after sending the
+  email that said so, and read the clock twice, so a run at the 6-hour mark could promise a
+  retry and then stop.
+- The agent's customer gets one confirmation email (B5, fixed).
 
 Every rule above was also seen failing on a deliberately broken variant
 (`--variant broken-...`), so a pass is not just the check being unable to fail.
@@ -186,4 +243,5 @@ Every rule above was also seen failing on a deliberately broken variant
 ## What the models leave out
 
 Discount codes, the ACP route's own request handling, delayed payment methods, Stripe's
-hosted checkout page, and anything after the owner email. Bounds are in the skill file.
+hosted checkout page, which cart lines can be sent to Printful (the unit tests in `tests/`
+cover that), and what Printful does once it has the order. Bounds are in the skill file.

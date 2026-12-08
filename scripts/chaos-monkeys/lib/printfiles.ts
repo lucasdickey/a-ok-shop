@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { MERCH_DIR, RUNS_DIR, STATE_DIR, TASTE_FILE, log, pngInfo, run, runOrThrow, type Run } from "./config.ts";
-import { ALL_OVER_BLANKS, BLANKS, SHOP_COLORS, TILE, merchDir, printfulNotes, type AllOverProduct, type CatalogNode, type Merch, type MerchProduct } from "./merch.ts";
+import { ALL_OVER_BLANKS, ALL_OVER_COLOR, BLANKS, SHOP_COLORS, TILE, merchDir, printfulNotes, type AllOverProduct, type CatalogNode, type Merch, type MerchProduct } from "./merch.ts";
 import { ensureIdentity } from "./publish.ts";
 import { openRenderer } from "./renderer.ts";
 
@@ -181,7 +181,7 @@ function conceptsReadme(data: ConceptData): string {
  * a-ok-insert-token-tee-art-light.png, a-ok-insert-token-tee-print-light-ink.png, a-ok-insert-token-tee-black.webp.
  * A design printed on one garment uses that product's handle; one on both uses its own name for the shared art.
  */
-function archiveNames(merch: Merch) {
+export function archiveNames(merch: Merch) {
   const all: Array<MerchProduct | AllOverProduct> = [...merch.products, ...(merch.allOver ?? [])];
   const only = all.length === 1 ? all[0].copy?.handle : undefined;
   const design = only ?? `a-ok-${slug(merch.title)}`;
@@ -194,6 +194,21 @@ function archiveNames(merch: Merch) {
     return `${design}-${file}`;
   };
   return { design, productName, name };
+}
+
+/**
+ * The shop catalog's `printful` field for a product: where each colour's print file sits in the archive (the same
+ * names `writeMerch` gives them), so the shop can send orders to Printful on its own.
+ */
+export function printfulDesign(merch: Merch, product: MerchProduct | AllOverProduct, colors: string[]): NonNullable<CatalogNode["printful"]> {
+  const { name } = archiveNames(merch);
+  const at = (file: string) => `merch/${merch.id}/${name(file)}`;
+  if ("tile" in product) return { placement: "all-over", files: { [ALL_OVER_COLOR]: at(product.tile) } };
+  const light = new Set<string>(product.lightInk ?? []);
+  return {
+    placement: "front",
+    files: Object.fromEntries(colors.map((color) => [color, at(light.has(color) && product.printFileLight ? product.printFileLight : product.printFile)])),
+  };
 }
 
 function writeMerch(merch: Merch, nodeFor: (handle: string) => CatalogNode | undefined): void {

@@ -2,7 +2,9 @@
 
 A custom storefront for [Apes on Keys](https://www.apesonkeys.com), built with Next.js 14, TypeScript, and Tailwind CSS. Products come from a bundled catalog (`product-catalog.json`) and checkout runs on Stripe.
 
-Catalog garments may specify `supportedSizes` when their blank differs from the default XS–2XL range. Product pages, checkout, agent descriptions and Stripe synchronization use that restriction. The Cotton Heritage M2480 sweatshirts offer S–2XL. The original Printful mockup URLs and garment models for the October 2026 sweatshirt additions are recorded in `catalog-sources/printful-sweatshirts.json`.
+Catalog garments may specify `supportedSizes` when their blank differs from the default XS–2XL range. Product pages, checkout, agent purchases, agent descriptions and Stripe synchronization use that restriction. The Cotton Heritage M2480 sweatshirts and the Gildan 18500 hoodies offer S–2XL.
+
+Paid orders can go to Printful with no one placing them by hand: each variant's SKU names its Printful blank, colour and size, and each product's `printful` field names its print files in the private print-files archive. See "What the Webhook Does" in `STRIPE_WEBHOOK_SETUP.md`. The original Printful mockup URLs and garment models for the October 2026 sweatshirt additions are recorded in `catalog-sources/printful-sweatshirts.json`.
 
 [![Next.js](https://img.shields.io/badge/Next.js-14-black.svg)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-blue.svg)](https://www.typescriptlang.org/)
@@ -90,6 +92,7 @@ This app is deployed using [Vercel](https://vercel.com):
      - `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`: checkout, discount codes, and paid-order webhooks
      - `SITE_URL`: your production domain, used for Stripe redirects
      - `RESEND_API_KEY` and `ORDER_NOTIFICATION_EMAIL`: paid-order alerts to the owner
+     - `PRINTFUL_API_TOKEN` and `PRINT_FILES_GITHUB_TOKEN`: send paid orders to Printful (drafts until `PRINTFUL_AUTO_CONFIRM=true`)
      - See `.env.example` for the full list
 
 4. Deploy the project.

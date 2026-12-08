@@ -22,6 +22,8 @@ export type Product = {
   swatches?: Record<string, string>;
   /** Sizes supported by the specific garment blank, when different from the shop default. */
   supportedSizes?: string[];
+  /** How Printful prints this product, for orders sent to it automatically (app/lib/printful.ts). Server-only. */
+  printful?: PrintfulDesign;
   priceRange: {
     minVariantPrice: {
       amount: string;
@@ -100,6 +102,21 @@ export type Product = {
   updatedAt: string;
   publishedAt?: string;
 };
+
+/**
+ * What Printful needs to print a product, besides the blank's variant (each variant's SKU is
+ * "printful-<Printful catalog variant id>"). Written by the design tool when it sells a product.
+ */
+export type PrintfulDesign = {
+  /** "front": one chest print file per colour. "all-over": printed edge to edge, which needs `template`. */
+  placement: "front" | "all-over";
+  /** Shop colour → the print file's path in the private print-files archive (lucasdickey/a-ok-print-files). */
+  files: Record<string, string>;
+  /** A Printful product template id: the design saved in Printful. Used instead of `files` when set. */
+  template?: number;
+};
+
+export type CatalogVariant = Product["variants"]["edges"][number]["node"];
 
 // Simplified product type for API responses derived from the static catalog
 export type SimpleProduct = {
@@ -336,6 +353,19 @@ export function getProductsByCategory(category: string): SimpleProduct[] {
 export function getProductByHandle(handle: string, options: { includeArchived?: boolean } = {}): SimpleProduct | null {
   const products = options.includeArchived ? loadMappedProducts() : loadLiveProducts();
   return products.find((product) => product.handle === handle) || null;
+}
+
+/**
+ * The product and variant a paid order line refers to, archived and agent-only products included,
+ * with the server-only fields (such as `printful`) that `SimpleProduct` leaves out.
+ */
+export function findCatalogVariant(variantId: string): { product: Product; variant: CatalogVariant } | null {
+  if (!variantId) return null;
+  for (const product of loadProducts()) {
+    const variant = product.variants.edges.find((edge) => isSameId(edge.node.id, variantId))?.node;
+    if (variant) return { product, variant };
+  }
+  return null;
 }
 
 // Get featured products (sorted by featuredOrder)
