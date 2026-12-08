@@ -251,6 +251,7 @@ export function ProductDetails({
         limit={shippingLimit}
       />
       <ChristmasOrderBy
+        placement="product_page"
         className="mt-1"
         lines={[{ handle: product.handle, color: selectedColor }]}
         countries={shipsUsOnly ? ['US'] : undefined}

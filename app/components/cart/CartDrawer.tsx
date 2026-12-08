@@ -336,6 +336,7 @@ export default function CartDrawer() {
                 limit={usOnlyLines.length > 0 ? usOnlyNote(usOnlyLines) : undefined}
               />
               <ChristmasOrderBy
+                placement="cart"
                 className="mt-1"
                 lines={cart.map((item) => ({ handle: cartLineHandle(item), color: item.color }))}
               />
