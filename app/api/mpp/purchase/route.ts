@@ -13,6 +13,42 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const MAX_QUANTITY_PER_ITEM = 20;
 
+const NEW_REQUEST_HINT =
+  "To pay with another card, send the order without payment to get a new payment request, and send its id back in your credential's challenge field.";
+
+/**
+ * Reads the dry-run flag from the body (dry_run or dryRun) and the query string. A value it
+ * doesn't understand is refused rather than read as "no", because "no" means a real charge.
+ */
+function readDryRun(body: Record<string, unknown>, query: URLSearchParams): boolean | { error: string } {
+  const values: unknown[] = [body.dry_run, body.dryRun];
+  for (const name of ['dry_run', 'dryRun']) {
+    const value = query.get(name);
+    if (value !== null) values.push(value);
+  }
+  let dryRun = false;
+  for (const value of values) {
+    if (value === undefined || value === null) continue;
+    const text = String(value).trim().toLowerCase();
+    if (['true', '1', 'yes', ''].includes(text)) dryRun = true;
+    else if (!['false', '0', 'no'].includes(text)) {
+      return { error: 'dry_run must be true or false. Nothing was charged.' };
+    }
+  }
+  return dryRun;
+}
+
+/** One priced line of an agent order. */
+type PricedLine = {
+  handle: string;
+  variantId: string;
+  quantity: number;
+  price: number;
+  title: string;
+  size?: string;
+  color?: string;
+};
+
 /** Checks the request shape, keeping only the fields we use. */
 function parsePurchaseRequest(raw: unknown): MPPPurchaseRequest | { error: string } {
   if (!raw || typeof raw !== 'object') return { error: 'Request body must be a JSON object' };
@@ -90,6 +126,11 @@ function parseShipping(raw: unknown): MPPShipping | { error: string } | undefine
  * 3. Client obtains SPT (Shared Payment Token) from wallet
  * 4. Client retries with Authorization: Payment header (base64url-encoded SPT)
  * 5. Server creates/confirms PaymentIntent and returns 200 with order
+ *
+ * Dry run: `"dry_run": true` in the body (or `?dry_run=1`) runs the same checks and pricing,
+ * and answers 200 with what the order would cost. With an Authorization header it also says
+ * whether the credential would be accepted. Nothing is charged, saved or emailed, and Stripe
+ * is never called.
  */
 
 export async function POST(request: NextRequest) {
@@ -106,7 +147,7 @@ export async function POST(request: NextRequest) {
 
     // Validate items and calculate total
     let totalAmount = 0;
-    const lineItems: Array<{ handle: string; variantId: string; quantity: number; price: number }> = [];
+    const lineItems: PricedLine[] = [];
     // Digital goods have nothing to ship. Tracked so a five-cent download
     // doesn't get $9.99 of freight bolted onto it (see the shipping rule below).
     let requiresShipping = false;
@@ -130,15 +171,18 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: `Variant not found: ${item.variantId}` }, { status: 404 });
       }
 
-      // Tees and hoodies are printed to order, so an order without a size can't be filled,
-      // and only in the sizes this garment's blank comes in (the sweatshirts and Gildan hoodies start at S).
+      // Tees and hoodies are printed to order, so an order without a size can't be filled.
+      // Each garment blank has its own sizes (some sweatshirts start at S), as in the store checkout.
       if (isClothing(product.productType, product.tags)) {
         const sizes = getClothingSizes(product);
         if (!item.size) {
           return NextResponse.json({ error: `Choose a size for ${product.title}: ${sizes.join(', ')}` }, { status: 400 });
         }
         if (!sizes.includes(item.size)) {
-          return NextResponse.json({ error: `${product.title} comes in ${sizes.join(', ')}` }, { status: 400 });
+          return NextResponse.json(
+            { error: `${product.title} comes in ${sizes.join(', ')}; ${item.size.slice(0, 10)} isn't one of them` },
+            { status: 400 }
+          );
         }
       } else {
         delete item.size;
@@ -173,6 +217,9 @@ export async function POST(request: NextRequest) {
         variantId: item.variantId,
         quantity: item.quantity,
         price,
+        title: product.title,
+        size: item.size,
+        color: variant.selectedOptions?.find((option: { name: string }) => option.name.toLowerCase() === 'color')?.value,
       });
     }
 
@@ -195,6 +242,16 @@ export async function POST(request: NextRequest) {
 
     // Check for Authorization: Payment header (second step of flow)
     const authHeader = request.headers.get('Authorization');
+
+    // A dry run stops here, before Stripe: it only reports what would happen.
+    const dryRun = readDryRun(body as Record<string, unknown>, request.nextUrl.searchParams);
+    if (typeof dryRun === 'object') {
+      return NextResponse.json({ error: dryRun.error }, { status: 400 });
+    }
+    if (dryRun) {
+      return dryRunAnswer(lineItems, items, totalAmount, shippingCost, amountInCents, email, shipping, authHeader);
+    }
+
     if (authHeader) {
       console.log('[MPP] Payment authorization header received, processing payment');
       return handlePaymentAuthorization(authHeader, items, lineItems, amountInCents, agentId, email, shipping);
@@ -302,7 +359,7 @@ async function handlePaymentChallenge(
 async function handlePaymentAuthorization(
   authHeader: string,
   items: MPPPurchaseRequest['items'],
-  lineItems: Array<{ handle: string; variantId: string; quantity: number; price: number }>,
+  lineItems: PricedLine[],
   amountInCents: number,
   agentId: string,
   email?: string,
@@ -319,19 +376,28 @@ async function handlePaymentAuthorization(
 
     console.log('[MPP] Processing SPT payment for agent:', agentId);
 
-    // The order id comes from our 402 payment request (or, if the agent didn't echo it,
-    // the payment token) and the exact order. An agent that tries again after a timeout
-    // or an error gets the same order id, even with a new token. The order id is also the
-    // key Stripe uses to spot a repeat, so a repeat returns the first payment (or is
-    // refused) instead of charging the card a second time.
-    const orderId = buildOrderId(challengeId ? `challenge:${challengeId}` : `token:${spt}`, amountInCents, items, email, shipping);
+    const refusal = needsPaymentRequestId(challengeId, email, shipping);
+    if (refusal) {
+      return NextResponse.json({ error: refusal }, { status: 400 });
+    }
+
+    // The order id comes from our 402 payment request and the exact order. An agent that
+    // tries again after a timeout or an error gets the same order id, even with a new token.
+    // The order id is also the key Stripe uses to spot a repeat, so a repeat returns the
+    // first payment (or is refused) instead of charging the card a second time.
+    const orderId = buildOrderId(paymentRefFor(challengeId), amountInCents, items, email, shipping);
 
     // Stripe only remembers a request for 24 hours. If we already saved this order,
     // answer with it and don't charge again.
     const existing = await getOrder(orderId);
     if (existing && existing.status === 'completed') {
       console.log('[MPP] Repeat of a completed order, not charging again:', orderId);
-      return orderConfirmation(orderId, existing.paymentIntentId, existing.amount, existing.items);
+      return orderConfirmation(orderId, existing.paymentIntentId, existing.amount, existing.items, {
+        repeat: true,
+        message: challengeId
+          ? 'Already paid: this is the order from your first try. Nothing new was charged.'
+          : 'Already paid: an order with the same items, email and address was paid before, so nothing new was charged. If that was your first try, this is its order. To buy the same items again, send the id of a new payment request (from a fresh 402 answer) in the credential\'s challenge field.',
+      });
     }
 
     // Create and confirm PaymentIntent with SPT
@@ -358,7 +424,11 @@ async function handlePaymentAuthorization(
         );
       }
       console.error('[MPP] Payment verification failed:', errorForLog(paymentResult.error));
-      return NextResponse.json({ error: paymentResult.error || 'Payment failed' }, { status: 401 });
+      // Stripe remembers this result under the order's key, so another card needs a new key.
+      return NextResponse.json(
+        { error: `${paymentResult.error || 'Payment failed'}. ${NEW_REQUEST_HINT}`, orderId },
+        { status: 401 }
+      );
     }
 
     console.log('[MPP] Payment verified successfully:', paymentResult.paymentId);
@@ -399,6 +469,28 @@ async function handlePaymentAuthorization(
   }
 }
 
+/**
+ * What ties a payment to one order. Normally our 402 payment request id, which the payment
+ * protocol has the agent send back. An agent that leaves it out (some send only the payment
+ * token) is matched on the order itself: the same items, sizes, email and address. The token
+ * is never part of it, so an agent that times out and retries with a new token reaches the
+ * same order and isn't charged twice. Buying the same order again then needs the id of a new
+ * payment request.
+ */
+function paymentRefFor(challengeId: string | undefined): string {
+  return challengeId ? `challenge:${challengeId}` : 'order-contents';
+}
+
+/**
+ * Without our payment request id, an order is matched on its contents, which must then say
+ * who is buying (an email or an address); otherwise two agents buying the same digital item
+ * would be taken for one. Returns the refusal, or null when the order can go ahead.
+ */
+function needsPaymentRequestId(challengeId: string | undefined, email?: string, shipping?: MPPShipping): string | null {
+  if (challengeId || email || shipping) return null;
+  return 'Send back the id of our payment request in your credential\'s challenge field (or include an email), so a retry is never charged twice. Nothing was charged.';
+}
+
 /** Same payment request and same order always give the same id; anything different gives a new one. */
 function buildOrderId(
   paymentRef: string,
@@ -417,7 +509,8 @@ function orderConfirmation(
   orderId: string,
   paymentId: string,
   amountInCents: number,
-  items: MPPPurchaseRequest['items']
+  items: MPPPurchaseRequest['items'],
+  repeat?: { repeat: true; message: string }
 ): NextResponse {
   const confirmation: MPPOrderConfirmation = {
     orderId,
@@ -427,7 +520,8 @@ function orderConfirmation(
     paymentMethod: 'stripe-spt',
     paymentId,
     items,
-    message: 'Order completed successfully',
+    message: repeat?.message ?? 'Order completed successfully',
+    ...(repeat ? { repeat: true } : {}),
   };
 
   return NextResponse.json(confirmation, {
@@ -436,5 +530,81 @@ function orderConfirmation(
       'Payment-Receipt': `receipt-${orderId}`,
       'Content-Type': 'application/json',
     },
+  });
+}
+
+/**
+ * The answer to a dry run: what the order would cost and, if the agent sent its payment
+ * credential, whether it would be accepted and which order it would be. Calls nothing outside.
+ */
+function dryRunAnswer(
+  lineItems: PricedLine[],
+  items: MPPPurchaseRequest['items'],
+  subtotal: number,
+  shippingCost: number,
+  amountInCents: number,
+  email: string | undefined,
+  shipping: MPPShipping | undefined,
+  authHeader: string | null
+): NextResponse {
+  const subtotalCents = Math.round(subtotal * 100);
+  const quote = {
+    dry_run: true,
+    would_create: authHeader ? 'stripe_payment' : 'payment_request',
+    currency: 'usd',
+    line_items: lineItems.map((line) => ({
+      name: line.title,
+      handle: line.handle,
+      quantity: line.quantity,
+      unit_amount_cents: Math.round(line.price * 100),
+      variant_id: line.variantId,
+      ...(line.size ? { size: line.size } : {}),
+      ...(line.color ? { color: line.color } : {}),
+    })),
+    subtotal_cents: subtotalCents,
+    shipping_cents: Math.round(shippingCost * 100),
+    // No tax is added on this route: this is the amount the payment request asks for.
+    total_cents: amountInCents,
+    shipping_countries: [...SHIPPING_COUNTRIES],
+    ships_to: shipping ? shipping.address.country : null,
+  };
+
+  if (!authHeader) {
+    return NextResponse.json({
+      ...quote,
+      note: 'Dry run: nothing was charged, saved or emailed. Send the same request without dry_run to get the 402 payment request, then pay it with an Authorization: Payment header. To test that step too, send the header with dry_run.',
+    });
+  }
+
+  const { method, spt, challengeId } = parsePaymentAuthorization(authHeader);
+  const refusal = method === 'stripe-link' && spt ? needsPaymentRequestId(challengeId, email, shipping) : null;
+  if (refusal) {
+    return NextResponse.json({ dry_run: true, error: refusal }, { status: 400 });
+  }
+  if (method !== 'stripe-link' || !spt) {
+    return NextResponse.json(
+      {
+        dry_run: true,
+        error: 'Invalid payment authorization: expected Authorization: Payment <base64url JSON with "challenge" (our payment request id) and "payload": { "spt": "spt_..." }>',
+      },
+      { status: 400 }
+    );
+  }
+
+  return NextResponse.json({
+    ...quote,
+    payment: {
+      // Only the credential's form is checked here; Stripe checks the card itself when you pay.
+      credential_format_ok: true,
+      payment_request_id_sent: Boolean(challengeId),
+      order_id: buildOrderId(paymentRefFor(challengeId), amountInCents, items, email, shipping),
+      ...(challengeId
+        ? {}
+        : {
+            warning:
+              'No payment request id in the credential. The order is matched on its contents instead, so a retry is never charged twice, but buying the same order again needs the id of a new payment request in the challenge field.',
+          }),
+    },
+    note: "Dry run: the credential's form was checked but the credential was not used, so the card itself wasn't checked. Nothing was charged, saved or emailed. Send the same request without dry_run to pay; if this order was already paid, that returns it instead of charging again.",
   });
 }

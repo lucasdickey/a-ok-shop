@@ -138,7 +138,7 @@ export default function WebMcpTools() {
           },
         },
         annotations: { readOnlyHint: true },
-        execute: async ({ query, category, limit }) => {
+        execute: async ({ query, category, limit } = {}) => {
           const { products } = await loadStorefront();
           const words = String(query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
           const wanted = { tees: "Tees", hoodies: "Hoodies", hats: "Hats" }[String(category ?? "all")];
@@ -290,7 +290,7 @@ export default function WebMcpTools() {
           },
         },
         annotations: { consequentialHint: true },
-        execute: async ({ dry_run }) => {
+        execute: async ({ dry_run } = {}) => {
           const { cart, subtotal, closeCart } = live.current.cartApi;
           if (cart.length === 0) return { error: "The cart is empty." };
           if (live.current.pathname?.startsWith("/monthly-deals")) {
@@ -343,7 +343,7 @@ export default function WebMcpTools() {
           properties: { limit: { type: "integer", minimum: 1, maximum: 50, description: "How many, newest first (default 6)." } },
         },
         annotations: { readOnlyHint: true },
-        execute: async ({ limit }) => {
+        execute: async ({ limit } = {}) => {
           const [{ chaosMonkeys }, requests] = await Promise.all([loadStorefront(), getPrintRequests()]);
           const max = Math.min(50, Math.max(1, Number(limit) || 6));
           return {

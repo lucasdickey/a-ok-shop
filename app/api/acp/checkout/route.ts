@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 
-import { buildCheckoutLabels, isDryRun, visitorCountry } from "@/app/lib/checkout-labels";
+import { buildCheckoutLabels, isDryRun } from "@/app/lib/checkout-labels";
 import { getCorsHeaders } from "@/app/lib/cors";
 import { errorForLog } from "@/app/lib/log-safe";
 import {
@@ -118,7 +118,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const country = visitorCountry(request.headers);
   const idempotencyKey = request.headers.get("idempotency-key") || undefined;
 
   if (payload.dry_run) {
@@ -154,9 +153,10 @@ export async function POST(request: NextRequest) {
         endpoint: "checkout",
         origin: origin || "unknown",
       },
-      // A retry with the same idempotency key must send the same request to Stripe, and
-      // an agent may retry from another region: then the label leaves the country out.
-      labels: buildCheckoutLabels({ channel: "agent_api", country: idempotencyKey ? null : country }),
+      // The caller is the agent's server, so the request's country is the server's, not the
+      // shopper's: the label leaves it out ("unknown"), as the dry run does. That also keeps a
+      // retry with the same idempotency key identical when the agent retries from elsewhere.
+      labels: buildCheckoutLabels({ channel: "agent_api", country: null }),
       idempotencyKey,
     });
 

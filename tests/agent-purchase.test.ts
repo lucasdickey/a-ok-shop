@@ -1,0 +1,345 @@
+// The machine-payment (MPP) agent purchase, app/api/mpp/purchase/route.ts: charging at most
+// once on retries (finding B2b), sizes a garment lacks (B4), and the dry run.
+// Stripe and the order store are stand-ins: nothing here reaches Stripe or Redis.
+import { mock, test, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import { NextRequest } from "next/server";
+import { getProductByHandle } from "@/app/lib/catalog";
+
+// @types/node 20 doesn't describe mock.module yet (Node 22.3+, --experimental-test-module-mocks).
+const mockModule = (mock as unknown as {
+  module: (specifier: string, options: { namedExports?: Record<string, unknown> }) => void;
+}).module.bind(mock);
+
+// Stripe stand-in with Stripe's repeat check: a key remembers its first request and result,
+// a decline included. The same key with the same parameters replays that result; with any
+// other parameters (a new token) it is refused; a new key is a new request. Tokens starting
+// "spt_declined" are declined.
+type StripeResult = { declined: true } | { declined: false; id: string };
+const stripe = {
+  charges: 0,
+  calls: 0,
+  byKey: new Map<string, { params: string; result: StripeResult }>(),
+  paymentIntents: {
+    create: async (params: { amount: number; shared_payment_granted_token: string }, options: { idempotencyKey: string }) => {
+      stripe.calls++;
+      const sent = JSON.stringify(params);
+      let seen = stripe.byKey.get(options.idempotencyKey);
+      if (seen && seen.params !== sent) {
+        throw Object.assign(new Error("Keys for idempotent requests can only be used with the same parameters"), {
+          type: "StripeIdempotencyError",
+          rawType: "idempotency_error",
+        });
+      }
+      if (!seen) {
+        const declined = params.shared_payment_granted_token.startsWith("spt_declined");
+        if (!declined) stripe.charges++;
+        seen = { params: sent, result: declined ? { declined: true } : { declined: false, id: `pi_test_${stripe.charges}` } };
+        stripe.byKey.set(options.idempotencyKey, seen);
+      }
+      if (seen.result.declined) {
+        throw Object.assign(new Error("Your card was declined"), { type: "StripeCardError", code: "card_declined", statusCode: 402 });
+      }
+      return { id: seen.result.id, status: "succeeded", amount: params.amount, currency: "usd", created: 1700000000 };
+    },
+  },
+};
+mockModule("@/app/lib/stripe-client", { namedExports: { getStripeClient: () => stripe } });
+
+// Order store stand-in: Redis on or off.
+const store = { redis: true, orders: new Map<string, unknown>(), saves: 0 };
+mockModule("@/app/lib/mpp-order-store", {
+  namedExports: {
+    getOrder: async (orderId: string) => (store.redis ? store.orders.get(orderId) ?? null : null),
+    saveOrder: async (order: { orderId: string }) => {
+      store.saves++;
+      if (store.redis) store.orders.set(order.orderId, order);
+    },
+  },
+});
+
+// Loaded after the stand-ins above are in place.
+const route = import("@/app/api/mpp/purchase/route");
+const POST = async (request: NextRequest) => (await route).POST(request);
+
+function forSale(handle: string) {
+  const product = getProductByHandle(handle);
+  assert.ok(product, `${handle} is in the catalog`);
+  const variant = product.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale);
+  assert.ok(variant, `${handle} has a variant for sale`);
+  return { product, variant, cents: Math.round(parseFloat(variant.price.amount) * 100) };
+}
+
+const tee = forSale("a-ok-sovereign-tee");
+// The Fuzzy Spectrum sweatshirt's blank starts at S (supportedSizes in product-catalog.json).
+const sweatshirt = forSale("a-ok-fuzzy-spectrum-sweatshirt");
+
+const address = {
+  name: "Test Buyer",
+  address: { line1: "1 Test St", city: "Portland", state: "OR", postal_code: "97201", country: "US" },
+};
+
+function order(extra: Record<string, unknown> = {}, item: { handle: string; variantId: string; size?: string } = { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "M" }) {
+  return { items: [{ ...item, quantity: 1 }], email: "buyer@example.com", shipping: address, agentId: "test-agent", ...extra };
+}
+
+/** The Authorization: Payment header an agent sends: base64url JSON with the token and, normally, our request id. */
+function credential(spt: string, challengeId?: string) {
+  const json = JSON.stringify({ ...(challengeId ? { challenge: { id: challengeId } } : {}), payload: { spt } });
+  return `Payment ${Buffer.from(json).toString("base64url")}`;
+}
+
+function post(body: unknown, authorization?: string, query = "") {
+  return new NextRequest(`https://a-ok.ai/api/mpp/purchase${query}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...(authorization ? { authorization } : {}) },
+    body: JSON.stringify(body),
+  });
+}
+
+beforeEach(() => {
+  stripe.charges = 0;
+  stripe.calls = 0;
+  stripe.byKey.clear();
+  store.redis = true;
+  store.orders.clear();
+  store.saves = 0;
+  process.env.STRIPE_NETWORK_ID = "net_test";
+});
+
+// --- B2b: an agent that leaves out the payment request id ---
+
+test("B2b: a retry with a new token and no request id is not charged again (Redis on)", async () => {
+  const first = await POST(post(order(), credential("spt_first")));
+  assert.equal(first.status, 200);
+  const paid = await first.json();
+  assert.equal(stripe.charges, 1);
+
+  // The answer was lost; the agent tries again with a fresh token.
+  const retry = await POST(post(order(), credential("spt_second")));
+  assert.equal(retry.status, 200);
+  const again = await retry.json();
+  assert.equal(stripe.charges, 1, "the card is charged once");
+  assert.equal(again.orderId, paid.orderId);
+  assert.equal(again.paymentId, paid.paymentId);
+  assert.equal(again.repeat, true);
+  assert.match(again.message, /nothing new was charged/i);
+});
+
+test("B2b: without Redis, Stripe's repeat check refuses the new token and nothing is charged", async () => {
+  store.redis = false;
+  const first = await POST(post(order(), credential("spt_first")));
+  assert.equal(first.status, 200);
+  const paid = await first.json();
+
+  const retry = await POST(post(order(), credential("spt_second")));
+  assert.equal(retry.status, 409, "answered 'already used', never 'failed'");
+  const body = await retry.json();
+  assert.equal(body.orderId, paid.orderId);
+  assert.match(body.error, /this try was not charged/);
+  assert.equal(stripe.charges, 1);
+});
+
+test("B2b: the same token sent again returns the first payment", async () => {
+  store.redis = false;
+  const first = await (await POST(post(order(), credential("spt_same")))).json();
+  const again = await POST(post(order(), credential("spt_same")));
+  assert.equal(again.status, 200);
+  assert.equal((await again.json()).paymentId, first.paymentId);
+  assert.equal(stripe.charges, 1);
+});
+
+test("B2b: the 'already used' answer tells a charged agent not to pay again", async () => {
+  store.redis = false;
+  await POST(post(order(), credential("spt_first")));
+  const retry = await (await POST(post(order(), credential("spt_second")))).json();
+  assert.match(retry.error, /do not pay again/);
+  assert.equal(stripe.charges, 1);
+});
+
+test("a declined card: the answer says how to try another card, and that works", async () => {
+  const declined = await POST(post(order(), credential("spt_declined_1")));
+  assert.equal(declined.status, 401);
+  assert.match((await declined.json()).error, /declined.*new payment request.*challenge field/);
+
+  // The same order and key with another card is refused by Stripe, and nothing is charged.
+  const sameKey = await POST(post(order(), credential("spt_good")));
+  assert.equal(sameKey.status, 409);
+  assert.equal(stripe.charges, 0);
+
+  // With the id of a new payment request, the other card goes through, once.
+  const fresh = await POST(post(order(), credential("spt_good", "pi_mpp_after_decline")));
+  assert.equal(fresh.status, 200);
+  assert.equal(stripe.charges, 1);
+});
+
+test("an agent that sends the request id is keyed on it, so a new payment request is a new order", async () => {
+  const first = await POST(post(order(), credential("spt_a", "pi_mpp_request_1")));
+  assert.equal(first.status, 200);
+  // Same request id, new token: still one charge.
+  await POST(post(order(), credential("spt_b", "pi_mpp_request_1")));
+  assert.equal(stripe.charges, 1);
+  // A new 402 payment request: the agent means to buy again, and is charged again.
+  const second = await POST(post(order(), credential("spt_c", "pi_mpp_request_2")));
+  assert.equal(second.status, 200);
+  assert.equal(stripe.charges, 2);
+});
+
+test("a different order without a request id is a new order", async () => {
+  await POST(post(order(), credential("spt_one")));
+  const other = await POST(post(order({}, { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "L" }), credential("spt_two")));
+  assert.equal(other.status, 200);
+  assert.equal(stripe.charges, 2);
+});
+
+test("B2b: an anonymous digital order without the request id is refused before any charge", async () => {
+  const sticker = forSale("a-ok-machine-payable-sticker");
+  const anonymous = { items: [{ handle: "a-ok-machine-payable-sticker", variantId: sticker.variant.id, quantity: 1 }], agentId: "test-agent" };
+  const refused = await POST(post(anonymous, credential("spt_anon")));
+  assert.equal(refused.status, 400);
+  assert.match((await refused.json()).error, /challenge field/);
+  const dry = await POST(post({ ...anonymous, dry_run: true }, credential("spt_anon")));
+  assert.equal(dry.status, 400);
+  assert.equal(stripe.calls, 0);
+
+  // With the request id, or an email, it goes through, with no shipping charged.
+  const withId = await POST(post(anonymous, credential("spt_anon", "pi_mpp_sticker")));
+  assert.equal(withId.status, 200);
+  assert.equal((await withId.json()).amount, sticker.cents / 100);
+  const withEmail = await POST(post({ ...anonymous, email: "buyer@example.com" }, credential("spt_anon_2")));
+  assert.equal(withEmail.status, 200);
+  assert.equal(stripe.charges, 2);
+});
+
+// --- B4: sizes the garment's blank doesn't come in ---
+
+test("B4: an XS sweatshirt is refused before any charge", async () => {
+  const xs = { handle: "a-ok-fuzzy-spectrum-sweatshirt", variantId: sweatshirt.variant.id, size: "XS" };
+  for (const auth of [undefined, credential("spt_xs")]) {
+    const response = await POST(post(order({}, xs), auth));
+    assert.equal(response.status, 400);
+    const body = await response.json();
+    assert.match(body.error, /comes in S, M, L, XL, 2XL/);
+  }
+  assert.equal(stripe.calls, 0);
+});
+
+test("B4: a size the sweatshirt comes in is accepted", async () => {
+  const m = { handle: "a-ok-fuzzy-spectrum-sweatshirt", variantId: sweatshirt.variant.id, size: "M" };
+  const response = await POST(post(order({}, m), credential("spt_m")));
+  assert.equal(response.status, 200);
+  assert.equal(stripe.charges, 1);
+});
+
+test("B4: a tee still takes XS", async () => {
+  const xs = { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "XS" };
+  const response = await POST(post(order({ dry_run: true }, xs)));
+  assert.equal(response.status, 200);
+});
+
+// --- Dry run ---
+
+test("dry run: prices the order like the payment request, and calls nothing", async () => {
+  delete process.env.STRIPE_NETWORK_ID; // not needed for a dry run
+  const response = await POST(post(order({ dry_run: true })));
+  assert.equal(response.status, 200);
+  const quote = await response.json();
+  assert.equal(quote.dry_run, true);
+  assert.equal(quote.would_create, "payment_request");
+  assert.equal(quote.subtotal_cents, tee.cents);
+  // Shipping as the purchase charges it today: $9.99 under $50.
+  assert.equal(quote.shipping_cents, tee.cents < 5000 ? 999 : 0);
+  assert.equal(quote.total_cents, quote.subtotal_cents + quote.shipping_cents);
+  assert.equal(quote.line_items[0].size, "M");
+  assert.equal(quote.line_items[0].variant_id, tee.variant.id);
+  assert.deepEqual(quote.shipping_countries, ["US", "CA"]);
+  assert.equal(quote.ships_to, "US");
+  assert.match(quote.note, /nothing was charged/);
+  assert.equal(stripe.calls, 0);
+  assert.equal(store.saves, 0);
+});
+
+test("dry run: the total matches what the real payment request asks for", async () => {
+  const quote = await (await POST(post(order({ dry_run: true })))).json();
+  const challenge = await POST(post(order()));
+  assert.equal(challenge.status, 402);
+  assert.equal((await challenge.json()).amount, quote.total_cents);
+});
+
+test("dry run: ?dry_run=1 works too", async () => {
+  const response = await POST(post(order(), undefined, "?dry_run=1"));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).dry_run, true);
+});
+
+test("dry run with a credential: checks it, charges nothing, and names the order a payment would make", async () => {
+  const dry = await POST(post(order({ dry_run: true }), credential("spt_try")));
+  assert.equal(dry.status, 200);
+  const body = await dry.json();
+  assert.equal(body.would_create, "stripe_payment");
+  assert.equal(body.payment.credential_format_ok, true);
+  assert.equal(body.payment.payment_request_id_sent, false);
+  assert.match(body.payment.warning, /No payment request id/);
+  assert.equal(stripe.calls, 0);
+  assert.equal(store.saves, 0);
+
+  const real = await (await POST(post(order(), credential("spt_try")))).json();
+  assert.equal(body.payment.order_id, real.orderId);
+});
+
+test("dry run with a bad credential: refused the same way, nothing charged", async () => {
+  const response = await POST(post(order({ dry_run: true }), "Payment not-a-credential"));
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /Invalid payment authorization/);
+  assert.equal(stripe.calls, 0);
+});
+
+test("dry run gives the same errors as a real order", async () => {
+  const noSize = await POST(post(order({ dry_run: true }, { handle: "a-ok-sovereign-tee", variantId: tee.variant.id })));
+  assert.equal(noSize.status, 400);
+  assert.match((await noSize.json()).error, /Choose a size/);
+
+  const noAddress = await POST(post({ ...order({ dry_run: true }), shipping: undefined }));
+  assert.equal(noAddress.status, 400);
+  assert.match((await noAddress.json()).error, /needs a shipping address/);
+  assert.equal(stripe.calls, 0);
+});
+
+test("dry run: common spellings of yes are dry runs, even with a credential", async () => {
+  const cases: Array<[Record<string, unknown>, string]> = [
+    [{ dry_run: 1 }, ""],
+    [{ dry_run: "yes" }, ""],
+    [{ dry_run: "True" }, ""],
+    [{ dryRun: true }, ""],
+    [{}, "?dry_run"],
+    [{}, "?dryRun=1"],
+    [{}, "?dry_run=TRUE"],
+  ];
+  for (const [flags, query] of cases) {
+    const response = await POST(post(order(flags), credential("spt_flag"), query));
+    assert.equal(response.status, 200, JSON.stringify({ flags, query }));
+    assert.equal((await response.json()).dry_run, true);
+  }
+  assert.equal(stripe.calls, 0, "no card was charged");
+});
+
+test("dry run: a flag value it can't read is refused, not charged", async () => {
+  for (const [flags, query] of [[{ dry_run: "maybe" }, ""], [{ dry_run: 2 }, ""], [{}, "?dry_run=please"]] as Array<[Record<string, unknown>, string]>) {
+    const response = await POST(post(order(flags), credential("spt_flag"), query));
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error, /dry_run must be true or false/);
+  }
+  assert.equal(stripe.calls, 0);
+});
+
+test("dry_run: 0 and \"false\" are real requests", async () => {
+  for (const flag of [0, "false"]) {
+    const response = await POST(post(order({ dry_run: flag })));
+    assert.equal(response.status, 402);
+  }
+});
+
+test("dry_run: false is a real request", async () => {
+  const response = await POST(post(order({ dry_run: false })));
+  assert.equal(response.status, 402);
+});

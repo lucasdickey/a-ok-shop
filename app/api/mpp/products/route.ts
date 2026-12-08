@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAgentProducts } from "@/app/lib/catalog";
 import { getCorsHeaders } from "@/app/lib/cors";
+import { getClothingSizes, isClothing } from "@/app/lib/sizes";
 
 export async function GET(request: NextRequest) {
   // Agent feed: includes agent-only SKUs the storefront hides.
@@ -15,10 +16,13 @@ export async function GET(request: NextRequest) {
 
     return {
       id: product.id,
+      handle: product.handle, // the purchase takes { handle, variantId, quantity, size }
       title: product.title,
       description: product.description,
       price: `${amount.toFixed(2)} ${currency}`,
       buyUrl: `/api/mpp/purchase`, // Base endpoint for buying via MPP
+      // The sizes this garment's blank comes in; the purchase refuses any other. Empty for non-clothing.
+      sizes: isClothing(product.productType, product.tags) ? [...getClothingSizes(product)] : [],
       variants: product.variants.edges.map((edge) => ({
         id: edge.node.id,
         title: edge.node.title,
@@ -44,6 +48,8 @@ export async function GET(request: NextRequest) {
         catalog: "/api/mpp/products",
         buy: "/api/mpp/purchase",
       },
+      testing:
+        'Add "dry_run": true to the purchase body (or ?dry_run=1) to get the priced order, and to check a payment credential\'s form, without being charged.',
     },
     { headers: corsHeaders }
   );

@@ -91,7 +91,9 @@ export async function generateProductFeed(): Promise<ProductFeedItem[]> {
       seller_privacy_policy: `${baseUrl}/privacy`,
       seller_tos: `${baseUrl}/terms`,
       return_policy: `${baseUrl}/returns`,
-      return_window: 0, // All sales final due to just-in-time manufacturing
+      // All sales final due to just-in-time manufacturing (see /returns). The 7 days in llms.txt
+      // are for reporting a defect or a wrong item, which this field doesn't describe.
+      return_window: 0,
       enable_search: true,
       enable_checkout: false, // Shoppers buy on the product page; there is no in-chat checkout.
       item_group_id: product.id, // Group variants under their product id
