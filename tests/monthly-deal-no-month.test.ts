@@ -44,3 +44,29 @@ test("the deal's own words, shown on the page, cart and checkout, name no month"
   const shown = [MONTHLY_DEAL.title, MONTHLY_DEAL.description, ...MONTHLY_DEAL.features];
   for (const text of shown) assertNoMonth(text, `"${text}"`);
 });
+
+/*
+ * The page also promised "New design every month" and the deal listed "Limited monthly release",
+ * long after the deal stopped changing, and the main photo carried a leftover "Image 1" test
+ * label. Shoppers see neither now.
+ */
+const MONTHLY_PROMISE = /\b(?:every|each)\s+month\b|\bmonthly\s+(?:release|drop|design)s?\b|\bnew\s+designs?\s+every\b/i;
+
+test("the checks catch the promise that went stale", () => {
+  assert.match("Exclusive limited-time offers. New design every month.", MONTHLY_PROMISE);
+  assert.match("Limited monthly release", MONTHLY_PROMISE);
+  assert.doesNotMatch("One hoodie. Marked down. Same ape.", MONTHLY_PROMISE);
+  assert.doesNotMatch("MONTHLY DEALS", MONTHLY_PROMISE);
+});
+
+test("the deal page and the deal's own words promise no monthly schedule", () => {
+  assert.doesNotMatch(read("app/monthly-deals/page.tsx"), MONTHLY_PROMISE);
+  const shown = [MONTHLY_DEAL.title, MONTHLY_DEAL.description, ...MONTHLY_DEAL.features];
+  for (const text of shown) assert.doesNotMatch(text, MONTHLY_PROMISE, `"${text}" promises a schedule`);
+});
+
+test("the deal photo shows no test label", () => {
+  const page = read("app/monthly-deals/page.tsx");
+  assert.doesNotMatch(page, />\s*Image\s*\{/, "the page shows an \"Image <n>\" label");
+  assert.doesNotMatch(page, /Debug info/i, "the page keeps a debug overlay");
+});
