@@ -43,6 +43,40 @@ export async function runOnce(key: string, fn: () => Promise<void>): Promise<voi
   await redis.set(onceKey, 'done', 'EX', ONCE_DONE_TTL);
 }
 
+/** Whether `runOnce(key, …)` has completed; null when it can't be known (no REDIS_URL). */
+export async function hasRunOnce(key: string): Promise<boolean | null> {
+  if (!process.env.REDIS_URL) return null;
+  return (await redis.get(`once:${key}`)) === 'done';
+}
+
+/** Thrown by `withLock` when another run holds the lock. */
+export class LockBusyError extends Error {
+  constructor(key: string) {
+    super(`Another run is already working on ${key}`);
+    this.name = 'LockBusyError';
+  }
+}
+
+/**
+ * Run `fn` while holding a short Redis lock on `key`, so two overlapping webhook runs never do
+ * the same outside step at once. Throws LockBusyError if another run holds it. The lock expires
+ * after `ttlSeconds` in case a run dies holding it. Without REDIS_URL, `fn` just runs.
+ */
+export async function withLock<T>(key: string, ttlSeconds: number, fn: () => Promise<T>): Promise<T> {
+  if (!process.env.REDIS_URL) return fn();
+
+  const lockKey = `lock:${key}`;
+  const token = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const claimed = await redis.set(lockKey, token, 'EX', ttlSeconds, 'NX');
+  if (!claimed) throw new LockBusyError(key);
+  try {
+    return await fn();
+  } finally {
+    // Release only our own lock: if it expired and another run took it, leave theirs alone.
+    if ((await redis.get(lockKey)) === token) await redis.del(lockKey);
+  }
+}
+
 const localCounts = new Map<string, { count: number; resetAt: number }>();
 
 /**

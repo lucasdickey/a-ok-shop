@@ -1,9 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { getStripeClient } from "@/app/lib/stripe-client";
-import { runOnce } from "@/app/lib/kv";
+import { hasRunOnce, runOnce, withLock } from "@/app/lib/kv";
 import { getProductByHandle, isSameId } from "@/app/lib/catalog";
+import {
+  formatAmount,
+  listAllLineItems,
+  ownerAlertEmail,
+  printfulGaveUpEmail,
+  printfulRecoveredEmail,
+  toOrder,
+  type Order,
+  type OrderItem,
+  type OwnerEmail,
+} from "@/app/lib/paid-orders";
+import { sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
 import type { MPPItem } from "@/app/types/mpp";
+
+export const runtime = "nodejs";
+// Room for the Stripe, Printful and email calls; a run cut short is retried by Stripe and is safe to repeat.
+export const maxDuration = 60;
+
+/** How long after payment the shop keeps retrying Printful before telling the owner to place the order by hand. */
+const PRINTFUL_RETRY_HOURS = 6;
+/** Longest a webhook run may hold an order's Printful lock (it expires on its own if the run dies). */
+const PRINTFUL_LOCK_SECONDS = 120;
 
 // Support multiple webhook secrets (for different Stripe destinations)
 function getWebhookSecrets() {
@@ -48,6 +69,8 @@ export async function POST(request: NextRequest) {
   }
 
   console.log("Received Stripe webhook:", event.type, event.id);
+  // Every retry of an event carries the same time, so the Printful retry window is fixed per order.
+  const paidAt = new Date(event.created * 1000);
 
   try {
     switch (event.type) {
@@ -57,7 +80,7 @@ export async function POST(request: NextRequest) {
         // Delayed payment methods complete as "unpaid"; they are fulfilled
         // when checkout.session.async_payment_succeeded arrives.
         if (session.payment_status !== "unpaid") {
-          await handlePaidCheckoutSession(stripeClient, session.id);
+          await handlePaidCheckoutSession(stripeClient, session.id, paidAt);
         }
         break;
       }
@@ -72,7 +95,7 @@ export async function POST(request: NextRequest) {
         const paymentIntent = event.data.object as Stripe.PaymentIntent;
         // Handle MPP agent payments
         if (paymentIntent.metadata?.source === "mpp-agent") {
-          await handleMPPPaymentSucceeded(stripeClient, paymentIntent);
+          await handleMPPPaymentSucceeded(stripeClient, paymentIntent, paidAt);
         }
         break;
       }
@@ -93,43 +116,15 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({ received: true });
 }
 
-type OrderItem = {
-  name: string;
-  quantity: number;
-  size: string;
-  color: string;
-  variantId: string;
-  sku: string;
-  amountTotal: number;
-};
-
-type Order = {
-  sessionId: string;
-  paymentIntentId: string | null;
-  source: string;
-  createdAt: Date;
-  customerName: string;
-  customerEmail: string;
-  customerPhone: string;
-  shippingName: string;
-  shippingAddress: Stripe.Address | null;
-  items: OrderItem[];
-  amountSubtotal: number;
-  amountShipping: number;
-  amountTax: number;
-  amountTotal: number;
-  livemode: boolean;
-};
-
-async function handlePaidCheckoutSession(stripeClient: Stripe, sessionId: string) {
-  // Re-fetch so we read the current state with product metadata (size/color/variant).
+async function handlePaidCheckoutSession(stripeClient: Stripe, sessionId: string, paidAt: Date) {
+  // Re-fetch so we read the current state; the lines are listed separately, all of them.
   const session = await stripeClient.checkout.sessions.retrieve(sessionId, {
-    expand: ["line_items.data.price.product", "payment_intent.latest_charge"],
+    expand: ["payment_intent.latest_charge"],
   });
 
   if (session.payment_status === "unpaid") return;
 
-  const order = toOrder(session);
+  const order = toOrder(session, await listAllLineItems(stripeClient, sessionId));
   console.log(
     `Paid order ${order.sessionId} (${order.source}): ${order.items.length} line item(s), ${formatAmount(order.amountTotal)}`
   );
@@ -138,48 +133,67 @@ async function handlePaidCheckoutSession(stripeClient: Stripe, sessionId: string
   await runOnce(`order-receipt:${order.sessionId}`, () =>
     ensureCustomerReceipt(stripeClient, session)
   );
-  await runOnce(`order-alert:${order.sessionId}`, () => sendOwnerOrderAlert(order));
+  await fulfilPaidOrder(order, paidAt);
 }
 
-function toOrder(session: Stripe.Checkout.Session): Order {
-  const shipping = session.collected_information?.shipping_details ?? null;
-  const paymentIntent = session.payment_intent;
+/**
+ * Sends the order to Printful, then emails the owner what happened, once. If Printful failed in a
+ * way that may pass, this throws so Stripe retries, until PRINTFUL_RETRY_HOURS after payment; then
+ * the owner is told to place the order by hand. A retry finds the Printful order an earlier attempt
+ * made (by its external id), so Printful never gets an order twice.
+ */
+async function fulfilPaidOrder(order: Order, paidAt: Date) {
+  const retryUntil = new Date(paidAt.getTime() + PRINTFUL_RETRY_HOURS * 60 * 60 * 1000);
 
-  const items: OrderItem[] = (session.line_items?.data ?? []).map((lineItem) => {
-    const product = lineItem.price?.product;
-    const metadata =
-      product && typeof product !== "string" && !product.deleted
-        ? product.metadata
-        : {};
-    return {
-      name: lineItem.description ?? "Item",
-      quantity: lineItem.quantity ?? 1,
-      size: metadata.size ?? "",
-      color: metadata.color ?? "",
-      variantId: metadata.variantId ?? "",
-      sku: metadata.sku ?? "",
-      amountTotal: lineItem.amount_total,
-    };
+  // A run that finds the lock taken throws here (no email), and Stripe retries it later.
+  const result = await sendToPrintful(order, {
+    lock: (key, fn) => withLock(key, PRINTFUL_LOCK_SECONDS, fn),
   });
+  console.log(`Printful for ${order.sessionId}: ${describeResult(result)}`);
 
-  return {
-    sessionId: session.id,
-    paymentIntentId:
-      typeof paymentIntent === "string" ? paymentIntent : paymentIntent?.id ?? null,
-    source: session.metadata?.source ?? "unknown",
-    createdAt: new Date(session.created * 1000),
-    customerName: session.customer_details?.name ?? "",
-    customerEmail: session.customer_details?.email ?? "",
-    customerPhone: session.customer_details?.phone ?? "",
-    shippingName: shipping?.name ?? "",
-    shippingAddress: shipping?.address ?? null,
-    items,
-    amountSubtotal: session.amount_subtotal ?? 0,
-    amountShipping: session.total_details?.amount_shipping ?? 0,
-    amountTax: session.total_details?.amount_tax ?? 0,
-    amountTotal: session.amount_total ?? 0,
-    livemode: session.livemode,
-  };
+  // One clock reading for the rest of the run, so what the email says and what the run does agree.
+  const now = new Date();
+  const retrying = result.status === "failed" && result.retry && now < retryUntil;
+
+  // Remember, before the email that says so, that the owner may be told "retrying", so a later
+  // run sends the outcome even if this one stops halfway.
+  if (retrying) await runOnce(`printful-retrying:${order.sessionId}`, async () => {});
+
+  await runOnce(`order-alert:${order.sessionId}`, () =>
+    sendOwnerEmail(ownerAlertEmail(order, result, retryUntil, now), `order-alert-${order.sessionId}`, order.customerEmail)
+  );
+
+  if (retrying) {
+    throw new Error(`Printful order for ${order.sessionId} not made yet, Stripe will retry: ${result.reason}`);
+  }
+
+  // Whether an email may have said "failed, retrying". Unknown (null) without Redis.
+  const toldRetrying = await hasRunOnce(`printful-retrying:${order.sessionId}`);
+  if (result.status === "sent" && toldRetrying === true) {
+    await runOnce(`printful-recovered:${order.sessionId}`, () =>
+      sendOwnerEmail(printfulRecoveredEmail(order, result, retryUntil), `printful-recovered-${order.sessionId}`)
+    );
+  }
+  if (result.status === "failed" && toldRetrying !== false) {
+    await runOnce(`printful-gave-up:${order.sessionId}`, () =>
+      sendOwnerEmail(printfulGaveUpEmail(order, result, retryUntil), `printful-gave-up-${order.sessionId}`)
+    );
+  }
+}
+
+function describeResult(result: FulfilmentResult): string {
+  switch (result.status) {
+    case "sent":
+      return `order #${result.printfulId} (${result.printfulStatus})${result.alreadyThere ? ", made earlier" : ""}`;
+    case "failed":
+      return `failed${result.retry ? " (will retry)" : ""}: ${result.reason}`;
+    case "by-hand":
+      return `by hand: ${result.reasons.join("; ")}`;
+    case "off":
+      return `off: ${result.reason}`;
+    case "nothing-to-ship":
+      return "nothing to ship";
+  }
 }
 
 /**
@@ -201,131 +215,45 @@ async function ensureCustomerReceipt(stripeClient: Stripe, session: Stripe.Check
   console.log(`Stripe receipt requested for checkout session ${session.id}`);
 }
 
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function formatAddressLines(name: string, address: Stripe.Address | null): string[] {
-  if (!address) return ["(no shipping address collected)"];
-  return [
-    name,
-    address.line1,
-    address.line2,
-    [address.city, address.state, address.postal_code].filter(Boolean).join(", "),
-    address.country,
-  ].filter((line): line is string => Boolean(line));
-}
-
-function formatItemLine(item: OrderItem) {
-  const details = [
-    item.size && `Size: ${item.size}`,
-    item.color && `Color: ${item.color}`,
-    item.sku && `SKU: ${item.sku}`,
-    item.variantId && `Variant: ${item.variantId}`,
-  ].filter(Boolean);
-  return `${item.quantity} × ${item.name}${details.length ? ` (${details.join(", ")})` : ""} — ${formatAmount(item.amountTotal)}`;
-}
-
-function paymentDashboardUrl(order: Order) {
-  if (!order.paymentIntentId) return "";
-  const mode = order.livemode ? "" : "test/";
-  return `https://dashboard.stripe.com/${mode}payments/${order.paymentIntentId}`;
-}
-
 /**
- * Email the store owner everything needed to place the print-on-demand /
- * drop-ship order with the vendor. Throws on failure so Stripe retries.
+ * Email the store owner. Throws on failure so Stripe retries. Resend drops a repeat of the same
+ * idempotency key within 24 hours; a repeat with different content (the Printful status can change
+ * between retries) is refused with 409, which means it was already sent.
  */
-async function sendOwnerOrderAlert(order: Order) {
+async function sendOwnerEmail(email: OwnerEmail, idempotencyKey: string, replyTo?: string) {
   const apiKey = process.env.RESEND_API_KEY;
   const to = process.env.ORDER_NOTIFICATION_EMAIL;
   if (!apiKey || !to) {
     throw new Error(
-      "Owner order alert not sent: RESEND_API_KEY and ORDER_NOTIFICATION_EMAIL must be set"
+      "Owner order email not sent: RESEND_API_KEY and ORDER_NOTIFICATION_EMAIL must be set"
     );
   }
-
-  const testPrefix = order.livemode ? "" : "[TEST] ";
-  const subject = `${testPrefix}New A-OK order to fulfill: ${formatAmount(order.amountTotal)} — ${order.shippingName || order.customerName || order.customerEmail}`;
-  const addressLines = formatAddressLines(order.shippingName, order.shippingAddress);
-  const itemLines = order.items.map(formatItemLine);
-  const dashboardUrl = paymentDashboardUrl(order);
-
-  const totals = [
-    `Subtotal: ${formatAmount(order.amountSubtotal)}`,
-    `Shipping: ${formatAmount(order.amountShipping)}`,
-    `Tax: ${formatAmount(order.amountTax)}`,
-    `Total paid: ${formatAmount(order.amountTotal)}`,
-  ];
-
-  const text = [
-    `New paid order — place it with the vendor.`,
-    "",
-    `Placed: ${order.createdAt.toISOString()}`,
-    `Checkout session: ${order.sessionId}`,
-    dashboardUrl && `Stripe payment: ${dashboardUrl}`,
-    "",
-    "SHIP TO",
-    ...addressLines,
-    order.customerPhone && `Phone: ${order.customerPhone}`,
-    `Email: ${order.customerEmail}`,
-    "",
-    "ITEMS",
-    ...itemLines.map((line) => `- ${line}`),
-    "",
-    ...totals,
-  ]
-    .filter((line) => line !== "")
-    .join("\n");
-
-  const html = `
-    <div style="font-family: Arial, sans-serif; color: #111; line-height: 1.5;">
-      <h1 style="font-size: 20px;">New paid order — place it with the vendor</h1>
-      <p>Placed: ${escapeHtml(order.createdAt.toISOString())}<br/>
-      Checkout session: ${escapeHtml(order.sessionId)}<br/>
-      ${dashboardUrl ? `<a href="${escapeHtml(dashboardUrl)}">View payment in Stripe</a>` : ""}</p>
-      <h2 style="font-size: 16px;">Ship to</h2>
-      <p>${addressLines.map(escapeHtml).join("<br/>")}<br/>
-      ${order.customerPhone ? `Phone: ${escapeHtml(order.customerPhone)}<br/>` : ""}
-      Email: ${escapeHtml(order.customerEmail)}</p>
-      <h2 style="font-size: 16px;">Items</h2>
-      <ul>${itemLines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>
-      <p>${totals.map(escapeHtml).join("<br/>")}</p>
-    </div>
-  `;
 
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
-      // Resend dedupes retries of the same alert within 24 hours.
-      "Idempotency-Key": `order-alert-${order.sessionId}`,
+      "Idempotency-Key": idempotencyKey,
     },
     body: JSON.stringify({
       from: process.env.ORDER_EMAIL_FROM || "A-OK <orders@a-ok.ai>",
       to: to.split(",").map((address) => address.trim()).filter(Boolean),
-      reply_to: order.customerEmail || undefined,
-      subject,
-      html,
-      text,
+      reply_to: replyTo || undefined,
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
     }),
   });
 
-  if (!response.ok) {
-    throw new Error(`Resend owner alert failed: ${response.status} ${await response.text()}`);
+  if (response.status === 409) {
+    console.warn(`Owner email ${idempotencyKey} was already sent`);
+    return;
   }
-  console.log(`Owner order alert sent for checkout session ${order.sessionId}`);
-}
-
-
-function formatAmount(cents?: number | null) {
-  return `$${((cents || 0) / 100).toFixed(2)}`;
+  if (!response.ok) {
+    throw new Error(`Resend owner email failed: ${response.status} ${await response.text()}`);
+  }
+  console.log(`Owner email sent: ${idempotencyKey}`);
 }
 
 function formatOrderItems(items: any[] = []) {
@@ -388,71 +316,71 @@ function generateOrderEmailHTML(orderData: any, storeName: string) {
   `;
 }
 
+/** Emails the agent's customer their order confirmation. Throws if Resend refuses it. */
 async function sendConfirmationEmail(orderData: any) {
-  try {
-    if (!orderData.customerEmail) {
-      console.warn("Skipping confirmation email because customerEmail is missing");
-      return;
-    }
+  if (!orderData.customerEmail) {
+    console.warn("Skipping confirmation email because customerEmail is missing");
+    return;
+  }
 
-    // Determine the store name based on source
-    const storeName = orderData.source === "monthly-deals"
-      ? "A-OK Monthly Deal"
-      : "A-OK";
-    const subject = `Your ${storeName} Order Confirmation`;
+  // Determine the store name based on source
+  const storeName = orderData.source === "monthly-deals"
+    ? "A-OK Monthly Deal"
+    : "A-OK";
+  const subject = `Your ${storeName} Order Confirmation`;
 
-    console.log("=== CONFIRMATION EMAIL ===");
-    console.log("To:", orderData.customerEmail);
-    console.log("Subject:", subject);
-    console.log("Order ID:", String(orderData.sessionId || orderData.paymentIntentId || "").slice(-12));
-    console.log("Order Total:", formatAmount(orderData.amountTotal));
+  console.log("=== CONFIRMATION EMAIL ===");
+  console.log("To:", orderData.customerEmail);
+  console.log("Subject:", subject);
+  console.log("Order ID:", String(orderData.sessionId || orderData.paymentIntentId || "").slice(-12));
+  console.log("Order Total:", formatAmount(orderData.amountTotal));
 
-    if (orderData.amountTax > 0) {
-      console.log("Tax:", formatAmount(orderData.amountTax));
-    }
+  if (orderData.amountTax > 0) {
+    console.log("Tax:", formatAmount(orderData.amountTax));
+  }
 
-    if (orderData.amountShipping > 0) {
-      console.log("Shipping:", formatAmount(orderData.amountShipping));
-    }
+  if (orderData.amountShipping > 0) {
+    console.log("Shipping:", formatAmount(orderData.amountShipping));
+  }
 
-    console.log("Items:", formatOrderItems(orderData.items).join(", "));
+  console.log("Items:", formatOrderItems(orderData.items).join(", "));
 
-    if (orderData.shippingAddress) {
-      console.log("Shipping to:", JSON.stringify(orderData.shippingAddress, null, 2));
-    }
+  if (orderData.shippingAddress) {
+    console.log("Shipping to:", JSON.stringify(orderData.shippingAddress, null, 2));
+  }
 
-    console.log("Message: Thank you for your order! Your items will ship within 3-5 business days.");
-    console.log("========================");
+  console.log("Message: Thank you for your order! Your items will ship within 3-5 business days.");
+  console.log("========================");
 
-    if (!process.env.RESEND_API_KEY) {
-      console.warn("RESEND_API_KEY is not configured; confirmation email was logged but not sent");
-      return;
-    }
+  if (!process.env.RESEND_API_KEY) {
+    console.warn("RESEND_API_KEY is not configured; confirmation email was logged but not sent");
+    return;
+  }
 
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: process.env.ORDER_EMAIL_FROM || "A-OK <orders@a-ok.ai>",
-        to: orderData.customerEmail,
-        subject,
-        html: generateOrderEmailHTML(orderData, storeName),
-        text: generateOrderEmailText(orderData, storeName),
-      }),
-    });
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+      // Resend drops a repeat within 24 hours, should a retry get past runOnce.
+      "Idempotency-Key": `mpp-confirmation-${orderData.paymentIntentId || orderData.sessionId}`,
+    },
+    body: JSON.stringify({
+      from: process.env.ORDER_EMAIL_FROM || "A-OK <orders@a-ok.ai>",
+      to: orderData.customerEmail,
+      subject,
+      html: generateOrderEmailHTML(orderData, storeName),
+      text: generateOrderEmailText(orderData, storeName),
+    }),
+  });
 
-    if (!response.ok) {
-      const errorBody = await response.text();
-      throw new Error(`Resend email failed: ${response.status} ${errorBody}`);
-    }
-
-  } catch (error) {
-    console.error("Error sending confirmation email:", error);
+  if (response.status === 409) return; // already sent with this idempotency key
+  if (!response.ok) {
+    const errorBody = await response.text();
+    throw new Error(`Resend email failed: ${response.status} ${errorBody}`);
   }
 }
+
 
 function parseMPPItems(rawItems?: string) {
   if (!rawItems) {
@@ -503,63 +431,34 @@ async function resolveMPPCustomerEmail(stripeClient: Stripe, paymentIntent: Stri
 }
 
 /**
- * Handle successful MPP agent payment
- * Performs order fulfillment for machine-initiated purchases
+ * Handle successful MPP agent payment: confirm to the agent's customer, then fulfil the order
+ * like any other (Printful, then the owner's email).
  */
-async function handleMPPPaymentSucceeded(stripeClient: Stripe, paymentIntent: Stripe.PaymentIntent) {
-  try {
-    const agentId = paymentIntent.metadata?.agentId || 'unknown-agent';
-    const itemCount = paymentIntent.metadata?.itemCount || '0';
-    const customerEmail = await resolveMPPCustomerEmail(stripeClient, paymentIntent);
+async function handleMPPPaymentSucceeded(stripeClient: Stripe, paymentIntent: Stripe.PaymentIntent, paidAt: Date) {
+  const customerEmail = await resolveMPPCustomerEmail(stripeClient, paymentIntent);
+  console.log('[MPP] Processing successful payment:', paymentIntent.id, 'agent:', paymentIntent.metadata?.agentId || 'unknown-agent');
 
-    console.log('[MPP] Processing successful payment:', paymentIntent.id);
-    console.log('[MPP] Agent:', agentId, 'Items:', itemCount);
-
-    // Extract order information
-    const mppOrderData = {
+  // Once per order, so webhook retries don't email the customer again. A failed send is logged
+  // and doesn't hold up the order; the next retry, if there is one, tries it again.
+  if (customerEmail) {
+    const confirmation = {
       paymentIntentId: paymentIntent.id,
-      agentId: agentId,
       source: 'mpp-agent',
       customerEmail,
-      amount: paymentIntent.amount,
       amountTotal: paymentIntent.amount,
-      amountSubtotal: paymentIntent.amount,
       amountTax: 0,
       amountShipping: 0,
-      currency: paymentIntent.currency,
-      itemCount: parseInt(itemCount),
       items: parseMPPItems(paymentIntent.metadata?.items),
-      status: 'fulfilled',
-      timestamp: new Date(paymentIntent.created * 1000).toISOString(),
-      metadata: paymentIntent.metadata,
     };
-
-    console.log('[MPP] Order data:', JSON.stringify(mppOrderData, null, 2));
-
-    if (mppOrderData.customerEmail) {
-      await sendConfirmationEmail(mppOrderData);
-    } else {
-      console.warn('[MPP] No customer email found for payment:', paymentIntent.id);
-    }
-
-    // Here you could:
-    // - Save order to database with fulfillment status
-    // - Send fulfillment to logistics/print-on-demand service
-    // - Update agent with order status
-    // - Trigger fulfillment notifications
-    // - Store order history for the agent
-    // - Mark as fulfilled if fulfillment provider confirms
-
-    console.log('[MPP] Payment fulfillment completed:', paymentIntent.id);
-
-  } catch (error) {
-    console.error('[MPP] Error processing successful payment:', error);
+    await runOnce(`mpp-confirmation:${paymentIntent.id}`, () => sendConfirmationEmail(confirmation)).catch((error) =>
+      console.error('[MPP] Confirmation email not sent:', error)
+    );
+  } else {
+    console.warn('[MPP] No customer email found for payment:', paymentIntent.id);
   }
 
-  // Outside the try above: a failed alert must fail the webhook so Stripe retries it.
-  const customerEmail = await resolveMPPCustomerEmail(stripeClient, paymentIntent);
-  const order = toMPPOrder(paymentIntent, customerEmail ?? "");
-  await runOnce(`order-alert:${order.sessionId}`, () => sendOwnerOrderAlert(order));
+  // Outside the catch above: a failed alert must fail the webhook so Stripe retries it.
+  await fulfilPaidOrder(toMPPOrder(paymentIntent, customerEmail ?? ""), paidAt);
 }
 
 /** Shapes an MPP payment like a Checkout order, so the owner alert has the address, sizes and totals. */

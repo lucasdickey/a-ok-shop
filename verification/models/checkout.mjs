@@ -188,9 +188,9 @@ function handle(endpoint, req, variant) {
     const unit = MONTHLY_DEAL.priceCents;
     return { unit, shipping: unit < FREE_SHIPPING_FROM_CENTS ? SHIPPING_CENTS : 0, size: req.size };
   }
-  // agent purchase: mpp/purchase/route.ts:127-133 checks the size against the shop-wide list;
-  // :150 takes the price from the catalog; :171 adds shipping under $50.
-  const allowed = variant.agentChecksBlankSizes ? product.sizes : CLOTHING_SIZES;
+  // agent purchase: mpp/purchase/route.ts:127-136 checks the size against this blank's sizes
+  // (getClothingSizes); :153 takes the price from the catalog; :174 adds shipping under $50.
+  const allowed = variant.agentUsesShopWideSizes ? CLOTHING_SIZES : product.sizes;
   if (!allowed.includes(req.size)) return { rejected: true };
   const unit = product.priceCents;
   return { unit, shipping: unit < FREE_SHIPPING_FROM_CENTS ? SHIPPING_CENTS : 0, size: req.size };
@@ -248,7 +248,8 @@ export const variants = {
   // The code before the fixes in this branch: a random order id per request, a 500 when
   // saving fails after charging, and monthly deals priced from the browser.
   "broken-before-money-fixes": { randomKey: true, failedIfSaveFails: true, dealsTrustBrowser: true },
-  "fix-agent-blank-sizes": { agentChecksBlankSizes: true },
+  // The agent purchase before B4 was fixed: sizes checked against the shop-wide list.
+  "broken-agent-shop-wide-sizes": { agentUsesShopWideSizes: true },
 };
 
 export const covers = [

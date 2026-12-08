@@ -299,6 +299,10 @@ export type CatalogNode = {
   priceRange: { minVariantPrice: Money; maxVariantPrice: Money };
   compareAtPriceRange: { minVariantPrice: Money; maxVariantPrice: Money };
   images: { edges: Array<Edge<{ id: string; url: string; altText: string; width: number; height: number; color: string }>> };
+  /** Sizes the blank comes in, when fewer than the shop's (the Gildan 18500 has no XS). */
+  supportedSizes?: string[];
+  /** Where Printful's print files are in the archive, so the shop can send orders to Printful (app/lib/printful.ts). */
+  printful?: { placement: "front" | "all-over"; files: Record<string, string>; template?: number };
   variants: { edges: Array<Edge<CatalogVariant>> };
   options: Array<{ id: string; name: string; values: string[] }>;
   collections: { edges: [] };
@@ -325,7 +329,7 @@ export function idAllocator(catalog: Catalog): (kind: string) => string {
   };
 }
 
-/** The catalog entry for one product: seven colours, the shop's sizes, a model photo per colour. */
+/** The catalog entry for one product: its colours, the shop's sizes the blank comes in, a model photo per colour. */
 export function catalogNode(options: {
   newId: (kind: string) => string;
   blank: { productType: string; price: number };
@@ -334,11 +338,15 @@ export function catalogNode(options: {
   swatch: Record<string, string>;
   variant: (color: string, size: string) => number | null;
   now: string;
+  printful?: CatalogNode["printful"];
 }): CatalogNode {
   const { blank, copy, now } = options;
   const money = (amount: number): Money => ({ amount: amount.toFixed(1), currencyCode: "USD" });
   const zero = { minVariantPrice: money(0), maxVariantPrice: money(0) };
   const colors = [...new Set(options.images.map((image) => image.color))];
+  // Only sizes Printful makes in every colour: a size it can't print would be sold and never made.
+  const sizes = SIZES.filter((size) => colors.every((color) => options.variant(color, size) !== null));
+  if (!sizes.length) throw new Error(`Printful makes no size of ${copy.title} in every colour (${colors.join(", ")})`);
   return {
     id: options.newId("Product"),
     handle: copy.handle,
@@ -350,6 +358,8 @@ export function catalogNode(options: {
     tags: copy.tags,
     seo: copy.seo,
     swatches: Object.fromEntries(colors.map((color) => [color, options.swatch[color]])),
+    ...(sizes.length < SIZES.length ? { supportedSizes: sizes } : {}),
+    ...(options.printful ? { printful: options.printful } : {}),
     priceRange: { minVariantPrice: money(blank.price), maxVariantPrice: money(blank.price) },
     compareAtPriceRange: zero,
     images: {
@@ -366,14 +376,14 @@ export function catalogNode(options: {
     },
     variants: {
       edges: colors.flatMap((color) =>
-        SIZES.map((size) => {
+        sizes.map((size) => {
           const printful = options.variant(color, size);
           return {
             node: {
               id: options.newId("ProductVariant"),
               title: `${color} / ${size}`,
-              // The Printful variant to order; empty where the blank doesn't come in that size.
-              sku: printful ? `printful-${printful}` : "",
+              // The Printful variant to order.
+              sku: `printful-${printful}`,
               price: money(blank.price),
               compareAtPrice: null,
               availableForSale: true,
@@ -388,7 +398,7 @@ export function catalogNode(options: {
     },
     options: [
       { id: options.newId("ProductOption"), name: "Color", values: colors },
-      { id: options.newId("ProductOption"), name: "Size", values: SIZES },
+      { id: options.newId("ProductOption"), name: "Size", values: sizes },
     ],
     collections: { edges: [] },
     onlineStoreUrl: "",

@@ -61,7 +61,7 @@ import {
 } from "./lib/config.ts";
 import { distillTaste, judgeDrafts, judgeKeying, judgeLightInk, judgeMockups, writeBriefs, writeProductCopy, type FeedbackLine, type Redo, type StyleScores } from "./lib/claude.ts";
 import { AstraUnavailable, allOverMockup, illustrate, lightInk, mockup } from "./lib/astra.ts";
-import { allMerch, syncToArchive, type ArchiveWork } from "./lib/printfiles.ts";
+import { allMerch, printfulDesign, syncToArchive, type ArchiveWork } from "./lib/printfiles.ts";
 import { upscale } from "./lib/upscale.ts";
 import {
   ALL_OVER_BLANKS,
@@ -1333,7 +1333,8 @@ async function sell(options: Options): Promise<void> {
         paths.push(relative);
         return { color: m.color, url: `/${relative.replace(/^public\//, "")}`, ...PHOTO };
       });
-      const node = catalogNode({ newId, blank, copy, images, swatch, variant: (color, size) => variant(color as ShopColor, size), now });
+      const printful = printfulDesign(merch, product, [...new Set(images.map((image) => image.color))]);
+      const node = catalogNode({ newId, blank, copy, images, swatch, variant: (color, size) => variant(color as ShopColor, size), now, printful });
       catalog.products.edges.push({ node });
       added.push({ merch, product, node });
       log(`${node.title} (${node.handle}): ${node.variants.edges.length} variants at $${blank.price}`);
@@ -1350,7 +1351,8 @@ async function sell(options: Options): Promise<void> {
         paths.push(relative);
         return { color: ALL_OVER_COLOR, url: `/${relative.replace(/^public\//, "")}`, ...PHOTO, alt: `${copy.title}, all-over print, ${photo.view} on a model` };
       });
-      const node = catalogNode({ newId, blank, copy, images, swatch: { [ALL_OVER_COLOR]: product.ground }, variant: (_color, size) => variantBySize(size), now });
+      const printful = printfulDesign(merch, product, [ALL_OVER_COLOR]);
+      const node = catalogNode({ newId, blank, copy, images, swatch: { [ALL_OVER_COLOR]: product.ground }, variant: (_color, size) => variantBySize(size), now, printful });
       catalog.products.edges.push({ node });
       added.push({ merch, product, node });
       log(`${node.title} (${node.handle}): all-over, ${node.variants.edges.length} variants at $${blank.price}`);

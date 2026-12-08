@@ -6094,7 +6094,19 @@
           "createdAt": "2026-10-07T00:56:44.505Z",
           "updatedAt": "2026-10-07T00:56:44.505Z",
           "publishedAt": "2026-10-07T00:56:44.505Z",
-          "stripeProductId": "prod_VOWC5j7lTsr5pM"
+          "stripeProductId": "prod_VOWC5j7lTsr5pM",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-05-apparel-15/a-ok-local-minimum-tee-print-light-ink.png",
+              "Yellow": "merch/2026-10-05-apparel-15/a-ok-local-minimum-tee-print.png",
+              "Blue": "merch/2026-10-05-apparel-15/a-ok-local-minimum-tee-print-light-ink.png",
+              "Green": "merch/2026-10-05-apparel-15/a-ok-local-minimum-tee-print-light-ink.png",
+              "Black": "merch/2026-10-05-apparel-15/a-ok-local-minimum-tee-print-light-ink.png",
+              "White": "merch/2026-10-05-apparel-15/a-ok-local-minimum-tee-print.png",
+              "Navy": "merch/2026-10-05-apparel-15/a-ok-local-minimum-tee-print-light-ink.png"
+            }
+          }
         }
       },
       {
@@ -6958,7 +6970,17 @@
           "createdAt": "2026-10-07T00:56:44.505Z",
           "updatedAt": "2026-10-07T00:56:44.505Z",
           "publishedAt": "2026-10-07T00:56:44.505Z",
-          "stripeProductId": "prod_VOWCxDg2VvNgBQ"
+          "stripeProductId": "prod_VOWCxDg2VvNgBQ",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-05-apparel-11/a-ok-insert-token-tee-print-light-ink.png",
+              "Blue": "merch/2026-10-05-apparel-11/a-ok-insert-token-tee-print.png",
+              "Green": "merch/2026-10-05-apparel-11/a-ok-insert-token-tee-print.png",
+              "Black": "merch/2026-10-05-apparel-11/a-ok-insert-token-tee-print.png",
+              "Navy": "merch/2026-10-05-apparel-11/a-ok-insert-token-tee-print-light-ink.png"
+            }
+          }
         }
       },
       {
@@ -8454,7 +8476,17 @@
           "createdAt": "2026-10-08T23:15:24.381Z",
           "updatedAt": "2026-10-08T23:15:24.381Z",
           "publishedAt": "2026-10-08T23:15:24.381Z",
-          "stripeProductId": "prod_VRYt3rRZzHp2ax"
+          "stripeProductId": "prod_VRYt3rRZzHp2ax",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-07-apparel-3/a-ok-scaled-up-tee-print.png",
+              "Blue": "merch/2026-10-07-apparel-3/a-ok-scaled-up-tee-print.png",
+              "Green": "merch/2026-10-07-apparel-3/a-ok-scaled-up-tee-print.png",
+              "Black": "merch/2026-10-07-apparel-3/a-ok-scaled-up-tee-print.png",
+              "Navy": "merch/2026-10-07-apparel-3/a-ok-scaled-up-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -8694,7 +8726,13 @@
           "createdAt": "2026-10-08T23:15:24.381Z",
           "updatedAt": "2026-10-08T23:15:24.381Z",
           "publishedAt": "2026-10-08T23:15:24.381Z",
-          "stripeProductId": "prod_VRYtghG0YfzPz0"
+          "stripeProductId": "prod_VRYtghG0YfzPz0",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Black": "merch/2026-10-07-apparel-10/a-ok-temperature-zero-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -8944,7 +8982,13 @@
           "createdAt": "2026-10-14T22:20:03.094Z",
           "updatedAt": "2026-10-14T22:20:03.094Z",
           "publishedAt": "2026-10-14T22:20:03.094Z",
-          "stripeProductId": "prod_VRYtGXIHLBN6Gv"
+          "stripeProductId": "prod_VRYtGXIHLBN6Gv",
+          "printful": {
+            "placement": "all-over",
+            "files": {
+              "All-over": "merch/2026-10-07-apparel-2/a-ok-data-augmentation-tee-all-over-tile.png"
+            }
+          }
         }
       },
       {
@@ -9194,7 +9238,13 @@
           "createdAt": "2026-10-14T22:20:03.094Z",
           "updatedAt": "2026-10-14T22:20:03.094Z",
           "publishedAt": "2026-10-14T22:20:03.094Z",
-          "stripeProductId": "prod_VRYt46IrYdtwdR"
+          "stripeProductId": "prod_VRYt46IrYdtwdR",
+          "printful": {
+            "placement": "all-over",
+            "files": {
+              "All-over": "merch/2026-10-07-5/a-ok-paperclip-maximizer-hoodie-all-over-tile.png"
+            }
+          }
         }
       },
       {
@@ -9444,7 +9494,13 @@
           "createdAt": "2026-10-14T22:20:03.094Z",
           "updatedAt": "2026-10-14T22:20:03.094Z",
           "publishedAt": "2026-10-14T22:20:03.094Z",
-          "stripeProductId": "prod_VRYto9Ae8ubaxn"
+          "stripeProductId": "prod_VRYto9Ae8ubaxn",
+          "printful": {
+            "placement": "all-over",
+            "files": {
+              "All-over": "merch/2026-10-09-4/a-ok-infinite-monkeys-all-over-tile.png"
+            }
+          }
         }
       },
       {
@@ -9694,7 +9750,13 @@
           "createdAt": "2026-10-14T22:20:03.094Z",
           "updatedAt": "2026-10-14T22:20:03.094Z",
           "publishedAt": "2026-10-14T22:20:03.094Z",
-          "stripeProductId": "prod_VRYtaIuBeIShdg"
+          "stripeProductId": "prod_VRYtaIuBeIShdg",
+          "printful": {
+            "placement": "all-over",
+            "files": {
+              "All-over": "merch/2026-10-10-2/a-ok-multithreaded-all-over-tile.png"
+            }
+          }
         }
       },
       {
@@ -9944,7 +10006,13 @@
           "createdAt": "2026-10-14T22:20:03.094Z",
           "updatedAt": "2026-10-14T22:20:03.094Z",
           "publishedAt": "2026-10-14T22:20:03.094Z",
-          "stripeProductId": "prod_VRYtnEG5GOLXaj"
+          "stripeProductId": "prod_VRYtnEG5GOLXaj",
+          "printful": {
+            "placement": "all-over",
+            "files": {
+              "All-over": "merch/2026-10-10-2/a-ok-multithreaded-all-over-tile.png"
+            }
+          }
         }
       },
       {
@@ -10652,7 +10720,16 @@
           "createdAt": "2026-10-14T22:20:03.094Z",
           "updatedAt": "2026-10-14T22:20:03.094Z",
           "publishedAt": "2026-10-14T22:20:03.094Z",
-          "stripeProductId": "prod_VRYtSsc9tIVAg0"
+          "stripeProductId": "prod_VRYtSsc9tIVAg0",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-10-4/a-ok-out-of-distribution-tee-print-light-ink.png",
+              "Yellow": "merch/2026-10-10-4/a-ok-out-of-distribution-tee-print.png",
+              "Black": "merch/2026-10-10-4/a-ok-out-of-distribution-tee-print-light-ink.png",
+              "White": "merch/2026-10-10-4/a-ok-out-of-distribution-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -10902,7 +10979,13 @@
           "createdAt": "2026-10-15T03:50:06.115Z",
           "updatedAt": "2026-10-15T03:50:06.115Z",
           "publishedAt": "2026-10-15T03:50:06.115Z",
-          "stripeProductId": "prod_VRYtLiEBqxSE7Q"
+          "stripeProductId": "prod_VRYtLiEBqxSE7Q",
+          "printful": {
+            "placement": "all-over",
+            "files": {
+              "All-over": "merch/2026-10-14-redo-10/a-ok-caps-lock-tee-all-over-tile.png"
+            }
+          }
         }
       },
       {
@@ -11766,7 +11849,17 @@
           "createdAt": "2026-10-15T03:50:06.115Z",
           "updatedAt": "2026-10-15T03:50:06.115Z",
           "publishedAt": "2026-10-15T03:50:06.115Z",
-          "stripeProductId": "prod_VRYt4q5b8bph3U"
+          "stripeProductId": "prod_VRYt4q5b8bph3U",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-14-4/a-ok-sharded-tee-print.png",
+              "Blue": "merch/2026-10-14-4/a-ok-sharded-tee-print.png",
+              "Green": "merch/2026-10-14-4/a-ok-sharded-tee-print.png",
+              "Black": "merch/2026-10-14-4/a-ok-sharded-tee-print.png",
+              "Navy": "merch/2026-10-14-4/a-ok-sharded-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -12630,7 +12723,17 @@
           "createdAt": "2026-10-15T03:50:06.115Z",
           "updatedAt": "2026-10-15T03:50:06.115Z",
           "publishedAt": "2026-10-15T03:50:06.115Z",
-          "stripeProductId": "prod_VRYtwBsfHysNCS"
+          "stripeProductId": "prod_VRYtwBsfHysNCS",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-14-redo-9/a-ok-world-model-tee-print-light-ink.png",
+              "Yellow": "merch/2026-10-14-redo-9/a-ok-world-model-tee-print-light-ink.png",
+              "Green": "merch/2026-10-14-redo-9/a-ok-world-model-tee-print-light-ink.png",
+              "Black": "merch/2026-10-14-redo-9/a-ok-world-model-tee-print.png",
+              "White": "merch/2026-10-14-redo-9/a-ok-world-model-tee-print-light-ink.png"
+            }
+          }
         }
       },
       {
@@ -13338,7 +13441,16 @@
           "createdAt": "2026-10-16T00:37:14.823Z",
           "updatedAt": "2026-10-16T00:37:14.823Z",
           "publishedAt": "2026-10-16T00:37:14.823Z",
-          "stripeProductId": "prod_VRsv1VYdRHDny3"
+          "stripeProductId": "prod_VRsv1VYdRHDny3",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-14-face-5/a-ok-drift-tee-print.png",
+              "Yellow": "merch/2026-10-14-face-5/a-ok-drift-tee-print.png",
+              "Green": "merch/2026-10-14-face-5/a-ok-drift-tee-print.png",
+              "White": "merch/2026-10-14-face-5/a-ok-drift-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -14046,7 +14158,16 @@
           "createdAt": "2026-10-16T00:37:14.823Z",
           "updatedAt": "2026-10-16T00:37:14.823Z",
           "publishedAt": "2026-10-16T00:37:14.823Z",
-          "stripeProductId": "prod_VRsvgjO6ocdjwV"
+          "stripeProductId": "prod_VRsvgjO6ocdjwV",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-14-face-7/a-ok-ai-powered-tee-print.png",
+              "Blue": "merch/2026-10-14-face-7/a-ok-ai-powered-tee-print.png",
+              "Black": "merch/2026-10-14-face-7/a-ok-ai-powered-tee-print.png",
+              "Navy": "merch/2026-10-14-face-7/a-ok-ai-powered-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -14132,7 +14253,7 @@
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -14276,7 +14397,7 @@
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -14425,7 +14546,6 @@
               "id": "gid://a-ok/ProductOption/89400000000120",
               "name": "Size",
               "values": [
-                "XS",
                 "S",
                 "M",
                 "L",
@@ -14442,7 +14562,21 @@
           "createdAt": "2026-10-16T00:37:14.823Z",
           "updatedAt": "2026-10-16T00:37:14.823Z",
           "publishedAt": "2026-10-16T00:37:14.823Z",
-          "stripeProductId": "prod_VRsvAXga9Cla8Z"
+          "stripeProductId": "prod_VRsvAXga9Cla8Z",
+          "supportedSizes": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL"
+          ],
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Black": "merch/2026-10-14-face-11/a-ok-escape-key-hoodie-print.png",
+              "Navy": "merch/2026-10-14-face-11/a-ok-escape-key-hoodie-print.png"
+            }
+          }
         }
       },
       {
@@ -14994,7 +15128,15 @@
           "createdAt": "2026-10-16T00:37:14.823Z",
           "updatedAt": "2026-10-16T00:37:14.823Z",
           "publishedAt": "2026-10-16T00:37:14.823Z",
-          "stripeProductId": "prod_VRsvOX5KKHhjkt"
+          "stripeProductId": "prod_VRsvOX5KKHhjkt",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Black": "merch/2026-10-14-face2-1/a-ok-long-context-tee-print-light-ink.png",
+              "White": "merch/2026-10-14-face2-1/a-ok-long-context-tee-print.png",
+              "Navy": "merch/2026-10-14-face2-1/a-ok-long-context-tee-print-light-ink.png"
+            }
+          }
         }
       },
       {
@@ -15858,7 +16000,17 @@
           "createdAt": "2026-10-16T00:37:14.823Z",
           "updatedAt": "2026-10-16T00:37:14.823Z",
           "publishedAt": "2026-10-16T00:37:14.823Z",
-          "stripeProductId": "prod_VRsvQIZGuRBvH0"
+          "stripeProductId": "prod_VRsvQIZGuRBvH0",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-14-face2-2/a-ok-fine-tuning-tee-print.png",
+              "Blue": "merch/2026-10-14-face2-2/a-ok-fine-tuning-tee-print.png",
+              "Green": "merch/2026-10-14-face2-2/a-ok-fine-tuning-tee-print.png",
+              "Black": "merch/2026-10-14-face2-2/a-ok-fine-tuning-tee-print.png",
+              "Navy": "merch/2026-10-14-face2-2/a-ok-fine-tuning-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -15966,7 +16118,7 @@
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -16110,7 +16262,7 @@
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -16254,7 +16406,7 @@
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -16398,7 +16550,7 @@
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -16549,7 +16701,6 @@
               "id": "gid://a-ok/ProductOption/89400000000126",
               "name": "Size",
               "values": [
-                "XS",
                 "S",
                 "M",
                 "L",
@@ -16566,7 +16717,23 @@
           "createdAt": "2026-10-16T00:37:14.823Z",
           "updatedAt": "2026-10-16T00:37:14.823Z",
           "publishedAt": "2026-10-16T00:37:14.823Z",
-          "stripeProductId": "prod_VRsvca64QFygcK"
+          "stripeProductId": "prod_VRsvca64QFygcK",
+          "supportedSizes": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL"
+          ],
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-14-face2-4/a-ok-drift-hoodie-print.png",
+              "Yellow": "merch/2026-10-14-face2-4/a-ok-drift-hoodie-print.png",
+              "Green": "merch/2026-10-14-face2-4/a-ok-drift-hoodie-print.png",
+              "White": "merch/2026-10-14-face2-4/a-ok-drift-hoodie-print.png"
+            }
+          }
         }
       },
       {
@@ -17274,7 +17441,16 @@
           "createdAt": "2026-10-16T00:37:14.823Z",
           "updatedAt": "2026-10-16T00:37:14.823Z",
           "publishedAt": "2026-10-16T00:37:14.823Z",
-          "stripeProductId": "prod_VRsvda7SBTREtP"
+          "stripeProductId": "prod_VRsvda7SBTREtP",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-14-face2-5/a-ok-voice-mode-tee-print.png",
+              "Yellow": "merch/2026-10-14-face2-5/a-ok-voice-mode-tee-print.png",
+              "Green": "merch/2026-10-14-face2-5/a-ok-voice-mode-tee-print.png",
+              "White": "merch/2026-10-14-face2-5/a-ok-voice-mode-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -17826,7 +18002,15 @@
           "createdAt": "2026-10-21T06:25:43.023Z",
           "updatedAt": "2026-10-21T06:25:43.023Z",
           "publishedAt": "2026-10-21T06:25:43.023Z",
-          "stripeProductId": "prod_VTqf2l4iyU2B9R"
+          "stripeProductId": "prod_VTqf2l4iyU2B9R",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-18-apparel-2/a-ok-runtime-tee-print.png",
+              "Black": "merch/2026-10-18-apparel-2/a-ok-runtime-tee-print.png",
+              "White": "merch/2026-10-18-apparel-2/a-ok-runtime-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -18690,7 +18874,17 @@
           "createdAt": "2026-10-21T06:25:43.023Z",
           "updatedAt": "2026-10-21T06:25:43.023Z",
           "publishedAt": "2026-10-21T06:25:43.023Z",
-          "stripeProductId": "prod_VTqf8tefCnvtky"
+          "stripeProductId": "prod_VTqf8tefCnvtky",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print.png",
+              "Yellow": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print.png",
+              "Green": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print.png",
+              "Black": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print-light-ink.png",
+              "White": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -19554,7 +19748,17 @@
           "createdAt": "2026-10-21T06:25:43.023Z",
           "updatedAt": "2026-10-21T06:25:43.023Z",
           "publishedAt": "2026-10-21T06:25:43.023Z",
-          "stripeProductId": "prod_VTqf4uh1vFnmkH"
+          "stripeProductId": "prod_VTqf4uh1vFnmkH",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-18-apparel-11/a-ok-deepfake-tee-print.png",
+              "Yellow": "merch/2026-10-18-apparel-11/a-ok-deepfake-tee-print.png",
+              "Black": "merch/2026-10-18-apparel-11/a-ok-deepfake-tee-print.png",
+              "White": "merch/2026-10-18-apparel-11/a-ok-deepfake-tee-print.png",
+              "Navy": "merch/2026-10-18-apparel-11/a-ok-deepfake-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -19673,7 +19877,7 @@
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -19817,7 +20021,7 @@
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -19961,7 +20165,7 @@
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -20105,7 +20309,7 @@
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -20249,7 +20453,7 @@
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -20401,7 +20605,6 @@
               "id": "gid://a-ok/ProductOption/89400000000136",
               "name": "Size",
               "values": [
-                "XS",
                 "S",
                 "M",
                 "L",
@@ -20418,7 +20621,24 @@
           "createdAt": "2026-10-21T06:25:43.023Z",
           "updatedAt": "2026-10-21T06:25:43.023Z",
           "publishedAt": "2026-10-21T06:25:43.023Z",
-          "stripeProductId": "prod_VTqfxXR1leGYjL"
+          "stripeProductId": "prod_VTqfxXR1leGYjL",
+          "supportedSizes": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL"
+          ],
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-18-apparel-11/a-ok-deepfake-hoodie-print.png",
+              "Green": "merch/2026-10-18-apparel-11/a-ok-deepfake-hoodie-print.png",
+              "Black": "merch/2026-10-18-apparel-11/a-ok-deepfake-hoodie-print.png",
+              "White": "merch/2026-10-18-apparel-11/a-ok-deepfake-hoodie-print.png",
+              "Navy": "merch/2026-10-18-apparel-11/a-ok-deepfake-hoodie-print.png"
+            }
+          }
         }
       },
       {
@@ -20814,7 +21034,14 @@
           "createdAt": "2026-10-21T07:11:38.720Z",
           "updatedAt": "2026-10-21T07:11:38.720Z",
           "publishedAt": "2026-10-21T07:11:38.720Z",
-          "stripeProductId": "prod_VTrPgcJAsuocJZ"
+          "stripeProductId": "prod_VTrPgcJAsuocJZ",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Black": "merch/2026-10-16-2/a-ok-drag-and-drop-tee-print.png",
+              "Navy": "merch/2026-10-16-2/a-ok-drag-and-drop-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -21522,7 +21749,16 @@
           "createdAt": "2026-10-21T07:11:38.720Z",
           "updatedAt": "2026-10-21T07:11:38.720Z",
           "publishedAt": "2026-10-21T07:11:38.720Z",
-          "stripeProductId": "prod_VTrPPCGXyWzwPP"
+          "stripeProductId": "prod_VTrPPCGXyWzwPP",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-17-1/a-ok-deep-learning-tee-print-light-ink.png",
+              "Yellow": "merch/2026-10-17-1/a-ok-deep-learning-tee-print.png",
+              "Green": "merch/2026-10-17-1/a-ok-deep-learning-tee-print.png",
+              "White": "merch/2026-10-17-1/a-ok-deep-learning-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -22386,7 +22622,17 @@
           "createdAt": "2026-10-21T07:11:38.720Z",
           "updatedAt": "2026-10-21T07:11:38.720Z",
           "publishedAt": "2026-10-21T07:11:38.720Z",
-          "stripeProductId": "prod_VTrP9d8qVKFAVu"
+          "stripeProductId": "prod_VTrP9d8qVKFAVu",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-19-3/a-ok-pinned-tee-print.png",
+              "Yellow": "merch/2026-10-19-3/a-ok-pinned-tee-print.png",
+              "Green": "merch/2026-10-19-3/a-ok-pinned-tee-print.png",
+              "Black": "merch/2026-10-19-3/a-ok-pinned-tee-print.png",
+              "White": "merch/2026-10-19-3/a-ok-pinned-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -22782,7 +23028,14 @@
           "createdAt": "2026-10-21T07:11:38.720Z",
           "updatedAt": "2026-10-21T07:11:38.720Z",
           "publishedAt": "2026-10-21T07:11:38.720Z",
-          "stripeProductId": "prod_VTrP0jRBmzqhbn"
+          "stripeProductId": "prod_VTrP0jRBmzqhbn",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Yellow": "merch/2026-10-20-apparel-1/a-ok-neural-net-tee-print.png",
+              "White": "merch/2026-10-20-apparel-1/a-ok-neural-net-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -23333,7 +23586,15 @@
           "createdAt": "2026-10-22T02:35:25.370Z",
           "updatedAt": "2026-10-22T02:35:25.370Z",
           "publishedAt": "2026-10-22T02:35:25.370Z",
-          "stripeProductId": "prod_VUAB4VeOh3f9x2"
+          "stripeProductId": "prod_VUAB4VeOh3f9x2",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-18-apparel-10/a-ok-mechanical-tee-print.png",
+              "Blue": "merch/2026-10-18-apparel-10/a-ok-mechanical-tee-print.png",
+              "Green": "merch/2026-10-18-apparel-10/a-ok-mechanical-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -23885,7 +24146,15 @@
           "createdAt": "2026-10-27T14:59:19.910Z",
           "updatedAt": "2026-10-27T14:59:19.910Z",
           "publishedAt": "2026-10-27T14:59:19.910Z",
-          "stripeProductId": "prod_VWEJxoZ1SNKOQE"
+          "stripeProductId": "prod_VWEJxoZ1SNKOQE",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Yellow": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print.png",
+              "Black": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print.png",
+              "White": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -24593,7 +24862,16 @@
           "createdAt": "2026-10-27T14:59:19.910Z",
           "updatedAt": "2026-10-27T14:59:19.910Z",
           "publishedAt": "2026-10-27T14:59:19.910Z",
-          "stripeProductId": "prod_VWEJhbYY64gUZk"
+          "stripeProductId": "prod_VWEJhbYY64gUZk",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-21-infra-10/a-ok-serverless-tee-print.png",
+              "Blue": "merch/2026-10-21-infra-10/a-ok-serverless-tee-print.png",
+              "Green": "merch/2026-10-21-infra-10/a-ok-serverless-tee-print.png",
+              "Black": "merch/2026-10-21-infra-10/a-ok-serverless-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -24833,7 +25111,13 @@
           "createdAt": "2026-10-27T14:59:19.910Z",
           "updatedAt": "2026-10-27T14:59:19.910Z",
           "publishedAt": "2026-10-27T14:59:19.910Z",
-          "stripeProductId": "prod_VWEJPwKAPOFv2O"
+          "stripeProductId": "prod_VWEJPwKAPOFv2O",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "White": "merch/2026-10-21-infra-15/a-ok-virtual-machine-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -25541,7 +25825,16 @@
           "createdAt": "2026-10-29T19:45:38.497Z",
           "updatedAt": "2026-10-29T19:45:38.497Z",
           "publishedAt": "2026-10-29T19:45:38.497Z",
-          "stripeProductId": "prod_VX3NnDOSk6XTrx"
+          "stripeProductId": "prod_VX3NnDOSk6XTrx",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-23-apparel-2/a-ok-resharded-tee-print.png",
+              "Yellow": "merch/2026-10-23-apparel-2/a-ok-resharded-tee-print.png",
+              "Green": "merch/2026-10-23-apparel-2/a-ok-resharded-tee-print.png",
+              "White": "merch/2026-10-23-apparel-2/a-ok-resharded-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -26249,7 +26542,16 @@
           "createdAt": "2026-10-29T19:45:38.497Z",
           "updatedAt": "2026-10-29T19:45:38.497Z",
           "publishedAt": "2026-10-29T19:45:38.497Z",
-          "stripeProductId": "prod_VX3NpfX4E8b6DQ"
+          "stripeProductId": "prod_VX3NpfX4E8b6DQ",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print.png",
+              "Yellow": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print.png",
+              "Black": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print.png",
+              "White": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -26957,7 +27259,16 @@
           "createdAt": "2026-10-29T19:45:38.497Z",
           "updatedAt": "2026-10-29T19:45:38.497Z",
           "publishedAt": "2026-10-29T19:45:38.497Z",
-          "stripeProductId": "prod_VX3Ng5MlirvBIZ"
+          "stripeProductId": "prod_VX3Ng5MlirvBIZ",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-27-apparel2-3/a-ok-inpainting-tee-print.png",
+              "Yellow": "merch/2026-10-27-apparel2-3/a-ok-inpainting-tee-print.png",
+              "Black": "merch/2026-10-27-apparel2-3/a-ok-inpainting-tee-print.png",
+              "White": "merch/2026-10-27-apparel2-3/a-ok-inpainting-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -27509,7 +27820,15 @@
           "createdAt": "2026-10-29T19:45:38.497Z",
           "updatedAt": "2026-10-29T19:45:38.497Z",
           "publishedAt": "2026-10-29T19:45:38.497Z",
-          "stripeProductId": "prod_VX3N5QX7AUAxXv"
+          "stripeProductId": "prod_VX3N5QX7AUAxXv",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-10-27-apparel2-14/a-ok-knowledge-graph-tee-print.png",
+              "Black": "merch/2026-10-27-apparel2-14/a-ok-knowledge-graph-tee-print.png",
+              "Navy": "merch/2026-10-27-apparel2-14/a-ok-knowledge-graph-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -28373,7 +28692,17 @@
           "createdAt": "2026-11-11T01:56:08.806Z",
           "updatedAt": "2026-11-11T01:56:08.806Z",
           "publishedAt": "2026-11-11T01:56:08.806Z",
-          "stripeProductId": "prod_Vbe3uUJjIVcT4K"
+          "stripeProductId": "prod_Vbe3uUJjIVcT4K",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-11-08-blogs-5/a-ok-key-rotation-tee-print.png",
+              "Yellow": "merch/2026-11-08-blogs-5/a-ok-key-rotation-tee-print.png",
+              "Green": "merch/2026-11-08-blogs-5/a-ok-key-rotation-tee-print.png",
+              "Black": "merch/2026-11-08-blogs-5/a-ok-key-rotation-tee-print.png",
+              "White": "merch/2026-11-08-blogs-5/a-ok-key-rotation-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -28769,7 +29098,14 @@
           "createdAt": "2026-11-11T01:56:08.806Z",
           "updatedAt": "2026-11-11T01:56:08.806Z",
           "publishedAt": "2026-11-11T01:56:08.806Z",
-          "stripeProductId": "prod_Vbe4MpdQwrCgkY"
+          "stripeProductId": "prod_Vbe4MpdQwrCgkY",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-11-08-blogs-15/a-ok-embodied-tee-print.png",
+              "Black": "merch/2026-11-08-blogs-15/a-ok-embodied-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -29321,7 +29657,15 @@
           "createdAt": "2026-11-12T02:26:18.612Z",
           "updatedAt": "2026-11-12T02:26:18.612Z",
           "publishedAt": "2026-11-12T02:26:18.612Z",
-          "stripeProductId": "prod_Vc1mVQPfm3s3MS"
+          "stripeProductId": "prod_Vc1mVQPfm3s3MS",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Black": "merch/2026-11-10-ipo-4/a-ok-auto-compact-tee-print.png",
+              "White": "merch/2026-11-10-ipo-4/a-ok-auto-compact-tee-print.png",
+              "Navy": "merch/2026-11-10-ipo-4/a-ok-auto-compact-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -30185,7 +30529,17 @@
           "createdAt": "2026-11-12T02:26:18.612Z",
           "updatedAt": "2026-11-12T02:26:18.612Z",
           "publishedAt": "2026-11-12T02:26:18.612Z",
-          "stripeProductId": "prod_Vc1m9arEmPwjI7"
+          "stripeProductId": "prod_Vc1m9arEmPwjI7",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-11-10-ipo-7/a-ok-long-running-tee-print.png",
+              "Green": "merch/2026-11-10-ipo-7/a-ok-long-running-tee-print.png",
+              "Black": "merch/2026-11-10-ipo-7/a-ok-long-running-tee-print-light-ink.png",
+              "White": "merch/2026-11-10-ipo-7/a-ok-long-running-tee-print.png",
+              "Navy": "merch/2026-11-10-ipo-7/a-ok-long-running-tee-print-light-ink.png"
+            }
+          }
         }
       },
       {
@@ -30893,7 +31247,16 @@
           "createdAt": "2026-11-12T02:26:18.612Z",
           "updatedAt": "2026-11-12T02:26:18.612Z",
           "publishedAt": "2026-11-12T02:26:18.612Z",
-          "stripeProductId": "prod_Vc1mVzB5BrIQkU"
+          "stripeProductId": "prod_Vc1mVzB5BrIQkU",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-11-10-ipo-13/a-ok-full-pads-tee-print.png",
+              "Yellow": "merch/2026-11-10-ipo-13/a-ok-full-pads-tee-print.png",
+              "Green": "merch/2026-11-10-ipo-13/a-ok-full-pads-tee-print.png",
+              "White": "merch/2026-11-10-ipo-13/a-ok-full-pads-tee-print.png"
+            }
+          }
         }
       },
       {
@@ -31445,7 +31808,15 @@
           "createdAt": "2026-11-12T02:26:18.612Z",
           "updatedAt": "2026-11-12T02:26:18.612Z",
           "publishedAt": "2026-11-12T02:26:18.612Z",
-          "stripeProductId": "prod_Vc1mf2QlwIxkco"
+          "stripeProductId": "prod_Vc1mf2QlwIxkco",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/2026-11-10-ipo-15/a-ok-sovereign-tee-print.png",
+              "Yellow": "merch/2026-11-10-ipo-15/a-ok-sovereign-tee-print.png",
+              "White": "merch/2026-11-10-ipo-15/a-ok-sovereign-tee-print.png"
+            }
+          }
         }
       }
     ]
