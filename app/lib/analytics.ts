@@ -66,9 +66,14 @@ export function beforeSendToPostHog(event: CaptureResult | null): CaptureResult 
   };
 }
 
-/** The same for Vercel's page-view count (app/components/analytics/VercelAnalytics.tsx). */
+/**
+ * The same for Vercel's page-view count (app/components/analytics/VercelAnalytics.tsx). A mailing-list page
+ * (isListPage below) is counted by its path alone, so the unsubscribe link's private token (?t=) never
+ * reaches Vercel.
+ */
 export function beforeSendToVercel(event: BeforeSendEvent): BeforeSendEvent {
-  return { ...event, url: hideOrderRefs(event.url) };
+  const [path] = event.url.split(/[?#]/);
+  return { ...event, url: hideOrderRefs(isListPage(path) ? path : event.url) };
 }
 
 /*
