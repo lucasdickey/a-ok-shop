@@ -208,6 +208,9 @@ export function describeFulfilment(
         lines: [
           "Place it with Printful by hand. It wasn't sent automatically because:",
           ...result.reasons.map((reason) => `- ${reason}`),
+          ...(result.externalId
+            ? [`First search Printful for reference ${result.externalId}, in case an earlier attempt got through.`]
+            : []),
         ],
       };
     case "off":
@@ -341,7 +344,10 @@ export function printfulGaveUpEmail(order: Order, result: FulfilmentResult, retr
       ? described
       : [
           "An earlier email said not to place this order by hand yet, as the shop was retrying Printful. It has stopped.",
-          "First search Printful for the reference in that email, in case an earlier attempt got through.",
+          // A handed-off result names the reference itself (describeFulfilment), so don't say it twice.
+          ...(result.status === "by-hand" && result.externalId
+            ? []
+            : ["First search Printful for the reference in that email, in case an earlier attempt got through."]),
           ...(result.status === "nothing-to-ship"
             ? ["The shop now finds nothing in this order to send to Printful. Check the items below and place by hand whatever needs making."]
             : described),

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import catalogData from "../product-catalog.json";
 import { findCatalogVariant } from "../app/lib/catalog";
 import {
+  HANDED_OFF_REASON,
   PrintfulError,
   isPrintFilePath,
   planPrintfulOrder,
@@ -451,8 +452,18 @@ describe("an order the owner was told to place by hand never reaches Printful", 
     const printful = new FakePrintful();
     const result = await sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch, handedOff: async () => true });
     assert.equal(result.status, "by-hand");
-    if (result.status === "by-hand") assert.match(result.reasons.join(" "), /already left this order to you to place by hand/);
+    if (result.status === "by-hand") {
+      assert.deepEqual(result.reasons, [HANDED_OFF_REASON]);
+      // The reference an earlier attempt would have used, so the owner can search Printful for it.
+      assert.equal(result.externalId, printfulExternalId(paid()));
+    }
     assert.equal(printful.posts.length + printful.orders.size, 0);
+  });
+
+  it("words the reason so it holds even if the hand-off email never went out", () => {
+    // The hand-off is recorded before its email; if the email then fails, the next run's alert is
+    // the first the owner sees, so the reason must not say they were already told.
+    assert.doesNotMatch(HANDED_OFF_REASON, /email|told|left this order to you|already/i);
   });
 
   it("asks under the order's lock, so a hand-off can't land between the check and the create", async () => {

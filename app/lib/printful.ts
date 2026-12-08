@@ -387,8 +387,12 @@ export type FulfilmentResult =
   /** Not sent: Printful isn't set up, or a Stripe test order. */
   | { status: "off"; reason: string }
   | { status: "nothing-to-ship" }
-  /** Not sent: something in the order can't be mapped. The owner places it by hand. */
-  | { status: "by-hand"; reasons: string[] }
+  /**
+   * Not sent: something in the order can't be mapped, or an earlier run handed it to the owner.
+   * The owner places it by hand. `externalId` is set when an earlier attempt may have reached
+   * Printful, so the owner should search Printful for it first.
+   */
+  | { status: "by-hand"; reasons: string[]; externalId?: string }
   /** Printful has the order (made now, or by an earlier attempt). */
   | { status: "sent"; externalId: string; printfulId: number; printfulStatus: string; alreadyThere: boolean }
   /** Printful refused or failed. `retry`: it may work later. */
@@ -410,9 +414,12 @@ export type SendOptions = {
   handedOff?: () => Promise<boolean>;
 };
 
-/** Why an order the owner was already told to place by hand isn't sent to Printful. */
+/**
+ * Why an order an earlier run handed to the owner isn't sent to Printful. Worded so it holds even if
+ * that run's email never went out (the hand-off is recorded before the email is sent).
+ */
 export const HANDED_OFF_REASON =
-  "An earlier run of the shop already left this order to you to place by hand, so it won't send it to Printful";
+  "An earlier attempt for this payment stopped sending it to Printful automatically, so the shop won't send it now";
 
 /**
  * Sends a paid order to Printful once. Safe to call again for the same order (as Stripe retries
@@ -449,7 +456,7 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
 
   try {
     return await lock(printfulLockKey(order), async (): Promise<FulfilmentResult> => {
-      if (await options.handedOff?.()) return { status: "by-hand", reasons: [HANDED_OFF_REASON] };
+      if (await options.handedOff?.()) return { status: "by-hand", reasons: [HANDED_OFF_REASON], externalId };
       const existing = await findPrintfulOrder(externalId, settings, fetchImpl);
       if (existing) return sent(existing, true);
       try {
