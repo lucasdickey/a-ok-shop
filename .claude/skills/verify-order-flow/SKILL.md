@@ -24,7 +24,7 @@ Yes if it changes any of these (the same list is in each model's `covers` export
 Not covered: the ACP checkout route's own request parsing, discount codes, the catalog
 data itself, Stripe's hosted checkout page, and what Lucas does after the owner email.
 
-Sync commit: `e86bd46db9c32440d1bb386b62f835090858fc97`
+Sync commit: `36601ac5f3d4fa1cf8def4e36249b9313072b172`
 
 That is the last commit at which someone read the covered code and confirmed the models
 describe it. To see what changed since:
