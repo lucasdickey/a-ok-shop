@@ -10,6 +10,7 @@ import WebMcpTools from "./components/WebMcpTools";
 import { SITE_URL } from "./lib/site";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_SHARE_IMAGE, SITE_TITLE } from "./lib/share";
 import PostHogInit from "./components/analytics/PostHogInit";
+import SourceTagInit from "./components/analytics/SourceTagInit";
 
 const spaceGrotesk = Space_Grotesk({ 
   subsets: ["latin"],
@@ -80,6 +81,7 @@ export default function RootLayout({
           <WebMcpTools />
         </CartProvider>
         <PostHogInit />
+        <SourceTagInit />
         <Analytics />
       </body>
     </html>

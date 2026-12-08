@@ -7,6 +7,7 @@ import GoesWithCart from './GoesWithCart';
 import { MAX_QUANTITY_PER_ITEM, useCart } from './CartProvider';
 import { CLOTHING_SIZES } from '@/app/lib/sizes';
 import { getAnalyticsId, track } from '@/app/lib/analytics';
+import { getSourceTag } from '@/app/lib/source-tag';
 import ShippingNotice from '@/app/components/ShippingNotice';
 import FreeShippingNote from './FreeShippingNote';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
@@ -156,6 +157,7 @@ export default function CartDrawer() {
           subtotal,
           channel: 'site',
           analytics_id: getAnalyticsId(),
+          source_tag: getSourceTag(),
         }),
       });
 

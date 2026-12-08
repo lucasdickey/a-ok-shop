@@ -4,6 +4,7 @@ import { buildCheckoutLabels, parseAnalyticsId, visitorCountry } from "@/app/lib
 import { createStoreCheckoutSession, parseCartItems } from "@/app/lib/store-checkout";
 import { MONTHLY_DEAL } from "@/app/lib/monthly-deal";
 import { priceMonthlyDealLines } from "@/app/lib/monthly-deal-checkout";
+import { parseSourceTag } from "@/app/lib/source-tag";
 
 /*
  * Checkout from the monthly deals page. Prices come from the server, never from the
@@ -66,6 +67,7 @@ export async function POST(request: NextRequest) {
         channel: "monthly_deal",
         country: visitorCountry(request.headers),
         analyticsId,
+        sourceTag: parseSourceTag(body?.source_tag),
       }),
       reuseKey: analyticsId ?? undefined,
       serverPricedLines: dealLines,

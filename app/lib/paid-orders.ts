@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import type { FulfilmentResult } from "@/app/lib/printful";
+import { parseSourceTag } from "@/app/lib/source-tag";
 
 /*
  * A paid order as the Stripe webhook (app/api/stripe/webhook/route.ts) sees it, and the emails
@@ -20,6 +21,8 @@ export type Order = {
   sessionId: string;
   paymentIntentId: string | null;
   source: string;
+  /** The post or ad whose link brought the buyer (app/lib/source-tag.ts), or "" when none. */
+  sourceTag?: string;
   createdAt: Date;
   customerName: string;
   customerEmail: string;
@@ -90,6 +93,7 @@ export function toOrder(session: Stripe.Checkout.Session, lineItems: Stripe.Line
     paymentIntentId:
       typeof paymentIntent === "string" ? paymentIntent : paymentIntent?.id ?? null,
     source: session.metadata?.source ?? "unknown",
+    sourceTag: parseSourceTag(session.metadata?.source_tag) ?? "",
     createdAt: new Date(session.created * 1000),
     customerName: session.customer_details?.name ?? "",
     customerEmail: session.customer_details?.email ?? "",
@@ -254,6 +258,7 @@ function orderEmail(order: Order, subject: string, heading: string, actionLines:
     "",
     `Placed: ${order.createdAt.toISOString()}`,
     `Checkout session: ${order.sessionId}`,
+    order.sourceTag ? `Came from: ${order.sourceTag}` : "",
     dashboardUrl && `Stripe payment: ${dashboardUrl}`,
     "",
     "SHIP TO",
@@ -276,6 +281,7 @@ function orderEmail(order: Order, subject: string, heading: string, actionLines:
       <p>${actionLines.map(escapeHtml).join("<br/>")}</p>
       <p>Placed: ${escapeHtml(order.createdAt.toISOString())}<br/>
       Checkout session: ${escapeHtml(order.sessionId)}<br/>
+      ${order.sourceTag ? `Came from: ${escapeHtml(order.sourceTag)}<br/>` : ""}
       ${dashboardUrl ? `<a href="${escapeHtml(dashboardUrl)}">View payment in Stripe</a>` : ""}</p>
       <h2 style="font-size: 16px;">Ship to</h2>
       <p>${addressLines.map(escapeHtml).join("<br/>")}<br/>
