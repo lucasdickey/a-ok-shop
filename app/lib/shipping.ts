@@ -8,6 +8,12 @@ export const SHIPPING_COUNTRIES = ["US", "CA"] as const;
 
 export type ShippingCountry = (typeof SHIPPING_COUNTRIES)[number];
 
+/** Orders from this subtotal ship free (US dollars, in cents). */
+export const FREE_SHIPPING_THRESHOLD_CENTS = 5000;
+
+/** Flat shipping on smaller orders (US dollars, in cents). */
+export const FLAT_SHIPPING_CENTS = 999;
+
 /** The same list in words, for shoppers. */
 export const SHIPPING_REGION = "the US and Canada";
 

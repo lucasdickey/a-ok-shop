@@ -8,6 +8,9 @@ import ProductCard from "@/app/components/product/ProductCard";
 import type { SimpleProduct } from "@/app/lib/catalog";
 import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
 import { newTileSeed, pickTileColors } from "@/app/lib/tileColors";
+import { shareMetadata, SITE_DESCRIPTION, SITE_TITLE } from "@/app/lib/share";
+
+export const metadata = shareMetadata({ path: "/", title: SITE_TITLE, description: SITE_DESCRIPTION });
 
 // Dynamically import the catalog functionality
 const getFeaturedProductsData = async () => {

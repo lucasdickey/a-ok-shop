@@ -8,6 +8,7 @@ import CartDrawer from "./components/cart/CartDrawer";
 import GameModal from "./components/game/GameModal";
 import WebMcpTools from "./components/WebMcpTools";
 import { SITE_URL } from "./lib/site";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_SHARE_IMAGE, SITE_TITLE } from "./lib/share";
 import PostHogInit from "./components/analytics/PostHogInit";
 
 const spaceGrotesk = Space_Grotesk({ 
@@ -24,33 +25,28 @@ const barlowCondensed = Barlow_Condensed({
 });
 
 export const metadata: Metadata = {
-  title: "ꓘO-∀ - A-OK Merch",
-  description: "Apes On Keys - Nerd Streetwear (for real)",
+  // Makes every picture and page address in the tags below a full a-ok.ai address.
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
   icons: {
     icon: [{ url: "/images/a-ok-o-face.png" }],
     apple: [{ url: "/images/a-ok-o-face.png" }],
   },
+  // The site-wide card, for pages without their own. Pages set their own address (app/lib/share.ts).
   openGraph: {
-    title: "ꓘO-∀ - A-OK Merch",
-    description: "Apes On Keys - Nerd Streetwear (for real)",
-    url: `${SITE_URL}/`,
-    siteName: "a-ok.ai",
-    images: [
-      {
-        url: "/images/og-club-receipt.png",
-        width: 1200,
-        height: 630,
-        alt: "Good taste. Keep the receipt. The Hallucination Club v1.0 tee in navy with an A-OK receipt ticket, $30.",
-      }
-    ],
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    siteName: SITE_NAME,
+    images: [SITE_SHARE_IMAGE],
     locale: "en_US",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "ꓘO-∀ - A-OK Merch",
-    description: "Apes On Keys - Nerd Streetwear (for real)",
-    images: ["/images/og-club-receipt.png"],
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [SITE_SHARE_IMAGE],
   },
 };
 
