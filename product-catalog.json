@@ -8486,7 +8486,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000157",
                   "title": "Team Royal / S",
-                  "sku": "a-ok-blueprint-sweatshirt-S",
+                  "sku": "printful-13869",
                   "price": {
                     "amount": "75.0",
                     "currencyCode": "USD"
@@ -8510,7 +8510,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000158",
                   "title": "Team Royal / M",
-                  "sku": "a-ok-blueprint-sweatshirt-M",
+                  "sku": "printful-13870",
                   "price": {
                     "amount": "75.0",
                     "currencyCode": "USD"
@@ -8534,7 +8534,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000159",
                   "title": "Team Royal / L",
-                  "sku": "a-ok-blueprint-sweatshirt-L",
+                  "sku": "printful-13871",
                   "price": {
                     "amount": "75.0",
                     "currencyCode": "USD"
@@ -8558,7 +8558,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000160",
                   "title": "Team Royal / XL",
-                  "sku": "a-ok-blueprint-sweatshirt-XL",
+                  "sku": "printful-13872",
                   "price": {
                     "amount": "75.0",
                     "currencyCode": "USD"
@@ -8582,7 +8582,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000161",
                   "title": "Team Royal / 2XL",
-                  "sku": "a-ok-blueprint-sweatshirt-2XL",
+                  "sku": "printful-13873",
                   "price": {
                     "amount": "75.0",
                     "currencyCode": "USD"
@@ -8615,7 +8615,13 @@
           "createdAt": "2026-10-06T23:00:00Z",
           "updatedAt": "2026-10-06T23:00:00Z",
           "publishedAt": "2026-10-06T23:00:00Z",
-          "stripeProductId": "prod_VRYtqj761RqFx2"
+          "stripeProductId": "prod_VRYtqj761RqFx2",
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Team Royal": "merch/legacy-a-ok-blueprint-sweatshirt/a-ok-blueprint-sweatshirt-print.png"
+            }
+          }
         }
       },
       {
