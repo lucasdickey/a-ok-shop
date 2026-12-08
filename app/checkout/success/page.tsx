@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import OrderPicks from "@/app/components/OrderPicks";
 
 const NEXT_STEPS = [
   "You'll receive an email confirmation shortly",
@@ -116,6 +117,8 @@ function CheckoutSuccessContent() {
             View gallery <span aria-hidden="true">↗</span>
           </Link>
         </div>
+
+        <OrderPicks orderRef={sessionId} />
       </div>
     </div>
   );

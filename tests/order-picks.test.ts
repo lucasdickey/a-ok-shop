@@ -1,0 +1,203 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import type Stripe from "stripe";
+import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
+import { designOf } from "@/app/lib/catalog";
+import { isPickable } from "@/app/lib/goes-with";
+import { loadPaidOrderLines } from "@/app/lib/gift-card";
+import { MONTHLY_DEAL, monthlyDealVariantId } from "@/app/lib/monthly-deal";
+import { MAX_ORDER_PICKS, MIN_ORDER_PICKS, orderedProducts, pickForOrder } from "@/app/lib/order-picks";
+import { isUsOnly } from "@/app/lib/us-only";
+import { pickPageHref } from "@/app/lib/goes-with-card";
+
+/*
+ * "Goes with" picks on the thank-you pages (app/components/OrderPicks.tsx, app/api/order-picks,
+ * app/lib/order-picks.ts). These checks hold them to: two to four picks that suit what was bought,
+ * none of them already in the order; none a buyer outside the US can't get within two weeks; open
+ * only for a paid order, by the same check as the gift card; and nothing about the order (its
+ * reference, the session id) in a pick's link, the click event or the answer from the server.
+ */
+
+const root = path.resolve(fileURLToPath(import.meta.url), "../..");
+const read = (file: string) => readFileSync(path.join(root, file), "utf8");
+
+const catalog = getAllProducts();
+const byHandle = (handle: string): SimpleProduct => {
+  const product = catalog.find((p) => p.handle === handle);
+  assert.ok(product, `${handle} is in the catalog`);
+  return product;
+};
+const firstVariant = (product: SimpleProduct) => product.variants.edges[0].node;
+
+const SESSION_ID = "cs_live_a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8s9T0";
+
+function lineItem(metadata: Record<string, string>): Stripe.LineItem {
+  return {
+    id: `li_${Math.random().toString(36).slice(2)}`,
+    object: "item",
+    quantity: 1,
+    price: { product: { id: "prod_x", deleted: undefined, metadata } },
+  } as unknown as Stripe.LineItem;
+}
+
+function fakeStripe(session: Partial<Stripe.Checkout.Session>, lines: Stripe.LineItem[]) {
+  const missing = () => Object.assign(new Error("No such object"), { code: "resource_missing", statusCode: 404 });
+  return {
+    checkout: {
+      sessions: {
+        retrieve: async (id: string) => {
+          if (id === session.id) return session as Stripe.Checkout.Session;
+          throw missing();
+        },
+        listLineItems: async () => ({ data: lines, has_more: false }),
+      },
+    },
+    paymentIntents: {
+      retrieve: async () => {
+        throw missing();
+      },
+    },
+  };
+}
+
+const paid = (country: string | null): Partial<Stripe.Checkout.Session> =>
+  ({
+    id: SESSION_ID,
+    status: "complete",
+    payment_status: "paid",
+    collected_information: country ? { shipping_details: { name: "x", address: { country } } } : null,
+  }) as unknown as Partial<Stripe.Checkout.Session>;
+
+test("a paid order's lines and shipping country come back; unpaid, refunded and unknown orders get nothing", async () => {
+  const tee = byHandle("a-ok-drift-tee");
+  const lines = [lineItem({ variantId: firstVariant(tee).id, color: "Black" })];
+
+  const order = await loadPaidOrderLines(fakeStripe(paid("CA"), lines), SESSION_ID);
+  assert.deepEqual(order, { lines: [{ variantId: firstVariant(tee).id, color: "Black", quantity: 1 }], country: "CA" });
+  assert.equal((await loadPaidOrderLines(fakeStripe(paid(null), lines), SESSION_ID))?.country, null);
+
+  const unpaid = { ...paid("US"), payment_status: "unpaid" } as Partial<Stripe.Checkout.Session>;
+  assert.equal(await loadPaidOrderLines(fakeStripe(unpaid, lines), SESSION_ID), null);
+  const refunded = {
+    ...paid("US"),
+    payment_intent: { status: "succeeded", latest_charge: { refunded: true, amount: 3000, amount_refunded: 3000 } },
+  } as unknown as Partial<Stripe.Checkout.Session>;
+  assert.equal(await loadPaidOrderLines(fakeStripe(refunded, lines), SESSION_ID), null);
+  assert.equal(await loadPaidOrderLines(fakeStripe(paid("US"), lines), "cs_live_unknownUnknownUnknown1234"), null);
+  assert.equal(await loadPaidOrderLines(fakeStripe(paid("US"), lines), "12345"), null);
+});
+
+test("an order's products are found from its catalog variants, once each; the monthly deal counts as its catalog twin", () => {
+  const tee = byHandle("a-ok-drift-tee");
+  const hoodie = byHandle("a-ok-drift-hoodie");
+  const bought = orderedProducts([
+    { variantId: firstVariant(tee).id, quantity: 1 },
+    { variantId: tee.variants.edges[1]?.node.id ?? firstVariant(tee).id, quantity: 2 },
+    { variantId: "", handle: hoodie.handle, quantity: 1 },
+    { variantId: "gid://nothing/0", quantity: 1 },
+  ]);
+  assert.deepEqual(bought.map((p) => p.handle), ["a-ok-drift-tee", "a-ok-drift-hoodie"]);
+
+  const deal = orderedProducts([{ variantId: monthlyDealVariantId("M", "Navy"), color: "Navy", quantity: 1 }]);
+  assert.equal(deal.length, 1);
+  assert.equal(designOf(deal[0]), designOf(MONTHLY_DEAL), "the deal maps to the catalog product with its design");
+  assert.equal(pickForOrder(deal, "US").length >= MIN_ORDER_PICKS, true, "a monthly deal order gets picks too");
+});
+
+test("every order gets two to four picks, or none, and never something already in it", () => {
+  for (const product of catalog.filter(isPickable)) {
+    for (const country of ["US", "CA", null]) {
+      const picks = pickForOrder([product], country);
+      assert.ok(picks.length === 0 || (picks.length >= MIN_ORDER_PICKS && picks.length <= MAX_ORDER_PICKS), product.handle);
+      assert.ok(!picks.some((pick) => pick.handle === product.handle), `${product.handle} picks itself`);
+      for (const pick of picks) assert.equal(pick.variants, undefined, "picks are opened, not added, from here");
+    }
+  }
+  assert.deepEqual(pickForOrder([], "US"), []);
+});
+
+test("an order shipping outside the US never gets a pick, or a pick's colour, that can't reach it in two weeks", () => {
+  // Real cases from the catalog, so this isn't checking nothing: the Multithreaded tee's US picks
+  // include all-over prints, and the Drift tee's include the Drift hoodie, whose Yellow is US-only.
+  const multithreaded = [byHandle("a-ok-multithreaded-tee")];
+  assert.ok(pickForOrder(multithreaded, "US").some((pick) => isUsOnly(pick.handle)), "US orders may get US-only picks");
+  const drift = [byHandle("a-ok-drift-tee")];
+  const driftHoodieUs = pickForOrder(drift, "US").find((pick) => pick.handle === "a-ok-drift-hoodie");
+  assert.ok(driftHoodieUs?.colors.includes("Yellow"), "a US order sees every colour");
+
+  for (const country of ["CA", "ca", null]) {
+    for (const product of catalog.filter(isPickable)) {
+      for (const pick of pickForOrder([product], country)) {
+        assert.ok(!isUsOnly(pick.handle), `${pick.handle} is US-only but offered to a ${country} order`);
+        for (const color of pick.colors) assert.ok(!isUsOnly(pick.handle, color), `${pick.handle} in ${color}`);
+        for (const image of pick.images) {
+          assert.ok(!image.color || !isUsOnly(pick.handle, image.color), `${pick.handle} shows a ${image.color} photo`);
+        }
+      }
+    }
+    const driftHoodie = pickForOrder(drift, country).find((pick) => pick.handle === "a-ok-drift-hoodie");
+    assert.ok(driftHoodie, "the hoodie stays, in the colours that can go");
+    assert.ok(!driftHoodie.colors.includes("Yellow"));
+    assert.ok(driftHoodie.colors.length > 0);
+  }
+});
+
+test("a pick's link is its plain product page: no order reference or session id", () => {
+  assert.equal(pickPageHref({ handle: "a-ok-drift-hoodie" }, "Black"), "/products/a-ok-drift-hoodie?color=Black");
+  assert.equal(pickPageHref({ handle: "a-ok-drift-hoodie" }, undefined), "/products/a-ok-drift-hoodie");
+  for (const pick of pickForOrder([byHandle("a-ok-drift-tee")], "US")) {
+    for (const color of [undefined, ...pick.colors]) {
+      assert.doesNotMatch(pickPageHref(pick, color), /cs_|pi_|session|order|ref/i);
+    }
+  }
+});
+
+test("both thank-you pages show the picks for their own order, below the receipt", () => {
+  for (const file of ["app/checkout/success/page.tsx", "app/monthly-deals/success/page.tsx"]) {
+    const page = read(file);
+    assert.match(page, /import OrderPicks from "@\/app\/components\/OrderPicks";/, file);
+    assert.match(page, /<OrderPicks orderRef=\{sessionId\} \/>/, file);
+  }
+});
+
+test("the picks block sends the reference only in a request body, and its event says nothing of the order", () => {
+  const block = read("app/components/OrderPicks.tsx");
+  assert.match(block, /fetch\('\/api\/order-picks', \{\s*method: 'POST'/);
+  assert.match(block, /body: JSON\.stringify\(\{ ref: orderRef \}\)/);
+  assert.doesNotMatch(block, /order-picks\?/, "the reference must not go in an address");
+  const event = block.slice(block.indexOf("track('goes_with_pick'"), block.indexOf("});", block.indexOf("track('goes_with_pick'")));
+  assert.match(event, /placement: 'thank_you'/);
+  assert.doesNotMatch(event, /orderRef|sessionId|from:|session|order/i, "the click event carries order data");
+  assert.match(block, /href=\{href\}/);
+  assert.match(block, /const href = pickPageHref\(pick, color\);/);
+});
+
+test("the picks' words stay quiet: no offer, discount, countdown or push", () => {
+  const block = read("app/components/OrderPicks.tsx");
+  const shown = (block.match(/>([^<>{}]*[A-Za-z][^<>{}]*)</g) ?? []).join(" ");
+  assert.match(shown, /Goes with your order/);
+  assert.doesNotMatch(shown, /%|off\b|discount|deal|sale|hurry|limited|only \d|left|today|now|don.t miss|last chance|free/i);
+  assert.doesNotMatch(block, /setInterval|setTimeout|Date\.now|new Date/, "nothing on the block counts down");
+});
+
+test("the server answers with picks alone, never cached, after the shape check and the lookup limit", () => {
+  const route = read("app/api/order-picks/route.ts");
+  assert.match(route, /export async function POST/);
+  assert.doesNotMatch(route, /export async function GET/, "a reference must not be sent in an address");
+  assert.match(route, /"Cache-Control": "private, no-store"/);
+  assert.match(route, /NextResponse\.json\(\{ picks: pickForOrder\(orderedProducts\(order\.lines\), order\.country\) \}/);
+  assert.doesNotMatch(route, /country:|lines:|customer|shipping_details|amount|email/, "the answer carries order details");
+  const shape = route.indexOf("if (!isOrderRef(ref)) return none(400);");
+  const limit = route.indexOf("if (!(await giftCardLookupAllowed(request.headers))) return none(429);");
+  const lookup = route.indexOf("await loadPaidOrderLines(stripe, ref)");
+  assert.ok(shape > 0 && limit > shape && lookup > limit, "the order must be: shape check, limit, Stripe lookup");
+});
+
+test("the thank-you pages still send only the site's address as a referrer", () => {
+  const config = read("next.config.js");
+  assert.match(config, /\['\/checkout\/success', '\/monthly-deals\/success'\]/);
+  assert.match(config, /key: 'Referrer-Policy', value: 'strict-origin'/);
+});

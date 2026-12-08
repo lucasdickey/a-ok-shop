@@ -50,6 +50,12 @@ export function pickColor(pick: GoesWithCard, preferred: ReadonlyArray<string | 
   );
 }
 
+/** A pick's product page, in the colour it shows. The address carries nothing else: no order, no session. */
+export function pickPageHref(pick: Pick<GoesWithCard, "handle">, color: string | undefined): string {
+  const path = `/products/${encodeURIComponent(pick.handle)}`;
+  return color ? `${path}?color=${encodeURIComponent(color)}` : path;
+}
+
 /** The pick's photo in that colour, else its first photo. */
 export function pickImage(pick: GoesWithCard, color: string | undefined) {
   return pick.images.find((image) => color && image.color === color) ?? pick.images[0];

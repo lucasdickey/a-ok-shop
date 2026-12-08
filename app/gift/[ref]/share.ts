@@ -21,3 +21,25 @@ export const giftCardMetadata: Metadata = {
   openGraph: { type: "website", title: TITLE, description: DESCRIPTION },
   twitter: { card: "summary", title: TITLE, description: DESCRIPTION },
 };
+
+/**
+ * The head when there is no card to show (a malformed, unknown, unpaid or refunded order, the
+ * same for all): a plain title with nothing of any order in it, and the same no-index, no-referrer
+ * and no-picture rules, since the address still holds whatever reference was asked for.
+ */
+const plainHead = (title: string, description: string): Metadata => ({
+  title: `${title} | A-OK`,
+  description,
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
+  openGraph: { type: "website", title, description },
+  twitter: { card: "summary", title, description },
+});
+
+export const giftCardNotFoundMetadata: Metadata = plainHead(
+  "Gift card not found",
+  "There is no gift card at this address."
+);
+
+/** While a visitor has made too many card lookups (app/lib/gift-card-limit.ts): says nothing of the order either way. */
+export const giftCardBusyMetadata: Metadata = plainHead("Please hold", "Too many card lookups from here lately.");

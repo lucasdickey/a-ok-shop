@@ -3,11 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { getStripeClient } from "@/app/lib/stripe-client";
-import { isOrderRef, loadGiftCard } from "@/app/lib/gift-card";
+import { isOrderRef, loadGiftCard, type GiftCard } from "@/app/lib/gift-card";
 import { giftCardLookupAllowed } from "@/app/lib/gift-card-limit";
 import PrintButton from "./PrintButton";
-import { giftCardMetadata } from "./share";
+import { giftCardBusyMetadata, giftCardMetadata, giftCardNotFoundMetadata } from "./share";
 
 /*
  * A card to print and hand over when a present is still on its way. Reached from the thank-you
@@ -18,8 +19,28 @@ import { giftCardMetadata } from "./share";
 // Read from Stripe on every visit: an order's card is never built ahead of time or cached.
 export const dynamic = "force-dynamic";
 
-// Not indexed, no referrer, and a link preview with no picture or price (see ./share.ts).
-export const metadata: Metadata = giftCardMetadata;
+/**
+ * The card for a reference, looked up once per request: the page's head and its body both use it
+ * (React's cache), so a visit asks Stripe and counts against the lookup limit only once.
+ */
+const lookUpCard = cache(async (ref: string): Promise<GiftCard | "busy" | null> => {
+  const stripe = getStripeClient();
+  if (!stripe) return null;
+  // Anything that isn't a Stripe order id is refused before Stripe is asked, and isn't counted.
+  if (!isOrderRef(ref)) return null;
+  // Each lookup asks Stripe, so a visitor (and the whole site) may make only so many (gift-card-limit.ts).
+  // Checked before the lookup, so this answer says nothing about whether the order exists.
+  if (!(await giftCardLookupAllowed(headers()))) return "busy";
+  return loadGiftCard(stripe, ref);
+});
+
+// Not indexed, no referrer, and a link preview with no picture or price (see ./share.ts). A
+// reference with no card gets a plain "Gift card not found" title, never the card's own.
+export async function generateMetadata({ params }: { params: { ref: string } }): Promise<Metadata> {
+  const card = await lookUpCard(params.ref);
+  if (card === "busy") return giftCardBusyMetadata;
+  return card ? giftCardMetadata : giftCardNotFoundMetadata;
+}
 
 // When printing, only the card shows, on one page: no site header, footer, buttons or page colour.
 // No ">" or quotes in here: React escapes them in a style tag, and the page would then differ
@@ -37,14 +58,8 @@ const PRINT_CSS = `
 `;
 
 export default async function GiftCardPage({ params }: { params: { ref: string } }) {
-  const stripe = getStripeClient();
-  if (!stripe) notFound();
-  // Anything that isn't a Stripe order id is refused before Stripe is asked, and isn't counted.
-  if (!isOrderRef(params.ref)) notFound();
-  // Each lookup asks Stripe, so a visitor (and the whole site) may make only so many (gift-card-limit.ts).
-  // Checked before the lookup, so this answer says nothing about whether the order exists.
-  if (!(await giftCardLookupAllowed(headers()))) return <TooManyLookups />;
-  const card = await loadGiftCard(stripe, params.ref);
+  const card = await lookUpCard(params.ref);
+  if (card === "busy") return <TooManyLookups />;
   if (!card) notFound();
 
   return (
