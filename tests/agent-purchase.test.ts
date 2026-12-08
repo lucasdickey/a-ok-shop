@@ -545,3 +545,56 @@ test("every field the shop documents is still read: the full order is charged on
   assert.equal(bare.status, 200);
   assert.equal(stripe.charges, 2);
 });
+
+// --- US-only colors (app/lib/us-only.ts): the agent purchase keeps the store checkout's rule ---
+
+/** A variant of this product in this color, for sale in size M. */
+function inColor(handle: string, color: string) {
+  const product = getProductByHandle(handle);
+  assert.ok(product, `${handle} is in the catalog`);
+  const variant = product.variants.edges
+    .map((edge) => edge.node)
+    .find(
+      (node) =>
+        node.availableForSale &&
+        node.selectedOptions?.some((option) => option.name === "Color" && option.value === color) &&
+        node.selectedOptions?.some((option) => option.name === "Size" && option.value === "M")
+    );
+  assert.ok(variant, `${handle} in ${color}, size M, is for sale`);
+  return { handle, variantId: variant.id, size: "M" };
+}
+
+const canada = {
+  name: "Test Buyer",
+  address: { line1: "1 Test St", city: "Toronto", state: "ON", postal_code: "M5V 2T6", country: "CA" },
+};
+
+// The Drift hoodie's Yellow (Gildan 18500 Gold) is US-only; its Red reaches Canada in time.
+const slowColor = inColor("a-ok-drift-hoodie", "Yellow");
+const fastColor = inColor("a-ok-drift-hoodie", "Red");
+
+test("US-only: a slow color sent to Canada is refused with the US-only note, nothing charged", async () => {
+  for (const authorization of [undefined, credential("spt_canada")]) {
+    const refused = await POST(post(order({ shipping: canada }, slowColor), authorization));
+    assert.equal(refused.status, 400);
+    const { error } = await refused.json();
+    assert.match(error, /ships to US addresses only/);
+    assert.match(error, /in Yellow/);
+  }
+  const dryRun = await POST(post(order({ shipping: canada, dry_run: true }, slowColor)));
+  assert.equal(dryRun.status, 400);
+  assert.match((await dryRun.json()).error, /ships to US addresses only/);
+  assert.equal(stripe.calls, 0);
+});
+
+test("US-only: the same product in a color that reaches Canada ships there", async () => {
+  const paid = await POST(post(order({ shipping: canada }, fastColor), credential("spt_canada_red")));
+  assert.equal(paid.status, 200);
+  assert.equal(stripe.charges, 1);
+});
+
+test("US-only: the slow color still ships to a US address", async () => {
+  const paid = await POST(post(order({}, slowColor), credential("spt_us_yellow")));
+  assert.equal(paid.status, 200);
+  assert.equal(stripe.charges, 1);
+});
