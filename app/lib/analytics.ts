@@ -71,10 +71,19 @@ export function beforeSendToVercel(event: BeforeSendEvent): BeforeSendEvent {
  * an order an AI agent started. PostHog's own masking replaces the value of the query parameters named
  * below with "<masked>" in that record and in every event's address; any other place in the address
  * (a gift card's path, the hash) or a referrer holding one, and PostHog waits for a page without one.
+ * The same goes for the mailing list's unsubscribe link (/newsletter/unsubscribe?t=<token>), often a
+ * browser's first visit since it is opened from an email: its token would take the reader off the list.
  */
 
-/** Masked always: the thank-you pages' `?session_id=` (app/checkout/success, app/monthly-deals/success). */
-const ORDER_REF_PARAMS = ['session_id'];
+/**
+ * Masked always: the thank-you pages' `?session_id=` (app/checkout/success, app/monthly-deals/success),
+ * and the mailing list's unsubscribe link's `?t=` (/newsletter/unsubscribe), a private token that takes
+ * the address off the list. No other page uses `t`.
+ */
+const ORDER_REF_PARAMS = ['session_id', 't'];
+
+/** The mailing list's pages: their address may hold a subscriber's private token, so PostHog keeps none of their query. */
+const isListPage = (path: string) => /\/newsletter(\/|$)/i.test(path);
 
 /** Decoded text, or the text as it was if it isn't valid percent-encoding. */
 function decoded(text: string): string {
@@ -95,16 +104,36 @@ function holdsOrderRef(text: string): boolean {
  * written in the address, split the way PostHog splits them, so they match the names it compares.
  */
 export function orderRefParams(href: string): string[] {
-  const query = href.split('#')[0].split('?')[1] ?? '';
+  const [path, query = ''] = href.split('#')[0].split('?');
   const names = new Set(ORDER_REF_PARAMS);
   for (const part of query.split('&')) {
     const [name, ...value] = part.split('=');
-    if (value.length && holdsOrderRef(value.join('='))) names.add(name);
+    // On a mailing-list page, every named parameter.
+    if (value.length && (isListPage(path) || holdsOrderRef(value.join('=')))) names.add(name);
   }
   return Array.from(names);
 }
 
-/** True when nothing in the address, once those parameters are masked, or in the referrer, is an order reference. */
+/** A mailing-list page's address with something past its path that PostHog can't mask. */
+function listPageLeftovers(href: string, maskedParams: string[]): boolean {
+  const [beforeHash, ...hash] = href.split('#');
+  const [path, ...query] = beforeHash.split('?');
+  if (!isListPage(path)) return false;
+  if (hash.length || query.length > 1) return true;
+  const parts = (query[0] ?? '').split('&').filter(Boolean);
+  return parts.some((part) => !part.includes('=') || !maskedParams.includes(part.split('=')[0]));
+}
+
+/** A referrer that is a mailing-list page with anything past its path (PostHog never masks the referrer). */
+function listPageReferrer(referrer: string): boolean {
+  const [path, ...rest] = referrer.split(/[?#]/);
+  return isListPage(path) && rest.join('').length > 0;
+}
+
+/**
+ * True when nothing in the address, once those parameters are masked, or in the referrer, is an order
+ * reference or a mailing-list page's token.
+ */
 export function safeFirstPage(href: string, referrer: string, maskedParams: string[]): boolean {
   const [beforeHash, ...hash] = href.split('#');
   const [path, ...query] = beforeHash.split('?');
@@ -115,7 +144,12 @@ export function safeFirstPage(href: string, referrer: string, maskedParams: stri
       const name = part.split('=')[0];
       return part.includes('=') && maskedParams.includes(name) ? name : part;
     });
-  return !holdsOrderRef([path, ...kept, ...hash].join(' ')) && !holdsOrderRef(referrer);
+  return (
+    !holdsOrderRef([path, ...kept, ...hash].join(' ')) &&
+    !holdsOrderRef(referrer) &&
+    !listPageLeftovers(href, maskedParams) &&
+    !listPageReferrer(referrer)
+  );
 }
 
 /**
@@ -137,7 +171,7 @@ export function postHogConfig(href: string, referrer: string): Partial<PostHogCo
     // The PostHog project is shared with other sites; never record sessions here even if replay is
     // switched on there, since the game's win screen shows a live discount code.
     disable_session_recording: true,
-    // Order references are masked in the first-visit record (see above). This also masks ad click ids
+    // Order references and the unsubscribe token are masked in the first-visit record (see above). This also masks ad click ids
     // (gclid, fbclid, twclid, rdt_cid and the like) to "<masked>"; utm_ and src tags are kept.
     mask_personal_data_properties: true,
     custom_personal_data_properties: maskedParams,
