@@ -355,6 +355,7 @@ export function spec(config) {
 export const covers = [
   "app/api/stripe/webhook/route.ts: POST, handlePaidCheckoutSession, fulfilPaidOrder, ensureCustomerReceipt, sendOwnerEmail, sendConfirmationEmail, handleMPPPaymentSucceeded",
   "app/lib/printful.ts: sendToPrintful, findPrintfulOrder",
+  "app/lib/paid-orders.ts: printfulFollowUp",
   "app/lib/kv.ts: runOnce, hasRunOnce, withLock",
 ];
 
