@@ -6,6 +6,7 @@ import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { createStoreCheckoutSession, quoteStoreCheckout, type CartItemInput } from "@/app/lib/store-checkout";
 import { cartShippingCountries, isUsOnly, US_ONLY, usOnlyColors, usOnlyNote } from "@/app/lib/us-only";
 import { regionName, shipsTo } from "@/app/lib/shipping";
+import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE } from "@/app/lib/monthly-deal";
 import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
 import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
 import { POST as mppPurchase } from "@/app/api/mpp/purchase/route";
@@ -217,6 +218,12 @@ test("the machine-payments purchase refuses a Canadian address for a slow color"
 test("every entry in the US-only list names a product and colors the shop sells", () => {
   const products = new Map(getAllProducts().map((product) => [product.handle, product]));
   for (const [handle, rule] of Object.entries(US_ONLY)) {
+    // The monthly deal isn't in the catalog: its colors come from app/lib/monthly-deal.ts.
+    if (handle === MONTHLY_DEAL_HANDLE) {
+      assert.equal(products.has(handle), false, "the deal's key is no catalog handle");
+      if (rule.colors !== "all") for (const color of rule.colors) assert.ok(MONTHLY_DEAL.colors.includes(color));
+      continue;
+    }
     const product = products.get(handle);
     assert.ok(product, `${handle} is a product on sale`);
     if (rule.colors === "all") continue;

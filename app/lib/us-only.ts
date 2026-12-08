@@ -8,9 +8,9 @@ import { SHIPPING_COUNTRIES, type ShippingCountry } from "@/app/lib/shipping";
  * 14 calendar days. Products whose blank nobody has identified yet are here too, in every
  * color, until their Canada time is known.
  *
- * Keyed by product handle. `colors` lists the Color option values (as in the catalog) that
- * ship to the US only, or "all" for every color. To reopen Canada for a color, delete it
- * (or the whole entry) here: the product page, the cart, every checkout and the agent APIs
+ * Keyed by product handle (the monthly deal, which has none, by MONTHLY_DEAL_HANDLE). `colors`
+ * lists the Color option values (as in the catalog) that ship to the US only, or "all" for
+ * every color. To reopen Canada for a color, delete it (or the whole entry) here: the product page, the cart, every checkout and the agent APIs
  * all read this list. Business days to Canada are Printful's estimates, read 2026-12-08.
  *
  * Kept apart from product-catalog.json, and free of catalog imports, so the browser can read it.
@@ -42,6 +42,11 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
   "1984-ape": { colors: "all", why: "2034 Prophecy: blank unknown" },
   "ape-ocalypse-drip-dress-for-the-unknown": { colors: "all", why: "Ape-ocalypse: blank unknown" },
   "a-ok-baby-ape-little-operator": { colors: "all", why: "Baby Ape: blank unknown" },
+  // The monthly deal (app/lib/monthly-deal.ts), not a catalog product: its key is MONTHLY_DEAL_HANDLE.
+  // No record names its blank. If it is the Gildan 18500 like the catalog's Day 2 Monkey hoodie,
+  // Black and Navy reach Canada in 6-9 business days, but "Heather Grey" is not a Gildan color:
+  // Sport Grey and Dark Heather take 6-9, Ash, Graphite Heather and Charcoal 15-18.
+  "monthly-deal": { colors: "all", why: "Monthly deal hoodie: blank unknown" },
 };
 
 const ONLY_US: readonly ShippingCountry[] = ["US"];

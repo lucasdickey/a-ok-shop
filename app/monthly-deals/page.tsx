@@ -3,7 +3,9 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useCart, CartItem } from "@/app/components/cart/CartProvider";
-import { MONTHLY_DEAL, monthlyDealVariantId } from "@/app/lib/monthly-deal";
+import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE, monthlyDealVariantId } from "@/app/lib/monthly-deal";
+import { isUsOnly } from "@/app/lib/us-only";
+import ShippingNotice from "@/app/components/ShippingNotice";
 
 
 export default function MonthlyDealsPage() {
@@ -26,6 +28,7 @@ export default function MonthlyDealsPage() {
       quantity: 1,
       image: MONTHLY_DEAL.images[0],
       variantId: monthlyDealVariantId(selectedSize, selectedColor),
+      handle: MONTHLY_DEAL_HANDLE,
       size: selectedSize,
       color: selectedColor
     };
@@ -162,6 +165,15 @@ export default function MonthlyDealsPage() {
               Save {savingsPercent}%
             </span>
           </div>
+          {/* The deal's blank isn't recorded, so it ships to the US only (app/lib/us-only.ts). Checkout enforces it. */}
+          <ShippingNotice
+            countries={isUsOnly(MONTHLY_DEAL_HANDLE, selectedColor) ? ['US'] : undefined}
+            limit={
+              isUsOnly(MONTHLY_DEAL_HANDLE, selectedColor)
+                ? "We can't yet promise delivery to Canada within two weeks for this one."
+                : undefined
+            }
+          />
 
           {/* Color Selection */}
           <div>
