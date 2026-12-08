@@ -418,7 +418,7 @@ export async function createStoreCheckoutSession(
       }),
       submit: {
         message:
-          "Items ship within 3-5 business days after payment confirmation.",
+          "Printed to order. Delivery takes about 7-10 business days in the US and 6-9 in Canada.",
       },
     },
   };

@@ -6,8 +6,8 @@ import Link from "next/link";
 
 const NEXT_STEPS = [
   "You'll receive an email confirmation shortly",
-  "Your order will be processed within 1-2 business days",
-  "Shipping typically takes 3-5 business days",
+  "We place your order with our print partner within 1-2 business days",
+  "From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included",
   "You'll receive tracking information once shipped",
 ];
 
