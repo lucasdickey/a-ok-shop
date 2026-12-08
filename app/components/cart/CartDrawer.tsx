@@ -9,6 +9,7 @@ import { CLOTHING_SIZES } from '@/app/lib/sizes';
 import { getAnalyticsId, track } from '@/app/lib/analytics';
 import ShippingNotice from '@/app/components/ShippingNotice';
 import { isUsOnly, usOnlyNote } from '@/app/lib/us-only';
+import { cartLineHandle } from '@/app/lib/monthly-deal';
 
 export default function CartDrawer() {
   const { cart, isOpen, closeCart, removeFromCart, updateQuantity, updateSize, subtotal } = useCart();
@@ -18,7 +19,7 @@ export default function CartDrawer() {
   const isMonthlyDeals = pathname?.startsWith('/monthly-deals');
   // Lines that keep the whole order to US addresses (app/lib/us-only.ts), said before Stripe's page.
   // Checkout works this out again on the server; this is only the note.
-  const usOnlyLines = cart.filter((item) => isUsOnly(item.handle, item.color)).map((item) => item.title);
+  const usOnlyLines = cart.filter((item) => isUsOnly(cartLineHandle(item), item.color)).map((item) => item.title);
   // True from the Checkout press until Stripe's page opens, so a second press
   // doesn't open a second checkout.
   const [checkingOut, setCheckingOut] = useState(false);
@@ -314,8 +315,9 @@ export default function CartDrawer() {
                   </div>
                 </div>
               ))}
-              {/* The monthly deal has its own checkout, so it gets no picks. */}
-              {!isMonthlyDeals && <GoesWithCart />}
+              {/* The monthly deal has its own checkout, so it gets no picks; the panel still fills in
+                  handles there, for the shipping note. */}
+              <GoesWithCart showPicks={!isMonthlyDeals} />
             </div>
             <div className="border-t-2 border-dashed border-dark pt-4">
               <div className="flex justify-between text-lg font-bold">

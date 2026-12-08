@@ -148,6 +148,11 @@ export type ServerPricedLine = {
   /** Price of one unit in cents, as set by the server. */
   unitAmountCents: number;
   quantity: number;
+  /**
+   * What the line is, for where the cart can ship (app/lib/us-only.ts), set by the server like
+   * the price. Required, so a server-priced line can't skip the US-only rule.
+   */
+  shipping: { handle: string; color?: string; title: string };
 };
 
 export type PricedCart = {
@@ -219,6 +224,9 @@ export function priceStoreCart(
   for (const line of serverPricedLines) {
     lineItems.push(line.lineItem);
     subtotalCents += line.unitAmountCents * line.quantity;
+    const { handle, color, title } = line.shipping;
+    shipping.push({ handle, color });
+    if (isUsOnly(handle, color)) usOnlyItems.push(color ? `${title} in ${color}` : title);
   }
 
   if (lineItems.length === 0) return { error: "No items in cart" };

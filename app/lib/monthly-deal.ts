@@ -27,6 +27,12 @@ export const MONTHLY_DEAL = {
   ],
 };
 
+/**
+ * The deal's name in the US-only list (app/lib/us-only.ts) and on its cart lines. It isn't a
+ * catalog product, so this is not a catalog handle and must never become one.
+ */
+export const MONTHLY_DEAL_HANDLE = "monthly-deal";
+
 /** The cart's variant id for one size and color of the deal. */
 export function monthlyDealVariantId(size: string, color: string): string {
   return `${MONTHLY_DEAL.id}-${size}-${color}`;
@@ -35,4 +41,13 @@ export function monthlyDealVariantId(size: string, color: string): string {
 /** True when a cart line is the monthly deal rather than a catalog product. */
 export function isMonthlyDealVariant(variantId: string): boolean {
   return variantId.startsWith(`${MONTHLY_DEAL.id}-`);
+}
+
+/**
+ * The product a cart line is, for the cart's shipping note: the deal's own name for a deal
+ * line (saved with or without a handle), otherwise the handle the line carries.
+ */
+export function cartLineHandle(line: { variantId?: string; handle?: string }): string | undefined {
+  if (line.variantId && isMonthlyDealVariant(line.variantId)) return MONTHLY_DEAL_HANDLE;
+  return line.handle;
 }

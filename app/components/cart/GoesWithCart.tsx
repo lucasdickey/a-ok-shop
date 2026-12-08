@@ -41,7 +41,10 @@ function cartSize(cart: CartItem[]): string | undefined {
  * Under the cart's lines: one or two products that go with what is in it (app/lib/goes-with.ts),
  * each with a size picker and an Add button. Says why in a few words; no timers, no pressure.
  */
-export default function GoesWithCart() {
+export default function GoesWithCart({ showPicks = true }: {
+  /** False where picks don't belong (the monthly deal page): it then only fills in handles for the shipping note. */
+  showPicks?: boolean;
+} = {}) {
   const { cart, isOpen, addToCart, closeCart, fillHandles } = useCart();
   const variantIds = Array.from(new Set(cart.map((item) => item.variantId).filter(Boolean))).sort();
   const key = variantIds.join(',');
@@ -66,7 +69,7 @@ export default function GoesWithCart() {
   // Picks for an earlier cart stay up until the new ones arrive, minus anything now in the cart.
   const inCart = new Set(cart.map((item) => item.variantId));
   const picks = (result?.picks ?? []).filter((pick) => !pick.variants?.some((variant) => inCart.has(variant.id)));
-  if (cart.length === 0 || picks.length === 0) return null;
+  if (!showPicks || cart.length === 0 || picks.length === 0) return null;
 
   const from = result?.from.join(',') ?? '';
 
