@@ -8,6 +8,7 @@ import { MAX_QUANTITY_PER_ITEM, useCart } from './CartProvider';
 import { CLOTHING_SIZES } from '@/app/lib/sizes';
 import { getAnalyticsId, track } from '@/app/lib/analytics';
 import ShippingNotice from '@/app/components/ShippingNotice';
+import FreeShippingNote from './FreeShippingNote';
 import { isUsOnly, usOnlyNote } from '@/app/lib/us-only';
 import { cartLineHandle } from '@/app/lib/monthly-deal';
 
@@ -320,6 +321,7 @@ export default function CartDrawer() {
               <GoesWithCart showPicks={!isMonthlyDeals} />
             </div>
             <div className="border-t-2 border-dashed border-dark pt-4">
+              <FreeShippingNote />
               <div className="flex justify-between text-lg font-bold">
                 <p>SUBTOTAL</p>
                 <p className="font-mono">${subtotal.toFixed(2)}</p>
