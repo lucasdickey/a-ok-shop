@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type Stripe from "stripe";
@@ -11,7 +12,7 @@ import { loadPaidOrderLines } from "@/app/lib/gift-card";
 import { MONTHLY_DEAL, monthlyDealVariantId } from "@/app/lib/monthly-deal";
 import { MAX_ORDER_PICKS, MIN_ORDER_PICKS, orderedProducts, pickForOrder } from "@/app/lib/order-picks";
 import { isUsOnly } from "@/app/lib/us-only";
-import { pickPageHref } from "@/app/lib/goes-with-card";
+import { pickColor, pickImage, pickPageHref } from "@/app/lib/goes-with-card";
 
 /*
  * "Goes with" picks on the thank-you pages (app/components/OrderPicks.tsx, app/api/order-picks,
@@ -155,6 +156,33 @@ test("a pick's link is its plain product page: no order reference or session id"
   }
 });
 
+test("a pick labelled by colour (\"Also in Black\") shows and links to that colour", () => {
+  let labelled = 0;
+  for (const country of ["US", "CA", null]) {
+    for (const product of catalog.filter(isPickable)) {
+      for (const pick of pickForOrder([product], country)) {
+        if (pick.reason.kind !== "colour") continue;
+        labelled += 1;
+        const named = pick.reason.colour;
+        const where = `${pick.handle} for ${product.handle} (${country})`;
+        assert.ok(pick.colors.includes(named), `${where} is labelled ${named} but not sold in it`);
+        // The thank-you block passes no shopper colour; the label alone must decide.
+        const color = pickColor(pick, []);
+        assert.equal(color, named, where);
+        assert.equal(pickPageHref(pick, color), `/products/${encodeURIComponent(pick.handle)}?color=${encodeURIComponent(named)}`);
+        if (pick.images.some((image) => image.color === named)) assert.equal(pickImage(pick, color).color, named, where);
+      }
+    }
+  }
+  assert.ok(labelled > 0, "no colour-labelled picks to check");
+  // A real case: for the Typewriter, Same Vibes But More matches on Beige, which is US-only.
+  const typewriter = [byHandle("a-ok-the-typewriter")];
+  const vibesUs = pickForOrder(typewriter, "US").find((pick) => pick.handle === "same-vibes-but-more");
+  assert.deepEqual(vibesUs?.reason, { kind: "colour", colour: "Beige" });
+  const vibesCa = pickForOrder(typewriter, "CA").find((pick) => pick.handle === "same-vibes-but-more");
+  assert.ok(vibesCa?.reason.kind === "colour" && vibesCa.reason.colour !== "Beige", "a Canada order is told of Beige");
+});
+
 test("both thank-you pages show the picks for their own order, below the receipt", () => {
   for (const file of ["app/checkout/success/page.tsx", "app/monthly-deals/success/page.tsx"]) {
     const page = read(file);
@@ -196,8 +224,16 @@ test("the server answers with picks alone, never cached, after the shape check a
   assert.ok(shape > 0 && limit > shape && lookup > limit, "the order must be: shape check, limit, Stripe lookup");
 });
 
-test("the thank-you pages still send only the site's address as a referrer", () => {
-  const config = read("next.config.js");
-  assert.match(config, /\['\/checkout\/success', '\/monthly-deals\/success'\]/);
-  assert.match(config, /key: 'Referrer-Policy', value: 'strict-origin'/);
+test("the thank-you pages still send only the site's address as a referrer", async () => {
+  // Reads the header rules themselves, so other pages added to the same rule don't break it.
+  const config = createRequire(import.meta.url)(path.join(root, "next.config.js")) as {
+    headers: () => Promise<{ source: string; headers: { key: string; value: string }[] }[]>;
+  };
+  const rules = await config.headers();
+  for (const source of ["/checkout/success", "/monthly-deals/success"]) {
+    const policies = rules
+      .filter((rule) => rule.source === source)
+      .flatMap((rule) => rule.headers.filter((header) => header.key === "Referrer-Policy"));
+    assert.deepEqual(policies, [{ key: "Referrer-Policy", value: "strict-origin" }], `referrer rule for ${source}`);
+  }
 });

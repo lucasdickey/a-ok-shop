@@ -59,6 +59,19 @@ function withoutUsOnlyColors(card: GoesWithCard): GoesWithCard {
 }
 
 /**
+ * A pick labelled by colour ("Also in Beige") must be for sale in that colour, or the label names a
+ * colour the buyer can't get. When that colour was taken off as US-only, name another colour the
+ * pick shares with the order that is still for sale; with none, the pick only matched on a colour
+ * the buyer can't have, so it goes.
+ */
+function labelOnlyColorsForSale(card: GoesWithCard, bought: SimpleProduct[]): GoesWithCard | null {
+  if (card.reason.kind !== "colour" || card.colors.includes(card.reason.colour)) return card;
+  const boughtColors = new Set(bought.flatMap(colorsOf));
+  const shared = card.colors.find((color) => color.toLowerCase() !== "all-over" && boughtColors.has(color));
+  return shared ? { ...card, reason: { kind: "colour", colour: shared } } : null;
+}
+
+/**
  * Two to four picks for an order shipping to `country` (a two-letter code, or null when unknown),
  * strongest first; none when the rules find fewer than two. Cards carry no variants: a pick is
  * opened on its own page, not added from here.
@@ -71,9 +84,11 @@ export function pickForOrder(
   if (bought.length === 0) return [];
   const toUs = country?.toUpperCase() === "US";
   const candidates = toUs ? catalog : catalog.filter(shipsBeyondUs);
-  const picks = pickGoesWithCart(bought, candidates, MAX_ORDER_PICKS).map(({ product, reason }) => {
+  const picks = pickGoesWithCart(bought, candidates, MAX_ORDER_PICKS).flatMap(({ product, reason }) => {
     const card = toGoesWithCard(product, reason);
-    return toUs ? card : withoutUsOnlyColors(card);
+    if (toUs) return [card];
+    const labelled = labelOnlyColorsForSale(withoutUsOnlyColors(card), bought);
+    return labelled ? [labelled] : [];
   });
   return picks.length >= MIN_ORDER_PICKS ? picks : [];
 }

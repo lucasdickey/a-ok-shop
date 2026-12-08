@@ -199,6 +199,16 @@ describe("goes-with cards", () => {
     assert.equal(pickColor(card, ["Navy", undefined]), card.images.find((image) => image.color)?.color);
   });
 
+  it("show a pick labelled by colour in that colour, whatever the shopper picked", () => {
+    const card = toGoesWithCard(byHandle("a-ok-drift-hoodie"), { kind: "colour", colour: "White" });
+    assert.ok(card.colors.includes("White") && card.colors.includes("Green"));
+    assert.equal(pickColor(card, []), "White");
+    assert.equal(pickColor(card, ["Green"]), "White");
+    // A label colour it isn't sold in falls back as before.
+    const unsold = { ...card, reason: { kind: "colour" as const, colour: "Plaid" } };
+    assert.equal(pickColor(unsold, ["Green"]), "Green");
+  });
+
   it("read the garment from the product type and the series from the title", () => {
     assert.equal(garmentOf({ productType: "T-Shirts" }), "tee");
     assert.equal(garmentOf({ productType: "Hoodies" }), "hoodie");
