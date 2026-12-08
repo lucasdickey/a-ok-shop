@@ -207,7 +207,8 @@ export function parsePaymentAuthorization(authHeader: string): {
     console.warn('[MPP] No recognized payment token in credential envelope');
     return { method: 'unknown' };
   } catch (error) {
-    console.warn('[MPP] Error parsing Authorization header:', error);
+    // A JSON error quotes the decoded credential, which can hold a buyer's email.
+    console.warn('[MPP] Error parsing Authorization header:', errorForLog(error));
     return { method: 'unknown' };
   }
 }
