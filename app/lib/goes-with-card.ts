@@ -54,3 +54,45 @@ export function pickColor(pick: GoesWithCard, preferred: ReadonlyArray<string | 
 export function pickImage(pick: GoesWithCard, color: string | undefined) {
   return pick.images.find((image) => color && image.color === color) ?? pick.images[0];
 }
+
+/**
+ * The cart line a pick makes: the same line the product page would make, so checkout treats it the
+ * same way, handle included so the cart's shipping note (app/lib/us-only.ts) sees what it is.
+ */
+export function pickCartLine(
+  pick: Pick<GoesWithCard, "handle" | "title" | "price">,
+  variantId: string,
+  options: { size?: string; color?: string; imageUrl?: string } = {}
+) {
+  const { size, color, imageUrl } = options;
+  return {
+    id: [variantId, size, color].filter(Boolean).join(":"),
+    title: pick.title + (size ? ` - ${size}` : "") + (color ? ` - ${color}` : ""),
+    price: pick.price,
+    quantity: 1,
+    image: imageUrl || "/product-placeholder.jpg",
+    variantId,
+    handle: pick.handle,
+    size,
+    color,
+  };
+}
+
+/**
+ * Cart lines with each one's product handle as the server knows it from the variant, for lines
+ * saved without one (or with a stale one). Returns the same array when nothing changes.
+ */
+export function withHandles<T extends { variantId: string; handle?: string }>(
+  lines: T[],
+  handles: Readonly<Record<string, string>> | undefined
+): T[] {
+  if (!handles) return lines;
+  let changed = false;
+  const next = lines.map((line) => {
+    const handle = Object.prototype.hasOwnProperty.call(handles, line.variantId) ? handles[line.variantId] : undefined;
+    if (!handle || handle === line.handle) return line;
+    changed = true;
+    return { ...line, handle };
+  });
+  return changed ? next : lines;
+}

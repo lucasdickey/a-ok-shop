@@ -1,7 +1,8 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
 import { track } from '@/app/lib/analytics';
+import { withHandles } from '@/app/lib/goes-with-card';
 
 export type CartItem = {
   id: string;
@@ -28,6 +29,8 @@ type CartContextType = {
   removeFromCart: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
   updateSize: (id: string, size: string) => void;
+  /** Sets each line's product handle from the server's variant -> handle answer (lines saved without one). */
+  fillHandles: (handles: Readonly<Record<string, string>>) => void;
   clearCart: () => void;
   totalItems: number;
   subtotal: number;
@@ -145,6 +148,11 @@ export default function CartProvider({ children }: { children: ReactNode }) {
     );
   };
 
+  // Stable, so effects can list it without re-running.
+  const fillHandles = useCallback((handles: Readonly<Record<string, string>>) => {
+    setCart((prevCart) => withHandles(prevCart, handles));
+  }, []);
+
   const clearCart = () => setCart([]);
 
   const totalItems = cart.reduce((total, item) => total + item.quantity, 0);
@@ -165,6 +173,7 @@ export default function CartProvider({ children }: { children: ReactNode }) {
         removeFromCart,
         updateQuantity,
         updateSize,
+        fillHandles,
         clearCart,
         totalItems,
         subtotal,

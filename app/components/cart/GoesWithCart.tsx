@@ -5,10 +5,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useCart, type CartItem } from './CartProvider';
 import { track } from '@/app/lib/analytics';
-import { describeReason, pickColor, pickImage, type GoesWithCard } from '@/app/lib/goes-with-card';
+import { describeReason, pickCartLine, pickColor, pickImage, type GoesWithCard } from '@/app/lib/goes-with-card';
 
 // One request per cart's contents per visit. A failed request is forgotten, so the next open tries again.
-type Loaded = { picks: GoesWithCard[]; from: string[] };
+// `handles` is each cart variant's product handle, as the server knows it, for the cart's shipping note.
+type Loaded = { picks: GoesWithCard[]; from: string[]; handles: Record<string, string> };
 const loaded = new Map<string, Promise<Loaded>>();
 function loadPicks(variantIds: string[]): Promise<Loaded> {
   const key = variantIds.join(',');
@@ -18,9 +19,9 @@ function loadPicks(variantIds: string[]): Promise<Loaded> {
     picks = fetch(`/api/goes-with?${query}`)
       .then((response) => {
         if (!response.ok) throw new Error(`goes-with: ${response.status}`);
-        return response.json() as Promise<{ picks?: GoesWithCard[]; from?: string[] }>;
+        return response.json() as Promise<{ picks?: GoesWithCard[]; from?: string[]; handles?: Record<string, string> }>;
       })
-      .then((body) => ({ picks: body.picks ?? [], from: body.from ?? [] }))
+      .then((body) => ({ picks: body.picks ?? [], from: body.from ?? [], handles: body.handles ?? {} }))
       .catch((error) => {
         loaded.delete(key);
         throw error;
@@ -41,7 +42,7 @@ function cartSize(cart: CartItem[]): string | undefined {
  * each with a size picker and an Add button. Says why in a few words; no timers, no pressure.
  */
 export default function GoesWithCart() {
-  const { cart, isOpen, addToCart, closeCart } = useCart();
+  const { cart, isOpen, addToCart, closeCart, fillHandles } = useCart();
   const variantIds = Array.from(new Set(cart.map((item) => item.variantId).filter(Boolean))).sort();
   const key = variantIds.join(',');
   const [result, setResult] = useState<({ key: string } & Loaded) | null>(null);
@@ -51,6 +52,8 @@ export default function GoesWithCart() {
     let cancelled = false;
     loadPicks(key.split(',')).then(
       (body) => {
+        // Lines saved without a handle (before the shipping note) get it here, so the note covers them.
+        fillHandles(body.handles);
         if (!cancelled) setResult({ key, ...body });
       },
       () => {} // no picks this time; the cart works as before
@@ -58,7 +61,7 @@ export default function GoesWithCart() {
     return () => {
       cancelled = true;
     };
-  }, [isOpen, key, result?.key]);
+  }, [isOpen, key, result?.key, fillHandles]);
 
   // Picks for an earlier cart stay up until the new ones arrive, minus anything now in the cart.
   const inCart = new Set(cart.map((item) => item.variantId));
@@ -126,17 +129,7 @@ function GoesWithRow({
     if (!variant || !canAdd) return;
     const lineSize = needsSize ? size : undefined;
     event('added');
-    // The same line the product page would make, so checkout treats it the same way.
-    onAdd({
-      id: [variant.id, lineSize, color].filter(Boolean).join(':'),
-      title: pick.title + (lineSize ? ` - ${lineSize}` : '') + (color ? ` - ${color}` : ''),
-      price: pick.price,
-      quantity: 1,
-      image: image?.url || '/product-placeholder.jpg',
-      variantId: variant.id,
-      size: lineSize,
-      color,
-    });
+    onAdd(pickCartLine(pick, variant.id, { size: lineSize, color, imageUrl: image?.url }));
   };
 
   return (
