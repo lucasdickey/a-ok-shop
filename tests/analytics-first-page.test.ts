@@ -21,6 +21,9 @@ const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 const SESSION_ID = "cs_live_a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8s9T0";
 const PI_ID = "pi_3QabcDEFghiJKLmnoPQRstu1";
 const STRIPE = "https://checkout.stripe.com/";
+// A mailing-list unsubscribe token: an address encrypted, base64url (#91's app/lib/newsletter-unsubscribe.ts).
+const TOKEN = "q3Jx9_Lm2Vb8-RtYp0WcKd7sNf4HgEaZ1uIoT6yXk5Bv-Qe_Pn3Mr8Lw2Js9Dh0Gf4Ka7Uc1Yt6Ox";
+const UNSUBSCRIBE = `https://a-ok.ai/newsletter/unsubscribe?t=${TOKEN}`;
 
 // Just enough of a browser for PostHog's record: the page address, the referrer, and a link element
 // it uses to split an address into host and path.
@@ -73,7 +76,7 @@ function firstVisitRecord(href: string, referrer: string) {
 
 function assertNoRef(value: unknown) {
   const json = JSON.stringify(value);
-  for (const ref of [SESSION_ID, PI_ID]) assert.ok(!json.includes(ref), `PostHog would keep ${ref}: ${json}`);
+  for (const ref of [SESSION_ID, PI_ID, TOKEN]) assert.ok(!json.includes(ref), `PostHog would keep ${ref}: ${json}`);
 }
 
 test("a thank-you page as the browser's first visit is counted, with its order reference masked", () => {
@@ -113,6 +116,61 @@ test("PostHog waits on a page whose order reference it can't mask", () => {
   }
 });
 
+test("an unsubscribe link as the browser's first visit is counted, with its token masked", () => {
+  for (const referrer of ["", "https://mail.google.com/"]) {
+    const record = firstVisitRecord(UNSUBSCRIBE, referrer);
+    assert.ok(record, "PostHog doesn't start on the unsubscribe page, so its visit isn't counted");
+    assertNoRef(record);
+    assert.equal(record.props.$initial_current_url, "https://a-ok.ai/newsletter/unsubscribe?t=<masked>");
+    assert.equal(record.props.$initial_pathname, "/newsletter/unsubscribe");
+  }
+  // Every other parameter on a mailing-list page is masked too, campaign tags included.
+  const tagged = firstVisitRecord(`https://a-ok.ai/newsletter/unsubscribe?utm_source=email&t=${TOKEN}&t=${TOKEN}`, "");
+  assert.ok(tagged);
+  assertNoRef(tagged);
+  assert.equal(tagged.props.$initial_current_url, "https://a-ok.ai/newsletter/unsubscribe?utm_source=<masked>&t=<masked>&t=<masked>");
+  // The token's parameter is masked on every page, should a link ever carry it elsewhere.
+  const elsewhere = firstVisitRecord(`https://a-ok.ai/?t=${TOKEN}`, "");
+  assert.ok(elsewhere);
+  assertNoRef(elsewhere);
+});
+
+test("PostHog waits on a mailing-list page holding something it can't mask, or reached from one", () => {
+  for (const [href, referrer] of [
+    [`https://a-ok.ai/newsletter/unsubscribe#t=${TOKEN}`, ""], // in the hash
+    [`https://a-ok.ai/newsletter/unsubscribe?${TOKEN}`, ""], // a parameter with no name
+    [`https://a-ok.ai/newsletter/unsubscribe?x=1?t=${TOKEN}`, ""], // a second "?"
+    [`https://a-ok.ai/newsletter/unsubscribe?t%3D${TOKEN}`, ""], // an encoded "="
+    [`https://a-ok.ai/Newsletter/Unsubscribe/?t=${TOKEN}#x`, ""],
+    ["https://a-ok.ai/", UNSUBSCRIBE], // in the referrer, which PostHog never masks
+    ["https://a-ok.ai/products/hallucinated-tee", `https://a-ok.ai/newsletter/unsubscribe#t=${TOKEN}`],
+  ]) {
+    assert.equal(postHogConfig(href, referrer), null, `PostHog would start on ${href} from ${referrer}`);
+  }
+  // A referrer that is the mailing-list page alone is fine (the page sends only the site's address on).
+  assert.ok(postHogConfig("https://a-ok.ai/", "https://a-ok.ai/newsletter/unsubscribe"));
+});
+
+test("only this site's own mailing-list pages hold PostHog back as a referrer", () => {
+  // Another site's newsletter page, with a query or hash, is a normal outside visit: it is counted.
+  for (const referrer of [
+    "https://example.com/newsletter/weekly?issue=5",
+    "https://example.com/newsletter/x?y=1",
+    "https://example.com/Newsletter/#latest",
+    "https://a-ok.ai.example.com/newsletter/unsubscribe?t=1", // a look-alike host is not ours
+  ]) {
+    const record = firstVisitRecord("https://a-ok.ai/", referrer);
+    assert.ok(record, `PostHog would not start on https://a-ok.ai/ from ${referrer}`);
+    assert.equal(record.props.$initial_referrer, referrer);
+    assert.ok(postHogConfig("https://a-ok.ai/products/hallucinated-tee", referrer));
+  }
+  // The shop's own mailing-list page with a query still makes PostHog wait, on any page of the shop.
+  for (const href of ["https://a-ok.ai/", "https://a-ok.ai/products/hallucinated-tee?src=x01"]) {
+    assert.equal(postHogConfig(href, `https://a-ok.ai/newsletter/weekly?issue=5`), null);
+    assert.equal(postHogConfig(href, UNSUBSCRIBE), null);
+  }
+});
+
 test("other pages start PostHog as before, with their address and tags whole", () => {
   const href = "https://a-ok.ai/products/hallucinated-tee?utm_source=x&utm_campaign=first-buyers&src=x01#reviews";
   const record = firstVisitRecord(href, "https://news.ycombinator.com/");
@@ -129,9 +187,10 @@ test("other pages start PostHog as before, with their address and tags whole", (
 });
 
 test("only parameters holding a reference are added to the masked list", () => {
-  assert.deepEqual(orderRefParams("https://a-ok.ai/?utm_source=x&src=x01"), ["session_id"]);
-  assert.deepEqual(orderRefParams(`https://a-ok.ai/thanks?ref=${PI_ID}&a=b#x=${SESSION_ID}`), ["session_id", "ref"]);
-  assert.deepEqual(orderRefParams(`https://a-ok.ai/thanks?api=api_3QabcDEFghiJKLmnoPQRstu1`), ["session_id"]);
+  assert.deepEqual(orderRefParams("https://a-ok.ai/?utm_source=x&src=x01"), ["session_id", "t"]);
+  assert.deepEqual(orderRefParams(`https://a-ok.ai/thanks?ref=${PI_ID}&a=b#x=${SESSION_ID}`), ["session_id", "t", "ref"]);
+  assert.deepEqual(orderRefParams(`https://a-ok.ai/thanks?api=api_3QabcDEFghiJKLmnoPQRstu1`), ["session_id", "t"]);
+  assert.deepEqual(orderRefParams("https://a-ok.ai/newsletter/unsubscribe?utm_source=email&t=x"), ["session_id", "t", "utm_source"]);
 });
 
 test("PostHog starts only on settings read right before it starts", () => {
@@ -144,12 +203,12 @@ test("PostHog starts only on settings read right before it starts", () => {
   assert.match(read("app/components/analytics/PostHogInit.tsx"), /void initAnalytics\(key\);/);
 });
 
-test("the thank-you pages pass on only the site's address as referrer, the gift card none", async () => {
+test("the thank-you and unsubscribe pages pass on only the site's address as referrer, the gift card none", async () => {
   const config = createRequire(import.meta.url)(path.join(root, "next.config.js")) as {
     headers: () => Promise<{ source: string; headers: { key: string; value: string }[] }[]>;
   };
   const rules = await config.headers();
-  for (const source of ["/checkout/success", "/monthly-deals/success"]) {
+  for (const source of ["/checkout/success", "/monthly-deals/success", "/newsletter/unsubscribe"]) {
     const rule = rules.find((r) => r.source === source);
     assert.ok(rule, `no header rule for ${source}`);
     assert.deepEqual(
