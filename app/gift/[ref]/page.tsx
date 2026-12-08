@@ -1,0 +1,105 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getStripeClient } from "@/app/lib/stripe-client";
+import { loadGiftCard } from "@/app/lib/gift-card";
+import PrintButton from "./PrintButton";
+
+/*
+ * A card to print and hand over when a present is still on its way. Reached from the thank-you
+ * pages and the agent order email by the order's Stripe id. What it may show, and why, is in
+ * app/lib/gift-card.ts: item names, colours and pictures, never prices or the buyer's details.
+ */
+
+// Read from Stripe on every visit: an order's card is never built ahead of time or cached.
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "A gift is on its way | A-OK",
+  // The address holds the order's reference: keep it out of search results and other sites' logs.
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
+};
+
+// When printing, only the card shows, on one page: no site header, footer, buttons or page colour.
+// No ">" or quotes in here: React escapes them in a style tag, and the page would then differ
+// between server and browser.
+const PRINT_CSS = `
+@page { margin: 14mm; }
+@media print {
+  html, body { background: #fff !important; }
+  .receipt-sheet header, .receipt-sheet footer { display: none !important; }
+  .receipt-sheet { min-height: 0 !important; border: 0 !important; box-shadow: none !important; }
+  .receipt-sheet, .receipt-sheet main, .gift-page { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  .gift-card { box-shadow: none !important; break-inside: avoid; }
+  .gift-card::after { display: none; }
+}
+`;
+
+export default async function GiftCardPage({ params }: { params: { ref: string } }) {
+  const stripe = getStripeClient();
+  if (!stripe) notFound();
+  // Anything that isn't a Stripe order id is refused before Stripe is asked.
+  const card = await loadGiftCard(stripe, params.ref);
+  if (!card) notFound();
+
+  return (
+    <div className="gift-page px-5 py-12 sm:px-8 lg:py-16">
+      <style>{PRINT_CSS}</style>
+      <div className="mx-auto max-w-xl">
+        <div className="mb-8 space-y-4 print:hidden">
+          <p>
+            Print this and hand it over on the day. It shows what&apos;s coming, with no prices.
+          </p>
+          <div className="flex flex-col gap-4 sm:flex-row">
+            <PrintButton />
+            <Link href="/" className="btn btn-outline justify-between gap-6">
+              Back to the shop <span aria-hidden="true">↗</span>
+            </Link>
+          </div>
+        </div>
+
+        <article className="gift-card receipt-slip px-6 py-8 sm:px-10">
+          <p className="micro border-b border-dashed border-dark pb-4 text-center">A–OK / Apes On Keys</p>
+
+          <h1 className="display-heading mt-8 text-center text-[clamp(44px,10vw,72px)]">
+            A gift is
+            <br />
+            <span className="text-primary">on its way.</span>
+          </h1>
+          <p className="mt-5 text-center">It&apos;s printed to order, so it&apos;s still being made. This is what&apos;s coming:</p>
+
+          <ul className="mt-8 space-y-5 border-t-2 border-dashed border-dark pt-6">
+            {card.items.map((item, index) => (
+              <li key={`${item.name}-${item.color ?? ""}-${index}`} className="flex items-center gap-5">
+                <div className="relative h-24 w-24 shrink-0 overflow-hidden border border-dark bg-white">
+                  {item.image && (
+                    <Image src={item.image} alt="" fill className="object-contain" sizes="96px" />
+                  )}
+                </div>
+                <div>
+                  <p className="font-display text-2xl font-bold uppercase leading-tight">{item.name}</p>
+                  <p className="micro mt-1">
+                    {[item.color, item.quantity > 1 ? `× ${item.quantity}` : ""].filter(Boolean).join(" · ")}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-10 grid gap-6 border-t-2 border-dashed border-dark pt-6 sm:grid-cols-2">
+            <p className="micro flex items-end gap-2">
+              To <span className="block h-6 flex-1 border-b border-dark" aria-hidden="true" />
+            </p>
+            <p className="micro flex items-end gap-2">
+              From <span className="block h-6 flex-1 border-b border-dark" aria-hidden="true" />
+            </p>
+          </div>
+
+          <p className="micro mt-8 text-center">a-ok.ai</p>
+        </article>
+      </div>
+    </div>
+  );
+}

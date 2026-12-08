@@ -3,6 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
 
 function MonthlyDealsSuccessContent() {
   const searchParams = useSearchParams();
@@ -157,6 +158,19 @@ function MonthlyDealsSuccessContent() {
             <p>✓ You&apos;ll receive tracking information once shipped</p>
           </div>
         </div>
+
+        {/* Gift card: no prices, for handing over while the order is on its way */}
+        {isOrderRef(sessionId) && (
+          <div className="border-2 border-dashed border-dark p-6 mb-8 text-left">
+            <h3 className="font-bebas-neue text-lg mb-2">GIVING IT AS A GIFT?</h3>
+            <p className="mb-4">
+              Print a card to hand over while it&apos;s on its way. It shows what&apos;s coming, with no prices.
+            </p>
+            <Link href={giftCardPath(sessionId)} className="btn btn-outline inline-block">
+              Print a gift card
+            </Link>
+          </div>
+        )}
 
         {/* Action Buttons */}
         <div className="space-y-4">

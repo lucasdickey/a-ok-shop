@@ -19,6 +19,7 @@ import {
 import { printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
 import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import type { MPPItem } from "@/app/types/mpp";
+import { giftCardEmailLine } from "@/app/lib/gift-card";
 
 export const runtime = "nodejs";
 // Room for the Stripe, Printful and email calls; a run cut short is retried by Stripe and is safe to repeat.
@@ -364,6 +365,9 @@ async function sendConfirmationEmail(orderData: any) {
     return;
   }
 
+  // A link to the printable gift card (app/lib/gift-card.ts), after the order details.
+  const giftCard = giftCardEmailLine(orderData.paymentIntentId || orderData.sessionId);
+
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -376,8 +380,8 @@ async function sendConfirmationEmail(orderData: any) {
       from: process.env.ORDER_EMAIL_FROM || "A-OK <orders@a-ok.ai>",
       to: orderData.customerEmail,
       subject,
-      html: generateOrderEmailHTML(orderData, storeName),
-      text: generateOrderEmailText(orderData, storeName),
+      html: generateOrderEmailHTML(orderData, storeName) + (giftCard?.html ?? ""),
+      text: [generateOrderEmailText(orderData, storeName), giftCard?.text].filter(Boolean).join("\n\n"),
     }),
   });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
+import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 
@@ -88,6 +89,18 @@ function CheckoutSuccessContent() {
               </li>
             ))}
           </ul>
+
+          {isOrderRef(sessionId) && (
+            <div className="mt-6 border-t-2 border-dashed border-dark pt-4">
+              <h2 className="micro font-normal">Giving it as a gift?</h2>
+              <p className="mt-2">
+                Print a card to hand over while it&apos;s on its way. It shows what&apos;s coming, with no prices.
+              </p>
+              <Link href={giftCardPath(sessionId)} className="btn btn-outline mt-4 justify-between gap-6">
+                Print a gift card <span aria-hidden="true">↗</span>
+              </Link>
+            </div>
+          )}
 
           <div className="mt-6 flex justify-between border-t-2 border-dashed border-dark pt-4 text-[15px] font-bold">
             <span>YOU BELONG HERE.</span>

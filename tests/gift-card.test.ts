@@ -1,0 +1,276 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import type Stripe from "stripe";
+import { getAllProducts } from "@/app/lib/catalog";
+import { MONTHLY_DEAL, monthlyDealVariantId } from "@/app/lib/monthly-deal";
+import { giftCardEmailLine, giftCardPath, isOrderRef, loadGiftCard } from "@/app/lib/gift-card";
+
+/*
+ * The printable gift card (app/gift/[ref]/page.tsx) is opened by anyone who has its link, often
+ * the person receiving the present. These checks hold it to three things: it opens only for a
+ * long Stripe id of a paid order, never for a guessable number or an unknown id; it shows the
+ * items' names, colours and pictures and nothing else from the order (no price, size, total,
+ * name, email, phone or address); and the thank-you pages and buyer email link to it.
+ */
+
+const root = path.resolve(fileURLToPath(import.meta.url), "../..");
+const read = (file: string) => readFileSync(path.join(root, file), "utf8");
+
+const SESSION_ID = "cs_live_a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8s9T0";
+const PI_ID = "pi_3QabcDEFghiJKLmnoPQRstu1";
+
+// A real catalog tee, in its first colour.
+const product = getAllProducts().find((p) => p.variants.edges.length > 0 && p.productType.toLowerCase().includes("shirt"))
+  ?? getAllProducts()[0];
+const variant = product.variants.edges[0].node;
+const variantColor = variant.selectedOptions?.find((o) => o.name.toLowerCase() === "color")?.value;
+
+// What the buyer typed in at checkout. None of it may reach the card.
+const PRIVATE = {
+  name: "Jordan Privatename",
+  email: "jordan.private@example.com",
+  phone: "+15550001234",
+  line1: "742 Secret Lane",
+  city: "Hiddenville",
+  postal: "90210",
+};
+
+function lineItem(
+  description: string,
+  metadata: Record<string, string>,
+  quantity: number,
+  amountCents: number
+): Stripe.LineItem {
+  return {
+    id: `li_${Math.random().toString(36).slice(2)}`,
+    object: "item",
+    description,
+    quantity,
+    amount_total: amountCents,
+    amount_subtotal: amountCents,
+    price: { product: { id: "prod_x", deleted: undefined, metadata } },
+  } as unknown as Stripe.LineItem;
+}
+
+const LINE_ITEMS: Stripe.LineItem[] = [
+  lineItem(
+    `${product.title} - ${variantColor ?? ""} / XL`,
+    { size: "XL", color: variantColor ?? "", variantId: variant.id, sku: "SKU-1" },
+    2,
+    12345
+  ),
+  lineItem(
+    `${MONTHLY_DEAL.title} - Navy / M`,
+    { size: "M", color: "Navy", variantId: monthlyDealVariantId("M", "Navy"), sku: "" },
+    1,
+    5000
+  ),
+  // A line the shop doesn't know (say, a product removed from Stripe): left off the card.
+  lineItem("Mystery line 777", { size: "S", variantId: "gid://nothing/0" }, 1, 777),
+];
+
+function paidSession(overrides: Partial<Stripe.Checkout.Session> = {}): Stripe.Checkout.Session {
+  return {
+    id: SESSION_ID,
+    object: "checkout.session",
+    status: "complete",
+    payment_status: "paid",
+    amount_total: 22222,
+    amount_subtotal: 20000,
+    customer_details: { name: PRIVATE.name, email: PRIVATE.email, phone: PRIVATE.phone },
+    collected_information: {
+      shipping_details: {
+        name: PRIVATE.name,
+        address: { line1: PRIVATE.line1, city: PRIVATE.city, postal_code: PRIVATE.postal, country: "US" },
+      },
+    },
+    ...overrides,
+  } as unknown as Stripe.Checkout.Session;
+}
+
+/** A stand-in for the Stripe client that knows one order of each kind. */
+function fakeStripe(options: {
+  session?: Stripe.Checkout.Session;
+  paymentIntent?: Partial<Stripe.PaymentIntent>;
+} = {}) {
+  const calls: string[] = [];
+  const missing = () => Object.assign(new Error("No such object"), { code: "resource_missing", statusCode: 404 });
+  return {
+    calls,
+    checkout: {
+      sessions: {
+        retrieve: async (id: string) => {
+          calls.push(`session:${id}`);
+          if (options.session && id === options.session.id) return options.session;
+          throw missing();
+        },
+        listLineItems: async (id: string) => {
+          calls.push(`lines:${id}`);
+          return { data: LINE_ITEMS, has_more: false };
+        },
+      },
+    },
+    paymentIntents: {
+      retrieve: async (id: string) => {
+        calls.push(`pi:${id}`);
+        if (options.paymentIntent && id === options.paymentIntent.id) return options.paymentIntent as Stripe.PaymentIntent;
+        throw missing();
+      },
+    },
+  };
+}
+
+function assertNothingPrivate(card: unknown) {
+  const json = JSON.stringify(card);
+  for (const value of Object.values(PRIVATE)) assert.ok(!json.includes(value), `card shows the buyer's ${value}`);
+  assert.doesNotMatch(json, /\$|amount|price|total|subtotal|sku|size/i, "card carries a price, total, SKU or size");
+  for (const amount of ["123.45", "12345", "50.00", "222.22", "22222", "777"]) {
+    assert.ok(!json.includes(amount), `card carries the amount ${amount}`);
+  }
+  assert.ok(!json.includes("XL"), "card carries the ordered size");
+}
+
+test("only long Stripe order ids are card references, never counting numbers or odd text", () => {
+  assert.ok(isOrderRef(SESSION_ID));
+  assert.ok(isOrderRef("cs_test_a1B2c3D4e5F6g7H8i9J0k1L2"));
+  assert.ok(isOrderRef(PI_ID));
+  for (const bad of [
+    "1",
+    "42",
+    "1001",
+    "order-17",
+    "cs_live_short",
+    "cs_live_",
+    "pi_123",
+    `${SESSION_ID}/../x`,
+    `${SESSION_ID}%2F`,
+    ` ${SESSION_ID}`,
+    "ch_3QabcDEFghiJKLmnoPQRstu1",
+    "",
+    undefined,
+    null,
+    42,
+  ]) {
+    assert.equal(isOrderRef(bad), false, `${String(bad)} was accepted`);
+  }
+});
+
+test("a paid order's card lists each known item by name, colour and picture, and nothing private", async () => {
+  const stripe = fakeStripe({ session: paidSession() });
+  const card = await loadGiftCard(stripe, SESSION_ID);
+  assert.ok(card);
+  assert.deepEqual(card.items.map((item) => item.name), [product.title, MONTHLY_DEAL.title]);
+  assert.equal(card.items[0].color, variantColor);
+  assert.equal(card.items[0].quantity, 2);
+  assert.ok(card.items[0].image, "the catalog item has a picture");
+  assert.equal(card.items[1].color, "Navy");
+  assert.equal(card.items[1].image, MONTHLY_DEAL.images[0]);
+  for (const item of card.items) {
+    assert.deepEqual(
+      Object.keys(item).sort().filter((key) => !["color", "image", "name", "quantity"].includes(key)),
+      [],
+      "a card item carries more than name, colour, picture and quantity"
+    );
+  }
+  assertNothingPrivate(card);
+});
+
+test("an unknown reference gets no card", async () => {
+  const stripe = fakeStripe({ session: paidSession() });
+  assert.equal(await loadGiftCard(stripe, "cs_live_ZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"), null);
+  assert.equal(await loadGiftCard(stripe, "pi_3ZZZZZZZZZZZZZZZZZZZZZZZZ"), null);
+});
+
+test("a malformed or guessable reference is refused before Stripe is asked", async () => {
+  const stripe = fakeStripe({ session: paidSession() });
+  for (const bad of ["1", "1001", "../admin", "cs_live_short", ""]) {
+    assert.equal(await loadGiftCard(stripe, bad), null);
+  }
+  assert.deepEqual(stripe.calls, []);
+});
+
+test("an order that isn't paid gets no card", async () => {
+  for (const overrides of [
+    { status: "open", payment_status: "unpaid" },
+    { status: "complete", payment_status: "unpaid" },
+    { status: "expired", payment_status: "unpaid" },
+  ] as Array<Partial<Stripe.Checkout.Session>>) {
+    const stripe = fakeStripe({ session: paidSession(overrides) });
+    assert.equal(await loadGiftCard(stripe, SESSION_ID), null, JSON.stringify(overrides));
+  }
+});
+
+test("an agent order's card comes from its saved items; other payments get none", async () => {
+  const items = JSON.stringify([{ handle: product.handle, variantId: variant.id, quantity: 1, size: "XL" }]);
+  const agentOrder = {
+    id: PI_ID,
+    status: "succeeded",
+    amount: 4321,
+    receipt_email: PRIVATE.email,
+    shipping: { name: PRIVATE.name, address: { line1: PRIVATE.line1 } },
+    metadata: { source: "mpp-agent", items, customerEmail: PRIVATE.email },
+  } as unknown as Partial<Stripe.PaymentIntent>;
+
+  const card = await loadGiftCard(fakeStripe({ paymentIntent: agentOrder }), PI_ID);
+  assert.ok(card);
+  assert.deepEqual(card.items.map((item) => item.name), [product.title]);
+  assertNothingPrivate(card);
+  assert.ok(!JSON.stringify(card).includes("4321"));
+
+  const notOurs = { ...agentOrder, metadata: { items } } as Partial<Stripe.PaymentIntent>;
+  assert.equal(await loadGiftCard(fakeStripe({ paymentIntent: notOurs }), PI_ID), null);
+  const unpaid = { ...agentOrder, status: "requires_payment_method" } as Partial<Stripe.PaymentIntent>;
+  assert.equal(await loadGiftCard(fakeStripe({ paymentIntent: unpaid }), PI_ID), null);
+});
+
+test("Stripe errors other than 'not found' are not hidden as a missing card", async () => {
+  const stripe = fakeStripe();
+  stripe.checkout.sessions.retrieve = async () => {
+    throw Object.assign(new Error("Stripe is down"), { statusCode: 500 });
+  };
+  await assert.rejects(loadGiftCard(stripe, SESSION_ID), /Stripe is down/);
+});
+
+test("the buyer's order email links to the card, with no price in the line", () => {
+  const line = giftCardEmailLine(PI_ID);
+  assert.ok(line);
+  assert.ok(line.text.includes(`/gift/${PI_ID}`));
+  assert.ok(line.html.includes(`href="https://`) && line.html.includes(`/gift/${PI_ID}"`));
+  assert.doesNotMatch(line.text + line.html, /\$\d/);
+  assert.equal(giftCardEmailLine("17"), null);
+  assert.equal(giftCardEmailLine(undefined), null);
+
+  const route = read("app/api/stripe/webhook/route.ts");
+  assert.match(route, /const giftCard = giftCardEmailLine\(orderData\.paymentIntentId \|\| orderData\.sessionId\)/);
+  assert.match(route, /html: generateOrderEmailHTML\(orderData, storeName\) \+ \(giftCard\?\.html \?\? ""\)/);
+  assert.match(route, /text: \[generateOrderEmailText\(orderData, storeName\), giftCard\?\.text\]/);
+});
+
+test("both thank-you pages link to the card by the order's own reference", () => {
+  assert.equal(giftCardPath(SESSION_ID), `/gift/${SESSION_ID}`);
+  for (const file of ["app/checkout/success/page.tsx", "app/monthly-deals/success/page.tsx"]) {
+    const page = read(file);
+    assert.match(page, /isOrderRef\(sessionId\) &&/, `${file} doesn't check the reference`);
+    assert.match(page, /href=\{giftCardPath\(sessionId\)\}/, `${file} doesn't link to the card`);
+  }
+});
+
+test("the card page is never cached, indexed or sent on as a referrer, and reads nothing private", () => {
+  const page = read("app/gift/[ref]/page.tsx");
+  assert.match(page, /export const dynamic = "force-dynamic"/);
+  assert.match(page, /robots: \{ index: false, follow: false \}/);
+  assert.match(page, /referrer: "no-referrer"/);
+  assert.match(page, /if \(!card\) notFound\(\)/);
+  // The page shows only what loadGiftCard returns; it never reads Stripe's order fields itself.
+  assert.doesNotMatch(page, /customer_details|shipping_details|amount_|unit_amount|\.price\b|receipt_email|\.size\b|\.metadata\b/);
+});
+
+test("the card's words stay plain: no sales push and no prices", () => {
+  const page = read("app/gift/[ref]/page.tsx");
+  const shown = (page.match(/>([^<>{}]*[A-Za-z][^<>{}]*)</g) ?? []).join(" ");
+  assert.match(shown, /A gift is/);
+  assert.doesNotMatch(shown, /\$|buy now|shop now|limited|hurry|sale|discount|ho ho|merry|festive|jolly/i);
+});
