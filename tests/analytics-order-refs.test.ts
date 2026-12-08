@@ -108,10 +108,5 @@ test("both analytics tools are wired to their cleaning step", () => {
   assert.match(layout, /import Analytics from "\.\/components\/analytics\/VercelAnalytics";/);
   assert.match(layout, /<Analytics \/>/);
   assert.doesNotMatch(layout, /from "@vercel\/analytics/, "the layout still loads Vercel's analytics without cleaning");
-  // A card link opened straight from a message doesn't start PostHog until the visitor moves on,
-  // since PostHog keeps the first page it starts on in a cookie its cleaning step never sees.
-  assert.match(
-    read("app/components/analytics/PostHogInit.tsx"),
-    /if \(pathname\?\.startsWith\('\/gift\/'\) && hasOrderRef\(window\.location\.href\)\) return;/
-  );
+  // PostHog's first-visit record, which this step never sees, is covered in analytics-first-page.test.ts.
 });

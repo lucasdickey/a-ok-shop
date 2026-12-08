@@ -3,20 +3,18 @@
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { initAnalytics } from '@/app/lib/analytics';
-import { hasOrderRef } from '@/app/lib/gift-card-link';
 
 // Starts PostHog once per page load. Renders nothing.
-// On a page opened with an order reference in its address (a gift card link, usually opened by the
-// person getting the present), it waits until the visitor moves to a page without one: PostHog keeps
-// the first page it starts on in a cookie, which its own cleaning step (scrubOrderRefs) never sees.
-// Every event it sends after starting is cleaned, so later visits to such pages record "[order]".
+// PostHog keeps the first page it starts on, which its cleaning step (scrubOrderRefs) never sees, so
+// it doesn't start on a page whose address or referrer holds an order reference it can't mask, like a
+// gift card link opened from a message (see postHogConfig in app/lib/analytics.ts); it tries again on
+// each page the visitor moves to. Every event it sends after starting is cleaned.
 export default function PostHogInit() {
   const pathname = usePathname();
 
   useEffect(() => {
     const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
     if (!key) return;
-    if (pathname?.startsWith('/gift/') && hasOrderRef(window.location.href)) return;
     void initAnalytics(key);
   }, [pathname]);
 

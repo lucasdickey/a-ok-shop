@@ -1,8 +1,8 @@
-import type { CaptureResult, PostHog } from 'posthog-js';
+import type { CaptureResult, PostHog, PostHogConfig } from 'posthog-js';
 
 import type { GoesWithReasonKind } from './goes-with-card';
 import type { BeforeSendEvent } from '@vercel/analytics/next';
-import { hideOrderRefs } from './gift-card-link';
+import { hasOrderRef, hideOrderRefs } from './gift-card-link';
 
 // Store events sent to PostHog. Page views and clicks are captured automatically.
 type AnalyticsEvents = {
@@ -63,27 +63,105 @@ export function beforeSendToVercel(event: BeforeSendEvent): BeforeSendEvent {
   return { ...event, url: hideOrderRefs(event.url) };
 }
 
+/*
+ * The first page PostHog starts on in a browser is kept, with its referrer, as the visitor's first-visit
+ * record: in PostHog's cookie, and in the feature-flag request (/ingest/flags/), which doesn't pass
+ * through before_send. So an order reference must be out of that record before PostHog starts. That
+ * happens on a thank-you page that is the browser's first visit, the usual case for a buyer paying for
+ * an order an AI agent started. PostHog's own masking replaces the value of the query parameters named
+ * below with "<masked>" in that record and in every event's address; any other place in the address
+ * (a gift card's path, the hash) or a referrer holding one, and PostHog waits for a page without one.
+ */
+
+/** Masked always: the thank-you pages' `?session_id=` (app/checkout/success, app/monthly-deals/success). */
+const ORDER_REF_PARAMS = ['session_id'];
+
+/** Decoded text, or the text as it was if it isn't valid percent-encoding. */
+function decoded(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
+function holdsOrderRef(text: string): boolean {
+  return hasOrderRef(text) || hasOrderRef(decoded(text));
+}
+
+/**
+ * The address's query parameters for PostHog to mask: `session_id`, and any other whose value holds an
+ * order reference (an agent may send the buyer back to its own choice of address). Names are taken as
+ * written in the address, split the way PostHog splits them, so they match the names it compares.
+ */
+export function orderRefParams(href: string): string[] {
+  const query = href.split('#')[0].split('?')[1] ?? '';
+  const names = new Set(ORDER_REF_PARAMS);
+  for (const part of query.split('&')) {
+    const [name, ...value] = part.split('=');
+    if (value.length && holdsOrderRef(value.join('='))) names.add(name);
+  }
+  return Array.from(names);
+}
+
+/** True when nothing in the address, once those parameters are masked, or in the referrer, is an order reference. */
+export function safeFirstPage(href: string, referrer: string, maskedParams: string[]): boolean {
+  const [beforeHash, ...hash] = href.split('#');
+  const [path, ...query] = beforeHash.split('?');
+  const kept = query
+    .join('?')
+    .split('&')
+    .map((part) => {
+      const name = part.split('=')[0];
+      return part.includes('=') && maskedParams.includes(name) ? name : part;
+    });
+  return !holdsOrderRef([path, ...kept, ...hash].join(' ')) && !holdsOrderRef(referrer);
+}
+
+/**
+ * PostHog's settings for a page at `href`, reached from `referrer`; null when PostHog must not start on
+ * it (see above). Read again right before PostHog starts, since it reads the page's address then.
+ */
+export function postHogConfig(href: string, referrer: string): Partial<PostHogConfig> | null {
+  const maskedParams = orderRefParams(href);
+  if (!safeFirstPage(href, referrer, maskedParams)) return null;
+  return {
+    // Sent through our own domain (see the /ingest rewrite in next.config.js) so ad blockers don't drop it.
+    api_host: '/ingest',
+    ui_host: 'https://us.posthog.com',
+    // Includes page views on client-side navigation.
+    defaults: '2026-08-30',
+    autocapture: true,
+    // The launch posts' short tag (?src=x01, app/lib/source-tag.ts), read like a utm_ tag. It is already in the page address PostHog gets.
+    custom_campaign_params: ['src'],
+    // The PostHog project is shared with other sites; never record sessions here even if replay is
+    // switched on there, since the game's win screen shows a live discount code.
+    disable_session_recording: true,
+    // Order references are masked in the first-visit record (see above). This also masks ad click ids
+    // (gclid, fbclid, twclid, rdt_cid and the like) to "<masked>"; utm_ and src tags are kept.
+    mask_personal_data_properties: true,
+    custom_personal_data_properties: maskedParams,
+    // No order reference leaves the browser in an event (see scrubOrderRefs above).
+    before_send: beforeSendToPostHog,
+  };
+}
+
 let client: PostHog | null = null;
 let starting: Promise<void> | null = null;
 
-// Loads posthog-js only when a key is configured, so visitors don't download it otherwise.
+// Loads posthog-js only when a key is configured, so visitors don't download it otherwise. On a page
+// PostHog must not start on, it does nothing; the next page the visitor opens tries again.
 export function initAnalytics(key: string) {
-  starting ??= import('posthog-js').then(({ default: posthog }) => {
-    posthog.init(key, {
-      // Sent through our own domain (see the /ingest rewrite in next.config.js) so ad blockers don't drop it.
-      api_host: '/ingest',
-      ui_host: 'https://us.posthog.com',
-      // Includes page views on client-side navigation.
-      defaults: '2026-08-30',
-      autocapture: true,
-      // The launch posts' short tag (?src=x01, app/lib/source-tag.ts), read like a utm_ tag. It is already in the page address PostHog gets.
-      custom_campaign_params: ['src'],
-      // The PostHog project is shared with other sites; never record sessions here even if replay is
-      // switched on there, since the game's win screen shows a live discount code.
-      disable_session_recording: true,
-      // No order reference leaves the browser (see scrubOrderRefs above).
-      before_send: beforeSendToPostHog,
-    });
+  if (starting) return starting;
+  if (!postHogConfig(window.location.href, document.referrer)) return Promise.resolve();
+  starting = import('posthog-js').then(({ default: posthog }) => {
+    // The visitor may have moved on while posthog-js loaded, and PostHog reads the address now.
+    const config = postHogConfig(window.location.href, document.referrer);
+    if (!config) {
+      starting = null;
+      return;
+    }
+    posthog.init(key, config);
     client = posthog;
   });
   return starting;
