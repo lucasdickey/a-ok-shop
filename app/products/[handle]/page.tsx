@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { buildProductJsonLd, productMarkdownUrl } from "@/app/lib/agent-docs";
 import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
+import { productShareMetadata } from "@/app/lib/share";
 import { pickGoesWith, toGoesWithCard } from "@/app/lib/goes-with";
 import { CLOTHING_SIZES, getClothingSizes, isClothing } from "@/app/lib/sizes";
 import { ProductPageContent } from "./ProductPageClient";
@@ -10,27 +11,14 @@ export const dynamic = "force-dynamic";
 
 // DO NOT PUT IN HARDCODED VALUES IN HERE -- EVERYTHING SHOULD BE DYNAMICALLY GENERATED FROM THE CATALOG
 
-// Page title, search description and social preview, from the product's copy when it has some.
+// Page title, search description and the card a shared link shows (app/lib/share.ts).
 export async function generateMetadata({ params }: { params: { handle: string } }): Promise<Metadata> {
   const product = getProductByHandle(params.handle);
   if (!product) return {};
-  const title = product.seo?.title ?? `${product.title} | A-OK`;
-  const description = product.seo?.description ?? product.description.slice(0, 160);
-  const image = product.images.edges[0]?.node;
+  const metadata = productShareMetadata(product);
   return {
-    title,
-    description,
-    alternates: { types: { "text/markdown": productMarkdownUrl(product.handle) } },
-    openGraph: {
-      title: product.seo?.socialTitle ?? title,
-      description: product.seo?.socialDescription ?? description,
-      images: image ? [{ url: image.url, alt: image.altText ?? product.title }] : [],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: product.seo?.socialTitle ?? title,
-      description: product.seo?.socialDescription ?? description,
-    },
+    ...metadata,
+    alternates: { ...metadata.alternates, types: { "text/markdown": productMarkdownUrl(product.handle) } },
   };
 }
 

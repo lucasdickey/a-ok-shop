@@ -9,6 +9,8 @@
     "vercel-build": "node scripts/generate-image-list.js && next build",
     "start": "next start",
     "lint": "next lint",
+    "share-cards": "node --import ./scripts/test/register.mjs scripts/generate-share-cards.ts",
+    "check:share-cards": "node --import ./scripts/test/register.mjs scripts/check-share-cards.ts",
     "test": "node --import ./scripts/test/register.mjs --test tests/*.test.ts"
   },
   "dependencies": {

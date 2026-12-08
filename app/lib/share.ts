@@ -1,0 +1,146 @@
+import type { Metadata } from "next";
+import shareCards from "../data/share-cards.json";
+import type { SimpleProduct } from "./catalog";
+import { absoluteUrl, SITE_URL } from "./site";
+
+/*
+ * What a shared link unfolds into on X, iMessage, Slack, Discord, LinkedIn and the rest:
+ * the Open Graph and X card tags of a page. Every page builds them here, so each carries a
+ * full picture address with its size, its own address, a title and a description.
+ *
+ * Product pages show a wide card drawn for the product (its photo, name and price), made by
+ * `npm run share-cards` into public/images/share/ and listed in app/data/share-cards.json.
+ * The product photos themselves are tall, and X crops a large card's picture to a wide strip.
+ */
+
+export const SITE_NAME = "a-ok.ai";
+export const SITE_TITLE = "ꓘO-∀ - A-OK Merch";
+export const SITE_DESCRIPTION = "Apes On Keys - Nerd Streetwear (for real)";
+
+export type ShareImage = { url: string; width: number; height: number; alt: string };
+
+/** The site-wide card, for pages without their own and for any product whose card is missing or out of date. */
+export const SITE_SHARE_IMAGE: ShareImage = {
+  url: "/images/og-club-receipt.png",
+  width: 1200,
+  height: 630,
+  alt: "Good taste. Keep the receipt. The Hallucination Club v1.0 tee in navy with an A-OK receipt ticket, $30.",
+};
+
+/** The game page's card, drawn by the same script. */
+export const GAME_SHARE_IMAGE: ShareImage = {
+  url: "/images/share/game.jpg",
+  width: 1200,
+  height: 630,
+  alt: "Run, Human, Run!, the A-OK arcade game: win it for 25% off.",
+};
+
+/** Where a product's drawn card is served. */
+export const shareCardPath = (handle: string) => `/images/share/${handle}.jpg`;
+
+/** Size of every drawn card: the 1.91:1 picture X, Facebook and LinkedIn show in full. */
+export const SHARE_CARD_SIZE = { width: 1200, height: 630 } as const;
+
+const KINDS: Record<string, string> = { "T-Shirts": "Tee", Hoodies: "Hoodie", Sweatshirts: "Sweatshirt" };
+
+/** "$30", or "$12.50" when there are cents. */
+export function formatPrice(amount: string | number, currency = "USD"): string {
+  const value = Number(amount);
+  const text = Number.isInteger(value) ? String(value) : value.toFixed(2);
+  return currency === "USD" ? `$${text}` : `${text} ${currency}`;
+}
+
+/**
+ * What a product's card shows. The card's record keeps the same facts, so a card drawn
+ * before a change of price, name or photo is never served.
+ */
+export function productCardFacts(product: Pick<SimpleProduct, "title" | "productType" | "priceRange" | "images">) {
+  const kind = KINDS[product.productType] ?? product.productType.replace(/s$/, "");
+  // "A-OK Transformer Unit — Exploded View Tee" -> name "Transformer Unit", line "Exploded View".
+  const bare = product.title
+    .replace(/^A-OK\s+/i, "")
+    .replace(new RegExp(`\\s+(${kind}|T-Shirt|Tee|Hoodie|Sweatshirt)$`, "i"), "")
+    .trim();
+  const [name, ...rest] = bare.split(/\s+[—–]\s+/);
+  const line = rest.join(" — ").replace(new RegExp(`\\s+(${kind}|Tee|Hoodie|Sweatshirt)$`, "i"), "").trim();
+  const photo = product.images.edges[0]?.node;
+  return {
+    name: name.trim(),
+    line,
+    kind,
+    price: formatPrice(product.priceRange.minVariantPrice.amount, product.priceRange.minVariantPrice.currencyCode),
+    photo: photo?.url ?? "",
+    photoAlt: photo?.altText ?? product.title,
+  };
+}
+
+export type ShareCardRecord = { file: string; width: number; height: number; name: string; line: string; price: string; photo: string };
+
+const CARDS = (shareCards as { cards: Record<string, ShareCardRecord> }).cards;
+
+/** The drawn card's record, when one was made from the product as it is now. */
+export function currentShareCard(product: SimpleProduct): ShareCardRecord | null {
+  const card = CARDS[product.handle];
+  if (!card) return null;
+  const facts = productCardFacts(product);
+  const same = card.name === facts.name && card.line === facts.line && card.price === facts.price && card.photo === facts.photo;
+  return same ? card : null;
+}
+
+/** The picture a shared product link shows: its drawn card, else the site-wide one. */
+export function productShareImage(product: SimpleProduct): ShareImage {
+  const card = currentShareCard(product);
+  if (!card) return SITE_SHARE_IMAGE;
+  const { price, photoAlt } = productCardFacts(product);
+  return { url: card.file, width: card.width, height: card.height, alt: `${photoAlt}. ${product.title}, ${price}.` };
+}
+
+type ShareInput = {
+  /** The page's own path, such as /products/a-ok-long-context-tee. */
+  path: string;
+  /** Browser tab and search title. */
+  title: string;
+  /** Search description. */
+  description: string;
+  /** Card title and description, when they differ from the search ones. */
+  shareTitle?: string;
+  shareDescription?: string;
+  image?: ShareImage;
+};
+
+/** Title, description, canonical address and card tags for one page. */
+export function shareMetadata({ path, title, description, shareTitle, shareDescription, image = SITE_SHARE_IMAGE }: ShareInput): Metadata {
+  const url = `${SITE_URL}${path === "/" ? "/" : path}`;
+  const images = [{ url: absoluteUrl(image.url), width: image.width, height: image.height, alt: image.alt }];
+  const cardTitle = shareTitle ?? title;
+  const cardDescription = shareDescription ?? description;
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { type: "website", locale: "en_US", siteName: SITE_NAME, url, title: cardTitle, description: cardDescription, images },
+    twitter: { card: "summary_large_image", title: cardTitle, description: cardDescription, images },
+  };
+}
+
+/** A product page's tags: its card, its price in the title, and the price tags Facebook and Pinterest read. */
+export function productShareMetadata(product: SimpleProduct): Metadata {
+  const { price } = productCardFacts(product);
+  const title = product.seo?.title ?? `${product.title} | A-OK`;
+  const description = product.seo?.description ?? product.description.slice(0, 160);
+  const metadata = shareMetadata({
+    path: `/products/${product.handle}`,
+    title,
+    description,
+    shareTitle: `${product.seo?.socialTitle ?? product.title}, ${price}`,
+    shareDescription: product.seo?.socialDescription ?? description,
+    image: productShareImage(product),
+  });
+  return {
+    ...metadata,
+    other: {
+      "product:price:amount": Number(product.priceRange.minVariantPrice.amount).toFixed(2),
+      "product:price:currency": product.priceRange.minVariantPrice.currencyCode,
+    },
+  };
+}

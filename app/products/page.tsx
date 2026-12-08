@@ -3,6 +3,13 @@ import { getAllProducts, getProductsByCategory, type SimpleProduct } from "@/app
 import { newTileSeed } from "@/app/lib/tileColors";
 import ProductBrowser from "./ProductBrowser";
 import { CATEGORY_FILTERS } from "./categories";
+import { shareMetadata } from "@/app/lib/share";
+
+export const metadata = shareMetadata({
+  path: "/products",
+  title: "Shop · A-OK",
+  description: "Tees and hoodies about tokens, context windows and the interesting mistakes in between. Printed when you order.",
+});
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0; // Disable caching for this page

@@ -1,7 +1,9 @@
 import { getAllProducts, getFeaturedProducts, getProductByHandle, getProductsByCategory, type SimpleProduct } from "@/app/lib/catalog";
 import { formatDropDate, getChaosMonkeys, getLatestDrop, type ChaosMonkey } from "@/app/lib/chaos-monkeys";
 import { absoluteUrl, SITE_URL } from "@/app/lib/site";
+import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_COUNTRIES } from "@/app/lib/shipping";
 import { CLOTHING_SIZES, getClothingSizes, isClothing } from "@/app/lib/sizes";
+import { isUsOnly } from "@/app/lib/us-only";
 
 /*
  * Plain-text versions of the shop for AI agents: /llms.txt, the markdown pages
@@ -195,6 +197,10 @@ ${variants.map((v) => `| ${v.id} | ${v.color ?? ""} | ${v.size ?? (sizes.length 
 export function buildProductJsonLd(product: SimpleProduct) {
   const { price, currency, colors, images } = describeProduct(product);
   const available = product.variants.edges.some(({ node }) => node.availableForSale);
+  // Canada too when any color on sale ships there (us-only.ts); the rate is the checkout's for this one item.
+  const toCanada = colors.length > 0 ? colors.some((color) => !isUsOnly(product.handle, color)) : !isUsOnly(product.handle);
+  const countries = SHIPPING_COUNTRIES.filter((country) => country === "US" || toCanada);
+  const shippingCents = Math.round(price * 100) >= FREE_SHIPPING_THRESHOLD_CENTS ? 0 : FLAT_SHIPPING_CENTS;
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -211,6 +217,18 @@ export function buildProductJsonLd(product: SimpleProduct) {
       priceCurrency: currency,
       availability: available ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       itemCondition: "https://schema.org/NewCondition",
+      shippingDetails: {
+        "@type": "OfferShippingDetails",
+        shippingRate: { "@type": "MonetaryAmount", value: (shippingCents / 100).toFixed(2), currency: "USD" },
+        shippingDestination: countries.map((country) => ({ "@type": "DefinedRegion", addressCountry: country })),
+      },
+      // Made to order, so sales are final; defects are handled case by case (see /returns).
+      hasMerchantReturnPolicy: {
+        "@type": "MerchantReturnPolicy",
+        applicableCountry: countries,
+        returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+        url: `${SITE_URL}/returns`,
+      },
     },
   };
 }

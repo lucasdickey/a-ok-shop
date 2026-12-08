@@ -2,7 +2,14 @@ import { createHash } from "crypto";
 import type Stripe from "stripe";
 import { getAllProducts, isSameId, type SimpleProduct } from "@/app/lib/catalog";
 import type { CheckoutLabels } from "@/app/lib/checkout-labels";
-import { SHIPPING_COUNTRIES, regionName, shipsTo, type ShippingCountry } from "@/app/lib/shipping";
+import {
+  FLAT_SHIPPING_CENTS,
+  FREE_SHIPPING_THRESHOLD_CENTS,
+  SHIPPING_COUNTRIES,
+  regionName,
+  shipsTo,
+  type ShippingCountry,
+} from "@/app/lib/shipping";
 import { cartShippingCountries, isUsOnly, usOnlyNote } from "@/app/lib/us-only";
 import { getClothingSizes, isClothing } from "@/app/lib/sizes";
 
@@ -13,8 +20,6 @@ import { getClothingSizes, isClothing } from "@/app/lib/sizes";
  * same shipping.
  */
 
-const FREE_SHIPPING_THRESHOLD_CENTS = 5000;
-const FLAT_SHIPPING_CENTS = 999;
 const MAX_QUANTITY_PER_ITEM = 20;
 export { SHIPPING_COUNTRIES };
 
