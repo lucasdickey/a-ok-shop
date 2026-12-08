@@ -7,6 +7,7 @@ import {
   formatAmount,
   listAllLineItems,
   ownerAlertEmail,
+  printfulFollowUp,
   printfulGaveUpEmail,
   printfulRecoveredEmail,
   toOrder,
@@ -167,14 +168,16 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
     throw new Error(`Printful order for ${order.sessionId} not made yet, Stripe will retry: ${result.reason}`);
   }
 
-  // Whether an email may have said "failed, retrying". Unknown (null) without Redis.
+  // Whether an email may have said "failed, retrying". Unknown (null) without Redis. Once it has,
+  // any outcome but "sent" ends in the give-up email, so a paid order never goes quiet.
   const toldRetrying = await hasRunOnce(`printful-retrying:${order.sessionId}`);
-  if (result.status === "sent" && toldRetrying === true) {
+  const followUp = printfulFollowUp(result, toldRetrying);
+  if (followUp === "recovered") {
     await runOnce(`printful-recovered:${order.sessionId}`, () =>
       sendOwnerEmail(printfulRecoveredEmail(order, result, retryUntil), `printful-recovered-${order.sessionId}`)
     );
   }
-  if (result.status === "failed" && toldRetrying !== false) {
+  if (followUp === "gave-up") {
     await runOnce(`printful-gave-up:${order.sessionId}`, () =>
       sendOwnerEmail(printfulGaveUpEmail(order, result, retryUntil), `printful-gave-up-${order.sessionId}`)
     );

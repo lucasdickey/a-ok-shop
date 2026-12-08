@@ -2,8 +2,10 @@
 // Code: app/api/stripe/webhook/route.ts, sendToPrintful in app/lib/printful.ts, and runOnce,
 // hasRunOnce and withLock in app/lib/kv.ts.
 //
-// One paid order whose every line maps to Printful (an order that doesn't map is never sent
-// and its alert says "place it by hand"; that path has no choices to explore). Stripe delivers
+// One paid order whose every line maps to Printful. Any run can instead find the order can't be
+// sent automatically (PRINTFUL_API_TOKEN removed, the documented off switch, or a line that no
+// longer maps after a redeploy): its result is then "handOff", and its alert, if it sends one,
+// says "place it by hand". Stripe delivers
 // its event up to MAX_DELIVERIES times (retries after a failure, plus duplicate deliveries,
 // which Stripe allows), and at most two runs of the webhook overlap. Any run can stop at any
 // point (function timeout or crash), which Stripe sees as a failure and retries. A Redis claim
@@ -27,7 +29,7 @@ function program(order, variant) {
     variant.markRetryingAfterAlert ? { kind: "once", step: "retrying", when: "retrying" } : null,
     { kind: "retry" }, // route.ts:166-168: still retrying, so return 500
     { kind: "once", step: "recovered", when: "sentAfterRetrying" }, // route.ts:171-176
-    { kind: "once", step: "gaveUp", when: "failedAndToldRetrying" }, // route.ts:177-181
+    { kind: "once", step: "gaveUp", when: "notSentAndToldRetrying" }, // route.ts fulfilPaidOrder, printfulFollowUp in paid-orders.ts
     { kind: "ack" }, // route.ts:116 responds 200, so Stripe stops
   ].filter(Boolean);
   if (order === "checkout") {
@@ -97,6 +99,7 @@ export function spec(config) {
     // (paid-orders.ts describeFulfilment): a failure after the window says "place it by hand";
     // the give-up email always does.
     if (step === "gaveUp" || (step === "alert" && run.result === "failed" && !run.inWindow)) s.toldByHand = true;
+    if (step === "alert" && run.result === "handOff") s.toldByHand = true;
   }
 
   /** Whether a conditional once-step applies to this run (route.ts:156-181). */
@@ -105,7 +108,12 @@ export function spec(config) {
     // hasRunOnce (kv.ts:47): true/false with Redis, null (unknown) without.
     const toldRetrying = redis ? s.claims.retrying === "done" : null;
     if (when === "sentAfterRetrying") return run.result === "sent" && toldRetrying === true;
-    if (when === "failedAndToldRetrying") return run.result === "failed" && toldRetrying !== false;
+    // printfulFollowUp (paid-orders.ts): after a "retrying" email, any result but "sent" gives up;
+    // without Redis a hand-off's own alert already says "place it by hand".
+    if (when === "notSentAndToldRetrying") {
+      if (run.result === "failed") return toldRetrying !== false;
+      return run.result === "handOff" && toldRetrying === true && !variant.gaveUpOnlyOnFailure;
+    }
     return true;
   }
 
@@ -269,6 +277,8 @@ export function spec(config) {
     };
 
     if (run.pf === "lock") {
+      // printful.ts:402-409: no token, or a line that can't be mapped, returns before any lock or call.
+      done(copy(s), "handOff", "Printful is switched off, or a line no longer maps, so nothing is sent (printful.ts:402-409)");
       if (!redis) {
         const t = copy(s);
         t.runs[i].pf = "lookup";
@@ -368,4 +378,7 @@ export const variants = {
   "broken-printful-failure-acked": { failureAcked: true },
   // "Retrying" remembered only after the email that says it (the first version of this branch).
   "broken-retrying-marked-after-email": { markRetryingAfterAlert: true },
+  // The give-up email only after a failure (the version reviewed at 6df1c98): a run after
+  // "retrying" that finds Printful switched off answers 200 with no email.
+  "broken-gave-up-only-on-failure": { gaveUpOnlyOnFailure: true },
 };

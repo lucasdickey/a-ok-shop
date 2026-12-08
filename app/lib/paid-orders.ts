@@ -303,9 +303,38 @@ export function printfulRecoveredEmail(order: Order, result: FulfilmentResult, r
   );
 }
 
+/**
+ * Which follow-up email a run owes the owner once it is not leaving Stripe to retry, given whether
+ * an earlier email may have said "Printful failed, retrying, don't place it by hand yet"
+ * (`toldRetrying`: true or false with Redis, null when unknown without it).
+ *
+ * Once the owner has been told "retrying", every outcome but "sent" must end in the give-up email,
+ * or the order is paid, never placed, and nobody is told: Printful switched off, a line that no
+ * longer maps, or nothing left to ship are all "place it by hand" now. Without Redis each run sends
+ * its own alert, which already says so for those outcomes, so only a failure adds the give-up email.
+ */
+export function printfulFollowUp(
+  result: FulfilmentResult,
+  toldRetrying: boolean | null
+): "recovered" | "gave-up" | null {
+  if (result.status === "sent") return toldRetrying === true ? "recovered" : null;
+  if (result.status === "failed") return toldRetrying !== false ? "gave-up" : null;
+  return toldRetrying === true ? "gave-up" : null;
+}
+
 /** Sent when the shop stops retrying an order Printful never took. */
 export function printfulGaveUpEmail(order: Order, result: FulfilmentResult, retryUntil: Date): OwnerEmail {
-  const { lines } = describeFulfilment(result, retryUntil, retryUntil);
+  const described = describeFulfilment(result, retryUntil, retryUntil).lines;
+  const lines =
+    result.status === "failed"
+      ? described
+      : [
+          "An earlier email said not to place this order by hand yet, as the shop was retrying Printful. It has stopped.",
+          "First search Printful for the reference in that email, in case an earlier attempt got through.",
+          ...(result.status === "nothing-to-ship"
+            ? ["The shop now finds nothing in this order to send to Printful. Check the items below and place by hand whatever needs making."]
+            : described),
+        ];
   return orderEmail(
     order,
     `Place A-OK order by hand: Printful didn't take it — ${who(order)}`,

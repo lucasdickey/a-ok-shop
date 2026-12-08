@@ -61,6 +61,29 @@ code it traces to. `node verification/run.mjs --paths` prints every path.
   the very end of the window. The email tells Lucas to search Printful for the order's
   reference first (`app/lib/paid-orders.ts:201`), which finds the order if it was made, and
   while `PRINTFUL_AUTO_CONFIRM` is off any second order would only be a draft.
+- **A second way in:** the same timeout inside the 6 hours, then Printful switched off (or a
+  line that no longer maps) before Stripe's retry. That run can't look Printful up, so it
+  gives up and says to place it by hand. That email, too, says to search Printful for the
+  reference from the earlier email first.
+
+### P2. Without Redis, a "retrying" order can still end with no hand-off email
+- **Rule broken:** Stripe stops retrying only once Printful has the order or Lucas is told to
+  place it by hand. Only with no `REDIS_URL`; the live site has it set.
+- **What happens:** a run emails "Printful failed, retrying, don't place it by hand yet".
+  Before Stripe's retry, Printful is switched off (`PRINTFUL_API_TOKEN` removed) or a line
+  stops mapping. The retry's alert says "place it by hand", but it carries the same Resend
+  idempotency key as the first alert, so Resend drops it. Without Redis the shop can't know
+  a "retrying" email went out, so it doesn't add the give-up email (adding it would send
+  every hand-placed order two emails), answers 200, and Stripe stops.
+- **Steps:** Stripe delivers the paid event; Printful fails inside the 6 hours and the alert
+  says "retrying"; Printful is switched off; Stripe retries; that run's alert is dropped as
+  a repeat; the run answers 200.
+- **Code:** `app/lib/paid-orders.ts` (`printfulFollowUp`), `app/api/stripe/webhook/route.ts`
+  (`fulfilPaidOrder`), `app/lib/kv.ts:25-28,47-48` (no Redis: nothing is remembered).
+- **Why it's left:** the live site runs with Redis, where the give-up email covers this
+  (`--variant broken-gave-up-only-on-failure` shows the gap with Redis, as reviewed at
+  `6df1c98`). The clean fix is to send orders to Printful automatically only when Redis is
+  set, which also removes the no-Redis reliance on Printful refusing a repeated reference.
 
 ## Fixed on this branch
 
@@ -192,8 +215,10 @@ These only affect carts saved before a size list changed.
   and again after any error, and Printful refuses a second order with the same reference
   (`--variant broken-printful-repeats` shows two orders without both).
 - Stripe stops retrying only once Printful has the order or Lucas has been told to place it
-  by hand (`--variant broken-printful-failure-acked` and
-  `--variant broken-retrying-marked-after-email` show the order dropped). The second variant
+  by hand, with Redis (P2 is the no-Redis case). That includes a retry that finds Printful
+  switched off after a "retrying" email: it sends the give-up email
+  (`--variant broken-printful-failure-acked`, `--variant broken-retrying-marked-after-email`
+  and `--variant broken-gave-up-only-on-failure` show the order dropped). The second variant
   is the first version of this branch: it remembered "still trying" only after sending the
   email that said so, and read the clock twice, so a run at the 6-hour mark could promise a
   retry and then stop.

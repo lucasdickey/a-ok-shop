@@ -27,6 +27,8 @@ const KNOWN = new Map([
   ["fulfillment / checkout, no Redis / Lucas is never told to place by hand an order Printful already has", "P1"],
   ["fulfillment / agent (MPP), Redis on / Lucas is never told to place by hand an order Printful already has", "P1"],
   ["fulfillment / agent (MPP), no Redis / Lucas is never told to place by hand an order Printful already has", "P1"],
+  ["fulfillment / checkout, no Redis / Stripe stops retrying only once Printful has the order or Lucas is told to place it by hand", "P2"],
+  ["fulfillment / agent (MPP), no Redis / Stripe stops retrying only once Printful has the order or Lucas is told to place it by hand", "P2"],
   ["checkout / agent purchase, request id left out / An agent order is charged at most once", "B2b"],
   ["checkout / agent purchase, request id left out / The shop never tells an agent 'failed' after charging it", "B2b"],
   ["cart / editing lines / Each item and size is on one cart line", "M1"],

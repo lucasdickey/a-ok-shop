@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type Stripe from "stripe";
-import { describeFulfilment, listAllLineItems, ownerAlertEmail, printfulGaveUpEmail, toOrder } from "../app/lib/paid-orders";
+import { describeFulfilment, listAllLineItems, ownerAlertEmail, printfulFollowUp, printfulGaveUpEmail, toOrder } from "../app/lib/paid-orders";
 import type { FulfilmentResult } from "../app/lib/printful";
 
 function lineItem(n: number): Stripe.LineItem {
@@ -125,5 +125,51 @@ describe("the owner's email says what to do", () => {
     const order = toOrder({ ...session, customer_details: { ...session.customer_details, email: "<b>x</b>@example.com" } } as Stripe.Checkout.Session, []);
     const email = ownerAlertEmail(order, { status: "nothing-to-ship" }, retryUntil, before);
     assert.ok(!email.html.includes("<b>x</b>"));
+  });
+});
+
+describe("the follow-up email after a run that ends the retries", () => {
+  const sent: FulfilmentResult = { status: "sent", externalId: "pi_1", printfulId: 101, printfulStatus: "draft", alreadyThere: false };
+  const failed: FulfilmentResult = { status: "failed", externalId: "pi_1", reason: "Printful down", retry: true };
+  const off: FulfilmentResult = { status: "off", reason: "PRINTFUL_API_TOKEN isn't set" };
+  const byHand: FulfilmentResult = { status: "by-hand", reasons: ["Tee: no print file"] };
+  const nothing: FulfilmentResult = { status: "nothing-to-ship" };
+
+  it("after a \"retrying\" email, gives up for every outcome but sent", () => {
+    // Printful switched off, a line that no longer maps, or nothing left to ship must not end
+    // quietly: the owner was told not to place the order by hand yet.
+    assert.equal(printfulFollowUp(sent, true), "recovered");
+    assert.equal(printfulFollowUp(failed, true), "gave-up");
+    assert.equal(printfulFollowUp(off, true), "gave-up");
+    assert.equal(printfulFollowUp(byHand, true), "gave-up");
+    assert.equal(printfulFollowUp(nothing, true), "gave-up");
+  });
+
+  it("sends nothing more when no \"retrying\" email went out", () => {
+    for (const result of [sent, failed, off, byHand, nothing]) assert.equal(printfulFollowUp(result, false), null);
+  });
+
+  it("without Redis, adds the give-up email only to a failure", () => {
+    // Each run then sends its own alert, which already says "place it by hand" for the others.
+    assert.equal(printfulFollowUp(sent, null), null);
+    assert.equal(printfulFollowUp(failed, null), "gave-up");
+    assert.equal(printfulFollowUp(off, null), null);
+    assert.equal(printfulFollowUp(byHand, null), null);
+    assert.equal(printfulFollowUp(nothing, null), null);
+  });
+
+  it("tells the owner the retries stopped and why, whatever ended them", async () => {
+    const order = toOrder(session, await listAllLineItems(fakeStripe(1), session.id));
+    const retryUntil = new Date("2026-01-01T06:00:00Z");
+    for (const result of [off, byHand, nothing]) {
+      const email = printfulGaveUpEmail(order, result, retryUntil);
+      assert.match(email.subject, /Place A-OK order by hand/);
+      assert.match(email.text, /An earlier email said not to place this order by hand yet/);
+      assert.match(email.text, /First search Printful for the reference in that email/);
+      assert.ok(email.text.includes("1 Main St"));
+    }
+    assert.match(printfulGaveUpEmail(order, off, retryUntil).text, /Automatic Printful orders are off: PRINTFUL_API_TOKEN isn't set/);
+    assert.match(printfulGaveUpEmail(order, byHand, retryUntil).text, /Tee: no print file/);
+    assert.match(printfulGaveUpEmail(order, nothing, retryUntil).text, /place by hand whatever needs making/);
   });
 });
