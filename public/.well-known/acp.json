@@ -16,7 +16,7 @@
     "checkout": {
       "url": "https://a-ok.ai/api/acp/checkout",
       "method": "POST",
-      "description": "Create a Stripe Checkout Session for product purchase",
+      "description": "Create a Stripe Checkout Session for product purchase. Send dry_run: true to get a quote without creating a session (for testing).",
       "requires": ["cart.items"]
     },
     "delegate_payment": {
@@ -34,7 +34,8 @@
     "automatic_tax": true,
     "promotion_codes": true,
     "multiple_currencies": false,
-    "subscription_support": false
+    "subscription_support": false,
+    "dry_run": true
   },
   "payment_methods": {
     "provider": "stripe",

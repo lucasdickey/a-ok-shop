@@ -37,3 +37,8 @@ export function initAnalytics(key: string) {
 export function track<E extends keyof AnalyticsEvents>(event: E, properties: AnalyticsEvents[E]) {
   client?.capture(event, properties);
 }
+
+/** The analytics visitor id, sent with checkout so Stripe's records can be matched to visits. Null before PostHog loads. */
+export function getAnalyticsId(): string | null {
+  return client?.get_distinct_id() ?? null;
+}

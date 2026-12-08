@@ -1,6 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripeClient } from "@/app/lib/stripe-client";
-import { createStoreCheckoutSession, parseCartItems } from "@/app/lib/store-checkout";
+import {
+  buildCheckoutLabels,
+  isDryRun,
+  parseAnalyticsId,
+  parseBrowserChannel,
+  visitorCountry,
+} from "@/app/lib/checkout-labels";
+import {
+  createStoreCheckoutSession,
+  parseCartItems,
+  quoteStoreCheckout,
+} from "@/app/lib/store-checkout";
 
 function getBaseUrl(request: NextRequest): string {
   if (process.env.SITE_URL) return process.env.SITE_URL;
@@ -18,16 +29,13 @@ function getBaseUrl(request: NextRequest): string {
   return `${protocol}://${host}`;
 }
 
+/*
+ * Checkout for the store's cart and for the begin_checkout tool (an AI agent in the
+ * visitor's browser). Body: { items, channel?, analytics_id?, dry_run? }.
+ * With dry_run, it returns what checkout would charge and creates nothing in Stripe.
+ */
 export async function POST(request: NextRequest) {
   try {
-    const stripe = getStripeClient();
-    if (!stripe) {
-      return NextResponse.json(
-        { error: "Stripe not configured" },
-        { status: 500 }
-      );
-    }
-
     const body = await request.json().catch(() => null);
     const items = parseCartItems(body?.items);
 
@@ -38,12 +46,39 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = await createStoreCheckoutSession(stripe, items, { baseUrl: getBaseUrl(request) });
+    const country = visitorCountry(request.headers);
+
+    if (isDryRun(body?.dry_run)) {
+      const quote = quoteStoreCheckout(items, { country });
+      if ("error" in quote) {
+        return NextResponse.json({ error: quote.error }, { status: 400 });
+      }
+      return NextResponse.json(quote);
+    }
+
+    const stripe = getStripeClient();
+    if (!stripe) {
+      return NextResponse.json(
+        { error: "Stripe not configured" },
+        { status: 500 }
+      );
+    }
+
+    const analyticsId = parseAnalyticsId(body?.analytics_id);
+    const result = await createStoreCheckoutSession(stripe, items, {
+      baseUrl: getBaseUrl(request),
+      labels: buildCheckoutLabels({
+        channel: parseBrowserChannel(body?.channel),
+        country,
+        analyticsId,
+      }),
+      reuseKey: analyticsId ?? undefined,
+    });
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
 
-    return NextResponse.json({ url: result.session.url });
+    return NextResponse.json({ url: result.session.url, reused: result.reused });
   } catch (error) {
     console.error("Error creating checkout session:", error);
     return NextResponse.json(

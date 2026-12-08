@@ -8,7 +8,8 @@
     "build": "next build",
     "vercel-build": "node scripts/generate-image-list.js && next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "node --import ./scripts/test/register.mjs --test tests/*.test.ts"
   },
   "dependencies": {
     "@vercel/analytics": "^1.5.0",
