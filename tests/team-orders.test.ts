@@ -14,6 +14,7 @@ import { formatCents } from "@/app/lib/free-shipping";
 import { ownerAlertEmail, toOrder } from "@/app/lib/paid-orders";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
 import { CLOTHING_SIZES, getClothingSizes } from "@/app/lib/sizes";
+import { cartLineFor, lineInputs } from "@/app/lib/cart-line";
 import { SITE_URL } from "@/app/lib/site";
 import {
   IN_SHOP_SOURCE_TAGS,
@@ -116,8 +117,13 @@ test("several designs, colors and sizes go in one cart and one checkout, each si
   assert.equal(priced.lineItems.length, 4);
   const sizes = priced.lineItems.map((line) => line.price_data?.product_data?.metadata?.size);
   assert.deepEqual(sizes, ["S", "L", "XL", "M"]);
-  // The product page keys a cart line by variant, size and color, so a second size is a new line.
-  assert.match(read("app/products/[handle]/ProductPageClient.tsx"), /const cartLineId = \[selectedVariantId \|\| product\.id, chosenSize, selectedColor\]/);
+  // The product page keys a cart line by variant, size and color (app/lib/cart-line.ts), so a second
+  // size is a new line.
+  assert.match(read("app/products/[handle]/ProductPageClient.tsx"), /cartLineFor\(\{[\s\S]*?color: selectedColor,\s+size: chosenSize,/);
+  const lineOf = (size: string, color: string) => cartLineFor({ product: sharded, ...lineInputs(sharded), color, size }).line.id;
+  assert.notEqual(lineOf("S", "Black"), lineOf("L", "Black"));
+  assert.notEqual(lineOf("L", "Black"), lineOf("L", "Navy"));
+  assert.equal(lineOf("L", "Black"), lineOf("L", "Black"));
 });
 
 test("each pick's sizes are exactly the ones checkout takes, color by color", () => {

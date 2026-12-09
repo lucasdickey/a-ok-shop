@@ -1,5 +1,7 @@
 import { isOrderRef } from "@/app/lib/gift-card-link";
-import { SHIPPING_COUNTRIES, type ShippingCountry } from "@/app/lib/shipping";
+import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
+import { EUROPE_COUNTRIES } from "@/app/lib/europe";
+import type { DeliveryCountry } from "@/app/lib/delivery-time";
 
 /*
  * Where a paid shop order could ship, for the shop's thank-you page (app/checkout/success/page.tsx),
@@ -23,7 +25,7 @@ type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 /** What the thank-you page needs to word an order's delivery time; null for each part it couldn't learn. */
 export type OrderDelivery = {
-  shipsTo: ShippingCountry[] | null;
+  shipsTo: DeliveryCountry[] | null;
   /** Business days to allow for placing the order with Printful (app/lib/placing-days.ts): 0 when nobody has to. */
   placingDays: number | null;
 };
@@ -45,10 +47,14 @@ export async function fetchOrderDelivery(
     if (!response.ok) return null;
     const body = (await response.json()) as { order?: { shipsTo?: unknown; placingDays?: unknown } } | null;
     const order = body?.order;
-    const shipsTo = Array.isArray(order?.shipsTo) ? SHIPPING_COUNTRIES.filter((country) => (order.shipsTo as unknown[]).includes(country)) : [];
+    const shipsTo: unknown[] = Array.isArray(order?.shipsTo) ? order.shipsTo : [];
+    const known: DeliveryCountry[] = [
+      ...SHIPPING_COUNTRIES.filter((country) => shipsTo.includes(country)),
+      ...EUROPE_COUNTRIES.filter((country) => shipsTo.includes(country)),
+    ];
     const placingDays = order?.placingDays;
     return {
-      shipsTo: shipsTo.length > 0 ? shipsTo : null,
+      shipsTo: known.length > 0 ? known : null,
       // A whole number of days, as the lookup sends it; anything else is ignored.
       placingDays: typeof placingDays === "number" && Number.isInteger(placingDays) && placingDays >= 0 && placingDays <= 10 ? placingDays : null,
     };
@@ -61,6 +67,6 @@ export async function fetchOrderDelivery(
 export async function fetchOrderShipsTo(
   ref: string | null | undefined,
   fetcher: Fetch = (input, init) => fetch(input, init)
-): Promise<ShippingCountry[] | null> {
+): Promise<DeliveryCountry[] | null> {
   return (await fetchOrderDelivery(ref, fetcher))?.shipsTo ?? null;
 }

@@ -1,4 +1,5 @@
 import { MONTHLY_DEAL_HANDLE } from "@/app/lib/monthly-deal";
+import { PLACING_BUSINESS_DAYS } from "@/app/lib/placing";
 import { SHIPPING_COUNTRIES, regionName, type ShippingCountry } from "@/app/lib/shipping";
 import { cartShippingCountries } from "@/app/lib/us-only";
 
@@ -29,12 +30,10 @@ import { cartShippingCountries } from "@/app/lib/us-only";
 export const SHOP_TIME_ZONE = "America/New_York";
 
 /**
- * Business days an order can wait before it is placed with Printful by hand: the thank-you page
- * promises "within 1-2 business days" (app/checkout/success/page.tsx). Keep it at the hand-placing
- * wait: app/lib/placing-days.ts drops it from an order's delivery time once that order goes to
- * Printful by itself. The Christmas dates here keep it, so they never promise more than the worst case.
+ * Business days an order can wait before it is placed with Printful by hand: see app/lib/placing.ts.
+ * The Christmas dates here keep it, so they never promise more than the worst case.
  */
-export const PLACING_BUSINESS_DAYS = 2;
+export { PLACING_BUSINESS_DAYS };
 
 /**
  * Printful's slowest published time, in business days with printing included, for anything on

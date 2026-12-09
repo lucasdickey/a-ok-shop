@@ -5,10 +5,18 @@ import Image from 'next/image';
 import AddToCartButton from '@/app/components/product/AddToCartButton';
 import ShippingNotice from '@/app/components/ShippingNotice';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
-import { isUsOnly, usOnlyColors } from '@/app/lib/us-only';
+import { isUsOnly, usOnlyColors, usOnlyPlace } from '@/app/lib/us-only';
+import { europeCountriesFor, openEuropeCountries } from '@/app/lib/europe';
+import { europeShortLine } from '@/app/lib/delivery-time';
 import { sizesInColor } from '@/app/lib/sizes';
 import GoesWith from '@/app/components/product/GoesWith';
+import SizeChart from '@/app/components/product/SizeChart';
 import type { GoesWithCard } from '@/app/lib/goes-with-card';
+import type { SizeChart as SizeChartData } from '@/app/lib/size-charts';
+import { productShippingLine } from '@/app/lib/free-shipping';
+import { regionName } from '@/app/lib/shipping';
+import { cartLineFor, optionOf } from '@/app/lib/cart-line';
+import { choiceStorage, saveChoice, savedChoice } from '@/app/lib/product-choice';
 
 type ProductImage = {
   url: string;
@@ -22,12 +30,19 @@ export function SizeSelector({
   sizes,
   variants,
   onSizeSelect,
+  value,
 }: {
   sizes: string[];
   variants: any[];
   onSizeSelect: (size: string, variantId: string) => void;
+  /** The chosen size, when the parent keeps it (the product page shares it with the bar at the bottom). */
+  value?: string | null;
 }) {
-  const [selectedSize, setSelectedSize] = useState<string>('');
+  const [ownSize, setOwnSize] = useState<string>('');
+  const selectedSize = value === undefined ? ownSize : value ?? '';
+  const setSelectedSize = (size: string) => {
+    if (value === undefined) setOwnSize(size);
+  };
 
   // Set a default size when the component mounts, and again when the chosen size isn't sold in a
   // newly chosen color (White XS, for one), so the cart never gets a size that can't be made.
@@ -174,6 +189,8 @@ export function ProductDetails({
   selectedImageIndex,
   selectedColor,
   onColorChange,
+  sizeChart,
+  restoreChoice = false,
 }: {
   product: any;
   images: ProductImage[];
@@ -186,10 +203,17 @@ export function ProductDetails({
   hasColorOptions: boolean;
   colorOptions?: string[];
   colorAvailability: Record<string, boolean>;
+  /**
+   * Open on the colour and size the shopper last chose here in this tab (app/lib/product-choice.ts),
+   * as after Stripe's Back arrow. False when the address names a colour, which then wins.
+   */
+  restoreChoice?: boolean;
   selectedImageIndex: number;
   selectedColor: string | null;
   /** Called when a color is chosen, so the gallery can show that color's photo. */
   onColorChange: (color: string) => void;
+  /** Printful's measurements for this garment, when it is known (app/lib/size-charts.ts). */
+  sizeChart?: SizeChartData | null;
 }) {
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
 
@@ -197,47 +221,51 @@ export function ProductDetails({
     setSelectedSize(size);
   };
 
-  // Pick the variant by color. Size isn't part of the match: clothing is printed on demand in
-  // every standard size, and products without a size picker have one size.
-  const optionOf = (variant: any, name: string): string | undefined =>
-    variant.selectedOptions?.find(
-      (option: { name: string; value: string }) => option.name.toLowerCase() === name
-    )?.value;
-  const variantsHaveColor = variants.some((v) => optionOf(v, 'color'));
-  const matchesColor = (v: any) =>
-    v.available !== false &&
-    (!variantsHaveColor ||
-      !selectedColor ||
-      optionOf(v, 'color')?.toLowerCase() === selectedColor.toLowerCase());
-  // The sizes sold in the chosen color: one color can lack a size the others have (app/lib/sizes.ts).
+  // The sizes sold in a color: one color can lack a size the others have (app/lib/sizes.ts).
+  const sizesIn = (color: string | null) =>
+    sizesInColor(
+      sizeOptions ?? [],
+      variants.map((v) => ({ color: optionOf(v, 'color'), size: optionOf(v, 'size'), available: v.available })),
+      color
+    );
   const colorSizes = useMemo(
-    () =>
-      sizesInColor(
-        sizeOptions ?? [],
-        variants.map((v) => ({ color: optionOf(v, 'color'), size: optionOf(v, 'size'), available: v.available })),
-        selectedColor
-      ),
-    // optionOf is a plain reader, rebuilt each render; the inputs are what change.
+    () => sizesIn(selectedColor),
+    // sizesIn is rebuilt each render; the inputs are what change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sizeOptions, variants, selectedColor]
   );
   const missingSizes = (sizeOptions ?? []).filter((size) => !colorSizes.includes(size));
   // A size kept from another color that this color isn't sold in counts as no choice yet.
   const chosenSize = selectedSize && colorSizes.includes(selectedSize) ? selectedSize : null;
-  // Prefer the variant carrying the chosen size when the catalog has one, as checkout does.
-  const selectedVariant =
-    variants.find((v) => matchesColor(v) && optionOf(v, 'size') === chosenSize) ||
-    variants.find(matchesColor);
-  const selectedVariantId = selectedVariant?.id || '';
-  // One cart line per variant + size + color, so a second size or color doesn't merge into the first.
-  const cartLineId = [selectedVariantId || product.id, chosenSize, selectedColor]
-    .filter(Boolean)
-    .join(':');
-  // Keep the cart's garment photo tied to its color, even while viewing artwork.
-  const cartImage =
-    images.find((image) => image.color === selectedColor && !image.presentation) ||
-    images.find((image) => image.color === selectedColor) ||
-    images[selectedImageIndex];
+
+  // Back on the page (from Stripe's Back arrow, say): open on the shopper's last colour and size. Saving
+  // starts only after that, so the page's own first colour and preset size never overwrite them.
+  const [choiceRestored, setChoiceRestored] = useState(false);
+  useEffect(() => {
+    if (restoreChoice) {
+      const saved = savedChoice(choiceStorage(), product.handle, colorOptions ?? [], sizesIn);
+      if (saved?.color && saved.color !== selectedColor) onColorChange(saved.color);
+      if (saved?.size) setSelectedSize(saved.size);
+    }
+    setChoiceRestored(true);
+    // Once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (choiceRestored) saveChoice(choiceStorage(), product.handle, { color: selectedColor, size: chosenSize });
+  }, [choiceRestored, product.handle, selectedColor, chosenSize]);
+
+  // The cart line (app/lib/cart-line.ts, shared with the gift guide's Add buttons): the variant is
+  // picked by color, preferring the one carrying the chosen size, as checkout does.
+  const { line: cartLine, variant: selectedVariant } = cartLineFor({
+    product,
+    variants,
+    images,
+    price,
+    color: selectedColor,
+    size: chosenSize,
+    fallbackImage: images[selectedImageIndex],
+  });
 
   // Some colors (or whole products) can't reach Canada within two weeks: app/lib/us-only.ts.
   // Checkout enforces it; this says so before the shopper gets there.
@@ -245,12 +273,22 @@ export function ProductDetails({
   const allUsOnly =
     isUsOnly(product.handle) || (slowColors.length > 0 && slowColors.length === colorOptions?.length);
   const shipsUsOnly = allUsOnly || isUsOnly(product.handle, selectedColor);
+  // Open European countries (app/lib/europe.ts) this color goes to; with no color picked, those every
+  // color goes to. None while every European setting is off.
+  const europe = openEuropeCountries();
+  const alsoTo = selectedColor
+    ? europeCountriesFor(product.handle, selectedColor, europe)
+    : europe.filter((country) =>
+        (colorOptions && colorOptions.length > 0 ? colorOptions : [null]).every(
+          (color) => europeCountriesFor(product.handle, color, [country]).length > 0
+        )
+      );
   const shippingLimit = shipsUsOnly
     ? allUsOnly || !selectedColor
       ? "We can't yet promise delivery to Canada within two weeks for this one."
       : `We can't yet promise delivery to Canada within two weeks in ${selectedColor}.`
     : slowColors.length > 0
-      ? `${slowColors.join(' and ')} ${slowColors.length > 1 ? 'ship' : 'ships'} to the US only.`
+      ? `${slowColors.join(' and ')} ${slowColors.length > 1 ? 'ship' : 'ships'} to ${usOnlyPlace(europe)}.`
       : undefined;
 
   return (
@@ -265,8 +303,23 @@ export function ProductDetails({
       <ShippingNotice
         className="mt-2"
         countries={shipsUsOnly ? ['US'] : undefined}
+        alsoTo={alsoTo}
         limit={shippingLimit}
       />
+      {/* What checkout charges (app/lib/shipping.ts): a lone $30 tee pays the flat rate. It names the
+          US and Canada only when a European country's line follows. */}
+      <p className="mt-1 text-xs text-dark-light">
+        {productShippingLine(
+          Math.round(price * 100),
+          alsoTo.length > 0 ? regionName(shipsUsOnly ? ['US'] : ['US', 'CA']) : undefined
+        )}
+      </p>
+      {/* Each open European country's charge and time; nothing while every country is closed. */}
+      {alsoTo.map((country) => (
+        <p key={country} className="mt-1 text-xs text-dark-light">
+          {europeShortLine(country)}
+        </p>
+      ))}
       <ChristmasOrderBy
         placement="product_page"
         className="mt-1"
@@ -290,8 +343,13 @@ export function ProductDetails({
           sizes={colorSizes}
           variants={variants}
           onSizeSelect={handleSizeSelect}
+          value={chosenSize}
         />
       )}
+      {isClothingItem && hasSizeOptions && sizeChart?.sizeUp && (
+        <p className="mt-2 border-l-4 border-primary pl-2 text-sm font-semibold">{sizeChart.sizeUp}</p>
+      )}
+      {isClothingItem && hasSizeOptions && sizeChart && <SizeChart chart={sizeChart} selectedSize={chosenSize} />}
       {isClothingItem && hasSizeOptions && selectedColor && missingSizes.length > 0 && colorSizes.length > 0 && (
         <p className="mt-2 text-xs text-dark-light">
           {missingSizes.join(' and ')} {missingSizes.length > 1 ? "aren't" : "isn't"} available in {selectedColor} right now.
@@ -318,19 +376,15 @@ export function ProductDetails({
       {/* Add to cart button for all products */}
       <div className="mt-6">
         <AddToCartButton
-          product={{
-            id: cartLineId,
-            title:
-              product.title +
-              (chosenSize ? ` - ${chosenSize}` : '') +
-              (selectedColor ? ` - ${selectedColor}` : ''),
-            price: price,
-            image: cartImage?.url || '/product-placeholder.jpg',
-            variantId: selectedVariantId,
-            handle: product.handle,
-            size: chosenSize || undefined,
-            color: selectedColor || undefined,
-          }}
+          product={cartLine}
+          // The bar at the bottom of a phone's screen shows the size and lets the shopper change it there,
+          // so it never adds a size the shopper hasn't seen.
+          sizePicker={
+            isClothingItem && hasSizeOptions && colorSizes.length > 0
+              ? { sizes: colorSizes, value: chosenSize, onChange: handleSizeSelect }
+              : undefined
+          }
+          barLabel={{ name: product.title, color: selectedColor || undefined }}
           showSizeWarning={isClothingItem && hasSizeOptions && !chosenSize}
           showColorWarning={hasColorOptions && !selectedColor}
           unavailable={!selectedVariant}
@@ -389,6 +443,7 @@ export function ProductPageContent({
   colorAvailability,
   requestedColor,
   goesWith = [],
+  sizeChart = null,
 }: {
   product: any;
   images: ProductImage[];
@@ -405,6 +460,8 @@ export function ProductPageContent({
   requestedColor?: string;
   /** Other products that go with this one (app/lib/goes-with.ts). */
   goesWith?: GoesWithCard[];
+  /** Printful's measurements for this garment, when it is known (app/lib/size-charts.ts). */
+  sizeChart?: SizeChartData | null;
 }) {
   const firstPhotoColor = images[0]?.color;
   const initialColor =
@@ -513,6 +570,8 @@ export function ProductPageContent({
           selectedImageIndex={selectedImageIndex}
           selectedColor={selectedColor}
           onColorChange={showColor}
+          sizeChart={sizeChart}
+          restoreChoice={!(requestedColor && colorOptions?.includes(requestedColor))}
         />
       </div>
       <GoesWith picks={goesWith} from={product.handle} selectedColor={selectedColor} />

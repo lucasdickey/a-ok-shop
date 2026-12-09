@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { buildProductJsonLd, productMarkdownUrl } from "@/app/lib/agent-docs";
-import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
+import { findCatalogVariant, getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { productShareMetadata } from "@/app/lib/share";
 import { pickGoesWith, toGoesWithCard } from "@/app/lib/goes-with";
-import { CLOTHING_SIZES, getClothingSizes, isClothing } from "@/app/lib/sizes";
+import { CLOTHING_SIZES, getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
+import { garmentOf, sizeChartFor } from "@/app/lib/size-charts";
 import { ProductPageContent } from "./ProductPageClient";
 
 export const dynamic = "force-dynamic";
@@ -134,6 +135,21 @@ export default async function ProductPage({
   sizeValues.sort((a, b) => CLOTHING_SIZES.indexOf(a) - CLOTHING_SIZES.indexOf(b));
 
   const hasSizeOptions = sizeValues.length > 0;
+
+  // Printful's measurements for this garment, in the sizes sold in at least one colour; none when no
+  // record names the garment (app/lib/size-charts.ts).
+  const optionOf = (v: (typeof variants)[number], name: string) =>
+    v.selectedOptions?.find((o) => o.name.toLowerCase() === name)?.value;
+  const sizeChart = isClothingItem
+    ? sizeChartFor(
+        garmentOf(product, getAllProducts(), (p) => findCatalogVariant(p.variants.edges[0]?.node.id ?? "")?.product.printful?.placement),
+        sizesInColor(
+          sizeValues,
+          variants.map((v) => ({ color: optionOf(v, "color"), size: optionOf(v, "size"), available: v.available })),
+          null
+        )
+      )
+    : null;
 
   console.log("Product has size options:", hasSizeOptions);
   console.log("Size options:", sizeValues);
@@ -338,6 +354,7 @@ export default async function ProductPage({
         colorAvailability={colorAvailability}
         requestedColor={typeof searchParams.color === "string" ? searchParams.color : undefined}
         goesWith={goesWith}
+        sizeChart={sizeChart}
       />
     </div>
   );

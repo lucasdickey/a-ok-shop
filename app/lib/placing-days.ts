@@ -1,8 +1,9 @@
-import { PLACING_BUSINESS_DAYS } from "@/app/lib/christmas-delivery";
+import { PLACING_BUSINESS_DAYS } from "@/app/lib/placing";
 import { findCatalogVariant, getAgentProducts } from "@/app/lib/catalog";
 import { MONTHLY_DEAL, monthlyDealVariantId } from "@/app/lib/monthly-deal";
 import { planPrintfulOrder, printfulSettings, type FulfilmentOrder, type PrintfulSettings } from "@/app/lib/printful";
 import { SITE_URL } from "@/app/lib/site";
+import { EUROPE_COLORS } from "@/app/lib/europe";
 
 /*
  * How many business days the shop's delivery times allow for placing an order with Printful
@@ -126,6 +127,33 @@ export function placingBusinessDays(lines?: readonly PlacingLine[] | null, env: 
   const all: readonly PlacingLine[] = lines ?? productsOnSale().flatMap((product) => product.variantIds);
   if (all.length === 0) return PLACING_BUSINESS_DAYS;
   return all.every((line) => sendsByItself(line)) ? 0 : PLACING_BUSINESS_DAYS;
+}
+
+/**
+ * Every item a buyer can send to Europe: each variant on sale whose product and color are in
+ * EUROPE_COLORS (app/lib/europe.ts), as the catalog sells it.
+ */
+export function europeVariantIds(): string[] {
+  return getAgentProducts().flatMap((product) => {
+    const colors = (EUROPE_COLORS[product.handle] ?? []).map((color) => color.toLowerCase());
+    if (colors.length === 0) return [];
+    return product.variants.edges
+      .filter((edge) => edge.node.availableForSale)
+      .filter((edge) => colors.includes(option(edge.node.selectedOptions, "color").toLowerCase()))
+      .map((edge) => edge.node.id);
+  });
+}
+
+/**
+ * The placing wait for orders to Europe: 0 only when automatic orders are fully on and every item
+ * that may ship to Europe goes to Printful by itself, so any order to Europe goes with nobody placing
+ * it; otherwise PLACING_BUSINESS_DAYS. The build puts this figure in the site's code
+ * (europePlacingBusinessDays in app/lib/placing.ts), and Norway, too slow with the hand-placing wait,
+ * opens on it (app/lib/europe.ts).
+ */
+export function europePlacingDays(env: Env = process.env): number {
+  const ids = europeVariantIds();
+  return ids.length > 0 ? placingBusinessDays(ids, env) : PLACING_BUSINESS_DAYS;
 }
 
 /** The products on sale that would still be placed by hand with every setting on, by handle. */

@@ -38,3 +38,23 @@ export function freeShippingProgress(subtotalCents: number): FreeShippingProgres
 export function formatCents(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
 }
+
+/** "$50", or "$9.99" when there are cents. */
+function formatDollars(cents: number): string {
+  return cents % 100 === 0 ? `$${cents / 100}` : formatCents(cents);
+}
+
+/**
+ * The product page's one line on shipping, from the rule checkout charges, so a shopper knows before
+ * the cart that a lone item under the threshold pays the flat rate. `region` ("the US and Canada")
+ * names where the rule holds, for when lines for other countries follow it.
+ */
+export function productShippingLine(priceCents: number, region?: string): string {
+  const threshold = formatDollars(FREE_SHIPPING_THRESHOLD_CENTS);
+  const line =
+    priceCents >= FREE_SHIPPING_THRESHOLD_CENTS
+      ? `Ships free: every order from ${threshold} does.`
+      : `Shipping ${formatDollars(FLAT_SHIPPING_CENTS)}, free on orders from ${threshold}.`;
+  if (!region) return line;
+  return `${region.charAt(0).toUpperCase()}${region.slice(1)}: ${line.charAt(0).toLowerCase()}${line.slice(1)}`;
+}

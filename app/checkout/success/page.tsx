@@ -2,9 +2,9 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
-import { thankYouDeliverySteps } from "@/app/lib/delivery-time";
+import { thankYouDeliverySteps, type DeliveryCountry } from "@/app/lib/delivery-time";
 import { fetchOrderDelivery } from "@/app/lib/order-ships-to";
-import { SHIPPING_COUNTRIES, type ShippingCountry } from "@/app/lib/shipping";
+import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import OrderPicks from "@/app/components/OrderPicks";
@@ -19,7 +19,7 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
  * place the order is the server's figure for this order (app/lib/placing-days.ts); unknown, it is
  * the wait for placing it by hand.
  */
-function nextSteps(shipsTo: readonly ShippingCountry[] | null, placingDays: number | null): string[] {
+function nextSteps(shipsTo: readonly DeliveryCountry[] | null, placingDays: number | null): string[] {
   return [
     "You'll receive an email confirmation shortly",
     ...thankYouDeliverySteps(placingDays ?? undefined, shipsTo ?? SHIPPING_COUNTRIES),
@@ -40,7 +40,7 @@ function CheckoutSuccessContent() {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id");
   const [loading, setLoading] = useState(true);
-  const [shipsTo, setShipsTo] = useState<ShippingCountry[] | null>(null);
+  const [shipsTo, setShipsTo] = useState<DeliveryCountry[] | null>(null);
   const [placingDays, setPlacingDays] = useState<number | null>(null);
 
   useEffect(() => {

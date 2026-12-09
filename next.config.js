@@ -1,6 +1,33 @@
+const { execFileSync } = require('node:child_process');
+
+/**
+ * The wait to allow for placing an order to Europe with Printful, worked out from the shop's own
+ * settings when the site is built (scripts/europe-placing-days.ts, app/lib/placing-days.ts): "0" once
+ * automatic Printful orders are fully on for every piece that may ship to Europe, else the
+ * hand-placing wait. It goes into the browser's and the server's code alike (app/lib/placing.ts), so
+ * both agree on which European countries are open. Any value set by hand under this name is ignored.
+ * If the check can't run, nothing is set and orders count as placed by hand.
+ */
+function europePlacingDaysAtBuild() {
+  try {
+    const out = execFileSync(
+      process.execPath,
+      ['--no-warnings', '--import', './scripts/test/register.mjs', 'scripts/europe-placing-days.ts'],
+      { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 60000 }
+    ).trim();
+    return /^\d+$/.test(out) ? out : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const europePlacingDays = europePlacingDaysAtBuild();
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Read by europePlacingBusinessDays in app/lib/placing.ts.
+  env: europePlacingDays === undefined ? {} : { AOK_EUROPE_PLACING_DAYS: europePlacingDays },
   // Tell webpack to ignore the v0-retro-style-game-concept directory
   webpack: (config, { dev, isServer }) => {
     config.plugins = config.plugins || [];

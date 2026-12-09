@@ -22,8 +22,9 @@ import type { MPPItem } from "@/app/types/mpp";
 import { giftCardEmailLine } from "@/app/lib/gift-card";
 import { orderEmailDeliveryLine } from "@/app/lib/delivery-time";
 import { placingBusinessDays } from "@/app/lib/placing-days";
-import { PLACING_BUSINESS_DAYS } from "@/app/lib/christmas-delivery";
+import { PLACING_BUSINESS_DAYS } from "@/app/lib/placing";
 import { cartShippingCountries } from "@/app/lib/us-only";
+import { isEuropeCountry } from "@/app/lib/europe";
 
 export const runtime = "nodejs";
 // Room for the Stripe, Printful and email calls; a run cut short is retried by Stripe and is safe to repeat.
@@ -467,7 +468,8 @@ async function handleMPPPaymentSucceeded(stripeClient: Stripe, paymentIntent: St
       amountShipping: 0,
       items,
       // A cart with a US-only item (app/lib/us-only.ts) could only ship to the US: its email names the US time alone.
-      shipsTo: mppShippingCountries(items),
+      // An order to a European country (app/lib/europe.ts) names that country's time.
+      shipsTo: mppShippingCountries(items, paymentIntent.shipping?.address?.country),
       // The wait to place the order drops out only when every item can reach Printful with nobody placing it.
       placingDays: mppPlacingDays(paymentIntent),
     };
@@ -490,8 +492,12 @@ function mppCatalogItem(item: MPPItem) {
   return { product, variant, color };
 }
 
-/** The countries an agent order's cart could ship to, by the same rule as its purchase (app/lib/us-only.ts). */
-function mppShippingCountries(items: MPPItem[]) {
+/**
+ * The countries an agent order's cart could ship to, by the same rule as its purchase (app/lib/us-only.ts),
+ * or the European country it is going to: the purchase took one only while its setting was on (europe.ts).
+ */
+function mppShippingCountries(items: MPPItem[], country?: string | null): string[] {
+  if (isEuropeCountry(country)) return [country];
   const known = items.filter((item) => item && typeof item === "object" && typeof item.handle === "string");
   return cartShippingCountries(known.map((item) => ({ handle: item.handle, color: mppCatalogItem(item).color })));
 }
