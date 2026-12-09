@@ -1,5 +1,5 @@
-import React from 'react';
 import { shareMetadata } from '@/app/lib/share';
+import React from 'react';
 
 export const metadata = shareMetadata({
   path: '/terms',

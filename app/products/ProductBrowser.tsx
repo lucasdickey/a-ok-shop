@@ -131,14 +131,13 @@ export default function ProductBrowser({
         </nav>
         <div className="flex flex-col items-start justify-between gap-5 md:flex-row md:items-end">
           <ShopTitle word={filter?.title ?? category} />
-          <div className="text-sm md:text-[17px]">
-            <p>
-              Printed on demand, XS–2XL.
-              <br />
-              Keep the receipt.
-            </p>
+          <p className="text-sm md:text-[17px]">
+            Printed on demand, XS–2XL.
+            <br />
+            Keep the receipt.
+            <br />
             {/* Two pages that group the shop's AI tees by idea and by who they suit. */}
-            <p className="mt-2">
+            <span className="mt-2 inline-block">
               <Link href="/llm-shirts" className="underline decoration-2 underline-offset-4">
                 LLM shirts
               </Link>{" "}
@@ -146,8 +145,8 @@ export default function ProductBrowser({
               <Link href="/gift-guide" className="underline decoration-2 underline-offset-4">
                 Gifts for people in AI
               </Link>
-            </p>
-          </div>
+            </span>
+          </p>
         </div>
       </header>
 
