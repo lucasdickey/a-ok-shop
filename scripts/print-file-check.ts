@@ -1,12 +1,106 @@
-import { readFileSync } from "fs";
+import { readdirSync, readFileSync } from "fs";
+import { dirname, join, relative, sep } from "path";
 import { inflateSync } from "zlib";
 
 /*
  * Reads a print file from the print-files archive (lucasdickey/a-ok-print-files) and says whether
  * Printful can print it as the shop sends it: one front file, no position, so Printful fits the
- * whole canvas into the garment's print area (app/lib/printful.ts). Used by
- * tests/automatic-orders.test.ts. Needs no packages: a PNG is read with Node's own zlib.
+ * whole canvas into the garment's print area (app/lib/printful.ts). Also compares a catalog
+ * product's Printful ids and print files with the archive's own record of that product
+ * (<folder>/<name>-product.json), so a swapped size, a colour given another colour's id, or the
+ * wrong art fails. Used by tests/automatic-orders.test.ts. Needs no packages: a PNG is read with
+ * Node's own zlib.
  */
+
+/** The archive's own record of a product it made: what the design tool sold, colour by colour. */
+export type ProductRecord = {
+  handle: string;
+  /** Shop colour → its print file, a name in the record's own folder. */
+  colors?: Array<{ color: string; printFile: string }>;
+  /** "Color / Size" (or "Size / Color") → Printful catalog variant id. */
+  variants?: Record<string, string | number>;
+};
+
+/** Every product record in the archive, by handle, with the folder each sits in (relative, "/"-separated). */
+export function readProductRecords(archiveDir: string): Map<string, Array<{ folder: string; record: ProductRecord }>> {
+  const byHandle = new Map<string, Array<{ folder: string; record: ProductRecord }>>();
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith("-product.json")) {
+        let record: ProductRecord;
+        try {
+          record = JSON.parse(readFileSync(full, "utf8"));
+        } catch {
+          continue;
+        }
+        if (!record || typeof record.handle !== "string") continue;
+        const folder = relative(archiveDir, dirname(full)).split(sep).join("/");
+        if (!byHandle.has(record.handle)) byHandle.set(record.handle, []);
+        byHandle.get(record.handle)!.push({ folder, record });
+      }
+    }
+  };
+  walk(archiveDir);
+  return byHandle;
+}
+
+/** The parts of a catalog product this comparison reads (app/lib/catalog.ts Product). */
+export type CatalogProductIds = {
+  handle: string;
+  printful?: { files: Record<string, string> };
+  variants: {
+    edges: Array<{
+      node: { sku?: string | null; availableForSale: boolean; selectedOptions: Array<{ name: string; value: string }> };
+    }>;
+  };
+};
+
+/**
+ * Differences between a catalog product and the archive's record of it: each colour and size for
+ * sale must carry the record's Printful variant id, and each colour's print file must be the one
+ * the record names. Empty when they agree.
+ */
+export function compareWithRecord(
+  product: CatalogProductIds,
+  records: Map<string, Array<{ folder: string; record: ProductRecord }>>
+): string[] {
+  const found = records.get(product.handle) ?? [];
+  if (found.length === 0) return [`${product.handle}: no product record (*-product.json) with this handle in the archive`];
+  let chosen = found[0];
+  if (found.length > 1) {
+    // Several records: take the one in the folder the catalog's print files come from.
+    const folders = new Set(Object.values(product.printful?.files ?? {}).map((f) => f.split("/").slice(0, -1).join("/")));
+    const inFolder = found.filter((r) => folders.has(r.folder));
+    if (inFolder.length !== 1) {
+      return [`${product.handle}: ${found.length} product records in the archive (${found.map((r) => r.folder).join(", ")}); can't tell which is the product's own`];
+    }
+    chosen = inFolder[0];
+  }
+  const { folder, record } = chosen;
+  const problems: string[] = [];
+  const option = (options: Array<{ name: string; value: string }>, name: string) =>
+    options.find((o) => o.name.toLowerCase() === name)?.value ?? "";
+
+  for (const { node: variant } of product.variants.edges) {
+    if (!variant.availableForSale) continue;
+    const color = option(variant.selectedOptions, "color");
+    const size = option(variant.selectedOptions, "size");
+    const want = record.variants?.[`${color} / ${size}`] ?? record.variants?.[`${size} / ${color}`];
+    const got = (variant.sku ?? "").replace(/^printful-/, "");
+    if (want === undefined) problems.push(`${product.handle} ${color} ${size}: the archive record has no Printful variant for it (catalog sends ${got || "none"})`);
+    else if (String(want) !== got) problems.push(`${product.handle} ${color} ${size}: catalog sends Printful variant ${got || "none"}, the archive record says ${want}`);
+  }
+
+  for (const [color, file] of Object.entries(product.printful?.files ?? {})) {
+    const entry = (record.colors ?? []).find((c) => c.color === color);
+    if (!entry) problems.push(`${product.handle} ${color}: the archive record has no print file for this colour (catalog sends ${file})`);
+    else if (`${folder}/${entry.printFile}` !== file) problems.push(`${product.handle} ${color}: catalog sends print file ${file}, the archive record says ${folder}/${entry.printFile}`);
+  }
+  return problems;
+}
 
 /** Front print areas, in inches, by catalog product type. Printful fits the canvas into these. */
 export const PRINT_AREAS: Record<string, { blank: string; inches: [number, number]; source: string }> = {
