@@ -2,7 +2,7 @@ import { getAllProducts, getFeaturedProducts, getProductByHandle, getProductsByC
 import { formatDropDate, getChaosMonkeys, getLatestDrop, type ChaosMonkey } from "@/app/lib/chaos-monkeys";
 import { absoluteUrl, SITE_URL } from "@/app/lib/site";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_COUNTRIES } from "@/app/lib/shipping";
-import { CLOTHING_SIZES, getClothingSizes, isClothing } from "@/app/lib/sizes";
+import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 import { isUsOnly } from "@/app/lib/us-only";
 
 /*
@@ -28,7 +28,11 @@ const money = (amount: number, currency: string) =>
 export const productUrl = (handle: string) => `${SITE_URL}/products/${handle}`;
 export const productMarkdownUrl = (handle: string) => `${productUrl(handle)}.md`;
 
-/** The facts a shopper picks from: price, sellable colors and sizes. */
+/**
+ * The facts a shopper picks from: price, sellable colors and sizes. `sizes` are those sold in any
+ * color and `sizesByColor` each color's own, by the rule of the product page and every checkout
+ * (sizes.ts, sizesInColor), so these pages never offer a size checkout refuses.
+ */
 export function describeProduct(product: SimpleProduct) {
   const variants = product.variants.edges.map(({ node }) => {
     const option = (name: string) => node.selectedOptions?.find((o) => o.name.toLowerCase() === name)?.value;
@@ -36,12 +40,16 @@ export function describeProduct(product: SimpleProduct) {
   });
   const colorOption = product.options?.find((o) => o.name.toLowerCase() === "color")?.values ?? [];
   const category = CATEGORIES.find((c) => getProductsByCategory(c.id).some((p) => p.id === product.id));
+  const colors = colorOption.filter((color) => variants.some((v) => v.color === color && v.available));
+  const blankSizes = isClothing(product.productType, product.tags) ? getClothingSizes(product) : [];
+  const sizesFor = (color?: string) => (blankSizes.length > 0 ? sizesInColor(blankSizes, variants, color) : []);
   return {
     price: Number(product.priceRange.minVariantPrice.amount),
     currency: product.priceRange.minVariantPrice.currencyCode,
     category: category?.label ?? product.productType,
-    colors: colorOption.filter((color) => variants.some((v) => v.color === color && v.available)),
-    sizes: isClothing(product.productType, product.tags) ? [...getClothingSizes(product)] : [],
+    colors,
+    sizes: sizesFor(),
+    sizesByColor: Object.fromEntries(colors.map((color) => [color, sizesFor(color)])) as Record<string, string[]>,
     variants,
     images: product.images.edges.map(({ node }) => ({ ...node, url: absoluteUrl(node.url) })),
   };
@@ -71,7 +79,7 @@ export function buildLlmsTxt(): string {
 
 > A-OK (Apes On Keys) sells nerd streetwear "for the confidently incorrect": print-on-demand tees and hoodies, plus Chaos Monkeys, a daily series of AI-made ape posters that shoppers can ask us to print. Prices are in US dollars, checkout runs on Stripe, and orders ship to the US and Canada.
 
-Every tee and hoodie is printed when it's ordered, in sizes ${CLOTHING_SIZES.join(", ")}, in the colors listed on its page. Because each item is made to order, returns are for defects and wrong items only, reported within 7 days of delivery.
+Every tee and hoodie is printed when it's ordered, in the colors and sizes listed on its page (most from XS to 2XL; not every size in every color). Because each item is made to order, returns are for defects and wrong items only, reported within 7 days of delivery.
 
 ${HOW_AGENTS_CAN_SHOP}
 
@@ -152,13 +160,19 @@ ${monkeys.map(monkeyBlock).join("\n\n")}
 export function buildProductMarkdown(handle: string): string | null {
   const product = getProductByHandle(handle);
   if (!product || !getAllProducts().some((p) => p.id === product.id)) return null;
-  const { price, currency, category, colors, sizes, variants, images } = describeProduct(product);
+  const { price, currency, category, colors, sizes, sizesByColor, variants, images } = describeProduct(product);
+  // Colors that lack a size the product is otherwise sold in (White XS while Printful is out of it).
+  const shortColors = colors.filter((color) => sizesByColor[color].length < sizes.length);
 
   const facts = [
     `- Price: ${money(price, currency)}`,
     `- Category: ${category}`,
     colors.length > 0 ? `- Colors: ${colors.join(", ")}` : null,
-    sizes.length > 0 ? `- Sizes: ${sizes.join(", ")} (printed to order, so every size is available)` : null,
+    sizes.length > 0 ? `- Sizes: ${sizes.join(", ")} (printed to order)` : null,
+    ...shortColors.map((color) => {
+      const missing = sizes.filter((size) => !sizesByColor[color].includes(size));
+      return `- ${color} comes in ${sizesByColor[color].join(", ")} only (${missing.join(", ")} not available in ${color} right now)`;
+    }),
     `- Web page: ${productUrl(product.handle)}`,
   ].filter(Boolean);
 
@@ -189,7 +203,7 @@ ${images.map((image) => `![${label(image.altText || product.title)}](${image.url
 
 | Variant ID | Color | Size | Available |
 | --- | --- | --- | --- |
-${variants.map((v) => `| ${v.id} | ${v.color ?? ""} | ${v.size ?? (sizes.length > 0 ? "any" : "")} | ${v.available ? "yes" : "no"} |`).join("\n")}
+${variants.map((v) => `| ${v.id} | ${v.color ?? ""} | ${v.size ?? (sizes.length > 0 ? "any size listed above" : "")} | ${v.available ? "yes" : "no"} |`).join("\n")}
 `;
 }
 

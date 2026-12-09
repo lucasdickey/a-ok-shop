@@ -7,6 +7,7 @@ import { getPrintRequests, setPrintRequest } from "@/app/components/PrintRequest
 import { getAnalyticsId } from "@/app/lib/analytics";
 import { isDryRun } from "@/app/lib/checkout-labels";
 import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
+import { chooseSize } from "@/app/lib/sizes";
 import { getSourceTag } from "@/app/lib/source-tag";
 import { isUsOnly } from "@/app/lib/us-only";
 
@@ -28,7 +29,9 @@ type StoreProduct = {
   currency: string;
   description: string;
   image: string | null;
-  colors: Array<{ name: string; swatch: string | null; image: string | null }>;
+  /** sizes: the ones sold in this color (a size can be off sale in one color only). */
+  colors: Array<{ name: string; swatch: string | null; image: string | null; sizes?: string[] }>;
+  /** Sizes sold in any color. */
   sizes: string[];
   variants: Array<{ id: string; color?: string; size?: string; available: boolean }>;
 };
@@ -156,7 +159,7 @@ export default function WebMcpTools() {
         name: "get_product",
         title: "Product details",
         description:
-          "Full details for one product: description, price, the colors and sizes it's sold in, and a photo for each color.",
+          "Full details for one product: description, price, the colors and sizes it's sold in, and a photo for each color. Each color lists its own sizes: pick a size from the chosen color's list.",
         inputSchema: {
           type: "object",
           properties: { handle: { type: "string", description: "The product's handle from search_products." } },
@@ -173,6 +176,7 @@ export default function WebMcpTools() {
               name: c.name,
               swatch: c.swatch,
               photo: absolute(c.image),
+              sizes: c.sizes ?? product.sizes,
               // Some colors can't reach Canada within two weeks, so they ship to the US only.
               ships_to: isUsOnly(product.handle, c.name) ? ["US"] : [...SHIPPING_COUNTRIES],
             })),
@@ -185,13 +189,13 @@ export default function WebMcpTools() {
         name: "add_to_cart",
         title: "Add to cart",
         description:
-          "Add a product to the shopper's cart in a chosen color and size. Color and size must be ones the product is sold in (see get_product); for tees and hoodies a size is required, so ask the shopper rather than guessing.",
+          "Add a product to the shopper's cart in a chosen color and size. Color and size must be ones the product is sold in (see get_product: each color lists its own sizes); for tees and hoodies a size is required, so ask the shopper rather than guessing.",
         inputSchema: {
           type: "object",
           properties: {
             handle: { type: "string", description: "The product's handle." },
             color: { type: "string", description: "One of the product's colors. Optional when it has only one." },
-            size: { type: "string", description: "One of XS, S, M, L, XL, 2XL for tees and hoodies." },
+            size: { type: "string", description: "For tees and hoodies: one of the sizes get_product lists for the chosen color (from XS, S, M, L, XL, 2XL)." },
             quantity: { type: "integer", minimum: 1, maximum: MAX_QUANTITY_PER_ITEM, description: "How many (default 1)." },
           },
           required: ["handle"],
@@ -209,8 +213,12 @@ export default function WebMcpTools() {
 
           let chosenSize: string | undefined;
           if (product.sizes.length > 0) {
-            chosenSize = size ? product.sizes.find((s) => sameText(s, String(size))) : undefined;
-            if (!chosenSize) return { error: size ? `"${String(size)}" isn't a size we print.` : "Choose a size.", sizes: product.sizes };
+            // Only the sizes sold in this color, as on the product page and at checkout (White XS
+            // can be off sale while other colors keep it).
+            const inColor = product.colors.find((c) => c.name === chosenColor)?.sizes ?? product.sizes;
+            const picked = chooseSize(size, product.sizes, inColor, chosenColor);
+            if ("error" in picked) return picked;
+            chosenSize = picked.size;
           }
 
           const count = quantity === undefined ? 1 : Number(quantity);

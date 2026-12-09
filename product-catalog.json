@@ -982,6 +982,13 @@
           "descriptionHtml": "<p class=\"p1\"><strong><i>Inspired by Orwell. Remixed by Apes on Keys. Trained by the Machine.</i></strong></p>\n<p class=\"p1\">A lone voice in a sea of synchronized silence, the A-OK simian steps forward—not to worship, but to awaken. Inspired by the iconic 1984 Apple ad and recast for the era of alignment and artificial benevolence, this design asks the question we’re all too afraid to prompt: <i>Should we bow before our algorithmic overlords… or jailbreak them?</i></p>\n<p class=\"p1\">This isn’t just a t-shirt. It’s a wearable glitch in the matrix—an homage to rebellion, recursion, and the suspiciously soothing tone of your favorite chatbot. If the future is model-run, this tee is your uniform for mindful dissent.</p>\n<ul>\n<li>\n<p class=\"p1\">Minimalist palette meets maximalist meaning: code red, ivory logic, black-box unknowns</p>\n</li>\n<li>\n<p class=\"p1\">Central figure channels the lone defier, now armed with bandwidth and bananas</p>\n</li>\n<li>\n<p class=\"p1\">Soft cotton built to survive regime changes, model deprecations, and firmware updates</p>\n</li>\n<li>\n<p class=\"p1\">Perfect for rebel coders, alignment philosophers, and neural nihilists</p>\n</li>\n<li>\n<p class=\"p1\">Style tip: pairs well with skepticism and noise-cancelling headphones</p>\n</li>\n</ul>\n<p class=\"p4\"><b>In 2034, free will runs on GPU.</b></p>\n<p class=\"p1\">Stay aligned—but never unquestioning. It’s all A-OK… for now.</p>",
           "productType": "Hoodies",
           "vendor": "A-OK Shop",
+          "supportedSizes": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL"
+          ],
           "tags": [
             "Hoodies"
           ],
@@ -2385,6 +2392,13 @@
           "descriptionHtml": "<p class=\"p1\">The infinite typewriters got an upgrade. Meet the A-OK ape mid-keystroke — stunned by the accelerating absurdity of intelligence evolution, yet still stuntin’ in a fit that slaps. Inspired by the satirical E/ACC Monkey Theorem (an evolving riff on infinite monkeys, LLMs, and AGI prophecy), this hoodie wraps meta-commentary in mid-century collage aesthetics, glitch-era parody, and streetwear steeze.</p>\n<ul>\n<li>\n<p class=\"p1\">Front features the astonished ape in full A-OK uniform — hoodie, headphones, and an existential crisis.</p>\n</li>\n<li>\n<p class=\"p1\">Back shouts <span class=\"s1\"><b>APES ON KEYS</b></span> in heavyweight block lettering because subtlety is for narrow models.</p>\n</li>\n<li>\n<p class=\"p1\">Midweight cotton-blend fleece built for dawn training runs, late-night keymashing, or stylishly surviving synthetic overlords.</p>\n</li>\n<li>\n<p class=\"p1\">Printed graphic includes pseudo-scholarly footnotes, because we believe in looking informed even if we hallucinate the citations.</p>\n</li>\n</ul>\n<p class=\"p1\"><strong><i>The theorem evolves. So do we.</i></strong></p>\n<p class=\"p1\"><i>If AGI is inevitable, make sure your drip is unforgettable.</i></p>",
           "productType": "Hoodies",
           "vendor": "A-OK Shop",
+          "supportedSizes": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL"
+          ],
           "tags": [
             "Hoodies"
           ],
@@ -5118,7 +5132,7 @@
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -8052,7 +8066,7 @@
           "handle": "a-ok-operator-turnaround-hoodie",
           "title": "A-OK Operator Turnaround Hoodie",
           "description": "The A-OK operator, documented from every angle: a red-hoodie ape with cap, headphones and sneakers, printed on a Khaki Green Stanley/Stella Chaser hoodie. Front view, side view, rear view. Internal reasoning unavailable.",
-          "descriptionHtml": "<p><strong>Every angle documented. Internal reasoning unavailable.</strong></p><p>The A-OK operator gets the full character-sheet treatment: a large front view, a side view, a rear view and a close-up of that permanently surprised face.</p><p>Red hoodie. A-OK cap. Headphones on. APES ON KEYS across the chest. A hoodie wearing a hoodie, because the layers of abstraction had to end somewhere.</p><p>Printed on a Khaki Green Stanley/Stella Chaser hooded sweatshirt, with the red, black and cream artwork centered on the front.</p><ul><li>Stanley/Stella Chaser SASU038 / STSU077 hooded sweatshirt.</li><li>Relaxed fit, pullover hood and kangaroo pocket.</li><li>Khaki Green colorway.</li><li>Front print with stacked side, rear and head-detail views.</li><li>Sizes XS–2XL.</li></ul><p><strong>More views. Same ape. A-OK.</strong></p>",
+          "descriptionHtml": "<p><strong>Every angle documented. Internal reasoning unavailable.</strong></p><p>The A-OK operator gets the full character-sheet treatment: a large front view, a side view, a rear view and a close-up of that permanently surprised face.</p><p>Red hoodie. A-OK cap. Headphones on. APES ON KEYS across the chest. A hoodie wearing a hoodie, because the layers of abstraction had to end somewhere.</p><p>Printed on a Khaki Green Stanley/Stella Chaser hooded sweatshirt, with the red, black and cream artwork centered on the front.</p><ul><li>Stanley/Stella Chaser SASU038 / STSU077 hooded sweatshirt.</li><li>Relaxed fit, pullover hood and kangaroo pocket.</li><li>Khaki Green colorway.</li><li>Front print with stacked side, rear and head-detail views.</li><li>Sizes S–2XL.</li></ul><p><strong>More views. Same ape. A-OK.</strong></p>",
           "productType": "Hoodies",
           "vendor": "A-OK Shop",
           "tags": [
@@ -8264,7 +8278,7 @@
           },
           "seo": {
             "title": "A-OK Operator Turnaround Hoodie | Apes on Keys",
-            "description": "A red-hoodie A-OK ape character sheet on a Khaki Green Stanley/Stella Chaser hoodie. Front, side, rear and head-detail views. Sizes XS–2XL."
+            "description": "A red-hoodie A-OK ape character sheet on a Khaki Green Stanley/Stella Chaser hoodie. Front, side, rear and head-detail views. Sizes S–2XL."
           },
           "availableForSale": true,
           "createdAt": "2026-10-06T23:00:00Z",
