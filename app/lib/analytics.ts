@@ -24,7 +24,9 @@ type AnalyticsEvents = {
   free_shipping_nudge_shown: { subtotal: number; remaining: number };
   free_shipping_reached: { subtotal: number };
   // A shopper opened "What the card shows" under the Christmas line (components/ChristmasOrderBy.tsx), once per page.
-  christmas_gift_card_opened: { placement: 'product_page' | 'cart' };
+  christmas_gift_card_opened: { placement: 'product_page' | 'cart' | 'gift_guide' };
+  // The gift guide (/gift-guide) was opened. Sent once PostHog has started, so a first visit counts too.
+  gift_guide_viewed: Record<string, never>;
   game_won: { tokens_collected: number };
   discount_code_issued: Record<string, never>;
   discount_code_failed: { reason: string };
@@ -211,6 +213,16 @@ export function initAnalytics(key: string) {
 // Events fired before PostHog has loaded, or without a key, are dropped.
 export function track<E extends keyof AnalyticsEvents>(event: E, properties: AnalyticsEvents[E]) {
   client?.capture(event, properties);
+}
+
+/**
+ * Like track, but for an event sent as a page opens: waits for PostHog to start (it is loading on a
+ * visitor's first page). Dropped without a key, or on a page PostHog doesn't start on.
+ */
+export function trackOnceStarted<E extends keyof AnalyticsEvents>(event: E, properties: AnalyticsEvents[E]): Promise<void> {
+  const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+  if (!key) return Promise.resolve();
+  return initAnalytics(key).then(() => track(event, properties));
 }
 
 /** The analytics visitor id, sent with checkout so Stripe's records can be matched to visits. Null before PostHog loads. */

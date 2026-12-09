@@ -35,6 +35,14 @@ export const GAME_SHARE_IMAGE: ShareImage = {
   alt: "Run, Human, Run!, the A-OK arcade game: win it for 25% off.",
 };
 
+/** The gift guide's card (/gift-guide), drawn by the same script. No price on it, so it never goes out of date. */
+export const GIFT_GUIDE_SHARE_IMAGE: ShareImage = {
+  url: "/images/share/gift-guide.jpg",
+  width: 1200,
+  height: 630,
+  alt: "A-OK gift guide: tees and hoodies for someone who works in AI, with each joke explained.",
+};
+
 /** Where a product's drawn card is served. */
 export const shareCardPath = (handle: string) => `/images/share/${handle}.jpg`;
 

@@ -5,6 +5,7 @@ import Image from 'next/image';
 import type { SimpleProduct } from '@/app/lib/catalog';
 import { isClothing } from '@/app/lib/sizes';
 import PixelFade from '@/app/components/PixelFade';
+import { withSourceTag } from '@/app/lib/source-tag';
 
 type ProductCardProps = {
   product: SimpleProduct;
@@ -14,6 +15,8 @@ type ProductCardProps = {
   priority?: boolean;
   /** Garment color to show, from pickTileColors; the first photo shows when unset. */
   color?: string;
+  /** A visit tag for the card's links (?src=, app/lib/source-tag.ts), such as the gift guide's. */
+  sourceTag?: string;
 };
 
 // Photo panel colors rotate through the Club Receipt palette.
@@ -25,7 +28,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   't-shirt': 'Tees',
 };
 
-export default function ProductCard({ product, index = 0, priority = false, color }: ProductCardProps) {
+export default function ProductCard({ product, index = 0, priority = false, color, sourceTag }: ProductCardProps) {
   const { handle, title, priceRange, images, productType, tags } = product;
 
   const price = parseFloat(priceRange.minVariantPrice.amount);
@@ -34,9 +37,10 @@ export default function ProductCard({ product, index = 0, priority = false, colo
   const imageAlt = photo?.altText || title;
   const isChestDetail = photo?.presentation === 'chest-detail';
   // Open the product page on the color the tile shows.
-  const href = photo?.color
+  const shown = photo?.color
     ? `/products/${handle}?color=${encodeURIComponent(photo.color)}`
     : `/products/${handle}`;
+  const href = sourceTag ? withSourceTag(shown, sourceTag) : shown;
 
   // The product's own type decides when it names a garment, so a tee tagged "red hoodie"
   // (describing the artwork) still reads as a tee. Tags only count when it doesn't.
