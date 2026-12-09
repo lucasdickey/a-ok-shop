@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/products` },
     { url: `${SITE_URL}/gift-guide` },
     { url: `${SITE_URL}/llm-shirts` },
+    { url: `${SITE_URL}/ai-agent-shirts` },
     { url: `${SITE_URL}/team-orders` },
     { url: `${SITE_URL}/agents` },
     { url: `${SITE_URL}/chaos-monkeys`, lastModified: latestMonkey },

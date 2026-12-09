@@ -69,6 +69,14 @@ export const LLM_SHIRTS_SHARE_IMAGE: ShareImage = {
   alt: "A-OK LLM shirts: tees and a hoodie about how large language models work and fail, with each joke explained.",
 };
 
+/** The AI agent shirts page's card (/ai-agent-shirts), drawn by the same script. No price on it. */
+export const AGENT_SHIRTS_SHARE_IMAGE: ShareImage = {
+  url: "/images/share/agent-shirts.jpg",
+  width: 1200,
+  height: 630,
+  alt: "A-OK AI agent shirts: tees and hoodies about AI agents, for the people who build them, with each joke explained.",
+};
+
 /** Where a product's drawn card is served. */
 export const shareCardPath = (handle: string) => `/images/share/${handle}.jpg`;
 

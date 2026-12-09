@@ -1,0 +1,43 @@
+import { AGENT_SHIRTS_PATH, agentShirtsSections } from "@/app/lib/agent-shirts";
+import { AGENTS_PAGE_PATH } from "@/app/lib/agents-page";
+import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
+import { GIFT_GUIDE_PATH, giftGuideSections, type GiftGuideSection } from "@/app/lib/gift-guide";
+import { LLM_SHIRTS_PATH, llmShirtsSections } from "@/app/lib/llm-shirts";
+
+/*
+ * The shop's topic pages a product is on, for a short block of plain links on its product page
+ * (app/components/product/TopicLinks.tsx). Each page's own list decides: the gift guide's groups,
+ * the LLM shirts page's and the AI agent shirts page's, read as those pages read them today, so a
+ * product they drop (off sale, no delivery time on record) loses its link too. A product gets no
+ * link to a page it isn't on.
+ *
+ * "Send your agent" (/agents) lists no products of its own: it sends an AI agent to the whole shop,
+ * where every product on sale can be found and bought. So every product on sale links to it.
+ *
+ * The links carry no visit tag: they lead from a product to a list, not to checkout.
+ */
+
+export type TopicLink = { href: string; label: string };
+
+/** The group of `sections` that holds `handle`, if any. */
+function groupOf(sections: readonly GiftGuideSection[], handle: string): GiftGuideSection | undefined {
+  return sections.find((section) => section.items.some((item) => item.product.handle === handle));
+}
+
+/** Links to the topic pages that list the product, each to the group it sits in, in a fixed order. */
+export function topicLinksFor(handle: string, products: readonly SimpleProduct[] = getAllProducts()): TopicLink[] {
+  const links: TopicLink[] = [];
+  const pages = [
+    { path: AGENT_SHIRTS_PATH, name: "AI agent shirts", sections: agentShirtsSections(products) },
+    { path: LLM_SHIRTS_PATH, name: "LLM shirts", sections: llmShirtsSections(products) },
+    { path: GIFT_GUIDE_PATH, name: "Gift guide", sections: giftGuideSections(products) },
+  ];
+  for (const page of pages) {
+    const group = groupOf(page.sections, handle);
+    if (group) links.push({ href: `${page.path}#group-${group.id}`, label: `${page.name}: ${group.title}` });
+  }
+  if (products.some((product) => product.handle === handle)) {
+    links.push({ href: AGENTS_PAGE_PATH, label: "Have your AI agent buy it for you" });
+  }
+  return links;
+}

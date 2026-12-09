@@ -7,6 +7,8 @@ import { pickGoesWith, toGoesWithCard } from "@/app/lib/goes-with";
 import { CLOTHING_SIZES, getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 import { garmentOf, sizeChartFor } from "@/app/lib/size-charts";
 import { ProductPageContent } from "./ProductPageClient";
+import TopicLinks from "@/app/components/product/TopicLinks";
+import { topicLinksFor } from "@/app/lib/topic-links";
 
 export const dynamic = "force-dynamic";
 
@@ -358,6 +360,8 @@ export default async function ProductPage({
         goesWith={goesWith}
         sizeChart={sizeChart}
       />
+      {/* The topic pages that list this product: the gift guide, LLM shirts, AI agent shirts, and the agent page. */}
+      <TopicLinks links={topicLinksFor(product.handle)} />
     </div>
   );
 }

@@ -77,6 +77,11 @@ export default function Footer() {
               </Link>
             </li>
             <li>
+              <Link href="/ai-agent-shirts" className={linkClass}>
+                AI agent shirts
+              </Link>
+            </li>
+            <li>
               <Link href="/team-orders" className={linkClass}>
                 Team orders
               </Link>
