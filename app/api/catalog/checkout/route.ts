@@ -13,6 +13,8 @@ import {
   quoteStoreCheckout,
 } from "@/app/lib/store-checkout";
 import { parseSourceTag } from "@/app/lib/source-tag";
+import { cartOfferTag } from "@/app/lib/cap-offer";
+import { findCatalogVariant } from "@/app/lib/catalog";
 
 function getBaseUrl(request: NextRequest): string {
   if (process.env.SITE_URL) return process.env.SITE_URL;
@@ -32,7 +34,8 @@ function getBaseUrl(request: NextRequest): string {
 
 /*
  * Checkout for the store's cart and for the begin_checkout tool (an AI agent in the
- * visitor's browser). Body: { items, channel?, analytics_id?, source_tag?, dry_run? }.
+ * visitor's browser). Body: { items, channel?, analytics_id?, source_tag?, cart_offer?, dry_run? }.
+ * cart_offer "cap" tags the Stripe record only when the cart really holds the cap (app/lib/cap-offer.ts).
  * With dry_run, it returns what checkout would charge and creates nothing in Stripe.
  */
 export async function POST(request: NextRequest) {
@@ -73,6 +76,10 @@ export async function POST(request: NextRequest) {
         country,
         analyticsId,
         sourceTag: parseSourceTag(body?.source_tag),
+        cartOffer: cartOfferTag(
+          body?.cart_offer,
+          items.map((item) => findCatalogVariant(item.variantId)?.product.handle)
+        ),
       }),
       reuseKey: analyticsId ?? undefined,
     });

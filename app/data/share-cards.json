@@ -54,15 +54,6 @@
       "price": "$75",
       "photo": "/images/products/a-ok-blueprint-sweatshirt-team-royal-front.png"
     },
-    "a-ok-cap": {
-      "file": "/images/share/a-ok-cap.jpg",
-      "width": 1200,
-      "height": 630,
-      "name": "Cap",
-      "line": "",
-      "price": "$32",
-      "photo": "/images/products/a-ok-cap-ivory.webp"
-    },
     "a-ok-caps-lock-tee": {
       "file": "/images/share/a-ok-caps-lock-tee.jpg",
       "width": 1200,
@@ -530,6 +521,15 @@
       "line": "",
       "price": "$75",
       "photo": "/images/products/same-vibes-but-more-0.png"
+    },
+    "a-ok-cap": {
+      "file": "/images/share/a-ok-cap.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Cap",
+      "line": "",
+      "price": "$32",
+      "photo": "/images/products/a-ok-cap-ivory.webp"
     }
   }
 }

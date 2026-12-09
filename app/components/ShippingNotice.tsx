@@ -42,7 +42,8 @@ function loadVisitorCountry(): Promise<string | null> {
   return lookup;
 }
 
-function useVisitorCountry(): string | null {
+/** The visitor's country (the cart's cap offer reads it too). Null while loading or when unknown. */
+export function useVisitorCountry(): string | null {
   const [country, setCountry] = useState<string | null>(null);
   useEffect(() => {
     let active = true;

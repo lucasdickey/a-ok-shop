@@ -10,6 +10,8 @@ import { getAnalyticsId, track } from '@/app/lib/analytics';
 import { getSourceTag } from '@/app/lib/source-tag';
 import ShippingNotice from '@/app/components/ShippingNotice';
 import FreeShippingNote from './FreeShippingNote';
+import CapOffer from './CapOffer';
+import { CAP_OFFER_TAG } from '@/app/lib/cap-offer';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyNote } from '@/app/lib/us-only';
 import { cartLineHandle } from '@/app/lib/monthly-deal';
@@ -158,6 +160,8 @@ export default function CartDrawer() {
           channel: 'site',
           analytics_id: getAnalyticsId(),
           source_tag: getSourceTag(),
+          // Checkout tags the order only if the cart really holds the cap (app/lib/cap-offer.ts).
+          cart_offer: cart.some((item) => item.offer === CAP_OFFER_TAG) ? CAP_OFFER_TAG : undefined,
         }),
       });
 
@@ -324,6 +328,8 @@ export default function CartDrawer() {
               <GoesWithCart showPicks={!isMonthlyDeals} />
             </div>
             <div className="border-t-2 border-dashed border-dark pt-4">
+              {/* The monthly deal has its own checkout, so it gets no offer. */}
+              <CapOffer hidden={isMonthlyDeals} />
               <FreeShippingNote />
               <div className="flex justify-between text-lg font-bold">
                 <p>SUBTOTAL</p>
