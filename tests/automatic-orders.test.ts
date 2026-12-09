@@ -47,6 +47,8 @@ const BY_HAND: Record<string, string> = {
   "a-ok-caps-lock-tee": "all-over print with no saved Printful template",
 };
 
+const SENT_AS_FILE = ["front", "embroidery_front"];
+
 const SETTINGS: PrintfulSettings = {
   token: "test-token",
   redis: true,
@@ -112,7 +114,10 @@ describe("automatic Printful orders, from checkout to Printful's order", () => {
     it(`${product.handle}: every colour and size becomes a complete Printful order`, () => {
       const design = product.printful;
       assert.ok(design, `${product.handle}: no print file on record (product.printful)`);
-      assert.equal(design.placement, "front", `${product.handle}: an all-over print needs a saved Printful template`);
+      // Placements the shop sends as a file: a front print, or a cap's front embroidery (pull request 126).
+      const placement = design.placement as string;
+      assert.ok(SENT_AS_FILE.includes(placement), `${product.handle}: a ${placement} design needs a saved Printful template`);
+      const threads = ((design as { threadColors?: string[] }).threadColors ?? []).map((c) => c.toUpperCase());
       const all = picks(product);
       assert.ok(all.length > 0, `${product.handle}: nothing for sale`);
 
@@ -153,7 +158,17 @@ describe("automatic Printful orders, from checkout to Printful's order", () => {
 
             assert.equal(item.files?.length, 1, `${label}: one print file`);
             const file = item.files![0];
-            assert.equal(file.type, "front", `${label}: placement`);
+            assert.equal(file.type, placement, `${label}: placement`);
+            const options = (item as { options?: Array<{ id: string; value: unknown }> }).options;
+            if (placement === "embroidery_front") {
+              // Printful stitches only in the thread colours the order names (its v1 hat example).
+              assert.deepEqual(options?.find((o) => o.id === "embroidery_type")?.value, "flat", `${label}: embroidery type`);
+              const sent = options?.find((o) => o.id === "thread_colors")?.value as string[] | undefined;
+              assert.ok(sent && sent.length >= 1 && sent.length <= 6, `${label}: one to six thread colours`);
+              assert.deepEqual(sent, Array.from(new Set(threads)), `${label}: the design's thread colours`);
+            } else {
+              assert.equal(options, undefined, `${label}: a print needs no item options`);
+            }
             const link = new URL(file.url);
             assert.equal(`${link.origin}${link.pathname}`, "https://a-ok.ai/api/printful/print-file", `${label}: link`);
             const path = link.searchParams.get("path") ?? "";

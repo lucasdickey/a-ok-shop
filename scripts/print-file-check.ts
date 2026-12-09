@@ -20,6 +20,11 @@ export const PRINT_AREAS: Record<string, { blank: string; inches: [number, numbe
     inches: [13, 13],
     source: "the design tool's hoodie canvas; Printful's figure not read",
   },
+  Hats: {
+    blank: "Comfort Colors Coastal Washed Cap, front embroidery",
+    inches: [5.5, 2],
+    source: "Printful's product page, read 9 Dec 2026",
+  },
   Sweatshirts: {
     blank: "Cotton Heritage M2480",
     inches: [12, 16],
@@ -27,7 +32,7 @@ export const PRINT_AREAS: Record<string, { blank: string; inches: [number, numbe
   },
 };
 
-/** Printful's lowest resolution for a DTG print. */
+/** Printful's lowest resolution for a print file. */
 export const MIN_DPI = 150;
 
 export type PngFacts = {
