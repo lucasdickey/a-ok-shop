@@ -80,6 +80,7 @@ ${HOW_AGENTS_CAN_SHOP}
 - [Home](${SITE_URL}/index.md): what A-OK is, featured products and the latest Chaos Monkeys
 - [Chaos Monkeys](${SITE_URL}/chaos-monkeys.md): every monkey so far, newest first
 - [Shop](${SITE_URL}/products): every product
+- [Buying for a person](${SITE_URL}/agents.md): a short guide for an agent shopping on someone's behalf, from choosing to checkout
 
 ${sections.join("\n\n")}
 

@@ -49,11 +49,12 @@ function sessionStore(): TagStorage | null {
 
 /**
  * Tags that the shop's own links carry, such as the gift guide's product links
- * (GIFT_GUIDE_SOURCE_TAG in app/lib/gift-guide.ts). They credit the shop's own page only when
+ * (GIFT_GUIDE_SOURCE_TAG in app/lib/gift-guide.ts) and the "Send your agent" page's and its agent
+ * guide's (AGENTS_SOURCE_TAG in app/lib/agents-page.ts). They credit the shop's own page only when
  * no post or ad brought the visitor: they never replace a tag the visit already has, on a click,
  * a reload, or a new tab that starts with this tab's storage.
  */
-export const IN_SHOP_SOURCE_TAGS: ReadonlySet<string> = new Set(["gift-guide"]);
+export const IN_SHOP_SOURCE_TAGS: ReadonlySet<string> = new Set(["gift-guide", "agents"]);
 
 /** Whether `tag` is one of the shop's own link tags rather than a post's or ad's. */
 export function isInShopSourceTag(tag: string): boolean {
