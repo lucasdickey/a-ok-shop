@@ -50,3 +50,23 @@ export function cartLineHandle(line: { variantId?: string; handle?: string }): s
   if (line.variantId && isMonthlyDealVariant(line.variantId)) return MONTHLY_DEAL_HANDLE;
   return line.handle;
 }
+
+/** The deal's name in plain case: "A-OK DAY 2 MONKEY HOODIE" -> "Day 2 Monkey Hoodie". */
+export function monthlyDealName(title: string = MONTHLY_DEAL.title): string {
+  return title
+    .replace(/^A-OK\s+/i, "")
+    .toLowerCase()
+    .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+}
+
+function listColors(colors: readonly string[]): string {
+  if (colors.length <= 1) return colors.join("");
+  return `${colors.slice(0, -1).join(", ")} or ${colors[colors.length - 1]}`;
+}
+
+/**
+ * The deal page's search title and description (app/monthly-deals/layout.tsx), built from the deal itself.
+ * No price comparison: the page stays out of the sitemap (app/sitemap.ts), and its search text doesn't push a discount.
+ */
+export const MONTHLY_DEAL_TITLE = `Monthly deal: ${monthlyDealName()} · A-OK`;
+export const MONTHLY_DEAL_DESCRIPTION = `The A-OK ${monthlyDealName()}. In ${listColors(MONTHLY_DEAL.colors)}.`;

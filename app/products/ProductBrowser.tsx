@@ -135,6 +135,17 @@ export default function ProductBrowser({
             Printed on demand, XS–2XL.
             <br />
             Keep the receipt.
+            <br />
+            {/* Two pages that group the shop's AI tees by idea and by who they suit. */}
+            <span className="mt-2 inline-block">
+              <Link href="/llm-shirts" className="underline decoration-2 underline-offset-4">
+                LLM shirts
+              </Link>{" "}
+              ·{" "}
+              <Link href="/gift-guide" className="underline decoration-2 underline-offset-4">
+                Gifts for people in AI
+              </Link>
+            </span>
           </p>
         </div>
       </header>

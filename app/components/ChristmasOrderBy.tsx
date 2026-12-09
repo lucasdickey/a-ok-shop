@@ -27,7 +27,7 @@ export default function ChristmasOrderBy({
   /** Where the page says it ships, when fewer places than its lines. */
   countries?: readonly string[];
   /** Where the line is, for counting how often the gift card note is opened. */
-  placement: 'product_page' | 'cart' | 'gift_guide' | 'agents_page' | 'team_orders';
+  placement: 'product_page' | 'cart' | 'gift_guide' | 'agents_page' | 'team_orders' | 'llm_shirts' | 'agent_shirts';
   className?: string;
 }) {
   const [now, setNow] = useState<Date | null>(null);

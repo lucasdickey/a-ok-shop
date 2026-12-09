@@ -21,10 +21,13 @@ export const GIFT_GUIDE_SOURCE_TAG = "gift-guide";
 /** The guide's address. */
 export const GIFT_GUIDE_PATH = "/gift-guide";
 
-/** Search title and description (about 60 and 160 characters show in results). */
-export const GIFT_GUIDE_TITLE = "Gift guide: for someone who works in AI · A-OK";
+/**
+ * Search title and description (about 60 and 160 characters show in results), in the words people
+ * search for: gifts for AI and machine learning engineers.
+ */
+export const GIFT_GUIDE_TITLE = "Gifts for AI and ML Engineers: Tees and Hoodies · A-OK";
 export const GIFT_GUIDE_DESCRIPTION =
-  "Tees and hoodies for someone who works in AI, grouped by who they suit, with each joke explained in one plain line. Printed when you order.";
+  "Gift ideas for someone who works in AI: tees and hoodies for ML engineers, researchers and agent builders, each joke explained in one plain line.";
 
 export type GiftGuidePick = {
   handle: string;
@@ -44,7 +47,7 @@ export type GiftGuideGroup = {
 export const GIFT_GUIDE_GROUPS: readonly GiftGuideGroup[] = [
   {
     id: "trains-models",
-    title: "For someone who trains models",
+    title: "For an ML engineer who trains models",
     intro: "They feed data to a model for days and watch a number go down. These are about that.",
     picks: [
       {
@@ -67,7 +70,7 @@ export const GIFT_GUIDE_GROUPS: readonly GiftGuideGroup[] = [
   },
   {
     id: "builds-agents",
-    title: "For someone who builds agents",
+    title: "For an AI engineer who builds agents",
     intro: "Agents are AI programs that carry out tasks on their own, sometimes for hours. These are about living with them.",
     picks: [
       {
@@ -90,7 +93,7 @@ export const GIFT_GUIDE_GROUPS: readonly GiftGuideGroup[] = [
   },
   {
     id: "reads-papers",
-    title: "For someone who reads every paper",
+    title: "For a researcher who reads every paper",
     intro: "They know how the models work inside, and like a diagram that gets it right.",
     picks: [
       {
@@ -113,7 +116,7 @@ export const GIFT_GUIDE_GROUPS: readonly GiftGuideGroup[] = [
   },
   {
     id: "where-its-going",
-    title: "For someone who thinks about where this is going",
+    title: "For someone who thinks about AI safety",
     intro: "They read about AI safety and the long run, and take it seriously. These take it seriously too, mostly.",
     picks: [
       {
@@ -168,6 +171,29 @@ export type GiftGuideItem = {
 
 export type GiftGuideSection = Omit<GiftGuideGroup, "picks"> & { items: GiftGuideItem[] };
 
+/**
+ * Groups of picks as they stand in the catalog today: each group's products that are on sale and
+ * have a delivery time on record, in the group's order, with the product page's own shipping note.
+ * A group left with no products is left out. The gift guide and the LLM shirts page
+ * (app/lib/llm-shirts.ts) both read their products this way.
+ */
+export function sectionsFromGroups(
+  groups: readonly GiftGuideGroup[],
+  products: readonly SimpleProduct[] = getAllProducts()
+): GiftGuideSection[] {
+  const byHandle = new Map(products.map((product) => [product.handle, product]));
+  return groups
+    .map(({ picks, ...group }) => ({
+      ...group,
+      items: picks
+        .filter((pick) => !NO_DELIVERY_TIME.has(pick.handle))
+        .map((pick) => ({ pick, product: byHandle.get(pick.handle) }))
+        .filter((entry): entry is { pick: GiftGuidePick; product: SimpleProduct } => Boolean(entry.product))
+        .map(({ pick, product }) => ({ product, joke: pick.joke, shippingNote: giftGuideShippingNote(product) })),
+    }))
+    .filter((section) => section.items.length > 0);
+}
+
 /** The colors a product sells, as its Color option lists them. */
 function colorsOf(product: SimpleProduct): string[] {
   return product.options?.find((option) => option.name.toLowerCase() === "color")?.values ?? [];
@@ -192,13 +218,5 @@ export function giftGuideShippingNote(product: Pick<SimpleProduct, "handle" | "o
  * delivery time on record, in the guide's order. A group left with no products is left out.
  */
 export function giftGuideSections(products: readonly SimpleProduct[] = getAllProducts()): GiftGuideSection[] {
-  const byHandle = new Map(products.map((product) => [product.handle, product]));
-  return GIFT_GUIDE_GROUPS.map(({ picks, ...group }) => ({
-    ...group,
-    items: picks
-      .filter((pick) => !NO_DELIVERY_TIME.has(pick.handle))
-      .map((pick) => ({ pick, product: byHandle.get(pick.handle) }))
-      .filter((entry): entry is { pick: GiftGuidePick; product: SimpleProduct } => Boolean(entry.product))
-      .map(({ pick, product }) => ({ product, joke: pick.joke, shippingNote: giftGuideShippingNote(product) })),
-  })).filter((section) => section.items.length > 0);
+  return sectionsFromGroups(GIFT_GUIDE_GROUPS, products);
 }

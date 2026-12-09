@@ -15,6 +15,7 @@ import { cardPhotoSizes, productPagePhotoSizes, productPhotoLoader } from "@/app
  */
 
 const ORIGINAL_WIDTH = 1122; // the product photos' own width
+const CLOSE_UP = 2; // a chest close-up is drawn at twice its box (scale-[2])
 const PHOTO = "/images/products/a-ok-all-angles-tee-yellow-front.webp";
 
 type Screen = { name: string; width: number; dpr: number };
@@ -27,7 +28,7 @@ const DESKTOPS: Screen[] = [
 
 /** A `sizes` length at a screen width: "45vw", "600px" or "calc(50vw - 26px)". */
 function lengthAt(length: string, screenWidth: number): number {
-  const calc = length.match(/^calc\((\d+)vw - (\d+)px\)$/);
+  const calc = length.match(/^calc\(([\d.]+)vw - (\d+)px\)$/);
   if (calc) return (Number(calc[1]) * screenWidth) / 100 - Number(calc[2]);
   const vw = length.match(/^(\d+)vw$/);
   if (vw) return (Number(vw[1]) * screenWidth) / 100;
@@ -115,21 +116,90 @@ test("phones load the same copy as before, or a smaller one, and never the photo
     const before = chosenFile(c.before, PHONE);
     assert.ok(fileWidth(now) <= fileWidth(before), `${c.what}: ${now}, was ${before}`);
     assert.match(now, /\/sized\//, c.what);
-    // Never narrower than the box shows (close-ups unzoomed on phones: see app/lib/product-photo.ts).
+    // Never narrower than the box shows, unzoomed (zoomed, for the shop's grid of two, in the next test).
     assert.ok(fileWidth(now) >= c.phoneBox * PHONE.dpr, `${c.what}: ${now} for ${c.phoneBox * PHONE.dpr}px`);
   }
   // The shop's grid of two: a 640 copy, not the 1080.
   assert.match(chosenFile(cardPhotoSizes({ phoneColumns: 2 }), PHONE), /\/sized\/640\//);
 });
 
-test("cards and the product page take their hints from these, close-ups counted", () => {
+test("on phones the close-up in the shop's grid of two loads a copy at least as wide as it is drawn", () => {
+  // Its box in CSS px, measured in Chromium: half the screen less 44px. Drawn at twice that.
+  const phones: { screen: Screen; box: number }[] = [
+    { screen: { name: "phone 360 at 2", width: 360, dpr: 2 }, box: 136 },
+    { screen: { name: "phone 375 at 2", width: 375, dpr: 2 }, box: 144 },
+    { screen: PHONE, box: 151 },
+    { screen: { name: "phone 430 at 3", width: 430, dpr: 3 }, box: 171 },
+  ];
+  const sizes = cardPhotoSizes({ closeUp: true, phoneColumns: 2 });
+  for (const { screen, box } of phones) {
+    const drawn = box * CLOSE_UP * screen.dpr;
+    const file = chosenFile(sizes, screen);
+    assert.ok(fileWidth(file) >= drawn, `${screen.name}: ${file} for ${drawn}px drawn`);
+    // A copy, not the photo itself, and no wider than before the copies were sized for phones.
+    assert.match(file, /\/sized\//, screen.name);
+    assert.ok(fileWidth(file) <= fileWidth(chosenFile(CARD_BEFORE, screen)), `${screen.name}: ${file}`);
+  }
+  // The 390 phone at density 3 draws it 906px wide: the 1080 copy, not the 640.
+  assert.match(chosenFile(sizes, PHONE), /\/sized\/1080\//);
+});
+
+test("on phones a photo on its own row loads a copy as wide as its box, not the photo itself", () => {
+  // Measured in Chromium (9 December 2026): a card on its own row (home, gift guide, team orders) and the
+  // product page's main photo are both the screen less 72px on phones. The hint used to say less 40px,
+  // so the biggest phones asked past the 1080 copy and loaded the photo itself.
+  const phones: Screen[] = [
+    { name: "phone 360 at 2", width: 360, dpr: 2 },
+    { name: "phone 375 at 2", width: 375, dpr: 2 },
+    PHONE,
+    { name: "phone 414 at 3", width: 414, dpr: 3 },
+    { name: "phone 430 at 3", width: 430, dpr: 3 },
+  ];
+  const portrait = { width: 1122, height: 1402 }; // most product photos: 4:5, narrower than either box
+  const wide = { width: 1400, height: 1048 }; // wider than its box: drawn wider than the box
+  const hints = [
+    { what: "card", sizes: (photo?: { width: number; height: number }) => cardPhotoSizes({ photo }), before: CARD_BEFORE },
+    { what: "product page photo", sizes: (photo?: { width: number; height: number }) => productPagePhotoSizes({ photo }), before: PAGE_BEFORE },
+  ];
+  for (const { what, sizes, before } of hints) {
+    for (const screen of phones) {
+      const box = screen.width - 72;
+      const file = chosenFile(sizes(portrait), screen);
+      assert.ok(fileWidth(file) >= Math.min(box * screen.dpr, ORIGINAL_WIDTH), `${what} on ${screen.name}: ${file} for ${box * screen.dpr}px`);
+      assert.ok(fileWidth(file) <= fileWidth(chosenFile(before, screen)), `${what} on ${screen.name}: ${file}, bigger than before`);
+      // On the product page a wide photo loads just what it did before; a card asks for its drawn width
+      // (tests/wide-card-photos.test.ts). A photo of unknown shape loads what it did before on both.
+      if (what === "product page photo") {
+        assert.equal(chosenFile(sizes(wide), screen), chosenFile(before, screen), `${what} wide on ${screen.name}`);
+      }
+      assert.equal(chosenFile(sizes(), screen), chosenFile(before, screen), `${what} unknown shape on ${screen.name}`);
+    }
+    // The biggest phones: the 1080 copy (drawn 1074px), not the 1122px photo.
+    assert.match(chosenFile(sizes(portrait), phones[4]), /\/sized\/1080\//, `${what} on phone 430 at 3`);
+  }
+  assert.equal(cardPhotoSizes({ closeUp: true, photo: portrait }), cardPhotoSizes({ closeUp: true }));
+  assert.equal(
+    cardPhotoSizes({ closeUp: true, phoneColumns: 2, photo: portrait }),
+    cardPhotoSizes({ closeUp: true, phoneColumns: 2 })
+  );
+  assert.equal(cardPhotoSizes({ phoneColumns: 2, photo: portrait }), cardPhotoSizes({ phoneColumns: 2 }));
+  assert.equal(productPagePhotoSizes({ closeUp: true, photo: portrait }), productPagePhotoSizes({ closeUp: true }));
+  // Desktop hints don't change with the photo's shape.
+  for (const screen of DESKTOPS) {
+    assert.equal(chosenFile(cardPhotoSizes({ photo: portrait }), screen), chosenFile(cardPhotoSizes(), screen), screen.name);
+    assert.equal(chosenFile(productPagePhotoSizes({ photo: portrait }), screen), chosenFile(productPagePhotoSizes(), screen), screen.name);
+  }
+});
+
+test("cards and the product page take their hints from these, close-ups and the photo's shape counted", () => {
   const card = readFileSync("app/components/product/ProductCard.tsx", "utf8");
-  assert.match(card, /sizes=\{cardPhotoSizes\(\{ closeUp: isChestDetail, phoneColumns \}\)\}/);
+  assert.match(card, /sizes=\{cardPhotoSizes\(\{ closeUp: isChestDetail, phoneColumns, photo \}\)\}/);
   assert.match(readFileSync("app/products/ProductBrowser.tsx", "utf8"), /<ProductCard[^>]*phoneColumns=\{2\}/);
   assert.match(
     readFileSync("app/products/[handle]/ProductPageClient.tsx", "utf8"),
-    /sizes=\{productPagePhotoSizes\(\{ closeUp: selectedImage\?\.presentation === 'chest-detail' \}\)\}/
+    /sizes=\{productPagePhotoSizes\(\{ closeUp: selectedImage\?\.presentation === 'chest-detail', photo: selectedImage \}\)\}/
   );
+  assert.match(readFileSync("app/products/[handle]/page.tsx", "utf8"), /width: node\.width,\s+height: node\.height,/);
 });
 
 /** The ICC profile a WebP file carries, if any (its ICCP chunk). */

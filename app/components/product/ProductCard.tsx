@@ -70,7 +70,7 @@ export default function ProductCard({
             alt={imageAlt}
             fill
             priority={priority}
-            sizes={cardPhotoSizes({ closeUp: isChestDetail, phoneColumns })}
+            sizes={cardPhotoSizes({ closeUp: isChestDetail, phoneColumns, photo })}
             className={`object-cover transition-transform duration-300 motion-reduce:transition-none ${
               isChestDetail
                 ? 'scale-[2] origin-[50%_10%] object-[50%_30%] group-hover:scale-[2.07]'

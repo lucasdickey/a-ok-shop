@@ -7,6 +7,11 @@
  * public/images/products/sized/<width>/<name>.webp, keeping only a copy that is at least 15% smaller than the photo,
  * and lists them in app/data/sized-product-photos.json. A photo with no copy is served as it is.
  *
+ * A photo wider than a product card's 7:8 box is cropped to fill it, so it is drawn wider than the card: up to 1.8
+ * times on the widest photos. On a big phone that can be more than 1080 px, so such a photo also gets a copy up to
+ * 1920 px wide (its own width, if less), under the same 15% rule. Without it the phone would load the photo itself,
+ * for some a PNG ten times the size, even where the 1080 copy already holds the whole photo.
+ *
  * Each photo's SHA-256 goes in app/data/sized-product-photos.sources.json when its copies are made, so a photo that
  * is added or replaced is found by its content, not by file times (git doesn't keep those). Only those photos get
  * new copies; the rest are left byte for byte as they are.
@@ -28,6 +33,10 @@ export const SIZED_DIR = `${PHOTO_DIR}/sized`;
 export const LIST_PATH = "app/data/sized-product-photos.json";
 export const SOURCES_PATH = "app/data/sized-product-photos.sources.json";
 export const WIDTHS = [384, 640, 1080] as const;
+export const WIDE_WIDTH = 1920; // the extra copy for a photo wider than a card's box (see above)
+export const CARD_BOX = 7 / 8; // a product card's photo box, width over height (ProductCard's aspect-[7/8])
+/** Every width a copy can have, so clean-up and the check also see the 1920 folder. */
+export const ALL_WIDTHS = [...WIDTHS, WIDE_WIDTH] as const;
 const QUALITY = 85; // WebP quality: no visible change at phone sizes
 const KEEP_IF_SMALLER = 0.85; // keep a copy only when it is at least 15% smaller than the photo
 const EXTENSIONS = [".webp", ".png", ".jpg", ".jpeg"];
@@ -65,8 +74,13 @@ export function photoNames(root: string): string[] {
   return names;
 }
 
+/** The widths a photo of this size gets copies at, before the 15% rule: a photo wider than a card's box also gets 1920. */
+export function copyWidthsFor(width: number, height: number): number[] {
+  return width / height > CARD_BOX ? [...ALL_WIDTHS] : [...WIDTHS];
+}
+
 function copiesOnDisk(root: string): string[] {
-  return WIDTHS.flatMap((width) => {
+  return ALL_WIDTHS.flatMap((width) => {
     const folder = path.join(root, SIZED_DIR, String(width));
     return fs.existsSync(folder) ? fs.readdirSync(folder).map((copy) => `${SIZED_DIR}/${width}/${copy}`) : [];
   });
@@ -128,26 +142,44 @@ function roundHalfEven(x: number): number {
   return floor % 2 === 0 ? floor : floor + 1;
 }
 
-/** Writes a photo's copies and returns the widths kept. */
-async function makeCopies(sharp: Sharp, root: string, name: string): Promise<number[]> {
+type Photo = { source: Buffer; width: number; height: number; hasAlpha: boolean; keepProfile: boolean };
+
+async function readPhoto(sharp: Sharp, root: string, name: string): Promise<Photo> {
   const source = fs.readFileSync(path.join(root, PHOTO_DIR, name));
   const meta = await sharp(source).metadata();
   const { width, height } = meta;
   if (!width || !height) throw new Error(`${name}: can't read its size`);
-  const keepProfile = await ownColourProfile(sharp, source);
+  return { source, width, height, hasAlpha: Boolean(meta.hasAlpha), keepProfile: await ownColourProfile(sharp, source) };
+}
+
+/** The photo's copy at this width, or null when it isn't at least 15% smaller than the photo (then it isn't kept). */
+async function encodeCopy(sharp: Sharp, photo: Photo, target: number): Promise<Buffer | null> {
+  const w = Math.min(target, photo.width);
+  const h = roundHalfEven((photo.height * w) / photo.width);
+  // The pixels as stored, as the Python script copied them: an sRGB-like profile is dropped, never applied.
+  let image = sharp(photo.source, { ignoreIcc: true }).resize(w, h, { fit: "fill", kernel: "lanczos3" });
+  if (!photo.hasAlpha) image = image.removeAlpha();
+  image = image.toColourspace("srgb");
+  if (photo.keepProfile) image = image.keepIccProfile(); // attaches the photo's own profile bytes, pixels unchanged
+  const webp = await image.webp({ quality: QUALITY, effort: 6 }).toBuffer();
+  return webp.length <= photo.source.length * KEEP_IF_SMALLER ? webp : null;
+}
+
+/** Whether the photo's copy at this width would be kept, made exactly as the maker makes it; writes nothing. */
+export async function keepsCopy(root: string, name: string, target: number): Promise<boolean> {
+  const sharp = (await import("sharp")).default;
+  return (await encodeCopy(sharp, await readPhoto(sharp, root, name), target)) !== null;
+}
+
+/** Writes a photo's copies and returns the widths kept. */
+async function makeCopies(sharp: Sharp, root: string, name: string): Promise<number[]> {
+  const photo = await readPhoto(sharp, root, name);
   const kept: number[] = [];
-  for (const target of WIDTHS) {
-    const w = Math.min(target, width);
-    const h = roundHalfEven((height * w) / width);
+  for (const target of copyWidthsFor(photo.width, photo.height)) {
     const file = path.join(root, copyPath(name, target));
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    // The pixels as stored, as the Python script copied them: an sRGB-like profile is dropped, never applied.
-    let image = sharp(source, { ignoreIcc: true }).resize(w, h, { fit: "fill", kernel: "lanczos3" });
-    if (!meta.hasAlpha) image = image.removeAlpha();
-    image = image.toColourspace("srgb");
-    if (keepProfile) image = image.keepIccProfile(); // attaches the photo's own profile bytes, pixels unchanged
-    const webp = await image.webp({ quality: QUALITY, effort: 6 }).toBuffer();
-    if (webp.length <= source.length * KEEP_IF_SMALLER) {
+    const webp = await encodeCopy(sharp, photo, target);
+    if (webp) {
       fs.writeFileSync(file, webp);
       kept.push(target);
     } else if (fs.existsSync(file)) {
@@ -179,7 +211,7 @@ export async function makePhoneCopies(root: string): Promise<MadeCopies> {
       if (widths.length) nextList[name] = widths;
     } else {
       sharp ??= (await import("sharp")).default;
-      for (const width of WIDTHS) fs.rmSync(path.join(root, copyPath(name, width)), { force: true });
+      for (const width of ALL_WIDTHS) fs.rmSync(path.join(root, copyPath(name, width)), { force: true });
       const kept = await makeCopies(sharp, root, name);
       if (kept.length) nextList[name] = kept;
       made.push(name);
