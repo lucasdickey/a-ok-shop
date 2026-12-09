@@ -11,6 +11,8 @@ import {
 } from "@/app/lib/gift-guide";
 import { GIFT_GUIDE_SHARE_IMAGE, shareMetadata } from "@/app/lib/share";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
+import { europeAlsoLines } from "@/app/lib/delivery-time";
+import { openEuropeCountries } from "@/app/lib/europe";
 import ChristmasLateNote from "./ChristmasLateNote";
 import GiftGuideTracker from "./GiftGuideTracker";
 
@@ -94,9 +96,13 @@ export default function GiftGuidePage() {
               <Link href="/returns">returns</Link>). Each product page lists its sizes.
             </li>
             <li>
-              We ship to {SHIPPING_REGION}. A few pieces ship to US addresses only, marked above. Shipping is free
+              We ship to {SHIPPING_REGION}.{" "}
+              {openEuropeCountries().length === 0
+                ? "A few pieces ship to US addresses only, marked above."
+                : "A few pieces don't ship to Canada, marked above."}{" "}
+              Shipping is free
               from {formatCents(FREE_SHIPPING_THRESHOLD_CENTS)}, and a flat {formatCents(FLAT_SHIPPING_CENTS)} below
-              that.
+              that.{europeAlsoLines() ? ` ${europeAlsoLines()}` : ""}
             </li>
             {/* Only while the shop's Christmas line says an order may not arrive in time. */}
             <ChristmasLateNote lines={lines} />

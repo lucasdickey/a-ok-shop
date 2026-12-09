@@ -1,5 +1,7 @@
 import { isOrderRef } from "@/app/lib/gift-card-link";
-import { SHIPPING_COUNTRIES, type ShippingCountry } from "@/app/lib/shipping";
+import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
+import { EUROPE_COUNTRIES } from "@/app/lib/europe";
+import type { DeliveryCountry } from "@/app/lib/delivery-time";
 
 /*
  * Where a paid shop order could ship, for the shop's thank-you page (app/checkout/success/page.tsx),
@@ -23,7 +25,7 @@ type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 export async function fetchOrderShipsTo(
   ref: string | null | undefined,
   fetcher: Fetch = (input, init) => fetch(input, init)
-): Promise<ShippingCountry[] | null> {
+): Promise<DeliveryCountry[] | null> {
   // Only a Checkout Session has a lookup; anything else would only use up the visitor's lookups.
   if (!isOrderRef(ref) || !ref.startsWith("cs_")) return null;
   try {
@@ -37,7 +39,10 @@ export async function fetchOrderShipsTo(
     const body = (await response.json()) as { order?: { shipsTo?: unknown } } | null;
     const shipsTo = body?.order?.shipsTo;
     if (!Array.isArray(shipsTo)) return null;
-    const known = SHIPPING_COUNTRIES.filter((country) => shipsTo.includes(country));
+    const known: DeliveryCountry[] = [
+      ...SHIPPING_COUNTRIES.filter((country) => shipsTo.includes(country)),
+      ...EUROPE_COUNTRIES.filter((country) => shipsTo.includes(country)),
+    ];
     return known.length > 0 ? known : null;
   } catch {
     return null;

@@ -4,7 +4,9 @@ import { MONTHLY_DEAL, isMonthlyDealVariant } from "@/app/lib/monthly-deal";
 import { isRefundedOrCancelled } from "@/app/lib/gift-card";
 import { isOrderRef } from "@/app/lib/gift-card-link";
 import { listAllLineItems } from "@/app/lib/paid-orders";
-import { SHIPPING_COUNTRIES, type ShippingCountry } from "@/app/lib/shipping";
+import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
+import { EUROPE_COUNTRIES } from "@/app/lib/europe";
+import type { DeliveryCountry } from "@/app/lib/delivery-time";
 
 /*
  * What the monthly-deal thank-you page (app/monthly-deals/success/page.tsx) shows about an order,
@@ -33,8 +35,11 @@ export type OrderSummary = {
   amountShipping: number;
   amountTax: number;
   amountTotal: number;
-  /** The countries this order's checkout offered (app/lib/us-only.ts): ["US"] for the monthly deal. */
-  shipsTo: ShippingCountry[];
+  /**
+   * The countries this order's checkout offered (app/lib/us-only.ts): ["US"] for the monthly deal, or
+   * the one European country an order was made for (app/lib/europe.ts).
+   */
+  shipsTo: DeliveryCountry[];
 };
 
 type SessionReader = {
@@ -51,10 +56,13 @@ type SessionReader = {
 
 const cents = (value: number | null | undefined) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
 
-/** The countries the checkout offered, from the session's own setting; ours, all of them, if it has none. */
-function offeredCountries(session: Stripe.Checkout.Session): ShippingCountry[] {
+/** The countries the checkout offered, from the session's own setting; the US and Canada if it has none. */
+function offeredCountries(session: Stripe.Checkout.Session): DeliveryCountry[] {
   const allowed: readonly string[] = session.shipping_address_collection?.allowed_countries ?? [];
-  const offered = SHIPPING_COUNTRIES.filter((country) => allowed.includes(country));
+  const offered: DeliveryCountry[] = [
+    ...SHIPPING_COUNTRIES.filter((country) => allowed.includes(country)),
+    ...EUROPE_COUNTRIES.filter((country) => allowed.includes(country)),
+  ];
   return offered.length > 0 ? offered : [...SHIPPING_COUNTRIES];
 }
 

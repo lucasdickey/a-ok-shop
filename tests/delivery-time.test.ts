@@ -108,7 +108,8 @@ test("the countries default to both, come out in the usual order, and an empty o
   assert.equal(deliveryTime(undefined, ["US", "CA"]), deliveryTime());
   assert.equal(deliveryTime(undefined, ["CA", "US"]), deliveryTime());
   assert.equal(deliveryTime(undefined, []), deliveryTime());
-  assert.equal(deliveryTime(undefined, ["GB"]), deliveryTime());
+  // France: a country the shop has no setting for (the UK, Netherlands, Germany and Norway each have one: app/lib/europe.ts).
+  assert.equal(deliveryTime(undefined, ["FR"]), deliveryTime());
   assert.equal(checkoutDeliveryNote(undefined, ["US", "CA"]), checkoutDeliveryNote());
   assert.equal(deliveryTime(0, ["CA"]), "Delivery takes about 6-9 business days in Canada.");
 });
@@ -134,6 +135,8 @@ test("no delivery line types its own time: each reads app/lib/delivery-time.ts",
     "app/lib/christmas-delivery.ts",
     "app/lib/delivery-time.ts",
     "app/lib/us-only.ts",
+    // Like the US-only list, the Europe settings record Printful's times there (and why some pieces can't go).
+    "app/lib/europe.ts",
   ]);
   const typed = sourceFiles("app")
     .map((file) => file.split(path.sep).join("/"))

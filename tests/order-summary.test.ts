@@ -246,7 +246,8 @@ test("the answer names the countries the order's checkout offered, so a US-only 
     ["the deal, US only", { allowed_countries: ["US"] }, ["US"]],
     ["a cart without the deal", { allowed_countries: ["CA", "US"] }, ["US", "CA"]],
     ["no setting on the session", null, ["US", "CA"]],
-    ["only countries we don't ship to", { allowed_countries: ["GB"] }, ["US", "CA"]],
+    // France: no setting for it (the UK, Netherlands, Germany and Norway each have one: app/lib/europe.ts).
+    ["only countries we don't ship to", { allowed_countries: ["FR"] }, ["US", "CA"]],
   ];
   for (const [label, setting, shipsTo] of cases) {
     const order = await loadOrderSummary(fakeStripe(paidSession({ shipping_address_collection: setting })), SESSION_ID);
