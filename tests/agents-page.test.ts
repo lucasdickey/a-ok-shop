@@ -202,6 +202,26 @@ test("the guide walks the shop's own agent routes, with a real example product",
   assert.match(await response.text(), /^# Buying from A-OK for a person/);
 });
 
+test("the page promises only what each kind of assistant can do, and says who types the card", () => {
+  const page = read("app/agents/page.tsx");
+  // Checking the total and opening checkout need a request or a browser, not just reading pages.
+  assert.equal(page.includes("any assistant that can read web pages"), false);
+  assert.match(page, /an assistant that can browse the web or call web services/);
+  assert.match(page, /One that can only read pages\s+can still find designs and give you the product&apos;s page/);
+  // A browser agent's checkout opens Stripe's page in its own tab, so the page can't say it never sees it.
+  assert.equal(/doesn't see them/.test(page), false);
+  assert.match(page, /type your address and card there yourself/);
+});
+
+test("the guide tells an agent that can only read pages what to do, and not to make up a link", () => {
+  const guide = buildAgentsGuide(new Date("2026-12-10T12:00:00Z"));
+  const example = getAllProducts()[0];
+  assert.match(guide, /## If you can only read pages/);
+  assert.ok(guide.includes(`${SITE_URL}/products/${example.handle}?src=${AGENTS_SOURCE_TAG}`));
+  assert.match(guide, /Don't make up a checkout link/);
+  assert.match(guide, /type their address and card themselves/);
+});
+
 test("the guide follows the shop's Christmas line, and drops it after Christmas", () => {
   assert.match(buildAgentsGuide(new Date("2026-12-10T12:00:00Z")), /^- Christmas: Ordered now, this may not arrive by Christmas\.$/m);
   assert.equal(buildAgentsGuide(new Date("2026-12-27T12:00:00Z")).includes("Christmas:"), false);

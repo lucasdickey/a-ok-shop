@@ -1,4 +1,4 @@
-import { productMarkdownUrl } from "@/app/lib/agent-docs";
+import { productMarkdownUrl, productUrl } from "@/app/lib/agent-docs";
 import { getAllProducts } from "@/app/lib/catalog";
 import { christmasOrderByLine } from "@/app/lib/christmas-delivery";
 import { formatCents } from "@/app/lib/free-shipping";
@@ -130,7 +130,11 @@ Send the same body without \`dry_run\`. Keep \`"metadata": {"source_tag": "${AGE
 
 ## In a browser instead
 
-Open ${agentsShopUrl()} (the tag in the address counts the order the same way). If the browser offers WebMCP tools, use \`add_to_cart\` and then \`begin_checkout\`; otherwise use the page's own buttons. Checkout opens Stripe's page, where the person pays.
+Open ${agentsShopUrl()} (the tag in the address counts the order the same way). If the browser offers WebMCP tools, use \`add_to_cart\` and then \`begin_checkout\`; otherwise use the page's own buttons. Checkout opens Stripe's page. Hand it to the person there: they check the order and type their address and card themselves.
+
+## If you can only read pages
+
+If you can't send the request above or use a browser, do steps 1 and 2, then give the person the product's web page with the tag, for example ${withSourceTag(productUrl(example.handle), AGENTS_SOURCE_TAG)}, and the color and size they chose. They check out there. Don't make up a checkout link: only the request in step 4 opens one.
 
 ## Tell the person before they pay
 

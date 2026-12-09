@@ -40,7 +40,7 @@ const CAN_DO = [
 
 const YOUR_PART = [
   "You choose the color and size. The prompt tells your agent to ask rather than guess.",
-  "You pay. Checkout is Stripe's page: you enter your address and card there, and your agent doesn't see them.",
+  "You pay. Checkout is Stripe's page: you check the order and type your address and card there yourself. The prompt tells your agent you'll do that part.",
   "Nothing is ordered until you pay.",
 ];
 
@@ -69,8 +69,9 @@ export default function AgentsPage() {
             The prompt
           </h2>
           <p className="mb-6 mt-4 leading-relaxed">
-            It works with any assistant that can read web pages. Add what you like, if you want: a color, the kind of
-            joke you&apos;d get, who it&apos;s for.
+            It works with an assistant that can browse the web or call web services. One that can only read pages
+            can still find designs and give you the product&apos;s page, where you check out yourself. Add what you
+            like, if you want: a color, the kind of joke you&apos;d get, who it&apos;s for.
           </p>
           <CopyPrompt prompt={AGENT_PROMPT} />
         </section>
