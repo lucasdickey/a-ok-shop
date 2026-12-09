@@ -225,6 +225,22 @@ export function christmasGiftCardLine(
   return christmasSentences(lines, now, options)?.late ? CHRISTMAS_GIFT_CARD_LINE : null;
 }
 
+/*
+ * The gift guide's "Before you order" note on late delivery. It says an order may arrive after
+ * Christmas, so it shows on exactly the days the "may not arrive" sentence shows for the guide's
+ * products (the same switch, ending at midnight Eastern between 25 and 26 December), else null.
+ */
+export const CHRISTMAS_LATE_ORDER_NOTE =
+  "Your gift may arrive after Christmas. Once you pay, you can print a card that says a gift is on its way.";
+
+export function christmasLateOrderNote(
+  lines: readonly DeliveryLine[],
+  now: Date,
+  options: ChristmasLineOptions = {}
+): string | null {
+  return christmasSentences(lines, now, options)?.late ? CHRISTMAS_LATE_ORDER_NOTE : null;
+}
+
 export type ChristmasLineOptions = {
   /** Where the page already says it ships, when fewer places than its lines (as ShippingNotice takes). */
   countries?: readonly string[];

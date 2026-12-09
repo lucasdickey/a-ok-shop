@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import catalogData from "../product-catalog.json";
-import { getClothingSizes, isClothing } from "../app/lib/sizes";
+import { getClothingSizes, isClothing, sizesInColor } from "../app/lib/sizes";
 import { isPrintFilePath } from "../app/lib/printful";
 import type { Product } from "../app/lib/catalog";
 
@@ -15,8 +15,14 @@ describe("catalog data for Printful", () => {
     for (const product of onSale.filter((p) => p.variants.edges.some((e) => e.node.sku?.startsWith("printful-")))) {
       if (!isClothing(product.productType, product.tags)) continue;
       const colors = product.options.find((o) => o.name === "Color")?.values ?? [];
-      for (const size of getClothingSizes(product)) {
-        for (const color of colors) {
+      const sized = product.variants.edges.map((e) => ({
+        color: option(e.node, "Color"),
+        size: option(e.node, "Size"),
+        available: e.node.availableForSale,
+      }));
+      for (const color of colors) {
+        // Every size the shop offers in this color (a color can lack one, like White XS).
+        for (const size of sizesInColor(getClothingSizes(product), sized, color)) {
           const variant = product.variants.edges
             .map((e) => e.node)
             .find((v) => v.availableForSale && option(v, "Color") === color && option(v, "Size") === size);

@@ -11,7 +11,7 @@ import {
   type ShippingCountry,
 } from "@/app/lib/shipping";
 import { cartShippingCountries, isUsOnly, usOnlyNote } from "@/app/lib/us-only";
-import { getClothingSizes, isClothing } from "@/app/lib/sizes";
+import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 
 /*
  * Turns a cart into a Stripe Checkout Session. Shared by the store's own checkout
@@ -81,6 +81,9 @@ function resolveVariant(
   );
   if (!product) return null;
 
+  const allVariants = product.variants.edges.map((v) => v.node);
+  const requested = allVariants.find((v) => isSameId(v.id, item.variantId));
+
   let size: string | undefined;
   if (isClothing(product.productType, product.tags)) {
     // Only accept known sizes: this value ends up in Stripe metadata and the owner's email.
@@ -88,13 +91,23 @@ function resolveVariant(
     if (!getClothingSizes(product).includes(item.size)) {
       return { error: `${item.size.slice(0, 10)} is no longer offered for ${product.title}` };
     }
+    // Some sizes are off sale in one color only (White XS while Printful is out of it), and the
+    // size comes apart from the variant, so check the pair: never record a size Printful can't make.
+    const pickedColor = item.color || (requested && getOption(requested, "color"));
+    const sized = allVariants.map((v) => ({
+      color: getOption(v, "color"),
+      size: getOption(v, "size"),
+      available: v.availableForSale,
+    }));
+    if (!sizesInColor(getClothingSizes(product), sized, pickedColor).includes(item.size)) {
+      const inColor = pickedColor ? ` in ${pickedColor.slice(0, 40)}` : "";
+      return { error: `${item.size} isn't available${inColor} for ${product.title}` };
+    }
     size = item.size;
   }
 
-  const allVariants = product.variants.edges.map((v) => v.node);
   // A sold-out variant is never swapped for another one, unless the shopper's color
   // points elsewhere (the id is then only a stale pointer from the product page).
-  const requested = allVariants.find((v) => isSameId(v.id, item.variantId));
   if (
     requested &&
     !requested.availableForSale &&

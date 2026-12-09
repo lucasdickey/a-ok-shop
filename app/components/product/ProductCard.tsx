@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import type { SimpleProduct } from '@/app/lib/catalog';
-import { isClothing } from '@/app/lib/sizes';
+import { productCardLabel } from '@/app/products/categories';
 import PixelFade from '@/app/components/PixelFade';
 import { withSourceTag } from '@/app/lib/source-tag';
 
@@ -22,12 +22,6 @@ type ProductCardProps = {
 // Photo panel colors rotate through the Club Receipt palette.
 const PHOTO_BACKGROUNDS = ['bg-club-yellow', 'bg-club-sky', 'bg-club-gold'];
 
-const CATEGORY_LABELS: Record<string, string> = {
-  hoodie: 'Hoodies',
-  hat: 'Hats',
-  't-shirt': 'Tees',
-};
-
 export default function ProductCard({ product, index = 0, priority = false, color, sourceTag }: ProductCardProps) {
   const { handle, title, priceRange, images, productType, tags } = product;
 
@@ -42,19 +36,8 @@ export default function ProductCard({ product, index = 0, priority = false, colo
     : `/products/${handle}`;
   const href = sourceTag ? withSourceTag(shown, sourceTag) : shown;
 
-  // The product's own type decides when it names a garment, so a tee tagged "red hoodie"
-  // (describing the artwork) still reads as a tee. Tags only count when it doesn't.
-  const typeText = productType.toLowerCase();
-  const typeIsGarment = ['hoodie', 'sweatshirt', 'hat', 'cap', 'shirt', 'tee'].some((word) => typeText.includes(word));
-  const isType = (type: string) =>
-    typeText.includes(type) || (!typeIsGarment && tags.some((tag) => tag.toLowerCase().includes(type)));
-  const cardType = isType('hoodie') ? 'hoodie' : isType('hat') ? 'hat' : 't-shirt';
-
   const itemNumber = String(index + 1).padStart(2, '0');
-  // Stickers and other non-clothing items fall back to the t-shirt card type.
-  const categoryLabel = isClothing(productType, tags) || cardType !== 't-shirt'
-    ? CATEGORY_LABELS[cardType]
-    : productType || 'Goods';
+  const categoryLabel = productCardLabel(productType, tags);
 
   return (
     // No bottom border: the label ends in a torn receipt edge. The hard shadow sits to the right

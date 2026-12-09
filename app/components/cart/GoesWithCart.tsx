@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useCart, type CartItem } from './CartProvider';
 import { track } from '@/app/lib/analytics';
 import { describeReason, pickCartLine, pickColor, pickImage, type GoesWithCard } from '@/app/lib/goes-with-card';
+import { sizesInColor } from '@/app/lib/sizes';
 
 // One request per cart's contents per visit. A failed request is forgotten, so the next open tries again.
 // `handles` is each cart variant's product handle, as the server knows it, for the cart's shipping note.
@@ -116,14 +117,18 @@ function GoesWithRow({
   const color = pickColor(pick, preferredColors);
   const image = pickImage(pick, color);
   const needsSize = pick.sizes.length > 0;
+  // Only the sizes sold in this color (White XS can be off sale while other colors keep it).
+  const sizes = sizesInColor(pick.sizes, pick.variants ?? [], color);
   const [chosenSize, setChosenSize] = useState('');
-  const size = chosenSize || (presetSize && pick.sizes.includes(presetSize) ? presetSize : '');
+  const size =
+    (chosenSize && sizes.includes(chosenSize) ? chosenSize : '') ||
+    (presetSize && sizes.includes(presetSize) ? presetSize : '');
 
   const matchesColor = (variant: { color?: string }) => !color || !variant.color || variant.color === color;
   const variant =
     (size && pick.variants?.find((v) => matchesColor(v) && v.size === size)) ||
     pick.variants?.find(matchesColor);
-  const canAdd = Boolean(variant && (!needsSize || (size && pick.sizes.includes(size))));
+  const canAdd = Boolean(variant && (!needsSize || (size && sizes.includes(size))));
   const href = color ? `/products/${pick.handle}?color=${encodeURIComponent(color)}` : `/products/${pick.handle}`;
   const event = (action: 'opened' | 'added') =>
     track('goes_with_pick', { placement: 'cart', action, from, pick: pick.handle, reason: pick.reason.kind, position });
@@ -167,7 +172,7 @@ function GoesWithRow({
                 <option value="" disabled>
                   Size
                 </option>
-                {pick.sizes.map((option) => (
+                {sizes.map((option) => (
                   <option key={option} value={option}>
                     {option}
                   </option>

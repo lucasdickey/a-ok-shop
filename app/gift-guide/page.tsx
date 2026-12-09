@@ -1,7 +1,6 @@
 import Link from "next/link";
 import ChristmasOrderBy from "@/app/components/ChristmasOrderBy";
 import ProductCard from "@/app/components/product/ProductCard";
-import { CHRISTMAS_GIFT_CARD_DETAIL } from "@/app/lib/christmas-delivery";
 import { formatCents } from "@/app/lib/free-shipping";
 import {
   GIFT_GUIDE_DESCRIPTION,
@@ -12,6 +11,7 @@ import {
 } from "@/app/lib/gift-guide";
 import { GIFT_GUIDE_SHARE_IMAGE, shareMetadata } from "@/app/lib/share";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
+import ChristmasLateNote from "./ChristmasLateNote";
 import GiftGuideTracker from "./GiftGuideTracker";
 
 /*
@@ -98,10 +98,8 @@ export default function GiftGuidePage() {
               from {formatCents(FREE_SHIPPING_THRESHOLD_CENTS)}, and a flat {formatCents(FLAT_SHIPPING_CENTS)} below
               that.
             </li>
-            <li>
-              Your gift may arrive after Christmas. Once you pay, you can print a card that says a gift is on its way.{" "}
-              {CHRISTMAS_GIFT_CARD_DETAIL}
-            </li>
+            {/* Only while the shop's Christmas line says an order may not arrive in time. */}
+            <ChristmasLateNote lines={lines} />
           </ul>
         </section>
       </div>

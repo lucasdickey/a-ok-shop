@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
 import AddToCartButton from '@/app/components/product/AddToCartButton';
 import ShippingNotice from '@/app/components/ShippingNotice';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyColors } from '@/app/lib/us-only';
+import { sizesInColor } from '@/app/lib/sizes';
 import GoesWith from '@/app/components/product/GoesWith';
 import type { GoesWithCard } from '@/app/lib/goes-with-card';
 
@@ -28,9 +29,10 @@ export function SizeSelector({
 }) {
   const [selectedSize, setSelectedSize] = useState<string>('');
 
-  // Set a default size when the component mounts
+  // Set a default size when the component mounts, and again when the chosen size isn't sold in a
+  // newly chosen color (White XS, for one), so the cart never gets a size that can't be made.
   useEffect(() => {
-    if (sizes.length > 0 && !selectedSize) {
+    if (sizes.length > 0 && (!selectedSize || !sizes.includes(selectedSize))) {
       const defaultSize = sizes.includes('M') ? 'M' : sizes[0];
       handleSizeSelection(defaultSize);
     }
@@ -207,13 +209,28 @@ export function ProductDetails({
     (!variantsHaveColor ||
       !selectedColor ||
       optionOf(v, 'color')?.toLowerCase() === selectedColor.toLowerCase());
+  // The sizes sold in the chosen color: one color can lack a size the others have (app/lib/sizes.ts).
+  const colorSizes = useMemo(
+    () =>
+      sizesInColor(
+        sizeOptions ?? [],
+        variants.map((v) => ({ color: optionOf(v, 'color'), size: optionOf(v, 'size'), available: v.available })),
+        selectedColor
+      ),
+    // optionOf is a plain reader, rebuilt each render; the inputs are what change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sizeOptions, variants, selectedColor]
+  );
+  const missingSizes = (sizeOptions ?? []).filter((size) => !colorSizes.includes(size));
+  // A size kept from another color that this color isn't sold in counts as no choice yet.
+  const chosenSize = selectedSize && colorSizes.includes(selectedSize) ? selectedSize : null;
   // Prefer the variant carrying the chosen size when the catalog has one, as checkout does.
   const selectedVariant =
-    variants.find((v) => matchesColor(v) && optionOf(v, 'size') === selectedSize) ||
+    variants.find((v) => matchesColor(v) && optionOf(v, 'size') === chosenSize) ||
     variants.find(matchesColor);
   const selectedVariantId = selectedVariant?.id || '';
   // One cart line per variant + size + color, so a second size or color doesn't merge into the first.
-  const cartLineId = [selectedVariantId || product.id, selectedSize, selectedColor]
+  const cartLineId = [selectedVariantId || product.id, chosenSize, selectedColor]
     .filter(Boolean)
     .join(':');
   // Keep the cart's garment photo tied to its color, even while viewing artwork.
@@ -270,10 +287,15 @@ export function ProductDetails({
       {/* Size selector for clothing items */}
       {isClothingItem && hasSizeOptions && sizeOptions && (
         <SizeSelector
-          sizes={sizeOptions}
+          sizes={colorSizes}
           variants={variants}
           onSizeSelect={handleSizeSelect}
         />
+      )}
+      {isClothingItem && hasSizeOptions && selectedColor && missingSizes.length > 0 && colorSizes.length > 0 && (
+        <p className="mt-2 text-xs text-dark-light">
+          {missingSizes.join(' and ')} {missingSizes.length > 1 ? "aren't" : "isn't"} available in {selectedColor} right now.
+        </p>
       )}
 
       {/* Variant selector for non-clothing items with multiple variants */}
@@ -300,16 +322,16 @@ export function ProductDetails({
             id: cartLineId,
             title:
               product.title +
-              (selectedSize ? ` - ${selectedSize}` : '') +
+              (chosenSize ? ` - ${chosenSize}` : '') +
               (selectedColor ? ` - ${selectedColor}` : ''),
             price: price,
             image: cartImage?.url || '/product-placeholder.jpg',
             variantId: selectedVariantId,
             handle: product.handle,
-            size: selectedSize || undefined,
+            size: chosenSize || undefined,
             color: selectedColor || undefined,
           }}
-          showSizeWarning={isClothingItem && hasSizeOptions && !selectedSize}
+          showSizeWarning={isClothingItem && hasSizeOptions && !chosenSize}
           showColorWarning={hasColorOptions && !selectedColor}
           unavailable={!selectedVariant}
         />
