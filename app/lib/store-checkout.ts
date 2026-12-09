@@ -59,6 +59,9 @@ export function parseCartItems(raw: unknown): CartItemInput[] | null {
   return items;
 }
 
+/** The most of one cart line checkout accepts; the cart caps lines at the same number (CartProvider). */
+export { MAX_QUANTITY_PER_ITEM };
+
 function getOption(variant: ProductVariant, name: string): string | undefined {
   return variant.selectedOptions?.find(
     (option) => option.name.toLowerCase() === name
