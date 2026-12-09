@@ -112,7 +112,7 @@ function post(url: string, body: unknown) {
   });
 }
 
-async function session(route: typeof dealCheckout, url: string, body: unknown) {
+async function session(route: (request: NextRequest) => Promise<Response>, url: string, body: unknown) {
   const before = created.length;
   const response = await route(post(url, body));
   assert.equal(response.status, 200, JSON.stringify(await response.clone().json()));
