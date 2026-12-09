@@ -142,12 +142,12 @@ test("no delivery line types its own time: each reads app/lib/delivery-time.ts",
   assert.deepEqual(typed, []);
 
   const uses: Array<[string, string]> = [
-    ["app/lib/store-checkout.ts", "message: checkoutDeliveryNote(undefined, shippingCountries)"],
-    ["app/api/stripe/webhook/route.ts", 'lines.push("", orderEmailDeliveryLine(undefined, orderData.shipsTo));'],
-    ["app/api/stripe/webhook/route.ts", "<p>${orderEmailDeliveryLine(undefined, orderData.shipsTo)}</p>"],
-    ["app/checkout/success/page.tsx", "...thankYouDeliverySteps(undefined, shipsTo ?? SHIPPING_COUNTRIES)"],
-    ["app/monthly-deals/success/page.tsx", "{deliveryTime(undefined, sessionData.shipsTo)}"],
-    ["app/lib/agents-page.ts", "AGENTS_DELIVERY_LINES: readonly string[] = agentDeliveryLines()"],
+    ["app/lib/store-checkout.ts", "message: checkoutDeliveryNote(placingBusinessDays(lineItems.map(lineVariantId)), shippingCountries)"],
+    ["app/api/stripe/webhook/route.ts", 'lines.push("", orderEmailDeliveryLine(orderData.placingDays, orderData.shipsTo));'],
+    ["app/api/stripe/webhook/route.ts", "<p>${orderEmailDeliveryLine(orderData.placingDays, orderData.shipsTo)}</p>"],
+    ["app/checkout/success/page.tsx", "...thankYouDeliverySteps(placingDays ?? undefined, shipsTo ?? SHIPPING_COUNTRIES)"],
+    ["app/monthly-deals/success/page.tsx", "{deliveryTime(sessionData.placingDays, sessionData.shipsTo)}"],
+    ["app/lib/agents-page.ts", "AGENTS_DELIVERY_LINES: readonly string[] = agentDeliveryLines(placingBusinessDays())"],
   ];
   for (const [file, use] of uses) assert.ok(readFileSync(file, "utf8").includes(use), `${file} should use ${use}`);
 });

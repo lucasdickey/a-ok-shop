@@ -4,6 +4,7 @@ import { MONTHLY_DEAL, isMonthlyDealVariant } from "@/app/lib/monthly-deal";
 import { isRefundedOrCancelled } from "@/app/lib/gift-card";
 import { isOrderRef } from "@/app/lib/gift-card-link";
 import { listAllLineItems } from "@/app/lib/paid-orders";
+import { placingBusinessDays } from "@/app/lib/placing-days";
 import { SHIPPING_COUNTRIES, type ShippingCountry } from "@/app/lib/shipping";
 
 /*
@@ -35,6 +36,8 @@ export type OrderSummary = {
   amountTotal: number;
   /** The countries this order's checkout offered (app/lib/us-only.ts): ["US"] for the monthly deal. */
   shipsTo: ShippingCountry[];
+  /** Business days to allow for placing this order with Printful (app/lib/placing-days.ts): 0 when nobody has to. */
+  placingDays: number;
 };
 
 type SessionReader = {
@@ -58,11 +61,15 @@ function offeredCountries(session: Stripe.Checkout.Session): ShippingCountry[] {
   return offered.length > 0 ? offered : [...SHIPPING_COUNTRIES];
 }
 
+/** The metadata the shop wrote on a line's product at checkout: size, colour, variant id. */
+function lineMetadata(lineItem: Stripe.LineItem): Record<string, string> {
+  const product = lineItem.price?.product;
+  return product && typeof product !== "string" && !product.deleted ? product.metadata ?? {} : {};
+}
+
 /** A line's name, size and colour from the shop's own records: the catalog's title where it knows the variant. */
 function toLine(lineItem: Stripe.LineItem): OrderSummaryLine {
-  const product = lineItem.price?.product;
-  const metadata: Record<string, string> =
-    product && typeof product !== "string" && !product.deleted ? product.metadata ?? {} : {};
+  const metadata = lineMetadata(lineItem);
   const variantId = metadata.variantId ?? "";
   const title = isMonthlyDealVariant(variantId)
     ? MONTHLY_DEAL.title
@@ -100,6 +107,7 @@ export async function loadOrderSummary(stripe: SessionReader, ref: unknown): Pro
       amountTax: cents(session.total_details?.amount_tax),
       amountTotal: cents(session.amount_total),
       shipsTo: offeredCountries(session),
+      placingDays: placingBusinessDays(lineItems.map((lineItem) => lineMetadata(lineItem).variantId ?? "")),
     };
   } catch (error) {
     // Stripe answers an unknown id with an error: the order simply isn't found.

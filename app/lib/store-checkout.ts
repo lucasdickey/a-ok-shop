@@ -12,6 +12,7 @@ import {
 } from "@/app/lib/shipping";
 import { cartShippingCountries, isUsOnly, usOnlyNote } from "@/app/lib/us-only";
 import { checkoutDeliveryNote } from "@/app/lib/delivery-time";
+import { placingBusinessDays } from "@/app/lib/placing-days";
 import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 
 /*
@@ -377,6 +378,12 @@ async function findOpenSession(
  * Stripe Checkout Session, or hands back the visitor's open one for the same cart (see
  * `reuseKey`). Returns an error message for the shopper if an item can't be sold.
  */
+/** The catalog variant id a checkout line carries in its product metadata, or "" when it has none. */
+function lineVariantId(line: Stripe.Checkout.SessionCreateParams.LineItem): string {
+  const id = line.price_data?.product_data?.metadata?.variantId;
+  return typeof id === "string" ? id : "";
+}
+
 export async function createStoreCheckoutSession(
   stripe: Stripe,
   items: CartItemInput[],
@@ -434,8 +441,9 @@ export async function createStoreCheckoutSession(
         shipping_address: { message: usOnlyNote(usOnlyItems) },
       }),
       submit: {
-        // A US-only cart reads the US time alone: nothing about Canada, where it can't go.
-        message: checkoutDeliveryNote(undefined, shippingCountries),
+        // A US-only cart reads the US time alone: nothing about Canada, where it can't go. The wait to
+        // place the order drops out only when this cart can reach Printful with nobody placing it.
+        message: checkoutDeliveryNote(placingBusinessDays(lineItems.map(lineVariantId)), shippingCountries),
       },
     },
   };

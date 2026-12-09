@@ -21,6 +21,7 @@ import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import type { MPPItem } from "@/app/types/mpp";
 import { giftCardEmailLine } from "@/app/lib/gift-card";
 import { orderEmailDeliveryLine } from "@/app/lib/delivery-time";
+import { placingBusinessDays } from "@/app/lib/placing-days";
 import { cartShippingCountries } from "@/app/lib/us-only";
 
 export const runtime = "nodejs";
@@ -321,7 +322,7 @@ function generateOrderEmailText(orderData: any, storeName: string) {
     lines.push("", "Items:", ...items.map((item) => `- ${item}`));
   }
 
-  lines.push("", orderEmailDeliveryLine(undefined, orderData.shipsTo));
+  lines.push("", orderEmailDeliveryLine(orderData.placingDays, orderData.shipsTo));
 
   return lines.join("\n");
 }
@@ -340,7 +341,7 @@ function generateOrderEmailHTML(orderData: any, storeName: string) {
       ${orderData.amountTax > 0 ? `<p><strong>Tax:</strong> ${formatAmount(orderData.amountTax)}</p>` : ""}
       ${orderData.amountShipping > 0 ? `<p><strong>Shipping:</strong> ${formatAmount(orderData.amountShipping)}</p>` : ""}
       ${itemList}
-      <p>${orderEmailDeliveryLine(undefined, orderData.shipsTo)}</p>
+      <p>${orderEmailDeliveryLine(orderData.placingDays, orderData.shipsTo)}</p>
     </div>
   `;
 }
@@ -455,6 +456,7 @@ async function handleMPPPaymentSucceeded(stripeClient: Stripe, paymentIntent: St
   // Once per order, so webhook retries don't email the customer again. A failed send is logged
   // and doesn't hold up the order; the next retry, if there is one, tries it again.
   if (customerEmail) {
+    const items = parseMPPItems(paymentIntent.metadata?.items);
     const confirmation = {
       paymentIntentId: paymentIntent.id,
       source: 'mpp-agent',
@@ -462,9 +464,11 @@ async function handleMPPPaymentSucceeded(stripeClient: Stripe, paymentIntent: St
       amountTotal: paymentIntent.amount,
       amountTax: 0,
       amountShipping: 0,
-      items: parseMPPItems(paymentIntent.metadata?.items),
+      items,
       // A cart with a US-only item (app/lib/us-only.ts) could only ship to the US: its email names the US time alone.
-      shipsTo: mppShippingCountries(parseMPPItems(paymentIntent.metadata?.items)),
+      shipsTo: mppShippingCountries(items),
+      // The wait to place the order drops out only when every item can reach Printful with nobody placing it.
+      placingDays: placingBusinessDays(items.map((item: MPPItem) => (typeof item?.variantId === "string" ? item.variantId : ""))),
     };
     await runOnce(`mpp-confirmation:${paymentIntent.id}`, () => sendConfirmationEmail(confirmation)).catch((error) =>
       console.error('[MPP] Confirmation email not sent:', errorForLog(error))

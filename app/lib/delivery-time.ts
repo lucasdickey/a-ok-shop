@@ -3,11 +3,13 @@ import { SHIPPING_COUNTRIES, type ShippingCountry } from "@/app/lib/shipping";
 
 /*
  * Every delivery time the shop tells a buyer, built from two figures so they can't drift apart:
- *   - PLACING_BUSINESS_DAYS: the wait before an order is placed with Printful (by hand for now).
+ *   - The wait before an order is placed with Printful: PLACING_BUSINESS_DAYS while it is placed by hand.
  *   - Printful's published times, printing included: FASTEST_BUSINESS_DAYS to SLOWEST_BUSINESS_DAYS.
- * Once every paid order reaches Printful on its own, set PLACING_BUSINESS_DAYS to 0 and the wait
- * drops out of the checkout note, the order email, both thank-you pages and the agents and team
- * pages at once. Each function takes the wait as an argument only so the tests can try 0.
+ * Each function takes the wait as an argument. The server works it out per order from the shop's own
+ * settings (placingBusinessDays in app/lib/placing-days.ts): 0 once automatic Printful orders are
+ * fully on and every item in the order can go by itself. The checkout note, the order email, both
+ * thank-you pages and the agents and team pages pass that figure in, so the wait drops out of each
+ * without a code change. Left out, the wait for placing by hand applies, as it does in the browser.
  * Where an order can go to the US only (app/lib/us-only.ts), pass its countries, and the wording
  * names the US time alone: nothing about Canada for an order that can't go there.
  *

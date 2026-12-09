@@ -1,0 +1,382 @@
+import { afterEach, beforeEach, describe, it, test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import type Stripe from "stripe";
+import { getAgentProducts, getProductByHandle } from "@/app/lib/catalog";
+import { PLACING_BUSINESS_DAYS } from "@/app/lib/christmas-delivery";
+import {
+  agentDeliveryLines,
+  checkoutDeliveryNote,
+  deliveryTime,
+  orderEmailDeliveryLine,
+  thankYouDeliverySteps,
+} from "@/app/lib/delivery-time";
+import { MONTHLY_DEAL, monthlyDealVariantId } from "@/app/lib/monthly-deal";
+import { fetchOrderDelivery } from "@/app/lib/order-ships-to";
+import { loadOrderSummary } from "@/app/lib/order-summary";
+import {
+  AUTOMATIC_ORDER_SETTINGS,
+  automaticOrdersLine,
+  missingAutomaticOrderSettings,
+  placingBusinessDays,
+  productsPlacedByHand,
+  sendsByItself,
+} from "@/app/lib/placing-days";
+import { createStoreCheckoutSession, type CartItemInput } from "@/app/lib/store-checkout";
+
+/*
+ * The wait to place an order with Printful follows the shop's own settings (app/lib/placing-days.ts):
+ * it drops out of every delivery time only when automatic Printful orders are fully on and the order
+ * can go to Printful by itself. Until then, the wording is today's, word for word.
+ */
+
+/** Every setting the automatic order path needs, with made-up values that must never be printed. */
+const ALL_ON: Record<string, string> = {
+  STRIPE_SECRET_KEY: "sk_live_NEVER_PRINT_1",
+  STRIPE_WEBHOOK_SECRET_1: "whsec_NEVER_PRINT_2",
+  PRINTFUL_API_TOKEN: "pf_NEVER_PRINT_3",
+  REDIS_URL: "redis://user:NEVER_PRINT_4@redis.example:6379",
+  PRINTFUL_AUTO_CONFIRM: "true",
+  PRINT_FILES_GITHUB_TOKEN: "github_pat_NEVER_PRINT_5",
+};
+
+/** Each setting the path needs, by the names in the shop's environment that can provide it. */
+const NEEDED: Array<{ label: string; names: string[] }> = [
+  { label: "STRIPE_SECRET_KEY", names: ["STRIPE_SECRET_KEY"] },
+  { label: "a Stripe webhook secret", names: ["STRIPE_WEBHOOK_SECRET_1", "STRIPE_WEBHOOK_SECRET_2", "STRIPE_WEBHOOK_SECRET"] },
+  { label: "PRINTFUL_API_TOKEN", names: ["PRINTFUL_API_TOKEN"] },
+  { label: "REDIS_URL", names: ["REDIS_URL"] },
+  { label: "PRINTFUL_AUTO_CONFIRM", names: ["PRINTFUL_AUTO_CONFIRM"] },
+  { label: "a print-file source", names: ["PRINT_FILES_GITHUB_TOKEN", "PRINTFUL_FILE_BASE_URL"] },
+];
+
+const without = (names: string[]): Record<string, string> =>
+  Object.fromEntries(Object.entries(ALL_ON).filter(([name]) => !names.includes(name)));
+
+const colorOf = (node: { selectedOptions?: Array<{ name: string; value: string }> }) =>
+  node.selectedOptions?.find((option) => option.name.toLowerCase() === "color")?.value ?? "";
+const sizeOf = (node: { selectedOptions?: Array<{ name: string; value: string }> }) =>
+  node.selectedOptions?.find((option) => option.name.toLowerCase() === "size")?.value ?? "";
+
+/** A variant for sale of a product printed on the front from a print file: one the shop can send by itself. */
+function frontPrintVariant(handle = "a-ok-all-angles-tee", color = "White") {
+  const product = getProductByHandle(handle);
+  assert.ok(product, `${handle} is in the catalog`);
+  const variant = product.variants.edges
+    .map((edge) => edge.node)
+    .find((node) => node.availableForSale && colorOf(node) === color && sizeOf(node) === "M");
+  assert.ok(variant, `${handle} sells ${color} in M`);
+  return variant;
+}
+
+/** A variant for sale of a product the shop still places by hand (an all-over print with no template). */
+function handPlacedVariant() {
+  return frontPrintVariant("a-ok-caps-lock-tee", colorOf(getProductByHandle("a-ok-caps-lock-tee")!.variants.edges[0].node));
+}
+
+// Today's wording, typed out in full: nothing about it may change while orders are placed by hand.
+const TODAY = {
+  deliveryTime:
+    "We place your order with our print partner within 1-2 business days; from then, delivery takes about " +
+    "7-10 business days in the US and 6-9 in Canada. In all, allow up to 12 business days in the US and 11 in Canada.",
+  usOnly:
+    "We place your order with our print partner within 1-2 business days; from then, delivery takes about " +
+    "7-10 business days in the US. In all, allow up to 12 business days in the US.",
+  thankYou: [
+    "We place your order with our print partner within 1-2 business days",
+    "From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included",
+  ],
+  agents: [
+    "Each piece is printed for your order. We place it with our print partner within 1-2 business days.",
+    "From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included.",
+  ],
+};
+
+// With nobody placing the order: Printful's own time alone.
+const AUTOMATIC = {
+  deliveryTime: "Delivery takes about 7-10 business days in the US and 6-9 in Canada.",
+  usOnly: "Delivery takes about 7-10 business days in the US.",
+  thankYou: ["Delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included"],
+  agents: [
+    "Each piece is printed for your order.",
+    "Delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included.",
+  ],
+};
+
+/** Every shared delivery line, for a wait. */
+function wording(placingDays: number) {
+  return {
+    deliveryTime: deliveryTime(placingDays),
+    usOnly: deliveryTime(placingDays, ["US"]),
+    checkout: checkoutDeliveryNote(placingDays),
+    email: orderEmailDeliveryLine(placingDays),
+    thankYou: thankYouDeliverySteps(placingDays),
+    agents: agentDeliveryLines(placingDays),
+  };
+}
+
+describe("with every setting on", () => {
+  it("an order the shop can send by itself has no wait: 7-10 in the US, 6-9 in Canada", () => {
+    const days = placingBusinessDays([frontPrintVariant().id], ALL_ON);
+    assert.equal(days, 0);
+    const lines = wording(days);
+    assert.equal(lines.deliveryTime, AUTOMATIC.deliveryTime);
+    assert.equal(lines.usOnly, AUTOMATIC.usOnly);
+    assert.equal(lines.checkout, `Printed to order. ${AUTOMATIC.deliveryTime}`);
+    assert.equal(lines.email, `Your items are printed to order. ${AUTOMATIC.deliveryTime}`);
+    assert.deepEqual(lines.thankYou, AUTOMATIC.thankYou);
+    assert.deepEqual(lines.agents, AUTOMATIC.agents);
+    for (const text of [lines.deliveryTime, lines.checkout, lines.email, ...lines.thankYou, ...lines.agents]) {
+      assert.doesNotMatch(text, /place|1-2|12 business days|11 in Canada/i, text);
+    }
+  });
+
+  it("either print-file source will do, and any one of the three webhook secrets", () => {
+    const variant = [frontPrintVariant().id];
+    const fileBase = { ...without(["PRINT_FILES_GITHUB_TOKEN"]), PRINTFUL_FILE_BASE_URL: "https://files.example" };
+    assert.equal(placingBusinessDays(variant, fileBase), 0);
+    for (const name of ["STRIPE_WEBHOOK_SECRET_1", "STRIPE_WEBHOOK_SECRET_2", "STRIPE_WEBHOOK_SECRET"]) {
+      const env = { ...without(["STRIPE_WEBHOOK_SECRET_1"]), [name]: "whsec_x" };
+      assert.equal(placingBusinessDays(variant, env), 0, name);
+    }
+  });
+
+  it("an order with any item still placed by hand keeps today's wait", () => {
+    const front = frontPrintVariant().id;
+    const deal = monthlyDealVariantId(MONTHLY_DEAL.sizes[0], MONTHLY_DEAL.colors[0]);
+    for (const [label, ids] of [
+      ["the monthly deal", [deal]],
+      ["an all-over print with no template", [handPlacedVariant().id]],
+      ["one by-hand item beside one that could go", [front, handPlacedVariant().id]],
+      ["an item the catalog doesn't know", ["gid://a-ok/ProductVariant/does-not-exist"]],
+      ["an order with no items read", []],
+    ] as const) {
+      assert.equal(placingBusinessDays(ids, ALL_ON), PLACING_BUSINESS_DAYS, label);
+    }
+    assert.equal(sendsByItself(deal), false);
+  });
+
+  it("a page about no particular order checks every product on sale, so it keeps the wait while any is placed by hand", () => {
+    const byHand = productsPlacedByHand();
+    assert.equal(placingBusinessDays(undefined, ALL_ON), byHand.length > 0 ? PLACING_BUSINESS_DAYS : 0);
+    // Today 13 products on sale and the monthly deal have no print file or template on record. When this
+    // fails, every product can go by itself: pass placingBusinessDays() to the Terms' deliveryTime() call too.
+    assert.ok(byHand.length > 0, "every product can now go to Printful by itself: see the comment above");
+    assert.ok(byHand.includes("the monthly deal"));
+    assert.ok(byHand.includes("a-ok-caps-lock-tee"));
+    assert.ok(!byHand.includes("a-ok-all-angles-tee"));
+  });
+});
+
+describe("with any one setting missing", () => {
+  for (const needed of NEEDED) {
+    it(`without ${needed.label}, every line is today's, word for word`, () => {
+      const env = without(needed.names);
+      assert.equal(placingBusinessDays([frontPrintVariant().id], env), PLACING_BUSINESS_DAYS);
+      const lines = wording(placingBusinessDays([frontPrintVariant().id], env));
+      assert.equal(lines.deliveryTime, TODAY.deliveryTime);
+      assert.equal(lines.usOnly, TODAY.usOnly);
+      assert.equal(lines.checkout, `Printed to order. ${TODAY.deliveryTime}`);
+      assert.equal(lines.email, `Your items are printed to order. ${TODAY.deliveryTime}`);
+      assert.deepEqual(lines.thankYou, TODAY.thankYou);
+      assert.deepEqual(lines.agents, TODAY.agents);
+    });
+  }
+
+  it("auto-confirm counts only as \"true\": drafts still wait for a person", () => {
+    for (const value of ["false", "", "1", "yes"]) {
+      assert.equal(placingBusinessDays([frontPrintVariant().id], { ...ALL_ON, PRINTFUL_AUTO_CONFIRM: value }), PLACING_BUSINESS_DAYS, value);
+    }
+  });
+
+  it("a setting of only spaces is missing", () => {
+    assert.equal(placingBusinessDays([frontPrintVariant().id], { ...ALL_ON, PRINTFUL_API_TOKEN: "   " }), PLACING_BUSINESS_DAYS);
+  });
+
+  it("no settings at all, as in this test run, keeps today's wording everywhere, the shared defaults included", () => {
+    assert.equal(placingBusinessDays(undefined, {}), PLACING_BUSINESS_DAYS);
+    assert.equal(deliveryTime(), TODAY.deliveryTime);
+    assert.deepEqual(thankYouDeliverySteps(), TODAY.thankYou);
+    assert.deepEqual(agentDeliveryLines(), TODAY.agents);
+  });
+
+  it("each entry the check knows is one of the settings above, so none is forgotten", () => {
+    assert.equal(AUTOMATIC_ORDER_SETTINGS.length, NEEDED.length);
+    assert.equal(missingAutomaticOrderSettings(ALL_ON).length, 0);
+    assert.equal(missingAutomaticOrderSettings({}).length, NEEDED.length);
+  });
+});
+
+describe("the build log line", () => {
+  it("says off and names what is missing, by name only", () => {
+    const line = automaticOrdersLine(without(["PRINTFUL_API_TOKEN", "PRINTFUL_AUTO_CONFIRM"]));
+    assert.match(line, /^Automatic Printful orders: off/);
+    assert.match(line, /PRINTFUL_API_TOKEN/);
+    assert.match(line, /PRINTFUL_AUTO_CONFIRM/);
+    assert.doesNotMatch(line, /REDIS_URL|PRINT_FILES_GITHUB_TOKEN|STRIPE_SECRET_KEY/);
+    assert.equal(line.split("\n").length, 1);
+  });
+
+  it("never prints a value, whatever is set", () => {
+    for (const env of [ALL_ON, without(["REDIS_URL"]), without(["PRINTFUL_API_TOKEN"]), {}]) {
+      const line = automaticOrdersLine(env);
+      for (const value of Object.values(ALL_ON)) {
+        if (value !== "true") assert.ok(!line.includes(value), `the line shows a value: ${line}`);
+      }
+      assert.doesNotMatch(line, /NEVER_PRINT/);
+    }
+  });
+
+  it("with every setting on, says on, and names what is still placed by hand", () => {
+    const line = automaticOrdersLine(ALL_ON);
+    assert.match(line, /^Automatic Printful orders: on/);
+    assert.match(line, /the monthly deal/);
+  });
+
+  it("runs before the build, and a failure can't stop it", () => {
+    const scripts = JSON.parse(readFileSync("package.json", "utf8")).scripts as Record<string, string>;
+    assert.match(scripts["vercel-build"], /npm run --silent automatic-orders-line && next build$/);
+    assert.match(scripts.prebuild, /npm run --silent automatic-orders-line/);
+    assert.match(scripts["automatic-orders-line"], / \|\| echo "Automatic Printful orders: couldn't check at build time\."$/);
+  });
+});
+
+/** A well-formed Checkout Session reference, as the shop's lookups require. */
+const REF = "cs_test_b1B2c3D4e5F6g7H8i9J0k1L2m3";
+
+describe("each delivery line takes the figure for its own order", () => {
+  const saved = { ...process.env };
+  beforeEach(() => {
+    for (const { names } of NEEDED) for (const name of names) delete process.env[name];
+  });
+  afterEach(() => {
+    process.env = { ...saved };
+  });
+
+  /** Stands in for Stripe: keeps the checkout sessions it is asked to create. */
+  function checkoutStripe() {
+    const created: Stripe.Checkout.SessionCreateParams[] = [];
+    const stripe = {
+      checkout: {
+        sessions: {
+          create: async (params: Stripe.Checkout.SessionCreateParams) => {
+            created.push(params);
+            const now = Math.floor(Date.now() / 1000);
+            return { id: `cs_test_${created.length}`, url: "https://checkout.stripe.com/c/pay/x", status: "open", created: now, expires_at: now + 86400, metadata: params.metadata } as unknown as Stripe.Checkout.Session;
+          },
+          list: async () => ({ data: [] }),
+        },
+      },
+    } as unknown as Stripe;
+    return { stripe, created };
+  }
+
+  /** The note above Stripe's Pay button for this cart, and the countries its checkout offers. */
+  async function payNote(items: CartItemInput[]): Promise<{ note?: string; countries: string[] }> {
+    const fake = checkoutStripe();
+    const result = await createStoreCheckoutSession(fake.stripe, items, { baseUrl: "https://a-ok.ai" });
+    assert.ok(!("error" in result));
+    const params = fake.created[0];
+    const submit = params.custom_text?.submit;
+    return { note: submit ? submit.message : undefined, countries: [...(params.shipping_address_collection?.allowed_countries ?? [])] };
+  }
+
+  const line = (variant: { id: string; selectedOptions?: Array<{ name: string; value: string }> }): CartItemInput => ({
+    variantId: variant.id,
+    quantity: 1,
+    size: sizeOf(variant),
+    color: colorOf(variant),
+  });
+
+  it("the Pay note: no wait for a cart that can go by itself once every setting is on", async () => {
+    const before = await payNote([line(frontPrintVariant())]);
+    assert.equal(before.note, checkoutDeliveryNote(PLACING_BUSINESS_DAYS, before.countries));
+    assert.match(before.note ?? "", /within 1-2 business days/);
+
+    Object.assign(process.env, ALL_ON);
+    const after = await payNote([line(frontPrintVariant())]);
+    assert.equal(after.note, checkoutDeliveryNote(0, after.countries));
+    assert.match(after.note ?? "", /^Printed to order\. Delivery takes about 7-10 business days in the US/);
+
+    // A cart with an item still placed by hand keeps the wait.
+    const mixed = await payNote([line(frontPrintVariant()), line(handPlacedVariant())]);
+    assert.equal(mixed.note, checkoutDeliveryNote(PLACING_BUSINESS_DAYS, mixed.countries));
+    assert.match(mixed.note ?? "", /within 1-2 business days/);
+  });
+
+  /** Stands in for Stripe's order lookup: one paid order with these lines. */
+  function lookupStripe(variantIds: string[]) {
+    const session = {
+      id: REF,
+      status: "complete",
+      payment_status: "paid",
+      currency: "usd",
+      amount_subtotal: 3600,
+      amount_total: 3600,
+      total_details: { amount_shipping: 0, amount_tax: 0 },
+      payment_intent: { id: "pi_x", status: "succeeded", latest_charge: { id: "ch_x", amount: 3600, amount_refunded: 0, refunded: false } },
+      shipping_address_collection: { allowed_countries: ["US", "CA"] },
+    } as unknown as Stripe.Checkout.Session;
+    const data = variantIds.map((variantId, i) => ({
+      id: `li_${i}`,
+      quantity: 1,
+      amount_total: 3600,
+      description: "A tee",
+      price: { product: { id: `prod_${i}`, metadata: { size: "M", variantId } } },
+    })) as unknown as Stripe.LineItem[];
+    return {
+      checkout: {
+        sessions: {
+          retrieve: async () => session,
+          listLineItems: async () => ({ data, has_more: false }),
+        },
+      },
+    };
+  }
+
+  it("the order lookup behind both thank-you pages answers with the order's own figure", async () => {
+    const front = frontPrintVariant().id;
+    assert.equal((await loadOrderSummary(lookupStripe([front]), REF))?.placingDays, PLACING_BUSINESS_DAYS);
+    Object.assign(process.env, ALL_ON);
+    assert.equal((await loadOrderSummary(lookupStripe([front]), REF))?.placingDays, 0);
+    const deal = monthlyDealVariantId(MONTHLY_DEAL.sizes[0], MONTHLY_DEAL.colors[0]);
+    assert.equal((await loadOrderSummary(lookupStripe([deal]), REF))?.placingDays, PLACING_BUSINESS_DAYS);
+  });
+
+  it("the shop thank-you page reads the figure, and ignores anything that isn't a whole number of days", async () => {
+    const answer = (body: unknown) => async () => new Response(JSON.stringify(body), { status: 200 });
+    const ref = REF;
+    assert.deepEqual(await fetchOrderDelivery(ref, answer({ order: { shipsTo: ["US"], placingDays: 0 } })), { shipsTo: ["US"], placingDays: 0 });
+    assert.deepEqual(await fetchOrderDelivery(ref, answer({ order: { shipsTo: ["US", "CA"], placingDays: 2 } })), { shipsTo: ["US", "CA"], placingDays: 2 });
+    for (const odd of ["0", -1, 1.5, null, 99]) {
+      assert.equal((await fetchOrderDelivery(ref, answer({ order: { shipsTo: ["US"], placingDays: odd } })))?.placingDays, null, String(odd));
+    }
+    // Unknown, the page words the steps for placing by hand.
+    assert.deepEqual(thankYouDeliverySteps(undefined), TODAY.thankYou);
+    assert.equal(await fetchOrderDelivery(ref, async () => new Response("", { status: 404 })), null);
+  });
+
+  it("the deal page and the agent email pass the figure from their own order", () => {
+    assert.ok(readFileSync("app/monthly-deals/success/page.tsx", "utf8").includes("{deliveryTime(sessionData.placingDays, sessionData.shipsTo)}"));
+    const route = readFileSync("app/api/stripe/webhook/route.ts", "utf8");
+    assert.ok(route.includes("placingDays: placingBusinessDays(items.map("));
+    assert.ok(route.includes("orderEmailDeliveryLine(orderData.placingDays, orderData.shipsTo)"));
+  });
+
+  it("no page shows a setting's name or which ones are missing", () => {
+    for (const file of [
+      "app/checkout/success/page.tsx",
+      "app/monthly-deals/success/page.tsx",
+      "app/lib/order-summary.ts",
+      "app/lib/order-ships-to.ts",
+      "app/lib/agents-page.ts",
+    ]) {
+      const source = readFileSync(file, "utf8");
+      assert.doesNotMatch(source, /missingAutomaticOrderSettings|automaticOrdersLine|PRINTFUL_API_TOKEN|PRINTFUL_AUTO_CONFIRM/, file);
+    }
+  });
+});
+
+test("the products on sale this checks are the ones agents and people can buy", () => {
+  assert.ok(getAgentProducts().length > 0);
+});

@@ -1,0 +1,149 @@
+import { PLACING_BUSINESS_DAYS } from "@/app/lib/christmas-delivery";
+import { findCatalogVariant, getAgentProducts } from "@/app/lib/catalog";
+import { MONTHLY_DEAL, monthlyDealVariantId } from "@/app/lib/monthly-deal";
+import { planPrintfulOrder, printfulSettings, type FulfilmentOrder, type PrintfulSettings } from "@/app/lib/printful";
+import { SITE_URL } from "@/app/lib/site";
+
+/*
+ * How many business days the shop's delivery times allow for placing an order with Printful
+ * (app/lib/delivery-time.ts builds the wording from it). Server-only: it reads the shop's settings.
+ *
+ * While orders are placed by hand it is PLACING_BUSINESS_DAYS, the wait the thank-you page names. It drops
+ * to 0 for an order only when nobody has to place it:
+ *   1. every setting the automatic order path needs is set (the Stripe webhook, then
+ *      app/lib/printful.ts sending and confirming the order), and
+ *   2. every item in the order can go to Printful by itself, by the order planner's own rules
+ *      (planPrintfulOrder): an item with no print file or no product template on record, or the
+ *      monthly deal, still emails the owner to place it by hand.
+ * With no particular order (the agents and team-orders pages), 2 is checked for every product on sale.
+ *
+ * Settings take effect on the next deployment, as every Vercel setting does. Nothing here ever shows
+ * a setting's value, and no page says which settings are missing: only the build log names them.
+ */
+
+type Env = Record<string, string | undefined>;
+
+const isSet = (value: string | undefined) => Boolean(value?.trim());
+
+/**
+ * What the automatic order path needs, by name, in the order a paid order meets them. An entry with
+ * several names needs any one of them.
+ */
+export const AUTOMATIC_ORDER_SETTINGS: ReadonlyArray<{ name: string; isOn: (env: Env) => boolean }> = [
+  // The webhook can't read a paid order without these (app/api/stripe/webhook/route.ts).
+  { name: "STRIPE_SECRET_KEY", isOn: (env) => isSet(env.STRIPE_SECRET_KEY) },
+  {
+    name: "STRIPE_WEBHOOK_SECRET_1, STRIPE_WEBHOOK_SECRET_2 or STRIPE_WEBHOOK_SECRET",
+    isOn: (env) => [env.STRIPE_WEBHOOK_SECRET_1, env.STRIPE_WEBHOOK_SECRET_2, env.STRIPE_WEBHOOK_SECRET].some(isSet),
+  },
+  // Read the way sendToPrintful reads them, so the two can't disagree.
+  { name: "PRINTFUL_API_TOKEN", isOn: (env) => Boolean(printfulSettings(env).token) },
+  { name: "REDIS_URL", isOn: (env) => printfulSettings(env).redis },
+  { name: 'PRINTFUL_AUTO_CONFIRM (as "true")', isOn: (env) => printfulSettings(env).autoConfirm },
+  {
+    name: "PRINT_FILES_GITHUB_TOKEN or PRINTFUL_FILE_BASE_URL",
+    isOn: (env) => {
+      const settings = printfulSettings(env);
+      return Boolean(settings.printFilesToken || settings.fileBaseUrl);
+    },
+  },
+];
+
+/** The names of the settings automatic orders still need: none when they are fully on. Names only, never values. */
+export function missingAutomaticOrderSettings(env: Env = process.env): string[] {
+  return AUTOMATIC_ORDER_SETTINGS.filter((setting) => !setting.isOn(env)).map((setting) => setting.name);
+}
+
+/** Settings as if every one were set, so the planner judges the item alone. Never sent anywhere. */
+const ALL_ON: PrintfulSettings = {
+  token: "placing-days-check",
+  redis: true,
+  autoConfirm: true,
+  sendTestOrders: false,
+  fileBaseUrl: "https://print-files.invalid",
+  siteUrl: SITE_URL,
+};
+
+const option = (options: Array<{ name: string; value: string }> | undefined, name: string) =>
+  options?.find((o) => o.name.toLowerCase() === name)?.value ?? "";
+
+/**
+ * Whether one item, ordered as the catalog sells it, would go to Printful with nobody placing it:
+ * the order planner's own answer for a one-item order with a complete US address.
+ */
+export function sendsByItself(variantId: string): boolean {
+  const found = findCatalogVariant(variantId);
+  if (!found) return false;
+  const { variant } = found;
+  const order: FulfilmentOrder = {
+    sessionId: "cs_placing_days_check",
+    paymentIntentId: null,
+    livemode: true,
+    customerName: "",
+    customerEmail: "",
+    customerPhone: "",
+    shippingName: "Placing days check",
+    shippingAddress: { line1: "1 Main St", city: "New York", state: "NY", postal_code: "10001", country: "US" },
+    items: [
+      {
+        name: "",
+        quantity: 1,
+        size: option(variant.selectedOptions, "size"),
+        color: option(variant.selectedOptions, "color"),
+        variantId,
+        sku: variant.sku ?? "",
+        amountTotal: Math.round(parseFloat(variant.price.amount) * 100) || 0,
+      },
+    ],
+  };
+  return planPrintfulOrder(order, ALL_ON).kind !== "by-hand";
+}
+
+/** The variants a buyer can pick, by product on sale, agent-only ones included. */
+function productsOnSale(): Array<{ handle: string; variantIds: string[] }> {
+  return getAgentProducts().map((product) => ({
+    handle: product.handle,
+    variantIds: product.variants.edges.filter((edge) => edge.node.availableForSale).map((edge) => edge.node.id),
+  }));
+}
+
+/**
+ * The business days to allow for placing an order: 0 when nobody has to place it, otherwise
+ * PLACING_BUSINESS_DAYS. Pass the order's catalog variant ids; with none given, every product on
+ * sale is checked. An empty list or an unknown id counts as placed by hand.
+ */
+export function placingBusinessDays(variantIds?: readonly string[] | null, env: Env = process.env): number {
+  if (missingAutomaticOrderSettings(env).length > 0) return PLACING_BUSINESS_DAYS;
+  const ids = variantIds ?? productsOnSale().flatMap((product) => product.variantIds);
+  if (ids.length === 0) return PLACING_BUSINESS_DAYS;
+  return ids.every(sendsByItself) ? 0 : PLACING_BUSINESS_DAYS;
+}
+
+/** The products on sale that would still be placed by hand with every setting on, by handle. */
+export function productsPlacedByHand(): string[] {
+  const handles = productsOnSale()
+    .filter((product) => !product.variantIds.every(sendsByItself))
+    .map((product) => product.handle);
+  const deal = monthlyDealVariantId(MONTHLY_DEAL.sizes[0], MONTHLY_DEAL.colors[0]);
+  return sendsByItself(deal) ? handles : [...handles, "the monthly deal"];
+}
+
+/** One plain line for the build log: whether automatic Printful orders are fully on, and if not, what's missing (names only). */
+export function automaticOrdersLine(env: Env = process.env): string {
+  const wait = `${PLACING_BUSINESS_DAYS} business days`;
+  const missing = missingAutomaticOrderSettings(env);
+  if (missing.length > 0) {
+    return (
+      `Automatic Printful orders: off, so every delivery time allows up to ${wait} to place the order by hand. ` +
+      `Missing settings: ${missing.join("; ")}.`
+    );
+  }
+  const byHand = productsPlacedByHand();
+  if (byHand.length > 0) {
+    return (
+      `Automatic Printful orders: on. Orders with these items are still placed by hand and keep the ${wait}: ` +
+      `${byHand.join(", ")}.`
+    );
+  }
+  return "Automatic Printful orders: on for everything on sale; delivery times no longer allow days to place an order.";
+}

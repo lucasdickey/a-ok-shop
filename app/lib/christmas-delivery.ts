@@ -29,9 +29,10 @@ import { cartShippingCountries } from "@/app/lib/us-only";
 export const SHOP_TIME_ZONE = "America/New_York";
 
 /**
- * Business days an order can wait before it is placed with Printful. While orders are placed by
- * hand, the thank-you page promises "within 1-2 business days" (app/checkout/success/page.tsx).
- * Set to 0 only once every paid order reaches Printful, confirmed, the moment it is paid.
+ * Business days an order can wait before it is placed with Printful by hand: the thank-you page
+ * promises "within 1-2 business days" (app/checkout/success/page.tsx). Keep it at the hand-placing
+ * wait: app/lib/placing-days.ts drops it from an order's delivery time once that order goes to
+ * Printful by itself. The Christmas dates here keep it, so they never promise more than the worst case.
  */
 export const PLACING_BUSINESS_DAYS = 2;
 

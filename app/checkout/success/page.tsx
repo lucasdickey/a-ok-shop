@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
 import { thankYouDeliverySteps } from "@/app/lib/delivery-time";
-import { fetchOrderShipsTo } from "@/app/lib/order-ships-to";
+import { fetchOrderDelivery } from "@/app/lib/order-ships-to";
 import { SHIPPING_COUNTRIES, type ShippingCountry } from "@/app/lib/shipping";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -14,11 +14,15 @@ const COUNTRIES_WAIT_MS = 4000;
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-/** What happens next, with the delivery time for the countries this order could ship to. */
-function nextSteps(shipsTo: readonly ShippingCountry[] | null): string[] {
+/**
+ * What happens next, with the delivery time for the countries this order could ship to. The wait to
+ * place the order is the server's figure for this order (app/lib/placing-days.ts); unknown, it is
+ * the wait for placing it by hand.
+ */
+function nextSteps(shipsTo: readonly ShippingCountry[] | null, placingDays: number | null): string[] {
   return [
     "You'll receive an email confirmation shortly",
-    ...thankYouDeliverySteps(undefined, shipsTo ?? SHIPPING_COUNTRIES),
+    ...thankYouDeliverySteps(placingDays ?? undefined, shipsTo ?? SHIPPING_COUNTRIES),
     "You'll receive tracking information once shipped",
   ];
 }
@@ -37,6 +41,7 @@ function CheckoutSuccessContent() {
   const sessionId = searchParams.get("session_id");
   const [loading, setLoading] = useState(true);
   const [shipsTo, setShipsTo] = useState<ShippingCountry[] | null>(null);
+  const [placingDays, setPlacingDays] = useState<number | null>(null);
 
   useEffect(() => {
     if (!sessionId) {
@@ -49,8 +54,10 @@ function CheckoutSuccessContent() {
     // Where this order could ship (app/lib/order-ships-to.ts), so a US-only order reads the US time
     // alone. The spinner waits for it a little; an answer that comes later updates the steps, and with
     // none they name both countries, as before.
-    const countries = fetchOrderShipsTo(sessionId).then((found) => {
-      if (!cancelled && found) setShipsTo(found);
+    const countries = fetchOrderDelivery(sessionId).then((found) => {
+      if (cancelled || !found) return;
+      if (found.shipsTo) setShipsTo(found.shipsTo);
+      if (found.placingDays !== null) setPlacingDays(found.placingDays);
     });
     Promise.all([wait(1000), Promise.race([countries, wait(COUNTRIES_WAIT_MS)])]).then(() => {
       if (!cancelled) setLoading(false);
@@ -106,7 +113,7 @@ function CheckoutSuccessContent() {
             What happens next?
           </h2>
           <ul>
-            {nextSteps(shipsTo).map((step) => (
+            {nextSteps(shipsTo, placingDays).map((step) => (
               <li key={step} className="receipt-line">
                 <span>{step}</span>
                 <span className="text-primary" aria-hidden="true">✓</span>
