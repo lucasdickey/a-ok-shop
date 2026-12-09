@@ -322,7 +322,7 @@ test("the product page says what shipping costs, from the rule checkout charges"
   assert.ok(!("error" in lone));
   assert.equal(lone.subtotalCents, 3000);
   assert.equal(lone.shippingCents, FLAT_SHIPPING_CENTS);
-  assert.match(read("app/products/[handle]/ProductPageClient.tsx"), /productShippingLine\(Math\.round\(price \* 100\)\)/);
+  assert.match(read("app/products/[handle]/ProductPageClient.tsx"), /productShippingLine\(\s*Math\.round\(price \* 100\)/);
 });
 
 // --- 6. The cart ------------------------------------------------------------------------------------
