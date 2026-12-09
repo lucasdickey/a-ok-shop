@@ -12,7 +12,8 @@ import { SITE_URL } from "@/app/lib/site";
  * colour; Printful fetches the file from a signed link to the private print-files archive
  * (app/api/printful/print-file). All-over prints are sent as a Printful product template instead.
  * Embroidered caps send their file as the "embroidery_front" placement, with the design's thread
- * colours as the item's `thread_colors` option.
+ * colours as the item's `thread_colors` option and `embroidery_type` "flat", as Printful's v1
+ * catalog (product 1686) and its hat order example give them.
  *
  * Safety rules:
  * - Never twice: the Printful order's external id comes from the Stripe payment, and the order is
@@ -183,8 +184,8 @@ export type PrintfulItem = {
   name?: string;
   retail_price?: string;
   files?: Array<{ type: string; url: string }>;
-  /** Item options, such as an embroidery's thread colours. */
-  options?: Array<{ id: string; value: string[] }>;
+  /** Item options, such as an embroidery's thread colours and type. */
+  options?: Array<{ id: string; value: string | string[] }>;
   product_template_id?: number;
 };
 
@@ -278,7 +279,10 @@ function mapLine(
   if (design.placement === "embroidery_front") {
     const threads = printfulThreadColors(design.threadColors);
     if (!threads) return { reason: `${label}: its embroidery has no thread colours from Printful's standard list on record` };
-    options = [{ id: "thread_colors", value: threads }];
+    options = [
+      { id: "embroidery_type", value: "flat" },
+      { id: "thread_colors", value: threads },
+    ];
   }
 
   const color = variantColor ?? line.color;

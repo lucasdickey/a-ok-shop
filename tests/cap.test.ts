@@ -121,7 +121,7 @@ describe("the A-OK cap in the catalog", () => {
 });
 
 describe("sending a cap order to Printful", () => {
-  it("names the cap variant, the front embroidery file and its thread colour", () => {
+  it("names the cap variant, the front embroidery file, flat embroidery and its thread colour", () => {
     for (const [color, printful] of Object.entries(VARIANTS)) {
       const plan = planPrintfulOrder(capOrder(color), SETTINGS);
       assert.equal(plan.kind, "order", color);
@@ -133,7 +133,10 @@ describe("sending a cap order to Printful", () => {
       assert.equal(item.files?.length, 1);
       assert.equal(item.files![0].type, "embroidery_front");
       assert.ok(item.files![0].url.includes(encodeURIComponent(FILE)), item.files![0].url);
-      assert.deepEqual(item.options, [{ id: "thread_colors", value: ["#CC3333"] }]);
+      assert.deepEqual(item.options, [
+        { id: "embroidery_type", value: "flat" },
+        { id: "thread_colors", value: ["#CC3333"] },
+      ]);
     }
   });
 
