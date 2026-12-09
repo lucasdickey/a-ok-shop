@@ -64,13 +64,9 @@ function listColors(colors: readonly string[]): string {
   return `${colors.slice(0, -1).join(", ")} or ${colors[colors.length - 1]}`;
 }
 
-/** "$50", or "$12.50" when there are cents. */
-function dollars(amount: number): string {
-  return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`;
-}
-
-/** The deal page's search title and description (app/monthly-deals/layout.tsx), built from the deal itself. */
+/**
+ * The deal page's search title and description (app/monthly-deals/layout.tsx), built from the deal itself.
+ * No price comparison: the page stays out of the sitemap (app/sitemap.ts), and its search text doesn't push a discount.
+ */
 export const MONTHLY_DEAL_TITLE = `Monthly deal: ${monthlyDealName()} · A-OK`;
-export const MONTHLY_DEAL_DESCRIPTION =
-  `The A-OK ${monthlyDealName()} at ${dollars(MONTHLY_DEAL.price)}, down from ${dollars(MONTHLY_DEAL.originalPrice)}. ` +
-  `In ${listColors(MONTHLY_DEAL.colors)}.`;
+export const MONTHLY_DEAL_DESCRIPTION = `The A-OK ${monthlyDealName()}. In ${listColors(MONTHLY_DEAL.colors)}.`;

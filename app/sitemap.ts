@@ -14,7 +14,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/agents` },
     { url: `${SITE_URL}/chaos-monkeys`, lastModified: latestMonkey },
     { url: `${SITE_URL}/game` },
-    { url: `${SITE_URL}/monthly-deals` },
     { url: `${SITE_URL}/returns` },
     { url: `${SITE_URL}/terms` },
     { url: `${SITE_URL}/privacy` },

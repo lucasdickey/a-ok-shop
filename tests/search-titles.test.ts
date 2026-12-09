@@ -89,8 +89,11 @@ test("the Infinite Monkeys Tee's search title names the theorem people search fo
 test("the monthly deal's page has its own title and address, built from the deal", () => {
   assert.equal(monthlyDealName("A-OK DAY 2 MONKEY HOODIE"), "Day 2 Monkey Hoodie");
   assert.equal(MONTHLY_DEAL_TITLE, `Monthly deal: ${monthlyDealName(MONTHLY_DEAL.title)} · A-OK`);
-  assert.match(MONTHLY_DEAL_DESCRIPTION, new RegExp(`\\$${MONTHLY_DEAL.price}\\b`));
-  assert.match(MONTHLY_DEAL_DESCRIPTION, new RegExp(`\\$${MONTHLY_DEAL.originalPrice}\\b`));
+  assert.ok(MONTHLY_DEAL_DESCRIPTION.includes(monthlyDealName(MONTHLY_DEAL.title)));
+  // No price comparison in search: no dollar figure, no "down from", "was", "off" or "save".
+  assert.doesNotMatch(MONTHLY_DEAL_DESCRIPTION, /\$/);
+  assert.ok(!MONTHLY_DEAL_DESCRIPTION.includes(String(MONTHLY_DEAL.originalPrice)));
+  assert.doesNotMatch(MONTHLY_DEAL_DESCRIPTION, /down from|\bwas\b|\boff\b|\bsave/i);
   for (const color of MONTHLY_DEAL.colors) assert.ok(MONTHLY_DEAL_DESCRIPTION.includes(color), color);
   assert.ok(MONTHLY_DEAL_TITLE.length <= 60);
   const layout = read("app/monthly-deals/layout.tsx");
@@ -113,10 +116,11 @@ test("the policy pages have their own address; design explorations and the galle
 
 test("the sitemap lists the pages meant for search, and none kept out of it", () => {
   const urls = sitemap().map((entry) => entry.url);
-  for (const page of ["/", "/products", "/gift-guide", "/llm-shirts", "/team-orders", "/agents", "/monthly-deals", "/returns", "/terms", "/privacy"]) {
+  for (const page of ["/", "/products", "/gift-guide", "/llm-shirts", "/team-orders", "/agents", "/returns", "/terms", "/privacy"]) {
     assert.ok(urls.includes(`${SITE_URL}${page}`), page);
   }
-  for (const page of ["/gallery", "/concepts", "/monthly-deals/success", "/test-discount"]) {
+  // The monthly deal stays out too: its hoodie has no maker or delivery time on record.
+  for (const page of ["/gallery", "/concepts", "/monthly-deals", "/monthly-deals/success", "/test-discount"]) {
     assert.ok(!urls.includes(`${SITE_URL}${page}`), page);
   }
   assert.equal(new Set(urls).size, urls.length, "an address appears twice");
