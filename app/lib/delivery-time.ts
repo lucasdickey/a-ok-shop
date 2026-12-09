@@ -6,9 +6,8 @@ import type { ShippingCountry } from "@/app/lib/shipping";
  *   - PLACING_BUSINESS_DAYS: the wait before an order is placed with Printful (by hand for now).
  *   - Printful's published times, printing included: FASTEST_BUSINESS_DAYS to SLOWEST_BUSINESS_DAYS.
  * Once every paid order reaches Printful on its own, set PLACING_BUSINESS_DAYS to 0 and the wait
- * drops out of the checkout note, the order email, both thank-you pages, the agents and team
- * pages and the Terms at once. Each function takes the wait as an argument only so the tests can try 0.
- * A change to these figures changes the Terms' wording, so move their last-updated line with it.
+ * drops out of the checkout note, the order email, both thank-you pages and the agents and team
+ * pages at once. Each function takes the wait as an argument only so the tests can try 0.
  *
  * Kept free of catalog imports so the browser can read it.
  */

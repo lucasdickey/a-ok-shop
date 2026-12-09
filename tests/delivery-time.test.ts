@@ -116,10 +116,16 @@ test("no delivery line types its own time: each reads app/lib/delivery-time.ts",
     ["app/api/stripe/webhook/route.ts", "<p>${orderEmailDeliveryLine()}</p>"],
     ["app/checkout/success/page.tsx", "...thankYouDeliverySteps()"],
     ["app/monthly-deals/success/page.tsx", "{deliveryTime()}"],
-    ["app/terms/page.tsx", '<p className="mb-4">{deliveryTime()}</p>'],
     ["app/lib/agents-page.ts", "AGENTS_DELIVERY_LINES: readonly string[] = agentDeliveryLines()"],
   ];
   for (const [file, use] of uses) assert.ok(readFileSync(file, "utf8").includes(use), `${file} should use ${use}`);
+});
+
+test("the Terms give the same delivery time as checkout, from deliveryTime()", () => {
+  // A change to the figures in app/lib/delivery-time.ts changes the Terms' wording too, so move the
+  // Terms' last-updated line in the same change.
+  const terms = readFileSync("app/terms/page.tsx", "utf8");
+  assert.ok(terms.includes('<p className="mb-4">{deliveryTime()}</p>'), "app/terms/page.tsx should use deliveryTime()");
 });
 
 describe("the email to an agent buyer", () => {
