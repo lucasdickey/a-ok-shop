@@ -217,6 +217,10 @@ test("product photos on cards, product pages and picks go through ProductPhoto",
     assert.match(source, /<ProductPhoto/, path);
     assert.doesNotMatch(source, /<Image\b/, path);
   }
+  // On phones a card or the main photo is the screen less the page's 40px of margins: a phone that
+  // asks for the full screen width (1081px on a Pixel 7) would get the full photo, not the 1080 copy.
+  assert.match(read("app/components/product/ProductCard.tsx"), /sizes="\(max-width: 720px\) calc\(100vw - 40px\)/);
+  assert.match(read("app/products/[handle]/ProductPageClient.tsx"), /sizes="\(max-width: 768px\) calc\(100vw - 40px\)/);
   const home = read("app/page.tsx");
   assert.match(home, /<ProductPhoto\s+src=\{heroImage\.url\}/);
   assert.match(home, /<ProductPhoto\s+src=\{clubImage\.url\}/);

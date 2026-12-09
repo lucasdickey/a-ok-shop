@@ -91,7 +91,7 @@ export default function TeamOrdersPage() {
                 <ProductCard
                   product={toCardProduct(item.product)}
                   index={index}
-                  priority={index < 4}
+                  // No card is in a phone's first screen, so none of their photos is fetched ahead of the page.
                   color={item.color}
                   sourceTag={TEAM_ORDERS_SOURCE_TAG}
                 />

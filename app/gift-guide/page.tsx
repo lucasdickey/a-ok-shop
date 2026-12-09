@@ -72,11 +72,12 @@ export default function GiftGuidePage() {
                 const index = position++;
                 return (
                   <li key={item.product.id} className="flex flex-col">
-                    {/* With its own colour, size and Add, so a phone shopper can add from the guide. */}
+                    {/* With its own colour, size and Add, so a phone shopper can add from the guide. No card
+                        is in a phone's first screen, so none of their photos is fetched ahead of the page. */}
                     <GiftPickCard
                       product={toCardProduct(item.product)}
                       index={index}
-                      priority={index < 4}
+                      priority={false}
                       sourceTag={GIFT_GUIDE_SOURCE_TAG}
                     />
                     <p className="mt-4 text-sm leading-relaxed">{item.joke}</p>

@@ -60,7 +60,8 @@ export default function ProductCard({ product, index = 0, priority = false, colo
             alt={imageAlt}
             fill
             priority={priority}
-            sizes="(max-width: 720px) 100vw, (max-width: 1100px) 50vw, 33vw"
+            // On phones the page's 20px side margins (px-5) take 40px: so a phone gets the 1080px copy, not the full photo.
+            sizes="(max-width: 720px) calc(100vw - 40px), (max-width: 1100px) 50vw, 33vw"
             className={`object-cover transition-transform duration-300 motion-reduce:transition-none ${
               isChestDetail
                 ? 'scale-[2] origin-[50%_10%] object-[50%_30%] group-hover:scale-[2.07]'
