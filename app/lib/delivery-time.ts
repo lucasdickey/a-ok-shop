@@ -79,18 +79,24 @@ export function checkoutDeliveryNote(
   return `Printed to order. ${deliveryTime(placingDays, countries)}`;
 }
 
-/** The delivery line in the order confirmation email. */
-export function orderEmailDeliveryLine(placingDays: number = PLACING_BUSINESS_DAYS): string {
-  return `Your items are printed to order. ${deliveryTime(placingDays)}`;
+/** The delivery line in the order confirmation email: the US time alone for a US-only order. */
+export function orderEmailDeliveryLine(
+  placingDays: number = PLACING_BUSINESS_DAYS,
+  countries: readonly string[] = SHIPPING_COUNTRIES
+): string {
+  return `Your items are printed to order. ${deliveryTime(placingDays, countries)}`;
 }
 
-/** The thank-you page's steps on delivery, one per line. */
-export function thankYouDeliverySteps(placingDays: number = PLACING_BUSINESS_DAYS): string[] {
+/** The thank-you page's steps on delivery, one per line: the US time alone for a US-only order. */
+export function thankYouDeliverySteps(
+  placingDays: number = PLACING_BUSINESS_DAYS,
+  countries: readonly string[] = SHIPPING_COUNTRIES
+): string[] {
   const wait = placingWait(placingDays);
-  if (!wait) return [`Delivery takes ${printfulTime()}, printing included`];
+  if (!wait) return [`Delivery takes ${printfulTime(countries)}, printing included`];
   return [
     `We place your order with our print partner ${wait}`,
-    `From then, delivery takes ${printfulTime()}, printing included`,
+    `From then, delivery takes ${printfulTime(countries)}, printing included`,
   ];
 }
 

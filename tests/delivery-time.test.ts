@@ -143,9 +143,9 @@ test("no delivery line types its own time: each reads app/lib/delivery-time.ts",
 
   const uses: Array<[string, string]> = [
     ["app/lib/store-checkout.ts", "message: checkoutDeliveryNote(undefined, shippingCountries)"],
-    ["app/api/stripe/webhook/route.ts", 'lines.push("", orderEmailDeliveryLine());'],
-    ["app/api/stripe/webhook/route.ts", "<p>${orderEmailDeliveryLine()}</p>"],
-    ["app/checkout/success/page.tsx", "...thankYouDeliverySteps()"],
+    ["app/api/stripe/webhook/route.ts", 'lines.push("", orderEmailDeliveryLine(undefined, orderData.shipsTo));'],
+    ["app/api/stripe/webhook/route.ts", "<p>${orderEmailDeliveryLine(undefined, orderData.shipsTo)}</p>"],
+    ["app/checkout/success/page.tsx", "...thankYouDeliverySteps(undefined, shipsTo ?? SHIPPING_COUNTRIES)"],
     ["app/monthly-deals/success/page.tsx", "{deliveryTime(undefined, sessionData.shipsTo)}"],
     ["app/lib/agents-page.ts", "AGENTS_DELIVERY_LINES: readonly string[] = agentDeliveryLines()"],
   ];
