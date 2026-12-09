@@ -144,14 +144,59 @@ test("on phones the close-up in the shop's grid of two loads a copy at least as 
   assert.match(chosenFile(sizes, PHONE), /\/sized\/1080\//);
 });
 
-test("cards and the product page take their hints from these, close-ups counted", () => {
+test("on phones a photo on its own row loads a copy as wide as its box, not the photo itself", () => {
+  // Measured in Chromium (9 December 2026): a card on its own row (home, gift guide, team orders) and the
+  // product page's main photo are both the screen less 72px on phones. The hint used to say less 40px,
+  // so the biggest phones asked past the 1080 copy and loaded the photo itself.
+  const phones: Screen[] = [
+    { name: "phone 360 at 2", width: 360, dpr: 2 },
+    { name: "phone 375 at 2", width: 375, dpr: 2 },
+    PHONE,
+    { name: "phone 414 at 3", width: 414, dpr: 3 },
+    { name: "phone 430 at 3", width: 430, dpr: 3 },
+  ];
+  const portrait = { width: 1122, height: 1402 }; // most product photos: 4:5, narrower than either box
+  const wide = { width: 1400, height: 1048 }; // wider than its box: drawn wider than the box
+  const hints = [
+    { what: "card", sizes: (photo?: { width: number; height: number }) => cardPhotoSizes({ photo }), before: CARD_BEFORE },
+    { what: "product page photo", sizes: (photo?: { width: number; height: number }) => productPagePhotoSizes({ photo }), before: PAGE_BEFORE },
+  ];
+  for (const { what, sizes, before } of hints) {
+    for (const screen of phones) {
+      const box = screen.width - 72;
+      const file = chosenFile(sizes(portrait), screen);
+      assert.ok(fileWidth(file) >= Math.min(box * screen.dpr, ORIGINAL_WIDTH), `${what} on ${screen.name}: ${file} for ${box * screen.dpr}px`);
+      assert.ok(fileWidth(file) <= fileWidth(chosenFile(before, screen)), `${what} on ${screen.name}: ${file}, bigger than before`);
+      // A wide photo, a photo of unknown shape and a close-up load just what they did before.
+      assert.equal(chosenFile(sizes(wide), screen), chosenFile(before, screen), `${what} wide on ${screen.name}`);
+      assert.equal(chosenFile(sizes(), screen), chosenFile(before, screen), `${what} unknown shape on ${screen.name}`);
+    }
+    // The biggest phones: the 1080 copy (drawn 1074px), not the 1122px photo.
+    assert.match(chosenFile(sizes(portrait), phones[4]), /\/sized\/1080\//, `${what} on phone 430 at 3`);
+  }
+  assert.equal(cardPhotoSizes({ closeUp: true, photo: portrait }), cardPhotoSizes({ closeUp: true }));
+  assert.equal(
+    cardPhotoSizes({ closeUp: true, phoneColumns: 2, photo: portrait }),
+    cardPhotoSizes({ closeUp: true, phoneColumns: 2 })
+  );
+  assert.equal(cardPhotoSizes({ phoneColumns: 2, photo: portrait }), cardPhotoSizes({ phoneColumns: 2 }));
+  assert.equal(productPagePhotoSizes({ closeUp: true, photo: portrait }), productPagePhotoSizes({ closeUp: true }));
+  // Desktop hints don't change with the photo's shape.
+  for (const screen of DESKTOPS) {
+    assert.equal(chosenFile(cardPhotoSizes({ photo: portrait }), screen), chosenFile(cardPhotoSizes(), screen), screen.name);
+    assert.equal(chosenFile(productPagePhotoSizes({ photo: portrait }), screen), chosenFile(productPagePhotoSizes(), screen), screen.name);
+  }
+});
+
+test("cards and the product page take their hints from these, close-ups and the photo's shape counted", () => {
   const card = readFileSync("app/components/product/ProductCard.tsx", "utf8");
-  assert.match(card, /sizes=\{cardPhotoSizes\(\{ closeUp: isChestDetail, phoneColumns \}\)\}/);
+  assert.match(card, /sizes=\{cardPhotoSizes\(\{ closeUp: isChestDetail, phoneColumns, photo \}\)\}/);
   assert.match(readFileSync("app/products/ProductBrowser.tsx", "utf8"), /<ProductCard[^>]*phoneColumns=\{2\}/);
   assert.match(
     readFileSync("app/products/[handle]/ProductPageClient.tsx", "utf8"),
-    /sizes=\{productPagePhotoSizes\(\{ closeUp: selectedImage\?\.presentation === 'chest-detail' \}\)\}/
+    /sizes=\{productPagePhotoSizes\(\{ closeUp: selectedImage\?\.presentation === 'chest-detail', photo: selectedImage \}\)\}/
   );
+  assert.match(readFileSync("app/products/[handle]/page.tsx", "utf8"), /width: node\.width,\s+height: node\.height,/);
 });
 
 /** The ICC profile a WebP file carries, if any (its ICCP chunk). */

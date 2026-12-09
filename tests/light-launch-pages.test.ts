@@ -146,6 +146,10 @@ test("a card product keeps what the card shows and drops the rest", () => {
     card.images.edges.map((e) => [e.node.url, e.node.altText, e.node.color, e.node.presentation]),
     product.images.edges.map((e) => [e.node.url, e.node.altText, e.node.color, e.node.presentation])
   );
+  // Each photo's own size, for its `sizes` hint (app/lib/product-photo.ts).
+  for (const { node } of card.images.edges) {
+    assert.ok(node.width && node.height, `${node.url} has its size`);
+  }
   const json = JSON.stringify(card);
   for (const dropped of ["description", "stripePriceId", "sku", "seo", "compareAtPrice", "printful"]) {
     assert.ok(!json.includes(`"${dropped}"`), `no ${dropped}`);
