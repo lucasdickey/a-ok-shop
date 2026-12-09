@@ -218,7 +218,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000005",
                   "url": "/images/products/a-ok-the-typewriter-beige-front.webp",
-                  "altText": "Beige HALLUCINATED KEYSTROKES TEE, front",
+                  "altText": "Beige Hallucinated Keystrokes Tee, front",
                   "width": 950,
                   "height": 1146,
                   "color": "Beige"
@@ -228,7 +228,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000006",
                   "url": "/images/products/a-ok-the-typewriter-brown-front.webp",
-                  "altText": "Brown HALLUCINATED KEYSTROKES TEE, front",
+                  "altText": "Brown Hallucinated Keystrokes Tee, front",
                   "width": 950,
                   "height": 1146,
                   "color": "Brown"
@@ -1032,7 +1032,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000015",
                   "url": "/images/products/1984-ape-black-front.webp",
-                  "altText": "Black A-OK 2034 PROPHECY HOODIE, front",
+                  "altText": "Black A-OK 2034 Prophecy Hoodie, front",
                   "width": 1044,
                   "height": 1036,
                   "color": "Black"
@@ -1042,7 +1042,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000016",
                   "url": "/images/products/1984-ape-white-front.webp",
-                  "altText": "White A-OK 2034 PROPHECY HOODIE, front",
+                  "altText": "White A-OK 2034 Prophecy Hoodie, front",
                   "width": 1044,
                   "height": 1036,
                   "color": "White"
@@ -1225,7 +1225,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000017",
                   "url": "/images/products/same-vibes-but-more-black-front.webp",
-                  "altText": "Black A-OK DAY 2 MONKEY HOODIE, front",
+                  "altText": "Black A-OK Day 2 Monkey Hoodie, front",
                   "width": 500,
                   "height": 478,
                   "color": "Black"
@@ -2474,7 +2474,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000018",
                   "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-white-front.webp",
-                  "altText": "White APE-OCALYPSE DRIP — DRESS FOR THE UNKNOWN hoodie, front",
+                  "altText": "White Ape-ocalypse Drip — Dress for the Unknown hoodie, front",
                   "width": 759,
                   "height": 745,
                   "color": "White"
@@ -2484,7 +2484,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000019",
                   "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-white-back.webp",
-                  "altText": "White APE-OCALYPSE DRIP — DRESS FOR THE UNKNOWN hoodie, back",
+                  "altText": "White Ape-ocalypse Drip — Dress for the Unknown hoodie, back",
                   "width": 769,
                   "height": 755,
                   "color": "White"
@@ -2494,7 +2494,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000020",
                   "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-gray-front.webp",
-                  "altText": "Gray APE-OCALYPSE DRIP — DRESS FOR THE UNKNOWN hoodie, front",
+                  "altText": "Gray Ape-ocalypse Drip — Dress for the Unknown hoodie, front",
                   "width": 759,
                   "height": 745,
                   "color": "Gray"
@@ -2504,7 +2504,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000021",
                   "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-gray-back.webp",
-                  "altText": "Gray APE-OCALYPSE DRIP — DRESS FOR THE UNKNOWN hoodie, back",
+                  "altText": "Gray Ape-ocalypse Drip — Dress for the Unknown hoodie, back",
                   "width": 769,
                   "height": 755,
                   "color": "Gray"
@@ -2514,7 +2514,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000022",
                   "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-navy-front.webp",
-                  "altText": "Navy APE-OCALYPSE DRIP — DRESS FOR THE UNKNOWN hoodie, front",
+                  "altText": "Navy Ape-ocalypse Drip — Dress for the Unknown hoodie, front",
                   "width": 759,
                   "height": 745,
                   "color": "Navy"
@@ -2524,7 +2524,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000023",
                   "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-navy-back.webp",
-                  "altText": "Navy APE-OCALYPSE DRIP — DRESS FOR THE UNKNOWN hoodie, back",
+                  "altText": "Navy Ape-ocalypse Drip — Dress for the Unknown hoodie, back",
                   "width": 769,
                   "height": 755,
                   "color": "Navy"
@@ -2922,7 +2922,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000024",
                   "url": "/images/products/hallucination-club-inference-error-edition-white-front.webp",
-                  "altText": "White HALLUCINATION CLUB v0.0 — Inference Error Edition tee, front",
+                  "altText": "White Hallucination Club v0.0 — Inference Error Edition tee, front",
                   "width": 1130,
                   "height": 846,
                   "color": "White"

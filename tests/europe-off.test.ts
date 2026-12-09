@@ -31,6 +31,9 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Prophecy, Day 2 Monkey, Ape-ocalypse Drip, Mixture of Apes, Hallucination Club v0.0 and v1.0):
  * only those seven products' quotes, Stripe sessions, agent guide and search data, and llms.txt
  * changed. 59 values; with the old names put back, none.
+ *
+ * Refreshed again when twelve photo descriptions of five of those products moved out of capitals
+ * too: only those five products' agent guides changed. 5 values; with the old wording put back, none.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
