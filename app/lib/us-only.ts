@@ -36,6 +36,7 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
   "a-ok-for-america": { colors: ["Dark Chocolate"], why: "Gildan 18500 Dark Chocolate: 10-12 business days to Canada" },
   "a-ok-drift-hoodie": { colors: ["Yellow"], why: "Gildan 18500 Gold: 10-12 business days to Canada" },
   "a-ok-bubble-hoodie": { colors: ["Bone"], why: "Gildan 18500 Sand: 10-12 business days to Canada" },
+  "a-ok-backprop-tee": { colors: ["Bone"], why: "Bella + Canvas 3001 Heather Natural: 16-18 business days to Canada" },
 
   // Blank not identified, so the Canada time is unknown.
   "a-ok-the-typewriter": { colors: "all", why: "Hallucinated Keystrokes: blank unknown" },

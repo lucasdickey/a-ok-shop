@@ -19,13 +19,15 @@ const root = path.resolve(fileURLToPath(import.meta.url), "../..");
 
 // Printful catalog variant ids by blank, Printful colour and size: Bella + Canvas 3001 (Printful
 // product 71) and Gildan 18500 (product 146). The same ids the shop's other products sell on these
-// blanks; Gildan Sand is recorded from Printful's public catalog in the print-files archive.
+// blanks; Gildan Sand is recorded from Printful's public catalog in the print-files archive, and
+// 3001 Heather Natural was read from Printful's public catalog (product 71) on 8 Dec 2026.
 const PRINTFUL: Record<string, Record<string, number>> = {
   "3001 Kelly": { XS: 9541, S: 4086, M: 4087, L: 4088, XL: 4089, "2XL": 4090 },
   "3001 Red": { XS: 9552, S: 4141, M: 4142, L: 4143, XL: 4144, "2XL": 4145 },
   "3001 Black": { XS: 9527, S: 4016, M: 4017, L: 4018, XL: 4019, "2XL": 4020 },
   "3001 Navy": { XS: 9546, S: 4111, M: 4112, L: 4113, XL: 4114, "2XL": 4115 },
   "3001 White": { XS: 9526, S: 4011, M: 4012, L: 4013, XL: 4014, "2XL": 4015 },
+  "3001 Heather Natural": { XS: 24365, S: 24366, M: 24367, L: 24368, XL: 24369, "2XL": 24370 },
   "18500 White": { S: 5522, M: 5523, L: 5524, XL: 5525, "2XL": 5526 },
   "18500 Sand": { S: 12997, M: 12998, L: 12999, XL: 13000, "2XL": 13001 },
 };
@@ -33,7 +35,7 @@ const PRINTFUL: Record<string, Record<string, number>> = {
 // Slowest business days to Canada, Printful's colour-by-colour readings of 8 Dec 2026, making included.
 const CANADA_DAYS: Record<string, number> = {
   "3001 Kelly": 9, "3001 Red": 9, "3001 Black": 9, "3001 Navy": 9, "3001 White": 9,
-  "18500 White": 9, "18500 Sand": 12,
+  "3001 Heather Natural": 18, "18500 White": 9, "18500 Sand": 12,
 };
 
 const TEE = ["XS", "S", "M", "L", "XL", "2XL"];
@@ -53,7 +55,7 @@ const DROP = [
   {
     handle: "a-ok-backprop-tee", blank: "3001", price: "30.0", sizes: TEE,
     file: "merch/2026-12-01-4/a-ok-backprop-tee-print.png",
-    colors: { White: "White" },
+    colors: { White: "White", Bone: "Heather Natural" },
   },
   {
     handle: "a-ok-bubble-hoodie", blank: "18500", price: "60.0", sizes: HOODIE,

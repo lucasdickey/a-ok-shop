@@ -34126,7 +34126,7 @@
           "handle": "a-ok-backprop-tee",
           "title": "A-OK Backprop Tee",
           "description": "Our Apes on Keys ape walks off with a potted cutting strapped on as a backpack: back propagation, taken literally. A bold riso-style print on a Bella + Canvas 3001 tee.",
-          "descriptionHtml": "<p><strong>Carry the gradient. Water weekly.</strong></p><p>Backpropagation sends the error back through every layer so the model can grow.</p><p>The ape went to the garden centre instead.</p><p>The <strong>Backprop Tee</strong> puts our Apes on Keys operator mid-stride with a leafy cutting in a red pot strapped to his back: A-OK cap, red headphones, red APES ON KEYS hoodie, plain sneakers. A back propagation, in the gardener's sense. The plant is doing well. The ape is less sure what he signed up for.</p><p>For anyone who has been told the learning happens on the way back.</p><p><strong>Back. Propagated. A-OK.</strong></p><ul><li>Tall riso-style graphic of the ape and his potted cutting, about 10.9 inches wide, centered on the chest.</li><li>Red, black, green and cream artwork with A-OK and Apes on Keys details.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Color: White.</li></ul>",
+          "descriptionHtml": "<p><strong>Carry the gradient. Water weekly.</strong></p><p>Backpropagation sends the error back through every layer so the model can grow.</p><p>The ape went to the garden centre instead.</p><p>The <strong>Backprop Tee</strong> puts our Apes on Keys operator mid-stride with a leafy cutting in a red pot strapped to his back: A-OK cap, red headphones, red APES ON KEYS hoodie, plain sneakers. A back propagation, in the gardener's sense. The plant is doing well. The ape is less sure what he signed up for.</p><p>For anyone who has been told the learning happens on the way back.</p><p><strong>Back. Propagated. A-OK.</strong></p><ul><li>Tall riso-style graphic of the ape and his potted cutting, about 10.9 inches wide, centered on the chest.</li><li>Red, black, green and cream artwork with A-OK and Apes on Keys details.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: White and Bone.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -34141,15 +34141,17 @@
           ],
           "seo": {
             "title": "A-OK Backprop Tee | Back Propagation Ape T-Shirt",
-            "description": "An ape walks off with a potted cutting as a backpack: back propagation, taken literally. An AI training pun on a white Bella + Canvas 3001 tee."
+            "description": "An ape walks off with a potted cutting as a backpack: back propagation, taken literally. An AI training pun on a Bella + Canvas 3001 tee in White or Bone."
           },
           "swatches": {
-            "White": "#ffffff"
+            "White": "#ffffff",
+            "Bone": "#f9e9cf"
           },
           "printful": {
             "placement": "front",
             "files": {
-              "White": "merch/2026-12-01-4/a-ok-backprop-tee-print.png"
+              "White": "merch/2026-12-01-4/a-ok-backprop-tee-print.png",
+              "Bone": "merch/2026-12-01-4/a-ok-backprop-tee-print.png"
             }
           },
           "priceRange": {
@@ -34182,6 +34184,16 @@
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000189",
+                  "url": "/images/products/a-ok-backprop-tee-bone.webp",
+                  "altText": "Drawn mockup of the Bone A-OK Backprop Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Bone"
                 }
               }
             ]
@@ -34325,6 +34337,144 @@
                     }
                   ]
                 }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000001042",
+                  "title": "Bone / XS",
+                  "sku": "printful-24365",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Bone"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000001043",
+                  "title": "Bone / S",
+                  "sku": "printful-24366",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Bone"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000001044",
+                  "title": "Bone / M",
+                  "sku": "printful-24367",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Bone"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000001045",
+                  "title": "Bone / L",
+                  "sku": "printful-24368",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Bone"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000001046",
+                  "title": "Bone / XL",
+                  "sku": "printful-24369",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Bone"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000001047",
+                  "title": "Bone / 2XL",
+                  "sku": "printful-24370",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Bone"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
               }
             ]
           },
@@ -34333,7 +34483,8 @@
               "id": "gid://a-ok/ProductOption/89400000000180",
               "name": "Color",
               "values": [
-                "White"
+                "White",
+                "Bone"
               ]
             },
             {
