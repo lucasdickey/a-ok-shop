@@ -55,6 +55,8 @@ export default async function ProductPage({
     return {
       url: imageUrl,
       alt: node.altText || product.title,
+      width: node.width,
+      height: node.height,
       color: node.color,
       presentation: node.presentation,
     };

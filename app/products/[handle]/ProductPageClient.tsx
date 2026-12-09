@@ -22,6 +22,8 @@ import { choiceStorage, saveChoice, savedChoice } from '@/app/lib/product-choice
 type ProductImage = {
   url: string;
   alt: string;
+  width?: number;
+  height?: number;
   color?: string;
   presentation?: 'chest-detail';
 };
@@ -514,7 +516,7 @@ export function ProductPageContent({
               fill
               className={imageClassName(selectedImage)}
               priority
-              sizes={productPagePhotoSizes({ closeUp: selectedImage?.presentation === 'chest-detail' })}
+              sizes={productPagePhotoSizes({ closeUp: selectedImage?.presentation === 'chest-detail', photo: selectedImage })}
             />
           </div>
           <p className="micro" aria-live="polite">

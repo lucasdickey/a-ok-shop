@@ -43,23 +43,53 @@ export function productPhotoLoader({ src, width }: { src: string; width: number;
  */
 const CLOSE_UP_ZOOM = 2;
 
-/**
- * A product card's photo. On phones the page's 20px side margins (px-5) take 40px, and a grid of two
- * (the shop's) also loses its 12px gap. Measured in Chromium, a card in that grid is half the screen less
- * 44px (the page's sheet adds its own gutters), so a close-up there, drawn at twice its box, is the
- * screen less 88px. Wider screens show two to five cards a row.
+/** A photo's own width and height in px, from the catalog. */
+type PhotoShape = { width?: number; height?: number };
+
+/*
+ * A full-width photo on a phone is the screen less 72px (measured in Chromium from 320px to the hint's
+ * breakpoint: the page's 20px margins and the sheet's own gutters). The old hint, the screen less 40px,
+ * asked past the 1080 copy on the biggest phones (430px at density 3 asked 1170), so they loaded the
+ * photo itself. A photo wider than its box (object-cover) is drawn wider than the box, so it keeps the
+ * old hint, as does a photo of unknown shape: neither ever gets a narrower copy than before.
  */
-export function cardPhotoSizes({ closeUp = false, phoneColumns = 1 }: { closeUp?: boolean; phoneColumns?: 1 | 2 } = {}): string {
+const PHONE_FULL_WIDTH = "calc(100vw - 72px)";
+const PHONE_FULL_WIDTH_BEFORE = "calc(100vw - 40px)";
+
+/** Whether the photo, drawn to cover a box `boxAspect` wide for each 1 tall, is no wider than the box. */
+function fitsBox(photo: PhotoShape | undefined, boxAspect: number): boolean {
+  if (!photo?.width || !photo?.height) return false;
+  return photo.width / photo.height <= boxAspect;
+}
+
+const CARD_BOX_ASPECT = 7 / 8; // ProductCard's photo box (aspect-[7/8])
+const PAGE_BOX_ASPECT = 1; // the product page's main photo box (aspect-square)
+
+/**
+ * A product card's photo. On phones a card on its own row is the screen less 72px. A grid of two (the
+ * shop's) also loses its 12px gap: measured in Chromium, a card in that grid is half the screen less 44px
+ * (the page's sheet adds its own gutters), so a close-up there, drawn at twice its box, is the screen less
+ * 88px. Wider screens show two to five cards a row. Pass the photo's shape so a card on its own row asks
+ * for its box alone.
+ */
+export function cardPhotoSizes({
+  closeUp = false,
+  phoneColumns = 1,
+  photo,
+}: { closeUp?: boolean; phoneColumns?: 1 | 2; photo?: PhotoShape } = {}): string {
   const zoom = closeUp ? CLOSE_UP_ZOOM : 1;
-  const phone = phoneColumns === 2 ? (closeUp ? "calc(100vw - 88px)" : "calc(50vw - 26px)") : "calc(100vw - 40px)";
+  const ownRow = !closeUp && fitsBox(photo, CARD_BOX_ASPECT) ? PHONE_FULL_WIDTH : PHONE_FULL_WIDTH_BEFORE;
+  const phone = phoneColumns === 2 ? (closeUp ? "calc(100vw - 88px)" : "calc(50vw - 26px)") : ownRow;
   return `(max-width: 720px) ${phone}, (max-width: 1100px) ${50 * zoom}vw, ${33 * zoom}vw`;
 }
 
 /**
- * The product page's main photo: the screen less 40px of margins on phones; from 768px half the page,
- * which sits in a sheet at most 1360px wide (SiteChrome), so the photo is never wider than about 590px.
+ * The product page's main photo: the screen less 72px on phones (pass the photo's shape); from 768px half
+ * the page, which sits in a sheet at most 1360px wide (SiteChrome), so the photo is never wider than about
+ * 590px.
  */
-export function productPagePhotoSizes({ closeUp = false }: { closeUp?: boolean } = {}): string {
+export function productPagePhotoSizes({ closeUp = false, photo }: { closeUp?: boolean; photo?: PhotoShape } = {}): string {
   const zoom = closeUp ? CLOSE_UP_ZOOM : 1;
-  return `(max-width: 767px) calc(100vw - 40px), (max-width: 1360px) ${45 * zoom}vw, ${600 * zoom}px`;
+  const phone = !closeUp && fitsBox(photo, PAGE_BOX_ASPECT) ? PHONE_FULL_WIDTH : PHONE_FULL_WIDTH_BEFORE;
+  return `(max-width: 767px) ${phone}, (max-width: 1360px) ${45 * zoom}vw, ${600 * zoom}px`;
 }
