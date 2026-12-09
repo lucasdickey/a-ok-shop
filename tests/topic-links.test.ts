@@ -7,7 +7,7 @@ import { agentShirtsSections } from "@/app/lib/agent-shirts";
 import { getAllProducts } from "@/app/lib/catalog";
 import { giftGuideSections } from "@/app/lib/gift-guide";
 import { llmShirtsSections } from "@/app/lib/llm-shirts";
-import { topicLinksFor } from "@/app/lib/topic-links";
+import { AGENTS_LINK_LABEL, topicLinksFor } from "@/app/lib/topic-links";
 
 // Product pages link to the topic pages that list them (the gift guide, LLM shirts, AI agent shirts)
 // and to the agent page, read from each page's own list, and never to a page that doesn't list them.
@@ -53,8 +53,19 @@ test("the examples read right", () => {
   assert.deepEqual(labels, [
     "AI agent shirts: While the agent works",
     "Gift guide: For an AI engineer who builds agents",
-    "Have your AI agent buy it for you",
+    "Shop with your AI agent: it can open checkout, you pay",
   ]);
+  // Listed on the AI agent shirts page since its text matches its photos (shop #152).
+  assert.deepEqual(hrefs("a-ok-multithreaded-tee"), ["/ai-agent-shirts#group-many-at-once", "/agents"]);
+  assert.deepEqual(hrefs("a-ok-multithreaded-hoodie"), ["/ai-agent-shirts#group-many-at-once", "/agents"]);
+});
+
+test("the agent page link says what an agent does there: the buyer still pays", () => {
+  // On /agents the agent finds a product and opens checkout; the person pays on Stripe's page.
+  assert.match(AGENTS_LINK_LABEL, /you pay/);
+  assert.doesNotMatch(AGENTS_LINK_LABEL, /\b(buys?|bought|orders? it|pays? for)\b/i);
+  assert.match(read("app/agents/page.tsx"), /You still pay, on the checkout page\./);
+  assert.match(read("app/lib/topic-links.ts"), /label: AGENTS_LINK_LABEL/);
 });
 
 test("a product the pages drop loses its links, and an unknown product gets none", () => {
@@ -72,6 +83,8 @@ test("every product on sale links to the agent page, which sends an agent to the
 test("each link's anchor is a heading the page draws", () => {
   for (const file of ["app/ai-agent-shirts/page.tsx", "app/llm-shirts/page.tsx", "app/gift-guide/page.tsx"]) {
     assert.match(read(file), /id=\{`group-\$\{section\.id\}`\}/, file);
+    // A jump lands with the heading below the sticky top bar (about 86px tall), not under it.
+    assert.match(read(file), /id=\{`group-\$\{section\.id\}`\}\s+className="[^"]*\bscroll-mt-24\b/, file);
   }
 });
 

@@ -55,6 +55,14 @@ export const AGENT_SHIRTS_GROUPS: readonly GiftGuideGroup[] = [
         handle: "a-ok-march-of-the-agents-tee",
         joke: "An orchestrator gives the orders and the other agents carry them out, no questions asked. A drum-led march of apes, every one in step.",
       },
+      {
+        handle: "a-ok-multithreaded-tee",
+        joke: "Many agents at once means many threads, each on a core of its own. No ape on this one: red chips and network nodes, edge to edge, on sand.",
+      },
+      {
+        handle: "a-ok-multithreaded-hoodie",
+        joke: "The tee's chips and nodes, printed edge to edge on a hoodie, hood and pocket included. Still no ape.",
+      },
     ],
   },
   {

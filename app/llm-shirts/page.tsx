@@ -65,7 +65,7 @@ export default function LlmShirtsPage() {
           <section key={section.id} aria-labelledby={`group-${section.id}`} className="mb-16">
             <h2
               id={`group-${section.id}`}
-              className="display-heading border-y-2 border-dashed border-dark py-3 text-3xl md:text-4xl"
+              className="display-heading scroll-mt-24 border-y-2 border-dashed border-dark py-3 text-3xl md:text-4xl"
             >
               {section.title}
             </h2>

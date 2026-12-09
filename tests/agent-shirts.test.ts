@@ -92,12 +92,14 @@ test("the search description's claims hold: tees and hoodies about agents, for p
   for (const pick of builders.picks) assert.ok(handles.includes(pick.handle), pick.handle);
 });
 
-test("a photo that doesn't match its catalog text stays off the page", () => {
-  // The Multithreaded tee and hoodie photos show chips and network nodes, not the ape and red cord their
-  // text describes; they wait until the two agree.
-  const handles = picks.map((pick) => pick.handle);
-  assert.ok(!handles.includes("a-ok-multithreaded-tee"));
-  assert.ok(!handles.includes("a-ok-multithreaded-hoodie"));
+test("the Multithreaded tee and hoodie sit with the agents that run at once, and say they ship to the US only", () => {
+  // Their text now describes the chips and network nodes their photos show (shop #152).
+  const group = agentShirtsSections().find((section) => section.id === "many-at-once")!;
+  const items = new Map(group.items.map((item) => [item.product.handle, item]));
+  for (const handle of ["a-ok-multithreaded-tee", "a-ok-multithreaded-hoodie"]) {
+    assert.ok(items.has(handle), handle);
+    assert.match(items.get(handle)!.shippingNote ?? "", /US/, handle);
+  }
 });
 
 test("a product in the gift guide too is explained in the guide's words", () => {
