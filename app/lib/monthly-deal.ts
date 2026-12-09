@@ -7,7 +7,7 @@ import { CLOTHING_SIZES } from "@/app/lib/sizes";
 export const MONTHLY_DEAL = {
   id: "monthly-deal-2025-01",
   month: "2025-01",
-  title: "A-OK DAY 2 MONKEY HOODIE",
+  title: "A-OK Day 2 Monkey Hoodie",
   description: "Simplified. Streamlined. Still A Little Scary. A hoodie designed to reflect the clean, evolving interfaces of modern LLMs with a focus on comfort and style. New look. Same depth. Fully backward compatible.",
   price: 50.0,
   originalPrice: 75.0,
@@ -51,7 +51,7 @@ export function cartLineHandle(line: { variantId?: string; handle?: string }): s
   return line.handle;
 }
 
-/** The deal's name in plain case: "A-OK DAY 2 MONKEY HOODIE" -> "Day 2 Monkey Hoodie". */
+/** The deal's name without the brand: "A-OK Day 2 Monkey Hoodie" -> "Day 2 Monkey Hoodie". */
 export function monthlyDealName(title: string = MONTHLY_DEAL.title): string {
   return title
     .replace(/^A-OK\s+/i, "")
