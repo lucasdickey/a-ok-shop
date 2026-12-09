@@ -1,9 +1,11 @@
 import React from 'react';
+import { shareMetadata } from '@/app/lib/share';
 
-export const metadata = {
+export const metadata = shareMetadata({
+  path: '/returns',
   title: 'Return Policy | A-OK',
-  description: 'Return and refund policy for A-OK'
-};
+  description: 'Return and refund policy for A-OK',
+});
 
 export default function ReturnPolicy() {
   return (

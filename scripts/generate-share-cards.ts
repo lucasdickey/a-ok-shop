@@ -7,6 +7,7 @@
  *   npm run share-cards -- <handle>...  just these
  *   npm run share-cards -- gift-guide   just the gift guide's card
  *   npm run share-cards -- agents       just the "Send your agent" page's card
+ *   npm run share-cards -- llm-shirts   just the LLM shirts page's card
  *
  * Run it after adding a product or changing a price, name or first photo: until then the
  * product page shows the site-wide card, and `npm test` says which cards are out of date.
@@ -26,6 +27,7 @@ import { GAME_SHARE_IMAGE, productCardFacts, SHARE_CARD_SIZE, shareCardPath, typ
 // Kept on its own line so it merges beside other changes to the import above.
 import { GIFT_GUIDE_SHARE_IMAGE } from "@/app/lib/share";
 import { AGENTS_SHARE_IMAGE } from "@/app/lib/share";
+import { LLM_SHIRTS_SHARE_IMAGE } from "@/app/lib/share";
 
 const require = createRequire(import.meta.url);
 // Next's own image codecs (WebP in, PNG and JPEG out); the card renderer can't read WebP.
@@ -77,6 +79,9 @@ const AGENTS_PHOTO = "/images/products/a-ok-march-of-the-agents-tee-0.png";
 
 /** The gift guide card's photo: the Long Context Tee, one of the guide's picks. */
 const GIFT_GUIDE_PHOTO = "/images/products/a-ok-long-context-tee-black.webp";
+
+/** The LLM shirts card's photo: the Temperature 0.0 Tee, one of the page's picks. */
+const LLM_SHIRTS_PHOTO = "/images/products/a-ok-temperature-zero-tee-black.webp";
 
 /** Headline size by length, so short names fill the space and long ones still fit in three lines. */
 function headlineSize(name: string): number {
@@ -189,8 +194,10 @@ async function main() {
   const args = process.argv.slice(2);
   const giftGuideOnly = args.length === 1 && args[0] === "gift-guide";
   const agentsOnly = args.length === 1 && args[0] === "agents";
-  const wanted = giftGuideOnly || agentsOnly ? [] : args;
-  const products = giftGuideOnly || agentsOnly ? [] : getAllProducts().filter((p) => wanted.length === 0 || wanted.includes(p.handle));
+  const llmShirtsOnly = args.length === 1 && args[0] === "llm-shirts";
+  const pageOnly = giftGuideOnly || agentsOnly || llmShirtsOnly;
+  const wanted = pageOnly ? [] : args;
+  const products = pageOnly ? [] : getAllProducts().filter((p) => wanted.length === 0 || wanted.includes(p.handle));
   if (wanted.length > 0 && products.length !== wanted.length) {
     throw new Error(`Not on sale or not found: ${wanted.filter((w) => !products.some((p) => p.handle === w)).join(", ")}`);
   }
@@ -206,7 +213,7 @@ async function main() {
     return jpeg;
   };
 
-  if (wanted.length === 0 && !giftGuideOnly) {
+  if (wanted.length === 0 && !giftGuideOnly && !llmShirtsOnly) {
     // The "Send your agent" page's card (app/agents): no price, so it never needs redrawing for one.
     await draw(
       {
@@ -223,7 +230,7 @@ async function main() {
     console.log(`${AGENTS_SHARE_IMAGE.url}  the agents page`);
   }
 
-  if (wanted.length === 0 && !agentsOnly) {
+  if (wanted.length === 0 && !agentsOnly && !llmShirtsOnly) {
     // The gift guide's card (app/gift-guide): no price, so it never needs redrawing for one.
     await draw(
       {
@@ -240,7 +247,24 @@ async function main() {
     console.log(`${GIFT_GUIDE_SHARE_IMAGE.url}  the gift guide`);
   }
 
-  if (wanted.length === 0 && !giftGuideOnly && !agentsOnly) {
+  if (wanted.length === 0 && !agentsOnly && !giftGuideOnly) {
+    // The LLM shirts page's card (app/llm-shirts): no price, so it never needs redrawing for one.
+    await draw(
+      {
+        kind: "LLM shirts",
+        name: "LLM shirts",
+        line: "Tees about how language models work and fail.",
+        slipTop: ["Printed when you order", "a-ok.ai/llm-shirts"],
+        slipBottom: "Each joke explained",
+        big: "A–OK",
+        photo: await photoData(LLM_SHIRTS_PHOTO),
+      },
+      LLM_SHIRTS_SHARE_IMAGE.url
+    );
+    console.log(`${LLM_SHIRTS_SHARE_IMAGE.url}  the LLM shirts page`);
+  }
+
+  if (wanted.length === 0 && !pageOnly) {
     // The game's card: its prize is the 25% code the game gives on a win (app/api/discount).
     await draw(
       {

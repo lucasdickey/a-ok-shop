@@ -8,7 +8,7 @@ import { shareMetadata } from "@/app/lib/share";
 
 export const metadata = shareMetadata({
   path: "/products",
-  title: "Shop · A-OK",
+  title: "AI T-Shirts and Hoodies · A-OK",
   description: "Tees and hoodies about tokens, context windows and the interesting mistakes in between. Printed when you order.",
 });
 
