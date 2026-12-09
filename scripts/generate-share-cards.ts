@@ -3,8 +3,9 @@
  * its price, in the site's Club Receipt look. One JPEG per product in public/images/share/,
  * and their record in app/data/share-cards.json.
  *
- *   npm run share-cards                 every product on sale
+ *   npm run share-cards                 every product on sale, and the game's and gift guide's cards
  *   npm run share-cards -- <handle>...  just these
+ *   npm run share-cards -- gift-guide   just the gift guide's card
  *
  * Run it after adding a product or changing a price, name or first photo: until then the
  * product page shows the site-wide card, and `npm test` says which cards are out of date.
@@ -19,7 +20,7 @@ import React from "react";
 import { ImageResponse } from "next/dist/compiled/@vercel/og/index.node.js";
 import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
 import { getClothingSizes, isClothing } from "@/app/lib/sizes";
-import { GAME_SHARE_IMAGE, productCardFacts, SHARE_CARD_SIZE, shareCardPath, type ShareCardRecord } from "@/app/lib/share";
+import { GAME_SHARE_IMAGE, GIFT_GUIDE_SHARE_IMAGE, productCardFacts, SHARE_CARD_SIZE, shareCardPath, type ShareCardRecord } from "@/app/lib/share";
 
 const require = createRequire(import.meta.url);
 // Next's own image codecs (WebP in, PNG and JPEG out); the card renderer can't read WebP.
@@ -65,6 +66,9 @@ async function photoData(url: string): Promise<string> {
 }
 
 const h = React.createElement;
+
+/** The gift guide card's photo: the Long Context Tee, one of the guide's picks. */
+const GIFT_GUIDE_PHOTO = "/images/products/a-ok-long-context-tee-black.webp";
 
 /** Headline size by length, so short names fill the space and long ones still fit in three lines. */
 function headlineSize(name: string): number {
@@ -174,8 +178,10 @@ function sizeRange(product: SimpleProduct): string {
 }
 
 async function main() {
-  const wanted = process.argv.slice(2);
-  const products = getAllProducts().filter((p) => wanted.length === 0 || wanted.includes(p.handle));
+  const args = process.argv.slice(2);
+  const giftGuideOnly = args.length === 1 && args[0] === "gift-guide";
+  const wanted = giftGuideOnly ? [] : args;
+  const products = giftGuideOnly ? [] : getAllProducts().filter((p) => wanted.length === 0 || wanted.includes(p.handle));
   if (wanted.length > 0 && products.length !== wanted.length) {
     throw new Error(`Not on sale or not found: ${wanted.filter((w) => !products.some((p) => p.handle === w)).join(", ")}`);
   }
@@ -192,6 +198,23 @@ async function main() {
   };
 
   if (wanted.length === 0) {
+    // The gift guide's card (app/gift-guide): no price, so it never needs redrawing for one.
+    await draw(
+      {
+        kind: "Gift guide",
+        name: "Gift guide",
+        line: "For someone who works in AI. Each joke explained.",
+        slipTop: ["Printed when you order", "a-ok.ai/gift-guide"],
+        slipBottom: "Grouped by who they suit",
+        big: "A–OK",
+        photo: await photoData(GIFT_GUIDE_PHOTO),
+      },
+      GIFT_GUIDE_SHARE_IMAGE.url
+    );
+    console.log(`${GIFT_GUIDE_SHARE_IMAGE.url}  the gift guide`);
+  }
+
+  if (wanted.length === 0 && !giftGuideOnly) {
     // The game's card: its prize is the 25% code the game gives on a win (app/api/discount).
     await draw(
       {

@@ -1,0 +1,202 @@
+import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
+import { NO_DELIVERY_TIME } from "@/app/lib/christmas-delivery";
+import { isUsOnly, usOnlyColors } from "@/app/lib/us-only";
+
+/*
+ * The gift guide (/gift-guide): products grouped by the kind of person they suit, each with one
+ * plain line on the joke, for someone buying for a person who works in AI or follows it closely.
+ *
+ * Only handles live here, never prices or names: each product is read from the catalog, so the
+ * guide shows today's price, and a product taken off sale drops out of the guide by itself. Only
+ * products with a delivery time on record are picked (none from NO_DELIVERY_TIME), so the
+ * Christmas line and the shipping notes on the page hold for every product on it.
+ *
+ * Product links carry the visit tag GIFT_GUIDE_SOURCE_TAG (app/lib/source-tag.ts), so an order
+ * that started from the guide shows "Came from: gift-guide" in the owner's order email.
+ */
+
+/** The visit tag on the guide's product links. */
+export const GIFT_GUIDE_SOURCE_TAG = "gift-guide";
+
+/** The guide's address. */
+export const GIFT_GUIDE_PATH = "/gift-guide";
+
+/** Search title and description (about 60 and 160 characters show in results). */
+export const GIFT_GUIDE_TITLE = "Gift guide: for someone who works in AI · A-OK";
+export const GIFT_GUIDE_DESCRIPTION =
+  "Tees and hoodies for someone who works in AI, grouped by who they suit, with each joke explained in one plain line. Printed when you order.";
+
+export type GiftGuidePick = {
+  handle: string;
+  /** The joke, said plainly for someone who doesn't follow AI. One sentence or two, no selling. */
+  joke: string;
+};
+
+export type GiftGuideGroup = {
+  id: string;
+  /** Who the group suits. */
+  title: string;
+  /** One line on what these people do, in plain words. */
+  intro: string;
+  picks: readonly GiftGuidePick[];
+};
+
+export const GIFT_GUIDE_GROUPS: readonly GiftGuideGroup[] = [
+  {
+    id: "trains-models",
+    title: "For someone who trains models",
+    intro: "They feed data to a model for days and watch a number go down. These are about that.",
+    picks: [
+      {
+        handle: "a-ok-local-minimum-tee",
+        joke: "Training means looking for the lowest point on a curve. The ape found a small dip and stopped, with a deeper one right next door.",
+      },
+      {
+        handle: "a-ok-fine-tuning-tee",
+        joke: "Fine-tuning adjusts a model that is already trained, just slightly. Drawn as a repair manual: one screw, a fraction of a turn.",
+      },
+      {
+        handle: "a-ok-flops-tee",
+        joke: "FLOPS counts how many calculations a chip does per second. Trillions per second, and the ape still falls off.",
+      },
+      {
+        handle: "a-ok-temperature-zero-tee",
+        joke: "Temperature sets how much a model varies its answers. At zero it never does: same prompt, same answer, same face.",
+      },
+    ],
+  },
+  {
+    id: "builds-agents",
+    title: "For someone who builds agents",
+    intro: "Agents are AI programs that carry out tasks on their own, sometimes for hours. These are about living with them.",
+    picks: [
+      {
+        handle: "a-ok-long-running-tee",
+        joke: "Agents now work on one task for hours or days. The ape is 72 hours in, stamina bar still full.",
+      },
+      {
+        handle: "a-ok-auto-compact-tee",
+        joke: "When a session gets too long for the model to hold, tools squeeze it down so work can go on. The ape, vacuum-sealed.",
+      },
+      {
+        handle: "a-ok-virtual-machine-tee",
+        joke: "Agents often run inside a machine inside another machine. An ape at a screen, watching an ape at a screen.",
+      },
+      {
+        handle: "a-ok-recursive-monk-tee",
+        joke: "A hoodie of apes meditating while they run tasks: calm on the surface, many things at once underneath.",
+      },
+    ],
+  },
+  {
+    id: "reads-papers",
+    title: "For someone who reads every paper",
+    intro: "They know how the models work inside, and like a diagram that gets it right.",
+    picks: [
+      {
+        handle: "a-ok-long-context-tee",
+        joke: "Given a very long text, models read the start and the end well and lose the middle. The ape holds both ends of the scroll.",
+      },
+      {
+        handle: "a-ok-transformer-unit-exploded-view-tee",
+        joke: "The transformer is the design behind today's language models. Here the ape is taken apart, with 18 numbered callouts.",
+      },
+      {
+        handle: "a-ok-similarity-search-tee",
+        joke: "Search by meaning finds the nearest match to a question. The ape searches the whole sky and finds himself.",
+      },
+      {
+        handle: "a-ok-world-model-tee",
+        joke: "A world model predicts what comes next in a scene. The ground under the ape is drawn one tile ahead, and no further.",
+      },
+    ],
+  },
+  {
+    id: "where-its-going",
+    title: "For someone who thinks about where this is going",
+    intro: "They read about AI safety and the long run, and take it seriously. These take it seriously too, mostly.",
+    picks: [
+      {
+        handle: "a-ok-paperclip-maximizer-hoodie",
+        joke: "A well-known thought experiment: an AI told to make paperclips that never stops. Printed edge to edge.",
+      },
+      {
+        handle: "a-ok-full-pads-tee",
+        joke: "Guardrails, taken literally: an ape in full pads still takes a steep hill at full speed.",
+      },
+      {
+        handle: "a-ok-singularity-tee",
+        joke: "The singularity is the point where AI outruns us. Here it is a black hole pulling in the hoodie strings.",
+      },
+      {
+        handle: "a-ok-sovereign-tee",
+        joke: "Countries want AI of their own, on their own servers. A crowned ape on a throne made of one server rack.",
+      },
+    ],
+  },
+  {
+    id: "always-cold",
+    title: "For someone who is always cold at their desk",
+    intro: "Hoodies and a sweatshirt, for long sessions in air-conditioned rooms.",
+    picks: [
+      {
+        handle: "a-ok-escape-key-hoodie",
+        joke: "The ape climbs out of the keyboard through the escape key.",
+      },
+      {
+        handle: "a-ok-drift-hoodie",
+        joke: "A model stays the same after training while the world moves on. The ape sits adrift on his keyboard.",
+      },
+      {
+        handle: "a-ok-deepfake-hoodie",
+        joke: "AI can fake a face. The ape holds up a flawless mask of his own.",
+      },
+      {
+        handle: "a-ok-blueprint-sweatshirt",
+        joke: "The ape as a technical drawing, with measurements and views from every side.",
+      },
+    ],
+  },
+];
+
+export type GiftGuideItem = {
+  product: SimpleProduct;
+  joke: string;
+  /** A plain line on US-only shipping, from app/lib/us-only.ts, or null when every color reaches Canada too. */
+  shippingNote: string | null;
+};
+
+export type GiftGuideSection = Omit<GiftGuideGroup, "picks"> & { items: GiftGuideItem[] };
+
+/** The colors a product sells, as its Color option lists them. */
+function colorsOf(product: SimpleProduct): string[] {
+  return product.options?.find((option) => option.name.toLowerCase() === "color")?.values ?? [];
+}
+
+/**
+ * The product page's own words on where it ships (app/products/[handle]/ProductPageClient.tsx):
+ * the whole product US only, or the colors that are.
+ */
+export function giftGuideShippingNote(product: Pick<SimpleProduct, "handle" | "options">): string | null {
+  const colors = colorsOf(product as SimpleProduct);
+  const slow = usOnlyColors(product.handle, colors);
+  if (isUsOnly(product.handle) || (colors.length > 0 && slow.length === colors.length)) return "Ships to US addresses only.";
+  if (slow.length === 0) return null;
+  return `${slow.join(" and ")} ${slow.length > 1 ? "ship" : "ships"} to the US only.`;
+}
+
+/**
+ * The guide as it stands in the catalog today: each group's products that are on sale and have a
+ * delivery time on record, in the guide's order. A group left with no products is left out.
+ */
+export function giftGuideSections(products: readonly SimpleProduct[] = getAllProducts()): GiftGuideSection[] {
+  const byHandle = new Map(products.map((product) => [product.handle, product]));
+  return GIFT_GUIDE_GROUPS.map(({ picks, ...group }) => ({
+    ...group,
+    items: picks
+      .filter((pick) => !NO_DELIVERY_TIME.has(pick.handle))
+      .map((pick) => ({ pick, product: byHandle.get(pick.handle) }))
+      .filter((entry): entry is { pick: GiftGuidePick; product: SimpleProduct } => Boolean(entry.product))
+      .map(({ pick, product }) => ({ product, joke: pick.joke, shippingNote: giftGuideShippingNote(product) })),
+  })).filter((section) => section.items.length > 0);
+}

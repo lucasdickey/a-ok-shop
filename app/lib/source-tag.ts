@@ -70,3 +70,28 @@ export function getSourceTag(storage: TagStorage | null = sessionStore()): strin
     return null;
   }
 }
+
+/**
+ * Keeps `tag` for the visit only when the visit has none yet. For a link inside the shop, such as
+ * the gift guide's product links (app/lib/gift-guide.ts): moving between pages doesn't reload the
+ * site, so the address's tag isn't read on its own, and a post or ad that brought the visitor
+ * keeps its credit.
+ */
+export function rememberSourceTagIfNone(tag: string, storage: TagStorage | null = sessionStore()): void {
+  const kept = parseSourceTag(tag);
+  if (!kept || !storage || getSourceTag(storage)) return;
+  try {
+    storage.setItem(SOURCE_TAG_STORAGE_KEY, kept);
+  } catch {
+    // Storage full or blocked: checkout simply goes without a tag.
+  }
+}
+
+/** `href` with `?src=<tag>` added (or `&src=`), keeping any query and fragment it has. An invalid tag adds nothing. */
+export function withSourceTag(href: string, tag: string): string {
+  const kept = parseSourceTag(tag);
+  if (!kept) return href;
+  const [beforeHash, ...hash] = href.split("#");
+  const joined = `${beforeHash}${beforeHash.includes("?") ? "&" : "?"}src=${kept}`;
+  return hash.length > 0 ? `${joined}#${hash.join("#")}` : joined;
+}
