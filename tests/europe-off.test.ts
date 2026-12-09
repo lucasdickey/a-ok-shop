@@ -26,6 +26,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Refreshed again when the Recursive Monk Hoodie and March of the Agents Tee names moved out of
  * capitals: only those two products' quotes, Stripe sessions, agent guide and search data, and
  * llms.txt (which lists every name), changed. 13 values; nothing else.
+ *
+ * Refreshed again when seven more names moved out of capitals (Hallucinated Keystrokes, 2034
+ * Prophecy, Day 2 Monkey, Ape-ocalypse Drip, Mixture of Apes, Hallucination Club v0.0 and v1.0):
+ * only those seven products' quotes, Stripe sessions, agent guide and search data, and llms.txt
+ * changed. 59 values; with the old names put back, none.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
