@@ -130,7 +130,7 @@ Send the same body without \`dry_run\`. Keep \`"metadata": {"source_tag": "${AGE
 
 ## In a browser instead
 
-Open ${agentsShopUrl()} (the tag in the address counts the order the same way). If the browser offers WebMCP tools, use \`add_to_cart\` and then \`begin_checkout\`; otherwise use the page's own buttons. Checkout opens Stripe's page. Hand it to the person there: they check the order and type their address and card themselves.
+Open ${agentsShopUrl()} (the tag in the address counts the order the same way). If the browser offers WebMCP tools, use \`add_to_cart\`, then \`view_cart\`, then \`begin_checkout\`; otherwise use the page's own buttons, and open the cart before checkout. The cart can still hold things from an earlier visit, so check it holds only what the person chose, and remove anything else (\`update_cart_item\` with quantity 0, or the cart's remove button). Checkout opens Stripe's page. Hand it to the person there: they check the order and type their address and card themselves.
 
 ## If you can only read pages
 

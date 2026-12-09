@@ -4,6 +4,7 @@ import { absoluteUrl, SITE_URL } from "@/app/lib/site";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_COUNTRIES } from "@/app/lib/shipping";
 import { CLOTHING_SIZES, getClothingSizes, isClothing } from "@/app/lib/sizes";
 import { isUsOnly } from "@/app/lib/us-only";
+import { withSourceTag } from "@/app/lib/source-tag";
 
 /*
  * Plain-text versions of the shop for AI agents: /llms.txt, the markdown pages
@@ -149,6 +150,27 @@ ${monkeys.map(monkeyBlock).join("\n\n")}
 `;
 }
 
+/**
+ * Where a product ships, by the US-only rule (app/lib/us-only.ts) that every checkout applies,
+ * naming the colors that go to the US only, so an agent can pick one that reaches the buyer.
+ */
+function shipsToLine(handle: string, colors: readonly string[]): string {
+  const usOnly = colors.filter((color) => isUsOnly(handle, color));
+  const why = "we can't yet promise delivery to Canada within two weeks";
+  if (colors.length === 0 ? isUsOnly(handle) : usOnly.length === colors.length) {
+    return `- Ships to: the US only${colors.length > 1 ? ", in every color" : ""} (${why})`;
+  }
+  if (usOnly.length === 0) return `- Ships to: the US and Canada${colors.length > 1 ? ", in every color" : ""}`;
+  const names = usOnly.length === 1 ? usOnly[0] : `${usOnly.slice(0, -1).join(", ")} and ${usOnly[usOnly.length - 1]}`;
+  return `- Ships to: the US and Canada, but ${names} ${usOnly.length === 1 ? "ships" : "ship"} to the US only, and so does any cart holding ${usOnly.length === 1 ? "it" : "one"} (${why})`;
+}
+
+/**
+ * The visit tag for sales an agent makes from these guides: the same as the "Send your agent" page's
+ * (AGENTS_SOURCE_TAG in app/lib/agents-page.ts, which imports this file; a test keeps the two equal).
+ */
+const AGENT_SOURCE_TAG = "agents";
+
 /** /products/<handle>.md: one product. Returns null for unknown or agent-only products. */
 export function buildProductMarkdown(handle: string): string | null {
   const product = getProductByHandle(handle);
@@ -161,8 +183,10 @@ export function buildProductMarkdown(handle: string): string | null {
     colors.length > 0 ? `- Colors: ${colors.join(", ")}` : null,
     sizes.length > 0 ? `- Sizes: ${sizes.join(", ")} (printed to order, so every size is available)` : null,
     `- Web page: ${productUrl(product.handle)}`,
+    shipsToLine(product.handle, colors),
   ].filter(Boolean);
 
+  const taggedUrl = withSourceTag(productUrl(product.handle), AGENT_SOURCE_TAG);
   const toolExample = JSON.stringify({
     handle: product.handle,
     ...(colors[0] ? { color: colors[0] } : {}),
@@ -182,9 +206,9 @@ ${images.map((image) => `![${label(image.altText || product.title)}](${image.url
 
 ## How to buy
 
-- On the web page: pick a color${sizes.length > 0 ? " and size" : ""}, add it to the cart, then check out with Stripe.
-- In a WebMCP browser: \`add_to_cart\` with \`${toolExample}\`, then \`begin_checkout\`.
-- Through the [ACP checkout](${SITE_URL}/.well-known/openapi.json): POST ${SITE_URL}/api/acp/checkout with \`{"cart":{"items":[{"variantId":"<a variant ID below>"${sizes.length > 0 ? ',"size":"<shopper\'s size>"' : ""},"quantity":1}]}}\`, then send the shopper to the returned \`checkout_session.url\`. Add \`"dry_run":true\` to test without opening a checkout.
+- On the web page: open ${taggedUrl} (the tag in the address tells us an agent made the sale), pick a color${sizes.length > 0 ? " and size" : ""}, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open ${taggedUrl}, then \`add_to_cart\` with \`${toolExample}\`, then \`view_cart\` and remove anything the shopper didn't choose (\`update_cart_item\` with quantity 0), then \`begin_checkout\`.
+- Through the [ACP checkout](${SITE_URL}/.well-known/openapi.json): POST ${SITE_URL}/api/acp/checkout with \`{"cart":{"items":[{"variantId":"<a variant ID below>"${sizes.length > 0 ? ',"size":"<shopper\'s size>"' : ""},"quantity":1}]},"metadata":{"source_tag":"${AGENT_SOURCE_TAG}"}}\`, then send the shopper to the returned \`checkout_session.url\`. Keep \`"metadata":{"source_tag":"${AGENT_SOURCE_TAG}"}\`: it tells us an agent made the sale. Add \`"dry_run":true\` to test without opening a checkout.
 
 ## Variants
 
