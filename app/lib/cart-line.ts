@@ -1,4 +1,4 @@
-import type { SimpleProduct } from "@/app/lib/catalog";
+import type { CardProduct } from "@/app/lib/card-product";
 import { CLOTHING_SIZES, getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 
 /*
@@ -80,7 +80,7 @@ export function cartLineFor({
 }
 
 /** A catalog product's variants and photos as the product page passes them (app/products/[handle]/page.tsx). */
-export function lineInputs(product: SimpleProduct): { variants: LineVariant[]; images: LineImage[]; price: number } {
+export function lineInputs(product: CardProduct): { variants: LineVariant[]; images: LineImage[]; price: number } {
   return {
     variants: product.variants.edges.map(({ node }) => ({
       id: node.id,
@@ -101,7 +101,7 @@ export function lineInputs(product: SimpleProduct): { variants: LineVariant[]; i
  * its photo shows (as the product page does when the card's link opens it), and the sizes sold in a
  * colour. Null for anything that takes no size, which keeps its link to the product page only.
  */
-export function quickAddOptions(product: SimpleProduct): {
+export function quickAddOptions(product: CardProduct): {
   colors: string[];
   startColor: string | null;
   sizesIn: (color: string | null) => string[];
@@ -123,4 +123,16 @@ export function quickAddOptions(product: SimpleProduct): {
   const sizes = [...getClothingSizes(product)].sort((a, b) => CLOTHING_SIZES.indexOf(a) - CLOTHING_SIZES.indexOf(b));
   const sized = variants.map((v) => ({ color: optionOf(v, "color"), size: optionOf(v, "size"), available: v.available }));
   return { colors, startColor, sizesIn: (color) => sizesInColor(sizes, sized, color) };
+}
+
+/**
+ * What a cart line's price reads: the line's total (price times quantity), and from a quantity of 2 the
+ * single price as "each", so "$60.00" with "$30.00 each" beside it. Summed in cents, so 3 × $29.99 is
+ * $89.97, not a float's $89.97000000000001.
+ */
+export function linePriceText(price: number, quantity: number): { total: string; each?: string } {
+  const cents = Math.round(price * 100);
+  const count = Math.max(1, Math.floor(quantity));
+  const money = (value: number) => `$${(value / 100).toFixed(2)}`;
+  return count > 1 ? { total: money(cents * count), each: `${money(cents)} each` } : { total: money(cents) };
 }

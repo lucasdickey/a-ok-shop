@@ -1,6 +1,7 @@
 import Link from "next/link";
 import ChristmasOrderBy from "@/app/components/ChristmasOrderBy";
 import ProductCard from "@/app/components/product/ProductCard";
+import { toCardProduct } from "@/app/lib/card-product";
 import { shareMetadata } from "@/app/lib/share";
 import { withSourceTag } from "@/app/lib/source-tag";
 import {
@@ -88,9 +89,9 @@ export default function TeamOrdersPage() {
             {items.map((item, index) => (
               <li key={item.product.id} className="row-span-2 grid grid-rows-subgrid gap-y-0">
                 <ProductCard
-                  product={item.product}
+                  product={toCardProduct(item.product)}
                   index={index}
-                  priority={index < 4}
+                  // No card is in a phone's first screen, so none of their photos is fetched ahead of the page.
                   color={item.color}
                   sourceTag={TEAM_ORDERS_SOURCE_TAG}
                 />

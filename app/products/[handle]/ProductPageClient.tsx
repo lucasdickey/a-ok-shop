@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import Image from 'next/image';
+import ProductPhoto from '@/app/components/ProductPhoto';
 import AddToCartButton from '@/app/components/product/AddToCartButton';
 import ShippingNotice from '@/app/components/ShippingNotice';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
@@ -507,14 +507,14 @@ export function ProductPageContent({
         {/* Product Images */}
         <div className="min-w-0 space-y-5">
           <div className="relative aspect-square overflow-hidden border-2 border-dark bg-club-yellow shadow-hard-lg">
-            <Image
+            <ProductPhoto
               src={selectedImage?.url || '/product-placeholder.jpg'}
               alt={selectedImage?.alt || product.title}
               fill
               className={imageClassName(selectedImage)}
               priority
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              unoptimized={!selectedImage?.url?.startsWith('http')}
+              // On phones the page's 20px side margins (px-5) take 40px: so a phone gets the 1080px copy, not the full photo.
+              sizes="(max-width: 768px) calc(100vw - 40px), (max-width: 1200px) 50vw, 33vw"
             />
           </div>
           <p className="micro" aria-live="polite">
@@ -540,13 +540,12 @@ export function ProductPageContent({
                   }`}
                   onClick={() => showImage(index)}
                 >
-                  <Image
+                  <ProductPhoto
                     src={image.url}
                     alt={image.alt}
                     fill
                     className={imageClassName(image)}
                     sizes="(max-width: 768px) 25vw, (max-width: 1200px) 20vw, 10vw"
-                    unoptimized={!image.url?.startsWith('http')}
                   />
                 </button>
               ))}
