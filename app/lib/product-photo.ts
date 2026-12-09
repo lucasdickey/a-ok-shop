@@ -31,3 +31,31 @@ export function productPhotoUrl(src: string, width: number): string {
 export function productPhotoLoader({ src, width }: { src: string; width: number; quality?: number }): string {
   return productPhotoUrl(src, width);
 }
+
+/*
+ * `sizes` hints: how wide a photo shows at each screen width, so the browser asks for a copy at least
+ * that wide. A chest close-up is drawn at twice its box (scale-[2]), so above phone widths it asks for
+ * twice the width, and an ordinary desktop screen gets the photo itself, as before the copies. Phones
+ * keep the plain hint: they already get the 1080 copy, within 4% of the 1122 px photo, and asking for
+ * more would only send the full photo over mobile data.
+ */
+const CLOSE_UP_ZOOM = 2;
+
+/**
+ * A product card's photo. On phones the page's 20px side margins (px-5) take 40px, and a grid of two
+ * (the shop's) also loses its 12px gap. Wider screens show two to five cards a row.
+ */
+export function cardPhotoSizes({ closeUp = false, phoneColumns = 1 }: { closeUp?: boolean; phoneColumns?: 1 | 2 } = {}): string {
+  const zoom = closeUp ? CLOSE_UP_ZOOM : 1;
+  const phone = phoneColumns === 2 ? "calc(50vw - 26px)" : "calc(100vw - 40px)";
+  return `(max-width: 720px) ${phone}, (max-width: 1100px) ${50 * zoom}vw, ${33 * zoom}vw`;
+}
+
+/**
+ * The product page's main photo: the screen less 40px of margins on phones; from 768px half the page,
+ * which sits in a sheet at most 1360px wide (SiteChrome), so the photo is never wider than about 590px.
+ */
+export function productPagePhotoSizes({ closeUp = false }: { closeUp?: boolean } = {}): string {
+  const zoom = closeUp ? CLOSE_UP_ZOOM : 1;
+  return `(max-width: 767px) calc(100vw - 40px), (max-width: 1360px) ${45 * zoom}vw, ${600 * zoom}px`;
+}

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import ProductPhoto from '@/app/components/ProductPhoto';
+import { cardPhotoSizes } from '@/app/lib/product-photo';
 import type { CardProduct } from '@/app/lib/card-product';
 import { productCardLabel } from '@/app/products/categories';
 import PixelFade from '@/app/components/PixelFade';
@@ -18,12 +19,21 @@ type ProductCardProps = {
   color?: string;
   /** A visit tag for the card's links (?src=, app/lib/source-tag.ts), such as the gift guide's. */
   sourceTag?: string;
+  /** Cards a row on phones: the shop's grid shows two, so its phones ask for a smaller photo. */
+  phoneColumns?: 1 | 2;
 };
 
 // Photo panel colors rotate through the Club Receipt palette.
 const PHOTO_BACKGROUNDS = ['bg-club-yellow', 'bg-club-sky', 'bg-club-gold'];
 
-export default function ProductCard({ product, index = 0, priority = false, color, sourceTag }: ProductCardProps) {
+export default function ProductCard({
+  product,
+  index = 0,
+  priority = false,
+  color,
+  sourceTag,
+  phoneColumns = 1,
+}: ProductCardProps) {
   const { handle, title, priceRange, images, productType, tags } = product;
 
   const price = parseFloat(priceRange.minVariantPrice.amount);
@@ -60,8 +70,7 @@ export default function ProductCard({ product, index = 0, priority = false, colo
             alt={imageAlt}
             fill
             priority={priority}
-            // On phones the page's 20px side margins (px-5) take 40px: so a phone gets the 1080px copy, not the full photo.
-            sizes="(max-width: 720px) calc(100vw - 40px), (max-width: 1100px) 50vw, 33vw"
+            sizes={cardPhotoSizes({ closeUp: isChestDetail, phoneColumns })}
             className={`object-cover transition-transform duration-300 motion-reduce:transition-none ${
               isChestDetail
                 ? 'scale-[2] origin-[50%_10%] object-[50%_30%] group-hover:scale-[2.07]'
