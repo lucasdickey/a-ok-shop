@@ -63,7 +63,7 @@ function shippingCountries(): string[] {
 function shippingError(): string {
   const countries = shippingCountries();
   if (countries.length === SHIPPING_COUNTRIES.length) return SHIPPING_ERROR;
-  return `\`shipping\` must be { name, address: { line1, line2?, city, state, postal_code, country } } with country ${countries.slice(0, -1).join(', ')} or ${countries[countries.length - 1]}`;
+  return `\`shipping\` must be { name, address: { line1, line2?, city, state (US and CA), postal_code, country } } with country ${countries.slice(0, -1).join(', ')} or ${countries[countries.length - 1]}`;
 }
 
 /** Checks the shipping address. Returns undefined when none was sent. */
@@ -88,7 +88,10 @@ function parseShipping(raw: unknown): MPPShipping | { error: string } | undefine
     country: text(fields.country, 2)?.toUpperCase(),
   };
   const { name: shipName, line1, city, state, postal_code, country } = parsed;
-  if (!shipName || !line1 || !city || !state || !postal_code || !country) return { error: shippingError() };
+  // A state or province is needed for the US and Canada; European addresses (europe.ts) have none to give,
+  // and Printful takes them without one.
+  const needsState = !(isEuropeCountry(country) && openEuropeCountries().includes(country));
+  if (!shipName || !line1 || !city || (needsState && !state) || !postal_code || !country) return { error: shippingError() };
   const allowed = shippingCountries();
   if (!allowed.includes(country)) {
     return { error: `We only ship to ${allowed.slice(0, -1).join(allowed.length > 2 ? ', ' : ' ')}${allowed.length > 2 ? ',' : ''} and ${allowed[allowed.length - 1]}` };
@@ -96,7 +99,7 @@ function parseShipping(raw: unknown): MPPShipping | { error: string } | undefine
 
   return {
     name: shipName,
-    address: { line1, line2: parsed.line2, city, state, postal_code, country },
+    address: { line1, line2: parsed.line2, city, state: state ?? '', postal_code, country },
   };
 }
 

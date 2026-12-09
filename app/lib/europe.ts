@@ -268,7 +268,7 @@ export function europeNote(country: EuropeCountry, names: readonly string[]): st
       : shown.length <= 1
         ? shown.join("")
         : `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}`;
-  return `We can't yet promise delivery to ${EUROPE[country].name} within two weeks for ${list}, so ${unique.length === 1 ? "it" : "they"} can't go there. Remove ${unique.length === 1 ? "it" : "them"}, or ship to the US or Canada.`;
+  return `We can't yet promise delivery to ${EUROPE[country].name} within two weeks for ${list}, so ${unique.length === 1 ? "it" : "they"} can't go there. Remove ${unique.length === 1 ? "it" : "them"}, or choose another place to ship to.`;
 }
 
 /**

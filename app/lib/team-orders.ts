@@ -4,7 +4,8 @@ import { NO_DELIVERY_TIME } from "@/app/lib/christmas-delivery";
 import { formatCents } from "@/app/lib/free-shipping";
 import { giftGuideShippingNote } from "@/app/lib/gift-guide";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
-import { europeAlsoSentence } from "@/app/lib/europe";
+import { openEuropeCountries } from "@/app/lib/europe";
+import { europeAlsoLines } from "@/app/lib/delivery-time";
 import { CLOTHING_SIZES, getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 import { MAX_QUANTITY_PER_ITEM } from "@/app/lib/store-checkout";
 import { isUsOnly } from "@/app/lib/us-only";
@@ -46,7 +47,10 @@ export const TEAM_ORDER_STEPS: readonly string[] = [
   "For another size or color of the same design, change the picker and add again. Each design, color and size is its own line in the cart, so a second size never merges into the first.",
   `In the cart, change any line with + and −, up to ${TEAM_LINE_LIMIT} of each line. For more than ${TEAM_LINE_LIMIT} of one design in one color and size, place a second order.`,
   "Check out once. You pay once, and the whole order goes to the one address you enter on the checkout page.",
-  "If anything in the cart ships to US addresses only, so does the whole order. The cart says so before you check out.",
+  // Once a European country is open (app/lib/europe.ts) the cart also checks the country picked.
+  openEuropeCountries().length === 0
+    ? "If anything in the cart ships to US addresses only, so does the whole order. The cart says so before you check out."
+    : "If anything in the cart can't go to the country you ship to, the cart says so before you check out.",
 ];
 
 /** What the shop doesn't do for a team, said once, so nobody orders expecting it. */
@@ -55,7 +59,7 @@ export const TEAM_ORDER_LIMITS =
 
 /** Shipping costs and places, from the shop's shipping settings, and any open European country (europe.ts). */
 export function teamShippingLine(): string {
-  const europe = europeAlsoSentence();
+  const europe = europeAlsoLines();
   return `We ship to ${SHIPPING_REGION}. Shipping is free on orders from ${formatCents(
     FREE_SHIPPING_THRESHOLD_CENTS
   )}, and a flat ${formatCents(FLAT_SHIPPING_CENTS)} below that, once for the whole order.${europe ? ` ${europe}` : ""}`;

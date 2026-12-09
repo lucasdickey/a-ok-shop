@@ -5,8 +5,9 @@ import Image from 'next/image';
 import AddToCartButton from '@/app/components/product/AddToCartButton';
 import ShippingNotice from '@/app/components/ShippingNotice';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
-import { isUsOnly, usOnlyColors } from '@/app/lib/us-only';
+import { isUsOnly, usOnlyColors, usOnlyPlace } from '@/app/lib/us-only';
 import { europeCountriesFor, openEuropeCountries } from '@/app/lib/europe';
+import { europeShortLine } from '@/app/lib/delivery-time';
 import { sizesInColor } from '@/app/lib/sizes';
 import GoesWith from '@/app/components/product/GoesWith';
 import type { GoesWithCard } from '@/app/lib/goes-with-card';
@@ -261,7 +262,7 @@ export function ProductDetails({
       ? "We can't yet promise delivery to Canada within two weeks for this one."
       : `We can't yet promise delivery to Canada within two weeks in ${selectedColor}.`
     : slowColors.length > 0
-      ? `${slowColors.join(' and ')} ${slowColors.length > 1 ? 'ship' : 'ships'} to the US only.`
+      ? `${slowColors.join(' and ')} ${slowColors.length > 1 ? 'ship' : 'ships'} to ${usOnlyPlace(europe)}.`
       : undefined;
 
   return (
@@ -279,6 +280,12 @@ export function ProductDetails({
         alsoTo={alsoTo}
         limit={shippingLimit}
       />
+      {/* Each open European country's charge and time; nothing while every country is closed. */}
+      {alsoTo.map((country) => (
+        <p key={country} className="mt-1 text-xs text-dark-light">
+          {europeShortLine(country)}
+        </p>
+      ))}
       <ChristmasOrderBy
         placement="product_page"
         className="mt-1"

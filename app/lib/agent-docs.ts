@@ -3,7 +3,7 @@ import { formatDropDate, getChaosMonkeys, getLatestDrop, type ChaosMonkey } from
 import { absoluteUrl, SITE_URL } from "@/app/lib/site";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_COUNTRIES } from "@/app/lib/shipping";
 import { CLOTHING_SIZES, getClothingSizes, isClothing } from "@/app/lib/sizes";
-import { isUsOnly } from "@/app/lib/us-only";
+import { isUsOnly, usOnlyPlace } from "@/app/lib/us-only";
 import { withSourceTag } from "@/app/lib/source-tag";
 import { deliveryTime } from "@/app/lib/delivery-time";
 import {
@@ -191,11 +191,11 @@ function shipsToLine(handle: string, colors: readonly string[]): string {
   const usOnly = colors.filter((color) => isUsOnly(handle, color));
   const why = "we can't yet promise delivery to Canada within two weeks";
   if (colors.length === 0 ? isUsOnly(handle) : usOnly.length === colors.length) {
-    return `- Ships to: the US only${colors.length > 1 ? ", in every color" : ""} (${why})`;
+    return `- Ships to: ${usOnlyPlace()}${colors.length > 1 ? ", in every color" : ""} (${why})`;
   }
   if (usOnly.length === 0) return `- Ships to: the US and Canada${colors.length > 1 ? ", in every color" : ""}`;
   const names = usOnly.length === 1 ? usOnly[0] : `${usOnly.slice(0, -1).join(", ")} and ${usOnly[usOnly.length - 1]}`;
-  return `- Ships to: the US and Canada, but ${names} ${usOnly.length === 1 ? "ships" : "ship"} to the US only, and so does any cart holding ${usOnly.length === 1 ? "it" : "one"} (${why})`;
+  return `- Ships to: the US and Canada, but ${names} ${usOnly.length === 1 ? "ships" : "ship"} to ${usOnlyPlace()}, and so does any cart holding ${usOnly.length === 1 ? "it" : "one"} (${why})`;
 }
 
 /**

@@ -1,5 +1,12 @@
 import { PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS } from "@/app/lib/christmas-delivery";
-import { EUROPE, EUROPE_COUNTRIES, type EuropeCountry } from "@/app/lib/europe";
+import {
+  EUROPE,
+  EUROPE_COUNTRIES,
+  europeAlsoSentence,
+  europeShippingWords,
+  openEuropeCountries,
+  type EuropeCountry,
+} from "@/app/lib/europe";
 import { SHIPPING_COUNTRIES, type ShippingCountry } from "@/app/lib/shipping";
 
 /*
@@ -70,6 +77,21 @@ export function longestBusinessDays(
   placingDays: number = PLACING_BUSINESS_DAYS
 ): number {
   return Math.max(0, placingDays) + slowestDays(country);
+}
+
+/** One open European country's charge and time: "Norway: shipping $15.99 on every order. Allow up to 12 business days." */
+export function europeShortLine(country: EuropeCountry, placingDays: number = PLACING_BUSINESS_DAYS): string {
+  const name = EUROPE[country].name;
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)}: shipping ${europeShippingWords(country)}. Allow up to ${longestBusinessDays(
+    country,
+    placingDays
+  )} business days.`;
+}
+
+/** The pages' "also ships to" sentence with each open country's charge and time, or null while all are closed. */
+export function europeAlsoLines(open: readonly EuropeCountry[] = openEuropeCountries()): string | null {
+  const also = europeAlsoSentence(open);
+  return also === null ? null : [also, ...open.map((country) => europeShortLine(country))].join(" ");
 }
 
 /**

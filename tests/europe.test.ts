@@ -21,6 +21,8 @@ import { loadOrderSummary } from "@/app/lib/order-summary";
 import { fetchOrderShipsTo } from "@/app/lib/order-ships-to";
 import { buildLlmsTxt, buildProductJsonLd, buildProductMarkdown } from "@/app/lib/agent-docs";
 import { agentsShippingLine } from "@/app/lib/agents-page";
+import { giftGuideShippingNote } from "@/app/lib/gift-guide";
+import { teamShippingLine } from "@/app/lib/team-orders";
 import { buildCheckoutLabels } from "@/app/lib/checkout-labels";
 import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
 import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
@@ -370,7 +372,10 @@ test("the store and agent checkouts open a Norway-only checkout when asked, and 
         post("https://a-ok.ai/api/catalog/checkout", { items: [line("a-ok-caps-lock-tee", "All-over")], dry_run: true, ship_to: "NO" })
       );
       assert.equal(slow.status, 400);
-      assert.match((await slow.json()).error, /Caps Lock.*can't go there/i);
+      const reason = (await slow.json()).error as string;
+      assert.match(reason, /Caps Lock.*can't go there/i);
+      // Most of what Europe turns away can't go to Canada either, so the note doesn't point there.
+      assert.match(reason, /Remove it, or choose another place to ship to\.$/);
     })
   );
 });
@@ -398,6 +403,20 @@ test("the agent payment route charges an open country's shipping, and refuses wh
         const norway = await buy({ items: [mppLine("a-ok-sovereign-tee", "Red")], shipping: address("NO") });
         assert.equal(norway.status, 402);
         assert.equal(norway.body.amount, 3000 + 1599);
+
+        // A European address needs no state or province; a US one still does, and a closed country's address
+        // gets the same answer as before.
+        const noState = (country: string) => {
+          const { state: _unused, ...rest } = address(country).address;
+          return { name: "Test Buyer", address: rest };
+        };
+        await withOpen([], async () => {
+          const before = await buy({ items: [mppLine("a-ok-sovereign-tee", "Red")], shipping: noState("GB") });
+          assert.equal(before.status, 400);
+          assert.doesNotMatch(JSON.stringify(before.body), /US and CA/);
+        });
+        assert.equal((await buy({ items: [mppLine("a-ok-sovereign-tee", "Red")], shipping: noState("NO") })).status, 402);
+        assert.equal((await buy({ items: [mppLine("a-ok-sovereign-tee", "Red")], shipping: noState("US") })).status, 400);
 
         const twoToUk = await buy({ items: [mppLine("a-ok-sovereign-tee", "Red", 2)], shipping: address("GB") });
         assert.equal(twoToUk.status, 402);
@@ -562,7 +581,17 @@ test("with Norway on, the agent guides say which pieces go there, at what charge
 
     const line = agentsShippingLine();
     assert.match(line, /^We ship to the US and Canada, and a few pieces/);
-    assert.match(line, /Norway: shipping \$15\.99 on every order; We place your order/);
+    assert.match(line, /a few pieces not to Canada: their pages say so\./);
+    assert.match(line, / Norway: shipping \$15\.99 on every order\. Allow up to 12 business days\. In the cart, pick the country/);
+    assert.doesNotMatch(line, /US addresses only/);
+
+    // "US only" means "not Canada": once a country is open, a page never says it beside "Also ships to".
+    const blueprint = buildProductMarkdown("a-ok-blueprint-sweatshirt") ?? "";
+    assert.match(blueprint, /- Ships to: the US, not Canada \(/);
+    assert.match(blueprint, /- Also ships to Norway/);
+    assert.doesNotMatch(blueprint, /US only/);
+    assert.equal(giftGuideShippingNote(getProductByHandle("a-ok-blueprint-sweatshirt")!), "Ships to the US, not Canada.");
+    assert.match(teamShippingLine(), /Norway: shipping \$15\.99 on every order\. Allow up to 12 business days\./);
 
     const jsonLd = buildProductJsonLd(getProductByHandle("a-ok-sovereign-tee")!);
     const details = [jsonLd.offers.shippingDetails].flat();

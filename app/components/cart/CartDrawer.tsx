@@ -57,6 +57,10 @@ export default function CartDrawer() {
     };
   }, []);
   const destination = offerEurope && shipTo ? shipTo : null;
+  // Open European countries every line can go to, for the US and Canada notice: none while all are closed.
+  const cartAlsoTo = offerEurope
+    ? EUROPE_OPEN.filter((country) => cart.every((item) => shipsToEurope(country, cartLineHandle(item), item.color)))
+    : [];
   // Lines that can't go to the chosen European country; checkout refuses them too, on the server.
   const notToDestination = destination
     ? cart
@@ -219,7 +223,7 @@ export default function CartDrawer() {
       setCheckingOut(false);
       alert(
         reason && reason !== 'Failed to create checkout session'
-          ? `${reason}. Please update your cart and try again.`
+          ? `${reason.replace(/\.$/, '')}. Please update your cart and try again.`
           : 'There was an error processing your order. Please try again.'
       );
     }
@@ -407,6 +411,7 @@ export default function CartDrawer() {
                     className="mt-1"
                     detail="Shipping and taxes calculated at checkout."
                     countries={usOnlyLines.length > 0 ? ['US'] : undefined}
+                    alsoTo={cartAlsoTo}
                     limit={usOnlyLines.length > 0 ? usOnlyNote(usOnlyLines) : undefined}
                   />
                   {/* The Christmas dates are for the US and Canada only. */}
