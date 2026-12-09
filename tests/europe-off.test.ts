@@ -19,6 +19,9 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Refreshed once since, for a change of its own: the 184 Stripe sessions now carry each line's photo
  * and no longer ask for a phone number (tests/phone-purchase.test.ts). With those two put back, every
  * session matched the first fingerprints exactly; nothing else changed.
+ *
+ * Refreshed again when the Multithreaded tee and hoodie's text was corrected to describe the chip and
+ * network-node print they carry: only those two products' agent guide and search data changed.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
