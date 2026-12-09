@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import ProductPhoto from '@/app/components/ProductPhoto';
-import { productPagePhotoSizes } from '@/app/lib/product-photo';
+import { productPagePhotoFit, productPagePhotoSizes } from '@/app/lib/product-photo';
 import AddToCartButton from '@/app/components/product/AddToCartButton';
 import ShippingNotice from '@/app/components/ShippingNotice';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
@@ -494,15 +494,14 @@ export function ProductPageContent({
   };
 
   const imageClassName = (image?: ProductImage) => {
-    if (image?.presentation === 'chest-detail') {
+    const fit = productPagePhotoFit(image, images);
+    if (fit === 'close-up') {
       return 'object-cover object-[50%_30%] origin-[50%_10%] scale-[2]';
     }
     // The matching full-shirt view retains every edge of the garment.
-    const hasDetailView = images.some(
-      (other) => other.url === image?.url && other.presentation === 'chest-detail'
-    );
-    return hasDetailView ? 'object-contain' : 'object-cover';
+    return fit === 'contain' ? 'object-contain' : 'object-cover';
   };
+  const selectedFit = productPagePhotoFit(selectedImage, images);
 
   return (
     <>
@@ -516,7 +515,7 @@ export function ProductPageContent({
               fill
               className={imageClassName(selectedImage)}
               priority
-              sizes={productPagePhotoSizes({ closeUp: selectedImage?.presentation === 'chest-detail', photo: selectedImage })}
+              sizes={productPagePhotoSizes({ closeUp: selectedFit === 'close-up', contained: selectedFit === 'contain', photo: selectedImage })}
             />
           </div>
           <p className="micro" aria-live="polite">

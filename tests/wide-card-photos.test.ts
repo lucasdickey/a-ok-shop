@@ -1,10 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, openSync, readSync, closeSync } from "node:fs";
+import { existsSync, openSync, readSync, closeSync, readFileSync, statSync } from "node:fs";
 import { getImageProps } from "next/image";
 import catalogData from "../product-catalog.json";
 import sized from "@/app/data/sized-product-photos.json";
-import { cardPhotoSizes, coverScale, photoCopyWidths, productPhotoLoader } from "@/app/lib/product-photo";
+import {
+  cardPhotoSizes,
+  coverScale,
+  photoCopyWidths,
+  productPagePhotoFit,
+  productPagePhotoSizes,
+  productPhotoLoader,
+} from "@/app/lib/product-photo";
 
 /*
  * Wide photos on phone cards (9 December 2026). A photo wider than a card's 7:8 box is cropped to fill it,
@@ -166,4 +173,117 @@ test("a wide card's hint is its box times its shape over the box's, rounded up, 
       assert.ok(asked >= drawn && asked <= drawn + 1.5, `${layout.what} on ${screen.name}: asks ${asked} for ${drawn}`);
     }
   }
+});
+
+/*
+ * Wide photos on the product page (9 December 2026). The main photo sits in a square box the screen less
+ * 72px wide on phones. A photo wider than square and cropped to fill it (object-cover) is drawn wider than
+ * the box, by its shape: Hallucination Club (4:3) at 1.34 times. Its hint asked for the screen less 40px,
+ * so a 390px phone at density 3 loaded the 1080 copy and drew it about 1,274px wide. A full view whose
+ * close-up uses the same file is fitted whole inside the box (object-contain), no wider than the box, and
+ * keeps its hint; so does a chest close-up.
+ */
+
+const PAGE_BOX = 1;
+const pageBox = (screenWidth: number) => screenWidth - 72;
+
+/** The hint the product page's main photo had before: the screen less 40px, or less 72px for a photo that fits. */
+function pageSizesBefore(closeUp: boolean, photo: { width: number; height: number }): string {
+  const phone = !closeUp && photo.width / photo.height <= PAGE_BOX ? "calc(100vw - 72px)" : "calc(100vw - 40px)";
+  return `(max-width: 767px) ${phone}, (max-width: 1360px) ${closeUp ? 90 : 45}vw, ${closeUp ? 1200 : 600}px`;
+}
+
+type PagePhoto = Photo & { url: string };
+const pages: { handle: string; images: PagePhoto[] }[] = (catalogData as any).products.edges.map(({ node }: any) => ({
+  handle: node.handle,
+  images: (node.images?.edges ?? []).map(({ node: image }: any) => image),
+}));
+
+/** Every local photo that can be a product page's main photo, with how the page draws it and its hint. */
+const mainPhotos = pages.flatMap(({ handle, images }) =>
+  images
+    .filter((photo) => photo.url.startsWith("/images/") && photo.width && photo.height)
+    .map((photo) => {
+      const fit = productPagePhotoFit(photo, images);
+      const sizes = productPagePhotoSizes({ closeUp: fit === "close-up", contained: fit === "contain", photo });
+      return { handle, photo, fit, sizes, before: pageSizesBefore(fit === "close-up", photo) };
+    })
+);
+
+/** How wide the page draws the main photo, in device px. */
+function pageDrawn(fit: string, photo: Photo, screen: { width: number; dpr: number }): number {
+  const box = pageBox(screen.width);
+  const shape = photo.width / photo.height;
+  if (fit === "contain") return Math.round(box * Math.min(1, shape / PAGE_BOX) * screen.dpr);
+  return Math.round(box * coverScale(photo, PAGE_BOX)! * (fit === "close-up" ? 2 : 1) * screen.dpr);
+}
+
+test("on phones a wide product page photo cropped to fill its box loads a file at least as wide as it is drawn, or the widest there is", () => {
+  const wide = mainPhotos.filter((m) => m.fit === "cover" && m.photo.width / m.photo.height > PAGE_BOX);
+  assert.ok(wide.some((m) => m.handle === "hallucination-club-2026-edition"));
+  assert.ok(wide.some((m) => m.handle === "a-ok-all-angles-tee"));
+  for (const { handle, photo, fit, sizes } of wide) {
+    const copies = photoCopyWidths(photo.url).map((w) => productPhotoLoader({ src: photo.url, width: w }));
+    const widest = Math.max(photo.width, ...copies.map(fileWidth));
+    for (const screen of PHONES) {
+      const drawn = pageDrawn(fit, photo, screen);
+      const file = chosenFile(photo.url, sizes, screen);
+      const where = `${handle} ${photo.url} on ${screen.name}: ${file} for ${drawn}px drawn`;
+      assert.ok(fileWidth(file) >= Math.min(drawn, widest), where);
+      // A copy that covers it is sent, not the photo itself.
+      if (copies.some((c) => fileWidth(c) >= drawn)) assert.match(file, /\/sized\//, where);
+    }
+  }
+});
+
+test("on phones no product page photo gets heavier where it was already sharp, and none gets narrower", () => {
+  let checked = 0;
+  for (const { handle, photo, fit, sizes, before } of mainPhotos) {
+    for (const screen of PHONES) {
+      const drawn = pageDrawn(fit, photo, screen);
+      const was = chosenFile(photo.url, before, screen);
+      const now = chosenFile(photo.url, sizes, screen);
+      const where = `${handle} ${photo.url} (${fit}) on ${screen.name}: ${was} then ${now}, ${drawn}px drawn`;
+      assert.ok(fileWidth(now) >= Math.min(fileWidth(was), drawn), where);
+      if (fileWidth(was) >= drawn) assert.ok(statSync(`public${now}`).size <= statSync(`public${was}`).size, where);
+      checked++;
+    }
+  }
+  assert.ok(checked > 1000, `${checked}`);
+});
+
+test("a wide photo fitted inside the product page's box, a close-up and one of unknown shape keep their hints", () => {
+  const club = { width: 1400, height: 1048 };
+  const portrait = { width: 1122, height: 1402 };
+  const desktop = "(max-width: 1360px) 45vw, 600px";
+  assert.equal(productPagePhotoSizes({ photo: club }), `(max-width: 767px) calc(133.6vw - 96px), ${desktop}`);
+  assert.equal(productPagePhotoSizes({ contained: true, photo: club }), `(max-width: 767px) calc(100vw - 40px), ${desktop}`);
+  assert.equal(productPagePhotoSizes({ photo: portrait }), `(max-width: 767px) calc(100vw - 72px), ${desktop}`);
+  assert.equal(productPagePhotoSizes({ contained: true, photo: portrait }), productPagePhotoSizes({ photo: portrait }));
+  assert.equal(productPagePhotoSizes(), `(max-width: 767px) calc(100vw - 40px), ${desktop}`);
+  assert.equal(productPagePhotoSizes({ closeUp: true, photo: club }), productPagePhotoSizes({ closeUp: true }));
+  // Exactly square fits.
+  assert.equal(productPagePhotoSizes({ photo: { width: 900, height: 900 } }), productPagePhotoSizes({ photo: portrait }));
+  for (const screen of PHONES) {
+    const asked = lengthAt("calc(133.6vw - 96px)", screen.width);
+    const drawn = pageBox(screen.width) * coverScale(club, PAGE_BOX)!;
+    assert.ok(asked >= drawn && asked <= drawn + 1.5, `${screen.name}: asks ${asked} for ${drawn}`);
+  }
+});
+
+test("the product page draws and sizes its main photo by one rule", () => {
+  const front = { url: "/images/products/x.webp", width: 1400, height: 1048 };
+  const closeUp = { ...front, presentation: "chest-detail" };
+  const other = { url: "/images/products/y.webp", width: 1400, height: 1048 };
+  assert.equal(productPagePhotoFit(closeUp, [front, closeUp, other]), "close-up");
+  assert.equal(productPagePhotoFit(front, [front, closeUp, other]), "contain");
+  assert.equal(productPagePhotoFit(other, [front, closeUp, other]), "cover");
+  assert.equal(productPagePhotoFit(undefined, [front, closeUp]), "cover");
+  const page = readFileSync("app/products/[handle]/ProductPageClient.tsx", "utf8");
+  assert.match(page, /const fit = productPagePhotoFit\(image, images\);/);
+  assert.match(page, /const selectedFit = productPagePhotoFit\(selectedImage, images\);/);
+  assert.match(
+    page,
+    /sizes=\{productPagePhotoSizes\(\{ closeUp: selectedFit === 'close-up', contained: selectedFit === 'contain', photo: selectedImage \}\)\}/
+  );
 });

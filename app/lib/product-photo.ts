@@ -50,9 +50,9 @@ type PhotoShape = { width?: number; height?: number };
  * A full-width photo on a phone is the screen less 72px (measured in Chromium from 320px to the hint's
  * breakpoint: the page's 20px margins and the sheet's own gutters). The old hint, the screen less 40px,
  * asked past the 1080 copy on the biggest phones (430px at density 3 asked 1170), so they loaded the
- * photo itself. A photo wider than its box (object-cover) is drawn wider than the box: a card asks for
- * that drawn width (cardPhotoSizes), while the product page's main photo keeps the old hint, as does a
- * photo of unknown shape, which never gets a narrower copy than before.
+ * photo itself. A photo wider than its box (object-cover) is drawn wider than the box: a card, and the
+ * product page's main photo when it is cropped to fill its box, ask for that drawn width (cardPhotoSizes,
+ * productPagePhotoSizes). A photo of unknown shape keeps the old hint, so it never gets a narrower copy.
  */
 const PHONE_FULL_WIDTH = "calc(100vw - 72px)";
 const PHONE_FULL_WIDTH_BEFORE = "calc(100vw - 40px)";
@@ -120,13 +120,43 @@ export function cardPhotoSizes({
   return `(max-width: 720px) ${phone}, (max-width: 1100px) ${50 * zoom}vw, ${33 * zoom}vw`;
 }
 
+/** A photo on the product page, as the catalog lists it. */
+type PagePhoto = PhotoShape & { url?: string; presentation?: string };
+
+/**
+ * How the product page draws a photo in its square box: a chest close-up is cropped to fill it at twice its
+ * size; a full view whose close-up uses the same file is fitted whole inside it, every edge of the garment
+ * kept (object-contain); any other photo is cropped to fill it (object-cover). `photos` is the page's list.
+ */
+export function productPagePhotoFit(
+  photo: PagePhoto | undefined,
+  photos: readonly PagePhoto[]
+): "close-up" | "contain" | "cover" {
+  if (photo?.presentation === "chest-detail") return "close-up";
+  return photos.some((other) => other.url === photo?.url && other.presentation === "chest-detail") ? "contain" : "cover";
+}
+
 /**
  * The product page's main photo: the screen less 72px on phones (pass the photo's shape); from 768px half
  * the page, which sits in a sheet at most 1360px wide (SiteChrome), so the photo is never wider than about
  * 590px.
+ *
+ * A photo wider than the square box and cropped to fill it is drawn wider than the box, by its shape
+ * (coverScale): Hallucination Club (4:3) at 1.34 times. On phones it asks for that drawn width, as a card
+ * does, so a 390px phone at density 3 loads the 1,400px photo, not the 1080 copy drawn 1,274px wide. Pass
+ * `contained` for a photo fitted whole inside the box (productPagePhotoFit): it is drawn no wider than the
+ * box and keeps its hint, as do a close-up and a photo of unknown shape. Desktop hints don't change.
  */
-export function productPagePhotoSizes({ closeUp = false, photo }: { closeUp?: boolean; photo?: PhotoShape } = {}): string {
+export function productPagePhotoSizes({
+  closeUp = false,
+  contained = false,
+  photo,
+}: { closeUp?: boolean; contained?: boolean; photo?: PhotoShape } = {}): string {
   const zoom = closeUp ? CLOSE_UP_ZOOM : 1;
-  const phone = !closeUp && fitsBox(photo, PAGE_BOX_ASPECT) ? PHONE_FULL_WIDTH : PHONE_FULL_WIDTH_BEFORE;
+  const scale = coverScale(photo, PAGE_BOX_ASPECT);
+  let phone: string;
+  if (closeUp || scale === null) phone = PHONE_FULL_WIDTH_BEFORE;
+  else if (fitsBox(photo, PAGE_BOX_ASPECT)) phone = PHONE_FULL_WIDTH;
+  else phone = contained ? PHONE_FULL_WIDTH_BEFORE : scaledLength(100, 72, scale);
   return `(max-width: 767px) ${phone}, (max-width: 1360px) ${45 * zoom}vw, ${600 * zoom}px`;
 }
