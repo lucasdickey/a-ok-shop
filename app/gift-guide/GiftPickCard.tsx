@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import type { SimpleProduct } from '@/app/lib/catalog';
+import type { CardProduct } from '@/app/lib/card-product';
 import ProductCard from '@/app/components/product/ProductCard';
 import { useCart } from '@/app/components/cart/CartProvider';
 import { cartLineFor, lineInputs, quickAddOptions } from '@/app/lib/cart-line';
@@ -20,7 +20,7 @@ export default function GiftPickCard({
   priority,
   sourceTag,
 }: {
-  product: SimpleProduct;
+  product: CardProduct;
   index: number;
   priority: boolean;
   /** The guide's visit tag: kept for the visit on an add, as a click on a product link keeps it. */

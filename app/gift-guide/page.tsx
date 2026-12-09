@@ -15,6 +15,7 @@ import { openEuropeCountries } from "@/app/lib/europe";
 import ChristmasLateNote from "./ChristmasLateNote";
 import GiftGuideTracker from "./GiftGuideTracker";
 import GiftPickCard from "./GiftPickCard";
+import { toCardProduct } from "@/app/lib/card-product";
 
 /*
  * The gift guide: for someone buying a present for a person who works in AI or follows it
@@ -73,7 +74,7 @@ export default function GiftGuidePage() {
                   <li key={item.product.id} className="flex flex-col">
                     {/* With its own colour, size and Add, so a phone shopper can add from the guide. */}
                     <GiftPickCard
-                      product={item.product}
+                      product={toCardProduct(item.product)}
                       index={index}
                       priority={index < 4}
                       sourceTag={GIFT_GUIDE_SOURCE_TAG}

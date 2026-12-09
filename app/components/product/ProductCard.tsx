@@ -1,14 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
-import type { SimpleProduct } from '@/app/lib/catalog';
+import ProductPhoto from '@/app/components/ProductPhoto';
+import type { CardProduct } from '@/app/lib/card-product';
 import { productCardLabel } from '@/app/products/categories';
 import PixelFade from '@/app/components/PixelFade';
 import { withSourceTag } from '@/app/lib/source-tag';
 
 type ProductCardProps = {
-  product: SimpleProduct;
+  /** Only what the card shows: pass toCardProduct(product) from a server page (app/lib/card-product.ts). */
+  product: CardProduct;
   /** Position in the list, shown as the receipt line number (ITEM / 01). */
   index?: number;
   /** Load the photo eagerly (for cards above the fold). */
@@ -54,7 +55,7 @@ export default function ProductCard({ product, index = 0, priority = false, colo
           ITEM / <b className="font-bold">{itemNumber}</b>
         </span>
         <div className="relative aspect-[7/8] w-full">
-          <Image
+          <ProductPhoto
             src={imageUrl}
             alt={imageAlt}
             fill
@@ -65,7 +66,6 @@ export default function ProductCard({ product, index = 0, priority = false, colo
                 ? 'scale-[2] origin-[50%_10%] object-[50%_30%] group-hover:scale-[2.07]'
                 : 'group-hover:scale-[1.035]'
             }`}
-            unoptimized={!imageUrl.startsWith('http')}
           />
         </div>
         <span className="absolute bottom-3 right-3 hidden border border-dark bg-club-paper px-3 py-2 text-xs shadow-hard-sm sm:block">

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
+import ProductPhoto from '@/app/components/ProductPhoto';
 import { track } from '@/app/lib/analytics';
 import { describeReason, pickColor, pickImage, type GoesWithCard } from '@/app/lib/goes-with-card';
 
@@ -58,13 +58,12 @@ export default function GoesWith({
                   }`}
                 >
                   {image && (
-                    <Image
+                    <ProductPhoto
                       src={image.url}
                       alt=""
                       fill
                       sizes="(max-width: 1024px) 50vw, 25vw"
                       className="object-cover transition-transform duration-300 group-hover:scale-[1.035] motion-reduce:transition-none"
-                      unoptimized={!image.url.startsWith('http')}
                     />
                   )}
                 </Link>

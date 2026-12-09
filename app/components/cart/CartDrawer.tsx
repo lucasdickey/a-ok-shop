@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import GoesWithCart from './GoesWithCart';
 import { MAX_QUANTITY_PER_ITEM, useCart } from './CartProvider';
 import { CLOTHING_SIZES } from '@/app/lib/sizes';
+import { linePriceText } from '@/app/lib/cart-line';
 import { getAnalyticsId, track } from '@/app/lib/analytics';
 import { getSourceTag } from '@/app/lib/source-tag';
 import ShippingNotice, { loadVisitorCountry } from '@/app/components/ShippingNotice';
@@ -345,7 +346,15 @@ export default function CartDrawer() {
                   <div className="ml-3 flex min-w-0 flex-1 flex-col">
                     <div className="flex justify-between gap-2 text-sm font-semibold">
                       <h3 className="truncate text-sm font-semibold">{item.title}</h3>
-                      <p className="shrink-0 font-mono text-sm">${item.price.toFixed(2)}</p>
+                      {/* The line's total; from 2 on, the single price under it. */}
+                      <p className="shrink-0 text-right font-mono text-sm">
+                        {linePriceText(item.price, item.quantity).total}
+                        {item.quantity > 1 && (
+                          <span className="block text-[11px] font-normal text-dark-light">
+                            {linePriceText(item.price, item.quantity).each}
+                          </span>
+                        )}
+                      </p>
                     </div>
                     <div className="mt-0.5 flex flex-wrap gap-x-3 font-mono text-[11px] uppercase text-dark-light">
                       {item.size && CLOTHING_SIZES.includes(item.size) && <span>Size: {item.size}</span>}
