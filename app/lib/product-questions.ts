@@ -1,0 +1,179 @@
+import { AGENTS_PAGE_PATH } from "@/app/lib/agents-page";
+import { christmasOrderByLine } from "@/app/lib/christmas-delivery";
+import { deliveryTime } from "@/app/lib/delivery-time";
+import { EUROPE, europeCountriesFor, europeShippingWords, openEuropeCountries, type EuropeCountry } from "@/app/lib/europe";
+import { productShippingLine } from "@/app/lib/free-shipping";
+import { REPORT_PROBLEM_DAYS, RETURNS_PATH } from "@/app/lib/returns";
+import { SHIPPING_COUNTRIES, regionName, type ShippingCountry } from "@/app/lib/shipping";
+import { GARMENTS, type GarmentKey, type SizeChart } from "@/app/lib/size-charts";
+import { isUsOnly, usOnlyColors, usOnlyPlace } from "@/app/lib/us-only";
+
+/*
+ * The product page's "Questions": short answers to what decides a purchase, each built from the code
+ * that already says it elsewhere on the shop, so an answer changes when that code does:
+ *   - When will it arrive?   delivery-time.ts, us-only.ts, europe.ts and the Christmas line
+ *   - How does it fit?       the size chart (size-charts.ts); only where the garment is known
+ *   - Who makes it?          the garment's maker and the labour group that lists it (MAKERS below);
+ *                            only for makers on such a list
+ *   - What does shipping cost? the rule checkout charges (shipping.ts, free-shipping.ts)
+ *   - Can my AI agent buy it? what the agents page says: the agent opens checkout, the buyer pays
+ *   - What if it doesn't fit, or arrives damaged? the return policy (app/returns/page.tsx, returns.ts)
+ * The same list feeds the page's FAQPage search markup (faqJsonLd), so what search engines read is
+ * what the shopper sees. Nothing here is a new promise: a question with no answer on record is left out.
+ */
+
+export type ProductQuestion = {
+  id: "arrive" | "fit" | "maker" | "shipping" | "agent" | "returns";
+  question: string;
+  answer: string;
+  /** A page on the shop with more, shown under the answer. */
+  link?: { href: string; label: string };
+};
+
+/**
+ * The maker of each garment the shop prints on, and the independent labour group that lists that
+ * maker (read on the groups' and makers' own pages, 9 December 2026). A garment missing here gets no
+ * "Who makes it?" answer: the all-over prints (cut and sewn by the print partner) and the Cotton
+ * Heritage sweatshirt, whose maker is on neither list.
+ */
+export const MAKERS: Readonly<Partial<Record<GarmentKey, { maker: string; listedBy: string }>>> = {
+  bc3001: {
+    maker: "Bella + Canvas",
+    listedBy: "a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories",
+  },
+  gildan18500: {
+    maker: "Gildan",
+    listedBy: "a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories",
+  },
+  chaser: {
+    maker: "Stanley/Stella",
+    listedBy: "a member of Fair Wear, an independent group that checks working conditions in the factories that make its members' clothes",
+  },
+};
+
+export type ProductQuestionsInput = {
+  handle: string;
+  /** The product's lowest price, in cents. */
+  priceCents: number;
+  /** The colors on sale, as the page lists them. */
+  colors: readonly string[];
+  /** A tee, hoodie or sweatshirt (sold in sizes). */
+  isClothing: boolean;
+  /** The garment it is printed on, or null when no record says (size-charts.ts garmentOf). */
+  garment: GarmentKey | null;
+  /** The size chart the page shows, or null. */
+  sizeChart: SizeChart | null;
+  /** Today, for the Christmas line. */
+  now: Date;
+  /** Open European countries; the shop's settings by default. */
+  openEurope?: readonly EuropeCountry[];
+};
+
+const capitalise = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
+/** Where every color of this product can go, as the page says before a color is picked. */
+function shipsTo(input: ProductQuestionsInput) {
+  const open = input.openEurope ?? openEuropeCountries();
+  const slow = usOnlyColors(input.handle, input.colors);
+  const allUsOnly = isUsOnly(input.handle) || (slow.length > 0 && slow.length === input.colors.length);
+  const home: ShippingCountry[] = allUsOnly ? ["US"] : [...SHIPPING_COUNTRIES];
+  const europe = open.filter((country) =>
+    (input.colors.length > 0 ? input.colors : [null]).every(
+      (color) => europeCountriesFor(input.handle, color, [country]).length > 0
+    )
+  );
+  return { open, slow: allUsOnly ? [] : slow, allUsOnly, home, europe };
+}
+
+function arriveAnswer(input: ProductQuestionsInput): string {
+  const { open, slow, allUsOnly, home, europe } = shipsTo(input);
+  const sentences = [deliveryTime(undefined, [...home, ...europe])];
+  if (allUsOnly) {
+    sentences.push(`We can't yet promise delivery to Canada within two weeks for this one, so it ships to ${usOnlyPlace(open)}.`);
+  } else if (slow.length > 0) {
+    sentences.push(
+      `${slow.join(" and ")} ${slow.length > 1 ? "ship" : "ships"} to ${usOnlyPlace(open)}: we can't yet promise delivery to Canada within two weeks in ${slow.length > 1 ? "those colors" : "that color"}.`
+    );
+  }
+  const christmas = christmasOrderByLine([{ handle: input.handle }], input.now, { countries: home });
+  if (christmas) sentences.push(christmas);
+  return sentences.join(" ");
+}
+
+function fitAnswer(chart: SizeChart): string {
+  const measures = chart.rows.some((row) => row.sleeve) ? "chest, length and sleeve" : "chest and length";
+  return [
+    `${capitalise(chart.garment)}, ${chart.fit.charAt(0).toLowerCase()}${chart.fit.slice(1)}.`,
+    ...(chart.sizeUp ? [chart.sizeUp] : []),
+    `The size chart on this page gives the ${measures} of each size, in inches and centimetres.`,
+    chart.tolerance,
+  ].join(" ");
+}
+
+function makerAnswer(garment: GarmentKey): string | null {
+  const maker = MAKERS[garment];
+  if (!maker) return null;
+  return `It's printed for your order on a ${GARMENTS[garment].name}. ${maker.maker} is ${maker.listedBy}.`;
+}
+
+function shippingAnswer(input: ProductQuestionsInput): string {
+  const { home, europe } = shipsTo(input);
+  const line = productShippingLine(input.priceCents, europe.length > 0 ? regionName(home) : undefined);
+  return [line, ...europe.map((country) => `${capitalise(EUROPE[country].name)}: shipping ${europeShippingWords(country)}.`)].join(" ");
+}
+
+function returnsQuestion(input: ProductQuestionsInput): ProductQuestion {
+  const problems = `If it arrives damaged or defective, or it's the wrong item, tell us within ${REPORT_PROBLEM_DAYS} days of delivery, with photos, and we'll send a prepaid return label and a refund or replacement.`;
+  const link = { href: RETURNS_PATH, label: "Return policy" };
+  if (!input.isClothing) {
+    return {
+      id: "returns",
+      question: "What if it arrives damaged?",
+      answer: `Each piece is made for your order, so sales are final. ${problems}`,
+      link,
+    };
+  }
+  return {
+    id: "returns",
+    question: "What if it doesn't fit, or arrives damaged?",
+    answer: `Each piece is made for your order, so sales are final and we can't take back a size that doesn't fit: please check the ${
+      input.sizeChart ? "size chart" : "size"
+    } before you order. ${problems}`,
+    link,
+  };
+}
+
+/** The questions for one product, in the order the page shows them. */
+export function productQuestions(input: ProductQuestionsInput): ProductQuestion[] {
+  const questions: ProductQuestion[] = [{ id: "arrive", question: "When will it arrive?", answer: arriveAnswer(input) }];
+  if (input.isClothing && input.sizeChart) {
+    questions.push({ id: "fit", question: "How does it fit?", answer: fitAnswer(input.sizeChart) });
+  }
+  const maker = input.garment ? makerAnswer(input.garment) : null;
+  if (maker) questions.push({ id: "maker", question: "Who makes it?", answer: maker });
+  questions.push(
+    { id: "shipping", question: "What does shipping cost?", answer: shippingAnswer(input) },
+    {
+      id: "agent",
+      question: "Can my AI agent buy it?",
+      answer:
+        "Yes. An AI agent can find it, check the total and open checkout for you. You enter your address and pay there yourself.",
+      link: { href: AGENTS_PAGE_PATH, label: "Send your AI agent" },
+    },
+    returnsQuestion(input)
+  );
+  return questions;
+}
+
+/** schema.org FAQPage markup for the same questions, word for word. */
+export function faqJsonLd(questions: readonly ProductQuestion[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: questions.map((q) => ({
+      "@type": "Question",
+      name: q.question,
+      acceptedAnswer: { "@type": "Answer", text: q.answer },
+    })),
+  };
+}

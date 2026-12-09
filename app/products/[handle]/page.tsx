@@ -9,6 +9,8 @@ import { garmentOf, sizeChartFor } from "@/app/lib/size-charts";
 import { ProductPageContent } from "./ProductPageClient";
 import TopicLinks from "@/app/components/product/TopicLinks";
 import { topicLinksFor } from "@/app/lib/topic-links";
+import ProductQuestions from "@/app/components/product/ProductQuestions";
+import { productQuestions } from "@/app/lib/product-questions";
 
 export const dynamic = "force-dynamic";
 
@@ -144,9 +146,14 @@ export default async function ProductPage({
   // record names the garment (app/lib/size-charts.ts).
   const optionOf = (v: (typeof variants)[number], name: string) =>
     v.selectedOptions?.find((o) => o.name.toLowerCase() === name)?.value;
+  const garment = garmentOf(
+    product,
+    getAllProducts(),
+    (p) => findCatalogVariant(p.variants.edges[0]?.node.id ?? "")?.product.printful?.placement
+  );
   const sizeChart = isClothingItem
     ? sizeChartFor(
-        garmentOf(product, getAllProducts(), (p) => findCatalogVariant(p.variants.edges[0]?.node.id ?? "")?.product.printful?.placement),
+        garment,
         sizesInColor(
           sizeValues,
           variants.map((v) => ({ color: optionOf(v, "color"), size: optionOf(v, "size"), available: v.available })),
@@ -359,6 +366,18 @@ export default async function ProductPage({
         requestedColor={typeof searchParams.color === "string" ? searchParams.color : undefined}
         goesWith={goesWith}
         sizeChart={sizeChart}
+      />
+      {/* Answers to what decides a purchase, from the same data as the rest of the page, with FAQ markup. */}
+      <ProductQuestions
+        questions={productQuestions({
+          handle: product.handle,
+          priceCents: Math.round(price * 100),
+          colors: colorValues,
+          isClothing: isClothingItem,
+          garment,
+          sizeChart,
+          now: new Date(),
+        })}
       />
       {/* The topic pages that list this product: the gift guide, LLM shirts, AI agent shirts, and the agent page. */}
       <TopicLinks links={topicLinksFor(product.handle)} />
