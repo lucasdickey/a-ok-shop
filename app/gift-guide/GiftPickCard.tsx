@@ -1,0 +1,128 @@
+'use client';
+
+import { useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import type { CardProduct } from '@/app/lib/card-product';
+import ProductCard from '@/app/components/product/ProductCard';
+import { useCart } from '@/app/components/cart/CartProvider';
+import { cartLineFor, lineInputs, quickAddOptions } from '@/app/lib/cart-line';
+import { rememberSourceTagIfNone, withSourceTag } from '@/app/lib/source-tag';
+
+/*
+ * A gift guide card with its own Add: pick a colour (where there is more than one) and a size, and add
+ * without leaving the guide. The size starts empty, never a preset M: sales are final, and a gift
+ * buyer should choose it. The line is built as the product page builds it (app/lib/cart-line.ts), so
+ * the cart merges an add from either. The product page, with the size chart, is one tap away.
+ */
+export default function GiftPickCard({
+  product,
+  index,
+  priority,
+  sourceTag,
+}: {
+  product: CardProduct;
+  index: number;
+  priority: boolean;
+  /** The guide's visit tag: kept for the visit on an add, as a click on a product link keeps it. */
+  sourceTag: string;
+}) {
+  const { addToCart } = useCart();
+  const options = useMemo(() => quickAddOptions(product), [product]);
+  const [color, setColor] = useState<string | null>(options?.startColor ?? null);
+  const [size, setSize] = useState('');
+  const [message, setMessage] = useState('');
+  const sizeRef = useRef<HTMLSelectElement>(null);
+
+  const card = (
+    <ProductCard product={product} index={index} priority={priority} color={color ?? undefined} sourceTag={sourceTag} />
+  );
+  if (!options) return card;
+
+  const sizes = options.sizesIn(color);
+  const chosenSize = sizes.includes(size) ? size : '';
+  const id = `gift-${product.handle}`;
+  const productHref = withSourceTag(
+    color ? `/products/${product.handle}?color=${encodeURIComponent(color)}` : `/products/${product.handle}`,
+    sourceTag
+  );
+
+  const add = () => {
+    if (!chosenSize) {
+      setMessage('Pick a size first.');
+      sizeRef.current?.focus();
+      return;
+    }
+    const { line, variant } = cartLineFor({ product, ...lineInputs(product), color, size: chosenSize });
+    if (!variant) {
+      setMessage('That colour and size isn’t available right now.');
+      return;
+    }
+    rememberSourceTagIfNone(sourceTag);
+    addToCart({ ...line, quantity: 1 });
+    setMessage(`Added ${chosenSize}${color ? ` ${color}` : ''}.`);
+  };
+
+  return (
+    <div className="flex flex-col">
+      {card}
+      <div className="mt-3 flex items-end gap-2">
+        {options.colors.length > 1 && (
+          <label className="min-w-0 flex-1">
+            <span className="micro block">Colour</span>
+            <select
+              id={`${id}-color`}
+              value={color ?? ''}
+              onChange={(e) => {
+                setColor(e.target.value);
+                setMessage('');
+              }}
+              className="mt-1 min-h-[48px] w-full rounded-none border-2 border-dark bg-club-slip px-2 font-mono text-base"
+            >
+              {options.colors.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label className={options.colors.length > 1 ? 'w-[5.5rem] shrink-0' : 'min-w-0 flex-1'}>
+          <span className="micro block">Size</span>
+          <select
+            ref={sizeRef}
+            id={`${id}-size`}
+            value={chosenSize}
+            onChange={(e) => {
+              setSize(e.target.value);
+              setMessage('');
+            }}
+            className="mt-1 min-h-[48px] w-full rounded-none border-2 border-dark bg-club-slip px-2 font-mono text-base font-bold"
+          >
+            <option value="" disabled>
+              Pick
+            </option>
+            {sizes.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          onClick={add}
+          aria-describedby={`${id}-status`}
+          className="btn btn-primary min-h-[48px] shrink-0 px-4"
+        >
+          Add
+        </button>
+      </div>
+      <p id={`${id}-status`} role="status" className="mt-1 min-h-[1.25rem] text-sm font-semibold text-primary">
+        {message}
+      </p>
+      <Link href={productHref} className="text-sm">
+        {options.colors.length === 1 && color ? `In ${color}. ` : ''}Size chart and details
+      </Link>
+    </div>
+  );
+}

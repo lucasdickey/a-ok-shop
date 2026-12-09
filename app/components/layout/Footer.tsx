@@ -72,8 +72,18 @@ export default function Footer() {
               </Link>
             </li>
             <li>
+              <Link href="/team-orders" className={linkClass}>
+                Team orders
+              </Link>
+            </li>
+            <li>
               <Link href="/chaos-monkeys" className={linkClass}>
                 Chaos Monkeys
+              </Link>
+            </li>
+            <li>
+              <Link href="/agents" className={linkClass}>
+                Send your AI agent
               </Link>
             </li>
             <li>

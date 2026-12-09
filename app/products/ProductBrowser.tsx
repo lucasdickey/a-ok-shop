@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import type { SimpleProduct } from "@/app/lib/catalog";
+import type { CardProduct } from "@/app/lib/card-product";
 import ProductCard from "@/app/components/product/ProductCard";
 import { pickTileColors } from "@/app/lib/tileColors";
 import { CATEGORY_FILTERS } from "./categories";
@@ -75,7 +75,7 @@ export default function ProductBrowser({
   categoryIds,
   tileSeed,
 }: {
-  products: SimpleProduct[];
+  products: CardProduct[];
   categoryIds: Record<string, string[]>;
   /** Seeds each tile's random color, so neighbors differ in every category. */
   tileSeed: number;
