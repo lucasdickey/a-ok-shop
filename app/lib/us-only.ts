@@ -29,6 +29,9 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
   "a-ok-blueprint-sweatshirt": { colors: "all", why: "Cotton Heritage M2480 Team Royal: 10-12 business days to Canada" },
   "a-ok-operator-turnaround-hoodie": { colors: "all", why: "Stanley/Stella Chaser Khaki Green: 10-12 business days to Canada" },
 
+  // The embroidered cap: 9-11 business days to Canada, one day past two weeks (Ivory and Black read; Granite not).
+  "a-ok-cap": { colors: "all", why: "Comfort Colors Coastal Washed Cap: 9-11 business days to Canada" },
+
   // One slow color; the product's other colors reach Canada in 6-9 business days.
   "a-ok-all-angles-tee": { colors: ["Natural"], why: "Bella + Canvas 3001 Natural: 10-12 business days to Canada" },
   "hallucination-club-2026-edition": { colors: ["Oat"], why: "Bella + Canvas 3001 Heather Dust: 10-12 business days to Canada" },
