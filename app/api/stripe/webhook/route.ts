@@ -20,6 +20,9 @@ import { printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/li
 import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import type { MPPItem } from "@/app/types/mpp";
 import { giftCardEmailLine } from "@/app/lib/gift-card";
+import { orderEmailDeliveryLine } from "@/app/lib/delivery-time";
+import { cartShippingCountries } from "@/app/lib/us-only";
+import { isEuropeCountry } from "@/app/lib/europe";
 
 export const runtime = "nodejs";
 // Room for the Stripe, Printful and email calls; a run cut short is retried by Stripe and is safe to repeat.
@@ -319,7 +322,7 @@ function generateOrderEmailText(orderData: any, storeName: string) {
     lines.push("", "Items:", ...items.map((item) => `- ${item}`));
   }
 
-  lines.push("", "Your items are printed to order. Delivery takes about 7-10 business days in the US and 6-9 in Canada.");
+  lines.push("", orderEmailDeliveryLine(undefined, orderData.shipsTo));
 
   return lines.join("\n");
 }
@@ -338,7 +341,7 @@ function generateOrderEmailHTML(orderData: any, storeName: string) {
       ${orderData.amountTax > 0 ? `<p><strong>Tax:</strong> ${formatAmount(orderData.amountTax)}</p>` : ""}
       ${orderData.amountShipping > 0 ? `<p><strong>Shipping:</strong> ${formatAmount(orderData.amountShipping)}</p>` : ""}
       ${itemList}
-      <p>Your items are printed to order. Delivery takes about 7-10 business days in the US and 6-9 in Canada.</p>
+      <p>${orderEmailDeliveryLine(undefined, orderData.shipsTo)}</p>
     </div>
   `;
 }
@@ -461,6 +464,9 @@ async function handleMPPPaymentSucceeded(stripeClient: Stripe, paymentIntent: St
       amountTax: 0,
       amountShipping: 0,
       items: parseMPPItems(paymentIntent.metadata?.items),
+      // A cart with a US-only item (app/lib/us-only.ts) could only ship to the US: its email names the US time alone.
+      // An order to a European country (app/lib/europe.ts) names that country's time.
+      shipsTo: mppShippingCountries(parseMPPItems(paymentIntent.metadata?.items), paymentIntent.shipping?.address?.country),
     };
     await runOnce(`mpp-confirmation:${paymentIntent.id}`, () => sendConfirmationEmail(confirmation)).catch((error) =>
       console.error('[MPP] Confirmation email not sent:', errorForLog(error))
@@ -473,12 +479,28 @@ async function handleMPPPaymentSucceeded(stripeClient: Stripe, paymentIntent: St
   await fulfilPaidOrder(toMPPOrder(paymentIntent, customerEmail ?? ""), paidAt);
 }
 
+/** An agent order item's product, variant and colour, from the shop's catalog. */
+function mppCatalogItem(item: MPPItem) {
+  const product = getProductByHandle(item.handle, { includeArchived: true });
+  const variant = product?.variants.edges.find((edge) => isSameId(edge.node.id, item.variantId))?.node;
+  const color = variant?.selectedOptions?.find((option) => option.name.toLowerCase() === "color")?.value;
+  return { product, variant, color };
+}
+
+/**
+ * The countries an agent order's cart could ship to, by the same rule as its purchase (app/lib/us-only.ts),
+ * or the European country it is going to: the purchase took one only while its setting was on (europe.ts).
+ */
+function mppShippingCountries(items: MPPItem[], country?: string | null): string[] {
+  if (isEuropeCountry(country)) return [country];
+  const known = items.filter((item) => item && typeof item === "object" && typeof item.handle === "string");
+  return cartShippingCountries(known.map((item) => ({ handle: item.handle, color: mppCatalogItem(item).color })));
+}
+
 /** Shapes an MPP payment like a Checkout order, so the owner alert has the address, sizes and totals. */
 function toMPPOrder(paymentIntent: Stripe.PaymentIntent, customerEmail: string): Order {
   const items: OrderItem[] = parseMPPItems(paymentIntent.metadata?.items).map((item: MPPItem) => {
-    const product = getProductByHandle(item.handle, { includeArchived: true });
-    const variant = product?.variants.edges.find((edge) => isSameId(edge.node.id, item.variantId))?.node;
-    const color = variant?.selectedOptions?.find((option) => option.name.toLowerCase() === "color")?.value;
+    const { product, variant, color } = mppCatalogItem(item);
     return {
       name: product?.title ?? item.handle,
       quantity: item.quantity,

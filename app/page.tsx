@@ -1,10 +1,12 @@
 import Link from "next/link";
 import Image from "next/image";
+import ProductPhoto from "@/app/components/ProductPhoto";
 import ChaosMonkeyCard from "@/app/components/ChaosMonkeyCard";
 import PrintRequestButton from "@/app/components/PrintRequestButton";
 import Asterisk from "@/app/components/Asterisk";
 import MonkeyTheorem from "@/app/components/MonkeyTheorem";
 import ProductCard from "@/app/components/product/ProductCard";
+import { toCardProduct } from "@/app/lib/card-product";
 import type { SimpleProduct } from "@/app/lib/catalog";
 import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
 import { newTileSeed, pickTileColors } from "@/app/lib/tileColors";
@@ -130,14 +132,13 @@ export default async function Home() {
           {heroImage && (
             <div className="relative w-full max-w-[510px] -rotate-[4deg] rounded-t-[260px] border-2 border-dark bg-club-paper px-4 pt-4 shadow-[8px_8px_0_#22221E] lg:px-5 lg:pt-5 lg:shadow-hard-lg">
               <div className="relative h-[350px] overflow-hidden rounded-t-[240px] lg:h-[470px]">
-                <Image
+                <ProductPhoto
                   src={heroImage.url}
                   alt={heroImage.altText || heroProduct.title}
                   fill
                   priority
                   sizes="(max-width: 1024px) 90vw, 510px"
                   className="object-cover"
-                  unoptimized={!heroImage.url.startsWith("http")}
                 />
               </div>
             </div>
@@ -234,7 +235,7 @@ export default async function Home() {
         </div>
         <div className="grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-14">
           {productsToShow.map((product, index) => (
-            <ProductCard key={product.id} product={product} index={index} color={tileColors[index]} />
+            <ProductCard key={product.id} product={toCardProduct(product)} index={index} color={tileColors[index]} />
           ))}
         </div>
         <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-y-2 border-dashed border-dark py-6">
@@ -255,13 +256,12 @@ export default async function Home() {
               href={`/products/${clubProduct.handle}`}
               className="relative block aspect-[4/5] -rotate-3 border-2 border-dark bg-club-paper shadow-hard-lg"
             >
-              <Image
+              <ProductPhoto
                 src={clubImage.url}
                 alt={clubImage.altText || clubProduct.title}
                 fill
                 sizes="(max-width: 1024px) 90vw, 45vw"
                 className="object-cover"
-                unoptimized={!clubImage.url.startsWith("http")}
               />
             </Link>
           )}

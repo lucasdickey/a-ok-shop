@@ -1,5 +1,6 @@
 import type { CartOfferTag } from "@/app/lib/cap-offer";
-import { normaliseCountry, shipsTo } from "@/app/lib/shipping";
+import { SHIPPING_COUNTRIES, normaliseCountry, shipsTo } from "@/app/lib/shipping";
+import { openEuropeCountries } from "@/app/lib/europe";
 
 /*
  * Labels put on every Stripe Checkout Session, so Stripe's records show where each
@@ -63,7 +64,7 @@ export function buildCheckoutLabels(input: {
   /** Already checked against the cart with cartOfferTag. */
   cartOffer?: CartOfferTag | null;
 }): CheckoutLabels {
-  const ships = shipsTo(input.country);
+  const ships = shipsTo(input.country, [...SHIPPING_COUNTRIES, ...openEuropeCountries()]);
   return {
     channel: input.channel,
     visitor_country: input.country ?? "unknown",

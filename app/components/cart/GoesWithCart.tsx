@@ -7,11 +7,13 @@ import { useCart, type CartItem } from './CartProvider';
 import { useVisitorCountry } from '@/app/components/ShippingNotice';
 import { track } from '@/app/lib/analytics';
 import {
+  cartSizePreferences,
   describeReason,
   pickCartLine,
   pickColor,
   pickForCountry,
   pickImage,
+  presetPickSize,
   type GoesWithCard,
 } from '@/app/lib/goes-with-card';
 import { sizesInColor } from '@/app/lib/sizes';
@@ -38,12 +40,6 @@ function loadPicks(variantIds: string[]): Promise<Loaded> {
     loaded.set(key, picks);
   }
   return picks;
-}
-
-/** The size every sized line in the cart shares, if they share one: the shopper's own pick, not a guess. */
-function cartSize(cart: CartItem[]): string | undefined {
-  const sizes = Array.from(new Set(cart.map((item) => item.size).filter((size): size is string => Boolean(size))));
-  return sizes.length === 1 ? sizes[0] : undefined;
 }
 
 /**
@@ -99,7 +95,7 @@ export default function GoesWithCart({ showPicks = true }: {
             pick={pick}
             position={index + 1}
             preferredColors={cart.map((item) => item.color)}
-            presetSize={cartSize(cart)}
+            cartSizes={cartSizePreferences(cart)}
             from={from}
             onAdd={addToCart}
             onOpen={closeCart}
@@ -114,7 +110,7 @@ function GoesWithRow({
   pick,
   position,
   preferredColors,
-  presetSize,
+  cartSizes,
   from,
   onAdd,
   onOpen,
@@ -122,7 +118,8 @@ function GoesWithRow({
   pick: GoesWithCard;
   position: number;
   preferredColors: Array<string | undefined>;
-  presetSize?: string;
+  /** The cart's sizes, best first (cartSizePreferences): the first one sold here is preset. */
+  cartSizes: string[];
   from: string;
   onAdd: (item: CartItem) => void;
   onOpen: () => void;
@@ -134,8 +131,7 @@ function GoesWithRow({
   const sizes = sizesInColor(pick.sizes, pick.variants ?? [], color);
   const [chosenSize, setChosenSize] = useState('');
   const size =
-    (chosenSize && sizes.includes(chosenSize) ? chosenSize : '') ||
-    (presetSize && sizes.includes(presetSize) ? presetSize : '');
+    (chosenSize && sizes.includes(chosenSize) ? chosenSize : '') || presetPickSize(sizes, cartSizes);
 
   const matchesColor = (variant: { color?: string }) => !color || !variant.color || variant.color === color;
   const variant =

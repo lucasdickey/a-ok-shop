@@ -6,6 +6,7 @@ import { isPickable } from "@/app/lib/goes-with";
 import { isClothing } from "@/app/lib/sizes";
 import { MONTHLY_DEAL_HANDLE } from "@/app/lib/monthly-deal";
 import { US_ONLY } from "@/app/lib/us-only";
+import { thankYouDeliverySteps } from "@/app/lib/delivery-time";
 import {
   CHRISTMAS_GIFT_CARD_DETAIL,
   CHRISTMAS_GIFT_CARD_LINE,
@@ -255,8 +256,8 @@ test("the plain line: no date, no promise, no urgency", () => {
 });
 
 test("the figures match the shop's own records", () => {
-  // The thank-you page's promise for placing an order by hand.
-  const thanks = readFileSync("app/checkout/success/page.tsx", "utf8");
+  // The thank-you page's promise for placing an order by hand (built in app/lib/delivery-time.ts).
+  const thanks = thankYouDeliverySteps().join(" ");
   assert.match(thanks, /within 1-2 business days/);
   assert.equal(PLACING_BUSINESS_DAYS, 2);
   // Printful's slowest times as the shop states them: "7-10 business days in the US and 6-9 in Canada".

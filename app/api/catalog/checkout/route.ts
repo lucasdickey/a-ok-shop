@@ -15,6 +15,8 @@ import {
 import { parseSourceTag } from "@/app/lib/source-tag";
 import { cartOfferTag } from "@/app/lib/cap-offer";
 import { findCatalogVariant } from "@/app/lib/catalog";
+import { parseShipTo } from "@/app/lib/europe";
+import { cartReturnUrl } from "@/app/lib/cart-open";
 
 function getBaseUrl(request: NextRequest): string {
   if (process.env.SITE_URL) return process.env.SITE_URL;
@@ -34,9 +36,12 @@ function getBaseUrl(request: NextRequest): string {
 
 /*
  * Checkout for the store's cart and for the begin_checkout tool (an AI agent in the
- * visitor's browser). Body: { items, channel?, analytics_id?, source_tag?, cart_offer?, dry_run? }.
+ * visitor's browser). Body: { items, channel?, analytics_id?, source_tag?, cart_offer?, return_path?, dry_run?, ship_to? }.
  * cart_offer "cap" tags the Stripe record only when the cart really holds the cap (app/lib/cap-offer.ts).
+ * return_path is the page the shopper pressed Checkout on: Stripe's Back arrow returns there, cart open.
  * With dry_run, it returns what checkout would charge and creates nothing in Stripe.
+ * ship_to names a European country whose setting is on (app/lib/europe.ts); while none is on, it
+ * is ignored.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -51,9 +56,14 @@ export async function POST(request: NextRequest) {
     }
 
     const country = visitorCountry(request.headers);
+    const destination = parseShipTo(body?.ship_to);
+    if ("error" in destination) {
+      return NextResponse.json({ error: destination.error }, { status: 400 });
+    }
+    const { shipTo } = destination;
 
     if (isDryRun(body?.dry_run)) {
-      const quote = quoteStoreCheckout(items, { country });
+      const quote = quoteStoreCheckout(items, { country, shipTo });
       if ("error" in quote) {
         return NextResponse.json({ error: quote.error }, { status: 400 });
       }
@@ -69,8 +79,10 @@ export async function POST(request: NextRequest) {
     }
 
     const analyticsId = parseAnalyticsId(body?.analytics_id);
+    const baseUrl = getBaseUrl(request);
     const result = await createStoreCheckoutSession(stripe, items, {
-      baseUrl: getBaseUrl(request),
+      baseUrl,
+      cancelUrl: cartReturnUrl(baseUrl, body?.return_path),
       labels: buildCheckoutLabels({
         channel: parseBrowserChannel(body?.channel),
         country,
@@ -82,6 +94,7 @@ export async function POST(request: NextRequest) {
         ),
       }),
       reuseKey: analyticsId ?? undefined,
+      shipTo,
     });
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: 400 });

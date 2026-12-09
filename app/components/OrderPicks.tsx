@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Image from 'next/image';
+import ProductPhoto from '@/app/components/ProductPhoto';
 import Link from 'next/link';
 import { track } from '@/app/lib/analytics';
 import { describeReason, pickColor, pickImage, pickPageHref, type GoesWithCard } from '@/app/lib/goes-with-card';
@@ -74,13 +74,12 @@ export default function OrderPicks({ orderRef }: { orderRef: string | null }) {
                   }`}
                 >
                   {image && (
-                    <Image
+                    <ProductPhoto
                       src={image.url}
                       alt=""
                       fill
                       sizes="(max-width: 640px) 50vw, 280px"
                       className="object-cover"
-                      unoptimized={!image.url.startsWith('http')}
                     />
                   )}
                 </Link>

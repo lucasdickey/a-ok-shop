@@ -1,0 +1,120 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { NextRequest } from "next/server";
+import { EUROPE, EUROPE_COUNTRIES, openEuropeCountries, parseShipTo } from "@/app/lib/europe";
+import { shopOutputs } from "./support/shop-outputs";
+import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
+
+/*
+ * With every European setting off (the default), nothing changes for any shopper or agent.
+ *
+ * tests/fixtures/shop-outputs-before-europe.json holds a fingerprint of 548 outputs, taken from main
+ * before the Europe settings existed: the dry-run quote and the exact Stripe session for every product
+ * in every color on sale, mixed carts, the store and agent checkout routes (asked plainly, and asked
+ * for Norway), the agent payment route's answers for US, Canadian, Norwegian, British and German
+ * addresses, the visitor-country answer, every agent guide and product search data, and every delivery
+ * line. Each must still be exactly the same.
+ *
+ * Refreshed once since, for a change of its own: the 184 Stripe sessions now carry each line's photo
+ * and no longer ask for a phone number (tests/phone-purchase.test.ts). With those two put back, every
+ * session matched the first fingerprints exactly; nothing else changed.
+ *
+ * Grown since for the A-OK cap: its 8 outputs (quote, session, guide and product data) are added,
+ * and the three agent pages that list products, or use the newest as an example, are refreshed.
+ * Every other output still matches.
+ */
+
+const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
+
+async function withSettings<T>(value: string | undefined, run: () => Promise<T>): Promise<T> {
+  const saved = SETTINGS.map((name) => process.env[name]);
+  for (const name of SETTINGS) {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  }
+  try {
+    return await run();
+  } finally {
+    SETTINGS.forEach((name, i) => {
+      if (saved[i] === undefined) delete process.env[name];
+      else process.env[name] = saved[i];
+    });
+  }
+}
+
+const before: Record<string, string> = JSON.parse(readFileSync("tests/fixtures/shop-outputs-before-europe.json", "utf8"));
+
+const quietly = async <T>(run: () => Promise<T>) => {
+  const log = console.log;
+  const warn = console.warn;
+  console.log = () => {};
+  console.warn = () => {};
+  try {
+    return await run();
+  } finally {
+    console.log = log;
+    console.warn = warn;
+  }
+};
+
+for (const [label, value] of [
+  ["unset", undefined],
+  ["set to false", "false"],
+  ["empty", ""],
+  ["set to yes, which isn't true", "yes"],
+] as const) {
+  test(`with every European setting ${label}, all ${Object.keys(before).length} outputs are exactly as before`, async () => {
+    await withSettings(value, async () => {
+      assert.deepEqual(openEuropeCountries(), []);
+      const now = await quietly(() => shopOutputs());
+      assert.deepEqual(Object.keys(now).sort(), Object.keys(before).sort());
+      const changed = Object.keys(before).filter((key) => now[key] !== before[key]);
+      assert.deepEqual(changed, [], `changed: ${changed.join(", ")}`);
+    });
+  });
+}
+
+test("while every setting is off, ship_to is ignored, whatever it says", async () => {
+  await withSettings(undefined, async () => {
+    for (const value of ["NO", "GB", "UK", "DE", "NL", "FR", "US", "", 42, null]) {
+      assert.deepEqual(parseShipTo(value), {}, String(value));
+    }
+    // A shopper's checkout asking for Norway gets the usual US and Canada checkout, as before.
+    const saved = process.env.STRIPE_SECRET_KEY;
+    delete process.env.STRIPE_SECRET_KEY;
+    try {
+      const { getProductByHandle } = await import("@/app/lib/catalog");
+      const tee = getProductByHandle("a-ok-sovereign-tee")!;
+      const variant = tee.variants.edges.map((e) => e.node).find((n) => n.availableForSale)!;
+      const response = await catalogCheckout(
+        new NextRequest("https://a-ok.ai/api/catalog/checkout", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-vercel-ip-country": "NO" },
+          body: JSON.stringify({ items: [{ variantId: variant.id, quantity: 1, size: "M", color: "Red" }], dry_run: true, ship_to: "NO" }),
+        })
+      );
+      assert.equal(response.status, 200);
+      const quote = await response.json();
+      assert.deepEqual(quote.shipping_countries, ["US", "CA"]);
+      assert.equal(quote.shipping_cents, 999);
+      assert.equal(quote.ships_to_visitor_country, false);
+    } finally {
+      if (saved !== undefined) process.env.STRIPE_SECRET_KEY = saved;
+    }
+  });
+});
+
+test("the cart offers no Ship to choice and looks nothing up while every country is closed", () => {
+  const cart = readFileSync("app/components/cart/CartDrawer.tsx", "utf8");
+  // The choice shows only with an open country, outside the monthly deal; the visitor lookup waits for one too.
+  assert.ok(cart.includes("const offerEurope = EUROPE_OPEN.length > 0 && !isMonthlyDeals;"));
+  assert.ok(cart.includes("if (EUROPE_OPEN.length === 0) return;"));
+  assert.ok(cart.includes("{offerEurope && ("));
+  // The request body gains ship_to only for a chosen European country.
+  assert.ok(cart.includes("...(destination ? { ship_to: destination } : {}),"));
+  // The browser agent tool takes ship_to only once a country is open.
+  const tools = readFileSync("app/components/WebMcpTools.tsx", "utf8");
+  assert.ok(tools.includes("...(europe.length > 0 && {"));
+  assert.ok(tools.includes('...(europe.length > 0 && typeof ship_to === "string" ? { ship_to } : {}),'));
+});

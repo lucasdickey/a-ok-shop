@@ -6,6 +6,7 @@ import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { createStoreCheckoutSession, quoteStoreCheckout, type CartItemInput } from "@/app/lib/store-checkout";
 import { cartShippingCountries, isUsOnly, US_ONLY, usOnlyColors, usOnlyNote } from "@/app/lib/us-only";
 import { regionName, shipsTo } from "@/app/lib/shipping";
+import { checkoutDeliveryNote } from "@/app/lib/delivery-time";
 import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE } from "@/app/lib/monthly-deal";
 import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
 import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
@@ -119,7 +120,7 @@ test("a cart of fast items keeps both countries", async () => {
   // The submit line is the shop's usual delivery note, with no US-only wording added.
   assert.equal(
     stripeText(params, "submit"),
-    "Printed to order. Delivery takes about 7-10 business days in the US and 6-9 in Canada.",
+    checkoutDeliveryNote(),
   );
 });
 
