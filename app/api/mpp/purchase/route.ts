@@ -66,6 +66,20 @@ function shippingError(): string {
   return `\`shipping\` must be { name, address: { line1, line2?, city, state (US and CA), postal_code, country } } with country ${countries.slice(0, -1).join(', ')} or ${countries[countries.length - 1]}`;
 }
 
+/**
+ * The address's country as a two-letter code, read whole: " us " is US, and "UK" is GB (the
+ * standard code). Anything else, like a country's name, is null, never cut to its first two
+ * letters: "Northern Ireland" isn't Norway (NO), nor "Denmark" Germany (DE), nor "Cambodia" Canada.
+ * Undefined when no country was sent.
+ */
+function parseCountry(value: unknown): string | null | undefined {
+  if (value === undefined || value === null || (typeof value === 'string' && !value.trim())) return undefined;
+  if (typeof value !== 'string') return null;
+  const code = value.trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(code)) return null;
+  return code === 'UK' ? 'GB' : code;
+}
+
 /** Checks the shipping address. Returns undefined when none was sent. */
 function parseShipping(raw: unknown): MPPShipping | { error: string } | undefined {
   if (raw === undefined || raw === null) return undefined;
@@ -85,9 +99,15 @@ function parseShipping(raw: unknown): MPPShipping | { error: string } | undefine
     city: text(fields.city, 100),
     state: text(fields.state, 100),
     postal_code: text(fields.postal_code, 20),
-    country: text(fields.country, 2)?.toUpperCase(),
   };
-  const { name: shipName, line1, city, state, postal_code, country } = parsed;
+  const country = parseCountry(fields.country);
+  if (country === null) {
+    const allowed = shippingCountries();
+    return {
+      error: `\`shipping.address.country\` must be a two-letter country code, not a name: ${allowed.slice(0, -1).join(', ')} or ${allowed[allowed.length - 1]}`,
+    };
+  }
+  const { name: shipName, line1, city, state, postal_code } = parsed;
   // A state or province is needed for the US and Canada; European addresses (europe.ts) have none to give,
   // and Printful takes them without one.
   const needsState = !(isEuropeCountry(country) && openEuropeCountries().includes(country));

@@ -16,6 +16,13 @@
  * in EUROPE_COLORS can go. Selling in any of these countries brings tax duties, so turning one on is
  * the owner's decision.
  *
+ * Two weeks first: a country opens only if an order can reach it within two weeks at worst, counting
+ * the days an order waits to be placed with Printful (PLACING_BUSINESS_DAYS, app/lib/placing.ts) and
+ * Printful's slowest time there. While orders are placed by hand (2 business days), Norway (7-10
+ * business days from Printful, 12 in all, about 16 calendar days) stays closed even with its setting
+ * "true", and the server log says so once per run (the build log included). It opens by itself once
+ * PLACING_BUSINESS_DAYS is 0. The UK, the Netherlands and Germany fit, at 10 business days exactly.
+ *
  * The settings start NEXT_PUBLIC_ so the browser (the cart's "Ship to" choice, the product page's
  * shipping line, the agent tools) reads the same value as checkout. Next.js reads them when it
  * builds the site, so a change in Vercel takes effect at the next deploy.
@@ -23,12 +30,17 @@
  * Kept free of catalog imports so the browser can read it.
  */
 
+import { PLACING_BUSINESS_DAYS } from "@/app/lib/placing";
+
 export const EUROPE_COUNTRIES = ["GB", "NL", "DE", "NO"] as const;
 
 export type EuropeCountry = (typeof EUROPE_COUNTRIES)[number];
 
 export type EuropeRule = {
-  /** The setting that opens this country: "true" opens it, anything else (or nothing) keeps it closed. */
+  /**
+   * The setting that opens this country: "true" opens it, if an order can get there within two weeks
+   * (fitsTwoWeeks); anything else (or nothing) keeps it closed.
+   */
   setting: string;
   /** For sentences: "the UK", "Norway". */
   name: string;
@@ -114,9 +126,70 @@ export function europeSettings(): EuropeSettings {
   };
 }
 
-/** The European countries open now, in the shop's usual order. Empty unless a setting is "true". */
-export function openEuropeCountries(settings: EuropeSettings = europeSettings()): EuropeCountry[] {
-  return EUROPE_COUNTRIES.filter((country) => settings[country]?.trim().toLowerCase() === "true");
+/** Two calendar weeks, in business days: the longest the shop lets a delivery take. */
+export const TWO_WEEKS_BUSINESS_DAYS = 10;
+
+/*
+ * For tests only: the placing wait that the country check reads, so a test can try the shop as it
+ * will be once orders reach Printful on their own (0). Nothing in the shop sets it.
+ */
+let placingDaysForTests: number | undefined;
+
+/** Tests only: check countries as if orders waited this many business days to be placed; undefined undoes it. */
+export function setPlacingDaysForTests(days: number | undefined): void {
+  placingDaysForTests = days;
+}
+
+function placingDaysNow(): number {
+  return placingDaysForTests ?? PLACING_BUSINESS_DAYS;
+}
+
+/**
+ * True when an order to this country arrives within two weeks at worst: the wait before it is placed
+ * with Printful, then Printful's slowest time there.
+ */
+export function fitsTwoWeeks(country: EuropeCountry, placingDays: number = placingDaysNow()): boolean {
+  return Math.max(0, placingDays) + EUROPE[country].slowestBusinessDays <= TWO_WEEKS_BUSINESS_DAYS;
+}
+
+const isOn = (value: string | undefined) => value?.trim().toLowerCase() === "true";
+
+/** Countries whose setting is "true" that stay closed, as they can't be reached within two weeks. */
+export function heldEuropeCountries(
+  settings: EuropeSettings = europeSettings(),
+  placingDays: number = placingDaysNow()
+): EuropeCountry[] {
+  return EUROPE_COUNTRIES.filter((country) => isOn(settings[country]) && !fitsTwoWeeks(country, placingDays));
+}
+
+/** One sentence on why these countries stay closed though their setting is "true". */
+export function heldEuropeWarning(held: readonly EuropeCountry[], placingDays: number = placingDaysNow()): string {
+  const settings = held.map((country) => EUROPE[country].setting).join(", ");
+  const times = held.map((country) => `${EUROPE[country].slowestBusinessDays} business days in ${EUROPE[country].name}`).join(", ");
+  return (
+    `[europe] ${settings} ${held.length === 1 ? "is" : "are"} "true", but ${europeNames(held)} ${held.length === 1 ? "stays" : "stay"} closed: ` +
+    `orders wait up to ${placingDays} business days to be placed with Printful, then take up to ${times}, ` +
+    `over two weeks (${TWO_WEEKS_BUSINESS_DAYS} business days). ${held.length === 1 ? "It opens" : "They open"} once PLACING_BUSINESS_DAYS ` +
+    `(app/lib/placing.ts) is 0, when every paid order reaches Printful on its own.`
+  );
+}
+
+let heldWarned = false;
+
+/**
+ * The European countries open now, in the shop's usual order: each whose setting is "true" and that
+ * an order can reach within two weeks. Empty unless a setting is "true".
+ */
+export function openEuropeCountries(settings?: EuropeSettings, placingDays: number = placingDaysNow()): EuropeCountry[] {
+  const current = settings ?? europeSettings();
+  if (settings === undefined && !heldWarned && typeof window === "undefined") {
+    const held = heldEuropeCountries(current, placingDays);
+    if (held.length > 0) {
+      heldWarned = true;
+      console.warn(heldEuropeWarning(held, placingDays));
+    }
+  }
+  return EUROPE_COUNTRIES.filter((country) => isOn(current[country]) && fitsTwoWeeks(country, placingDays));
 }
 
 export function isEuropeCountry(code: unknown): code is EuropeCountry {
