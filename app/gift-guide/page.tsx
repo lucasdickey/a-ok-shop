@@ -1,6 +1,5 @@
 import Link from "next/link";
 import ChristmasOrderBy from "@/app/components/ChristmasOrderBy";
-import ProductCard from "@/app/components/product/ProductCard";
 import { formatCents } from "@/app/lib/free-shipping";
 import {
   GIFT_GUIDE_DESCRIPTION,
@@ -11,8 +10,12 @@ import {
 } from "@/app/lib/gift-guide";
 import { GIFT_GUIDE_SHARE_IMAGE, shareMetadata } from "@/app/lib/share";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
+import { europeAlsoLines } from "@/app/lib/delivery-time";
+import { openEuropeCountries } from "@/app/lib/europe";
 import ChristmasLateNote from "./ChristmasLateNote";
 import GiftGuideTracker from "./GiftGuideTracker";
+import GiftPickCard from "./GiftPickCard";
+import { toCardProduct } from "@/app/lib/card-product";
 
 /*
  * The gift guide: for someone buying a present for a person who works in AI or follows it
@@ -69,10 +72,12 @@ export default function GiftGuidePage() {
                 const index = position++;
                 return (
                   <li key={item.product.id} className="flex flex-col">
-                    <ProductCard
-                      product={item.product}
+                    {/* With its own colour, size and Add, so a phone shopper can add from the guide. No card
+                        is in a phone's first screen, so none of their photos is fetched ahead of the page. */}
+                    <GiftPickCard
+                      product={toCardProduct(item.product)}
                       index={index}
-                      priority={index < 4}
+                      priority={false}
                       sourceTag={GIFT_GUIDE_SOURCE_TAG}
                     />
                     <p className="mt-4 text-sm leading-relaxed">{item.joke}</p>
@@ -94,9 +99,13 @@ export default function GiftGuidePage() {
               <Link href="/returns">returns</Link>). Each product page lists its sizes.
             </li>
             <li>
-              We ship to {SHIPPING_REGION}. A few pieces ship to US addresses only, marked above. Shipping is free
+              We ship to {SHIPPING_REGION}.{" "}
+              {openEuropeCountries().length === 0
+                ? "A few pieces ship to US addresses only, marked above."
+                : "A few pieces don't ship to Canada, marked above."}{" "}
+              Shipping is free
               from {formatCents(FREE_SHIPPING_THRESHOLD_CENTS)}, and a flat {formatCents(FLAT_SHIPPING_CENTS)} below
-              that.
+              that.{europeAlsoLines() ? ` ${europeAlsoLines()}` : ""}
             </li>
             {/* Only while the shop's Christmas line says an order may not arrive in time. */}
             <ChristmasLateNote lines={lines} />

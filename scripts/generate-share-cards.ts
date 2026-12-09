@@ -6,6 +6,7 @@
  *   npm run share-cards                 every product on sale, and the game's and gift guide's cards
  *   npm run share-cards -- <handle>...  just these
  *   npm run share-cards -- gift-guide   just the gift guide's card
+ *   npm run share-cards -- agents       just the "Send your agent" page's card
  *
  * Run it after adding a product or changing a price, name or first photo: until then the
  * product page shows the site-wide card, and `npm test` says which cards are out of date.
@@ -24,6 +25,7 @@ import { GAME_SHARE_IMAGE, productCardFacts, SHARE_CARD_SIZE, shareCardPath, typ
 
 // Kept on its own line so it merges beside other changes to the import above.
 import { GIFT_GUIDE_SHARE_IMAGE } from "@/app/lib/share";
+import { AGENTS_SHARE_IMAGE } from "@/app/lib/share";
 
 const require = createRequire(import.meta.url);
 // Next's own image codecs (WebP in, PNG and JPEG out); the card renderer can't read WebP.
@@ -69,6 +71,9 @@ async function photoData(url: string): Promise<string> {
 }
 
 const h = React.createElement;
+
+/** The "Send your agent" card's photo: the March of the Agents tee. */
+const AGENTS_PHOTO = "/images/products/a-ok-march-of-the-agents-tee-0.png";
 
 /** The gift guide card's photo: the Long Context Tee, one of the guide's picks. */
 const GIFT_GUIDE_PHOTO = "/images/products/a-ok-long-context-tee-black.webp";
@@ -183,8 +188,9 @@ function sizeRange(product: SimpleProduct): string {
 async function main() {
   const args = process.argv.slice(2);
   const giftGuideOnly = args.length === 1 && args[0] === "gift-guide";
-  const wanted = giftGuideOnly ? [] : args;
-  const products = giftGuideOnly ? [] : getAllProducts().filter((p) => wanted.length === 0 || wanted.includes(p.handle));
+  const agentsOnly = args.length === 1 && args[0] === "agents";
+  const wanted = giftGuideOnly || agentsOnly ? [] : args;
+  const products = giftGuideOnly || agentsOnly ? [] : getAllProducts().filter((p) => wanted.length === 0 || wanted.includes(p.handle));
   if (wanted.length > 0 && products.length !== wanted.length) {
     throw new Error(`Not on sale or not found: ${wanted.filter((w) => !products.some((p) => p.handle === w)).join(", ")}`);
   }
@@ -200,7 +206,24 @@ async function main() {
     return jpeg;
   };
 
-  if (wanted.length === 0) {
+  if (wanted.length === 0 && !giftGuideOnly) {
+    // The "Send your agent" page's card (app/agents): no price, so it never needs redrawing for one.
+    await draw(
+      {
+        kind: "For AI agents",
+        name: "Send your agent",
+        line: "Copy one prompt. You pay.",
+        slipTop: ["It opens checkout", "a-ok.ai/agents"],
+        slipBottom: "Printed when you order",
+        big: "A–OK",
+        photo: await photoData(AGENTS_PHOTO),
+      },
+      AGENTS_SHARE_IMAGE.url
+    );
+    console.log(`${AGENTS_SHARE_IMAGE.url}  the agents page`);
+  }
+
+  if (wanted.length === 0 && !agentsOnly) {
     // The gift guide's card (app/gift-guide): no price, so it never needs redrawing for one.
     await draw(
       {
@@ -217,7 +240,7 @@ async function main() {
     console.log(`${GIFT_GUIDE_SHARE_IMAGE.url}  the gift guide`);
   }
 
-  if (wanted.length === 0 && !giftGuideOnly) {
+  if (wanted.length === 0 && !giftGuideOnly && !agentsOnly) {
     // The game's card: its prize is the 25% code the game gives on a win (app/api/discount).
     await draw(
       {

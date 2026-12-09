@@ -43,6 +43,14 @@ export const GIFT_GUIDE_SHARE_IMAGE: ShareImage = {
   alt: "A-OK gift guide: tees and hoodies for someone who works in AI, with each joke explained.",
 };
 
+/** The "Send your agent" page's card (/agents), drawn by the same script. No price on it. */
+export const AGENTS_SHARE_IMAGE: ShareImage = {
+  url: "/images/share/agents.jpg",
+  width: 1200,
+  height: 630,
+  alt: "A-OK: your AI agent can shop here. Copy the prompt; it finds a tee and opens checkout, and you pay.",
+};
+
 /** Where a product's drawn card is served. */
 export const shareCardPath = (handle: string) => `/images/share/${handle}.jpg`;
 

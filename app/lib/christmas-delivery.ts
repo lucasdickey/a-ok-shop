@@ -1,4 +1,5 @@
 import { MONTHLY_DEAL_HANDLE } from "@/app/lib/monthly-deal";
+import { PLACING_BUSINESS_DAYS } from "@/app/lib/placing";
 import { SHIPPING_COUNTRIES, regionName, type ShippingCountry } from "@/app/lib/shipping";
 import { cartShippingCountries } from "@/app/lib/us-only";
 
@@ -28,12 +29,8 @@ import { cartShippingCountries } from "@/app/lib/us-only";
 /** Calendar days are counted here. */
 export const SHOP_TIME_ZONE = "America/New_York";
 
-/**
- * Business days an order can wait before it is placed with Printful. While orders are placed by
- * hand, the thank-you page promises "within 1-2 business days" (app/checkout/success/page.tsx).
- * Set to 0 only once every paid order reaches Printful, confirmed, the moment it is paid.
- */
-export const PLACING_BUSINESS_DAYS = 2;
+/** Business days an order can wait before it is placed with Printful: see app/lib/placing.ts. */
+export { PLACING_BUSINESS_DAYS };
 
 /**
  * Printful's slowest published time, in business days with printing included, for anything on

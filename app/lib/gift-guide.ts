@@ -1,6 +1,6 @@
 import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
 import { NO_DELIVERY_TIME } from "@/app/lib/christmas-delivery";
-import { isUsOnly, usOnlyColors } from "@/app/lib/us-only";
+import { isUsOnly, usOnlyColors, usOnlyPlace } from "@/app/lib/us-only";
 
 /*
  * The gift guide (/gift-guide): products grouped by the kind of person they suit, each with one
@@ -180,9 +180,11 @@ function colorsOf(product: SimpleProduct): string[] {
 export function giftGuideShippingNote(product: Pick<SimpleProduct, "handle" | "options">): string | null {
   const colors = colorsOf(product as SimpleProduct);
   const slow = usOnlyColors(product.handle, colors);
-  if (isUsOnly(product.handle) || (colors.length > 0 && slow.length === colors.length)) return "Ships to US addresses only.";
+  if (isUsOnly(product.handle) || (colors.length > 0 && slow.length === colors.length)) {
+    return usOnlyPlace() === "the US only" ? "Ships to US addresses only." : `Ships to ${usOnlyPlace()}.`;
+  }
   if (slow.length === 0) return null;
-  return `${slow.join(" and ")} ${slow.length > 1 ? "ship" : "ships"} to the US only.`;
+  return `${slow.join(" and ")} ${slow.length > 1 ? "ship" : "ships"} to ${usOnlyPlace()}.`;
 }
 
 /**

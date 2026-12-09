@@ -117,8 +117,10 @@ test("product search data matches the catalog's price and the checkout's shippin
     const amount = Number(product.priceRange.minVariantPrice.amount);
     assert.equal(data.offers.price, amount.toFixed(2));
     assert.equal(data.offers.priceCurrency, product.priceRange.minVariantPrice.currencyCode);
-    assert.equal(data.offers.shippingDetails.shippingRate.value, amount >= 50 ? "0.00" : "9.99");
-    const countries = data.offers.shippingDetails.shippingDestination.map((d) => d.addressCountry);
+    // The US and Canada rate comes first; a list only once a European country is open (app/lib/europe.ts).
+    const home = [data.offers.shippingDetails].flat()[0];
+    assert.equal(home.shippingRate.value, amount >= 50 ? "0.00" : "9.99");
+    const countries: string[] = home.shippingDestination.map((d) => d.addressCountry);
     assert.ok(countries.includes("US"));
     const colors = product.options?.find((o) => o.name.toLowerCase() === "color")?.values ?? [];
     const canadaPossible = colors.length > 0 ? colors.some((c) => !isUsOnly(product.handle, c)) : !isUsOnly(product.handle);
