@@ -15,6 +15,7 @@ import { cardPhotoSizes, productPagePhotoSizes, productPhotoLoader } from "@/app
  */
 
 const ORIGINAL_WIDTH = 1122; // the product photos' own width
+const CLOSE_UP = 2; // a chest close-up is drawn at twice its box (scale-[2])
 const PHOTO = "/images/products/a-ok-all-angles-tee-yellow-front.webp";
 
 type Screen = { name: string; width: number; dpr: number };
@@ -115,11 +116,32 @@ test("phones load the same copy as before, or a smaller one, and never the photo
     const before = chosenFile(c.before, PHONE);
     assert.ok(fileWidth(now) <= fileWidth(before), `${c.what}: ${now}, was ${before}`);
     assert.match(now, /\/sized\//, c.what);
-    // Never narrower than the box shows (close-ups unzoomed on phones: see app/lib/product-photo.ts).
+    // Never narrower than the box shows, unzoomed (zoomed, for the shop's grid of two, in the next test).
     assert.ok(fileWidth(now) >= c.phoneBox * PHONE.dpr, `${c.what}: ${now} for ${c.phoneBox * PHONE.dpr}px`);
   }
   // The shop's grid of two: a 640 copy, not the 1080.
   assert.match(chosenFile(cardPhotoSizes({ phoneColumns: 2 }), PHONE), /\/sized\/640\//);
+});
+
+test("on phones the close-up in the shop's grid of two loads a copy at least as wide as it is drawn", () => {
+  // Its box in CSS px, measured in Chromium: half the screen less 44px. Drawn at twice that.
+  const phones: { screen: Screen; box: number }[] = [
+    { screen: { name: "phone 360 at 2", width: 360, dpr: 2 }, box: 136 },
+    { screen: { name: "phone 375 at 2", width: 375, dpr: 2 }, box: 144 },
+    { screen: PHONE, box: 151 },
+    { screen: { name: "phone 430 at 3", width: 430, dpr: 3 }, box: 171 },
+  ];
+  const sizes = cardPhotoSizes({ closeUp: true, phoneColumns: 2 });
+  for (const { screen, box } of phones) {
+    const drawn = box * CLOSE_UP * screen.dpr;
+    const file = chosenFile(sizes, screen);
+    assert.ok(fileWidth(file) >= drawn, `${screen.name}: ${file} for ${drawn}px drawn`);
+    // A copy, not the photo itself, and no wider than before the copies were sized for phones.
+    assert.match(file, /\/sized\//, screen.name);
+    assert.ok(fileWidth(file) <= fileWidth(chosenFile(CARD_BEFORE, screen)), `${screen.name}: ${file}`);
+  }
+  // The 390 phone at density 3 draws it 906px wide: the 1080 copy, not the 640.
+  assert.match(chosenFile(sizes, PHONE), /\/sized\/1080\//);
 });
 
 test("cards and the product page take their hints from these, close-ups counted", () => {

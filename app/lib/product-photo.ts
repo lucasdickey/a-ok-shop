@@ -35,19 +35,23 @@ export function productPhotoLoader({ src, width }: { src: string; width: number;
 /*
  * `sizes` hints: how wide a photo shows at each screen width, so the browser asks for a copy at least
  * that wide. A chest close-up is drawn at twice its box (scale-[2]), so above phone widths it asks for
- * twice the width, and an ordinary desktop screen gets the photo itself, as before the copies. Phones
- * keep the plain hint: they already get the 1080 copy, within 4% of the 1122 px photo, and asking for
- * more would only send the full photo over mobile data.
+ * twice the width, and an ordinary desktop screen gets the photo itself, as before the copies. A full-width
+ * phone photo keeps the plain hint: it already gets the 1080 copy, within 4% of the 1122 px photo, and
+ * asking for more would only send the full photo over mobile data. A close-up in the shop's grid of two
+ * asks for twice its box, as drawn: the 1080 copy on a 390px phone at density 3, the 640 on a 360px
+ * phone at density 2.
  */
 const CLOSE_UP_ZOOM = 2;
 
 /**
  * A product card's photo. On phones the page's 20px side margins (px-5) take 40px, and a grid of two
- * (the shop's) also loses its 12px gap. Wider screens show two to five cards a row.
+ * (the shop's) also loses its 12px gap. Measured in Chromium, a card in that grid is half the screen less
+ * 44px (the page's sheet adds its own gutters), so a close-up there, drawn at twice its box, is the
+ * screen less 88px. Wider screens show two to five cards a row.
  */
 export function cardPhotoSizes({ closeUp = false, phoneColumns = 1 }: { closeUp?: boolean; phoneColumns?: 1 | 2 } = {}): string {
   const zoom = closeUp ? CLOSE_UP_ZOOM : 1;
-  const phone = phoneColumns === 2 ? "calc(50vw - 26px)" : "calc(100vw - 40px)";
+  const phone = phoneColumns === 2 ? (closeUp ? "calc(100vw - 88px)" : "calc(50vw - 26px)") : "calc(100vw - 40px)";
   return `(max-width: 720px) ${phone}, (max-width: 1100px) ${50 * zoom}vw, ${33 * zoom}vw`;
 }
 
