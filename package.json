@@ -11,7 +11,8 @@
     "lint": "next lint",
     "share-cards": "node --import ./scripts/test/register.mjs scripts/generate-share-cards.ts",
     "check:share-cards": "node --import ./scripts/test/register.mjs scripts/check-share-cards.ts",
-    "test": "node --import ./scripts/test/register.mjs --test tests/*.test.ts"
+    "test": "node --import ./scripts/test/register.mjs --test tests/*.test.ts",
+    "check:automatic-orders": "PRINT_FILES_DIR=${PRINT_FILES_DIR:-../a-ok-print-files} node --import ./scripts/test/register.mjs --test tests/automatic-orders.test.ts"
   },
   "dependencies": {
     "@vercel/analytics": "^1.5.0",
