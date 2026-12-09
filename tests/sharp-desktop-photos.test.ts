@@ -167,10 +167,12 @@ test("on phones a photo on its own row loads a copy as wide as its box, not the 
       const file = chosenFile(sizes(portrait), screen);
       assert.ok(fileWidth(file) >= Math.min(box * screen.dpr, ORIGINAL_WIDTH), `${what} on ${screen.name}: ${file} for ${box * screen.dpr}px`);
       assert.ok(fileWidth(file) <= fileWidth(chosenFile(before, screen)), `${what} on ${screen.name}: ${file}, bigger than before`);
-      // On the product page a wide photo loads just what it did before; a card asks for its drawn width
-      // (tests/wide-card-photos.test.ts). A photo of unknown shape loads what it did before on both.
+      // A wide photo fitted whole inside the product page's box loads just what it did before; one cropped
+      // to fill a box asks for its drawn width (tests/wide-card-photos.test.ts). A photo of unknown shape
+      // loads what it did before on both.
       if (what === "product page photo") {
-        assert.equal(chosenFile(sizes(wide), screen), chosenFile(before, screen), `${what} wide on ${screen.name}`);
+        const contained = productPagePhotoSizes({ contained: true, photo: wide });
+        assert.equal(chosenFile(contained, screen), chosenFile(before, screen), `${what} wide on ${screen.name}`);
       }
       assert.equal(chosenFile(sizes(), screen), chosenFile(before, screen), `${what} unknown shape on ${screen.name}`);
     }
@@ -197,7 +199,7 @@ test("cards and the product page take their hints from these, close-ups and the 
   assert.match(readFileSync("app/products/ProductBrowser.tsx", "utf8"), /<ProductCard[^>]*phoneColumns=\{2\}/);
   assert.match(
     readFileSync("app/products/[handle]/ProductPageClient.tsx", "utf8"),
-    /sizes=\{productPagePhotoSizes\(\{ closeUp: selectedImage\?\.presentation === 'chest-detail', photo: selectedImage \}\)\}/
+    /sizes=\{productPagePhotoSizes\(\{ closeUp: selectedFit === 'close-up', contained: selectedFit === 'contain', photo: selectedImage \}\)\}/
   );
   assert.match(readFileSync("app/products/[handle]/page.tsx", "utf8"), /width: node\.width,\s+height: node\.height,/);
 });
