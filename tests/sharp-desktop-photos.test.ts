@@ -28,7 +28,7 @@ const DESKTOPS: Screen[] = [
 
 /** A `sizes` length at a screen width: "45vw", "600px" or "calc(50vw - 26px)". */
 function lengthAt(length: string, screenWidth: number): number {
-  const calc = length.match(/^calc\((\d+)vw - (\d+)px\)$/);
+  const calc = length.match(/^calc\(([\d.]+)vw - (\d+)px\)$/);
   if (calc) return (Number(calc[1]) * screenWidth) / 100 - Number(calc[2]);
   const vw = length.match(/^(\d+)vw$/);
   if (vw) return (Number(vw[1]) * screenWidth) / 100;
@@ -167,8 +167,11 @@ test("on phones a photo on its own row loads a copy as wide as its box, not the 
       const file = chosenFile(sizes(portrait), screen);
       assert.ok(fileWidth(file) >= Math.min(box * screen.dpr, ORIGINAL_WIDTH), `${what} on ${screen.name}: ${file} for ${box * screen.dpr}px`);
       assert.ok(fileWidth(file) <= fileWidth(chosenFile(before, screen)), `${what} on ${screen.name}: ${file}, bigger than before`);
-      // A wide photo, a photo of unknown shape and a close-up load just what they did before.
-      assert.equal(chosenFile(sizes(wide), screen), chosenFile(before, screen), `${what} wide on ${screen.name}`);
+      // On the product page a wide photo loads just what it did before; a card asks for its drawn width
+      // (tests/wide-card-photos.test.ts). A photo of unknown shape loads what it did before on both.
+      if (what === "product page photo") {
+        assert.equal(chosenFile(sizes(wide), screen), chosenFile(before, screen), `${what} wide on ${screen.name}`);
+      }
       assert.equal(chosenFile(sizes(), screen), chosenFile(before, screen), `${what} unknown shape on ${screen.name}`);
     }
     // The biggest phones: the 1080 copy (drawn 1074px), not the 1122px photo.
