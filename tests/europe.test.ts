@@ -9,8 +9,12 @@ import {
   EUROPE_COLORS,
   EUROPE_COUNTRIES,
   europeCountriesFor,
+  fitsTwoWeeks,
+  heldEuropeCountries,
+  heldEuropeWarning,
   openEuropeCountries,
   parseShipTo,
+  setPlacingDaysForTests,
   shipsToEurope,
   type EuropeCountry,
 } from "@/app/lib/europe";
@@ -39,13 +43,28 @@ import { shopOutputs } from "./support/shop-outputs";
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
 
-/** Runs with exactly these countries open. */
-async function withOpen<T>(countries: readonly EuropeCountry[], run: () => Promise<T> | T): Promise<T> {
+/** Whether the countries are checked as if orders reached Printful on their own (see withOpen). */
+let automaticNow = false;
+
+/**
+ * Runs with exactly these countries' settings on. Norway opens only once orders reach Printful on
+ * their own (two weeks: app/lib/europe.ts), so a test of an open Norway passes automatic: true, which
+ * checks countries as if orders waited no days to be placed. The delivery lines still count today's
+ * wait, so they read "up to 12 business days in Norway".
+ */
+async function withOpen<T>(
+  countries: readonly EuropeCountry[],
+  run: () => Promise<T> | T,
+  { automatic = false }: { automatic?: boolean } = {}
+): Promise<T> {
   const saved = SETTINGS.map((name) => process.env[name]);
+  const savedAutomatic = automaticNow;
   for (const country of EUROPE_COUNTRIES) {
     if (countries.includes(country)) process.env[EUROPE[country].setting] = "true";
     else delete process.env[EUROPE[country].setting];
   }
+  automaticNow = automatic;
+  setPlacingDaysForTests(automatic ? 0 : undefined);
   try {
     return await run();
   } finally {
@@ -53,6 +72,8 @@ async function withOpen<T>(countries: readonly EuropeCountry[], run: () => Promi
       if (saved[i] === undefined) delete process.env[name];
       else process.env[name] = saved[i];
     });
+    automaticNow = savedAutomatic;
+    setPlacingDaysForTests(savedAutomatic ? 0 : undefined);
   }
 }
 
@@ -196,10 +217,74 @@ test("each country has its own setting, and only \"true\" opens it", () => {
     ["NEXT_PUBLIC_SHIP_TO_UK", "NEXT_PUBLIC_SHIP_TO_NETHERLANDS", "NEXT_PUBLIC_SHIP_TO_GERMANY", "NEXT_PUBLIC_SHIP_TO_NORWAY"]
   );
   assert.deepEqual(openEuropeCountries({}), []);
-  assert.deepEqual(openEuropeCountries({ NO: "true" }), ["NO"]);
-  assert.deepEqual(openEuropeCountries({ NO: " TRUE " }), ["NO"]);
+  assert.deepEqual(openEuropeCountries({ GB: "true" }), ["GB"]);
+  assert.deepEqual(openEuropeCountries({ GB: " TRUE " }), ["GB"]);
   assert.deepEqual(openEuropeCountries({ NO: "1", GB: "yes", DE: "on", NL: "false" }), []);
-  assert.deepEqual(openEuropeCountries({ NO: "true", GB: "true", DE: "true", NL: "true" }), ["GB", "NL", "DE", "NO"]);
+  assert.deepEqual(openEuropeCountries({ NO: "true", GB: "true", DE: "true", NL: "true" }), ["GB", "NL", "DE"]);
+  // Once orders reach Printful on their own, Norway's setting opens it too.
+  assert.deepEqual(openEuropeCountries({ NO: " TRUE " }, 0), ["NO"]);
+  assert.deepEqual(openEuropeCountries({ NO: "true", GB: "true", DE: "true", NL: "true" }, 0), ["GB", "NL", "DE", "NO"]);
+});
+
+test("Norway stays closed while orders are placed by hand, even with its setting \"true\"", async () => {
+  // Today: 2 business days to place an order by hand, then up to 10 from Printful, is 12: over two weeks.
+  assert.equal(fitsTwoWeeks("NO"), false);
+  assert.equal(fitsTwoWeeks("NO", 0), true);
+  assert.deepEqual(EUROPE_COUNTRIES.filter((country) => fitsTwoWeeks(country)), ["GB", "NL", "DE"]);
+  // The same answer as the delivery lines' own sum.
+  for (const country of EUROPE_COUNTRIES) {
+    assert.equal(fitsTwoWeeks(country), longestBusinessDays(country) <= 10, country);
+    assert.equal(fitsTwoWeeks(country, 0), longestBusinessDays(country, 0) <= 10, country);
+  }
+  assert.deepEqual(openEuropeCountries({ NO: "true" }), []);
+  assert.deepEqual(heldEuropeCountries({ NO: "true", GB: "true" }), ["NO"]);
+  assert.deepEqual(heldEuropeCountries({ NO: "true" }, 0), []);
+  assert.deepEqual(heldEuropeCountries({ NO: "false" }), []);
+  assert.equal(
+    heldEuropeWarning(["NO"], 2),
+    '[europe] NEXT_PUBLIC_SHIP_TO_NORWAY is "true", but Norway stays closed: orders wait up to 2 business days to be placed with Printful, then take up to 10 business days in Norway, over two weeks (10 business days). It opens once PLACING_BUSINESS_DAYS (app/lib/placing.ts) is 0, when every paid order reaches Printful on its own.'
+  );
+
+  // On every path: with only Norway's setting on, the shop is the US and Canada shop it always was.
+  const saved = { key: process.env.STRIPE_SECRET_KEY, net: process.env.STRIPE_NETWORK_ID };
+  process.env.STRIPE_SECRET_KEY = "sk_test_europe";
+  process.env.STRIPE_NETWORK_ID = "net_europe";
+  try {
+    await withOpen(["NO"], () =>
+      withoutStripe(() =>
+        quietly(async () => {
+          assert.deepEqual(openEuropeCountries(), []);
+          const items = [line("a-ok-sovereign-tee", "Red")];
+          const store = await (
+            await catalogCheckout(post("https://a-ok.ai/api/catalog/checkout", { items, dry_run: true, ship_to: "NO" }))
+          ).json();
+          assert.deepEqual(store.shipping_countries, ["US", "CA"]);
+          const agent = await (
+            await agentCheckout(post("https://a-ok.ai/api/acp/checkout", { cart: { items }, dry_run: true, ship_to: "NO" }))
+          ).json();
+          assert.deepEqual(agent.shipping_countries, ["US", "CA"]);
+
+          const oslo = await mppPurchase(
+            post("https://a-ok.ai/api/mpp/purchase", { items: [mppLine("a-ok-sovereign-tee", "Red")], shipping: address("NO") })
+          );
+          assert.equal(oslo.status, 400);
+          assert.equal((await oslo.json()).error, "We only ship to US and CA");
+
+          const visitor = await visitorCountry(
+            new NextRequest("https://a-ok.ai/api/visitor-country", { headers: { "x-vercel-ip-country": "NO" } })
+          ).json();
+          assert.deepEqual(visitor.shipping_countries, ["US", "CA"]);
+          assert.doesNotMatch(buildLlmsTxt(), /Norway/);
+          assert.doesNotMatch(buildProductMarkdown("a-ok-sovereign-tee") ?? "", /Norway/);
+        })
+      )
+    );
+  } finally {
+    if (saved.key === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = saved.key;
+    if (saved.net === undefined) delete process.env.STRIPE_NETWORK_ID;
+    else process.env.STRIPE_NETWORK_ID = saved.net;
+  }
 });
 
 test("ship_to: the US and Canada as before, an open country alone, anything else refused", () => {
@@ -268,7 +353,7 @@ for (const c of CASES) {
           // No "US addresses only" note on a European order, even for a color too slow for Canada.
           assert.equal(params.custom_text?.shipping_address, undefined);
         }
-      });
+      }, { automatic: true });
     });
 
     it("takes only its allowed products and colors, and says which can't go", async () => {
@@ -291,7 +376,7 @@ for (const c of CASES) {
           assert.ok("error" in result);
           assert.equal(sent.length, 0, "no Stripe session for a refused cart");
         }
-      });
+      }, { automatic: true });
     });
 
     it("states its true delivery time: within two weeks only where the sum allows", () => {
@@ -337,7 +422,7 @@ test("with all four countries on, every US and Canada quote and Stripe session i
     for (const key of ["route:mpp:teeUS", "route:mpp:teeCA", "route:mpp:slowCA"]) {
       assert.equal(now[key], before[key], key);
     }
-  });
+  }, { automatic: true });
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -376,7 +461,8 @@ test("the store and agent checkouts open a Norway-only checkout when asked, and 
       assert.match(reason, /Caps Lock.*can't go there/i);
       // Most of what Europe turns away can't go to Canada either, so the note doesn't point there.
       assert.match(reason, /Remove it, or choose another place to ship to\.$/);
-    })
+    }),
+    { automatic: true }
   );
 });
 
@@ -442,8 +528,75 @@ test("the agent payment route charges an open country's shipping, and refuses wh
         assert.equal(us.body.amount, 3999);
         const slowToCanada = await buy({ items: [mppLine("a-ok-all-angles-tee", "Natural")], shipping: address("CA") });
         assert.equal(slowToCanada.status, 400);
-      })
+      }),
+      { automatic: true }
     );
+  } finally {
+    if (saved.key === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = saved.key;
+    if (saved.net === undefined) delete process.env.STRIPE_NETWORK_ID;
+    else process.env.STRIPE_NETWORK_ID = saved.net;
+  }
+});
+
+test("the agent payment route reads a country only as an exact two-letter code, never its first two letters", async () => {
+  const saved = { key: process.env.STRIPE_SECRET_KEY, net: process.env.STRIPE_NETWORK_ID };
+  process.env.STRIPE_SECRET_KEY = "sk_test_europe";
+  process.env.STRIPE_NETWORK_ID = "net_europe";
+  const buy = async (country: unknown) => {
+    const shipping = { ...address("US"), address: { ...address("US").address, country } };
+    const response = await mppPurchase(post("https://a-ok.ai/api/mpp/purchase", { items: [mppLine("a-ok-sovereign-tee", "Red")], shipping }));
+    return { status: response.status, body: await response.json() };
+  };
+  try {
+    await quietly(async () => {
+      // The US and Canada, every European setting off: "Canada" used to pass as CA by luck, and "Cambodia" as CA too.
+      await withOpen([], async () => {
+        for (const country of ["Canada", "Cambodia", "United States", "USA", "C A", 12, ["US"]]) {
+          const refused = await buy(country);
+          assert.equal(refused.status, 400, String(country));
+          assert.equal(refused.body.error, "`shipping.address.country` must be a two-letter country code, not a name: US or CA");
+        }
+        for (const country of ["US", " us ", "ca", "CA"]) {
+          const taken = await buy(country);
+          assert.equal(taken.status, 402, String(country));
+          assert.equal(taken.body.amount, 3999, String(country));
+        }
+        // A real code we don't ship to gets the usual answer.
+        assert.equal((await buy("MX")).body.error, "We only ship to US and CA");
+        // No country at all is the address rule, as before.
+        assert.equal((await buy(undefined)).status, 400);
+      });
+
+      // Norway and the UK open: a Belfast address written "Northern Ireland" was charged as Norway.
+      await withOpen(
+        ["NO", "GB"],
+        async () => {
+          for (const country of ["Northern Ireland", "North Macedonia", "Norway", "Great Britain", "NOR"]) {
+            const refused = await buy(country);
+            assert.equal(refused.status, 400, String(country));
+            assert.equal(
+              refused.body.error,
+              "`shipping.address.country` must be a two-letter country code, not a name: US, CA, GB or NO"
+            );
+          }
+          assert.equal((await buy("no")).body.amount, 3000 + 1599);
+          // "UK" is what people type; it means GB, as ship_to reads it.
+          assert.equal((await buy("uk")).body.amount, 3999);
+          assert.equal((await buy("GB")).body.amount, 3999);
+        },
+        { automatic: true }
+      );
+
+      // Germany open: "Denmark" was read as DE.
+      await withOpen(["DE"], async () => {
+        for (const country of ["Denmark", "Deutschland"]) {
+          assert.equal((await buy(country)).status, 400, country);
+        }
+        assert.equal((await buy("DK")).body.error, "We only ship to US, CA, and DE");
+        assert.equal((await buy("de")).status, 402);
+      });
+    });
   } finally {
     if (saved.key === undefined) delete process.env.STRIPE_SECRET_KEY;
     else process.env.STRIPE_SECRET_KEY = saved.key;
@@ -600,7 +753,7 @@ test("with Norway on, the agent guides say which pieces go there, at what charge
     assert.deepEqual(jsonLd.offers.hasMerchantReturnPolicy.applicableCountry, ["US", "CA", "NO"]);
     const slow = buildProductJsonLd(getProductByHandle("a-ok-caps-lock-tee")!);
     assert.equal(Array.isArray(slow.offers.shippingDetails), false);
-  });
+  }, { automatic: true });
 });
 
 test("with Norway on, the visitor answer and the checkout label count Norway as a place we ship", async () => {
@@ -611,7 +764,7 @@ test("with Norway on, the visitor answer and the checkout label count Norway as 
     assert.deepEqual(body.shipping_countries, ["US", "CA", "NO"]);
     assert.equal(buildCheckoutLabels({ channel: "site", country: "NO" }).ships_to_visitor_country, "yes");
     assert.equal(buildCheckoutLabels({ channel: "site", country: "DE" }).ships_to_visitor_country, "no");
-  });
+  }, { automatic: true });
 });
 
 test("a product's open countries follow its color", async () => {
@@ -619,5 +772,5 @@ test("a product's open countries follow its color", async () => {
     assert.deepEqual(europeCountriesFor("a-ok-sovereign-tee", "Red"), ["GB", "NO"]);
     assert.deepEqual(europeCountriesFor("a-ok-operator-turnaround-hoodie", "Khaki Green"), []);
     assert.deepEqual(europeCountriesFor("a-ok-sovereign-tee", null), []);
-  });
+  }, { automatic: true });
 });
