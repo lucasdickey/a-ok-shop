@@ -87,6 +87,7 @@ export default function TeamOrdersPage() {
                   product={item.product}
                   index={index}
                   priority={index < 4}
+                  color={item.color}
                   sourceTag={TEAM_ORDERS_SOURCE_TAG}
                 />
                 <p className="mt-4 text-sm leading-relaxed">{item.joke}</p>

@@ -6,6 +6,7 @@ import { giftGuideShippingNote } from "@/app/lib/gift-guide";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
 import { CLOTHING_SIZES, getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 import { MAX_QUANTITY_PER_ITEM } from "@/app/lib/store-checkout";
+import { isUsOnly } from "@/app/lib/us-only";
 
 /*
  * Team orders (/team-orders): for someone buying shirts for a whole team, a lab or an offsite.
@@ -117,6 +118,17 @@ export function sizeRange(sizes: readonly string[]): string {
   return isRun ? `${sizes[0]}–${sizes[sizes.length - 1]}` : listNames(sizes);
 }
 
+/** Each variant's color, size and whether it is on sale, as sizesInColor reads them. */
+function sizedVariants(product: SimpleProduct) {
+  const option = (node: SimpleProduct["variants"]["edges"][number]["node"], name: string) =>
+    node.selectedOptions?.find((entry) => entry.name.toLowerCase() === name)?.value;
+  return product.variants.edges.map(({ node }) => ({
+    color: option(node, "color"),
+    size: option(node, "size"),
+    available: node.availableForSale,
+  }));
+}
+
 /**
  * The sizes a garment is sold in, by color, as checkout checks them (resolveVariant in
  * app/lib/store-checkout.ts): its blank's sizes less any off sale in that color. Colors sold in
@@ -125,13 +137,7 @@ export function sizeRange(sizes: readonly string[]): string {
  */
 export function teamSizesLine(product: SimpleProduct): string | null {
   if (!isClothing(product.productType, product.tags)) return null;
-  const option = (node: SimpleProduct["variants"]["edges"][number]["node"], name: string) =>
-    node.selectedOptions?.find((entry) => entry.name.toLowerCase() === name)?.value;
-  const sized = product.variants.edges.map(({ node }) => ({
-    color: option(node, "color"),
-    size: option(node, "size"),
-    available: node.availableForSale,
-  }));
+  const sized = sizedVariants(product);
   const colors = colorsOf(product);
   if (colors.length === 0) return `Sizes ${sizeRange(sizesInColor(getClothingSizes(product), sized))}.`;
 
@@ -150,25 +156,59 @@ export type TeamItem = {
   product: SimpleProduct;
   joke: string;
   colors: string[];
+  /** The color the card shows and links to: on sale in all the design's sizes, and no other card's. */
+  color: string | undefined;
   sizes: string | null;
   /** A plain line on US-only shipping, from app/lib/us-only.ts, or null when every color reaches Canada too. */
   shippingNote: string | null;
 };
 
 /**
+ * The color a card shows, so the cards back up "a color of their own" rather than all wear the
+ * first one. In the order of the product's own color list, the first color that has a photo, is on
+ * sale in every size the design is sold in, ships to Canada too, and no earlier card shows. Each
+ * condition gives way, last first, when no color meets them all; undefined for a product with no
+ * color photos, whose card then shows its first photo.
+ */
+export function teamCardColor(product: SimpleProduct, taken: ReadonlySet<string>): string | undefined {
+  const photos = new Set(product.images.edges.map((edge) => edge.node.color).filter(Boolean));
+  const sized = sizedVariants(product);
+  const blank = getClothingSizes(product);
+  const sizeCount = (color: string) => sizesInColor(blank, sized, color).length;
+  const shown = colorsOf(product).filter((color) => photos.has(color) && sizeCount(color) > 0);
+  const most = Math.max(0, ...shown.map(sizeCount));
+  const rules: Array<(color: string) => boolean> = [
+    (color) => !taken.has(color),
+    (color) => !isUsOnly(product.handle, color),
+    (color) => sizeCount(color) === most,
+  ];
+  for (let kept = rules.length; kept >= 0; kept--) {
+    const pick = shown.find((color) => rules.slice(0, kept).every((rule) => rule(color)));
+    if (pick) return pick;
+  }
+  return undefined;
+}
+
+/**
  * The picks as they stand in the catalog today: on sale, with a delivery time on record (none
- * from NO_DELIVERY_TIME), in the page's order.
+ * from NO_DELIVERY_TIME), in the page's order, each card in a color of its own.
  */
 export function teamItems(products: readonly SimpleProduct[] = getAllProducts()): TeamItem[] {
   const byHandle = new Map(products.map((product) => [product.handle, product]));
+  const taken = new Set<string>();
   return TEAM_PICKS.filter((pick) => !NO_DELIVERY_TIME.has(pick.handle))
     .map((pick) => ({ pick, product: byHandle.get(pick.handle) }))
     .filter((entry): entry is { pick: TeamPick; product: SimpleProduct } => Boolean(entry.product))
-    .map(({ pick, product }) => ({
-      product,
-      joke: pick.joke,
-      colors: colorsOf(product),
-      sizes: teamSizesLine(product),
-      shippingNote: giftGuideShippingNote(product),
-    }));
+    .map(({ pick, product }) => {
+      const color = teamCardColor(product, taken);
+      if (color) taken.add(color);
+      return {
+        product,
+        joke: pick.joke,
+        colors: colorsOf(product),
+        color,
+        sizes: teamSizesLine(product),
+        shippingNote: giftGuideShippingNote(product),
+      };
+    });
 }

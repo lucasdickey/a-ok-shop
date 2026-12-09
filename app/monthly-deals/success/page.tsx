@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
 import OrderPicks from "@/app/components/OrderPicks";
+import { deliveryTime } from "@/app/lib/delivery-time";
 
 // What the order lookup answers (app/lib/order-summary.ts): items and amounts, nothing about the buyer.
 type OrderSummary = {
@@ -169,7 +170,7 @@ function MonthlyDealsSuccessContent() {
           <div className="text-left space-y-2 text-yellow-700">
             <p>✓ Your order has been confirmed and payment processed</p>
             <p>✓ You&apos;ll receive an email confirmation shortly</p>
-            <p>✓ Your item is printed to order. Delivery takes about <strong>7-10 business days</strong> in the US and <strong>6-9</strong> in Canada, counted from when it goes to print</p>
+            <p>✓ Your item is printed to order. {deliveryTime()}</p>
             <p>✓ You&apos;ll receive tracking information once shipped</p>
           </div>
         </div>

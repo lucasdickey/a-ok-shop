@@ -9,10 +9,11 @@ import { AGENTS_DELIVERY_LINES } from "@/app/lib/agents-page";
 import { designOf, getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
 import { buildCheckoutLabels } from "@/app/lib/checkout-labels";
 import { christmasOrderByLine, NO_DELIVERY_TIME } from "@/app/lib/christmas-delivery";
+import { thankYouDeliverySteps } from "@/app/lib/delivery-time";
 import { formatCents } from "@/app/lib/free-shipping";
 import { ownerAlertEmail, toOrder } from "@/app/lib/paid-orders";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
-import { CLOTHING_SIZES } from "@/app/lib/sizes";
+import { CLOTHING_SIZES, getClothingSizes } from "@/app/lib/sizes";
 import { SITE_URL } from "@/app/lib/site";
 import {
   IN_SHOP_SOURCE_TAGS,
@@ -38,6 +39,7 @@ import {
   TEAM_PICK_MIN_COLORS,
   TEAM_PICKS,
   sizeRange,
+  teamCardColor,
   teamItems,
   teamShippingLine,
   teamSizesLine,
@@ -188,7 +190,7 @@ test("shipping is the shop's own: free from the threshold, a flat rate below it,
 
 test("delivery times are the thank-you page's, as the agents page states them", () => {
   assert.equal(TEAM_DELIVERY_LINES, AGENTS_DELIVERY_LINES);
-  const thankYou = read("app/checkout/success/page.tsx");
+  const thankYou = thankYouDeliverySteps().join(" ");
   assert.ok(thankYou.includes("within 1-2 business days"));
   assert.ok(thankYou.includes("delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included"));
   const text = TEAM_DELIVERY_LINES.join(" ");
@@ -259,6 +261,32 @@ function memoryStorage(initial: Record<string, string> = {}) {
   };
 }
 
+test("each card shows a color of its own, on sale in every size the design comes in", () => {
+  const items = teamItems();
+  const colors = items.map((item) => item.color);
+  assert.deepEqual(colors, ["Red", "Yellow", "Blue", "Green", "Black"]);
+  assert.equal(new Set(colors).size, items.length, "two cards show the same color");
+  for (const item of items) {
+    const { product, color } = item;
+    assert.ok(color && item.colors.includes(color), `${product.handle}: ${color} isn't one of its colors`);
+    assert.ok(product.images.edges.some((edge) => edge.node.color === color), `${product.handle}: no ${color} photo`);
+    assert.ok(!isUsOnly(product.handle, color), `${product.handle}: ${color} ships to the US only`);
+    // Every size any color of the design is sold in, checkout takes in the card's color.
+    const everySize = Array.from(new Set(item.colors.flatMap((other) => getClothingSizes(product).filter((size) => checkoutTakes(product, other, size)))));
+    for (const size of everySize) assert.ok(checkoutTakes(product, color, size), `${product.handle} ${color} ${size}`);
+  }
+});
+
+test("a card's color gives way only when it must: with every color taken, it still shows one on sale", () => {
+  const product = onSale.get("a-ok-deepfake-hoodie")!;
+  const all = new Set(teamItems().flatMap((item) => item.colors));
+  const color = teamCardColor(product, all);
+  const sold = getClothingSizes(product).filter((size) => checkoutTakes(product, "Red", size));
+  assert.ok(color && sold.length > 0 && sold.every((size) => checkoutTakes(product, color, size)));
+  // With its other colors taken, the hoodie's next color on sale in all its sizes.
+  assert.equal(teamCardColor(product, new Set(["Red", "Green", "Black", "Navy"])), "White");
+});
+
 test("the page's product links carry its visit tag", () => {
   assert.equal(TEAM_ORDERS_SOURCE_TAG, "team");
   assert.equal(parseSourceTag(TEAM_ORDERS_SOURCE_TAG), TEAM_ORDERS_SOURCE_TAG);
@@ -267,6 +295,7 @@ test("the page's product links carry its visit tag", () => {
   assert.equal(sourceTagFromSearch(link.slice(link.indexOf("?"))), "team");
   const page = read("app/team-orders/page.tsx");
   assert.match(page, /sourceTag=\{TEAM_ORDERS_SOURCE_TAG\}/);
+  assert.match(page, /color=\{item\.color\}/);
   assert.match(page, /withSourceTag\("\/products", TEAM_ORDERS_SOURCE_TAG\)/);
   assert.match(page, /<TeamOrdersTracker sourceTag=\{TEAM_ORDERS_SOURCE_TAG\}>/);
 });
