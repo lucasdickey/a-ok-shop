@@ -9,6 +9,12 @@ photo) to public/images/products/sized/<width>/<name>.webp, keeping only a copy 
 15% smaller than the photo, and lists them in app/data/sized-product-photos.json. A photo with no
 copy is served as it is, so a new photo works before this runs.
 
+A photo wider than a product card's 7:8 box is cropped to fill it, so it is drawn wider than the card:
+up to 1.8 times on the widest photos. On a big phone that can be more than 1080 px, so such a photo
+also gets a copy up to 1920 px wide (its own width, if less). Without it the phone would load the
+photo itself, for some a PNG ten times the size, even where the 1080 copy already holds the whole
+photo (one narrower than 1080 px).
+
 Run it after adding or changing product photos:  python3 scripts/make-phone-photos.py
 Needs Pillow (pip install Pillow). A developer tool only: the shop itself needs no new package.
 """
@@ -24,6 +30,8 @@ PHOTOS = os.path.join(ROOT, "public", "images", "products")
 SIZED = os.path.join(PHOTOS, "sized")
 LIST = os.path.join(ROOT, "app", "data", "sized-product-photos.json")
 WIDTHS = (384, 640, 1080)
+WIDE_WIDTH = 1920  # the extra copy for a photo wider than a card's box (see above)
+CARD_BOX = 7 / 8  # a product card's photo box, width over height (ProductCard's aspect-[7/8])
 QUALITY = 85  # WebP quality: no visible change at phone sizes
 KEEP_IF_SMALLER = 0.85  # keep a copy only when it is at least 15% smaller than the photo
 EXTENSIONS = (".webp", ".png", ".jpg", ".jpeg")
@@ -65,7 +73,12 @@ def main() -> int:
         original = os.path.getsize(source)
         image = None
         kept = []
-        for width in WIDTHS:
+        with Image.open(source) as header:
+            own_width, own_height = header.size
+        widths = WIDTHS
+        if own_width / own_height > CARD_BOX:
+            widths = WIDTHS + (WIDE_WIDTH,)
+        for width in widths:
             target = os.path.join(SIZED, str(width), base + ".webp")
             if os.path.exists(target) and os.path.getmtime(target) >= os.path.getmtime(source):
                 if os.path.getsize(target) <= original * KEEP_IF_SMALLER:
@@ -90,7 +103,7 @@ def main() -> int:
             listed[name] = kept
 
     # Copies of photos that are gone, or no longer smaller.
-    for width in WIDTHS:
+    for width in WIDTHS + (WIDE_WIDTH,):
         folder = os.path.join(SIZED, str(width))
         if not os.path.isdir(folder):
             continue
