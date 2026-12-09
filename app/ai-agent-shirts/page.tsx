@@ -54,7 +54,7 @@ export default function AgentShirtsPage() {
           <p className="mt-6 max-w-xl text-lg leading-relaxed">
             Shirts about AI agents, for the people who build them and sit with them while they run. Each takes a
             real part of the job (a run that goes on for days, a context that gets squeezed, an orchestrator
-            handing out tasks) and has the ape live through it.
+            handing out tasks) and puts it on a shirt, most often with the ape living through it.
           </p>
           <p className="mt-4 max-w-xl text-lg leading-relaxed">
             One line under each says what it&apos;s about. Everything is printed when you order.
