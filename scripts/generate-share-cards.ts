@@ -20,7 +20,10 @@ import React from "react";
 import { ImageResponse } from "next/dist/compiled/@vercel/og/index.node.js";
 import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
 import { getClothingSizes, isClothing } from "@/app/lib/sizes";
-import { GAME_SHARE_IMAGE, GIFT_GUIDE_SHARE_IMAGE, productCardFacts, SHARE_CARD_SIZE, shareCardPath, type ShareCardRecord } from "@/app/lib/share";
+import { GAME_SHARE_IMAGE, productCardFacts, SHARE_CARD_SIZE, shareCardPath, type ShareCardRecord } from "@/app/lib/share";
+
+// Kept on its own line so it merges beside other changes to the import above.
+import { GIFT_GUIDE_SHARE_IMAGE } from "@/app/lib/share";
 
 const require = createRequire(import.meta.url);
 // Next's own image codecs (WebP in, PNG and JPEG out); the card renderer can't read WebP.
