@@ -4,7 +4,7 @@ import { createStripePaymentFromSPT, parsePaymentAuthorization } from '@/app/lib
 import { getOrder, saveOrder, type MPPOrder } from '@/app/lib/mpp-order-store';
 import { errorForLog } from '@/app/lib/log-safe';
 import { createHash } from 'crypto';
-import { getClothingSizes, isClothing } from '@/app/lib/sizes';
+import { getClothingSizes, isClothing, sizesInColor } from '@/app/lib/sizes';
 import { SHIPPING_COUNTRIES } from '@/app/lib/store-checkout';
 import { shipsTo } from '@/app/lib/shipping';
 import { cartShippingCountries, isUsOnly, usOnlyNote } from '@/app/lib/us-only';
@@ -139,6 +139,27 @@ export async function POST(request: NextRequest) {
         }
         if (!sizes.includes(item.size)) {
           return NextResponse.json({ error: `${product.title} comes in ${sizes.join(', ')}` }, { status: 400 });
+        }
+        // The size is sent apart from the variant, so check it is sold in this variant's color
+        // (White XS is off sale while Printful is out of it): app/lib/sizes.ts, sizesInColor.
+        const optionOf = (node: any, name: string): string | undefined =>
+          node.selectedOptions?.find((option: { name: string; value: string }) => option.name.toLowerCase() === name)?.value;
+        const color = optionOf(variant, 'color');
+        const inColor = sizesInColor(
+          sizes,
+          product.variants.edges.map((edge: any) => ({
+            color: optionOf(edge.node, 'color'),
+            size: optionOf(edge.node, 'size'),
+            available: edge.node.availableForSale,
+          })),
+          color
+        );
+        if (!inColor.includes(item.size)) {
+          const where = color ? ` in ${color}` : '';
+          return NextResponse.json(
+            { error: `${product.title}${where} comes in ${inColor.join(', ')}` },
+            { status: 400 }
+          );
         }
       } else {
         delete item.size;
