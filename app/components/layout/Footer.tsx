@@ -77,6 +77,11 @@ export default function Footer() {
               </Link>
             </li>
             <li>
+              <Link href="/agents" className={linkClass}>
+                Send your AI agent
+              </Link>
+            </li>
+            <li>
               <Link href="https://apesonkeys.com" target="_blank" className={linkClass}>
                 About
               </Link>
