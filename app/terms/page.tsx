@@ -1,4 +1,5 @@
 import React from 'react';
+import { deliveryTime } from '@/app/lib/delivery-time';
 
 export const metadata = {
   title: 'Terms of Service | A-OK',
@@ -79,19 +80,18 @@ export default function TermsOfService() {
           <h2 className="text-2xl font-semibold mb-4">5. Shipping and Delivery</h2>
           <p className="mb-4">
             We currently ship to the United States and Canada. Every item is printed when you
-            order it, and the delivery times below include that printing:
+            order it, and the delivery times below include that printing.
           </p>
-          <ul className="list-disc pl-6 mb-4 space-y-2">
-            <li><strong>US:</strong> 7-10 business days</li>
-            <li><strong>Canada:</strong> 6-9 business days</li>
-          </ul>
+          {/* The same sentence as the checkout note and order email, from app/lib/delivery-time.ts.
+              If its figures change, move the last-updated line at the end of these terms too. */}
+          <p className="mb-4">{deliveryTime()}</p>
           <p className="mb-4">
             A few items and colors ship to the US only, because they can&apos;t reach Canada in
             that time, or we don&apos;t yet know that they can. Their product pages say so.
           </p>
           <p className="mb-4">
-            These times are our print partner&apos;s estimates, counted from when your order is
-            placed with them. They are estimates, not guarantees.
+            The delivery times are our print partner&apos;s estimates. All of these times are
+            estimates, not guarantees.
           </p>
           <p className="mb-4">
             Shipping costs are calculated at checkout based on your location and selected shipping
@@ -229,7 +229,7 @@ export default function TermsOfService() {
 
         <div className="mt-12 border-t-2 border-dashed border-dark pt-8">
           <p className="text-sm text-gray-500">
-            These terms of service were last updated on December 8, 2026.
+            These terms of service were last updated on December 9, 2026.
           </p>
           <p className="text-sm text-gray-500 mt-2">
             By using A-OK, you acknowledge that you have read, understood, and agree to be bound

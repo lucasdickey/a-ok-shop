@@ -97,10 +97,9 @@ function sourceFiles(dir: string): string[] {
 }
 
 test("no delivery line types its own time: each reads app/lib/delivery-time.ts", () => {
-  // The Terms page keeps its own wording (pull request #107); the Christmas file names the figure in a
-  // comment; the US-only list records Printful's slower times for colours not sold to Canada.
+  // The Christmas file names the figure in a comment; the US-only list records Printful's slower times
+  // for colours not sold to Canada.
   const allowed = new Set([
-    "app/terms/page.tsx",
     "app/lib/christmas-delivery.ts",
     "app/lib/delivery-time.ts",
     "app/lib/us-only.ts",
@@ -117,6 +116,7 @@ test("no delivery line types its own time: each reads app/lib/delivery-time.ts",
     ["app/api/stripe/webhook/route.ts", "<p>${orderEmailDeliveryLine()}</p>"],
     ["app/checkout/success/page.tsx", "...thankYouDeliverySteps()"],
     ["app/monthly-deals/success/page.tsx", "{deliveryTime()}"],
+    ["app/terms/page.tsx", '<p className="mb-4">{deliveryTime()}</p>'],
     ["app/lib/agents-page.ts", "AGENTS_DELIVERY_LINES: readonly string[] = agentDeliveryLines()"],
   ];
   for (const [file, use] of uses) assert.ok(readFileSync(file, "utf8").includes(use), `${file} should use ${use}`);
