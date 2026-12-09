@@ -1,6 +1,5 @@
 import Link from "next/link";
 import ChristmasOrderBy from "@/app/components/ChristmasOrderBy";
-import ProductCard from "@/app/components/product/ProductCard";
 import { formatCents } from "@/app/lib/free-shipping";
 import {
   GIFT_GUIDE_DESCRIPTION,
@@ -15,6 +14,7 @@ import { europeAlsoLines } from "@/app/lib/delivery-time";
 import { openEuropeCountries } from "@/app/lib/europe";
 import ChristmasLateNote from "./ChristmasLateNote";
 import GiftGuideTracker from "./GiftGuideTracker";
+import GiftPickCard from "./GiftPickCard";
 
 /*
  * The gift guide: for someone buying a present for a person who works in AI or follows it
@@ -71,7 +71,8 @@ export default function GiftGuidePage() {
                 const index = position++;
                 return (
                   <li key={item.product.id} className="flex flex-col">
-                    <ProductCard
+                    {/* With its own colour, size and Add, so a phone shopper can add from the guide. */}
+                    <GiftPickCard
                       product={item.product}
                       index={index}
                       priority={index < 4}

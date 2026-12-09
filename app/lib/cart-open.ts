@@ -21,7 +21,6 @@ export function cartReturnUrl(baseUrl: string, path: unknown): string | undefine
   if (typeof path !== "string" || path.length === 0 || path.length > 200) return undefined;
   // One leading slash, then ordinary path characters only: no "//host", "\", "?" or "#".
   if (!/^\/(?![/\\])[A-Za-z0-9\-._~/%]*$/.test(path)) return undefined;
-  if (NO_RETURN.some((pattern) => pattern.test(path))) return undefined;
   let base: URL;
   try {
     base = new URL(baseUrl);
@@ -30,6 +29,15 @@ export function cartReturnUrl(baseUrl: string, path: unknown): string | undefine
   }
   const url = new URL(path, base.origin);
   if (url.origin !== base.origin) return undefined;
+  // Checked on the path as resolved and decoded, so "/products/../checkout/success", "/%2e%2e/api/x" or
+  // "/%61pi/x" can't slip past, and a resolved "//" (from "/x/..//host") is refused like a typed one.
+  let resolved: string;
+  try {
+    resolved = decodeURIComponent(url.pathname);
+  } catch {
+    return undefined;
+  }
+  if (/^\/[/\\]/.test(resolved) || NO_RETURN.some((pattern) => pattern.test(resolved))) return undefined;
   url.searchParams.set(CART_OPEN_PARAM, CART_OPEN_VALUE);
   return url.toString();
 }
