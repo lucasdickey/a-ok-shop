@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import type Stripe from "stripe";
 import { NextRequest } from "next/server";
 import { buildProductMarkdown } from "@/app/lib/agent-docs";
-import { AGENTS_SOURCE_TAG } from "@/app/lib/agents-page";
+import { AGENTS_SOURCE_TAG, buildAgentsGuide } from "@/app/lib/agents-page";
 import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
 import { buildCheckoutLabels } from "@/app/lib/checkout-labels";
-import { parseSourceTag } from "@/app/lib/source-tag";
+import { getSourceTag, parseSourceTag, rememberSourceTag, sourceTagFromSearch } from "@/app/lib/source-tag";
 import { createStoreCheckoutSession } from "@/app/lib/store-checkout";
 import { isUsOnly, US_ONLY, usOnlyColors } from "@/app/lib/us-only";
 import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
@@ -160,4 +160,56 @@ test("the agents tag from a guide's example reaches the Stripe session the agent
   });
   assert.ok(!("error" in result));
   assert.equal(created[0].metadata?.source_tag, "agents");
+});
+
+/** The "How to buy" line that starts with `start`. */
+function howToBuy(markdown: string, start: string): string {
+  const line = markdown.split("\n").find((text) => text.startsWith(start));
+  assert.ok(line, `the guide has a line starting "${start}"`);
+  return line;
+}
+
+test("every guide's web-page and WebMCP routes open the product's own address with the agents tag", () => {
+  for (const product of withGuides) {
+    const markdown = guide(product.handle);
+    for (const start of ["- On the web page:", "- In a WebMCP browser:"]) {
+      const address = howToBuy(markdown, start).match(/open (https:\/\/\S+?),? /)?.[1];
+      assert.ok(address, `${product.handle}: ${start} names an address to open`);
+      const url = new URL(address);
+      assert.equal(url.pathname, `/products/${product.handle}`, product.handle);
+      assert.equal(sourceTagFromSearch(url.search), AGENTS_SOURCE_TAG, product.handle);
+    }
+  }
+});
+
+test("landing on a guide's tagged address starts the visit with the agents tag", () => {
+  const kept = new Map<string, string>();
+  const storage = { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value) };
+  const address = howToBuy(guide("a-ok-all-angles-tee"), "- On the web page:").match(/open (https:\/\/\S+?),? /)![1];
+  rememberSourceTag(new URL(address).search, storage);
+  assert.equal(getSourceTag(storage), AGENTS_SOURCE_TAG);
+});
+
+/** Each tool's first place in `text`, which must be in this order. */
+function inOrder(text: string, names: string[], where: string) {
+  const at = names.map((name) => text.indexOf(`\`${name}\``));
+  assert.ok(at.every((i) => i >= 0), `${where} names ${names.join(", ")}`);
+  assert.deepEqual([...at].sort((a, b) => a - b), at, `${where}: ${names.join(" before ")}`);
+}
+
+test("the product guides tell a browser agent to check the cart before checkout", () => {
+  for (const product of withGuides) {
+    const markdown = guide(product.handle);
+    inOrder(howToBuy(markdown, "- In a WebMCP browser:"), ["add_to_cart", "view_cart", "begin_checkout"], product.handle);
+    assert.match(howToBuy(markdown, "- In a WebMCP browser:"), /`update_cart_item` with quantity 0/);
+    assert.match(howToBuy(markdown, "- On the web page:"), /open the cart and remove anything the shopper didn't choose, then check out/);
+  }
+});
+
+test("the /agents guide tells a browser agent to check the cart before checkout", () => {
+  const browser = buildAgentsGuide(new Date("2026-12-09T12:00:00Z")).split("## In a browser instead")[1].split("\n## ")[0];
+  inOrder(browser, ["add_to_cart", "view_cart", "begin_checkout"], "/agents guide");
+  assert.match(browser, /earlier visit/);
+  assert.match(browser, /`update_cart_item` with quantity 0/);
+  assert.match(browser, /open the cart before checkout/);
 });
