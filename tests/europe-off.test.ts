@@ -22,6 +22,10 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  *
  * Refreshed again when the Multithreaded tee and hoodie's text was corrected to describe the chip and
  * network-node print they carry: only those two products' agent guide and search data changed.
+ *
+ * Refreshed again when the Recursive Monk Hoodie and March of the Agents Tee names moved out of
+ * capitals: only those two products' quotes, Stripe sessions, agent guide and search data, and
+ * llms.txt (which lists every name), changed. 13 values; nothing else.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
