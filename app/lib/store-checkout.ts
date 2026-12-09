@@ -11,6 +11,8 @@ import {
   type ShippingCountry,
 } from "@/app/lib/shipping";
 import { cartShippingCountries, isUsOnly, usOnlyNote } from "@/app/lib/us-only";
+import { checkoutDeliveryNote } from "@/app/lib/delivery-time";
+import { europeNote, europeShippingCents, shipsToEurope, type EuropeCountry } from "@/app/lib/europe";
 import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 import { errorForLog } from "@/app/lib/log-safe";
 
@@ -19,6 +21,10 @@ import { errorForLog } from "@/app/lib/log-safe";
  * (app/api/catalog/checkout) and the agent checkout (app/api/acp/checkout), so both
  * price items from the catalog, record size and color on the order, and charge the
  * same shipping.
+ *
+ * A checkout goes to the US and Canada, as always, unless the caller passes `shipTo`: a European
+ * country whose setting is on (app/lib/europe.ts; the routes check that). Then every line must be one
+ * that may go there, shipping is that country's own charge, and Stripe takes addresses there only.
  */
 
 const MAX_QUANTITY_PER_ITEM = 20;
@@ -61,6 +67,9 @@ export function parseCartItems(raw: unknown): CartItemInput[] | null {
   }
   return items;
 }
+
+/** The most of one cart line checkout accepts; the cart caps lines at the same number (CartProvider). */
+export { MAX_QUANTITY_PER_ITEM };
 
 function getOption(variant: ProductVariant, name: string): string | undefined {
   return variant.selectedOptions?.find(
@@ -168,6 +177,8 @@ export type CheckoutOptions = {
    * For the shop's own checkout pages, not for AI agents.
    */
   collectPromotionsConsent?: boolean;
+  /** A European country this order goes to alone (app/lib/europe.ts). Leave out for the US and Canada. */
+  shipTo?: EuropeCountry;
 };
 
 export type ServerPricedLine = {
@@ -186,25 +197,59 @@ export type PricedCart = {
   lineItems: Stripe.Checkout.SessionCreateParams.LineItem[];
   subtotalCents: number;
   shippingCents: number;
-  /** Where this cart can ship: the US only if any line is a color we can't get to Canada in time (us-only.ts). */
-  shippingCountries: ShippingCountry[];
+  /**
+   * Where this cart can ship: the US only if any line is a color we can't get to Canada in time
+   * (us-only.ts), or the one European country it was priced for.
+   */
+  shippingCountries: ShippingCountry[] | [EuropeCountry];
   /** "Product in Color" for each line that ships to the US only. */
   usOnlyItems: string[];
 };
 
 /**
+ * The picture Stripe's page shows beside a line: the product's photo in the chosen colour (else its
+ * first garment photo), as a full https address. The catalog keeps photos as paths on this site
+ * ("/images/products/..."), which Stripe can't load, so they are joined to the shop's own address.
+ * No picture when there is no https address to give, such as on a local server.
+ */
+export function checkoutImages(
+  product: Pick<SimpleProduct, "images">,
+  color: string | undefined,
+  imageBaseUrl: string | undefined
+): string[] {
+  const photos = product.images.edges.map((edge) => edge.node);
+  const photo =
+    (color && photos.find((node) => node.color === color && !node.presentation)) ||
+    photos.find((node) => !node.presentation) ||
+    photos[0];
+  const url = photo?.url;
+  if (!url) return [];
+  if (url.startsWith("https://")) return [url];
+  if (!url.startsWith("/") || url.startsWith("//") || !imageBaseUrl?.startsWith("https://")) return [];
+  try {
+    const base = new URL(imageBaseUrl);
+    return [new URL(url, base.origin).toString()];
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Prices the cart from the server-side catalog (never from the client), with shipping.
- * Returns an error message for the shopper if an item can't be sold.
+ * Returns an error message for the shopper if an item can't be sold. `imageBaseUrl`, the shop's own
+ * address, lets each line carry its photo to Stripe's page.
  */
 export function priceStoreCart(
   items: CartItemInput[],
-  serverPricedLines: ServerPricedLine[] = []
+  serverPricedLines: ServerPricedLine[] = [],
+  shipTo?: EuropeCountry,
+  imageBaseUrl?: string
 ): PricedCart | { error: string } {
   const products = getAllProducts();
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [];
   let subtotalCents = 0;
   // Where each line can ship comes from the product and color resolved here, never from the client.
-  const shipping: Array<{ handle: string; color?: string }> = [];
+  const shipping: Array<{ handle: string; color?: string; title: string }> = [];
   const usOnlyItems: string[] = [];
 
   for (const item of items) {
@@ -221,12 +266,11 @@ export function priceStoreCart(
     subtotalCents += unitAmount * item.quantity;
 
     const variantColor = getOption(variant, "color");
-    shipping.push({ handle: product.handle, color: variantColor });
+    shipping.push({ handle: product.handle, color: variantColor, title: product.title });
     if (isUsOnly(product.handle, variantColor)) {
       usOnlyItems.push(variantColor ? `${product.title} in ${variantColor}` : product.title);
     }
 
-    const image = product.images.edges[0]?.node.url;
     lineItems.push({
       price_data: {
         currency: "usd",
@@ -234,7 +278,7 @@ export function priceStoreCart(
           name: `${product.title} - ${[getOption(variant, "color") || variant.title, size]
             .filter(Boolean)
             .join(" / ")}`,
-          images: image && image.startsWith("http") ? [image] : [],
+          images: checkoutImages(product, variantColor, imageBaseUrl),
           metadata: {
             size,
             color: getOption(variant, "color") || "",
@@ -252,11 +296,27 @@ export function priceStoreCart(
     lineItems.push(line.lineItem);
     subtotalCents += line.unitAmountCents * line.quantity;
     const { handle, color, title } = line.shipping;
-    shipping.push({ handle, color });
+    shipping.push({ handle, color, title });
     if (isUsOnly(handle, color)) usOnlyItems.push(color ? `${title} in ${color}` : title);
   }
 
   if (lineItems.length === 0) return { error: "No items in cart" };
+
+  if (shipTo) {
+    // An order for one European country: every line must be one that may go there, by the product and
+    // color resolved here (never the client's word), and it pays that country's shipping.
+    const refused = shipping
+      .filter((line) => !shipsToEurope(shipTo, line.handle, line.color))
+      .map((line) => (line.color ? `${line.title} in ${line.color}` : line.title));
+    if (refused.length > 0) return { error: europeNote(shipTo, refused) };
+    return {
+      lineItems,
+      subtotalCents,
+      shippingCents: europeShippingCents(shipTo, subtotalCents),
+      shippingCountries: [shipTo],
+      usOnlyItems: [],
+    };
+  }
 
   const shippingCents =
     subtotalCents < FREE_SHIPPING_THRESHOLD_CENTS ? FLAT_SHIPPING_CENTS : 0;
@@ -302,9 +362,9 @@ export type CheckoutQuote = {
 /** Prices the cart as checkout would, for a dry run. Creates nothing in Stripe. */
 export function quoteStoreCheckout(
   items: CartItemInput[],
-  options: { country: string | null; serverPricedLines?: ServerPricedLine[] }
+  options: { country: string | null; serverPricedLines?: ServerPricedLine[]; shipTo?: EuropeCountry }
 ): CheckoutQuote | { error: string } {
-  const priced = priceStoreCart(items, options.serverPricedLines);
+  const priced = priceStoreCart(items, options.serverPricedLines, options.shipTo);
   if ("error" in priced) return priced;
 
   return {
@@ -390,7 +450,7 @@ export async function createStoreCheckoutSession(
   // Check if Stripe Tax is enabled (requires tax registration in Stripe Dashboard)
   const automaticTaxEnabled = process.env.STRIPE_AUTOMATIC_TAX_ENABLED === "true";
 
-  const priced = priceStoreCart(items, options.serverPricedLines);
+  const priced = priceStoreCart(items, options.serverPricedLines, options.shipTo, options.baseUrl);
   if ("error" in priced) return priced;
   const { lineItems, shippingCents, shippingCountries, usOnlyItems } = priced;
 
@@ -401,7 +461,8 @@ export async function createStoreCheckoutSession(
       options.successUrl || `${options.baseUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: options.cancelUrl || `${options.baseUrl}/products`,
     // Stripe's address form offers only these countries, so a cart with a US-only color
-    // can't be sent to Canada, whatever the browser said.
+    // can't be sent to Canada, and an order priced for a European country can't go anywhere
+    // else, whatever the browser said.
     shipping_address_collection: {
       allowed_countries: [...shippingCountries],
     },
@@ -414,7 +475,9 @@ export async function createStoreCheckoutSession(
         },
       },
     ],
-    phone_number_collection: { enabled: true },
+    // No phone number: nothing needs it. The owner's order email and the Printful order both leave it
+    // out when it is blank (app/lib/paid-orders.ts, app/lib/printful.ts), and it was one more field
+    // on a phone's screen.
     // Lets shoppers enter the code they win in Run, Human, Run! (created by /api/discount).
     allow_promotion_codes: true,
     customer_creation: "always",
@@ -439,8 +502,9 @@ export async function createStoreCheckoutSession(
         shipping_address: { message: usOnlyNote(usOnlyItems) },
       }),
       submit: {
-        message:
-          "Printed to order. Delivery takes about 7-10 business days in the US and 6-9 in Canada.",
+        // A US-only cart reads the US time alone: nothing about Canada, where it can't go; a
+        // European order reads its own country's time.
+        message: checkoutDeliveryNote(undefined, shippingCountries),
       },
     },
   };
@@ -451,7 +515,9 @@ export async function createStoreCheckoutSession(
     : null;
 
   if (options.reuseKey) {
-    const cartFingerprint = fingerprint(options.reuseKey, consentParams ?? params);
+    // Where the Back arrow leads depends on the page the shopper left from; the same cart from another
+    // page is still the same checkout, so it doesn't count toward reuse. The opt-in box does count.
+    const cartFingerprint = fingerprint(options.reuseKey, { ...(consentParams ?? params), cancel_url: undefined });
     params.metadata = { ...params.metadata, cart_fingerprint: cartFingerprint };
     try {
       const open = await findOpenSession(stripe, cartFingerprint);

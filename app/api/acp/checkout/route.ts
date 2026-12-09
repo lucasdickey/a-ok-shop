@@ -11,11 +11,14 @@ import {
   type CartItemInput,
 } from "@/app/lib/store-checkout";
 import { getStripeClient } from "@/app/lib/stripe-client";
+import { parseShipTo, type EuropeCountry } from "@/app/lib/europe";
 
 // Agent checkout (ACP): the same Stripe checkout as the store's cart, so agent orders
 // are priced from the catalog, carry size and color, and pay the same shipping.
 // With `dry_run: true` it returns the price, shipping and countries we ship to, and creates
 // no Stripe session: agents testing their flow should use it.
+// `ship_to` names a European country whose setting is on (app/lib/europe.ts): the checkout then
+// takes addresses there only, at its own shipping. While none is on, it is ignored.
 
 type CheckoutRequest = {
   items: CartItemInput[];
@@ -25,6 +28,7 @@ type CheckoutRequest = {
   customer_email?: string;
   locale?: Stripe.Checkout.SessionCreateParams.Locale;
   dry_run: boolean;
+  ship_to?: EuropeCountry;
 };
 
 const MAX_AGENT_METADATA_KEYS = 40;
@@ -89,6 +93,8 @@ function parseRequest(payload: unknown): CheckoutRequest {
   }
 
   const email = data.customer?.email;
+  const destination = parseShipTo(data.ship_to);
+  if ("error" in destination) throw new Error(destination.error);
   return {
     items,
     success_url: webAddress(data.success_url ?? data.successUrl),
@@ -97,6 +103,7 @@ function parseRequest(payload: unknown): CheckoutRequest {
     customer_email: typeof email === "string" && email ? email : undefined,
     locale: typeof data.locale === "string" ? (data.locale as CheckoutRequest["locale"]) : undefined,
     dry_run: isDryRun(data.dry_run),
+    ...(destination.shipTo ? { ship_to: destination.shipTo } : {}),
   };
 }
 
@@ -124,7 +131,7 @@ export async function POST(request: NextRequest) {
   if (payload.dry_run) {
     // The caller here is the agent's server, not the shopper, so its country says nothing
     // about where the order ships: leave it out of the quote.
-    const quote = quoteStoreCheckout(payload.items, { country: null });
+    const quote = quoteStoreCheckout(payload.items, { country: null, shipTo: payload.ship_to });
     if ("error" in quote) {
       return NextResponse.json({ error: quote.error }, { status: 400, headers });
     }
@@ -158,6 +165,7 @@ export async function POST(request: NextRequest) {
       // an agent may retry from another region: then the label leaves the country out.
       labels: buildCheckoutLabels({ channel: "agent_api", country: idempotencyKey ? null : country }),
       idempotencyKey,
+      shipTo: payload.ship_to,
     });
 
     if ("error" in result) {

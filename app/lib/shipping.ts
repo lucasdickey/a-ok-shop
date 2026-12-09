@@ -1,9 +1,11 @@
+import { EUROPE, isEuropeCountry } from "@/app/lib/europe";
+
 /*
  * Where the shop ships. Kept apart from store-checkout.ts so the browser can read it
  * without loading the catalog. Some product colors ship to the US only: see us-only.ts.
  */
 
-/** We only ship to these countries. */
+/** We ship to these countries. Some European ones can be opened too, each by its own setting: see europe.ts. */
 export const SHIPPING_COUNTRIES = ["US", "CA"] as const;
 
 export type ShippingCountry = (typeof SHIPPING_COUNTRIES)[number];
@@ -19,7 +21,9 @@ export const SHIPPING_REGION = "the US and Canada";
 
 /** A list of countries we ship to, in words: "the US", "the US and Canada". */
 export function regionName(countries: readonly string[] = SHIPPING_COUNTRIES): string {
-  const names = countries.map((code) => (code === "US" ? "the US" : code === "CA" ? "Canada" : code));
+  const names = countries.map((code) =>
+    code === "US" ? "the US" : code === "CA" ? "Canada" : isEuropeCountry(code) ? EUROPE[code].name : code
+  );
   if (names.length === 0) return "nowhere";
   if (names.length === 1) return names[0];
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;

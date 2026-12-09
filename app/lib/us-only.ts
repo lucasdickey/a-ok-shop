@@ -1,4 +1,5 @@
 import { SHIPPING_COUNTRIES, type ShippingCountry } from "@/app/lib/shipping";
+import { openEuropeCountries } from "@/app/lib/europe";
 
 /*
  * Product colors we ship to US addresses only.
@@ -58,6 +59,14 @@ export function isUsOnly(handle: string | null | undefined, color?: string | nul
   if (rule.colors === "all") return true;
   const wanted = color?.trim().toLowerCase();
   return Boolean(wanted) && rule.colors.some((value) => value.toLowerCase() === wanted);
+}
+
+/**
+ * How a page says "ships to the US only": those exact words while every European country is closed,
+ * and "the US, not Canada" once one is open (app/lib/europe.ts), since some of these colors go there.
+ */
+export function usOnlyPlace(open: readonly string[] = openEuropeCountries()): string {
+  return open.length === 0 ? "the US only" : "the US, not Canada";
 }
 
 /** The colors of a product that ship to the US only, out of the ones it sells. */

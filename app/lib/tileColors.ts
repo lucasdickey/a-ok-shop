@@ -1,11 +1,14 @@
 import type { SimpleProduct } from "./catalog";
 
+/** All a tile's colour pick reads: the colour of each photo (a full product or a card product). */
+type WithPhotoColors = { images: { edges: ReadonlyArray<{ node: Pick<SimpleProduct["images"]["edges"][number]["node"], "color"> }> } };
+
 // Grids run two or three tiles across, so the three tiles before a tile cover the one to its
 // left and the one above it, and the three after cover the ones to its right and below.
 const NEARBY = 3;
 
 /** The garment colors a product has photos of, in catalog order. */
-function photoColors(product: SimpleProduct): string[] {
+function photoColors(product: WithPhotoColors): string[] {
   const colors = product.images.edges.map((edge) => edge.node.color);
   return Array.from(new Set(colors.filter((color): color is string => Boolean(color))));
 }
@@ -44,7 +47,7 @@ function repeats(picks: (string | undefined)[]): number {
  * and their neighbors steer around them. The same seed always gives the same picks, so the
  * server and the browser draw the grid alike.
  */
-export function pickTileColors(products: SimpleProduct[], seed: number): (string | undefined)[] {
+export function pickTileColors(products: readonly WithPhotoColors[], seed: number): (string | undefined)[] {
   const random = seededRandom(seed);
   const colorsByTile = products.map(photoColors);
   let best = pickOnce(colorsByTile, random);
