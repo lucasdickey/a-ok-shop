@@ -10,9 +10,16 @@ import { toCardProduct } from "@/app/lib/card-product";
 import type { SimpleProduct } from "@/app/lib/catalog";
 import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
 import { newTileSeed, pickTileColors } from "@/app/lib/tileColors";
-import { shareMetadata, SITE_DESCRIPTION, SITE_TITLE } from "@/app/lib/share";
+import { shareMetadata, SITE_DESCRIPTION, SITE_SHARE_DESCRIPTION, SITE_SHARE_TITLE, SITE_TITLE } from "@/app/lib/share";
 
-export const metadata = shareMetadata({ path: "/", title: SITE_TITLE, description: SITE_DESCRIPTION });
+// Search sees the plain title; a shared link keeps the brand's upside-down mark.
+export const metadata = shareMetadata({
+  path: "/",
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  shareTitle: SITE_SHARE_TITLE,
+  shareDescription: SITE_SHARE_DESCRIPTION,
+});
 
 // Dynamically import the catalog functionality
 const getFeaturedProductsData = async () => {

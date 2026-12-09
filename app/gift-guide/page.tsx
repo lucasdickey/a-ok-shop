@@ -10,7 +10,8 @@ import {
 } from "@/app/lib/gift-guide";
 import { GIFT_GUIDE_SHARE_IMAGE, shareMetadata } from "@/app/lib/share";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
-import { europeAlsoLines } from "@/app/lib/delivery-time";
+import { deliveryTime, europeAlsoLines } from "@/app/lib/delivery-time";
+import { itemListJsonLd, jsonLdText } from "@/app/lib/item-list";
 import { openEuropeCountries } from "@/app/lib/europe";
 import ChristmasLateNote from "./ChristmasLateNote";
 import GiftGuideTracker from "./GiftGuideTracker";
@@ -35,13 +36,18 @@ export default function GiftGuidePage() {
   const sections = giftGuideSections();
   // The Christmas line reads every product on the page, as the cart reads its lines.
   const lines = sections.flatMap((section) => section.items.map((item) => ({ handle: item.product.handle })));
+  const listed = sections.flatMap((section) => section.items.map((item) => item.product));
   let position = 0;
 
   return (
     <GiftGuideTracker sourceTag={GIFT_GUIDE_SOURCE_TAG}>
       <div className="px-5 py-10 sm:px-8 lg:px-[4vw] lg:py-16">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLdText(itemListJsonLd("Gifts for AI and ML engineers", GIFT_GUIDE_PATH, listed)) }}
+        />
         <header className="mb-12 max-w-3xl">
-          <p className="micro">A–OK / Gift guide</p>
+          <p className="micro">A–OK / Gifts for AI and ML engineers</p>
           <h1 className="display-heading mt-4 text-[clamp(56px,8vw,112px)]">
             For someone
             <br />
@@ -50,6 +56,10 @@ export default function GiftGuidePage() {
           <p className="mt-6 max-w-xl text-lg leading-relaxed">
             Tees and hoodies with jokes about how AI gets made: training, agents, very long documents, the
             occasional confident mistake. People who work in AI get them at a glance. You don&apos;t need to.
+          </p>
+          <p className="mt-4 max-w-xl text-lg leading-relaxed">
+            For AI engineers, machine learning engineers, data scientists and researchers, and anyone who has
+            explained a context window at dinner.
           </p>
           <p className="mt-4 max-w-xl text-lg leading-relaxed">
             They&apos;re grouped below by the kind of person they suit, and each joke is explained in one plain
@@ -94,6 +104,7 @@ export default function GiftGuidePage() {
             Before you order
           </h2>
           <ul className="mt-4 space-y-3 text-sm leading-relaxed">
+            <li>{deliveryTime()}</li>
             <li>
               Each piece is printed for your order, so sales are final (
               <Link href="/returns">returns</Link>). Each product page lists its sizes.
@@ -109,6 +120,9 @@ export default function GiftGuidePage() {
             </li>
             {/* Only while the shop's Christmas line says an order may not arrive in time. */}
             <ChristmasLateNote lines={lines} />
+            <li>
+              Buying for a whole team? <Link href="/team-orders">Team orders</Link> ship to one address.
+            </li>
           </ul>
         </section>
       </div>

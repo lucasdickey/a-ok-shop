@@ -14,8 +14,18 @@ import { absoluteUrl, SITE_URL } from "./site";
  */
 
 export const SITE_NAME = "a-ok.ai";
-export const SITE_TITLE = "ꓘO-∀ - A-OK Merch";
-export const SITE_DESCRIPTION = "Apes On Keys - Nerd Streetwear (for real)";
+/**
+ * The home page's search title and description, and the fallback for any page without its own. In
+ * plain words that say what the shop sells, as people search for it: the upside-down mark means
+ * nothing to a search engine, so it stays on the share card only (SITE_SHARE_TITLE).
+ */
+export const SITE_TITLE = "A-OK by Apes On Keys · Tees and hoodies about AI";
+export const SITE_DESCRIPTION =
+  "Tees and hoodies that joke about how AI works: tokens, context windows, hallucinations, agents. Printed when you order.";
+/** The share card's title on the home page and on pages without their own: the brand's upside-down mark. */
+export const SITE_SHARE_TITLE = "ꓘO-∀ - A-OK Merch";
+/** The share card's description on the home page and on pages without their own. */
+export const SITE_SHARE_DESCRIPTION = "Apes On Keys - Nerd Streetwear (for real)";
 
 export type ShareImage = { url: string; width: number; height: number; alt: string };
 
@@ -49,6 +59,14 @@ export const AGENTS_SHARE_IMAGE: ShareImage = {
   width: 1200,
   height: 630,
   alt: "A-OK: your AI agent can shop here. Copy the prompt; it finds a tee and opens checkout, and you pay.",
+};
+
+/** The LLM shirts page's card (/llm-shirts), drawn by the same script. No price on it. */
+export const LLM_SHIRTS_SHARE_IMAGE: ShareImage = {
+  url: "/images/share/llm-shirts.jpg",
+  width: 1200,
+  height: 630,
+  alt: "A-OK LLM shirts: tees and a hoodie about how large language models work and fail, with each joke explained.",
 };
 
 /** Where a product's drawn card is served. */

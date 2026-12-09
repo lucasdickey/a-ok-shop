@@ -1,9 +1,11 @@
 import React from 'react';
+import { shareMetadata } from '@/app/lib/share';
 
-export const metadata = {
+export const metadata = shareMetadata({
+  path: '/terms',
   title: 'Terms of Service | A-OK',
-  description: 'Terms of service for A-OK'
-};
+  description: 'Terms of service for A-OK',
+});
 
 export default function TermsOfService() {
   return (

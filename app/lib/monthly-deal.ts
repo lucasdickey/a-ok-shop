@@ -50,3 +50,27 @@ export function cartLineHandle(line: { variantId?: string; handle?: string }): s
   if (line.variantId && isMonthlyDealVariant(line.variantId)) return MONTHLY_DEAL_HANDLE;
   return line.handle;
 }
+
+/** The deal's name in plain case: "A-OK DAY 2 MONKEY HOODIE" -> "Day 2 Monkey Hoodie". */
+export function monthlyDealName(title: string = MONTHLY_DEAL.title): string {
+  return title
+    .replace(/^A-OK\s+/i, "")
+    .toLowerCase()
+    .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+}
+
+function listColors(colors: readonly string[]): string {
+  if (colors.length <= 1) return colors.join("");
+  return `${colors.slice(0, -1).join(", ")} or ${colors[colors.length - 1]}`;
+}
+
+/** "$50", or "$12.50" when there are cents. */
+function dollars(amount: number): string {
+  return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`;
+}
+
+/** The deal page's search title and description (app/monthly-deals/layout.tsx), built from the deal itself. */
+export const MONTHLY_DEAL_TITLE = `Monthly deal: ${monthlyDealName()} · A-OK`;
+export const MONTHLY_DEAL_DESCRIPTION =
+  `The A-OK ${monthlyDealName()} at ${dollars(MONTHLY_DEAL.price)}, down from ${dollars(MONTHLY_DEAL.originalPrice)}. ` +
+  `In ${listColors(MONTHLY_DEAL.colors)}.`;
