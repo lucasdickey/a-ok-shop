@@ -8,11 +8,24 @@ import { MAX_QUANTITY_PER_ITEM, useCart } from './CartProvider';
 import { CLOTHING_SIZES } from '@/app/lib/sizes';
 import { getAnalyticsId, track } from '@/app/lib/analytics';
 import { getSourceTag } from '@/app/lib/source-tag';
-import ShippingNotice from '@/app/components/ShippingNotice';
+import ShippingNotice, { loadVisitorCountry } from '@/app/components/ShippingNotice';
 import FreeShippingNote from './FreeShippingNote';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyNote } from '@/app/lib/us-only';
 import { cartLineHandle } from '@/app/lib/monthly-deal';
+import {
+  EUROPE,
+  europeNote,
+  europeShippingWords,
+  isEuropeCountry,
+  openEuropeCountries,
+  shipsToEurope,
+  type EuropeCountry,
+} from '@/app/lib/europe';
+import { deliveryTime } from '@/app/lib/delivery-time';
+
+/** European countries open for orders (app/lib/europe.ts): fixed when the site is built, empty while all are off. */
+const EUROPE_OPEN = openEuropeCountries();
 
 export default function CartDrawer() {
   const { cart, isOpen, closeCart, removeFromCart, updateQuantity, updateSize, subtotal } = useCart();
@@ -26,6 +39,30 @@ export default function CartDrawer() {
   // True from the Checkout press until Stripe's page opens, so a second press
   // doesn't open a second checkout.
   const [checkingOut, setCheckingOut] = useState(false);
+
+  // Where the order goes, once a European country is open (app/lib/europe.ts): '' is the US and
+  // Canada, as always. It starts on the visitor's own country when that one is open, until the
+  // shopper picks. The monthly deal has its own checkout and goes to the US only.
+  const offerEurope = EUROPE_OPEN.length > 0 && !isMonthlyDeals;
+  const [shipTo, setShipTo] = useState<EuropeCountry | ''>('');
+  const picked = useRef(false);
+  useEffect(() => {
+    if (EUROPE_OPEN.length === 0) return;
+    let active = true;
+    void loadVisitorCountry().then((country) => {
+      if (active && !picked.current && isEuropeCountry(country) && EUROPE_OPEN.includes(country)) setShipTo(country);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  const destination = offerEurope && shipTo ? shipTo : null;
+  // Lines that can't go to the chosen European country; checkout refuses them too, on the server.
+  const notToDestination = destination
+    ? cart
+        .filter((item) => !shipsToEurope(destination, cartLineHandle(item), item.color))
+        .map((item) => item.title)
+    : [];
 
   // Coming back from Stripe with the Back button can restore this page as it was left,
   // button still busy: free it again.
@@ -158,6 +195,7 @@ export default function CartDrawer() {
           channel: 'site',
           analytics_id: getAnalyticsId(),
           source_tag: getSourceTag(),
+          ...(destination ? { ship_to: destination } : {}),
         }),
       });
 
@@ -324,22 +362,61 @@ export default function CartDrawer() {
               <GoesWithCart showPicks={!isMonthlyDeals} />
             </div>
             <div className="border-t-2 border-dashed border-dark pt-4">
-              <FreeShippingNote />
+              {offerEurope && (
+                <label className="mb-3 flex items-center justify-between gap-3 text-xs">
+                  <span className="micro">Ship to</span>
+                  <select
+                    value={shipTo}
+                    onChange={(event) => {
+                      picked.current = true;
+                      const value = event.target.value;
+                      setShipTo(isEuropeCountry(value) ? value : '');
+                    }}
+                    className="min-h-[40px] border-2 border-dark bg-white px-2 font-mono text-xs"
+                  >
+                    <option value="">US or Canada</option>
+                    {EUROPE_OPEN.map((country) => (
+                      <option key={country} value={country}>
+                        {EUROPE[country].label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {/* Norway pays its shipping on every order, so the free-shipping line is only for the rest. */}
+              {(!destination || EUROPE[destination].freeFromCents !== null) && <FreeShippingNote />}
               <div className="flex justify-between text-lg font-bold">
                 <p>SUBTOTAL</p>
                 <p className="font-mono">${subtotal.toFixed(2)}</p>
               </div>
-              <ShippingNotice
-                className="mt-1"
-                detail="Shipping and taxes calculated at checkout."
-                countries={usOnlyLines.length > 0 ? ['US'] : undefined}
-                limit={usOnlyLines.length > 0 ? usOnlyNote(usOnlyLines) : undefined}
-              />
-              <ChristmasOrderBy
-                placement="cart"
-                className="mt-1"
-                lines={cart.map((item) => ({ handle: cartLineHandle(item), color: item.color }))}
-              />
+              {destination ? (
+                <div className="mt-1">
+                  <p className="micro text-[10px] text-dark-light">
+                    Ships to {EUROPE[destination].name}. Shipping {europeShippingWords(destination)}. Taxes calculated at checkout.
+                  </p>
+                  <p className="mt-1 text-xs text-dark-light">{deliveryTime(undefined, [destination])}</p>
+                  {notToDestination.length > 0 && (
+                    <p role="note" className="mt-2 border-2 border-dark bg-club-yellow px-3 py-2 text-xs">
+                      {europeNote(destination, notToDestination)}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <ShippingNotice
+                    className="mt-1"
+                    detail="Shipping and taxes calculated at checkout."
+                    countries={usOnlyLines.length > 0 ? ['US'] : undefined}
+                    limit={usOnlyLines.length > 0 ? usOnlyNote(usOnlyLines) : undefined}
+                  />
+                  {/* The Christmas dates are for the US and Canada only. */}
+                  <ChristmasOrderBy
+                    placement="cart"
+                    className="mt-1"
+                    lines={cart.map((item) => ({ handle: cartLineHandle(item), color: item.color }))}
+                  />
+                </>
+              )}
               <div className="mt-4">
                 {/* aria-disabled rather than disabled, so focus stays on the button while it works. */}
                 <button

@@ -2,9 +2,9 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
-import { thankYouDeliverySteps } from "@/app/lib/delivery-time";
+import { thankYouDeliverySteps, type DeliveryCountry } from "@/app/lib/delivery-time";
 import { fetchOrderShipsTo } from "@/app/lib/order-ships-to";
-import { SHIPPING_COUNTRIES, type ShippingCountry } from "@/app/lib/shipping";
+import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import OrderPicks from "@/app/components/OrderPicks";
@@ -15,7 +15,7 @@ const COUNTRIES_WAIT_MS = 4000;
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** What happens next, with the delivery time for the countries this order could ship to. */
-function nextSteps(shipsTo: readonly ShippingCountry[] | null): string[] {
+function nextSteps(shipsTo: readonly DeliveryCountry[] | null): string[] {
   return [
     "You'll receive an email confirmation shortly",
     ...thankYouDeliverySteps(undefined, shipsTo ?? SHIPPING_COUNTRIES),
@@ -36,7 +36,7 @@ function CheckoutSuccessContent() {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id");
   const [loading, setLoading] = useState(true);
-  const [shipsTo, setShipsTo] = useState<ShippingCountry[] | null>(null);
+  const [shipsTo, setShipsTo] = useState<DeliveryCountry[] | null>(null);
 
   useEffect(() => {
     if (!sessionId) {

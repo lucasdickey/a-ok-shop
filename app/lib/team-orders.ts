@@ -4,6 +4,7 @@ import { NO_DELIVERY_TIME } from "@/app/lib/christmas-delivery";
 import { formatCents } from "@/app/lib/free-shipping";
 import { giftGuideShippingNote } from "@/app/lib/gift-guide";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
+import { europeAlsoSentence } from "@/app/lib/europe";
 import { CLOTHING_SIZES, getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 import { MAX_QUANTITY_PER_ITEM } from "@/app/lib/store-checkout";
 import { isUsOnly } from "@/app/lib/us-only";
@@ -52,11 +53,12 @@ export const TEAM_ORDER_STEPS: readonly string[] = [
 export const TEAM_ORDER_LIMITS =
   "Prices are the shop's usual ones. There's no team price, no invoice, no custom print and no shipping to several addresses in one order.";
 
-/** Shipping costs and places, from the shop's shipping settings. */
+/** Shipping costs and places, from the shop's shipping settings, and any open European country (europe.ts). */
 export function teamShippingLine(): string {
+  const europe = europeAlsoSentence();
   return `We ship to ${SHIPPING_REGION}. Shipping is free on orders from ${formatCents(
     FREE_SHIPPING_THRESHOLD_CENTS
-  )}, and a flat ${formatCents(FLAT_SHIPPING_CENTS)} below that, once for the whole order.`;
+  )}, and a flat ${formatCents(FLAT_SHIPPING_CENTS)} below that, once for the whole order.${europe ? ` ${europe}` : ""}`;
 }
 
 /** When an order arrives: the thank-you page's words, as the "Send your agent" page uses them. */

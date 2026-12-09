@@ -1,4 +1,5 @@
 import { PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS } from "@/app/lib/christmas-delivery";
+import { EUROPE, EUROPE_COUNTRIES, type EuropeCountry } from "@/app/lib/europe";
 import { SHIPPING_COUNTRIES, type ShippingCountry } from "@/app/lib/shipping";
 
 /*
@@ -9,7 +10,9 @@ import { SHIPPING_COUNTRIES, type ShippingCountry } from "@/app/lib/shipping";
  * drops out of the checkout note, the order email, both thank-you pages and the agents and team
  * pages at once. Each function takes the wait as an argument only so the tests can try 0.
  * Where an order can go to the US only (app/lib/us-only.ts), pass its countries, and the wording
- * names the US time alone: nothing about Canada for an order that can't go there.
+ * names the US time alone: nothing about Canada for an order that can't go there. An order to a
+ * European country (app/lib/europe.ts, each off unless the owner turns it on) passes that country
+ * alone, and the wording names that country's own time.
  *
  * Kept free of catalog imports so the browser can read it.
  */
@@ -23,33 +26,50 @@ export function placingWait(placingDays: number = PLACING_BUSINESS_DAYS): string
   return placingDays === 1 ? "within 1 business day" : `within 1-${placingDays} business days`;
 }
 
+/** A country an order can go to: the US and Canada always, a European one once its setting is on. */
+export type DeliveryCountry = ShippingCountry | EuropeCountry;
+
 const PLACE_NAMES: Readonly<Record<ShippingCountry, string>> = { US: "the US", CA: "Canada" };
 
-/** The countries to name, in the shop's usual order; all of them when the list names none we ship to. */
-function namedCountries(countries: readonly string[]): ShippingCountry[] {
-  const named = SHIPPING_COUNTRIES.filter((country) => countries.includes(country));
+const placeName = (country: DeliveryCountry) =>
+  country === "US" || country === "CA" ? PLACE_NAMES[country] : EUROPE[country].name;
+
+/** Printful's published times there, in business days with printing included. */
+function fastestDays(country: DeliveryCountry): number {
+  return country === "US" || country === "CA" ? FASTEST_BUSINESS_DAYS[country] : EUROPE[country].fastestBusinessDays;
+}
+function slowestDays(country: DeliveryCountry): number {
+  return country === "US" || country === "CA" ? SLOWEST_BUSINESS_DAYS[country] : EUROPE[country].slowestBusinessDays;
+}
+
+/** The countries to name, in the shop's usual order; the US and Canada when the list names none we ship to. */
+function namedCountries(countries: readonly string[]): DeliveryCountry[] {
+  const named: DeliveryCountry[] = [
+    ...SHIPPING_COUNTRIES.filter((country) => countries.includes(country)),
+    ...EUROPE_COUNTRIES.filter((country) => countries.includes(country)),
+  ];
   return named.length > 0 ? named : [...SHIPPING_COUNTRIES];
 }
 
 /** "12 business days in the US and 11 in Canada": the unit said once, after the first figure. */
-function perCountry(countries: readonly string[], figure: (country: ShippingCountry) => string): string {
+function perCountry(countries: readonly string[], figure: (country: DeliveryCountry) => string): string {
   const parts = namedCountries(countries).map(
-    (country, i) => `${figure(country)}${i === 0 ? " business days" : ""} in ${PLACE_NAMES[country]}`
+    (country, i) => `${figure(country)}${i === 0 ? " business days" : ""} in ${placeName(country)}`
   );
   return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }
 
 /** "about 7-10 business days in the US and 6-9 in Canada", or "about 7-10 business days in the US" */
 export function printfulTime(countries: readonly string[] = SHIPPING_COUNTRIES): string {
-  return `about ${perCountry(countries, (country) => `${FASTEST_BUSINESS_DAYS[country]}-${SLOWEST_BUSINESS_DAYS[country]}`)}`;
+  return `about ${perCountry(countries, (country) => `${fastestDays(country)}-${slowestDays(country)}`)}`;
 }
 
 /** The longest an order can take from payment, per country: the wait plus Printful's slowest time. */
 export function longestBusinessDays(
-  country: ShippingCountry,
+  country: DeliveryCountry,
   placingDays: number = PLACING_BUSINESS_DAYS
 ): number {
-  return Math.max(0, placingDays) + SLOWEST_BUSINESS_DAYS[country];
+  return Math.max(0, placingDays) + slowestDays(country);
 }
 
 /**

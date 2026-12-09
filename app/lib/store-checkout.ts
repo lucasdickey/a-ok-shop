@@ -12,6 +12,7 @@ import {
 } from "@/app/lib/shipping";
 import { cartShippingCountries, isUsOnly, usOnlyNote } from "@/app/lib/us-only";
 import { checkoutDeliveryNote } from "@/app/lib/delivery-time";
+import { europeNote, europeShippingCents, shipsToEurope, type EuropeCountry } from "@/app/lib/europe";
 import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 
 /*
@@ -19,6 +20,10 @@ import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
  * (app/api/catalog/checkout) and the agent checkout (app/api/acp/checkout), so both
  * price items from the catalog, record size and color on the order, and charge the
  * same shipping.
+ *
+ * A checkout goes to the US and Canada, as always, unless the caller passes `shipTo`: a European
+ * country whose setting is on (app/lib/europe.ts; the routes check that). Then every line must be one
+ * that may go there, shipping is that country's own charge, and Stripe takes addresses there only.
  */
 
 const MAX_QUANTITY_PER_ITEM = 20;
@@ -163,6 +168,8 @@ export type CheckoutOptions = {
    * which isn't in the catalog). They count toward the free-shipping threshold.
    */
   serverPricedLines?: ServerPricedLine[];
+  /** A European country this order goes to alone (app/lib/europe.ts). Leave out for the US and Canada. */
+  shipTo?: EuropeCountry;
 };
 
 export type ServerPricedLine = {
@@ -181,8 +188,11 @@ export type PricedCart = {
   lineItems: Stripe.Checkout.SessionCreateParams.LineItem[];
   subtotalCents: number;
   shippingCents: number;
-  /** Where this cart can ship: the US only if any line is a color we can't get to Canada in time (us-only.ts). */
-  shippingCountries: ShippingCountry[];
+  /**
+   * Where this cart can ship: the US only if any line is a color we can't get to Canada in time
+   * (us-only.ts), or the one European country it was priced for.
+   */
+  shippingCountries: ShippingCountry[] | [EuropeCountry];
   /** "Product in Color" for each line that ships to the US only. */
   usOnlyItems: string[];
 };
@@ -193,13 +203,14 @@ export type PricedCart = {
  */
 export function priceStoreCart(
   items: CartItemInput[],
-  serverPricedLines: ServerPricedLine[] = []
+  serverPricedLines: ServerPricedLine[] = [],
+  shipTo?: EuropeCountry
 ): PricedCart | { error: string } {
   const products = getAllProducts();
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [];
   let subtotalCents = 0;
   // Where each line can ship comes from the product and color resolved here, never from the client.
-  const shipping: Array<{ handle: string; color?: string }> = [];
+  const shipping: Array<{ handle: string; color?: string; title: string }> = [];
   const usOnlyItems: string[] = [];
 
   for (const item of items) {
@@ -216,7 +227,7 @@ export function priceStoreCart(
     subtotalCents += unitAmount * item.quantity;
 
     const variantColor = getOption(variant, "color");
-    shipping.push({ handle: product.handle, color: variantColor });
+    shipping.push({ handle: product.handle, color: variantColor, title: product.title });
     if (isUsOnly(product.handle, variantColor)) {
       usOnlyItems.push(variantColor ? `${product.title} in ${variantColor}` : product.title);
     }
@@ -247,11 +258,27 @@ export function priceStoreCart(
     lineItems.push(line.lineItem);
     subtotalCents += line.unitAmountCents * line.quantity;
     const { handle, color, title } = line.shipping;
-    shipping.push({ handle, color });
+    shipping.push({ handle, color, title });
     if (isUsOnly(handle, color)) usOnlyItems.push(color ? `${title} in ${color}` : title);
   }
 
   if (lineItems.length === 0) return { error: "No items in cart" };
+
+  if (shipTo) {
+    // An order for one European country: every line must be one that may go there, by the product and
+    // color resolved here (never the client's word), and it pays that country's shipping.
+    const refused = shipping
+      .filter((line) => !shipsToEurope(shipTo, line.handle, line.color))
+      .map((line) => (line.color ? `${line.title} in ${line.color}` : line.title));
+    if (refused.length > 0) return { error: europeNote(shipTo, refused) };
+    return {
+      lineItems,
+      subtotalCents,
+      shippingCents: europeShippingCents(shipTo, subtotalCents),
+      shippingCountries: [shipTo],
+      usOnlyItems: [],
+    };
+  }
 
   const shippingCents =
     subtotalCents < FREE_SHIPPING_THRESHOLD_CENTS ? FLAT_SHIPPING_CENTS : 0;
@@ -297,9 +324,9 @@ export type CheckoutQuote = {
 /** Prices the cart as checkout would, for a dry run. Creates nothing in Stripe. */
 export function quoteStoreCheckout(
   items: CartItemInput[],
-  options: { country: string | null; serverPricedLines?: ServerPricedLine[] }
+  options: { country: string | null; serverPricedLines?: ServerPricedLine[]; shipTo?: EuropeCountry }
 ): CheckoutQuote | { error: string } {
-  const priced = priceStoreCart(items, options.serverPricedLines);
+  const priced = priceStoreCart(items, options.serverPricedLines, options.shipTo);
   if ("error" in priced) return priced;
 
   return {
@@ -385,7 +412,7 @@ export async function createStoreCheckoutSession(
   // Check if Stripe Tax is enabled (requires tax registration in Stripe Dashboard)
   const automaticTaxEnabled = process.env.STRIPE_AUTOMATIC_TAX_ENABLED === "true";
 
-  const priced = priceStoreCart(items, options.serverPricedLines);
+  const priced = priceStoreCart(items, options.serverPricedLines, options.shipTo);
   if ("error" in priced) return priced;
   const { lineItems, shippingCents, shippingCountries, usOnlyItems } = priced;
 
@@ -396,7 +423,8 @@ export async function createStoreCheckoutSession(
       options.successUrl || `${options.baseUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: options.cancelUrl || `${options.baseUrl}/products`,
     // Stripe's address form offers only these countries, so a cart with a US-only color
-    // can't be sent to Canada, whatever the browser said.
+    // can't be sent to Canada, and an order priced for a European country can't go anywhere
+    // else, whatever the browser said.
     shipping_address_collection: {
       allowed_countries: [...shippingCountries],
     },
@@ -434,7 +462,8 @@ export async function createStoreCheckoutSession(
         shipping_address: { message: usOnlyNote(usOnlyItems) },
       }),
       submit: {
-        // A US-only cart reads the US time alone: nothing about Canada, where it can't go.
+        // A US-only cart reads the US time alone: nothing about Canada, where it can't go; a
+        // European order reads its own country's time.
         message: checkoutDeliveryNote(undefined, shippingCountries),
       },
     },

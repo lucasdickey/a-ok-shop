@@ -4,6 +4,8 @@ import { christmasOrderByLine } from "@/app/lib/christmas-delivery";
 import { agentDeliveryLines } from "@/app/lib/delivery-time";
 import { formatCents } from "@/app/lib/free-shipping";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
+import { EUROPE, europeAlsoSentence, europeNames, europeShippingWords, openEuropeCountries } from "@/app/lib/europe";
+import { deliveryTime } from "@/app/lib/delivery-time";
 import { SITE_URL } from "@/app/lib/site";
 import { withSourceTag } from "@/app/lib/source-tag";
 
@@ -58,11 +60,26 @@ export const AGENT_PROMPT = [
  */
 export const AGENTS_DELIVERY_LINES: readonly string[] = agentDeliveryLines();
 
-/** Shipping costs and places, from the shop's shipping settings. */
+/**
+ * Shipping costs and places, from the shop's shipping settings. While a European country is open
+ * (app/lib/europe.ts) it names that country's charge and delivery time, and how to ask for it.
+ */
 export function agentsShippingLine(): string {
-  return `We ship to ${SHIPPING_REGION} only, and a few pieces to US addresses only: their pages say so. Shipping is free from ${formatCents(
+  const open = openEuropeCountries();
+  const home = `We ship to ${SHIPPING_REGION}${open.length === 0 ? " only" : ""}, and a few pieces to US addresses only: their pages say so. Shipping is free from ${formatCents(
     FREE_SHIPPING_THRESHOLD_CENTS
   )}, and ${formatCents(FLAT_SHIPPING_CENTS)} below that.`;
+  if (open.length === 0) return home;
+  const each = open
+    .map((country) => `${EUROPE[country].name}: shipping ${europeShippingWords(country)}; ${deliveryTime(undefined, [country])}`)
+    .join(" ");
+  return `${home} ${europeAlsoSentence(open)} To ship there, add "ship_to" with the country's code (${open.join(", ")}) to the checkout. ${each}`;
+}
+
+/** "the US and Canada only", or the open European countries too (app/lib/europe.ts). */
+function shipsToWords(): string {
+  const open = openEuropeCountries();
+  return open.length === 0 ? `${SHIPPING_REGION} only` : `${SHIPPING_REGION}, and most pieces to ${europeNames(open)}`;
 }
 
 /** Every product on sale, as the Christmas line reads a cart. */
@@ -95,7 +112,7 @@ export function buildAgentsGuide(now: Date): string {
 
   return `# Buying from A-OK for a person
 
-You're helping someone buy from A-OK (Apes On Keys): nerd streetwear about AI, printed when it's ordered. Prices are in US dollars, and we ship to ${SHIPPING_REGION} only.
+You're helping someone buy from A-OK (Apes On Keys): nerd streetwear about AI, printed when it's ordered. Prices are in US dollars, and we ship to ${shipsToWords()}.
 
 The person chooses and pays. You find, explain and open the checkout.
 

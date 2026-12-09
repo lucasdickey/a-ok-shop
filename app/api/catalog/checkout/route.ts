@@ -13,6 +13,7 @@ import {
   quoteStoreCheckout,
 } from "@/app/lib/store-checkout";
 import { parseSourceTag } from "@/app/lib/source-tag";
+import { parseShipTo } from "@/app/lib/europe";
 
 function getBaseUrl(request: NextRequest): string {
   if (process.env.SITE_URL) return process.env.SITE_URL;
@@ -32,8 +33,10 @@ function getBaseUrl(request: NextRequest): string {
 
 /*
  * Checkout for the store's cart and for the begin_checkout tool (an AI agent in the
- * visitor's browser). Body: { items, channel?, analytics_id?, source_tag?, dry_run? }.
+ * visitor's browser). Body: { items, channel?, analytics_id?, source_tag?, dry_run?, ship_to? }.
  * With dry_run, it returns what checkout would charge and creates nothing in Stripe.
+ * ship_to names a European country whose setting is on (app/lib/europe.ts); while none is on, it
+ * is ignored.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -48,9 +51,14 @@ export async function POST(request: NextRequest) {
     }
 
     const country = visitorCountry(request.headers);
+    const destination = parseShipTo(body?.ship_to);
+    if ("error" in destination) {
+      return NextResponse.json({ error: destination.error }, { status: 400 });
+    }
+    const { shipTo } = destination;
 
     if (isDryRun(body?.dry_run)) {
-      const quote = quoteStoreCheckout(items, { country });
+      const quote = quoteStoreCheckout(items, { country, shipTo });
       if ("error" in quote) {
         return NextResponse.json({ error: quote.error }, { status: 400 });
       }
@@ -75,6 +83,7 @@ export async function POST(request: NextRequest) {
         sourceTag: parseSourceTag(body?.source_tag),
       }),
       reuseKey: analyticsId ?? undefined,
+      shipTo,
     });
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: 400 });

@@ -294,6 +294,11 @@
             "type": "boolean",
             "default": false,
             "description": "Return a quote (price, shipping, countries we ship to) without creating a Stripe Checkout Session. Use it when testing an agent."
+          },
+          "ship_to": {
+            "type": "string",
+            "description": "Where the order goes, as a two-letter country code. Today the shop ships to the US and Canada only, and this field is ignored. Once the shop opens a European country (the UK as GB, NL, DE or NO), naming it opens a checkout for that country alone, at its own shipping; products that can't go there are refused with the reason. Leave it out, or send US or CA, for the US and Canada.",
+            "example": "US"
           }
         }
       },

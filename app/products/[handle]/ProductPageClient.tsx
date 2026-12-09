@@ -6,6 +6,7 @@ import AddToCartButton from '@/app/components/product/AddToCartButton';
 import ShippingNotice from '@/app/components/ShippingNotice';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyColors } from '@/app/lib/us-only';
+import { europeCountriesFor, openEuropeCountries } from '@/app/lib/europe';
 import { sizesInColor } from '@/app/lib/sizes';
 import GoesWith from '@/app/components/product/GoesWith';
 import type { GoesWithCard } from '@/app/lib/goes-with-card';
@@ -245,6 +246,16 @@ export function ProductDetails({
   const allUsOnly =
     isUsOnly(product.handle) || (slowColors.length > 0 && slowColors.length === colorOptions?.length);
   const shipsUsOnly = allUsOnly || isUsOnly(product.handle, selectedColor);
+  // Open European countries (app/lib/europe.ts) this color goes to; with no color picked, those every
+  // color goes to. None while every European setting is off.
+  const europe = openEuropeCountries();
+  const alsoTo = selectedColor
+    ? europeCountriesFor(product.handle, selectedColor, europe)
+    : europe.filter((country) =>
+        (colorOptions && colorOptions.length > 0 ? colorOptions : [null]).every(
+          (color) => europeCountriesFor(product.handle, color, [country]).length > 0
+        )
+      );
   const shippingLimit = shipsUsOnly
     ? allUsOnly || !selectedColor
       ? "We can't yet promise delivery to Canada within two weeks for this one."
@@ -265,6 +276,7 @@ export function ProductDetails({
       <ShippingNotice
         className="mt-2"
         countries={shipsUsOnly ? ['US'] : undefined}
+        alsoTo={alsoTo}
         limit={shippingLimit}
       />
       <ChristmasOrderBy

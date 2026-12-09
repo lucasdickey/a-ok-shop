@@ -8,6 +8,13 @@ import { getClothingSizes, isClothing, sizesInColor } from '@/app/lib/sizes';
 import { SHIPPING_COUNTRIES } from '@/app/lib/store-checkout';
 import { shipsTo } from '@/app/lib/shipping';
 import { cartShippingCountries, isUsOnly, usOnlyNote } from '@/app/lib/us-only';
+import {
+  europeNote,
+  europeShippingCents,
+  isEuropeCountry,
+  openEuropeCountries,
+  shipsToEurope,
+} from '@/app/lib/europe';
 import type { MPPItem, MPPOrderConfirmation, MPPPaymentChallenge, MPPPurchaseRequest, MPPShipping } from '@/app/types/mpp';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -47,12 +54,24 @@ function parsePurchaseRequest(raw: unknown): MPPPurchaseRequest | { error: strin
 const SHIPPING_ERROR =
   `\`shipping\` must be { name, address: { line1, line2?, city, state, postal_code, country } } with country ${SHIPPING_COUNTRIES.join(' or ')}`;
 
+/** Where an agent may send an order: the US and Canada, and any European country whose setting is on (europe.ts). */
+function shippingCountries(): string[] {
+  return [...SHIPPING_COUNTRIES, ...openEuropeCountries()];
+}
+
+/** The address rule in words. While no European country is open it is SHIPPING_ERROR, as it always was. */
+function shippingError(): string {
+  const countries = shippingCountries();
+  if (countries.length === SHIPPING_COUNTRIES.length) return SHIPPING_ERROR;
+  return `\`shipping\` must be { name, address: { line1, line2?, city, state, postal_code, country } } with country ${countries.slice(0, -1).join(', ')} or ${countries[countries.length - 1]}`;
+}
+
 /** Checks the shipping address. Returns undefined when none was sent. */
 function parseShipping(raw: unknown): MPPShipping | { error: string } | undefined {
   if (raw === undefined || raw === null) return undefined;
-  if (typeof raw !== 'object') return { error: SHIPPING_ERROR };
+  if (typeof raw !== 'object') return { error: shippingError() };
   const { name, address } = raw as Record<string, unknown>;
-  if (!address || typeof address !== 'object') return { error: SHIPPING_ERROR };
+  if (!address || typeof address !== 'object') return { error: shippingError() };
   const fields = address as Record<string, unknown>;
 
   // Trimmed, non-empty, and short enough for Stripe's address fields.
@@ -69,9 +88,10 @@ function parseShipping(raw: unknown): MPPShipping | { error: string } | undefine
     country: text(fields.country, 2)?.toUpperCase(),
   };
   const { name: shipName, line1, city, state, postal_code, country } = parsed;
-  if (!shipName || !line1 || !city || !state || !postal_code || !country) return { error: SHIPPING_ERROR };
-  if (!(SHIPPING_COUNTRIES as readonly string[]).includes(country)) {
-    return { error: `We only ship to ${SHIPPING_COUNTRIES.join(' and ')}` };
+  if (!shipName || !line1 || !city || !state || !postal_code || !country) return { error: shippingError() };
+  const allowed = shippingCountries();
+  if (!allowed.includes(country)) {
+    return { error: `We only ship to ${allowed.slice(0, -1).join(allowed.length > 2 ? ', ' : ' ')}${allowed.length > 2 ? ',' : ''} and ${allowed[allowed.length - 1]}` };
   }
 
   return {
@@ -112,6 +132,9 @@ export async function POST(request: NextRequest) {
     let requiresShipping = false;
     // Where each line can ship, from the catalog's product and variant color (us-only.ts).
     const shippingLines: Array<{ handle: string; color?: string }> = [];
+    const lineTitles: string[] = [];
+    // Digital lines ship nothing, so they never keep an order from a country.
+    const lineDigital: boolean[] = [];
     const usOnlyItems: string[] = [];
 
     for (const item of items) {
@@ -181,6 +204,8 @@ export async function POST(request: NextRequest) {
         (option: { name: string; value: string }) => option.name.toLowerCase() === 'color'
       )?.value;
       shippingLines.push({ handle: product.handle, color: variantColor });
+      lineTitles.push(product.title);
+      lineDigital.push(isDigital);
       if (isUsOnly(product.handle, variantColor)) {
         usOnlyItems.push(variantColor ? `${product.title} in ${variantColor}` : product.title);
       }
@@ -202,15 +227,27 @@ export async function POST(request: NextRequest) {
     // would settle at $10.04 and stop being a cheap way to exercise the protocol.
     // A physical order without an address can't be fulfilled; digital orders don't keep one.
     if (requiresShipping && !shipping) {
-      return NextResponse.json({ error: `This order ships, so it needs a shipping address. ${SHIPPING_ERROR}` }, { status: 400 });
+      return NextResponse.json({ error: `This order ships, so it needs a shipping address. ${shippingError()}` }, { status: 400 });
     }
     if (!requiresShipping) shipping = undefined;
+    // A European address (only possible while its setting is on): every line must be one that may go
+    // there, and the order pays that country's shipping, the same rule as the Stripe checkout.
+    const europe = shipping && isEuropeCountry(shipping.address.country) ? shipping.address.country : null;
+    if (europe) {
+      const refused = shippingLines
+        .map((line, i) => ({ ...line, title: lineTitles[i], digital: lineDigital[i] }))
+        .filter((line) => !line.digital && !shipsToEurope(europe, line.handle, line.color))
+        .map((line) => (line.color ? `${line.title} in ${line.color}` : line.title));
+      if (refused.length > 0) return NextResponse.json({ error: europeNote(europe, refused) }, { status: 400 });
+    }
     // Same rule as the Stripe checkout: a color we can't get to Canada within two weeks ships to the US only.
-    if (shipping && !shipsTo(shipping.address.country, cartShippingCountries(shippingLines))) {
+    if (shipping && !europe && !shipsTo(shipping.address.country, cartShippingCountries(shippingLines))) {
       return NextResponse.json({ error: usOnlyNote(usOnlyItems) }, { status: 400 });
     }
 
-    const shippingCost = requiresShipping && totalAmount < 50 ? 9.99 : 0;
+    const shippingCost = europe
+      ? europeShippingCents(europe, Math.round(totalAmount * 100)) / 100
+      : requiresShipping && totalAmount < 50 ? 9.99 : 0;
     const amountInCents = Math.round((totalAmount + shippingCost) * 100);
     console.log('[MPP] Order totals - items:', totalAmount.toFixed(2), 'shipping:', shippingCost.toFixed(2));
 
