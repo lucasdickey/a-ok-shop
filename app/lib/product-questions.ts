@@ -3,7 +3,6 @@ import { christmasOrderByLine } from "@/app/lib/christmas-delivery";
 import { deliveryTime } from "@/app/lib/delivery-time";
 import { EUROPE, europeCountriesFor, europeShippingWords, openEuropeCountries, type EuropeCountry } from "@/app/lib/europe";
 import { productShippingLine } from "@/app/lib/free-shipping";
-import { REPORT_PROBLEM_DAYS, RETURNS_PATH } from "@/app/lib/returns";
 import { SHIPPING_COUNTRIES, regionName, type ShippingCountry } from "@/app/lib/shipping";
 import { GARMENTS, type GarmentKey, type SizeChart } from "@/app/lib/size-charts";
 import { isUsOnly, usOnlyColors, usOnlyPlace } from "@/app/lib/us-only";
@@ -17,13 +16,14 @@ import { isUsOnly, usOnlyColors, usOnlyPlace } from "@/app/lib/us-only";
  *                            only for makers on such a list
  *   - What does shipping cost? the rule checkout charges (shipping.ts, free-shipping.ts)
  *   - Can my AI agent buy it? what the agents page says: the agent opens checkout, the buyer pays
- *   - What if it doesn't fit, or arrives damaged? the return policy (app/returns/page.tsx, returns.ts)
+ * Returns are not answered here: the Terms and the Return Policy page say different things, and which
+ * rule the shop keeps is the owner's to choose.
  * The same list feeds the page's FAQPage search markup (faqJsonLd), so what search engines read is
  * what the shopper sees. Nothing here is a new promise: a question with no answer on record is left out.
  */
 
 export type ProductQuestion = {
-  id: "arrive" | "fit" | "maker" | "shipping" | "agent" | "returns";
+  id: "arrive" | "fit" | "maker" | "shipping" | "agent";
   question: string;
   answer: string;
   /** A page on the shop with more, shown under the answer. */
@@ -122,27 +122,6 @@ function shippingAnswer(input: ProductQuestionsInput): string {
   return [line, ...europe.map((country) => `${capitalise(EUROPE[country].name)}: shipping ${europeShippingWords(country)}.`)].join(" ");
 }
 
-function returnsQuestion(input: ProductQuestionsInput): ProductQuestion {
-  const problems = `If it arrives damaged or defective, or it's the wrong item, tell us within ${REPORT_PROBLEM_DAYS} days of delivery, with photos, and we'll send a prepaid return label and a refund or replacement.`;
-  const link = { href: RETURNS_PATH, label: "Return policy" };
-  if (!input.isClothing) {
-    return {
-      id: "returns",
-      question: "What if it arrives damaged?",
-      answer: `Each piece is made for your order, so sales are final. ${problems}`,
-      link,
-    };
-  }
-  return {
-    id: "returns",
-    question: "What if it doesn't fit, or arrives damaged?",
-    answer: `Each piece is made for your order, so sales are final and we can't take back a size that doesn't fit: please check the ${
-      input.sizeChart ? "size chart" : "size"
-    } before you order. ${problems}`,
-    link,
-  };
-}
-
 /** The questions for one product, in the order the page shows them. */
 export function productQuestions(input: ProductQuestionsInput): ProductQuestion[] {
   const questions: ProductQuestion[] = [{ id: "arrive", question: "When will it arrive?", answer: arriveAnswer(input) }];
@@ -159,8 +138,7 @@ export function productQuestions(input: ProductQuestionsInput): ProductQuestion[
       answer:
         "Yes. An AI agent can find it, check the total and open checkout for you. You enter your address and pay there yourself.",
       link: { href: AGENTS_PAGE_PATH, label: "Send your AI agent" },
-    },
-    returnsQuestion(input)
+    }
   );
   return questions;
 }

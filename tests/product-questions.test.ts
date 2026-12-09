@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { findCatalogVariant, getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { deliveryTime } from "@/app/lib/delivery-time";
 import { productShippingLine } from "@/app/lib/free-shipping";
-import { REPORT_PROBLEM_DAYS } from "@/app/lib/returns";
 import { garmentOf, sizeChartFor, type GarmentKey } from "@/app/lib/size-charts";
 import { getClothingSizes, isClothing } from "@/app/lib/sizes";
 import { isUsOnly } from "@/app/lib/us-only";
@@ -57,11 +56,11 @@ function inputFor(handle: string, overrides: Partial<ProductQuestionsInput> = {}
 
 const answer = (input: ProductQuestionsInput, id: ProductQuestion["id"]) => productQuestions(input).find((q) => q.id === id)?.answer;
 
-test("every product answers arrival, shipping, agents and returns from the shop's own lines", () => {
+test("every product answers arrival, shipping and agents from the shop's own lines", () => {
   for (const product of getAllProducts()) {
     const input = inputFor(product.handle);
     const ids = productQuestions(input).map((q) => q.id);
-    for (const id of ["arrive", "shipping", "agent", "returns"] as const) assert.ok(ids.includes(id), `${product.handle}: ${id}`);
+    for (const id of ["arrive", "shipping", "agent"] as const) assert.ok(ids.includes(id), `${product.handle}: ${id}`);
     assert.equal(new Set(ids).size, ids.length, `${product.handle}: no question twice`);
 
     const usOnly = isUsOnly(product.handle) || (input.colors.length > 0 && input.colors.every((c) => isUsOnly(product.handle, c)));
@@ -138,18 +137,17 @@ test("an open European country adds its time and charge", () => {
   assert.match(answer(input, "shipping")!, /^The US and Canada: .*The UK: shipping \$9\.99, free from \$50\.00\.$/);
 });
 
-test("returns say what the return policy says, with its number of days", () => {
-  const shirt = productQuestions(inputFor("a-ok-local-minimum-tee")).find((q) => q.id === "returns")!;
-  assert.equal(shirt.question, "What if it doesn't fit, or arrives damaged?");
-  assert.match(shirt.answer, /sales are final/);
-  assert.match(shirt.answer, new RegExp(`within ${REPORT_PROBLEM_DAYS} days of delivery`));
-  assert.equal(shirt.link?.href, "/returns");
+test("no product answers returns, on the page or in the markup, until the owner picks a return rule", () => {
+  // The Terms and the Return Policy page disagree on returns; an answer here would take a side.
+  for (const product of getAllProducts()) {
+    const questions = productQuestions(inputFor(product.handle));
+    const words = JSON.stringify(faqJsonLd(questions));
+    assert.doesNotMatch(words, /return|refund|sales are final|exchange/i, product.handle);
+    assert.ok(questions.every((q) => q.link?.href !== "/returns"), product.handle);
+  }
+});
 
-  const sticker = productQuestions(inputFor("a-ok-machine-payable-sticker")).find((q) => q.id === "returns")!;
-  assert.equal(sticker.question, "What if it arrives damaged?");
-  assert.doesNotMatch(sticker.answer, /size/);
-
-  // The policy page reads the same figure, so the two can't drift apart.
+test("the return policy page reads its number of days from one constant", () => {
   const page = readFileSync("app/returns/page.tsx", "utf8");
   assert.equal((page.match(/\{REPORT_PROBLEM_DAYS\} days/g) ?? []).length, 2);
   assert.doesNotMatch(page, /<strong>\d+ days<\/strong>/);
