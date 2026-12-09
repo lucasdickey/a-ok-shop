@@ -434,7 +434,8 @@ export async function createStoreCheckoutSession(
         shipping_address: { message: usOnlyNote(usOnlyItems) },
       }),
       submit: {
-        message: checkoutDeliveryNote(),
+        // A US-only cart reads the US time alone: nothing about Canada, where it can't go.
+        message: checkoutDeliveryNote(undefined, shippingCountries),
       },
     },
   };

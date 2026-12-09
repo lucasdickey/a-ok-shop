@@ -6,6 +6,7 @@ import Link from "next/link";
 import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
 import OrderPicks from "@/app/components/OrderPicks";
 import { deliveryTime } from "@/app/lib/delivery-time";
+import type { ShippingCountry } from "@/app/lib/shipping";
 
 // What the order lookup answers (app/lib/order-summary.ts): items and amounts, nothing about the buyer.
 type OrderSummary = {
@@ -15,6 +16,8 @@ type OrderSummary = {
   amountShipping: number;
   amountTax: number;
   amountTotal: number;
+  // Where this order's checkout let it ship: the US only for the deal hoodie (app/lib/us-only.ts).
+  shipsTo: ShippingCountry[];
 };
 
 const money = (amount: number) => `$${(amount / 100).toFixed(2)}`;
@@ -170,7 +173,7 @@ function MonthlyDealsSuccessContent() {
           <div className="text-left space-y-2 text-yellow-700">
             <p>✓ Your order has been confirmed and payment processed</p>
             <p>✓ You&apos;ll receive an email confirmation shortly</p>
-            <p>✓ Your item is printed to order. {deliveryTime()}</p>
+            <p>✓ Your item is printed to order. {deliveryTime(undefined, sessionData.shipsTo)}</p>
             <p>✓ You&apos;ll receive tracking information once shipped</p>
           </div>
         </div>

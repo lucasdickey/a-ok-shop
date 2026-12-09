@@ -62,6 +62,8 @@ function paidSession(overrides: Record<string, unknown> = {}): Stripe.Checkout.S
     amount_total: 10999,
     total_details: { amount_shipping: 999, amount_tax: 0, amount_discount: 0 },
     payment_intent: { id: PI_ID, status: "succeeded", latest_charge: charge() },
+    // The deal hoodie's checkout offers the US only (app/lib/us-only.ts).
+    shipping_address_collection: { allowed_countries: ["US"] },
     customer_email: PRIVATE.email,
     customer_details: { name: PRIVATE.name, email: PRIVATE.email, phone: PRIVATE.phone },
     collected_information: {
@@ -122,6 +124,7 @@ test("a paid order answers with its items, sizes, colours and amounts, and nothi
       amountShipping: 999,
       amountTax: 0,
       amountTotal: 10999,
+      shipsTo: ["US"],
     },
   });
   assertNothingPrivate(answer.body);
@@ -236,4 +239,22 @@ test("the thank-you page shows no email, name or address, and sends the referenc
   // The privacy work on the thank-you pages stays: the gift card link is checked, the console gets no order details.
   assert.match(page, /isOrderRef\(sessionId\) &&/);
   assert.doesNotMatch(page, /console\.(log|error)\([^)]*(session|data)/i);
+});
+
+test("the answer names the countries the order's checkout offered, so a US-only order reads no Canada time", async () => {
+  const cases: Array<[string, unknown, string[]]> = [
+    ["the deal, US only", { allowed_countries: ["US"] }, ["US"]],
+    ["a cart without the deal", { allowed_countries: ["CA", "US"] }, ["US", "CA"]],
+    ["no setting on the session", null, ["US", "CA"]],
+    ["only countries we don't ship to", { allowed_countries: ["GB"] }, ["US", "CA"]],
+  ];
+  for (const [label, setting, shipsTo] of cases) {
+    const order = await loadOrderSummary(fakeStripe(paidSession({ shipping_address_collection: setting })), SESSION_ID);
+    assert.ok(order, label);
+    assert.deepEqual(order.shipsTo, shipsTo, label);
+  }
+  // The thank-you page gives its delivery line the order's countries, never a fixed list.
+  const page = read("app/monthly-deals/success/page.tsx");
+  assert.ok(page.includes("{deliveryTime(undefined, sessionData.shipsTo)}"));
+  assert.doesNotMatch(page, /Canada/);
 });

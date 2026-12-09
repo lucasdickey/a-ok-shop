@@ -4,12 +4,14 @@ import { MONTHLY_DEAL, isMonthlyDealVariant } from "@/app/lib/monthly-deal";
 import { isRefundedOrCancelled } from "@/app/lib/gift-card";
 import { isOrderRef } from "@/app/lib/gift-card-link";
 import { listAllLineItems } from "@/app/lib/paid-orders";
+import { SHIPPING_COUNTRIES, type ShippingCountry } from "@/app/lib/shipping";
 
 /*
  * What the monthly-deal thank-you page (app/monthly-deals/success/page.tsx) shows about an order,
  * through POST /api/monthly-deals/checkout-session. Anyone who has, or guesses, an order reference
  * can ask, so the answer holds only what the page shows: each item's name, size, colour, how many
- * and its amount, and the order's subtotal, shipping, tax and total. Never the buyer's name, email,
+ * and its amount, the order's subtotal, shipping, tax and total, and the countries its checkout let it
+ * ship to (so the page names the US time alone for a US-only order). Never the buyer's name, email,
  * phone or address: Stripe's own receipt carries those. It is built field by field, so nothing
  * else from the Stripe order can slip through, and only for a Checkout Session that is paid and not
  * refunded in full or cancelled (the same rule as the gift card, app/lib/gift-card.ts).
@@ -31,6 +33,8 @@ export type OrderSummary = {
   amountShipping: number;
   amountTax: number;
   amountTotal: number;
+  /** The countries this order's checkout offered (app/lib/us-only.ts): ["US"] for the monthly deal. */
+  shipsTo: ShippingCountry[];
 };
 
 type SessionReader = {
@@ -46,6 +50,13 @@ type SessionReader = {
 };
 
 const cents = (value: number | null | undefined) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
+
+/** The countries the checkout offered, from the session's own setting; ours, all of them, if it has none. */
+function offeredCountries(session: Stripe.Checkout.Session): ShippingCountry[] {
+  const allowed: readonly string[] = session.shipping_address_collection?.allowed_countries ?? [];
+  const offered = SHIPPING_COUNTRIES.filter((country) => allowed.includes(country));
+  return offered.length > 0 ? offered : [...SHIPPING_COUNTRIES];
+}
 
 /** A line's name, size and colour from the shop's own records: the catalog's title where it knows the variant. */
 function toLine(lineItem: Stripe.LineItem): OrderSummaryLine {
@@ -88,6 +99,7 @@ export async function loadOrderSummary(stripe: SessionReader, ref: unknown): Pro
       amountShipping: cents(session.total_details?.amount_shipping),
       amountTax: cents(session.total_details?.amount_tax),
       amountTotal: cents(session.amount_total),
+      shipsTo: offeredCountries(session),
     };
   } catch (error) {
     // Stripe answers an unknown id with an error: the order simply isn't found.

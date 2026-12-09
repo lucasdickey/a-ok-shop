@@ -344,3 +344,16 @@ test("an order from the team page says so in the owner's email", () => {
   const email = ownerAlertEmail(toOrder(session, []), { status: "nothing-to-ship" }, new Date());
   assert.match(email.text, /^Came from: team$/m);
 });
+
+test("the cards in a row end level, and the text under them starts level, however the names wrap", () => {
+  const page = read("app/team-orders/page.tsx");
+  // Each item takes two rows of the list's grid, the card and one block of text under it.
+  assert.match(page, /<li key=\{item\.product\.id\} className="row-span-2 grid grid-rows-subgrid gap-y-0">/);
+  const start = page.indexOf("<li key={item.product.id}");
+  assert.ok(start > 0);
+  const item = page.slice(start, page.indexOf("</li>", start));
+  // Exactly two children: the card, then the block that holds the joke, the sizes and any shipping note.
+  assert.match(item, /<ProductCard[\s\S]*?\/>\s*<div className="mb-10 mt-4">[\s\S]*\{item\.joke\}[\s\S]*\{item\.sizes\}[\s\S]*\{item\.shippingNote\}[\s\S]*<\/div>\s*$/);
+  // The card stretches to fill its row: its own box takes the full height it is given.
+  assert.match(read("app/components/product/ProductCard.tsx"), /<article className="group flex h-full min-w-0 flex-col/);
+});
