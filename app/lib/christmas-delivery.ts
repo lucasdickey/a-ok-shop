@@ -192,17 +192,52 @@ export type DeliveryLine = { handle?: string | null; color?: string | null };
 export function christmasOrderByLine(
   lines: readonly DeliveryLine[],
   now: Date,
-  {
-    countries: limit,
-    rules = CHRISTMAS_RULES,
-    placingDays = PLACING_BUSINESS_DAYS,
-  }: {
-    /** Where the page already says it ships, when fewer places than its lines (as ShippingNotice takes). */
-    countries?: readonly string[];
-    rules?: Readonly<Record<number, ChristmasRule>>;
-    placingDays?: number;
-  } = {}
+  options: ChristmasLineOptions = {}
 ): string | null {
+  const sentences = christmasSentences(lines, now, options);
+  if (!sentences) return null;
+  const kept = [sentences.orderBy, sentences.late].filter((s): s is string => s !== null);
+  return kept.length > 0 ? kept.join(" ") : null;
+}
+
+/*
+ * The printable gift card (app/gift/[ref]/page.tsx) is offered on both thank-you pages after every
+ * paid checkout. A shopper deciding now can't know that, so while the line above says an order may
+ * not arrive by Christmas, this follows it. It promises nothing about arrival, and says the card
+ * comes after paying: before that there is no order, so no card to link to.
+ */
+export const CHRISTMAS_GIFT_CARD_LINE =
+  "After you pay, you can print a card to give on the day, saying a gift is on its way.";
+
+/** What the card shows, for a shopper who asks: true of every card (app/lib/gift-card.ts). */
+export const CHRISTMAS_GIFT_CARD_DETAIL =
+  "It shows each item's name, color and picture, with a line for To and From. No prices, sizes or buyer details. The link to print it is on the page you see after paying.";
+
+/**
+ * The gift card sentence, on exactly the days the "may not arrive by Christmas" sentence shows
+ * for these lines (same dates, same Eastern midnight), else null.
+ */
+export function christmasGiftCardLine(
+  lines: readonly DeliveryLine[],
+  now: Date,
+  options: ChristmasLineOptions = {}
+): string | null {
+  return christmasSentences(lines, now, options)?.late ? CHRISTMAS_GIFT_CARD_LINE : null;
+}
+
+export type ChristmasLineOptions = {
+  /** Where the page already says it ships, when fewer places than its lines (as ShippingNotice takes). */
+  countries?: readonly string[];
+  rules?: Readonly<Record<number, ChristmasRule>>;
+  placingDays?: number;
+};
+
+/** The "order by" and "may not arrive" sentences for these lines today, each or both null; null for no lines or countries. */
+function christmasSentences(
+  lines: readonly DeliveryLine[],
+  now: Date,
+  { countries: limit, rules = CHRISTMAS_RULES, placingDays = PLACING_BUSINESS_DAYS }: ChristmasLineOptions
+): { orderBy: string | null; late: string | null } | null {
   if (lines.length === 0) return null;
   const unknownTime = lines.some((line) => !line.handle || NO_DELIVERY_TIME.has(line.handle));
 
@@ -222,8 +257,7 @@ export function christmasOrderByLine(
         .map((country) => ({ country, day: christmasOrderBy(country, rule, placingDays) }))
         .filter((entry): entry is { country: ShippingCountry; day: string } => entry.day !== null && today <= entry.day);
 
-  const sentences = [orderBySentence(dates), lateSentence(late, countries)].filter((s): s is string => s !== null);
-  return sentences.length > 0 ? sentences.join(" ") : null;
+  return { orderBy: orderBySentence(dates), late: lateSentence(late, countries) };
 }
 
 function orderBySentence(dates: readonly { country: ShippingCountry; day: string }[]): string | null {

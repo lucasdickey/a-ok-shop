@@ -23,6 +23,8 @@ type AnalyticsEvents = {
   // The cart's free-shipping note (components/cart/FreeShippingNote.tsx). Amounts in dollars.
   free_shipping_nudge_shown: { subtotal: number; remaining: number };
   free_shipping_reached: { subtotal: number };
+  // A shopper opened "What the card shows" under the Christmas line (components/ChristmasOrderBy.tsx), once per page.
+  christmas_gift_card_opened: { placement: 'product_page' | 'cart' };
   game_won: { tokens_collected: number };
   discount_code_issued: Record<string, never>;
   discount_code_failed: { reason: string };

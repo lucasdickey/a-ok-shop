@@ -7,11 +7,14 @@ import { isClothing } from "@/app/lib/sizes";
 import { MONTHLY_DEAL_HANDLE } from "@/app/lib/monthly-deal";
 import { US_ONLY } from "@/app/lib/us-only";
 import {
+  CHRISTMAS_GIFT_CARD_DETAIL,
+  CHRISTMAS_GIFT_CARD_LINE,
   CHRISTMAS_RULES,
   NO_DELIVERY_TIME,
   PLACING_BUSINESS_DAYS,
   SLOWEST_BUSINESS_DAYS,
   addBusinessDays,
+  christmasGiftCardLine,
   christmasLateFrom,
   christmasOrderBy,
   christmasOrderByLine,
@@ -284,4 +287,62 @@ test("every product on sale has a delivery time on record, or is listed as havin
     (product) => isPickable(product) && /blank unknown/.test(US_ONLY[product.handle]?.why ?? "")
   );
   for (const product of unread) assert.ok(NO_DELIVERY_TIME.has(product.handle), product.handle);
+});
+
+// The printable gift card, offered with the late line (app/gift/[ref]/page.tsx).
+
+test("the gift card sentence shows on exactly the days the late line does, every December day of 2026", () => {
+  for (let date = 1; date <= 31; date += 1) {
+    const day = `2026-12-${String(date).padStart(2, "0")}`;
+    const noon = new Date(`${day}T17:00:00Z`); // noon Eastern
+    const expected = day >= "2026-12-08" && day <= "2026-12-25" ? CHRISTMAS_GIFT_CARD_LINE : null;
+    assert.equal(christmasGiftCardLine([TEE], noon), expected, day);
+    if (expected) assert.match(christmasOrderByLine([TEE], noon)!, /may not arrive by Christmas/, day);
+  }
+});
+
+test("the gift card sentence switches at midnight Eastern, with the late line", () => {
+  const at = (iso: string) => christmasGiftCardLine([TEE], new Date(iso));
+  assert.equal(at("2026-12-08T04:59:59Z"), null); // still 7 December in the shop's zone
+  assert.equal(at("2026-12-08T05:00:00Z"), CHRISTMAS_GIFT_CARD_LINE);
+  assert.equal(at("2026-12-26T04:59:59Z"), CHRISTMAS_GIFT_CARD_LINE);
+  assert.equal(at("2026-12-26T05:00:00Z"), null);
+  assert.equal(at("2027-12-01T12:00:00Z"), null); // a year with no rule, before its worst case
+});
+
+test("the gift card sentence follows the late line, not the order-by line", () => {
+  // Before any date: only "order by", so no card sentence.
+  assert.equal(christmasGiftCardLine([TEE], new Date("2026-12-01T15:00:00Z"), { rules: BOTH }), null);
+  // The US late, Canada still with a date: the card sentence shows.
+  assert.equal(christmasGiftCardLine([TEE], new Date("2026-12-08T15:00:00Z"), { rules: BOTH }), CHRISTMAS_GIFT_CARD_LINE);
+  // Items with no delivery time on record still get the late line, so the card sentence too.
+  assert.equal(christmasGiftCardLine([{ handle: MONTHLY_DEAL_HANDLE }], new Date("2026-12-15T17:00:00Z")), CHRISTMAS_GIFT_CARD_LINE);
+  // An empty cart, or a page that ships nowhere the line covers: nothing.
+  assert.equal(christmasGiftCardLine([], new Date("2026-12-15T17:00:00Z")), null);
+  assert.equal(christmasGiftCardLine([TEE], new Date("2026-12-15T17:00:00Z"), { countries: ["GB"] }), null);
+});
+
+test("the late line itself is unchanged by the gift card sentence", () => {
+  assert.equal(christmasOrderByLine([TEE], new Date("2026-12-15T17:00:00Z")), LATE);
+});
+
+test("the gift card wording: after paying, no arrival promise, nothing pushy", () => {
+  const sentence = CHRISTMAS_GIFT_CARD_LINE;
+  assert.match(sentence, /^After you pay, /);
+  assert.match(sentence, /print a card/);
+  assert.equal(sentence.split(". ").length, 1);
+  for (const text of [sentence, CHRISTMAS_GIFT_CARD_DETAIL]) {
+    assert.doesNotMatch(text, /\d|!|hurry|last chance|only \d|soon|quick|don't miss|guarantee|will arrive|arrives|in time|perfect|free/i);
+  }
+  // Only what every card shows (app/gift/[ref]/page.tsx): never a price, size or the buyer's details.
+  assert.match(CHRISTMAS_GIFT_CARD_DETAIL, /No prices, sizes or buyer details/);
+  assert.match(CHRISTMAS_GIFT_CARD_DETAIL, /after paying/);
+  const giftPage = readFileSync("app/gift/[ref]/page.tsx", "utf8");
+  assert.match(giftPage, /A gift is[\s\S]*on its way\./);
+  assert.match(giftPage, /To <span/);
+  assert.match(giftPage, /From <span/);
+  // Both thank-you pages offer the card, so "after you pay" holds for either checkout.
+  for (const page of ["app/checkout/success/page.tsx", "app/monthly-deals/success/page.tsx"]) {
+    assert.match(readFileSync(page, "utf8"), /giftCardPath\(sessionId\)/, page);
+  }
 });
