@@ -38,6 +38,10 @@ const CANADA_DAYS: Record<string, number> = {
   "3001 Heather Natural": 18, "18500 White": 9, "18500 Sand": 12,
 };
 
+// Printful is out of the 3001 in White XS (variant 9526), so that size is off sale in White, as on
+// every other product (tests/off-sale-sizes.test.ts). Checkout refuses it; every other size sells.
+const OFF_SALE = new Set(["3001 White XS"]);
+
 const TEE = ["XS", "S", "M", "L", "XL", "2XL"];
 const HOODIE = ["S", "M", "L", "XL", "2XL"];
 
@@ -81,6 +85,12 @@ const ADDRESSES = {
 const option = (node: { selectedOptions?: Array<{ name: string; value: string }> }, name: string) =>
   node.selectedOptions?.find((o) => o.name === name)?.value;
 
+type Variant = { id: string; availableForSale: boolean; selectedOptions?: Array<{ name: string; value: string }> };
+
+/** The id the product page sends for a colour: one of that colour's variants that is on sale. */
+const onSaleIn = (variants: readonly Variant[], color: string) =>
+  variants.find((v) => option(v, "Color") === color && v.availableForSale)!;
+
 /** A paid order for one cart line, built from what checkout records on the line (as the webhook reads it). */
 function paidOrder(variantId: string, size: string, color: string, country: "US" | "CA"): FulfilmentOrder {
   const priced = priceStoreCart([{ variantId, quantity: 1, size, color }]);
@@ -119,7 +129,9 @@ describe("next drop: Refusal, Distilled, Backprop and Bubble", () => {
         assert.deepEqual([...getClothingSizes(product)], [...item.sizes]);
         for (const { node } of product.variants.edges) {
           assert.equal(node.price.amount, item.price);
-          assert.ok(node.availableForSale);
+          const printfulColor = item.colors[option(node, "Color") as keyof typeof item.colors];
+          const offSale = OFF_SALE.has(`${item.blank} ${printfulColor} ${option(node, "Size")}`);
+          assert.equal(node.availableForSale, !offSale, `${option(node, "Color")} / ${option(node, "Size")}`);
         }
         assert.equal(product.variants.edges.length, Object.keys(item.colors).length * item.sizes.length);
       });
@@ -139,9 +151,14 @@ describe("next drop: Refusal, Distilled, Backprop and Bubble", () => {
       it("sends every paid colour and size to Printful with its print file, to the US and Canada", () => {
         for (const [shopColor, printfulColor] of Object.entries(item.colors)) {
           for (const size of item.sizes) {
+            const variant = onSaleIn(product!.variants.edges.map((e) => e.node), shopColor);
+            if (OFF_SALE.has(`${item.blank} ${printfulColor} ${size}`)) {
+              const priced = priceStoreCart([{ variantId: variant.id, quantity: 1, size, color: shopColor }]);
+              assert.ok("error" in priced, `${shopColor} / ${size} is off sale, so checkout refuses it`);
+              continue;
+            }
             const countries: Array<"US" | "CA"> = isUsOnly(item.handle, shopColor) ? ["US"] : ["US", "CA"];
             for (const country of countries) {
-              const variant = product!.variants.edges.map((e) => e.node).find((v) => option(v, "Color") === shopColor)!;
               // The product page's variant id is one per colour; checkout picks the size's variant.
               const plan = planPrintfulOrder(paidOrder(variant.id, size, shopColor, country), SETTINGS);
               assert.equal(plan.kind, "order", `${shopColor} / ${size} to ${country}: ${JSON.stringify(plan)}`);
@@ -170,7 +187,7 @@ describe("next drop: Refusal, Distilled, Backprop and Bubble", () => {
         for (const [shopColor, printfulColor] of Object.entries(item.colors)) {
           const slow = CANADA_DAYS[`${item.blank} ${printfulColor}`] > 9;
           assert.equal(isUsOnly(item.handle, shopColor), slow, `${shopColor} (${printfulColor})`);
-          const variant = product!.variants.edges.map((e) => e.node).find((v) => option(v, "Color") === shopColor)!;
+          const variant = onSaleIn(product!.variants.edges.map((e) => e.node), shopColor);
           const quote = quoteStoreCheckout([{ variantId: variant.id, quantity: 1, size: "M", color: shopColor }], { country: "CA" });
           assert.ok(!("error" in quote));
           assert.deepEqual(quote.shipping_countries, slow ? ["US"] : ["US", "CA"], shopColor);
