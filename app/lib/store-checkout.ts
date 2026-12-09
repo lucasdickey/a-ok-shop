@@ -198,13 +198,43 @@ export type PricedCart = {
 };
 
 /**
+ * The picture Stripe's page shows beside a line: the product's photo in the chosen colour (else its
+ * first garment photo), as a full https address. The catalog keeps photos as paths on this site
+ * ("/images/products/..."), which Stripe can't load, so they are joined to the shop's own address.
+ * No picture when there is no https address to give, such as on a local server.
+ */
+export function checkoutImages(
+  product: Pick<SimpleProduct, "images">,
+  color: string | undefined,
+  imageBaseUrl: string | undefined
+): string[] {
+  const photos = product.images.edges.map((edge) => edge.node);
+  const photo =
+    (color && photos.find((node) => node.color === color && !node.presentation)) ||
+    photos.find((node) => !node.presentation) ||
+    photos[0];
+  const url = photo?.url;
+  if (!url) return [];
+  if (url.startsWith("https://")) return [url];
+  if (!url.startsWith("/") || url.startsWith("//") || !imageBaseUrl?.startsWith("https://")) return [];
+  try {
+    const base = new URL(imageBaseUrl);
+    return [new URL(url, base.origin).toString()];
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Prices the cart from the server-side catalog (never from the client), with shipping.
- * Returns an error message for the shopper if an item can't be sold.
+ * Returns an error message for the shopper if an item can't be sold. `imageBaseUrl`, the shop's own
+ * address, lets each line carry its photo to Stripe's page.
  */
 export function priceStoreCart(
   items: CartItemInput[],
   serverPricedLines: ServerPricedLine[] = [],
-  shipTo?: EuropeCountry
+  shipTo?: EuropeCountry,
+  imageBaseUrl?: string
 ): PricedCart | { error: string } {
   const products = getAllProducts();
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [];
@@ -232,7 +262,6 @@ export function priceStoreCart(
       usOnlyItems.push(variantColor ? `${product.title} in ${variantColor}` : product.title);
     }
 
-    const image = product.images.edges[0]?.node.url;
     lineItems.push({
       price_data: {
         currency: "usd",
@@ -240,7 +269,7 @@ export function priceStoreCart(
           name: `${product.title} - ${[getOption(variant, "color") || variant.title, size]
             .filter(Boolean)
             .join(" / ")}`,
-          images: image && image.startsWith("http") ? [image] : [],
+          images: checkoutImages(product, variantColor, imageBaseUrl),
           metadata: {
             size,
             color: getOption(variant, "color") || "",
@@ -412,7 +441,7 @@ export async function createStoreCheckoutSession(
   // Check if Stripe Tax is enabled (requires tax registration in Stripe Dashboard)
   const automaticTaxEnabled = process.env.STRIPE_AUTOMATIC_TAX_ENABLED === "true";
 
-  const priced = priceStoreCart(items, options.serverPricedLines, options.shipTo);
+  const priced = priceStoreCart(items, options.serverPricedLines, options.shipTo, options.baseUrl);
   if ("error" in priced) return priced;
   const { lineItems, shippingCents, shippingCountries, usOnlyItems } = priced;
 
@@ -437,7 +466,9 @@ export async function createStoreCheckoutSession(
         },
       },
     ],
-    phone_number_collection: { enabled: true },
+    // No phone number: nothing needs it. The owner's order email and the Printful order both leave it
+    // out when it is blank (app/lib/paid-orders.ts, app/lib/printful.ts), and it was one more field
+    // on a phone's screen.
     // Lets shoppers enter the code they win in Run, Human, Run! (created by /api/discount).
     allow_promotion_codes: true,
     customer_creation: "always",
@@ -470,7 +501,9 @@ export async function createStoreCheckoutSession(
   };
 
   if (options.reuseKey) {
-    const cartFingerprint = fingerprint(options.reuseKey, params);
+    // Where the Back arrow leads depends on the page the shopper left from; the same cart from another
+    // page is still the same checkout, so it doesn't count toward reuse.
+    const cartFingerprint = fingerprint(options.reuseKey, { ...params, cancel_url: undefined });
     params.metadata = { ...params.metadata, cart_fingerprint: cartFingerprint };
     try {
       const open = await findOpenSession(stripe, cartFingerprint);

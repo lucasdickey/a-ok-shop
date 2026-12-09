@@ -14,6 +14,7 @@ import {
 } from "@/app/lib/store-checkout";
 import { parseSourceTag } from "@/app/lib/source-tag";
 import { parseShipTo } from "@/app/lib/europe";
+import { cartReturnUrl } from "@/app/lib/cart-open";
 
 function getBaseUrl(request: NextRequest): string {
   if (process.env.SITE_URL) return process.env.SITE_URL;
@@ -33,7 +34,8 @@ function getBaseUrl(request: NextRequest): string {
 
 /*
  * Checkout for the store's cart and for the begin_checkout tool (an AI agent in the
- * visitor's browser). Body: { items, channel?, analytics_id?, source_tag?, dry_run?, ship_to? }.
+ * visitor's browser). Body: { items, channel?, analytics_id?, source_tag?, return_path?, dry_run?, ship_to? }.
+ * return_path is the page the shopper pressed Checkout on: Stripe's Back arrow returns there, cart open.
  * With dry_run, it returns what checkout would charge and creates nothing in Stripe.
  * ship_to names a European country whose setting is on (app/lib/europe.ts); while none is on, it
  * is ignored.
@@ -74,8 +76,10 @@ export async function POST(request: NextRequest) {
     }
 
     const analyticsId = parseAnalyticsId(body?.analytics_id);
+    const baseUrl = getBaseUrl(request);
     const result = await createStoreCheckoutSession(stripe, items, {
-      baseUrl: getBaseUrl(request),
+      baseUrl,
+      cancelUrl: cartReturnUrl(baseUrl, body?.return_path),
       labels: buildCheckoutLabels({
         channel: parseBrowserChannel(body?.channel),
         country,

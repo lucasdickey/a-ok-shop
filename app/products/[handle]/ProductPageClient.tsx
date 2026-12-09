@@ -10,7 +10,11 @@ import { europeCountriesFor, openEuropeCountries } from '@/app/lib/europe';
 import { europeShortLine } from '@/app/lib/delivery-time';
 import { sizesInColor } from '@/app/lib/sizes';
 import GoesWith from '@/app/components/product/GoesWith';
+import SizeChart from '@/app/components/product/SizeChart';
 import type { GoesWithCard } from '@/app/lib/goes-with-card';
+import type { SizeChart as SizeChartData } from '@/app/lib/size-charts';
+import { productShippingLine } from '@/app/lib/free-shipping';
+import { regionName } from '@/app/lib/shipping';
 
 type ProductImage = {
   url: string;
@@ -24,12 +28,19 @@ export function SizeSelector({
   sizes,
   variants,
   onSizeSelect,
+  value,
 }: {
   sizes: string[];
   variants: any[];
   onSizeSelect: (size: string, variantId: string) => void;
+  /** The chosen size, when the parent keeps it (the product page shares it with the bar at the bottom). */
+  value?: string | null;
 }) {
-  const [selectedSize, setSelectedSize] = useState<string>('');
+  const [ownSize, setOwnSize] = useState<string>('');
+  const selectedSize = value === undefined ? ownSize : value ?? '';
+  const setSelectedSize = (size: string) => {
+    if (value === undefined) setOwnSize(size);
+  };
 
   // Set a default size when the component mounts, and again when the chosen size isn't sold in a
   // newly chosen color (White XS, for one), so the cart never gets a size that can't be made.
@@ -176,6 +187,7 @@ export function ProductDetails({
   selectedImageIndex,
   selectedColor,
   onColorChange,
+  sizeChart,
 }: {
   product: any;
   images: ProductImage[];
@@ -192,6 +204,8 @@ export function ProductDetails({
   selectedColor: string | null;
   /** Called when a color is chosen, so the gallery can show that color's photo. */
   onColorChange: (color: string) => void;
+  /** Printful's measurements for this garment, when it is known (app/lib/size-charts.ts). */
+  sizeChart?: SizeChartData | null;
 }) {
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
 
@@ -280,6 +294,14 @@ export function ProductDetails({
         alsoTo={alsoTo}
         limit={shippingLimit}
       />
+      {/* What checkout charges (app/lib/shipping.ts): a lone $30 tee pays the flat rate. It names the
+          US and Canada only when a European country's line follows. */}
+      <p className="mt-1 text-xs text-dark-light">
+        {productShippingLine(
+          Math.round(price * 100),
+          alsoTo.length > 0 ? regionName(shipsUsOnly ? ['US'] : ['US', 'CA']) : undefined
+        )}
+      </p>
       {/* Each open European country's charge and time; nothing while every country is closed. */}
       {alsoTo.map((country) => (
         <p key={country} className="mt-1 text-xs text-dark-light">
@@ -309,8 +331,13 @@ export function ProductDetails({
           sizes={colorSizes}
           variants={variants}
           onSizeSelect={handleSizeSelect}
+          value={chosenSize}
         />
       )}
+      {isClothingItem && hasSizeOptions && sizeChart?.sizeUp && (
+        <p className="mt-2 border-l-4 border-primary pl-2 text-sm font-semibold">{sizeChart.sizeUp}</p>
+      )}
+      {isClothingItem && hasSizeOptions && sizeChart && <SizeChart chart={sizeChart} selectedSize={chosenSize} />}
       {isClothingItem && hasSizeOptions && selectedColor && missingSizes.length > 0 && colorSizes.length > 0 && (
         <p className="mt-2 text-xs text-dark-light">
           {missingSizes.join(' and ')} {missingSizes.length > 1 ? "aren't" : "isn't"} available in {selectedColor} right now.
@@ -350,6 +377,14 @@ export function ProductDetails({
             size: chosenSize || undefined,
             color: selectedColor || undefined,
           }}
+          // The bar at the bottom of a phone's screen shows the size and lets the shopper change it there,
+          // so it never adds a size the shopper hasn't seen.
+          sizePicker={
+            isClothingItem && hasSizeOptions && colorSizes.length > 0
+              ? { sizes: colorSizes, value: chosenSize, onChange: handleSizeSelect }
+              : undefined
+          }
+          barLabel={{ name: product.title, color: selectedColor || undefined }}
           showSizeWarning={isClothingItem && hasSizeOptions && !chosenSize}
           showColorWarning={hasColorOptions && !selectedColor}
           unavailable={!selectedVariant}
@@ -408,6 +443,7 @@ export function ProductPageContent({
   colorAvailability,
   requestedColor,
   goesWith = [],
+  sizeChart = null,
 }: {
   product: any;
   images: ProductImage[];
@@ -424,6 +460,8 @@ export function ProductPageContent({
   requestedColor?: string;
   /** Other products that go with this one (app/lib/goes-with.ts). */
   goesWith?: GoesWithCard[];
+  /** Printful's measurements for this garment, when it is known (app/lib/size-charts.ts). */
+  sizeChart?: SizeChartData | null;
 }) {
   const firstPhotoColor = images[0]?.color;
   const initialColor =
@@ -532,6 +570,7 @@ export function ProductPageContent({
           selectedImageIndex={selectedImageIndex}
           selectedColor={selectedColor}
           onColorChange={showColor}
+          sizeChart={sizeChart}
         />
       </div>
       <GoesWith picks={goesWith} from={product.handle} selectedColor={selectedColor} />

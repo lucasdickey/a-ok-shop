@@ -15,6 +15,10 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * for Norway), the agent payment route's answers for US, Canadian, Norwegian, British and German
  * addresses, the visitor-country answer, every agent guide and product search data, and every delivery
  * line. Each must still be exactly the same.
+ *
+ * Refreshed once since, for a change of its own: the 184 Stripe sessions now carry each line's photo
+ * and no longer ask for a phone number (tests/phone-purchase.test.ts). With those two put back, every
+ * session matched the first fingerprints exactly; nothing else changed.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
