@@ -552,18 +552,22 @@ test("the agent payment route reads a country only as an exact two-letter code, 
     await quietly(async () => {
       // The US and Canada, every European setting off: "Canada" used to pass as CA by luck, and "Cambodia" as CA too.
       await withOpen([], async () => {
-        for (const country of ["Canada", "Cambodia", "United States", "USA", "C A", 12, ["US"]]) {
+        for (const country of ["Canada", "Cambodia", "United States", "U.S.A.", "C A", "MEX", "USAA", 12, ["US"]]) {
           const refused = await buy(country);
           assert.equal(refused.status, 400, String(country));
           assert.equal(refused.body.error, "`shipping.address.country` must be a two-letter country code, not a name: US or CA");
         }
-        for (const country of ["US", " us ", "ca", "CA"]) {
+        // Two-letter codes, and the three-letter codes of the countries we ship to (USA, CAN), as agents send.
+        for (const country of ["US", " us ", "ca", "CA", "USA", " usa ", "CAN", "can"]) {
           const taken = await buy(country);
           assert.equal(taken.status, 402, String(country));
           assert.equal(taken.body.amount, 3999, String(country));
         }
         // A real code we don't ship to gets the usual answer.
         assert.equal((await buy("MX")).body.error, "We only ship to US and CA");
+        // A closed European country's three-letter code too: it is read, then refused as closed.
+        assert.equal((await buy("NOR")).body.error, "We only ship to US and CA");
+        assert.equal((await buy("GBR")).body.error, "We only ship to US and CA");
         // No country at all is the address rule, as before.
         assert.equal((await buy(undefined)).status, 400);
       });
@@ -572,7 +576,7 @@ test("the agent payment route reads a country only as an exact two-letter code, 
       await withOpen(
         ["NO", "GB"],
         async () => {
-          for (const country of ["Northern Ireland", "North Macedonia", "Norway", "Great Britain", "NOR"]) {
+          for (const country of ["Northern Ireland", "North Macedonia", "Norway", "Great Britain", "NORW", "NO."]) {
             const refused = await buy(country);
             assert.equal(refused.status, 400, String(country));
             assert.equal(
@@ -584,6 +588,9 @@ test("the agent payment route reads a country only as an exact two-letter code, 
           // "UK" is what people type; it means GB, as ship_to reads it.
           assert.equal((await buy("uk")).body.amount, 3999);
           assert.equal((await buy("GB")).body.amount, 3999);
+          // Their three-letter codes, now that they are open.
+          assert.equal((await buy("NOR")).body.amount, 3000 + 1599);
+          assert.equal((await buy("gbr")).body.amount, 3999);
         },
         { automatic: true }
       );
@@ -595,6 +602,9 @@ test("the agent payment route reads a country only as an exact two-letter code, 
         }
         assert.equal((await buy("DK")).body.error, "We only ship to US, CA, and DE");
         assert.equal((await buy("de")).status, 402);
+        assert.equal((await buy("DEU")).status, 402);
+        // Denmark's own three-letter code is no country we ship to.
+        assert.equal((await buy("DNK")).status, 400);
       });
     });
   } finally {

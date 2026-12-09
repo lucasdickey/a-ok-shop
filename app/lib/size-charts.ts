@@ -77,7 +77,7 @@ export const GARMENTS: Readonly<Record<GarmentKey, Garment>> = {
   chaser: {
     name: "Stanley/Stella Chaser hoodie",
     fit: "Relaxed fit",
-    sizeUp: "European sizing: Printful suggests ordering one size up.",
+    sizeUp: "European sizing: Printful suggests US customers order one size up.",
     tolerance: BLANK_TOLERANCE,
     sleeveFrom: "the top of the sleeve to the cuff",
     sizes: {

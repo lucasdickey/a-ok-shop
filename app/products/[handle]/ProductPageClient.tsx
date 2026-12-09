@@ -15,6 +15,8 @@ import type { GoesWithCard } from '@/app/lib/goes-with-card';
 import type { SizeChart as SizeChartData } from '@/app/lib/size-charts';
 import { productShippingLine } from '@/app/lib/free-shipping';
 import { regionName } from '@/app/lib/shipping';
+import { cartLineFor, optionOf } from '@/app/lib/cart-line';
+import { choiceStorage, saveChoice, savedChoice } from '@/app/lib/product-choice';
 
 type ProductImage = {
   url: string;
@@ -188,6 +190,7 @@ export function ProductDetails({
   selectedColor,
   onColorChange,
   sizeChart,
+  restoreChoice = false,
 }: {
   product: any;
   images: ProductImage[];
@@ -200,6 +203,11 @@ export function ProductDetails({
   hasColorOptions: boolean;
   colorOptions?: string[];
   colorAvailability: Record<string, boolean>;
+  /**
+   * Open on the colour and size the shopper last chose here in this tab (app/lib/product-choice.ts),
+   * as after Stripe's Back arrow. False when the address names a colour, which then wins.
+   */
+  restoreChoice?: boolean;
   selectedImageIndex: number;
   selectedColor: string | null;
   /** Called when a color is chosen, so the gallery can show that color's photo. */
@@ -213,47 +221,51 @@ export function ProductDetails({
     setSelectedSize(size);
   };
 
-  // Pick the variant by color. Size isn't part of the match: clothing is printed on demand in
-  // every standard size, and products without a size picker have one size.
-  const optionOf = (variant: any, name: string): string | undefined =>
-    variant.selectedOptions?.find(
-      (option: { name: string; value: string }) => option.name.toLowerCase() === name
-    )?.value;
-  const variantsHaveColor = variants.some((v) => optionOf(v, 'color'));
-  const matchesColor = (v: any) =>
-    v.available !== false &&
-    (!variantsHaveColor ||
-      !selectedColor ||
-      optionOf(v, 'color')?.toLowerCase() === selectedColor.toLowerCase());
-  // The sizes sold in the chosen color: one color can lack a size the others have (app/lib/sizes.ts).
+  // The sizes sold in a color: one color can lack a size the others have (app/lib/sizes.ts).
+  const sizesIn = (color: string | null) =>
+    sizesInColor(
+      sizeOptions ?? [],
+      variants.map((v) => ({ color: optionOf(v, 'color'), size: optionOf(v, 'size'), available: v.available })),
+      color
+    );
   const colorSizes = useMemo(
-    () =>
-      sizesInColor(
-        sizeOptions ?? [],
-        variants.map((v) => ({ color: optionOf(v, 'color'), size: optionOf(v, 'size'), available: v.available })),
-        selectedColor
-      ),
-    // optionOf is a plain reader, rebuilt each render; the inputs are what change.
+    () => sizesIn(selectedColor),
+    // sizesIn is rebuilt each render; the inputs are what change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sizeOptions, variants, selectedColor]
   );
   const missingSizes = (sizeOptions ?? []).filter((size) => !colorSizes.includes(size));
   // A size kept from another color that this color isn't sold in counts as no choice yet.
   const chosenSize = selectedSize && colorSizes.includes(selectedSize) ? selectedSize : null;
-  // Prefer the variant carrying the chosen size when the catalog has one, as checkout does.
-  const selectedVariant =
-    variants.find((v) => matchesColor(v) && optionOf(v, 'size') === chosenSize) ||
-    variants.find(matchesColor);
-  const selectedVariantId = selectedVariant?.id || '';
-  // One cart line per variant + size + color, so a second size or color doesn't merge into the first.
-  const cartLineId = [selectedVariantId || product.id, chosenSize, selectedColor]
-    .filter(Boolean)
-    .join(':');
-  // Keep the cart's garment photo tied to its color, even while viewing artwork.
-  const cartImage =
-    images.find((image) => image.color === selectedColor && !image.presentation) ||
-    images.find((image) => image.color === selectedColor) ||
-    images[selectedImageIndex];
+
+  // Back on the page (from Stripe's Back arrow, say): open on the shopper's last colour and size. Saving
+  // starts only after that, so the page's own first colour and preset size never overwrite them.
+  const [choiceRestored, setChoiceRestored] = useState(false);
+  useEffect(() => {
+    if (restoreChoice) {
+      const saved = savedChoice(choiceStorage(), product.handle, colorOptions ?? [], sizesIn);
+      if (saved?.color && saved.color !== selectedColor) onColorChange(saved.color);
+      if (saved?.size) setSelectedSize(saved.size);
+    }
+    setChoiceRestored(true);
+    // Once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (choiceRestored) saveChoice(choiceStorage(), product.handle, { color: selectedColor, size: chosenSize });
+  }, [choiceRestored, product.handle, selectedColor, chosenSize]);
+
+  // The cart line (app/lib/cart-line.ts, shared with the gift guide's Add buttons): the variant is
+  // picked by color, preferring the one carrying the chosen size, as checkout does.
+  const { line: cartLine, variant: selectedVariant } = cartLineFor({
+    product,
+    variants,
+    images,
+    price,
+    color: selectedColor,
+    size: chosenSize,
+    fallbackImage: images[selectedImageIndex],
+  });
 
   // Some colors (or whole products) can't reach Canada within two weeks: app/lib/us-only.ts.
   // Checkout enforces it; this says so before the shopper gets there.
@@ -364,19 +376,7 @@ export function ProductDetails({
       {/* Add to cart button for all products */}
       <div className="mt-6">
         <AddToCartButton
-          product={{
-            id: cartLineId,
-            title:
-              product.title +
-              (chosenSize ? ` - ${chosenSize}` : '') +
-              (selectedColor ? ` - ${selectedColor}` : ''),
-            price: price,
-            image: cartImage?.url || '/product-placeholder.jpg',
-            variantId: selectedVariantId,
-            handle: product.handle,
-            size: chosenSize || undefined,
-            color: selectedColor || undefined,
-          }}
+          product={cartLine}
           // The bar at the bottom of a phone's screen shows the size and lets the shopper change it there,
           // so it never adds a size the shopper hasn't seen.
           sizePicker={
@@ -571,6 +571,7 @@ export function ProductPageContent({
           selectedColor={selectedColor}
           onColorChange={showColor}
           sizeChart={sizeChart}
+          restoreChoice={!(requestedColor && colorOptions?.includes(requestedColor))}
         />
       </div>
       <GoesWith picks={goesWith} from={product.handle} selectedColor={selectedColor} />

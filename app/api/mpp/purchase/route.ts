@@ -67,15 +67,31 @@ function shippingError(): string {
 }
 
 /**
- * The address's country as a two-letter code, read whole: " us " is US, and "UK" is GB (the
- * standard code). Anything else, like a country's name, is null, never cut to its first two
- * letters: "Northern Ireland" isn't Norway (NO), nor "Denmark" Germany (DE), nor "Cambodia" Canada.
+ * The three-letter codes (ISO 3166-1 alpha-3) of the countries the shop can ship to, the US and Canada
+ * and each European country it has a setting for (europe.ts), so an agent that sends "USA" or "CAN" is
+ * read as US or CA. Whether a European country is open is checked after, as for its two-letter code.
+ */
+const THREE_LETTER_CODES: Readonly<Record<string, string>> = {
+  USA: 'US',
+  CAN: 'CA',
+  GBR: 'GB',
+  NLD: 'NL',
+  DEU: 'DE',
+  NOR: 'NO',
+};
+
+/**
+ * The address's country as a two-letter code, read whole: " us " is US, "UK" is GB (the standard
+ * code), and the three-letter code of a country we can ship to is its two-letter one ("USA" is US).
+ * Anything else, like a country's name, is null, never cut to its first two letters: "Northern
+ * Ireland" isn't Norway (NO), nor "Denmark" Germany (DE), nor "Cambodia" Canada.
  * Undefined when no country was sent.
  */
 function parseCountry(value: unknown): string | null | undefined {
   if (value === undefined || value === null || (typeof value === 'string' && !value.trim())) return undefined;
   if (typeof value !== 'string') return null;
   const code = value.trim().toUpperCase();
+  if (Object.hasOwn(THREE_LETTER_CODES, code)) return THREE_LETTER_CODES[code];
   if (!/^[A-Z]{2}$/.test(code)) return null;
   return code === 'UK' ? 'GB' : code;
 }
