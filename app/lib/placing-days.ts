@@ -68,10 +68,18 @@ const option = (options: Array<{ name: string; value: string }> | undefined, nam
   options?.find((o) => o.name.toLowerCase() === name)?.value ?? "";
 
 /**
- * Whether one item, ordered as the catalog sells it, would go to Printful with nobody placing it:
- * the order planner's own answer for a one-item order with a complete US address.
+ * One item of an order: its catalog variant id alone, as the catalog sells it, or the line as the
+ * order will really be placed. An agent order sends its size apart from the variant, and the order
+ * planner refuses a line whose size or colour differs from its variant's, so those are judged too.
  */
-export function sendsByItself(variantId: string): boolean {
+export type PlacingLine = string | { variantId: string; size?: string; color?: string };
+
+/**
+ * Whether one item would go to Printful with nobody placing it: the order planner's own answer for
+ * a one-item order with a complete US address. A size or colour the line leaves out is the variant's own.
+ */
+export function sendsByItself(line: PlacingLine): boolean {
+  const { variantId, size, color } = typeof line === "string" ? { variantId: line } : line;
   const found = findCatalogVariant(variantId);
   if (!found) return false;
   const { variant } = found;
@@ -88,8 +96,8 @@ export function sendsByItself(variantId: string): boolean {
       {
         name: "",
         quantity: 1,
-        size: option(variant.selectedOptions, "size"),
-        color: option(variant.selectedOptions, "color"),
+        size: size ?? option(variant.selectedOptions, "size"),
+        color: color ?? option(variant.selectedOptions, "color"),
         variantId,
         sku: variant.sku ?? "",
         amountTotal: Math.round(parseFloat(variant.price.amount) * 100) || 0,
@@ -109,14 +117,15 @@ function productsOnSale(): Array<{ handle: string; variantIds: string[] }> {
 
 /**
  * The business days to allow for placing an order: 0 when nobody has to place it, otherwise
- * PLACING_BUSINESS_DAYS. Pass the order's catalog variant ids; with none given, every product on
- * sale is checked. An empty list or an unknown id counts as placed by hand.
+ * PLACING_BUSINESS_DAYS. Pass the order's lines (see PlacingLine: where a line's size or colour can
+ * differ from its variant's, pass them); with none given, every product on sale is checked. An empty
+ * list or an unknown id counts as placed by hand.
  */
-export function placingBusinessDays(variantIds?: readonly string[] | null, env: Env = process.env): number {
+export function placingBusinessDays(lines?: readonly PlacingLine[] | null, env: Env = process.env): number {
   if (missingAutomaticOrderSettings(env).length > 0) return PLACING_BUSINESS_DAYS;
-  const ids = variantIds ?? productsOnSale().flatMap((product) => product.variantIds);
-  if (ids.length === 0) return PLACING_BUSINESS_DAYS;
-  return ids.every(sendsByItself) ? 0 : PLACING_BUSINESS_DAYS;
+  const all: readonly PlacingLine[] = lines ?? productsOnSale().flatMap((product) => product.variantIds);
+  if (all.length === 0) return PLACING_BUSINESS_DAYS;
+  return all.every((line) => sendsByItself(line)) ? 0 : PLACING_BUSINESS_DAYS;
 }
 
 /** The products on sale that would still be placed by hand with every setting on, by handle. */

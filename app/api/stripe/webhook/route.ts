@@ -22,6 +22,7 @@ import type { MPPItem } from "@/app/types/mpp";
 import { giftCardEmailLine } from "@/app/lib/gift-card";
 import { orderEmailDeliveryLine } from "@/app/lib/delivery-time";
 import { placingBusinessDays } from "@/app/lib/placing-days";
+import { PLACING_BUSINESS_DAYS } from "@/app/lib/christmas-delivery";
 import { cartShippingCountries } from "@/app/lib/us-only";
 
 export const runtime = "nodejs";
@@ -468,7 +469,7 @@ async function handleMPPPaymentSucceeded(stripeClient: Stripe, paymentIntent: St
       // A cart with a US-only item (app/lib/us-only.ts) could only ship to the US: its email names the US time alone.
       shipsTo: mppShippingCountries(items),
       // The wait to place the order drops out only when every item can reach Printful with nobody placing it.
-      placingDays: placingBusinessDays(items.map((item: MPPItem) => (typeof item?.variantId === "string" ? item.variantId : ""))),
+      placingDays: mppPlacingDays(paymentIntent),
     };
     await runOnce(`mpp-confirmation:${paymentIntent.id}`, () => sendConfirmationEmail(confirmation)).catch((error) =>
       console.error('[MPP] Confirmation email not sent:', errorForLog(error))
@@ -493,6 +494,19 @@ function mppCatalogItem(item: MPPItem) {
 function mppShippingCountries(items: MPPItem[]) {
   const known = items.filter((item) => item && typeof item === "object" && typeof item.handle === "string");
   return cartShippingCountries(known.map((item) => ({ handle: item.handle, color: mppCatalogItem(item).color })));
+}
+
+/**
+ * The placing wait for an agent order, judged on the order that fulfilment will plan (toMPPOrder): the
+ * agent's own size, which can differ from its variant's, and the planner refuses that line. An order
+ * that can't be read counts as placed by hand.
+ */
+function mppPlacingDays(paymentIntent: Stripe.PaymentIntent): number {
+  try {
+    return placingBusinessDays(toMPPOrder(paymentIntent, "").items);
+  } catch {
+    return PLACING_BUSINESS_DAYS;
+  }
 }
 
 /** Shapes an MPP payment like a Checkout order, so the owner alert has the address, sizes and totals. */

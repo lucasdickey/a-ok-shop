@@ -373,17 +373,17 @@ async function findOpenSession(
   );
 }
 
-/**
- * Prices the cart from the server-side catalog (never from the client) and creates the
- * Stripe Checkout Session, or hands back the visitor's open one for the same cart (see
- * `reuseKey`). Returns an error message for the shopper if an item can't be sold.
- */
 /** The catalog variant id a checkout line carries in its product metadata, or "" when it has none. */
 function lineVariantId(line: Stripe.Checkout.SessionCreateParams.LineItem): string {
   const id = line.price_data?.product_data?.metadata?.variantId;
   return typeof id === "string" ? id : "";
 }
 
+/**
+ * Prices the cart from the server-side catalog (never from the client) and creates the
+ * Stripe Checkout Session, or hands back the visitor's open one for the same cart (see
+ * `reuseKey`). Returns an error message for the shopper if an item can't be sold.
+ */
 export async function createStoreCheckoutSession(
   stripe: Stripe,
   items: CartItemInput[],
