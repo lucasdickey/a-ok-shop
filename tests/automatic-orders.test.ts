@@ -8,7 +8,7 @@ import type { Product } from "../app/lib/catalog";
 import { priceStoreCart } from "../app/lib/store-checkout";
 import { toOrder } from "../app/lib/paid-orders";
 import { planPrintfulOrder, verifyPrintFilePath, type PrintfulSettings } from "../app/lib/printful";
-import { checkPrintFile, PRINT_AREAS } from "../scripts/print-file-check";
+import { checkPrintFile, compareWithRecord, PRINT_AREAS, readProductRecords } from "../scripts/print-file-check";
 
 /*
  * Every product the shop expects Printful to make with nobody placing the order, checked the way a
@@ -18,7 +18,9 @@ import { checkPrintFile, PRINT_AREAS } from "../scripts/print-file-check";
  *
  * The print files themselves live in the private archive. Point PRINT_FILES_DIR at a checkout of
  * lucasdickey/a-ok-print-files on main (the branch the shop's print-file link reads) to check them
- * too: `npm run check:automatic-orders`. Without it, that part is skipped.
+ * too: `npm run check:automatic-orders`. That also compares each product's Printful ids and print
+ * files with the archive's own record of the product, so a wrong size, colour or art fails.
+ * Without it, that part is skipped.
  */
 
 const products = (catalogData as unknown as { products: { edges: Array<{ node: Product }> } }).products.edges.map((e) => e.node);
@@ -209,6 +211,17 @@ describe("print files the automatic orders point at", { skip: printFilesDir ? fa
       for (const type of Array.from(types)) assert.ok(PRINT_AREAS[type], `no print area on record for ${type}`);
     }
   });
+
+  // The archive's own record of each product: the Printful ids and art the design tool sold it with.
+  let records: ReturnType<typeof readProductRecords> | undefined;
+  const productRecords = () => (records ??= readProductRecords(printFilesDir!));
+
+  for (const product of automatic) {
+    it(`${product.handle}: Printful ids and print files match the archive's record`, () => {
+      const problems = compareWithRecord(product, productRecords());
+      assert.deepEqual(problems, [], problems.join("\n"));
+    });
+  }
 
   for (const [path, types] of Array.from(files.entries())) {
     for (const type of Array.from(types)) {
