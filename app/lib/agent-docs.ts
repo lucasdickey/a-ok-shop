@@ -149,6 +149,21 @@ ${monkeys.map(monkeyBlock).join("\n\n")}
 `;
 }
 
+/**
+ * Where a product ships, by the US-only rule (app/lib/us-only.ts) that every checkout applies,
+ * naming the colors that go to the US only, so an agent can pick one that reaches the buyer.
+ */
+function shipsToLine(handle: string, colors: readonly string[]): string {
+  const usOnly = colors.filter((color) => isUsOnly(handle, color));
+  const why = "we can't yet promise delivery to Canada within two weeks";
+  if (colors.length === 0 ? isUsOnly(handle) : usOnly.length === colors.length) {
+    return `- Ships to: the US only${colors.length > 1 ? ", in every color" : ""} (${why})`;
+  }
+  if (usOnly.length === 0) return `- Ships to: the US and Canada${colors.length > 1 ? ", in every color" : ""}`;
+  const names = usOnly.length === 1 ? usOnly[0] : `${usOnly.slice(0, -1).join(", ")} and ${usOnly[usOnly.length - 1]}`;
+  return `- Ships to: the US and Canada, but ${names} ${usOnly.length === 1 ? "ships" : "ship"} to the US only, and so does any cart holding ${usOnly.length === 1 ? "it" : "one"} (${why})`;
+}
+
 /** /products/<handle>.md: one product. Returns null for unknown or agent-only products. */
 export function buildProductMarkdown(handle: string): string | null {
   const product = getProductByHandle(handle);
@@ -161,6 +176,7 @@ export function buildProductMarkdown(handle: string): string | null {
     colors.length > 0 ? `- Colors: ${colors.join(", ")}` : null,
     sizes.length > 0 ? `- Sizes: ${sizes.join(", ")} (printed to order, so every size is available)` : null,
     `- Web page: ${productUrl(product.handle)}`,
+    shipsToLine(product.handle, colors),
   ].filter(Boolean);
 
   const toolExample = JSON.stringify({
@@ -184,7 +200,7 @@ ${images.map((image) => `![${label(image.altText || product.title)}](${image.url
 
 - On the web page: pick a color${sizes.length > 0 ? " and size" : ""}, add it to the cart, then check out with Stripe.
 - In a WebMCP browser: \`add_to_cart\` with \`${toolExample}\`, then \`begin_checkout\`.
-- Through the [ACP checkout](${SITE_URL}/.well-known/openapi.json): POST ${SITE_URL}/api/acp/checkout with \`{"cart":{"items":[{"variantId":"<a variant ID below>"${sizes.length > 0 ? ',"size":"<shopper\'s size>"' : ""},"quantity":1}]}}\`, then send the shopper to the returned \`checkout_session.url\`. Add \`"dry_run":true\` to test without opening a checkout.
+- Through the [ACP checkout](${SITE_URL}/.well-known/openapi.json): POST ${SITE_URL}/api/acp/checkout with \`{"cart":{"items":[{"variantId":"<a variant ID below>"${sizes.length > 0 ? ',"size":"<shopper\'s size>"' : ""},"quantity":1}]},"metadata":{"source_tag":"agents"}}\`, then send the shopper to the returned \`checkout_session.url\`. Keep \`"metadata":{"source_tag":"agents"}\`: it tells us an agent made the sale. Add \`"dry_run":true\` to test without opening a checkout.
 
 ## Variants
 
