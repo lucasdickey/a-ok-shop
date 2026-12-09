@@ -24,12 +24,14 @@ type AnalyticsEvents = {
   free_shipping_nudge_shown: { subtotal: number; remaining: number };
   free_shipping_reached: { subtotal: number };
   // A shopper opened "What the card shows" under the Christmas line (components/ChristmasOrderBy.tsx), once per page.
-  christmas_gift_card_opened: { placement: 'product_page' | 'cart' | 'gift_guide' | 'agents_page' };
+  christmas_gift_card_opened: { placement: 'product_page' | 'cart' | 'gift_guide' | 'agents_page' | 'team_orders' };
   // The gift guide (/gift-guide) was opened. Sent once PostHog has started, so a first visit counts too.
   gift_guide_viewed: Record<string, never>;
   // The "Send your agent" page (/agents) was opened, and its prompt copied, by the button or the keyboard.
   agents_page_viewed: Record<string, never>;
   agents_prompt_copied: { method: 'button' | 'keys' };
+  // The team orders page (/team-orders) was opened.
+  team_orders_viewed: Record<string, never>;
   game_won: { tokens_collected: number };
   discount_code_issued: Record<string, never>;
   discount_code_failed: { reason: string };
