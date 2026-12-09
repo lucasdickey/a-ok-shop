@@ -48,12 +48,31 @@ function sessionStore(): TagStorage | null {
 }
 
 /**
- * Keeps the tag of the address the visitor landed on, for the rest of the visit. A later link
- * with its own tag replaces it; a page without one leaves it as it is.
+ * Tags that the shop's own links carry, such as the gift guide's product links
+ * (GIFT_GUIDE_SOURCE_TAG in app/lib/gift-guide.ts). They credit the shop's own page only when
+ * no post or ad brought the visitor: they never replace a tag the visit already has, on a click,
+ * a reload, or a new tab that starts with this tab's storage.
+ */
+export const IN_SHOP_SOURCE_TAGS: ReadonlySet<string> = new Set(["gift-guide"]);
+
+/** Whether `tag` is one of the shop's own link tags rather than a post's or ad's. */
+export function isInShopSourceTag(tag: string): boolean {
+  return IN_SHOP_SOURCE_TAGS.has(tag);
+}
+
+/**
+ * Keeps the tag of the address the visitor landed on, for the rest of the visit. A later post's
+ * or ad's link with its own tag replaces it; a page without one leaves it as it is. A tag from
+ * the shop's own links (IN_SHOP_SOURCE_TAGS) is kept only when the visit has none yet, so
+ * reloading a page reached from the gift guide doesn't take a post's credit away.
  */
 export function rememberSourceTag(search: string, storage: TagStorage | null = sessionStore()): void {
   const tag = sourceTagFromSearch(search);
   if (!tag || !storage) return;
+  if (isInShopSourceTag(tag)) {
+    rememberSourceTagIfNone(tag, storage);
+    return;
+  }
   try {
     storage.setItem(SOURCE_TAG_STORAGE_KEY, tag);
   } catch {

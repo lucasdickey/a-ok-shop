@@ -21,9 +21,12 @@ import { ownerAlertEmail, toOrder } from "@/app/lib/paid-orders";
 import { GIFT_GUIDE_SHARE_IMAGE, SHARE_CARD_SIZE, shareMetadata } from "@/app/lib/share";
 import { SITE_URL } from "@/app/lib/site";
 import {
+  IN_SHOP_SOURCE_TAGS,
   SOURCE_TAG_STORAGE_KEY,
   getSourceTag,
+  isInShopSourceTag,
   parseSourceTag,
+  rememberSourceTag,
   rememberSourceTagIfNone,
   sourceTagFromSearch,
   withSourceTag,
@@ -212,6 +215,63 @@ test("a click from the guide keeps its tag, unless a post or ad already brought 
   rememberSourceTagIfNone("not ok!", fresh);
   rememberSourceTagIfNone(GIFT_GUIDE_SOURCE_TAG, null);
   assert.equal(getSourceTag(fresh), "gift-guide");
+});
+
+test("the guide's tag is one of the shop's own, so a page load never lets it replace a post's", () => {
+  assert.ok(IN_SHOP_SOURCE_TAGS.has(GIFT_GUIDE_SOURCE_TAG));
+  assert.equal(isInShopSourceTag(GIFT_GUIDE_SOURCE_TAG), true);
+  assert.equal(isInShopSourceTag("x01"), false);
+});
+
+// The address a guide link opens: a product page with the guide's tag, after any query it had.
+const fromGuide = withSourceTag("/products/a-ok-drift-tee?color=Red", GIFT_GUIDE_SOURCE_TAG);
+const fromGuideSearch = fromGuide.slice(fromGuide.indexOf("?"));
+
+test("reloading a product page reached from the guide keeps the post's tag", () => {
+  // Landed from a launch post, clicked a product in the guide, then reloaded that page: the
+  // page-load reader sees ?src=gift-guide again.
+  const fromPost = memoryStorage({ [SOURCE_TAG_STORAGE_KEY]: "x01" });
+  rememberSourceTagIfNone(GIFT_GUIDE_SOURCE_TAG, fromPost); // the click
+  rememberSourceTag(fromGuideSearch, fromPost); // the reload
+  rememberSourceTag(fromGuideSearch, fromPost); // and another
+  assert.equal(getSourceTag(fromPost), "x01");
+
+  // A visitor who came to the guide with no tag keeps the guide's tag through a reload.
+  const fresh = memoryStorage();
+  rememberSourceTagIfNone(GIFT_GUIDE_SOURCE_TAG, fresh);
+  rememberSourceTag(fromGuideSearch, fresh);
+  assert.equal(getSourceTag(fresh), "gift-guide");
+
+  // A stored junk tag counts as none, as it does for the click.
+  const junk = memoryStorage({ [SOURCE_TAG_STORAGE_KEY]: "<junk>" });
+  rememberSourceTag(fromGuideSearch, junk);
+  assert.equal(getSourceTag(junk), "gift-guide");
+});
+
+test("a guide link opened in a new tab keeps the post's tag when the tab starts with it, else credits the guide", () => {
+  // A new tab that starts with a copy of the first tab's storage (a link the browser opens with
+  // its opener) loads the page with ?src=gift-guide: the post's tag stays.
+  const copied = memoryStorage({ [SOURCE_TAG_STORAGE_KEY]: "x05" });
+  rememberSourceTag(fromGuideSearch, copied);
+  assert.equal(getSourceTag(copied), "x05");
+
+  // A new tab that starts empty (as most browsers open a middle-click) has no tag to keep, so the
+  // guide gets the credit, and the first tab still has the post's.
+  const firstTab = memoryStorage({ [SOURCE_TAG_STORAGE_KEY]: "x05" });
+  const emptyTab = memoryStorage();
+  rememberSourceTag(fromGuideSearch, emptyTab);
+  assert.equal(getSourceTag(emptyTab), "gift-guide");
+  assert.equal(getSourceTag(firstTab), "x05");
+});
+
+test("a post's or ad's link still replaces the tag on a page load, as before the guide", () => {
+  const fromGuideFirst = memoryStorage({ [SOURCE_TAG_STORAGE_KEY]: "gift-guide" });
+  rememberSourceTag("?src=x02", fromGuideFirst);
+  assert.equal(getSourceTag(fromGuideFirst), "x02");
+
+  const fromPost = memoryStorage({ [SOURCE_TAG_STORAGE_KEY]: "x01" });
+  rememberSourceTag("?utm_source=x&utm_content=x03", fromPost);
+  assert.equal(getSourceTag(fromPost), "x03");
 });
 
 test("an order from the guide says so in the owner's email", () => {

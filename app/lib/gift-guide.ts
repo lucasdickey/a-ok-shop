@@ -126,7 +126,7 @@ export const GIFT_GUIDE_GROUPS: readonly GiftGuideGroup[] = [
       },
       {
         handle: "a-ok-singularity-tee",
-        joke: "The singularity is the point where AI outruns us. Here it is a black hole pulling in the hoodie strings.",
+        joke: "The singularity is the point where AI outruns us. Here it is a black hole pulling in the ape's hoodie strings.",
       },
       {
         handle: "a-ok-sovereign-tee",

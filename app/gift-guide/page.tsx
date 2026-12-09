@@ -99,7 +99,7 @@ export default function GiftGuidePage() {
               that.
             </li>
             <li>
-              If it will arrive after the day: once you pay, you can print a card that says a gift is on its way.{" "}
+              Your gift may arrive after Christmas. Once you pay, you can print a card that says a gift is on its way.{" "}
               {CHRISTMAS_GIFT_CARD_DETAIL}
             </li>
           </ul>
