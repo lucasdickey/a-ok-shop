@@ -1,0 +1,59 @@
+/*
+ * When the cart opens. Stripe's Back arrow takes a shopper who leaves checkout to the page they pressed
+ * Checkout on, with the cart open again, instead of the full product list; and an add opens the cart
+ * only when that helps (afterAdd). Kept free of server imports so the cart
+ * (app/components/cart/CartProvider.tsx) can use it.
+ */
+
+/** Added to the return address; the cart opens when a page loads with it, then drops it. */
+export const CART_OPEN_PARAM = "cart";
+const CART_OPEN_VALUE = "open";
+
+/** Pages that make no sense to land on again from checkout. */
+const NO_RETURN = [/^\/api(\/|$)/, /^\/checkout(\/|$)/, /^\/monthly-deals\/success(\/|$)/];
+
+/**
+ * The address for Stripe's Back arrow, or undefined to keep the default. `path` comes from the
+ * browser, so only a plain path on this site is taken: never another site, and no query, which
+ * could carry a campaign tag that would count the visit twice.
+ */
+export function cartReturnUrl(baseUrl: string, path: unknown): string | undefined {
+  if (typeof path !== "string" || path.length === 0 || path.length > 200) return undefined;
+  // One leading slash, then ordinary path characters only: no "//host", "\", "?" or "#".
+  if (!/^\/(?![/\\])[A-Za-z0-9\-._~/%]*$/.test(path)) return undefined;
+  if (NO_RETURN.some((pattern) => pattern.test(path))) return undefined;
+  let base: URL;
+  try {
+    base = new URL(baseUrl);
+  } catch {
+    return undefined;
+  }
+  const url = new URL(path, base.origin);
+  if (url.origin !== base.origin) return undefined;
+  url.searchParams.set(CART_OPEN_PARAM, CART_OPEN_VALUE);
+  return url.toString();
+}
+
+/**
+ * Reads the cart-open parameter from a page's query string. Returns whether to open the cart, and the
+ * query string without it, for history.replaceState.
+ */
+export function takeCartOpenParam(search: string): { open: boolean; search: string } {
+  const params = new URLSearchParams(search);
+  if (params.get(CART_OPEN_PARAM) !== CART_OPEN_VALUE) return { open: false, search };
+  params.delete(CART_OPEN_PARAM);
+  const rest = params.toString();
+  return { open: true, search: rest ? `?${rest}` : "" };
+}
+
+/**
+ * What the cart does after an add: "open" the drawer on the visit's first add (or into an empty
+ * cart), so the shopper sees the free-shipping line and picks; "note" on later adds, a short line
+ * with a way into the cart that leaves the page in view (a team buyer adding size after size);
+ * "none" when the drawer is already open, as for an add from its own picks.
+ */
+export function afterAdd(state: { addedThisVisit: boolean; linesBefore: number; isOpen: boolean }): "open" | "note" | "none" {
+  if (state.isOpen) return "none";
+  if (!state.addedThisVisit || state.linesBefore === 0) return "open";
+  return "note";
+}
