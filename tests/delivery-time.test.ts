@@ -83,6 +83,36 @@ test("every line follows the shared wait: one day reads as one day, and the sum 
   assert.match(orderEmailDeliveryLine(3), /within 1-3 business days.*up to 13 business days in the US and 12 in Canada/);
 });
 
+test("an order that ships to the US only reads the US time alone, and nothing about Canada", () => {
+  assert.equal(
+    checkoutDeliveryNote(undefined, ["US"]),
+    "Printed to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US. In all, allow up to 12 business days in the US."
+  );
+  assert.equal(
+    deliveryTime(undefined, ["US"]),
+    "We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US. In all, allow up to 12 business days in the US."
+  );
+  for (const placing of [0, 1, 2, 3]) {
+    for (const text of [deliveryTime(placing, ["US"]), checkoutDeliveryNote(placing, ["US"])]) {
+      assert.doesNotMatch(text, /Canada|\bCA\b/, text);
+      assert.match(text, new RegExp(`${FASTEST_BUSINESS_DAYS.US}-${SLOWEST_BUSINESS_DAYS.US} business days in the US`), text);
+    }
+    if (placing > 0) {
+      assert.match(deliveryTime(placing, ["US"]), new RegExp(`allow up to ${placing + SLOWEST_BUSINESS_DAYS.US} business days in the US\\.$`));
+    }
+  }
+  assert.equal(deliveryTime(0, ["US"]), "Delivery takes about 7-10 business days in the US.");
+});
+
+test("the countries default to both, come out in the usual order, and an empty or unknown list names both", () => {
+  assert.equal(deliveryTime(undefined, ["US", "CA"]), deliveryTime());
+  assert.equal(deliveryTime(undefined, ["CA", "US"]), deliveryTime());
+  assert.equal(deliveryTime(undefined, []), deliveryTime());
+  assert.equal(deliveryTime(undefined, ["GB"]), deliveryTime());
+  assert.equal(checkoutDeliveryNote(undefined, ["US", "CA"]), checkoutDeliveryNote());
+  assert.equal(deliveryTime(0, ["CA"]), "Delivery takes about 6-9 business days in Canada.");
+});
+
 test("the checkout note fits Stripe's 1200-character limit for custom text", () => {
   for (const placing of [0, 1, 2, 5]) assert.ok(checkoutDeliveryNote(placing).length <= 1200);
 });
@@ -112,11 +142,11 @@ test("no delivery line types its own time: each reads app/lib/delivery-time.ts",
   assert.deepEqual(typed, []);
 
   const uses: Array<[string, string]> = [
-    ["app/lib/store-checkout.ts", "message: checkoutDeliveryNote()"],
+    ["app/lib/store-checkout.ts", "message: checkoutDeliveryNote(undefined, shippingCountries)"],
     ["app/api/stripe/webhook/route.ts", 'lines.push("", orderEmailDeliveryLine());'],
     ["app/api/stripe/webhook/route.ts", "<p>${orderEmailDeliveryLine()}</p>"],
     ["app/checkout/success/page.tsx", "...thankYouDeliverySteps()"],
-    ["app/monthly-deals/success/page.tsx", "{deliveryTime()}"],
+    ["app/monthly-deals/success/page.tsx", "{deliveryTime(undefined, sessionData.shipsTo)}"],
     ["app/lib/agents-page.ts", "AGENTS_DELIVERY_LINES: readonly string[] = agentDeliveryLines()"],
   ];
   for (const [file, use] of uses) assert.ok(readFileSync(file, "utf8").includes(use), `${file} should use ${use}`);

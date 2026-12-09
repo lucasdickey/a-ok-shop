@@ -1,5 +1,5 @@
 import { PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS } from "@/app/lib/christmas-delivery";
-import type { ShippingCountry } from "@/app/lib/shipping";
+import { SHIPPING_COUNTRIES, type ShippingCountry } from "@/app/lib/shipping";
 
 /*
  * Every delivery time the shop tells a buyer, built from two figures so they can't drift apart:
@@ -8,6 +8,8 @@ import type { ShippingCountry } from "@/app/lib/shipping";
  * Once every paid order reaches Printful on its own, set PLACING_BUSINESS_DAYS to 0 and the wait
  * drops out of the checkout note, the order email, both thank-you pages and the agents and team
  * pages at once. Each function takes the wait as an argument only so the tests can try 0.
+ * Where an order can go to the US only (app/lib/us-only.ts), pass its countries, and the wording
+ * names the US time alone: nothing about Canada for an order that can't go there.
  *
  * Kept free of catalog imports so the browser can read it.
  */
@@ -21,10 +23,25 @@ export function placingWait(placingDays: number = PLACING_BUSINESS_DAYS): string
   return placingDays === 1 ? "within 1 business day" : `within 1-${placingDays} business days`;
 }
 
-/** "about 7-10 business days in the US and 6-9 in Canada" */
-export function printfulTime(): string {
-  const range = (country: ShippingCountry) => `${FASTEST_BUSINESS_DAYS[country]}-${SLOWEST_BUSINESS_DAYS[country]}`;
-  return `about ${range("US")} business days in the US and ${range("CA")} in Canada`;
+const PLACE_NAMES: Readonly<Record<ShippingCountry, string>> = { US: "the US", CA: "Canada" };
+
+/** The countries to name, in the shop's usual order; all of them when the list names none we ship to. */
+function namedCountries(countries: readonly string[]): ShippingCountry[] {
+  const named = SHIPPING_COUNTRIES.filter((country) => countries.includes(country));
+  return named.length > 0 ? named : [...SHIPPING_COUNTRIES];
+}
+
+/** "12 business days in the US and 11 in Canada": the unit said once, after the first figure. */
+function perCountry(countries: readonly string[], figure: (country: ShippingCountry) => string): string {
+  const parts = namedCountries(countries).map(
+    (country, i) => `${figure(country)}${i === 0 ? " business days" : ""} in ${PLACE_NAMES[country]}`
+  );
+  return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+}
+
+/** "about 7-10 business days in the US and 6-9 in Canada", or "about 7-10 business days in the US" */
+export function printfulTime(countries: readonly string[] = SHIPPING_COUNTRIES): string {
+  return `about ${perCountry(countries, (country) => `${FASTEST_BUSINESS_DAYS[country]}-${SLOWEST_BUSINESS_DAYS[country]}`)}`;
 }
 
 /** The longest an order can take from payment, per country: the wait plus Printful's slowest time. */
@@ -39,21 +56,27 @@ export function longestBusinessDays(
  * The delivery time in plain sentences, with the sum done for the buyer:
  * "We place your order with our print partner within 1-2 business days; from then, delivery takes
  * about 7-10 business days in the US and 6-9 in Canada. In all, allow up to 12 business days in
- * the US and 11 in Canada."
+ * the US and 11 in Canada." For an order that ships to the US only, pass ["US"]: "... delivery takes
+ * about 7-10 business days in the US. In all, allow up to 12 business days in the US."
  */
-export function deliveryTime(placingDays: number = PLACING_BUSINESS_DAYS): string {
+export function deliveryTime(
+  placingDays: number = PLACING_BUSINESS_DAYS,
+  countries: readonly string[] = SHIPPING_COUNTRIES
+): string {
   const wait = placingWait(placingDays);
-  if (!wait) return `Delivery takes ${printfulTime()}.`;
+  if (!wait) return `Delivery takes ${printfulTime(countries)}.`;
   return (
-    `We place your order with our print partner ${wait}; from then, delivery takes ${printfulTime()}. ` +
-    `In all, allow up to ${longestBusinessDays("US", placingDays)} business days in the US and ` +
-    `${longestBusinessDays("CA", placingDays)} in Canada.`
+    `We place your order with our print partner ${wait}; from then, delivery takes ${printfulTime(countries)}. ` +
+    `In all, allow up to ${perCountry(countries, (country) => String(longestBusinessDays(country, placingDays)))}.`
   );
 }
 
 /** Stripe Checkout's note above the Pay button (Stripe allows up to 1200 characters). */
-export function checkoutDeliveryNote(placingDays: number = PLACING_BUSINESS_DAYS): string {
-  return `Printed to order. ${deliveryTime(placingDays)}`;
+export function checkoutDeliveryNote(
+  placingDays: number = PLACING_BUSINESS_DAYS,
+  countries: readonly string[] = SHIPPING_COUNTRIES
+): string {
+  return `Printed to order. ${deliveryTime(placingDays, countries)}`;
 }
 
 /** The delivery line in the order confirmation email. */
