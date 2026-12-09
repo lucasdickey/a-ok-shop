@@ -12,11 +12,12 @@ copy is served as it is, so a new photo works before this runs.
 Run it after adding or changing product photos:  python3 scripts/make-phone-photos.py
 Needs Pillow (pip install Pillow). A developer tool only: the shop itself needs no new package.
 """
+import io
 import json
 import os
 import sys
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageCms
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PHOTOS = os.path.join(ROOT, "public", "images", "products")
@@ -26,6 +27,27 @@ WIDTHS = (384, 640, 1080)
 QUALITY = 85  # WebP quality: no visible change at phone sizes
 KEEP_IF_SMALLER = 0.85  # keep a copy only when it is at least 15% smaller than the photo
 EXTENSIONS = (".webp", ".png", ".jpg", ".jpeg")
+SRGB = ImageCms.createProfile("sRGB")
+SAME_COLOUR = 2  # levels of 255: a profile that moves no colour further is sRGB give or take rounding
+
+
+def own_colour_profile(image):
+    """The photo's colour profile, if it shows colours other than sRGB (which browsers assume): its
+    copies keep it, so they look like the photo. An sRGB profile, or one as good as (most photos), is
+    left out: no change, and up to 3 KB less per copy."""
+    icc = image.info.get("icc_profile")
+    if not icc:
+        return None
+    try:
+        profile = ImageCms.ImageCmsProfile(io.BytesIO(icc))
+        if profile.profile.xcolor_space.strip() != "RGB":
+            return None  # the copies are RGB: another kind of profile wouldn't fit them
+        rgb = image.convert("RGB")
+        as_srgb = ImageCms.profileToProfile(rgb, profile, SRGB, outputMode="RGB")
+    except (ImageCms.PyCMSError, OSError):
+        return None  # a profile that can't be read: left out, as before
+    shift = max(high for _, high in ImageChops.difference(rgb, as_srgb).getextrema())
+    return icc if shift > SAME_COLOUR else None
 
 
 def main() -> int:
@@ -52,12 +74,14 @@ def main() -> int:
             if image is None:
                 image = Image.open(source)
                 image.load()
+                icc = own_colour_profile(image)
                 alpha = image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info)
                 image = image.convert("RGBA" if alpha else "RGB")
             w = min(width, image.width)
             h = round(image.height * w / image.width)
             os.makedirs(os.path.dirname(target), exist_ok=True)
-            image.resize((w, h), Image.LANCZOS).save(target, "WEBP", quality=QUALITY, method=6)
+            extra = {"icc_profile": icc} if icc else {}
+            image.resize((w, h), Image.LANCZOS).save(target, "WEBP", quality=QUALITY, method=6, **extra)
             if os.path.getsize(target) <= original * KEEP_IF_SMALLER:
                 kept.append(width)
             else:

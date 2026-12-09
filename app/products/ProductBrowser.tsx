@@ -178,7 +178,13 @@ export default function ProductBrowser({
           <div key={category} className="grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-6 sm:gap-y-8 lg:grid-cols-3">
             {visible.map((product, index) => (
               <div key={product.id} className="rise-in" style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}>
-                <ProductCard product={product} index={index} priority={index < 4} color={tileColors[index]} />
+                <ProductCard
+                  product={product}
+                  index={index}
+                  priority={index < 4}
+                  color={tileColors[index]}
+                  phoneColumns={2}
+                />
               </div>
             ))}
           </div>

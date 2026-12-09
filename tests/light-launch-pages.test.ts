@@ -8,7 +8,7 @@ import { toCardProduct } from "@/app/lib/card-product";
 import { pickGoesWithCart, toGoesWithCard } from "@/app/lib/goes-with";
 import { cartSizePreferences, pickColor, presetPickSize } from "@/app/lib/goes-with-card";
 import { sizesInColor } from "@/app/lib/sizes";
-import { photoCopyWidths, productPhotoUrl } from "@/app/lib/product-photo";
+import { cardPhotoSizes, photoCopyWidths, productPagePhotoSizes, productPhotoUrl } from "@/app/lib/product-photo";
 import { PIXEL_FADE_PATH, pixelFadeSvg } from "@/app/lib/pixel-fade";
 import sized from "@/app/data/sized-product-photos.json";
 
@@ -219,8 +219,9 @@ test("product photos on cards, product pages and picks go through ProductPhoto",
   }
   // On phones a card or the main photo is the screen less the page's 40px of margins: a phone that
   // asks for the full screen width (1081px on a Pixel 7) would get the full photo, not the 1080 copy.
-  assert.match(read("app/components/product/ProductCard.tsx"), /sizes="\(max-width: 720px\) calc\(100vw - 40px\)/);
-  assert.match(read("app/products/[handle]/ProductPageClient.tsx"), /sizes="\(max-width: 768px\) calc\(100vw - 40px\)/);
+  // The hints live in app/lib/product-photo.ts (tests/sharp-desktop-photos.test.ts).
+  assert.match(cardPhotoSizes(), /^\(max-width: 720px\) calc\(100vw - 40px\)/);
+  assert.match(productPagePhotoSizes(), /^\(max-width: 767px\) calc\(100vw - 40px\)/);
   const home = read("app/page.tsx");
   assert.match(home, /<ProductPhoto\s+src=\{heroImage\.url\}/);
   assert.match(home, /<ProductPhoto\s+src=\{clubImage\.url\}/);

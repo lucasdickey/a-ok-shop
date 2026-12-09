@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import ProductPhoto from '@/app/components/ProductPhoto';
+import { productPagePhotoSizes } from '@/app/lib/product-photo';
 import AddToCartButton from '@/app/components/product/AddToCartButton';
 import ShippingNotice from '@/app/components/ShippingNotice';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
@@ -513,8 +514,7 @@ export function ProductPageContent({
               fill
               className={imageClassName(selectedImage)}
               priority
-              // On phones the page's 20px side margins (px-5) take 40px: so a phone gets the 1080px copy, not the full photo.
-              sizes="(max-width: 768px) calc(100vw - 40px), (max-width: 1200px) 50vw, 33vw"
+              sizes={productPagePhotoSizes({ closeUp: selectedImage?.presentation === 'chest-detail' })}
             />
           </div>
           <p className="micro" aria-live="polite">
