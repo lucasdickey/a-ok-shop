@@ -20,6 +20,7 @@ import { printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/li
 import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import type { MPPItem } from "@/app/types/mpp";
 import { giftCardEmailLine } from "@/app/lib/gift-card";
+import { orderEmailDeliveryLine } from "@/app/lib/delivery-time";
 
 export const runtime = "nodejs";
 // Room for the Stripe, Printful and email calls; a run cut short is retried by Stripe and is safe to repeat.
@@ -319,7 +320,7 @@ function generateOrderEmailText(orderData: any, storeName: string) {
     lines.push("", "Items:", ...items.map((item) => `- ${item}`));
   }
 
-  lines.push("", "Your items are printed to order. Delivery takes about 7-10 business days in the US and 6-9 in Canada.");
+  lines.push("", orderEmailDeliveryLine());
 
   return lines.join("\n");
 }
@@ -338,7 +339,7 @@ function generateOrderEmailHTML(orderData: any, storeName: string) {
       ${orderData.amountTax > 0 ? `<p><strong>Tax:</strong> ${formatAmount(orderData.amountTax)}</p>` : ""}
       ${orderData.amountShipping > 0 ? `<p><strong>Shipping:</strong> ${formatAmount(orderData.amountShipping)}</p>` : ""}
       ${itemList}
-      <p>Your items are printed to order. Delivery takes about 7-10 business days in the US and 6-9 in Canada.</p>
+      <p>${orderEmailDeliveryLine()}</p>
     </div>
   `;
 }

@@ -9,6 +9,7 @@ import { AGENTS_DELIVERY_LINES } from "@/app/lib/agents-page";
 import { designOf, getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
 import { buildCheckoutLabels } from "@/app/lib/checkout-labels";
 import { christmasOrderByLine, NO_DELIVERY_TIME } from "@/app/lib/christmas-delivery";
+import { thankYouDeliverySteps } from "@/app/lib/delivery-time";
 import { formatCents } from "@/app/lib/free-shipping";
 import { ownerAlertEmail, toOrder } from "@/app/lib/paid-orders";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
@@ -188,7 +189,7 @@ test("shipping is the shop's own: free from the threshold, a flat rate below it,
 
 test("delivery times are the thank-you page's, as the agents page states them", () => {
   assert.equal(TEAM_DELIVERY_LINES, AGENTS_DELIVERY_LINES);
-  const thankYou = read("app/checkout/success/page.tsx");
+  const thankYou = thankYouDeliverySteps().join(" ");
   assert.ok(thankYou.includes("within 1-2 business days"));
   assert.ok(thankYou.includes("delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included"));
   const text = TEAM_DELIVERY_LINES.join(" ");

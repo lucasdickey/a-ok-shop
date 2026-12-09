@@ -1,6 +1,7 @@
 import { productMarkdownUrl, productUrl } from "@/app/lib/agent-docs";
 import { getAllProducts } from "@/app/lib/catalog";
 import { christmasOrderByLine } from "@/app/lib/christmas-delivery";
+import { agentDeliveryLines } from "@/app/lib/delivery-time";
 import { formatCents } from "@/app/lib/free-shipping";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
 import { SITE_URL } from "@/app/lib/site";
@@ -52,14 +53,10 @@ export const AGENT_PROMPT = [
 ].join(" ");
 
 /**
- * When an order arrives, as the thank-you page says it (app/checkout/success/page.tsx, NEXT_STEPS)
- * and as Printful's slowest times are recorded (app/lib/christmas-delivery.ts). A test keeps the
- * three in step.
+ * When an order arrives, from the same figures as the thank-you page, the checkout note and the
+ * order email (app/lib/delivery-time.ts).
  */
-export const AGENTS_DELIVERY_LINES = [
-  "Each piece is printed for your order. We place it with our print partner within 1-2 business days.",
-  "From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included.",
-] as const;
+export const AGENTS_DELIVERY_LINES: readonly string[] = agentDeliveryLines();
 
 /** Shipping costs and places, from the shop's shipping settings. */
 export function agentsShippingLine(): string {

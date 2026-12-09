@@ -2,14 +2,14 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
+import { thankYouDeliverySteps } from "@/app/lib/delivery-time";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import OrderPicks from "@/app/components/OrderPicks";
 
 const NEXT_STEPS = [
   "You'll receive an email confirmation shortly",
-  "We place your order with our print partner within 1-2 business days",
-  "From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included",
+  ...thankYouDeliverySteps(),
   "You'll receive tracking information once shipped",
 ];
 

@@ -23,6 +23,7 @@ import {
 } from "@/app/lib/agents-page";
 import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS } from "@/app/lib/christmas-delivery";
+import { thankYouDeliverySteps } from "@/app/lib/delivery-time";
 import { ownerAlertEmail, toOrder } from "@/app/lib/paid-orders";
 import { AGENTS_SHARE_IMAGE, SHARE_CARD_SIZE } from "@/app/lib/share";
 import { SITE_URL } from "@/app/lib/site";
@@ -228,7 +229,8 @@ test("the guide follows the shop's Christmas line, and drops it after Christmas"
 });
 
 test("delivery times are the thank-you page's, and match the slowest times on record", () => {
-  const thankYou = read("app/checkout/success/page.tsx");
+  assert.ok(read("app/checkout/success/page.tsx").includes("...thankYouDeliverySteps()"));
+  const thankYou = thankYouDeliverySteps().join(" ");
   assert.ok(thankYou.includes("within 1-2 business days"));
   assert.ok(thankYou.includes("delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included"));
   const text = AGENTS_DELIVERY_LINES.join(" ");

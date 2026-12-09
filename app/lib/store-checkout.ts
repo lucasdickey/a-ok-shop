@@ -11,6 +11,7 @@ import {
   type ShippingCountry,
 } from "@/app/lib/shipping";
 import { cartShippingCountries, isUsOnly, usOnlyNote } from "@/app/lib/us-only";
+import { checkoutDeliveryNote } from "@/app/lib/delivery-time";
 import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 
 /*
@@ -433,8 +434,7 @@ export async function createStoreCheckoutSession(
         shipping_address: { message: usOnlyNote(usOnlyItems) },
       }),
       submit: {
-        message:
-          "Printed to order. Delivery takes about 7-10 business days in the US and 6-9 in Canada.",
+        message: checkoutDeliveryNote(),
       },
     },
   };
