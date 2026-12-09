@@ -11,7 +11,7 @@ import { getSourceTag } from '@/app/lib/source-tag';
 import ShippingNotice from '@/app/components/ShippingNotice';
 import FreeShippingNote from './FreeShippingNote';
 import CapOffer from './CapOffer';
-import { CAP_OFFER_TAG } from '@/app/lib/cap-offer';
+import { cartOfferField } from '@/app/lib/cap-offer';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyNote } from '@/app/lib/us-only';
 import { cartLineHandle } from '@/app/lib/monthly-deal';
@@ -161,7 +161,7 @@ export default function CartDrawer() {
           analytics_id: getAnalyticsId(),
           source_tag: getSourceTag(),
           // Checkout tags the order only if the cart really holds the cap (app/lib/cap-offer.ts).
-          cart_offer: cart.some((item) => item.offer === CAP_OFFER_TAG) ? CAP_OFFER_TAG : undefined,
+          cart_offer: cartOfferField(cart),
         }),
       });
 

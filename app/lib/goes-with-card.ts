@@ -1,5 +1,8 @@
 // Kept apart from goes-with.ts so client components can use it without bundling the catalog.
 
+import { normaliseCountry } from "@/app/lib/shipping";
+import { isUsOnly } from "@/app/lib/us-only";
+
 export type GoesWithReason =
   | { kind: "series" }
   | { kind: "other-garment"; garment: string }
@@ -53,6 +56,23 @@ export function pickColor(pick: GoesWithCard, preferred: ReadonlyArray<string | 
     pick.images.find((image) => image.color && pick.colors.includes(image.color))?.color ??
     pick.colors[0]
   );
+}
+
+/**
+ * A pick as a visitor from this country may buy it. A visitor not known to be in the US (Canada, or a
+ * country not yet read) isn't offered colours that ship to the US only (app/lib/us-only.ts), the same
+ * rule the cart's cap offer follows. A pick left with no colour, or labelled by a colour it lost, is
+ * dropped (null). US visitors get the pick as it is.
+ */
+export function pickForCountry(pick: GoesWithCard, country: string | null | undefined): GoesWithCard | null {
+  if (normaliseCountry(country) === "US") return pick;
+  if (isUsOnly(pick.handle)) return null;
+  const allowed = (color: string | undefined) => !color || !isUsOnly(pick.handle, color);
+  if (pick.reason.kind === "colour" && !allowed(pick.reason.colour)) return null;
+  const colors = pick.colors.filter(allowed);
+  if (pick.colors.length > 0 && colors.length === 0) return null;
+  if (colors.length === pick.colors.length) return pick;
+  return { ...pick, colors, variants: pick.variants?.filter((variant) => allowed(variant.color)) };
 }
 
 /** A pick's product page, in the colour it shows. The address carries nothing else: no order, no session. */

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripeClient } from "@/app/lib/stripe-client";
+import { cartOfferTag } from "@/app/lib/cap-offer";
+import { findCatalogVariant } from "@/app/lib/catalog";
 import { buildCheckoutLabels, parseAnalyticsId, visitorCountry } from "@/app/lib/checkout-labels";
 import { createStoreCheckoutSession, parseCartItems } from "@/app/lib/store-checkout";
 import { MONTHLY_DEAL } from "@/app/lib/monthly-deal";
@@ -68,6 +70,11 @@ export async function POST(request: NextRequest) {
         country: visitorCountry(request.headers),
         analyticsId,
         sourceTag: parseSourceTag(body?.source_tag),
+        // A cap added from the cart's offer, tagged only if the cart really holds it.
+        cartOffer: cartOfferTag(
+          body?.cart_offer,
+          items.map((item) => findCatalogVariant(item.variantId)?.product.handle)
+        ),
       }),
       reuseKey: analyticsId ?? undefined,
       serverPricedLines: dealLines,

@@ -46,6 +46,15 @@ export function showsCapOffer(input: {
 }
 
 /**
+ * What the browser sends as a checkout's `cart_offer`: "cap" when some cart line came from the offer.
+ * The drawer, the agent's begin_checkout and the monthly-deal page all send it; the server still
+ * checks it against the cart (cartOfferTag).
+ */
+export function cartOfferField(lines: ReadonlyArray<{ offer?: string | null }>): CartOfferTag | undefined {
+  return lines.some((line) => line.offer === CAP_OFFER_TAG) ? CAP_OFFER_TAG : undefined;
+}
+
+/**
  * The offer tag for a checkout: "cap" only when the browser says the cap came from the offer and
  * the cart, as the server reads it, really holds the cap. Anything else is no tag.
  */
