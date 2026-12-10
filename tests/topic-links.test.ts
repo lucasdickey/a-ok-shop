@@ -69,9 +69,9 @@ test("the examples read right", () => {
     "Shop with your AI agent: it can open checkout, you pay",
   ]);
   // All-over prints have no maker on a labour list, so no topic page features them (app/lib/fair-made.ts);
-  // they stay on sale, and an agent can still find them.
-  assert.deepEqual(hrefs("a-ok-multithreaded-tee"), ["/agents"]);
-  assert.deepEqual(hrefs("a-ok-paperclip-maximizer-hoodie"), ["/agents"]);
+  // since 10 December 2026 they are archived (off sale) too, so not even the agent page is linked.
+  assert.deepEqual(hrefs("a-ok-multithreaded-tee"), []);
+  assert.deepEqual(hrefs("a-ok-paperclip-maximizer-hoodie"), []);
   assert.deepEqual(hrefs("a-ok-sharded-tee"), ["/ai-agent-shirts#group-many-at-once", "/llm-shirts#group-how-it-gets-made", "/agents"]);
 });
 

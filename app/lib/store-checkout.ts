@@ -1,6 +1,6 @@
 import { createHash } from "crypto";
 import type Stripe from "stripe";
-import { getAllProducts, isSameId, type SimpleProduct } from "@/app/lib/catalog";
+import { findCatalogVariant, getAllProducts, isSameId, type SimpleProduct } from "@/app/lib/catalog";
 import type { CheckoutLabels } from "@/app/lib/checkout-labels";
 import {
   FLAT_SHIPPING_CENTS,
@@ -252,7 +252,12 @@ export function priceStoreCart(
   for (const item of items) {
     const resolved = resolveVariant(products, item);
     if (resolved && "error" in resolved) return { error: resolved.error };
-    if (!resolved) return { error: "An item in your cart is no longer available" };
+    if (!resolved) {
+      // Taken off sale (archived, like the all-over prints): name it from the server's record, so the shopper knows what to remove.
+      const retired = findCatalogVariant(item.variantId)?.product;
+      if (retired?.archived) return { error: `${retired.title} is no longer available. Remove it from your cart.` };
+      return { error: "An item in your cart is no longer available" };
+    }
 
     const { product, variant } = resolved;
     const size = resolved.size || "";

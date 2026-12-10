@@ -135,7 +135,7 @@ test("the color comes from the variant the server resolves, not from what the br
 });
 
 test("products closed in every color ship to the US only", async () => {
-  for (const handle of ["a-ok-blueprint-sweatshirt", "a-ok-data-augmentation-tee", "a-ok-baby-ape-little-operator"]) {
+  for (const handle of ["a-ok-blueprint-sweatshirt", "a-ok-operator-turnaround-hoodie", "a-ok-baby-ape-little-operator"]) {
     const product = getProductByHandle(handle);
     assert.ok(product);
     const variant = product.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale);
@@ -221,6 +221,11 @@ test("the machine-payments purchase refuses a Canadian address for a slow color"
 
 test("every entry in the US-only list names a product and colors the shop sells", () => {
   const products = new Map(getAllProducts().map((product) => [product.handle, product]));
+  // An archived product keeps its entry, so it ships under the same rule if it comes back on sale.
+  for (const handle of Object.keys(US_ONLY)) {
+    const archived = getProductByHandle(handle, { includeArchived: true });
+    if (archived?.archived) products.set(handle, archived);
+  }
   for (const [handle, rule] of Object.entries(US_ONLY)) {
     // The monthly deal isn't in the catalog: its colors come from app/lib/monthly-deal.ts.
     if (handle === MONTHLY_DEAL_HANDLE) {

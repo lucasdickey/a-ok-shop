@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AGENT_SHIRTS_GROUPS } from "@/app/lib/agent-shirts";
-import { getAllProducts } from "@/app/lib/catalog";
+import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { DATA_SCIENTISTS_GROUPS } from "@/app/lib/data-scientist-gifts";
 import { garmentFor, isFairMade } from "@/app/lib/fair-made";
 import { GIFT_GUIDE_GROUPS, sectionsFromGroups, type GiftGuideGroup } from "@/app/lib/gift-guide";
@@ -41,12 +41,14 @@ test("the rule follows the shop's maker record: listed makers in, the rest out",
   for (const handle of ["a-ok-long-running-tee", "a-ok-escape-key-hoodie", "a-ok-operator-turnaround-hoodie", "a-ok-baby-ape-little-operator"]) {
     assert.equal(isFairMade(byHandle.get(handle)!), true, handle);
   }
-  // On no list: all-over prints, the Cotton Heritage sweatshirts, and older products whose garment no record names.
+  // On no list: all-over prints (archived since 10 December 2026, so read from their kept records; still out
+  // if they come back), the Cotton Heritage sweatshirts, and older products whose garment no record names.
+  for (const handle of ["a-ok-paperclip-maximizer-hoodie", "a-ok-caps-lock-tee", "a-ok-multithreaded-tee", "a-ok-multithreaded-hoodie"]) {
+    const product = getProductByHandle(handle, { includeArchived: true });
+    assert.ok(product?.archived, `${handle} is archived`);
+    assert.equal(isFairMade(product), false, handle);
+  }
   for (const handle of [
-    "a-ok-paperclip-maximizer-hoodie",
-    "a-ok-caps-lock-tee",
-    "a-ok-multithreaded-tee",
-    "a-ok-multithreaded-hoodie",
     "a-ok-blueprint-sweatshirt",
     "a-ok-fuzzy-spectrum-sweatshirt",
     "1984-ape",

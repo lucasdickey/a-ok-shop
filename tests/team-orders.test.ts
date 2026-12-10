@@ -167,11 +167,11 @@ test("US-only notes follow app/lib/us-only.ts, and one US-only line makes the wh
     assert.equal(item.shippingNote === null, slow.length === 0 && !isUsOnly(item.product.handle), item.product.handle);
   }
   const sharded = onSale.get("a-ok-sharded-tee")!;
-  const capsLock = onSale.get("a-ok-caps-lock-tee")!;
-  const capsVariant = capsLock.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale)!;
+  const blueprint = onSale.get("a-ok-blueprint-sweatshirt")!;
+  const usOnlyVariant = blueprint.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale)!;
   const mixed = priceStoreCart([
     { variantId: variantIn(sharded, "Black")!.id, color: "Black", size: "M", quantity: 2 },
-    { variantId: capsVariant.id, size: "M", quantity: 1 },
+    { variantId: usOnlyVariant.id, size: "M", quantity: 1 },
   ]);
   assert.ok(!("error" in mixed));
   assert.deepEqual(mixed.shippingCountries, ["US"]);

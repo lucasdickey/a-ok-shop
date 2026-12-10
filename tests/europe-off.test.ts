@@ -39,6 +39,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * and product names, banana jokes, hype): only those eight products' agent guides and search data
  * changed. 16 values; nothing else.
  *
+ * Refreshed again when the six all-over prints were archived (taken off sale): their 24 values (quote,
+ * Stripe session, agent guide and search data for each) left, the all-over sample cart's quote, session and
+ * four route answers now say it is no longer available, and llms.txt (which lists every name) changed.
+ * 7 values changed, 24 left; nothing else.
+ *
  * Refreshed again when the Baby Ape tee was linked to Printful: its White XS went off sale, as on
  * every other Bella + Canvas 3001 White tee, and its lines now carry Printful SKUs. Only its White
  * quote, its two Stripe sessions and its agent guide changed. 4 values; nothing else.
