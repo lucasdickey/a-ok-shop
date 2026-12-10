@@ -108,7 +108,7 @@ export function buildAgentsGuide(now: Date): string {
     ...AGENTS_DELIVERY_LINES,
     agentsShippingLine(),
     ...(christmas ? [`Christmas: ${christmas}`] : []),
-    `Because each piece is made to order, there are no returns or exchanges; if it arrives damaged, the buyer emails a photo of the damage within ${REPORT_PROBLEM_DAYS} days of delivery for a refund (${SITE_URL}/returns).`,
+    `Because each piece is made to order, there are no returns or exchanges; if it arrives damaged, misprinted or wrong, the buyer emails a photo of it within ${REPORT_PROBLEM_DAYS} days of delivery for a refund (${SITE_URL}/returns).`,
   ];
 
   return `# Buying from A-OK for a person

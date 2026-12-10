@@ -138,7 +138,7 @@ test("an open European country adds its time and charge", () => {
   assert.match(answer(input, "shipping")!, /^The US and Canada: .*The UK: shipping \$9\.99, free from \$50\.00\.$/);
 });
 
-test("every product answers returns with the owner's rule: no returns, a refund for damage on a photo", () => {
+test("every product answers returns with one rule: no returns, a refund for a damaged, misprinted or wrong item on a photo", () => {
   for (const product of getAllProducts()) {
     const questions = productQuestions(inputFor(product.handle));
     const returns = questions.find((q) => q.id === "returns");
@@ -151,7 +151,7 @@ test("every product answers returns with the owner's rule: no returns, a refund 
     assert.equal(ids.indexOf("returns"), ids.indexOf("shipping") + 1, product.handle);
   }
   assert.match(RETURNS_ANSWER, /^No\. /);
-  assert.match(RETURNS_ANSWER, /damaged/);
+  assert.match(RETURNS_ANSWER, /damaged or misprinted, or it's the wrong item/);
   assert.match(RETURNS_ANSWER, /photo/);
   assert.match(RETURNS_ANSWER, new RegExp(`within ${REPORT_PROBLEM_DAYS} days of delivery`));
   assert.doesNotMatch(RETURNS_ANSWER, /30|final sale|sales are final|exchange it|replace/i);
@@ -167,7 +167,7 @@ test("the Terms, the return policy and the agent notes state one return rule, wi
   assert.match(terms, /\{REPORT_PROBLEM_DAYS\} days/);
   for (const file of ["app/returns/page.tsx", "app/terms/page.tsx", "app/lib/agent-docs.ts", "app/lib/agents-page.ts"]) {
     const text = readFileSync(file, "utf8");
-    assert.doesNotMatch(text, /30-day|30 day|sales are final|all sales final|wrong items?|prepaid return|replacement/i, file);
+    assert.doesNotMatch(text, /30-day|30 day|sales are final|all sales final|put right|prepaid return|replacement/i, file);
     assert.doesNotMatch(text, /within 7 days/, `${file} should read REPORT_PROBLEM_DAYS`);
   }
 });

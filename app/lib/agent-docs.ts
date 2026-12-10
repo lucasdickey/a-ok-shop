@@ -134,7 +134,7 @@ export function buildLlmsTxt(): string {
 
 > A-OK (Apes On Keys) sells nerd streetwear "for the confidently incorrect": print-on-demand tees and hoodies, plus Chaos Monkeys, a daily series of AI-made ape posters that shoppers can ask us to print. Prices are in US dollars, checkout runs on Stripe, and ${ordersShipTo()}.
 
-Every tee and hoodie is printed when it's ordered, ${clothingSizesWords()}, in the colors listed on its page. Because each item is made to order and we hold no stock, there are no returns or exchanges; an item that arrives damaged is refunded when the buyer emails a photo of the damage within ${REPORT_PROBLEM_DAYS} days of delivery.
+Every tee and hoodie is printed when it's ordered, ${clothingSizesWords()}, in the colors listed on its page. Because each item is made to order and we hold no stock, there are no returns or exchanges; an item that arrives damaged, misprinted or wrong is refunded when the buyer emails a photo of it within ${REPORT_PROBLEM_DAYS} days of delivery.
 
 ${howAgentsCanShop()}
 
@@ -352,7 +352,7 @@ export function buildProductJsonLd(product: SimpleProduct) {
       availability: available ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       itemCondition: "https://schema.org/NewCondition",
       shippingDetails: europeShipping.length > 0 ? [homeShipping, ...europeShipping] : homeShipping,
-      // Made to order, so no returns; an item that arrives damaged is refunded on a photo (see /returns).
+      // Made to order, so no returns; an item that arrives damaged, misprinted or wrong is refunded on a photo (see /returns).
       hasMerchantReturnPolicy: {
         "@type": "MerchantReturnPolicy",
         applicableCountry: [...countries, ...europe],

@@ -103,8 +103,8 @@ export default function TermsOfService() {
           <ul className="list-disc pl-6 mb-4 space-y-2">
             <li>No returns or exchanges: each item is printed to order, and we hold no stock</li>
             <li>
-              If an item arrives damaged, email a photo of the damage within {REPORT_PROBLEM_DAYS} days
-              of delivery and we&apos;ll refund it
+              If an item arrives damaged or misprinted, or isn&apos;t the item you ordered, email a photo
+              of it within {REPORT_PROBLEM_DAYS} days of delivery and we&apos;ll refund it
             </li>
             <li>Refunds issued to original payment method</li>
           </ul>

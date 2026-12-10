@@ -122,7 +122,7 @@ export default function TeamOrdersPage() {
             ))}
             <li>{teamShippingLine()}</li>
             <li>
-              Because each piece is made to order, there are no returns or exchanges, only a refund if it arrives damaged (
+              Because each piece is made to order, there are no returns or exchanges, only a refund if it arrives damaged, misprinted or wrong (
               <Link href="/returns" className={LINK}>
                 returns
               </Link>

@@ -40,8 +40,8 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * changed. 16 values; nothing else.
  *
  * Refreshed again when the owner chose the return rule (no returns or exchanges; a refund for an item
- * that arrives damaged, on a photo): only llms.txt and the agents guide, which state that rule, changed.
- * 2 values; with the old returns sentence put back, none.
+ * that arrives damaged, misprinted or wrong, on a photo): only llms.txt and the agents guide, which state
+ * that rule, changed. 2 values; with the old returns sentence put back, none.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);

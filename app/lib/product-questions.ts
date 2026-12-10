@@ -17,7 +17,8 @@ import { isUsOnly, usOnlyColors, usOnlyPlace } from "@/app/lib/us-only";
  *                            only for makers on such a list
  *   - What does shipping cost? the rule checkout charges (shipping.ts, free-shipping.ts)
  *   - Can I return it?       the Return Policy page and the Terms: no returns or exchanges; a refund
- *                            for an item that arrives damaged, on a photo (days from returns.ts)
+ *                            for an item that arrives damaged, misprinted or wrong, on a photo
+ *                            (days from returns.ts)
  *   - Can my AI agent buy it? what the agents page says: the agent opens checkout, the buyer pays
  * The same list feeds the page's FAQPage search markup (faqJsonLd), so what search engines read is
  * what the shopper sees. Nothing here is a new promise: a question with no answer on record is left out.
@@ -119,7 +120,7 @@ function makerAnswer(garment: GarmentKey): string | null {
 
 /** The return rule, as the Return Policy page and the Terms state it. */
 export const RETURNS_ANSWER =
-  `No. It's printed for your order and we hold no stock, so a return has nowhere to go. If it arrives damaged, email a photo of the damage to returns@a-ok.ai within ${REPORT_PROBLEM_DAYS} days of delivery and we'll refund it.`;
+  `No. It's printed for your order and we hold no stock, so a return has nowhere to go. If it arrives damaged or misprinted, or it's the wrong item, email a photo to returns@a-ok.ai within ${REPORT_PROBLEM_DAYS} days of delivery and we'll refund it.`;
 
 function shippingAnswer(input: ProductQuestionsInput): string {
   const { home, europe } = shipsTo(input);

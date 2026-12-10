@@ -91,7 +91,7 @@ export async function generateProductFeed(): Promise<ProductFeedItem[]> {
       seller_privacy_policy: `${baseUrl}/privacy`,
       seller_tos: `${baseUrl}/terms`,
       return_policy: `${baseUrl}/returns`,
-      return_window: 0, // No returns: each item is printed to order (a damaged item is refunded on a photo)
+      return_window: 0, // No returns: each item is printed to order (a damaged, misprinted or wrong item is refunded on a photo)
       enable_search: true,
       enable_checkout: false, // Shoppers buy on the product page; there is no in-chat checkout.
       item_group_id: product.id, // Group variants under their product id
