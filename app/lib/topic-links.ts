@@ -1,13 +1,15 @@
 import { AGENT_SHIRTS_PATH, agentShirtsSections } from "@/app/lib/agent-shirts";
 import { AGENTS_PAGE_PATH } from "@/app/lib/agents-page";
 import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
+import { DATA_SCIENTISTS_PATH, dataScientistsSections } from "@/app/lib/data-scientist-gifts";
 import { GIFT_GUIDE_PATH, giftGuideSections, type GiftGuideSection } from "@/app/lib/gift-guide";
 import { LLM_SHIRTS_PATH, llmShirtsSections } from "@/app/lib/llm-shirts";
 
 /*
  * The shop's topic pages a product is on, for a short block of plain links on its product page
  * (app/components/product/TopicLinks.tsx). Each page's own list decides: the gift guide's groups,
- * the LLM shirts page's and the AI agent shirts page's, read as those pages read them today, so a
+ * the LLM shirts page's, the AI agent shirts page's and the gifts for data scientists page's, read as
+ * those pages read them today, so a
  * product they drop (off sale, no delivery time on record) loses its link too. A product gets no
  * link to a page it isn't on.
  *
@@ -34,6 +36,7 @@ export function topicLinksFor(handle: string, products: readonly SimpleProduct[]
   const pages = [
     { path: AGENT_SHIRTS_PATH, name: "AI agent shirts", sections: agentShirtsSections(products) },
     { path: LLM_SHIRTS_PATH, name: "LLM shirts", sections: llmShirtsSections(products) },
+    { path: DATA_SCIENTISTS_PATH, name: "Gifts for data scientists", sections: dataScientistsSections(products) },
     { path: GIFT_GUIDE_PATH, name: "Gift guide", sections: giftGuideSections(products) },
   ];
   for (const page of pages) {

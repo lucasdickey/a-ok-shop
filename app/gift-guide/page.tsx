@@ -58,7 +58,8 @@ export default function GiftGuidePage() {
             occasional confident mistake. People who work in AI get them at a glance. You don&apos;t need to.
           </p>
           <p className="mt-4 max-w-xl text-lg leading-relaxed">
-            For AI engineers, machine learning engineers, data scientists and researchers, and anyone who has
+            For AI engineers, machine learning engineers,{" "}
+            <Link href="/gifts-for-data-scientists">data scientists</Link> and researchers, and anyone who has
             explained a context window at dinner.
           </p>
           <p className="mt-4 max-w-xl text-lg leading-relaxed">
