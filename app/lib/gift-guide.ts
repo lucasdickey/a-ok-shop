@@ -1,5 +1,6 @@
 import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
 import { NO_DELIVERY_TIME } from "@/app/lib/christmas-delivery";
+import { isFairMade } from "@/app/lib/fair-made";
 import { isUsOnly, usOnlyColors, usOnlyPlace } from "@/app/lib/us-only";
 
 /*
@@ -9,7 +10,9 @@ import { isUsOnly, usOnlyColors, usOnlyPlace } from "@/app/lib/us-only";
  * Only handles live here, never prices or names: each product is read from the catalog, so the
  * guide shows today's price, and a product taken off sale drops out of the guide by itself. Only
  * products with a delivery time on record are picked (none from NO_DELIVERY_TIME), so the
- * Christmas line and the shipping notes on the page hold for every product on it.
+ * Christmas line and the shipping notes on the page hold for every product on it. Only products
+ * printed on a garment whose maker is on a labour group's list are picked (isFairMade in
+ * app/lib/fair-made.ts), the owner's no-sweatshop rule.
  *
  * Product links carry the visit tag GIFT_GUIDE_SOURCE_TAG (app/lib/source-tag.ts), so an order
  * that started from the guide shows "Came from: gift-guide" in the owner's order email.
@@ -120,8 +123,8 @@ export const GIFT_GUIDE_GROUPS: readonly GiftGuideGroup[] = [
     intro: "They read about AI safety and the long run, and take it seriously. These take it seriously too, mostly.",
     picks: [
       {
-        handle: "a-ok-paperclip-maximizer-hoodie",
-        joke: "A well-known thought experiment: an AI told to make paperclips that never stops. Printed edge to edge.",
+        handle: "a-ok-embodied-tee",
+        joke: "Embodied AI gives a model a body to act with. Here the robot's head is a glass dome, and the ape inside works the levers.",
       },
       {
         handle: "a-ok-full-pads-tee",
@@ -140,11 +143,11 @@ export const GIFT_GUIDE_GROUPS: readonly GiftGuideGroup[] = [
   {
     id: "always-cold",
     title: "For someone who is always cold at their desk",
-    intro: "Hoodies and a sweatshirt, for long sessions in air-conditioned rooms.",
+    intro: "Warm hoodies, for long sessions in air-conditioned rooms.",
     picks: [
       {
         handle: "a-ok-escape-key-hoodie",
-        joke: "The ape climbs out of the keyboard through the escape key.",
+        joke: "The escape key stops a program, or an agent, mid-run. The ape uses it to climb out of the keyboard.",
       },
       {
         handle: "a-ok-drift-hoodie",
@@ -155,8 +158,8 @@ export const GIFT_GUIDE_GROUPS: readonly GiftGuideGroup[] = [
         joke: "AI can fake a face. The ape holds up a flawless mask of his own.",
       },
       {
-        handle: "a-ok-blueprint-sweatshirt",
-        joke: "The ape as a technical drawing, with measurements and views from every side.",
+        handle: "same-vibes-but-more",
+        joke: "The ape's face as a second version: redrawn simpler and friendlier, and still a little shocked to be self-aware.",
       },
     ],
   },
@@ -172,9 +175,9 @@ export type GiftGuideItem = {
 export type GiftGuideSection = Omit<GiftGuideGroup, "picks"> & { items: GiftGuideItem[] };
 
 /**
- * Groups of picks as they stand in the catalog today: each group's products that are on sale and
- * have a delivery time on record, in the group's order, with the product page's own shipping note.
- * A group left with no products is left out. The gift guide and the LLM shirts page
+ * Groups of picks as they stand in the catalog today: each group's products that are on sale, have
+ * a delivery time on record and are fair-made (isFairMade, app/lib/fair-made.ts), in the group's
+ * order, with the product page's own shipping note. A group left with no products is left out. The gift guide and the LLM shirts page
  * (app/lib/llm-shirts.ts) both read their products this way.
  */
 export function sectionsFromGroups(
@@ -189,6 +192,7 @@ export function sectionsFromGroups(
         .filter((pick) => !NO_DELIVERY_TIME.has(pick.handle))
         .map((pick) => ({ pick, product: byHandle.get(pick.handle) }))
         .filter((entry): entry is { pick: GiftGuidePick; product: SimpleProduct } => Boolean(entry.product))
+        .filter(({ product }) => isFairMade(product))
         .map(({ pick, product }) => ({ product, joke: pick.joke, shippingNote: giftGuideShippingNote(product) })),
     }))
     .filter((section) => section.items.length > 0);

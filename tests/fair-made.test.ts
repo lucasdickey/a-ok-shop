@@ -1,0 +1,79 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { AGENT_SHIRTS_GROUPS } from "@/app/lib/agent-shirts";
+import { getAllProducts } from "@/app/lib/catalog";
+import { DATA_SCIENTISTS_GROUPS } from "@/app/lib/data-scientist-gifts";
+import { garmentFor, isFairMade } from "@/app/lib/fair-made";
+import { GIFT_GUIDE_GROUPS, sectionsFromGroups, type GiftGuideGroup } from "@/app/lib/gift-guide";
+import { LLM_SHIRTS_GROUPS } from "@/app/lib/llm-shirts";
+import { MAKERS } from "@/app/lib/product-questions";
+
+// The owner's rule: "sourcing merchandise from sweat shops are a no-no". The shop's topic pages are
+// where search and posts lead, so they feature only products printed on a garment whose maker an
+// independent labour group lists (app/lib/fair-made.ts). Products off those lists stay on sale.
+
+const all = getAllProducts();
+const byHandle = new Map(all.map((product) => [product.handle, product]));
+
+const PAGES: ReadonlyArray<{ name: string; file: string; groups: readonly GiftGuideGroup[] }> = [
+  { name: "gift guide", file: "app/lib/gift-guide.ts", groups: GIFT_GUIDE_GROUPS },
+  { name: "AI agent shirts", file: "app/lib/agent-shirts.ts", groups: AGENT_SHIRTS_GROUPS },
+  { name: "gifts for data scientists", file: "app/lib/data-scientist-gifts.ts", groups: DATA_SCIENTISTS_GROUPS },
+  { name: "LLM shirts", file: "app/lib/llm-shirts.ts", groups: LLM_SHIRTS_GROUPS },
+];
+
+test("every topic page picks only products whose garment maker is on a labour group's list", () => {
+  for (const page of PAGES) {
+    for (const { handle } of page.groups.flatMap((group) => group.picks)) {
+      const product = byHandle.get(handle);
+      assert.ok(product, `${handle} (${page.name}) is not in the catalog`);
+      assert.ok(
+        isFairMade(product),
+        `${handle} on the ${page.name} page is printed on ${garmentFor(product) ?? "an unknown garment"}, whose maker is on no labour list: replace it in ${page.file}`
+      );
+    }
+  }
+});
+
+test("the rule follows the shop's maker record: listed makers in, the rest out", () => {
+  // Listed: Bella + Canvas 3001 tee, Gildan 18500 hoodie, Stanley/Stella Chaser hoodie.
+  assert.deepEqual(Object.keys(MAKERS).sort(), ["bc3001", "chaser", "gildan18500"]);
+  for (const handle of ["a-ok-long-running-tee", "a-ok-escape-key-hoodie", "a-ok-operator-turnaround-hoodie"]) {
+    assert.equal(isFairMade(byHandle.get(handle)!), true, handle);
+  }
+  // On no list: all-over prints, the Cotton Heritage sweatshirts, and older products whose garment no record names.
+  for (const handle of [
+    "a-ok-paperclip-maximizer-hoodie",
+    "a-ok-caps-lock-tee",
+    "a-ok-multithreaded-tee",
+    "a-ok-multithreaded-hoodie",
+    "a-ok-blueprint-sweatshirt",
+    "a-ok-fuzzy-spectrum-sweatshirt",
+    "1984-ape",
+    "a-ok-baby-ape-little-operator",
+  ]) {
+    const product = byHandle.get(handle);
+    assert.ok(product, `${handle} stays on sale`);
+    assert.equal(isFairMade(product), false, handle);
+  }
+});
+
+test("a page's shared builder drops a pick whose maker is on no list, even if one is added by mistake", () => {
+  const groups: GiftGuideGroup[] = [
+    {
+      id: "mixed",
+      title: "Mixed",
+      intro: "One listed, one not.",
+      picks: [
+        { handle: "a-ok-long-running-tee", joke: "Listed maker." },
+        { handle: "a-ok-blueprint-sweatshirt", joke: "Maker on no list." },
+      ],
+    },
+    { id: "unlisted", title: "Unlisted", intro: "None listed.", picks: [{ handle: "a-ok-paperclip-maximizer-hoodie", joke: "All-over print." }] },
+  ];
+  const sections = sectionsFromGroups(groups, all);
+  assert.deepEqual(
+    sections.map((section) => [section.id, section.items.map((item) => item.product.handle)]),
+    [["mixed", ["a-ok-long-running-tee"]]]
+  );
+});

@@ -101,9 +101,10 @@ test("each product's US-only note matches app/lib/us-only.ts", () => {
       }
     }
   }
-  // The cases the guide holds today: a whole product, one color, and none.
+  // The cases the guide holds today: one color, and none. A whole product sent to the US only still gets its note.
   assert.ok(US_ONLY["a-ok-paperclip-maximizer-hoodie"]);
   assert.equal(giftGuideShippingNote(onSale.get("a-ok-paperclip-maximizer-hoodie")!), "Ships to US addresses only.");
+  assert.equal(giftGuideShippingNote(onSale.get("same-vibes-but-more")!), "Beige ships to the US only.");
   assert.equal(giftGuideShippingNote(onSale.get("a-ok-drift-hoodie")!), "Yellow ships to the US only.");
   assert.equal(giftGuideShippingNote(onSale.get("a-ok-local-minimum-tee")!), null);
 });

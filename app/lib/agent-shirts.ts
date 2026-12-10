@@ -8,6 +8,9 @@ import { GIFT_GUIDE_GROUPS, sectionsFromGroups, type GiftGuideGroup, type GiftGu
  * only handles and plain lines live here, each product is read from the catalog, so prices stay
  * current, and a product taken off sale, or one with no delivery time on record, drops out.
  *
+ * Every pick is printed on a garment whose maker is on an independent labour group's list
+ * (isFairMade in app/lib/fair-made.ts): no all-over prints, which have no maker on record.
+ *
  * Product links carry the visit tag AGENT_SHIRTS_SOURCE_TAG (app/lib/source-tag.ts), so an order
  * that started here shows "Came from: agent-shirts" in the owner's order email.
  */
@@ -39,10 +42,7 @@ export const AGENT_SHIRTS_GROUPS: readonly GiftGuideGroup[] = [
       { handle: "a-ok-long-running-tee", joke: giftGuideJoke("a-ok-long-running-tee") },
       { handle: "a-ok-auto-compact-tee", joke: giftGuideJoke("a-ok-auto-compact-tee") },
       { handle: "a-ok-virtual-machine-tee", joke: giftGuideJoke("a-ok-virtual-machine-tee") },
-      {
-        handle: "a-ok-caps-lock-tee",
-        joke: "Instructions for an agent fill up with IMPORTANT and NEVER, in capitals, in case it wasn't listening. No words on this one: apes in caps, among padlocks and caps lock keys.",
-      },
+      { handle: "a-ok-escape-key-hoodie", joke: giftGuideJoke("a-ok-escape-key-hoodie") },
     ],
   },
   {
@@ -56,12 +56,12 @@ export const AGENT_SHIRTS_GROUPS: readonly GiftGuideGroup[] = [
         joke: "An orchestrator gives the orders and the other agents carry them out, no questions asked. A drum-led march of apes, every one in step.",
       },
       {
-        handle: "a-ok-multithreaded-tee",
-        joke: "Many agents at once means many threads, each on a core of its own. No ape on this one: red chips and network nodes, edge to edge, on sand.",
+        handle: "a-ok-sharded-tee",
+        joke: "Work too big for one machine gets split, and the parts run side by side. The ape, cut into three neat slices, one per graphics card.",
       },
       {
-        handle: "a-ok-multithreaded-hoodie",
-        joke: "The tee's chips and nodes, printed edge to edge on a hoodie, hood and pocket included. Still no ape.",
+        handle: "a-ok-resharded-tee",
+        joke: "Resharding moves split-up work between machines while it keeps running. The ape stands in a three-box magic cabinet, middle box out of line, one hand still taking requests.",
       },
     ],
   },
@@ -75,11 +75,8 @@ export const AGENT_SHIRTS_GROUPS: readonly GiftGuideGroup[] = [
         handle: "a-ok-scaled-up-tee",
         joke: "Scaling means a bigger model, trained on more. The ape triples in size; the cap stays exactly the same.",
       },
-      {
-        handle: "a-ok-embodied-tee",
-        joke: "Embodied AI gives a model a body to act with. Here the robot's head is a glass dome, and the ape inside works the levers.",
-      },
-      { handle: "a-ok-paperclip-maximizer-hoodie", joke: giftGuideJoke("a-ok-paperclip-maximizer-hoodie") },
+      { handle: "a-ok-embodied-tee", joke: giftGuideJoke("a-ok-embodied-tee") },
+      { handle: "a-ok-world-model-tee", joke: giftGuideJoke("a-ok-world-model-tee") },
     ],
   },
 ];

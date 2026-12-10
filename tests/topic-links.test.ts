@@ -49,7 +49,9 @@ test("the examples read right", () => {
     "/agents",
   ]);
   // On the gift guide only.
-  assert.deepEqual(hrefs("a-ok-escape-key-hoodie"), ["/gift-guide#group-always-cold", "/agents"]);
+  assert.deepEqual(hrefs("a-ok-deepfake-hoodie"), ["/gift-guide#group-always-cold", "/agents"]);
+  // On the AI agent shirts page too since 10 December 2026, in place of an all-over print.
+  assert.deepEqual(hrefs("a-ok-escape-key-hoodie"), ["/ai-agent-shirts#group-while-it-works", "/gift-guide#group-always-cold", "/agents"]);
   // On none of them: only the agent page.
   assert.deepEqual(hrefs("a-ok-mechanical-tee"), ["/agents"]);
   // On the gifts for data scientists page and two others, in the pages' fixed order.
@@ -66,9 +68,11 @@ test("the examples read right", () => {
     "Gift guide: For an AI engineer who builds agents",
     "Shop with your AI agent: it can open checkout, you pay",
   ]);
-  // Listed on the AI agent shirts page since its text matches its photos (shop #152).
-  assert.deepEqual(hrefs("a-ok-multithreaded-tee"), ["/ai-agent-shirts#group-many-at-once", "/agents"]);
-  assert.deepEqual(hrefs("a-ok-multithreaded-hoodie"), ["/ai-agent-shirts#group-many-at-once", "/agents"]);
+  // All-over prints have no maker on a labour list, so no topic page features them (app/lib/fair-made.ts);
+  // they stay on sale, and an agent can still find them.
+  assert.deepEqual(hrefs("a-ok-multithreaded-tee"), ["/agents"]);
+  assert.deepEqual(hrefs("a-ok-paperclip-maximizer-hoodie"), ["/agents"]);
+  assert.deepEqual(hrefs("a-ok-sharded-tee"), ["/ai-agent-shirts#group-many-at-once", "/llm-shirts#group-how-it-gets-made", "/agents"]);
 });
 
 test("the agent page link says what an agent does there: the buyer still pays", () => {
