@@ -227,3 +227,23 @@ test("an agent-only garment must pass the maker check; only an agent-only item t
   assert.ok(sticker, "the sticker is on sale to agents");
   assert.deepEqual(listedForAgents([sticker]), [sticker]);
 });
+
+test("an agent-only item skips the maker check only as a download that no garment record names", () => {
+  const sticker = getAgentProducts().find((product) => product.handle === "a-ok-machine-payable-sticker");
+  assert.ok(sticker, "the sticker is on sale to agents");
+  assert.ok(sticker.tags.includes("digital"), "the sticker is a download");
+  assert.deepEqual(listedForAgents([sticker]), [sticker], "the five-cent download keeps its place on the agent lists");
+
+  // A physical agent-only item that no garment record names (say a future beanie): no maker on record, so off the lists.
+  const physical = { ...sticker, tags: sticker.tags.filter((tag) => tag.toLowerCase() !== "digital") };
+  const beanie = { ...physical, handle: "a-ok-agent-beanie", productType: "Beanies", description: "A knit beanie." };
+  for (const product of [physical, beanie]) {
+    assert.equal(garmentFor(product), null, `${product.handle}: no garment record names it, so this checks the no-record case`);
+    assert.deepEqual(listedForAgents([product]), [], `agent-only ${product.handle} has no maker on record yet reached the agent lists`);
+  }
+
+  // Marked digital, but a garment record names a maker on no labour list: the record wins.
+  const named = { ...sticker, handle: "a-ok-agent-sweatshirt-art", description: "Printed on a Cotton Heritage M2480 sweatshirt." };
+  assert.equal(garmentFor(named), "m2480");
+  assert.deepEqual(listedForAgents([named]), [], "an agent-only item a garment record names skipped the maker check");
+});
