@@ -30,14 +30,18 @@ export function isFairMade(product: SimpleProduct, all: readonly SimpleProduct[]
 }
 
 /**
- * The products a feed or agent catalog lists: the fair-made ones. An agent-only item that is no garment (today
- * the machine-payable sticker) has no maker for the rule to read, so it keeps its place. An agent-only tee,
- * hoodie, sweatshirt or any product a garment record names goes through the maker check like the rest.
+ * The products a feed or agent catalog lists: the fair-made ones. An agent-only digital item (tagged "digital",
+ * today the machine-payable sticker) is a download: nothing is made, so there is no maker for the rule to read,
+ * and it keeps its place. Any other item, agent-only or not, goes through the maker check: an agent-only tee,
+ * hoodie or sweatshirt, a product a garment record names, and a physical item no record names (say a future
+ * beanie), which stays off the lists until a record shows a listed maker.
  */
 export function listedForAgents<T extends SimpleProduct>(products: readonly T[], all: readonly SimpleProduct[] = getAllProducts()): T[] {
-  const agentOnlyNonGarment = (product: SimpleProduct) =>
-    product.tags.some((tag) => tag.toLowerCase() === AGENT_ONLY_TAG) &&
+  const hasTag = (product: SimpleProduct, wanted: string) => product.tags.some((tag) => tag.toLowerCase() === wanted);
+  const agentOnlyDownload = (product: SimpleProduct) =>
+    hasTag(product, AGENT_ONLY_TAG) &&
+    hasTag(product, "digital") &&
     !isClothing(product.productType, product.tags) &&
     garmentFor(product, all) === null;
-  return products.filter((product) => agentOnlyNonGarment(product) || isFairMade(product, all));
+  return products.filter((product) => agentOnlyDownload(product) || isFairMade(product, all));
 }
