@@ -1,6 +1,7 @@
 import { AGENT_ONLY_TAG, findCatalogVariant, getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
 import { MAKERS } from "@/app/lib/product-questions";
 import { garmentOf, type GarmentKey } from "@/app/lib/size-charts";
+import { isClothing } from "@/app/lib/sizes";
 
 /*
  * The owner's rule: no merchandise from sweatshops. The shop can stand behind a product only when
@@ -29,10 +30,14 @@ export function isFairMade(product: SimpleProduct, all: readonly SimpleProduct[]
 }
 
 /**
- * The products a feed or agent catalog lists: the fair-made ones. Agent-only items (today the machine-payable
- * sticker) are no garment, so the garment rule doesn't read them, and they keep their place.
+ * The products a feed or agent catalog lists: the fair-made ones. An agent-only item that is no garment (today
+ * the machine-payable sticker) has no maker for the rule to read, so it keeps its place. An agent-only tee,
+ * hoodie, sweatshirt or any product a garment record names goes through the maker check like the rest.
  */
 export function listedForAgents<T extends SimpleProduct>(products: readonly T[], all: readonly SimpleProduct[] = getAllProducts()): T[] {
-  const agentOnly = (product: SimpleProduct) => product.tags.some((tag) => tag.toLowerCase() === AGENT_ONLY_TAG);
-  return products.filter((product) => agentOnly(product) || isFairMade(product, all));
+  const agentOnlyNonGarment = (product: SimpleProduct) =>
+    product.tags.some((tag) => tag.toLowerCase() === AGENT_ONLY_TAG) &&
+    !isClothing(product.productType, product.tags) &&
+    garmentFor(product, all) === null;
+  return products.filter((product) => agentOnlyNonGarment(product) || isFairMade(product, all));
 }

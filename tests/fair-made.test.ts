@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 import { GET as acpCatalog } from "@/app/api/acp/catalog/route";
 import { POST as acpCheckout } from "@/app/api/acp/checkout/route";
+import { GET as oldCatalog } from "@/app/api/catalog/route";
 import { GET as mppCatalog } from "@/app/api/mpp/catalog/route";
 import { GET as mppProducts } from "@/app/api/mpp/products/route";
 import { GET as storefront } from "@/app/api/storefront/route";
 import { buildLlmsTxt, productMarkdownUrl, productUrl } from "@/app/lib/agent-docs";
 import { AGENT_SHIRTS_GROUPS } from "@/app/lib/agent-shirts";
 import { agentsDeliveryLines, buildAgentsGuide } from "@/app/lib/agents-page";
-import { getAgentProducts, getAllProducts, getProductByHandle } from "@/app/lib/catalog";
+import { AGENT_ONLY_TAG, getAgentProducts, getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { DATA_SCIENTISTS_GROUPS } from "@/app/lib/data-scientist-gifts";
 import { garmentFor, isFairMade, listedForAgents } from "@/app/lib/fair-made";
 import { generateProductFeed } from "@/app/lib/product-feed";
@@ -191,4 +192,38 @@ test("an agent that already names one of the five gets it, marked as off the lis
     const answer = (await response.json()) as { error?: string };
     assert.equal(response.status, 200, `${handle}: ${answer.error ?? ""}`);
   }
+});
+
+test("the old product list (/api/catalog) lists fair-made products only, by category too", async () => {
+  const fairHandles = all.filter((product) => isFairMade(product)).map((product) => product.handle).sort();
+  const read = async (query: string) =>
+    ((await (await oldCatalog(new NextRequest(`${SITE_URL}/api/catalog${query}`))).json()) as { products: Array<{ handle: string }>; count: number });
+
+  const everything = await read("");
+  assert.deepEqual(everything.products.map((p) => p.handle).sort(), fairHandles);
+  assert.equal(everything.count, fairHandles.length);
+  for (const query of ["?category=t-shirts", "?category=hoodies", "?category=hats"]) {
+    const { products, count } = await read(query);
+    assert.ok(products.length > 0, `${query} lists something, so this checks something`);
+    assert.equal(count, products.length, query);
+    for (const { handle } of products) assert.ok(fairHandles.includes(handle), `/api/catalog${query} lists ${handle}, whose maker we can't show is on a labour list`);
+  }
+});
+
+test("an agent-only garment must pass the maker check; only an agent-only item that is no garment skips it", () => {
+  const agentOnly = <P extends { tags: string[] }>(product: P): P => ({ ...product, tags: [...product.tags, AGENT_ONLY_TAG] });
+
+  // Each of the five, marked agent-only, still stays off the agent lists.
+  for (const handle of OFF_THE_LISTS) {
+    const product = agentOnly(byHandle.get(handle)!);
+    assert.deepEqual(listedForAgents([product]), [], `agent-only ${handle} slipped past the maker check`);
+  }
+  // An agent-only tee on a listed blank is listed, as it would be without the tag.
+  const listedTee = agentOnly(byHandle.get("a-ok-long-running-tee")!);
+  assert.deepEqual(listedForAgents([listedTee]), [listedTee]);
+
+  // The machine-payable sticker, the agent-only item on sale today, is no garment and keeps its place.
+  const sticker = getAgentProducts().find((product) => product.handle === "a-ok-machine-payable-sticker");
+  assert.ok(sticker, "the sticker is on sale to agents");
+  assert.deepEqual(listedForAgents([sticker]), [sticker]);
 });
