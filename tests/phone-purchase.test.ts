@@ -42,7 +42,7 @@ const clothing = () => getAllProducts().filter((product) => isClothing(product.p
 
 // --- 1. Size chart -------------------------------------------------------------------------------
 
-test("every garment the shop sells gets a chart; only the four with no garment on record go without", () => {
+test("every garment the shop sells gets a chart; only the three with no garment on record go without", () => {
   const without = clothing()
     .filter((product) => !chartOf(product.handle).chart)
     .map((product) => product.handle)
