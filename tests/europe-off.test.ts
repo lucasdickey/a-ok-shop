@@ -44,6 +44,10 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * four route answers now say it is no longer available, and llms.txt (which lists every name) changed.
  * 7 values changed, 24 left; nothing else.
  *
+ * Grown since for the A-OK cap: its 8 outputs (quote, session, guide and product data) are added,
+ * and the three agent pages that list products, or use the newest as an example, are refreshed.
+ * Every other output still matches.
+ *
  * Refreshed again when the agent checkout fixes (#94) merged with main: llms.txt and index.md now
  * describe the machine-payment dry run and its refused test flags, and llms.txt says all sales are final.
  * 2 values; nothing else.

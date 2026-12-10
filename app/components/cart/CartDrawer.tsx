@@ -11,6 +11,8 @@ import { getAnalyticsId, track } from '@/app/lib/analytics';
 import { getSourceTag } from '@/app/lib/source-tag';
 import ShippingNotice, { loadVisitorCountry } from '@/app/components/ShippingNotice';
 import FreeShippingNote from './FreeShippingNote';
+import CapOffer from './CapOffer';
+import { cartOfferField } from '@/app/lib/cap-offer';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyNote } from '@/app/lib/us-only';
 import { cartLineHandle } from '@/app/lib/monthly-deal';
@@ -208,6 +210,8 @@ export default function CartDrawer() {
           channel: 'site',
           analytics_id: getAnalyticsId(),
           source_tag: getSourceTag(),
+          // Checkout tags the order only if the cart really holds the cap (app/lib/cap-offer.ts).
+          cart_offer: cartOfferField(cart),
           ...(destination ? { ship_to: destination } : {}),
           // Stripe's Back arrow returns to this page with the cart open (app/lib/cart-open.ts).
           return_path: window.location.pathname,
@@ -430,6 +434,8 @@ export default function CartDrawer() {
                     </select>
                   </label>
                 )}
+                {/* The cap ships to the US only, and the monthly deal has its own checkout, so neither gets the offer. */}
+                {!destination && <CapOffer hidden={isMonthlyDeals} />}
                 {/* Norway pays its shipping on every order, so the free-shipping line is only for the rest. */}
                 {(!destination || EUROPE[destination].freeFromCents !== null) && <FreeShippingNote />}
                 {destination ? (

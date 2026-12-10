@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { MAX_QUANTITY_PER_ITEM, useCart, type CartItem } from "@/app/components/cart/CartProvider";
 import { getPrintRequests, setPrintRequest } from "@/app/components/PrintRequestButton";
 import { getAnalyticsId } from "@/app/lib/analytics";
+import { cartOfferField } from "@/app/lib/cap-offer";
 import { isDryRun } from "@/app/lib/checkout-labels";
 import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
 import { getSourceTag } from "@/app/lib/source-tag";
@@ -330,6 +331,8 @@ export default function WebMcpTools() {
                 channel: "agent_browser",
                 analytics_id: getAnalyticsId(),
                 source_tag: getSourceTag(),
+                // Tagged only if the cart really holds the cap (app/lib/cap-offer.ts).
+                cart_offer: cartOfferField(cart),
                 dry_run: dryRun,
                 ...(europe.length > 0 && typeof ship_to === "string" ? { ship_to } : {}),
               }),
