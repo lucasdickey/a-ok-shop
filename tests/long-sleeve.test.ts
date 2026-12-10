@@ -30,7 +30,7 @@ const PRINTFUL_3501: Record<string, number[]> = {
 const SIZES = ["S", "M", "L", "XL", "2XL"];
 const COLOURS: Record<string, string[]> = {
   "a-ok-long-context-long-sleeve-tee": ["Black", "Navy", "Heather Grey", "White"],
-  "a-ok-long-running-long-sleeve-tee": ["Black", "Navy", "White", "Red"],
+  "a-ok-long-running-long-sleeve-tee": ["Black", "Navy", "Red"],
   "a-ok-deepfake-long-sleeve-tee": ["Black", "Navy", "Heather Grey", "White", "Red"],
 };
 const US_ONLY = new Set(["White", "Red"]);

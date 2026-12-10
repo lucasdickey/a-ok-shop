@@ -76,6 +76,10 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * 3501): their 32 outputs (a quote and Stripe session per colour, a guide and product data each) are added,
  * and the three agent pages that list products are refreshed. With main's catalog and this change's code,
  * every output matched; nothing else changed.
+ *
+ * Refreshed again when Long-Running's long sleeve dropped White (its cream art vanishes on a white shirt):
+ * its White quote and Stripe session are gone, and its guide, product data, llms.txt and index.md now
+ * say 3 colours. 6 values; nothing else.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);

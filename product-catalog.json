@@ -613,8 +613,8 @@
           "id": "gid://a-ok/Product/8940000000062",
           "handle": "a-ok-long-running-long-sleeve-tee",
           "title": "A-OK Long-Running Long Sleeve Tee",
-          "description": "Our Apes on Keys operator as a pixel endless-runner sprite, 72 hours into the session with the stamina bar still full. The Long-Running design on a Bella + Canvas 3501 long-sleeve tee in Black, Navy, White and Red.",
-          "descriptionHtml": "<p><strong>72 hours in. Full bar. Sleeves down.</strong></p><p>The agent was given a task on Monday. It is now Thursday, and colder.</p><p>The <strong>Long-Running Long Sleeve Tee</strong> draws our Apes on Keys operator as an endless-runner sprite, mid-stride under a 72H counter and a stamina bar that has not moved. A-OK cap. Red headphones. Red hoodie. Sneakers still going.</p><p>The signposts he has passed are blank. Nobody remembers what the task was. The session continues.</p><p><strong>Still running. Still fresh. A-OK.</strong></p><ul><li>Pixel-sprite runner graphic with &quot;72H&quot; and a full stamina bar, about 11 inches wide, centered on the chest.</li><li>Red, black and cream artwork; on Black and Navy, the black ink prints in bone cream.</li><li>Bella + Canvas 3501 Unisex Long Sleeve Tee: combed ring-spun cotton, regular fit, side-seamed, with 2-inch ribbed cuffs. Solid colors are 100% cotton.</li><li>Sizes S to 2XL.</li><li>Colors: Black, Navy, White and Red.</li><li>White and Red ship to US addresses only: we can't yet get them to Canada within two weeks. Black and Navy ship to the US and Canada.</li><li>The pictures are drawn mockups made from the print file, not photos.</li></ul>",
+          "description": "Our Apes on Keys operator as a pixel endless-runner sprite, 72 hours into the session with the stamina bar still full. The Long-Running design on a Bella + Canvas 3501 long-sleeve tee in Black, Navy and Red.",
+          "descriptionHtml": "<p><strong>72 hours in. Full bar. Sleeves down.</strong></p><p>The agent was given a task on Monday. It is now Thursday, and colder.</p><p>The <strong>Long-Running Long Sleeve Tee</strong> draws our Apes on Keys operator as an endless-runner sprite, mid-stride under a 72H counter and a stamina bar that has not moved. A-OK cap. Red headphones. Red hoodie. Sneakers still going.</p><p>The signposts he has passed are blank. Nobody remembers what the task was. The session continues.</p><p><strong>Still running. Still fresh. A-OK.</strong></p><ul><li>Pixel-sprite runner graphic with &quot;72H&quot; and a full stamina bar, about 11 inches wide, centered on the chest.</li><li>Red, black and cream artwork; on Black and Navy, the black ink prints in bone cream.</li><li>Bella + Canvas 3501 Unisex Long Sleeve Tee: combed ring-spun cotton, regular fit, side-seamed, with 2-inch ribbed cuffs. Solid colors are 100% cotton.</li><li>Sizes S to 2XL.</li><li>Colors: Black, Navy and Red.</li><li>Red ships to US addresses only: we can't yet get it to Canada within two weeks. Black and Navy ship to the US and Canada.</li><li>The pictures are drawn mockups made from the print file, not photos.</li></ul>",
           "productType": "Long Sleeve T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -635,7 +635,6 @@
           "swatches": {
             "Black": "#131313",
             "Navy": "#161324",
-            "White": "#ffffff",
             "Red": "#b9091d"
           },
           "supportedSizes": [
@@ -650,7 +649,6 @@
             "files": {
               "Black": "merch/2026-12-10-long-sleeve/a-ok-long-running-long-sleeve-print-light-ink.png",
               "Navy": "merch/2026-12-10-long-sleeve/a-ok-long-running-long-sleeve-print-light-ink.png",
-              "White": "merch/2026-12-10-long-sleeve/a-ok-long-running-long-sleeve-print.png",
               "Red": "merch/2026-12-10-long-sleeve/a-ok-long-running-long-sleeve-print.png"
             }
           },
@@ -694,16 +692,6 @@
                   "width": 1122,
                   "height": 1402,
                   "color": "Navy"
-                }
-              },
-              {
-                "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000407",
-                  "url": "/images/products/a-ok-long-running-long-sleeve-tee-white.webp",
-                  "altText": "Drawn mockup of the White A-OK Long-Running Long Sleeve Tee, not a photo",
-                  "width": 1122,
-                  "height": 1402,
-                  "color": "White"
                 }
               },
               {
@@ -952,121 +940,6 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductVariant/47200000003131",
-                  "title": "White / S",
-                  "sku": "printful-10142",
-                  "price": {
-                    "amount": "40.0",
-                    "currencyCode": "USD"
-                  },
-                  "compareAtPrice": null,
-                  "availableForSale": true,
-                  "selectedOptions": [
-                    {
-                      "name": "Color",
-                      "value": "White"
-                    },
-                    {
-                      "name": "Size",
-                      "value": "S"
-                    }
-                  ]
-                }
-              },
-              {
-                "node": {
-                  "id": "gid://a-ok/ProductVariant/47200000003132",
-                  "title": "White / M",
-                  "sku": "printful-10143",
-                  "price": {
-                    "amount": "40.0",
-                    "currencyCode": "USD"
-                  },
-                  "compareAtPrice": null,
-                  "availableForSale": true,
-                  "selectedOptions": [
-                    {
-                      "name": "Color",
-                      "value": "White"
-                    },
-                    {
-                      "name": "Size",
-                      "value": "M"
-                    }
-                  ]
-                }
-              },
-              {
-                "node": {
-                  "id": "gid://a-ok/ProductVariant/47200000003133",
-                  "title": "White / L",
-                  "sku": "printful-10144",
-                  "price": {
-                    "amount": "40.0",
-                    "currencyCode": "USD"
-                  },
-                  "compareAtPrice": null,
-                  "availableForSale": true,
-                  "selectedOptions": [
-                    {
-                      "name": "Color",
-                      "value": "White"
-                    },
-                    {
-                      "name": "Size",
-                      "value": "L"
-                    }
-                  ]
-                }
-              },
-              {
-                "node": {
-                  "id": "gid://a-ok/ProductVariant/47200000003134",
-                  "title": "White / XL",
-                  "sku": "printful-10145",
-                  "price": {
-                    "amount": "40.0",
-                    "currencyCode": "USD"
-                  },
-                  "compareAtPrice": null,
-                  "availableForSale": true,
-                  "selectedOptions": [
-                    {
-                      "name": "Color",
-                      "value": "White"
-                    },
-                    {
-                      "name": "Size",
-                      "value": "XL"
-                    }
-                  ]
-                }
-              },
-              {
-                "node": {
-                  "id": "gid://a-ok/ProductVariant/47200000003135",
-                  "title": "White / 2XL",
-                  "sku": "printful-10146",
-                  "price": {
-                    "amount": "40.0",
-                    "currencyCode": "USD"
-                  },
-                  "compareAtPrice": null,
-                  "availableForSale": true,
-                  "selectedOptions": [
-                    {
-                      "name": "Color",
-                      "value": "White"
-                    },
-                    {
-                      "name": "Size",
-                      "value": "2XL"
-                    }
-                  ]
-                }
-              },
-              {
-                "node": {
                   "id": "gid://a-ok/ProductVariant/47200000003136",
                   "title": "Red / S",
                   "sku": "printful-10136",
@@ -1189,7 +1062,6 @@
               "values": [
                 "Black",
                 "Navy",
-                "White",
                 "Red"
               ]
             },
