@@ -34,7 +34,7 @@ The A-OK Shop features:
 ## Catalog and Checkout
 
 - Product data comes from `product-catalog.json` through `app/lib/catalog.ts`. There are no catalog API calls.
-- Every tee and hoodie is printed on demand in XS–2XL; the list lives in `app/lib/sizes.ts`.
+- Tees, hoodies and sweatshirts are printed on demand in XS–2XL (`app/lib/sizes.ts`), less any size a product's blank lacks (its `supportedSizes`, such as S–2XL where the blank has no XS) or that is off sale in one color (`availableForSale: false` on that variant, as for White XS on the Bella + Canvas 3001). `sizesOnSale` in `app/lib/sizes.ts` gives the sizes a garment actually sells in; never promise a size it leaves out.
 - Checkout (`app/api/catalog/checkout/route.ts`) re-prices every line from the catalog and creates a Stripe Checkout session.
 - Discount codes are Stripe promotion codes created by `/api/discount` (mock codes when Stripe isn't configured).
 - `scripts/sync-stripe-products.js` keeps Stripe products and prices in step with the catalog (see `STRIPE_CATALOG_SYNC.md`).
