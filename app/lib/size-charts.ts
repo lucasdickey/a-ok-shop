@@ -5,8 +5,7 @@
  * A product gets a chart only when its garment is known (garmentOf below). Products whose garment no
  * record names (Hallucinated Keystrokes, 2034 Prophecy, Ape-ocalypse, and the monthly deal) get
  * none, rather than a guess. The A-OK cap's garment is known (for its maker) but is one size, so it has
- * no chart. The Bella + Canvas 3501 long-sleeve tee is known too, but its measurements haven't been read
- * from Printful yet, so it has no chart until they are.
+ * no chart. The Bella + Canvas 3501 long-sleeve tee's measurements were read on 10 December 2026.
  *
  * Kept free of catalog imports: the product page works out the chart on the server and hands the
  * browser only the rows it shows.
@@ -59,9 +58,17 @@ export const GARMENTS: Readonly<Record<GarmentKey, Garment>> = {
     },
   },
   bc3501: {
-    // The long-sleeve tee. Printful's measurements not read yet: no chart (sizeChartFor needs fit and rows).
     name: "Bella + Canvas 3501 long-sleeve tee",
-    sizes: {},
+    fit: "Regular fit",
+    tolerance: BLANK_TOLERANCE,
+    sleeveFrom: "the top of the sleeve to the sleeve's hem",
+    sizes: {
+      S: { chest: [18, 45.7], length: [28, 71], sleeve: [25.625, 65] },
+      M: { chest: [20, 50.8], length: [29, 73.7], sleeve: [26.25, 66.6] },
+      L: { chest: [22, 56], length: [30, 76.2], sleeve: [26.875, 68.3] },
+      XL: { chest: [24, 61], length: [31, 78.7], sleeve: [27.5, 70] },
+      "2XL": { chest: [26, 66], length: [32, 81.3], sleeve: [28.125, 71.4] },
+    },
   },
   gildan18500: {
     name: "Gildan 18500 hoodie",
