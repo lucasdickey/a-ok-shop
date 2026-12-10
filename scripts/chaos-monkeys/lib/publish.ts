@@ -97,6 +97,23 @@ async function ensureDependencies(): Promise<void> {
   fs.writeFileSync(stamp, digest);
 }
 
+/** What `npm run phone-photos` writes: the copies, their list, and the photos' fingerprints. */
+const PHONE_PHOTO_PATHS = ["public/images/products/sized", "app/data/sized-product-photos.json", "app/data/sized-product-photos.sources.json"];
+
+/**
+ * Makes phone-sized copies of product photos that are new or replaced (scripts/make-phone-photos.ts), so a product
+ * goes on the shop with them. Returns the files it added, changed or removed, for the commit. The build checks them.
+ */
+export async function makePhoneCopies(): Promise<string[]> {
+  await ensureDependencies();
+  log("making phone-sized copies of new product photos…");
+  await runOrThrow("npm", ["run", "--silent", "phone-photos"], { cwd: SITE_DIR, timeoutMs: 15 * 60_000 });
+  return (await git("status", "--porcelain", "-z", "--untracked-files=all", "--", ...PHONE_PHOTO_PATHS))
+    .split("\0")
+    .filter(Boolean)
+    .map((entry) => entry.slice(3));
+}
+
 /** Lint and build, as the repository requires before every commit. Build logs go to logs/. */
 export async function verifySite(): Promise<void> {
   await ensureDependencies();

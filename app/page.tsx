@@ -9,10 +9,18 @@ import ProductCard from "@/app/components/product/ProductCard";
 import { toCardProduct } from "@/app/lib/card-product";
 import type { SimpleProduct } from "@/app/lib/catalog";
 import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
+import { clubPhotoSizes, heroPhotoSizes } from "@/app/lib/home-photos";
 import { newTileSeed, pickTileColors } from "@/app/lib/tileColors";
-import { shareMetadata, SITE_DESCRIPTION, SITE_TITLE } from "@/app/lib/share";
+import { shareMetadata, SITE_DESCRIPTION, SITE_SHARE_DESCRIPTION, SITE_SHARE_TITLE, SITE_TITLE } from "@/app/lib/share";
 
-export const metadata = shareMetadata({ path: "/", title: SITE_TITLE, description: SITE_DESCRIPTION });
+// Search sees the plain title; a shared link keeps the brand's upside-down mark.
+export const metadata = shareMetadata({
+  path: "/",
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  shareTitle: SITE_SHARE_TITLE,
+  shareDescription: SITE_SHARE_DESCRIPTION,
+});
 
 // Dynamically import the catalog functionality
 const getFeaturedProductsData = async () => {
@@ -137,7 +145,7 @@ export default async function Home() {
                   alt={heroImage.altText || heroProduct.title}
                   fill
                   priority
-                  sizes="(max-width: 1024px) 90vw, 510px"
+                  sizes={heroPhotoSizes(heroImage.url)}
                   className="object-cover"
                 />
               </div>
@@ -260,7 +268,7 @@ export default async function Home() {
                 src={clubImage.url}
                 alt={clubImage.altText || clubProduct.title}
                 fill
-                sizes="(max-width: 1024px) 90vw, 45vw"
+                sizes={clubPhotoSizes(clubImage.url)}
                 className="object-cover"
               />
             </Link>

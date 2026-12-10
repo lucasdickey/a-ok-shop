@@ -265,11 +265,18 @@ test("the figures match the shop's own records", () => {
   assert.deepEqual(SLOWEST_BUSINESS_DAYS, { US: 10, CA: 9 });
   // Every colour closed to Canada is closed because it is slower than Canada's figure here.
   for (const [handle, rule] of Object.entries(US_ONLY)) {
+    // Judged by Printful's slow end, as the figures above are: the cap's 9-11 starts at Canada's 9.
     const canada = /(\d+)-(\d+) business days to Canada/.exec(rule.why);
-    if (canada) assert.ok(Number(canada[1]) > SLOWEST_BUSINESS_DAYS.CA, handle);
+    if (canada) assert.ok(Number(canada[2]) > SLOWEST_BUSINESS_DAYS.CA, handle);
+    // A color whose Canada time is unread is closed to Canada, so it is only ever promised the US time.
+    else if (/Canada time not read/.test(rule.why) && rule.colors !== "all") continue;
     else assert.ok(NO_DELIVERY_TIME.has(handle), `${handle} has no Canada time and no date should be given`);
   }
 });
+
+// Non-garments whose Printful time was read: the embroidered cap, 6-9 business days to the US
+// (Printful's Shipping tab, 9 December 2026), inside SLOWEST_BUSINESS_DAYS.US. It ships to the US only.
+const TIMED_NON_GARMENTS: ReadonlySet<string> = new Set(["a-ok-cap"]);
 
 test("every product on sale has a delivery time on record, or is listed as having none", () => {
   // Agent-only products (the sticker) included: getAgentProducts is everything not archived.
@@ -279,7 +286,7 @@ test("every product on sale has a delivery time on record, or is listed as havin
   }
   for (const product of getAgentProducts()) {
     if (!product.availableForSale) continue;
-    if (!isClothing(product.productType, product.tags)) {
+    if (!isClothing(product.productType, product.tags) && !TIMED_NON_GARMENTS.has(product.handle)) {
       assert.ok(NO_DELIVERY_TIME.has(product.handle), `${product.handle} is not a garment: no Printful time on record`);
     }
   }
@@ -330,7 +337,7 @@ test("the late line itself is unchanged by the gift card sentence", () => {
 test("the gift card wording: after paying, no arrival promise, nothing pushy", () => {
   const sentence = CHRISTMAS_GIFT_CARD_LINE;
   assert.match(sentence, /^After you pay, /);
-  assert.match(sentence, /print a card/);
+  assert.match(sentence, /print a note/);
   assert.equal(sentence.split(". ").length, 1);
   for (const text of [sentence, CHRISTMAS_GIFT_CARD_DETAIL]) {
     assert.doesNotMatch(text, /\d|!|hurry|last chance|only \d|soon|quick|don't miss|guarantee|will arrive|arrives|in time|perfect|free/i);

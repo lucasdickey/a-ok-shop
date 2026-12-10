@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import ProductPhoto from '@/app/components/ProductPhoto';
+import { cardPhotoSizes } from '@/app/lib/product-photo';
 import type { CardProduct } from '@/app/lib/card-product';
 import { productCardLabel } from '@/app/products/categories';
 import PixelFade from '@/app/components/PixelFade';
@@ -18,12 +19,21 @@ type ProductCardProps = {
   color?: string;
   /** A visit tag for the card's links (?src=, app/lib/source-tag.ts), such as the gift guide's. */
   sourceTag?: string;
+  /** Cards a row on phones: the shop's grid shows two, so its phones ask for a smaller photo. */
+  phoneColumns?: 1 | 2;
 };
 
 // Photo panel colors rotate through the Club Receipt palette.
 const PHOTO_BACKGROUNDS = ['bg-club-yellow', 'bg-club-sky', 'bg-club-gold'];
 
-export default function ProductCard({ product, index = 0, priority = false, color, sourceTag }: ProductCardProps) {
+export default function ProductCard({
+  product,
+  index = 0,
+  priority = false,
+  color,
+  sourceTag,
+  phoneColumns = 1,
+}: ProductCardProps) {
   const { handle, title, priceRange, images, productType, tags } = product;
 
   const price = parseFloat(priceRange.minVariantPrice.amount);
@@ -60,8 +70,7 @@ export default function ProductCard({ product, index = 0, priority = false, colo
             alt={imageAlt}
             fill
             priority={priority}
-            // On phones the page's 20px side margins (px-5) take 40px: so a phone gets the 1080px copy, not the full photo.
-            sizes="(max-width: 720px) calc(100vw - 40px), (max-width: 1100px) 50vw, 33vw"
+            sizes={cardPhotoSizes({ closeUp: isChestDetail, phoneColumns, photo })}
             className={`object-cover transition-transform duration-300 motion-reduce:transition-none ${
               isChestDetail
                 ? 'scale-[2] origin-[50%_10%] object-[50%_30%] group-hover:scale-[2.07]'
@@ -78,8 +87,13 @@ export default function ProductCard({ product, index = 0, priority = false, colo
       <div className="receipt-tear isolate flex flex-1 flex-col bg-club-slip p-3 [text-shadow:0_0_2px_#FFFBED,0_0_4px_#FFFBED,0_0_6px_#FFFBED] sm:p-4">
         <PixelFade />
         <p className="micro text-primary">{categoryLabel}</p>
-        <h3 className="mt-1.5 flex flex-col gap-1 text-[15px] font-bold leading-tight sm:mt-2 sm:flex-row sm:justify-between sm:gap-3 sm:text-[17px]">
-          <Link href={href} className="no-underline hover:underline">
+        {/* From sm the price sits beside the name while the name's longest word and the price fit
+            side by side, and wraps below the name when they don't (a long name on a narrow card,
+            such as the Hallucination Club tees four across at 1024px): the name starts from no
+            width and grows into the line, so only its longest word decides whether the price fits.
+            A word longer than the whole card breaks rather than run past its edge. */}
+        <h3 className="mt-1.5 flex flex-col gap-1 text-[15px] font-bold leading-tight sm:mt-2 sm:flex-row sm:flex-wrap sm:gap-x-3 sm:gap-y-1 sm:text-[17px]">
+          <Link href={href} className="max-w-full no-underline [overflow-wrap:break-word] hover:underline sm:flex-1">
             {title}
           </Link>
           <span className="shrink-0">${price.toFixed(2)}</span>

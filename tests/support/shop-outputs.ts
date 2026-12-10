@@ -118,8 +118,9 @@ export async function shopOutputs(): Promise<Record<string, string>> {
   }
 
   // Mixed carts: two tees over the free-shipping line, a tee with a US-only colour, a tee and a hoodie.
+  // Archived products too: the all-over cart below holds one, which checkout refuses since 10 December 2026.
   const line = (handle: string, color: string, size = "M", quantity = 1): CartItemInput => {
-    const product = getProductByHandle(handle)!;
+    const product = getProductByHandle(handle, { includeArchived: true })!;
     const variant = product.variants.edges.map((e) => e.node).find((n) => n.availableForSale && optionOf(n, "color") === color)!;
     return { variantId: variant.id, quantity, size, color };
   };

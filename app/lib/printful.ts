@@ -1,8 +1,9 @@
 import { createHash, createHmac, timingSafeEqual } from "crypto";
-import { findCatalogVariant } from "@/app/lib/catalog";
+import { findCatalogVariant, type PrintfulLibraryFile } from "@/app/lib/catalog";
 import { isMonthlyDealVariant } from "@/app/lib/monthly-deal";
 import { getClothingSizes, isClothing } from "@/app/lib/sizes";
 import { SITE_URL } from "@/app/lib/site";
+import { cleanGiftMessage, withoutGiftMessage } from "@/app/lib/gift-message";
 
 /*
  * Sends a paid order to Printful, so nobody has to place it by hand.
@@ -10,7 +11,11 @@ import { SITE_URL } from "@/app/lib/site";
  * Each catalog variant's SKU is "printful-<id>": the Printful catalog variant (blank, colour and
  * size). The product's `printful` field in product-catalog.json says which print file goes on which
  * colour; Printful fetches the file from a signed link to the private print-files archive
- * (app/api/printful/print-file). All-over prints are sent as a Printful product template instead.
+ * (app/api/printful/print-file). All-over prints are sent as a Printful product template instead,
+ * and art that lives only in the owner's Printful file library as that file's id (`libraryFile`).
+ * Embroidered caps send their file as the "embroidery_front" placement, with the design's thread
+ * colours as the item's `thread_colors` option and `embroidery_type` "flat", as Printful's v1
+ * catalog (product 1686) and its hat order example give them.
  *
  * Safety rules:
  * - Never twice: the Printful order's external id comes from the Stripe payment, and the order is
@@ -53,6 +58,8 @@ export type FulfilmentOrder = {
     /** What the customer paid for this line, in cents, after any discount. */
     amountTotal: number;
   }>;
+  /** The buyer's gift note (app/lib/gift-message.ts), printed on the packing slip. "" or absent: none. */
+  giftMessage?: string;
 };
 
 export type PrintfulSettings = {
@@ -152,6 +159,27 @@ export function printFileUrl(path: string, settings: PrintfulSettings): string |
   return null;
 }
 
+/* ------------------------------------------------------------------ embroidery */
+
+/**
+ * Printful's standard embroidery threads, by the hex code its API takes for each (1839 Red is
+ * #CC3333). The list is Printful's own, as its order API quotes it when an embroidered item's
+ * `thread_colors` option is missing or wrong. A design may use up to six of them.
+ */
+export const PRINTFUL_THREAD_COLORS: readonly string[] = [
+  "#FFFFFF", "#000000", "#96A1A8", "#A67843", "#FFCC00", "#E25C27", "#CC3366", "#CC3333",
+  "#660000", "#333366", "#005397", "#3399FF", "#6B5294", "#01784E", "#7BA35A",
+];
+
+const MAX_THREAD_COLORS = 6;
+
+/** The design's thread colours as Printful names them, or null when any is missing or not on its list. */
+export function printfulThreadColors(colors: readonly string[] | undefined): string[] | null {
+  const wanted = (colors ?? []).map((color) => color.trim().toUpperCase());
+  if (wanted.length === 0 || wanted.length > MAX_THREAD_COLORS) return null;
+  return wanted.every((color) => PRINTFUL_THREAD_COLORS.includes(color)) ? Array.from(new Set(wanted)) : null;
+}
+
 /* ------------------------------------------------------------------ order mapping */
 
 export type PrintfulItem = {
@@ -159,9 +187,16 @@ export type PrintfulItem = {
   quantity: number;
   name?: string;
   retail_price?: string;
-  files?: Array<{ type: string; url: string }>;
+  files?: PrintfulItemFile[];
+  /** Item options, such as an embroidery's thread colours and type. */
+  options?: Array<{ id: string; value: string | string[] }>;
   product_template_id?: number;
 };
+
+/** A print file as Printful's order takes it: fetched from a link, or already in the owner's file library. */
+export type PrintfulItemFile =
+  | { type: string; url: string }
+  | { type: string; id: number; position: PrintfulLibraryFile["position"] & { limit_to_print_area: true } };
 
 export type PrintfulOrderRequest = {
   external_id: string;
@@ -178,6 +213,14 @@ export type PrintfulOrderRequest = {
     email?: string;
   };
   items: PrintfulItem[];
+  /**
+   * The buyer's gift note, as the packing slip's message. Printful's v1 docs describe it as the packing
+   * slip message from the store settings, which an order can override; they give no length limit.
+   * Only the message is sent, so the slip's email, phone and logo should stay as the store has them
+   * (the docs suggest this, but don't say it outright). Printful also takes a separate `gift`
+   * object (subject and message) that prints on the slip; it isn't used.
+   */
+  packing_slip?: { message: string };
 };
 
 export type PrintfulPlan =
@@ -240,8 +283,29 @@ function mapLine(
   };
 
   if (design.template) return { item: { ...item, product_template_id: design.template } };
-  if (design.placement !== "front") {
+  if (design.placement === "all-over") {
     return { reason: `${label}: an all-over print needs its design saved in Printful as a product template` };
+  }
+  if (design.placement !== "front" && design.placement !== "embroidery_front") {
+    return { reason: `${label}: the shop doesn't know how to send a ${String(design.placement)} design to Printful` };
+  }
+
+  // Embroidery: Printful stitches the file in the thread colours the order names, so an order with none,
+  // or one off its standard list, goes by hand rather than as something Printful would guess at.
+  let options: PrintfulItem["options"];
+  if (design.placement === "embroidery_front") {
+    const threads = printfulThreadColors(design.threadColors);
+    if (!threads) return { reason: `${label}: its embroidery has no thread colours from Printful's standard list on record` };
+    options = [
+      { id: "embroidery_type", value: "flat" },
+      { id: "thread_colors", value: threads },
+    ];
+  }
+
+  if (design.libraryFile) {
+    const { id, position } = design.libraryFile;
+    if (!Number.isSafeInteger(id) || id <= 0) return { reason: `${label}: the Printful library file id ${id} isn't valid` };
+    return { item: { ...item, files: [{ type: "front", id, position: { ...position, limit_to_print_area: true } }] } };
   }
 
   const color = variantColor ?? line.color;
@@ -250,7 +314,7 @@ function mapLine(
   if (!isPrintFilePath(path)) return { reason: `${label}: the print file path ${path} isn't in the archive's merch folder` };
   const url = printFileUrl(path, settings);
   if (!url) return { reason: "Print files can't be reached: set PRINT_FILES_GITHUB_TOKEN (or PRINTFUL_FILE_BASE_URL)" };
-  return { item: { ...item, files: [{ type: "front", url }] } };
+  return { item: { ...item, files: [{ type: design.placement, url }], ...(options ? { options } : {}) } };
 }
 
 /**
@@ -277,6 +341,8 @@ export function planPrintfulOrder(order: FulfilmentOrder, settings: PrintfulSett
     reasons.push("The shipping address has no state or province");
   }
   if (reasons.length) return { kind: "by-hand", reasons: Array.from(new Set(reasons)) };
+  // Cleaned again here, so nothing but plain text of the right length ever reaches the slip.
+  const giftMessage = cleanGiftMessage(order.giftMessage);
 
   return {
     kind: "order",
@@ -295,6 +361,7 @@ export function planPrintfulOrder(order: FulfilmentOrder, settings: PrintfulSett
         ...(order.customerEmail ? { email: order.customerEmail } : {}),
       },
       items,
+      ...(giftMessage ? { packing_slip: { message: giftMessage } } : {}),
     },
   };
 }
@@ -471,6 +538,8 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
     });
   } catch (error) {
     if (!(error instanceof PrintfulError)) throw error;
-    return { status: "failed", externalId, reason: error.message, retry: error.retry };
+    // Printful's error text can quote the order back: keep the buyer's gift note out of it, as it is logged.
+    const reason = withoutGiftMessage(error.message, plan.request.packing_slip?.message);
+    return { status: "failed", externalId, reason, retry: error.retry };
   }
 }

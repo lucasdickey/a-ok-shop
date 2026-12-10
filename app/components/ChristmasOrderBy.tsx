@@ -27,7 +27,7 @@ export default function ChristmasOrderBy({
   /** Where the page says it ships, when fewer places than its lines. */
   countries?: readonly string[];
   /** Where the line is, for counting how often the gift card note is opened. */
-  placement: 'product_page' | 'cart' | 'gift_guide' | 'agents_page' | 'team_orders';
+  placement: 'product_page' | 'cart' | 'gift_guide' | 'agents_page' | 'team_orders' | 'llm_shirts' | 'agent_shirts' | 'data_scientists';
   className?: string;
 }) {
   const [now, setNow] = useState<Date | null>(null);
@@ -56,7 +56,7 @@ export default function ChristmasOrderBy({
           track('christmas_gift_card_opened', { placement });
         }}
       >
-        <summary className="cursor-pointer underline underline-offset-2">What the card shows</summary>
+        <summary className="cursor-pointer underline underline-offset-2">What the note shows</summary>
         <p className="mt-1">{CHRISTMAS_GIFT_CARD_DETAIL}</p>
       </details>
     </div>

@@ -13,6 +13,14 @@
     text-wrap: pretty;
   }
 
+  /* Links inside running text look like links: underlined in the shop's red, as on the returns and
+     terms pages (.receipt-doc a). Only links with no class of their own get it, so buttons, cards,
+     the header and the footer keep their look; a styled link that sits in text adds .text-link. */
+  a:not([class]),
+  .text-link {
+    @apply underline decoration-primary decoration-2 underline-offset-4 hover:text-primary;
+  }
+
   :focus-visible {
     outline: 3px solid theme("colors.club.blue");
     outline-offset: 4px;

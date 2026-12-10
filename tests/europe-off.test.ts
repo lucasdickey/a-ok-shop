@@ -20,9 +20,56 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * and no longer ask for a phone number (tests/phone-purchase.test.ts). With those two put back, every
  * session matched the first fingerprints exactly; nothing else changed.
  *
- * Grown since for the next drop's four products: their 30 outputs (quote, session, guide and
- * product data) are added, and the three agent pages that list products, or use the newest as an
- * example, are refreshed. Every other output still matches.
+ * Refreshed again when the Multithreaded tee and hoodie's text was corrected to describe the chip and
+ * network-node print they carry: only those two products' agent guide and search data changed.
+ *
+ * Refreshed again when the Recursive Monk Hoodie and March of the Agents Tee names moved out of
+ * capitals: only those two products' quotes, Stripe sessions, agent guide and search data, and
+ * llms.txt (which lists every name), changed. 13 values; nothing else.
+ *
+ * Refreshed again when seven more names moved out of capitals (Hallucinated Keystrokes, 2034
+ * Prophecy, Day 2 Monkey, Ape-ocalypse Drip, Mixture of Apes, Hallucination Club v0.0 and v1.0):
+ * only those seven products' quotes, Stripe sessions, agent guide and search data, and llms.txt
+ * changed. 59 values; with the old names put back, none.
+ *
+ * Refreshed again when twelve photo descriptions of five of those products moved out of capitals
+ * too: only those five products' agent guides changed. 5 values; with the old wording put back, none.
+ *
+ * Refreshed again when eight products' descriptions dropped lines that broke the brand rules (company
+ * and product names, banana jokes, hype): only those eight products' agent guides and search data
+ * changed. 16 values; nothing else.
+ *
+ * Refreshed again when the six all-over prints were archived (taken off sale): their 24 values (quote,
+ * Stripe session, agent guide and search data for each) left, the all-over sample cart's quote, session and
+ * four route answers now say it is no longer available, and llms.txt (which lists every name) changed.
+ * 7 values changed, 24 left; nothing else.
+ *
+ * Refreshed again when the Mixture of Apes tee was linked to Printful in every colour and size: each
+ * of its Stripe sessions now carries the line's Printful SKU, its Gray quote and session start at S
+ * (Printful's Asphalt, used for Gray, has no XS, so Gray XS is off sale), its agent guide lists each
+ * size, and its Yellow and Red (6-9 business days to Canada on the Bella + Canvas 3001) now ship to
+ * Canada too, so their quotes, sessions, agent guide and search data say so. Gray and Green stay US
+ * only. 9 values; nothing else, and no price.
+ *
+ * Refreshed again when the Mixture of Apes tee's Gray (Printful's Asphalt, 5-8 business days to
+ * Canada) opened to Canada: its Gray quote and Stripe session now allow Canada, and its agent guide
+ * names only Green (Sage, 10-12) as US only. 3 values; nothing else, and no price.
+ *
+ * Grown since for the A-OK cap: its 8 outputs (quote, session, guide and product data) are added,
+ * and the three agent pages that list products, or use the newest as an example, are refreshed.
+ * Every other output still matches.
+ *
+ * Refreshed again when the Baby Ape tee was linked to Printful: its White XS went off sale, as on
+ * every other Bella + Canvas 3001 White tee, and its lines now carry Printful SKUs. Only its White
+ * quote, its two Stripe sessions and its agent guide changed. 4 values; nothing else.
+ *
+ * Refreshed again when the Baby Ape tee's White (Bella + Canvas 3001 White, 6-9 business days to
+ * Canada) opened to Canada: its White quote and Stripe session now allow Canada, and its agent guide
+ * and search data name only Natural (10-12) as US only. 4 values; nothing else.
+ *
+ * Grown since for the next drop (Refusal, Distilled and Backprop tees, Bubble hoodie): their 30 outputs
+ * (quote and session per colour, guide and product data) are added, and llms.txt and the agents' home
+ * page, which list every product, are refreshed. Every other output still matches.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);

@@ -2,7 +2,8 @@
 "1984-ape-0.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "1984-ape-black-front.webp": [
 384,
@@ -129,7 +130,8 @@
 "a-ok-blueprint-sweatshirt-team-royal-front.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-bubble-hoodie-bone.webp": [
 384,
@@ -137,6 +139,21 @@
 1080
 ],
 "a-ok-bubble-hoodie-white.webp": [
+384,
+640,
+1080
+],
+"a-ok-cap-black.webp": [
+384,
+640,
+1080
+],
+"a-ok-cap-granite.webp": [
+384,
+640,
+1080
+],
+"a-ok-cap-ivory.webp": [
 384,
 640,
 1080
@@ -399,17 +416,20 @@
 "a-ok-fuzzy-spectrum-sweatshirt-khaki-front.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-glitch-art-face-mask-t-shirt-0.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-glitch-art-face-mask-t-shirt-1.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-glitch-art-face-mask-t-shirt-black-back.webp": [
 384,
@@ -602,22 +622,26 @@
 "a-ok-march-of-the-agents-tee-0.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-march-of-the-agents-tee-1.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-march-of-the-agents-tee-2.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-march-of-the-agents-tee-3.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-mechanical-tee-blue.webp": [
 384,
@@ -637,17 +661,20 @@
 "a-ok-microdose-monkey-tee-0.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-microdose-monkey-tee-1.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-microdose-monkey-tee-2.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-monkey-master-0.png": [
 384,
@@ -662,7 +689,8 @@
 "a-ok-monkey-master-2.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-monkey-master-3.png": [
 384,
@@ -718,12 +746,14 @@
 "a-ok-neural-zoo-tee-0.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-neural-zoo-tee-1.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-nextjs-is-nice-space-ape-0.png": [
 384,
@@ -733,17 +763,20 @@
 "a-ok-octo-ape-0.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-octo-ape-1.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-octo-ape-red-back.webp": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-octo-ape-red-front.webp": [
 384,
@@ -752,7 +785,8 @@
 "a-ok-octo-ape-white-back.webp": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-octo-ape-white-front.webp": [
 384,
@@ -761,7 +795,8 @@
 "a-ok-operator-turnaround-hoodie-khaki-green-front.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-out-of-distribution-tee-black.webp": [
 384,
@@ -821,12 +856,14 @@
 "a-ok-recursive-monk-tee-0.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-recursive-monk-tee-1.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-ok-refusal-tee-black.webp": [
 384,
@@ -1117,7 +1154,8 @@
 "a-okool-as-a-cucumber-tee-0.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "a-okool-as-a-cucumber-tee-1.png": [
 384,
@@ -1145,7 +1183,8 @@
 "ape-logo-embroidered-3.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "ape-logo-embroidered-4.jpg": [
 384,
@@ -1155,22 +1194,26 @@
 "ape-ocalypse-drip-dress-for-the-unknown-0.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "ape-ocalypse-drip-dress-for-the-unknown-1.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "ape-ocalypse-drip-dress-for-the-unknown-2.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "ape-ocalypse-drip-dress-for-the-unknown-3.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "ape-ocalypse-drip-dress-for-the-unknown-4.png": [
 384,
@@ -1204,7 +1247,8 @@
 "business-logic-crew-neck-sweatshirt-0.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "business-logic-crew-neck-sweatshirt-1.png": [
 384,
@@ -1233,17 +1277,20 @@
 "hallucination-club-inference-error-edition-0.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "hallucination-club-inference-error-edition-1.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "hallucination-club-inference-error-edition-2.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "hallucination-club-inference-error-edition-3.png": [
 384,
@@ -1258,37 +1305,44 @@
 "make-america-go-a-ok-0.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "make-america-go-a-ok-1.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "mixture-of-apes-finetuned-personalities-tee-0.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "mixture-of-apes-finetuned-personalities-tee-1.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "mixture-of-apes-finetuned-personalities-tee-2.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "mixture-of-apes-finetuned-personalities-tee-3.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "mixture-of-apes-finetuned-personalities-tee-4.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "same-vibes-but-more-0.png": [
 384,
@@ -1298,12 +1352,14 @@
 "same-vibes-but-more-1.png": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "same-vibes-but-more-2.jpg": [
 384,
 640,
-1080
+1080,
+1920
 ],
 "same-vibes-but-more-black-front.webp": [
 384

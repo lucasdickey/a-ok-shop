@@ -37,9 +37,9 @@ const plainHead = (title: string, description: string): Metadata => ({
 });
 
 export const giftCardNotFoundMetadata: Metadata = plainHead(
-  "Gift card not found",
-  "There is no gift card at this address."
+  "Gift note not found",
+  "There is no gift note at this address."
 );
 
 /** While a visitor has made too many card lookups (app/lib/gift-card-limit.ts): says nothing of the order either way. */
-export const giftCardBusyMetadata: Metadata = plainHead("Please hold", "Too many card lookups from here lately.");
+export const giftCardBusyMetadata: Metadata = plainHead("Please hold", "Too many lookups from here lately.");
