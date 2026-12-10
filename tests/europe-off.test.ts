@@ -44,6 +44,13 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * four route answers now say it is no longer available, and llms.txt (which lists every name) changed.
  * 7 values changed, 24 left; nothing else.
  *
+ * Refreshed again when the Mixture of Apes tee was linked to Printful in every colour and size: each
+ * of its Stripe sessions now carries the line's Printful SKU, its Gray quote and session start at S
+ * (Printful's Asphalt, used for Gray, has no XS, so Gray XS is off sale), its agent guide lists each
+ * size, and its Yellow and Red (6-9 business days to Canada on the Bella + Canvas 3001) now ship to
+ * Canada too, so their quotes, sessions, agent guide and search data say so. Gray and Green stay US
+ * only. 9 values; nothing else, and no price.
+ *
  * Grown since for the A-OK cap: its 8 outputs (quote, session, guide and product data) are added,
  * and the three agent pages that list products, or use the newest as an example, are refreshed.
  * Every other output still matches.

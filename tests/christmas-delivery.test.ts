@@ -268,6 +268,8 @@ test("the figures match the shop's own records", () => {
     // Judged by Printful's slow end, as the figures above are: the cap's 9-11 starts at Canada's 9.
     const canada = /(\d+)-(\d+) business days to Canada/.exec(rule.why);
     if (canada) assert.ok(Number(canada[2]) > SLOWEST_BUSINESS_DAYS.CA, handle);
+    // A color whose Canada time is unread is closed to Canada, so it is only ever promised the US time.
+    else if (/Canada time not read/.test(rule.why) && rule.colors !== "all") continue;
     else assert.ok(NO_DELIVERY_TIME.has(handle), `${handle} has no Canada time and no date should be given`);
   }
 });

@@ -40,9 +40,14 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
   "a-ok-for-america": { colors: ["Dark Chocolate"], why: "Gildan 18500 Dark Chocolate: 10-12 business days to Canada" },
   "a-ok-drift-hoodie": { colors: ["Yellow"], why: "Gildan 18500 Gold: 10-12 business days to Canada" },
 
+  // Canada time not read yet for these colors; the product's other colors reach Canada in 6-9 business days.
+  "mixture-of-apes-finetuned-personalities-tee": {
+    colors: ["Gray", "Green"],
+    why: "Bella + Canvas 3001 Asphalt (Gray) and Sage (Green): Canada time not read",
+  },
+
   // Blank not identified, so the Canada time is unknown.
   "a-ok-the-typewriter": { colors: "all", why: "Hallucinated Keystrokes: blank unknown" },
-  "mixture-of-apes-finetuned-personalities-tee": { colors: "all", why: "Mixture of Apes: blank unknown" },
   "1984-ape": { colors: "all", why: "2034 Prophecy: blank unknown" },
   "ape-ocalypse-drip-dress-for-the-unknown": { colors: "all", why: "Ape-ocalypse: blank unknown" },
   "a-ok-baby-ape-little-operator": { colors: "all", why: "Baby Ape: blank unknown" },
