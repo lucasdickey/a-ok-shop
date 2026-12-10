@@ -32,10 +32,12 @@ export type SetLine = {
 };
 
 /**
- * How many of each line's items are in a set, one count per line, in order. Each cap pairs with a
- * tee first; the tees left pair two by two. An item left over (a third tee, a second cap with one
- * tee) keeps its full price. When tees differ in price, the dearer ones go into sets first, so the
- * buyer gets the larger saving; between equal prices, the earlier line goes first.
+ * How many of each line's items are in a set, one count per line, in order. Sets are made the way
+ * that saves the buyer the most: some caps each pair with a tee, and the tees left pair two by two.
+ * Every way is tried, from no cap in a set to as many as there are tees, so two $40 tees and the
+ * cap make a set of the two tees ($8.00 off), not of a tee and the cap ($7.20). An item left over (a
+ * third tee, a second cap with one tee) keeps its full price: the cheapest tee, when one is left.
+ * Between equal savings, fewer caps; between equal prices, the earlier line goes first.
  */
 export function itemsInSets(lines: readonly SetLine[]): number[] {
   const units = (kind: SetKind) =>
@@ -46,14 +48,20 @@ export function itemsInSets(lines: readonly SetLine[]): number[] {
           : []
       )
       .sort((a, b) => b.cents - a.cents || a.index - b.index);
+  const saved = (items: readonly { cents: number }[]) =>
+    items.reduce((sum, item) => sum + item.cents - setUnitCents(item.cents), 0);
 
   const tees = units("tee");
   const caps = units("cap");
-  const capSets = Math.min(caps.length, tees.length);
-  const teesInSets = capSets + 2 * Math.floor((tees.length - capSets) / 2);
+  let best = { caps: 0, tees: 0, cents: -1 };
+  for (let capSets = 0; capSets <= Math.min(caps.length, tees.length); capSets += 1) {
+    const teesInSets = capSets + 2 * Math.floor((tees.length - capSets) / 2);
+    const cents = saved(tees.slice(0, teesInSets)) + saved(caps.slice(0, capSets));
+    if (cents > best.cents) best = { caps: capSets, tees: teesInSets, cents };
+  }
 
   const counts = lines.map(() => 0);
-  for (const unit of [...tees.slice(0, teesInSets), ...caps.slice(0, capSets)]) counts[unit.index] += 1;
+  for (const unit of [...tees.slice(0, best.tees), ...caps.slice(0, best.caps)]) counts[unit.index] += 1;
   return counts;
 }
 
@@ -71,7 +79,8 @@ export function setSaving(lines: readonly SetLine[]): { items: number; cents: nu
 
 /**
  * Whether one more item of `kind` would make a new set with what the cart already holds: more items
- * in sets than before. (A cap added to two tees that are already a set makes no new one.)
+ * in sets than before. (A cap added to two tees that are already a set makes no new one, even where
+ * it would take a tee's place.)
  */
 export function joinsASet(lines: readonly SetLine[], kind: SetKind, unitCents: number): boolean {
   const count = (all: readonly SetLine[]) => itemsInSets(all).reduce((sum, n) => sum + n, 0);
@@ -80,14 +89,16 @@ export function joinsASet(lines: readonly SetLine[], kind: SetKind, unitCents: n
 
 /**
  * The product page's line on sets, beside its shipping line. Plain, with no timer and no pressure.
- * `capOnSale` leaves the cap out of a tee's line while it isn't sold. A set always ships free: two
- * tees or a tee and the cap come to more than the free-shipping mark even at set prices (checked in
- * tests/sets.test.ts against the catalog).
+ * `capOnSale` leaves the cap out of a tee's line while it isn't sold. In the US and Canada a set
+ * always ships free: two tees or a tee and the cap come to more than the free-shipping mark even at
+ * set prices (checked in tests/sets.test.ts against the catalog). The tee's line names those two
+ * countries because two tees may go to a European country with a rule of its own (Norway never
+ * ships free); the cap, and so a set with it, ships to the US only.
  */
 export function productSetLine(kind: SetKind, capOnSale: boolean): string {
   if (kind === "cap") return `Set: this cap with any Bella + Canvas tee, ${SET_PERCENT_OFF}% off both. A set ships free.`;
   const partner = capOnSale ? "another Bella + Canvas tee or the A-OK cap (US only)" : "another Bella + Canvas tee";
-  return `Set: this tee with ${partner}, ${SET_PERCENT_OFF}% off both. A set ships free.`;
+  return `Set: this tee with ${partner}, ${SET_PERCENT_OFF}% off both. A set ships free in the US and Canada.`;
 }
 
 /** The cart's line for the saving: "Set price, 10% off 2 items". */

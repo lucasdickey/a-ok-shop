@@ -93,7 +93,7 @@ describe("the set rule", () => {
     assert.deepEqual(itemsInSets([tee(), cap(2)]), [1, 1], "a second cap needs a tee of its own");
     assert.deepEqual(itemsInSets([cap(2)]), [0], "two caps are no set");
     assert.deepEqual(itemsInSets([tee(3), cap()]), [3, 1], "a tee and the cap, then two tees");
-    assert.deepEqual(itemsInSets([tee(2), cap(1)]), [1, 1], "the cap takes a tee before the tees pair");
+    assert.deepEqual(itemsInSets([tee(2), cap(1)]), [1, 1], "$30 tees: a tee and the $32 cap save more than two tees");
     assert.deepEqual(itemsInSets([other(2), tee()]), [0, 0], "a hoodie is in no set");
     assert.deepEqual(itemsInSets([tee(0), tee(-1)]), [0, 0]);
     assert.deepEqual(itemsInSets([]), []);
@@ -107,6 +107,40 @@ describe("the set rule", () => {
     ];
     assert.deepEqual(itemsInSets(lines), [1, 1, 0]);
     assert.deepEqual(setSaving(lines), { items: 2, cents: 300 + 450 });
+  });
+
+  it("makes the sets that save the buyer the most", () => {
+    const tees = (unitCents: number, quantity = 2) => ({ kind: "tee" as SetKind, unitCents, quantity });
+    const cap = { kind: "cap" as SetKind, unitCents: 3200, quantity: 1 };
+
+    // Two $40 tees and the cap: the two tees save $8.00; a tee and the cap would save $7.20.
+    assert.deepEqual(itemsInSets([tees(4000), cap]), [2, 0]);
+    assert.deepEqual(setSaving([tees(4000), cap]), { items: 2, cents: 800 });
+    // Two $45 tees and the cap: $9.00, not $7.70.
+    assert.deepEqual(setSaving([tees(4500), cap]), { items: 2, cents: 900 });
+    // Two $30 tees and the cap: a tee and the cap save $6.20, two tees $6.00.
+    assert.deepEqual(setSaving([tees(3000), cap]), { items: 2, cents: 620 });
+    // A $40 tee, a $30 tee and the cap: the cap pairs with the cheaper tee, nothing better is left.
+    assert.deepEqual(setSaving([tees(4000, 1), tees(3000, 1), cap]), { items: 2, cents: 720 });
+    // Three tees and the cap: all four go in sets, whatever the prices.
+    assert.deepEqual(itemsInSets([tees(4500, 3), cap]), [3, 1]);
+
+    // Every cart: no arrangement of sets saves more than the one chosen.
+    for (const teeCents of [2500, 3000, 3200, 3500, 4000, 4500]) {
+      for (const teeCount of [0, 1, 2, 3, 4]) {
+        for (const capCount of [0, 1, 2]) {
+          const lines = [tees(teeCents, teeCount), tees(3000, 1), { ...cap, quantity: capCount }];
+          const best = Math.max(
+            ...Array.from({ length: Math.min(capCount, teeCount + 1) + 1 }, (_, caps) => {
+              const all = [...Array(teeCount).fill(teeCents), 3000].sort((a, b) => b - a);
+              const inSets = all.slice(0, caps + 2 * Math.floor((all.length - caps) / 2));
+              return [...inSets, ...Array(caps).fill(3200)].reduce((sum, cents) => sum + cents - setUnitCents(cents), 0);
+            })
+          );
+          assert.equal(setSaving(lines).cents, best, `${teeCount} × ${teeCents} + $30 tee + ${capCount} caps`);
+        }
+      }
+    }
   });
 
   it("says whether one more item would make a set", () => {
@@ -173,6 +207,14 @@ describe("which products go in a set", () => {
     assert.match(productSetLineFor(product(CAP)) ?? "", /^Set: this cap with any Bella \+ Canvas tee, 10% off both\./);
     assert.equal(productSetLineFor(product(TYPEWRITER)), null);
     assert.equal(productSetLineFor(product(HOODIE)), null);
+    // Two tees may go to Norway, which never ships free, so the tee's line names where a set does.
+    assert.match(productSetLineFor(product(TEE)) ?? "", /A set ships free in the US and Canada\.$/);
+  });
+
+  it("leaves a product that is off sale out of sets, in the cart and at checkout alike", () => {
+    const offSale = { ...product(TEE), availableForSale: false };
+    assert.equal(setKindOf(offSale, all), null);
+    assert.equal(productSetLineFor(offSale), null);
   });
 });
 

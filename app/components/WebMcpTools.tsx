@@ -83,7 +83,8 @@ function summary(product: StoreProduct) {
   };
 }
 
-function cartView(cart: CartItem[]) {
+/** The cart for an agent. `subtotal` is after sets (app/lib/sets.ts), as the drawer and checkout show it. */
+function cartView({ cart, subtotal, setSaving }: Pick<ReturnType<typeof useCart>, "cart" | "subtotal" | "setSaving">) {
   const items = cart.map((item) => ({
     line_id: item.id,
     title: item.title,
@@ -93,8 +94,17 @@ function cartView(cart: CartItem[]) {
     unit_price: item.price,
     line_total: Math.round(item.price * item.quantity * 100) / 100,
   }));
-  const subtotal = Math.round(cart.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100) / 100;
-  return { items, item_count: cart.reduce((n, item) => n + item.quantity, 0), subtotal, currency: "USD", note: "Shipping and taxes are calculated at checkout." };
+  return {
+    items,
+    item_count: cart.reduce((n, item) => n + item.quantity, 0),
+    ...(setSaving.cents > 0 && { set_saving: setSaving.cents / 100 }),
+    subtotal: Math.round(subtotal * 100) / 100,
+    currency: "USD",
+    note:
+      setSaving.cents > 0
+        ? `${setSaving.items} items are priced as sets (two tees, or a tee and the cap): 10% off each, taken off the subtotal. Shipping and taxes are calculated at checkout.`
+        : "Shipping and taxes are calculated at checkout.",
+  };
 }
 
 const PAGES: Record<string, string> = {
@@ -271,7 +281,7 @@ export default function WebMcpTools() {
         description: "What's in the shopper's cart: each line with its line_id, color, size, quantity and price, plus the subtotal.",
         inputSchema: { type: "object", properties: {} },
         annotations: { readOnlyHint: true },
-        execute: async () => cartView(live.current.cartApi.cart),
+        execute: async () => cartView(live.current.cartApi),
       },
       {
         name: "update_cart_item",
