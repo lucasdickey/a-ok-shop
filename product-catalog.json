@@ -3504,10 +3504,10 @@
           },
           "stripeProductId": "prod_TPh6J2wOzgyHXV",
           "swatches": {
-            "Yellow": "#ded882",
+            "Yellow": "#ffd667",
             "Gray": "#52514f",
-            "Red": "#ab1234",
-            "Green": "#90a294"
+            "Red": "#d0071e",
+            "Green": "#9eab96"
           },
           "printful": {
             "placement": "front",
