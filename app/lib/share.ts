@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import shareCards from "../data/share-cards.json";
 import type { SimpleProduct } from "./catalog";
 import { absoluteUrl, SITE_URL } from "./site";
+import { sizesOnSale, type SizedProduct } from "./sizes";
 
 /*
  * What a shared link unfolds into on X, iMessage, Slack, Discord, LinkedIn and the rest:
@@ -96,6 +97,12 @@ export function formatPrice(amount: string | number, currency = "USD"): string {
  * What a product's card shows. The card's record keeps the same facts, so a card drawn
  * before a change of price, name or photo is never served.
  */
+/** The share card's size range, "XS–2XL", from the sizes on sale (sizesOnSale); "" for a product without sizes. */
+export function shareCardSizeRange(product: SizedProduct): string {
+  const sizes = sizesOnSale(product);
+  return sizes.length > 1 ? `${sizes[0]}–${sizes[sizes.length - 1]}` : sizes[0] ?? "";
+}
+
 export function productCardFacts(product: Pick<SimpleProduct, "title" | "productType" | "priceRange" | "images">) {
   const kind = KINDS[product.productType] ?? product.productType.replace(/s$/, "");
   // "A-OK Transformer Unit — Exploded View Tee" -> name "Transformer Unit", line "Exploded View".

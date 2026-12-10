@@ -22,8 +22,7 @@ import { fileURLToPath } from "node:url";
 import React from "react";
 import { ImageResponse } from "next/dist/compiled/@vercel/og/index.node.js";
 import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
-import { getClothingSizes, isClothing } from "@/app/lib/sizes";
-import { GAME_SHARE_IMAGE, productCardFacts, SHARE_CARD_SIZE, shareCardPath, type ShareCardRecord } from "@/app/lib/share";
+import { GAME_SHARE_IMAGE, productCardFacts, shareCardSizeRange, SHARE_CARD_SIZE, shareCardPath, type ShareCardRecord } from "@/app/lib/share";
 
 // Kept on its own line so it merges beside other changes to the import above.
 import { GIFT_GUIDE_SHARE_IMAGE } from "@/app/lib/share";
@@ -188,13 +187,6 @@ function card(spec: CardSpec) {
   );
 }
 
-/** "XS–2XL" for clothing, in the sizes its product page offers; else nothing. */
-function sizeRange(product: SimpleProduct): string {
-  if (!isClothing(product.productType, product.tags)) return "";
-  const sizes = getClothingSizes(product);
-  return sizes.length > 1 ? `${sizes[0]}–${sizes[sizes.length - 1]}` : sizes[0] ?? "";
-}
-
 async function main() {
   const args = process.argv.slice(2);
   const giftGuideOnly = args.length === 1 && args[0] === "gift-guide";
@@ -317,7 +309,7 @@ async function main() {
         kind: facts.kind,
         name: facts.name,
         line: facts.line,
-        slipTop: ["Printed when you order", sizeRange(product)],
+        slipTop: ["Printed when you order", shareCardSizeRange(product)],
         slipBottom: `1 × ${facts.kind}`,
         big: facts.price,
         photo: await photoData(facts.photo),
