@@ -14,6 +14,7 @@ import { cartShippingCountries, isUsOnly, usOnlyNote } from "@/app/lib/us-only";
 import { checkoutDeliveryNote } from "@/app/lib/delivery-time";
 import { europeNote, europeShippingCents, shipsToEurope, type EuropeCountry } from "@/app/lib/europe";
 import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
+import { giftMessageField } from "@/app/lib/gift-message";
 
 /*
  * Turns a cart into a Stripe Checkout Session. Shared by the store's own checkout
@@ -170,6 +171,11 @@ export type CheckoutOptions = {
   serverPricedLines?: ServerPricedLine[];
   /** A European country this order goes to alone (app/lib/europe.ts). Leave out for the US and Canada. */
   shipTo?: EuropeCountry;
+  /**
+   * Offer the optional gift note on Stripe's page (app/lib/gift-message.ts), printed on Printful's
+   * packing slip. For checkouts a person fills in; off for the agent API, whose callers don't type one.
+   */
+  giftMessage?: boolean;
 };
 
 export type ServerPricedLine = {
@@ -487,6 +493,7 @@ export async function createStoreCheckoutSession(
         enabled: true,
       },
     }),
+    ...(options.giftMessage && { custom_fields: [giftMessageField()] }),
     // Custom branding
     custom_text: {
       ...(usOnlyItems.length > 0 && {

@@ -4,6 +4,7 @@ import { MONTHLY_DEAL, isMonthlyDealVariant } from "@/app/lib/monthly-deal";
 import { listAllLineItems } from "@/app/lib/paid-orders";
 import { SITE_URL } from "@/app/lib/site";
 import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
+import { giftMessageFromSession } from "@/app/lib/gift-message";
 
 export { giftCardPath, isOrderRef };
 
@@ -12,7 +13,8 @@ export { giftCardPath, isOrderRef };
  * buyer whose present won't arrive by the day. Anyone holding the link can open the card, so
  * it is reached only by the order's Stripe id (a Checkout Session id, or a PaymentIntent id
  * for agent orders): long and random, never a counting number. And it shows only what the
- * person receiving the gift may see: each item's name, colour, picture and how many. Never a
+ * person receiving the gift may see: each item's name, colour, picture and how many, and the
+ * buyer's own gift note when they wrote one at checkout (app/lib/gift-message.ts). Never a
  * price, size, total, or the buyer's name, email, phone or address. The card is built from the
  * shop's own catalog, field by field, so nothing else from the Stripe order can slip through.
  */
@@ -25,7 +27,11 @@ export type GiftCardItem = {
   quantity: number;
 };
 
-export type GiftCard = { items: GiftCardItem[] };
+export type GiftCard = {
+  items: GiftCardItem[];
+  /** The buyer's gift note, cleaned to plain text; absent when they left it empty. */
+  message?: string;
+};
 
 /** The card's full address, for emails. */
 export function giftCardUrl(ref: string): string {
@@ -163,7 +169,7 @@ export function isRefundedOrCancelled(paymentIntent: Stripe.PaymentIntent | stri
 export async function loadPaidOrderLines(
   stripe: StripeReader,
   ref: unknown
-): Promise<{ lines: OrderLine[]; country: string | null } | null> {
+): Promise<{ lines: OrderLine[]; country: string | null; giftMessage?: string } | null> {
   if (!isOrderRef(ref)) return null;
   try {
     if (ref.startsWith("cs_")) {
@@ -171,7 +177,12 @@ export async function loadPaidOrderLines(
       if (session.status !== "complete" || session.payment_status !== "paid") return null;
       if (isRefundedOrCancelled(session.payment_intent)) return null;
       const lines = linesFromLineItems(await listAllLineItems(stripe, ref));
-      return { lines, country: session.collected_information?.shipping_details?.address?.country || null };
+      const giftMessage = giftMessageFromSession(session);
+      return {
+        lines,
+        country: session.collected_information?.shipping_details?.address?.country || null,
+        ...(giftMessage ? { giftMessage } : {}),
+      };
     }
     const paymentIntent = await stripe.paymentIntents.retrieve(ref, { expand: ["latest_charge"] });
     // Only the shop's own agent orders are PaymentIntents without a Checkout Session.
@@ -196,5 +207,6 @@ export async function loadGiftCard(stripe: StripeReader, ref: unknown): Promise<
   const order = await loadPaidOrderLines(stripe, ref);
   if (!order) return null;
   const items = knownItems(order.lines);
-  return items.length > 0 ? { items } : null;
+  if (items.length === 0) return null;
+  return order.giftMessage ? { items, message: order.giftMessage } : { items };
 }

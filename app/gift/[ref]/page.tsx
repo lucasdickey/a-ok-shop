@@ -107,6 +107,13 @@ export default async function GiftCardPage({ params }: { params: { ref: string }
             ))}
           </ul>
 
+          {/* The buyer's own note from checkout, as plain text (React escapes it); ph-no-capture keeps it out of analytics. */}
+          {card.message && (
+            <p className="ph-no-capture mt-10 whitespace-pre-line break-words border-t-2 border-dashed border-dark pt-6 text-center text-lg">
+              {card.message}
+            </p>
+          )}
+
           <div className="mt-10 grid gap-6 border-t-2 border-dashed border-dark pt-6 sm:grid-cols-2">
             <p className="micro flex items-end gap-2">
               To <span className="block h-6 flex-1 border-b border-dark" aria-hidden="true" />

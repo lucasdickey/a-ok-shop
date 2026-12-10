@@ -3,6 +3,7 @@ import { findCatalogVariant } from "@/app/lib/catalog";
 import { isMonthlyDealVariant } from "@/app/lib/monthly-deal";
 import { getClothingSizes, isClothing } from "@/app/lib/sizes";
 import { SITE_URL } from "@/app/lib/site";
+import { cleanGiftMessage, withoutGiftMessage } from "@/app/lib/gift-message";
 
 /*
  * Sends a paid order to Printful, so nobody has to place it by hand.
@@ -56,6 +57,8 @@ export type FulfilmentOrder = {
     /** What the customer paid for this line, in cents, after any discount. */
     amountTotal: number;
   }>;
+  /** The buyer's gift note (app/lib/gift-message.ts), printed on the packing slip. "" or absent: none. */
+  giftMessage?: string;
 };
 
 export type PrintfulSettings = {
@@ -204,6 +207,14 @@ export type PrintfulOrderRequest = {
     email?: string;
   };
   items: PrintfulItem[];
+  /**
+   * The buyer's gift note, as the packing slip's message. Printful's v1 docs describe it as the packing
+   * slip message from the store settings, which an order can override; they give no length limit.
+   * Only the message is sent, so the slip's email, phone and logo should stay as the store has them
+   * (the docs suggest this, but don't say it outright). Printful also takes a separate `gift`
+   * object (subject and message) that prints on the slip; it isn't used.
+   */
+  packing_slip?: { message: string };
 };
 
 export type PrintfulPlan =
@@ -318,6 +329,8 @@ export function planPrintfulOrder(order: FulfilmentOrder, settings: PrintfulSett
     reasons.push("The shipping address has no state or province");
   }
   if (reasons.length) return { kind: "by-hand", reasons: Array.from(new Set(reasons)) };
+  // Cleaned again here, so nothing but plain text of the right length ever reaches the slip.
+  const giftMessage = cleanGiftMessage(order.giftMessage);
 
   return {
     kind: "order",
@@ -336,6 +349,7 @@ export function planPrintfulOrder(order: FulfilmentOrder, settings: PrintfulSett
         ...(order.customerEmail ? { email: order.customerEmail } : {}),
       },
       items,
+      ...(giftMessage ? { packing_slip: { message: giftMessage } } : {}),
     },
   };
 }
@@ -512,6 +526,8 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
     });
   } catch (error) {
     if (!(error instanceof PrintfulError)) throw error;
-    return { status: "failed", externalId, reason: error.message, retry: error.retry };
+    // Printful's error text can quote the order back: keep the buyer's gift note out of it, as it is logged.
+    const reason = withoutGiftMessage(error.message, plan.request.packing_slip?.message);
+    return { status: "failed", externalId, reason, retry: error.retry };
   }
 }
