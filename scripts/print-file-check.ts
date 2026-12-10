@@ -20,7 +20,7 @@ export type ProductRecord = {
    * Printful's file library, that file's Printful id.
    */
   colors?: Array<{ color: string; printFile?: string; printfulFile?: number }>;
-  /** "Color / Size" (or "Size / Color") → Printful catalog variant id. */
+  /** "Color / Size" (or "Size / Color"; "Color" alone for a one-size item) → Printful catalog variant id. */
   variants?: Record<string, string | number>;
 };
 
@@ -91,7 +91,11 @@ export function compareWithRecord(
     if (!variant.availableForSale) continue;
     const color = option(variant.selectedOptions, "color");
     const size = option(variant.selectedOptions, "size");
-    const want = record.variants?.[`${color} / ${size}`] ?? record.variants?.[`${size} / ${color}`];
+    // A one-size item (a cap, a sticker) has no size: the design tool writes its key as the colour alone.
+    const want =
+      (size ? undefined : record.variants?.[color]) ??
+      record.variants?.[`${color} / ${size}`] ??
+      record.variants?.[`${size} / ${color}`];
     const got = (variant.sku ?? "").replace(/^printful-/, "");
     if (want === undefined) problems.push(`${product.handle} ${color} ${size}: the archive record has no Printful variant for it (catalog sends ${got || "none"})`);
     else if (String(want) !== got) problems.push(`${product.handle} ${color} ${size}: catalog sends Printful variant ${got || "none"}, the archive record says ${want}`);

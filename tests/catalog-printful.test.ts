@@ -79,4 +79,38 @@ describe("catalog data for Printful", () => {
     assert.deepEqual(compareWithRecord(babyApe, record(1099781453)), []);
     assert.equal(compareWithRecord(babyApe, record(42)).length, 2);
   });
+
+  it("finds a one-size item's Printful variant under the colour alone or under \"Colour / \"", () => {
+    const cap = products.find((p) => p.handle === "a-ok-cap")!;
+    assert.ok(cap.variants.edges.every((e) => option(e.node, "Size") === undefined), "the cap has no size");
+    const ids = cap.variants.edges.map((e) => [option(e.node, "Color")!, (e.node.sku ?? "").replace(/^printful-/, "")]);
+    const record = (key: (color: string) => string, id: (real: string) => string = (real) => real) =>
+      new Map([
+        [
+          "a-ok-cap",
+          [
+            {
+              folder: "merch/2026-12-09-cap",
+              record: {
+                handle: "a-ok-cap",
+                variants: Object.fromEntries(ids.map(([color, real]) => [key(color), id(real)])),
+                colors: ids.map(([color]) => ({ color, printFile: "a-ok-cap-front-embroidery.png" })),
+              },
+            },
+          ],
+        ],
+      ]);
+    // The design tool's form, and the older one with nothing after the slash.
+    assert.deepEqual(compareWithRecord(cap, record((color) => color)), []);
+    assert.deepEqual(compareWithRecord(cap, record((color) => `${color} / `)), []);
+    // A wrong id still fails, under either key.
+    assert.equal(compareWithRecord(cap, record((color) => color, () => "42")).length, ids.length);
+    assert.equal(compareWithRecord(cap, record((color) => `${color} / `, () => "42")).length, ids.length);
+    // A garment with sizes is never matched by its colour alone.
+    const babyApe = products.find((p) => p.handle === "a-ok-baby-ape-little-operator")!;
+    const byColor = Object.fromEntries(babyApe.variants.edges.map((e) => [option(e.node, "Color"), (e.node.sku ?? "").replace(/^printful-/, "")]));
+    const sized = new Map([["a-ok-baby-ape-little-operator", [{ folder: "merch/x", record: { handle: "a-ok-baby-ape-little-operator", variants: byColor } }]]]);
+    const forSale = babyApe.variants.edges.filter((e) => e.node.availableForSale).length;
+    assert.ok(compareWithRecord(babyApe, sized).filter((p) => p.includes("no Printful variant")).length === forSale);
+  });
 });
