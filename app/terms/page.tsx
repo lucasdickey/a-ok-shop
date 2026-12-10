@@ -1,6 +1,5 @@
 import { shareMetadata } from '@/app/lib/share';
 import React from 'react';
-import { REPORT_PROBLEM_DAYS } from '@/app/lib/returns';
 
 export const metadata = shareMetadata({
   path: '/terms',
@@ -16,7 +15,7 @@ export default function TermsOfService() {
 
       <div className="prose prose-lg max-w-none">
         <p className="text-gray-600 mb-6">
-          <strong>Effective Date:</strong> November 6, 2025
+          <strong>Effective Date:</strong> December 10, 2026
         </p>
 
         <p className="mb-6">
@@ -104,7 +103,7 @@ export default function TermsOfService() {
             <li>No returns or exchanges: each item is printed to order, and we hold no stock</li>
             <li>
               If an item arrives damaged or misprinted, or isn&apos;t the item you ordered, email a photo
-              of it within {REPORT_PROBLEM_DAYS} days of delivery and we&apos;ll refund it
+              of it and we&apos;ll refund it
             </li>
             <li>Refunds issued to original payment method</li>
           </ul>

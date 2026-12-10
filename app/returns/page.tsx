@@ -1,6 +1,5 @@
 import React from 'react';
 import { shareMetadata } from '@/app/lib/share';
-import { REPORT_PROBLEM_DAYS } from '@/app/lib/returns';
 
 export const metadata = shareMetadata({
   path: '/returns',
@@ -16,7 +15,7 @@ export default function ReturnPolicy() {
 
       <div className="prose prose-lg max-w-none">
         <p className="text-gray-600 mb-6">
-          <strong>Effective Date:</strong> November 6, 2025
+          <strong>Effective Date:</strong> December 10, 2026
         </p>
 
         <p className="mb-6">
@@ -61,9 +60,6 @@ export default function ReturnPolicy() {
             <li>Include your order number in the subject line</li>
             <li>Keep the item: there is nothing to send back</li>
           </ul>
-          <p className="mb-4">
-            Please report it within <strong>{REPORT_PROBLEM_DAYS} days</strong> of receiving your order.
-          </p>
         </section>
 
         <section className="mb-8">

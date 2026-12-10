@@ -8,7 +8,6 @@ import { garmentOf, sizeChartFor, type GarmentKey } from "@/app/lib/size-charts"
 import { getClothingSizes, isClothing } from "@/app/lib/sizes";
 import { isUsOnly } from "@/app/lib/us-only";
 import { MAKERS, RETURNS_ANSWER, faqJsonLd, productQuestions, type ProductQuestion, type ProductQuestionsInput } from "@/app/lib/product-questions";
-import { REPORT_PROBLEM_DAYS } from "@/app/lib/returns";
 
 /*
  * The product page's Questions (app/lib/product-questions.ts): each answer follows the data the rest
@@ -160,22 +159,31 @@ test("every product answers returns with one rule: no returns, a refund for a da
   assert.match(RETURNS_ANSWER, /^No\. /);
   assert.match(RETURNS_ANSWER, /damaged or misprinted, or it's the wrong item/);
   assert.match(RETURNS_ANSWER, /photo/);
-  assert.match(RETURNS_ANSWER, new RegExp(`within ${REPORT_PROBLEM_DAYS} days of delivery`));
+  // The owner's rule sets no time limit for the photo, so the answer names none.
+  assert.doesNotMatch(RETURNS_ANSWER, /\bdays?\b|within|week/i);
   assert.doesNotMatch(RETURNS_ANSWER, /30|final sale|sales are final|exchange it|replace/i);
 });
 
-test("the Terms, the return policy and the agent notes state one return rule, with the days from one constant", () => {
+test("the Terms, the return policy and the agent notes state one return rule, with no time limit", () => {
   const page = readFileSync("app/returns/page.tsx", "utf8");
-  assert.equal((page.match(/\{REPORT_PROBLEM_DAYS\} days/g) ?? []).length, 1);
-  assert.doesNotMatch(page, /<strong>\d+ days<\/strong>/);
   assert.match(page, /No Returns or Exchanges/);
   const terms = readFileSync("app/terms/page.tsx", "utf8");
   assert.match(terms, /No returns or exchanges/);
-  assert.match(terms, /\{REPORT_PROBLEM_DAYS\} days/);
-  for (const file of ["app/returns/page.tsx", "app/terms/page.tsx", "app/lib/agent-docs.ts", "app/lib/agents-page.ts", "app/press/page.tsx"]) {
+  for (const file of ["app/returns/page.tsx", "app/terms/page.tsx", "app/lib/agent-docs.ts", "app/lib/agents-page.ts", "app/press/page.tsx", "app/lib/product-questions.ts"]) {
     const text = readFileSync(file, "utf8");
     assert.doesNotMatch(text, /30-day|30 day|sales are final|all sales final|put right|prepaid return|replacement/i, file);
-    assert.doesNotMatch(text, /within 7 days/, `${file} should read REPORT_PROBLEM_DAYS`);
+    // The owner's rule sets no window for the photo: no page may add one.
+    assert.doesNotMatch(text, /REPORT_PROBLEM_DAYS|\d+ days of (delivery|receiving)|within \d+ days/, file);
+  }
+});
+
+test("the Terms and the return policy each carry one date: the effective date is the last-updated date", () => {
+  for (const file of ["app/returns/page.tsx", "app/terms/page.tsx"]) {
+    const text = readFileSync(file, "utf8");
+    const effective = text.match(/<strong>Effective Date:<\/strong> ([A-Z][a-z]+ \d{1,2}, \d{4})/)?.[1];
+    const updated = text.match(/last updated on ([A-Z][a-z]+ \d{1,2}, \d{4})\./)?.[1];
+    assert.ok(effective, `${file}: effective date`);
+    assert.equal(effective, updated, file);
   }
 });
 

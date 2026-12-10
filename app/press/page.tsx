@@ -3,7 +3,6 @@ import ProductCard from "@/app/components/product/ProductCard";
 import { toCardProduct } from "@/app/lib/card-product";
 import { europeAlsoSentence, openEuropeCountries } from "@/app/lib/europe";
 import { PRESS_DESCRIPTION, PRESS_PATH, PRESS_SOURCE_TAG, PRESS_TITLE, pressMakers, pressPhotoLabel, pressSections } from "@/app/lib/press";
-import { REPORT_PROBLEM_DAYS } from "@/app/lib/returns";
 import { shareMetadata } from "@/app/lib/share";
 import { SHIPPING_REGION } from "@/app/lib/shipping";
 import PressTracker from "./PressTracker";
@@ -153,7 +152,7 @@ export default function PressPage() {
               ) : null}
               <li>
                 Because each piece is printed for its order, there are no returns or exchanges, only a refund if it arrives
-                damaged, misprinted or wrong and the buyer emails a photo of it within {REPORT_PROBLEM_DAYS} days of delivery
+                damaged, misprinted or wrong and the buyer emails a photo of it
                 (<Link href="/returns">Return Policy</Link>).
               </li>
             </ul>

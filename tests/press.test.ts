@@ -104,8 +104,8 @@ test("no delivery time: no days, weeks or dates for arrival anywhere on the page
     assert.doesNotMatch(text, /deliveryTime|europeAlsoLines|business days|weeks|arrives? by|in time for|guarantee/i);
     assert.doesNotMatch(text, /delivery-time/);
   }
-  // The one number of days is the Return Policy's window for reporting a problem, read from its record.
-  assert.match(page, /within \{REPORT_PROBLEM_DAYS\} days/);
+  // The return rule sets no time limit for reporting a problem, so the page names none.
+  assert.doesNotMatch(page, /REPORT_PROBLEM_DAYS|within \d+ days/);
 });
 
 test("plain facts are the site's own: made to order by Printful, the shipping region, the Return Policy", () => {
