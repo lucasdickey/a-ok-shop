@@ -1,4 +1,5 @@
 import { productMarkdownUrl, productUrl } from "@/app/lib/agent-docs";
+import { REPORT_PROBLEM_DAYS } from "@/app/lib/returns";
 import { getAllProducts } from "@/app/lib/catalog";
 import { christmasOrderByLine } from "@/app/lib/christmas-delivery";
 import { agentDeliveryLines } from "@/app/lib/delivery-time";
@@ -107,7 +108,7 @@ export function buildAgentsGuide(now: Date): string {
     ...AGENTS_DELIVERY_LINES,
     agentsShippingLine(),
     ...(christmas ? [`Christmas: ${christmas}`] : []),
-    `Because each piece is made to order, sales are final; defects and wrong items are put right if reported within 7 days of delivery (${SITE_URL}/returns).`,
+    `Because each piece is made to order, there are no returns or exchanges; if it arrives damaged, the buyer emails a photo of the damage within ${REPORT_PROBLEM_DAYS} days of delivery for a refund (${SITE_URL}/returns).`,
   ];
 
   return `# Buying from A-OK for a person

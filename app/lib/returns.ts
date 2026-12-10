@@ -1,7 +1,7 @@
 /*
- * The return policy's figures, read by the returns page (app/returns/page.tsx), so anything else that
- * states them later reads the same number.
+ * The return policy's figures, read by the returns page (app/returns/page.tsx), the Terms, the product
+ * Questions and the agent notes, so anything that states them reads the same number.
  */
 
-/** Days after delivery to report a damaged, defective or wrong item. */
+/** Days after delivery to report a damaged item, for a refund (the only refund the policy gives). */
 export const REPORT_PROBLEM_DAYS = 7;

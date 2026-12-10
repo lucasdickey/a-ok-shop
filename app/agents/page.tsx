@@ -109,7 +109,7 @@ export default function AgentsPage() {
             ))}
             <li>{agentsShippingLine()}</li>
             <li>
-              Because each piece is made to order, sales are final (<Link href="/returns" className={LINK}>returns</Link>).
+              Because each piece is made to order, there are no returns or exchanges, only a refund if it arrives damaged (<Link href="/returns" className={LINK}>returns</Link>).
             </li>
           </ul>
           <ChristmasOrderBy placement="agents_page" lines={lines} className="mt-4" />

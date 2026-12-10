@@ -7,7 +7,8 @@ import { productShippingLine } from "@/app/lib/free-shipping";
 import { garmentOf, sizeChartFor, type GarmentKey } from "@/app/lib/size-charts";
 import { getClothingSizes, isClothing } from "@/app/lib/sizes";
 import { isUsOnly } from "@/app/lib/us-only";
-import { MAKERS, faqJsonLd, productQuestions, type ProductQuestion, type ProductQuestionsInput } from "@/app/lib/product-questions";
+import { MAKERS, RETURNS_ANSWER, faqJsonLd, productQuestions, type ProductQuestion, type ProductQuestionsInput } from "@/app/lib/product-questions";
+import { REPORT_PROBLEM_DAYS } from "@/app/lib/returns";
 
 /*
  * The product page's Questions (app/lib/product-questions.ts): each answer follows the data the rest
@@ -60,7 +61,7 @@ test("every product answers arrival, shipping and agents from the shop's own lin
   for (const product of getAllProducts()) {
     const input = inputFor(product.handle);
     const ids = productQuestions(input).map((q) => q.id);
-    for (const id of ["arrive", "shipping", "agent"] as const) assert.ok(ids.includes(id), `${product.handle}: ${id}`);
+    for (const id of ["arrive", "shipping", "returns", "agent"] as const) assert.ok(ids.includes(id), `${product.handle}: ${id}`);
     assert.equal(new Set(ids).size, ids.length, `${product.handle}: no question twice`);
 
     const usOnly = isUsOnly(product.handle) || (input.colors.length > 0 && input.colors.every((c) => isUsOnly(product.handle, c)));
@@ -137,20 +138,38 @@ test("an open European country adds its time and charge", () => {
   assert.match(answer(input, "shipping")!, /^The US and Canada: .*The UK: shipping \$9\.99, free from \$50\.00\.$/);
 });
 
-test("no product answers returns, on the page or in the markup, until the owner picks a return rule", () => {
-  // The Terms and the Return Policy page disagree on returns; an answer here would take a side.
+test("every product answers returns with the owner's rule: no returns, a refund for damage on a photo", () => {
   for (const product of getAllProducts()) {
     const questions = productQuestions(inputFor(product.handle));
-    const words = JSON.stringify(faqJsonLd(questions));
-    assert.doesNotMatch(words, /return|refund|sales are final|exchange/i, product.handle);
-    assert.ok(questions.every((q) => q.link?.href !== "/returns"), product.handle);
+    const returns = questions.find((q) => q.id === "returns");
+    assert.ok(returns, product.handle);
+    assert.equal(returns.question, "Can I return it?");
+    assert.equal(returns.answer, RETURNS_ANSWER);
+    assert.deepEqual(returns.link, { href: "/returns", label: "Return policy" });
+    // Shown right after shipping, before the agent answer.
+    const ids = questions.map((q) => q.id);
+    assert.equal(ids.indexOf("returns"), ids.indexOf("shipping") + 1, product.handle);
   }
+  assert.match(RETURNS_ANSWER, /^No\. /);
+  assert.match(RETURNS_ANSWER, /damaged/);
+  assert.match(RETURNS_ANSWER, /photo/);
+  assert.match(RETURNS_ANSWER, new RegExp(`within ${REPORT_PROBLEM_DAYS} days of delivery`));
+  assert.doesNotMatch(RETURNS_ANSWER, /30|final sale|sales are final|exchange it|replace/i);
 });
 
-test("the return policy page reads its number of days from one constant", () => {
+test("the Terms, the return policy and the agent notes state one return rule, with the days from one constant", () => {
   const page = readFileSync("app/returns/page.tsx", "utf8");
-  assert.equal((page.match(/\{REPORT_PROBLEM_DAYS\} days/g) ?? []).length, 2);
+  assert.equal((page.match(/\{REPORT_PROBLEM_DAYS\} days/g) ?? []).length, 1);
   assert.doesNotMatch(page, /<strong>\d+ days<\/strong>/);
+  assert.match(page, /No Returns or Exchanges/);
+  const terms = readFileSync("app/terms/page.tsx", "utf8");
+  assert.match(terms, /No returns or exchanges/);
+  assert.match(terms, /\{REPORT_PROBLEM_DAYS\} days/);
+  for (const file of ["app/returns/page.tsx", "app/terms/page.tsx", "app/lib/agent-docs.ts", "app/lib/agents-page.ts"]) {
+    const text = readFileSync(file, "utf8");
+    assert.doesNotMatch(text, /30-day|30 day|sales are final|all sales final|wrong items?|prepaid return|replacement/i, file);
+    assert.doesNotMatch(text, /within 7 days/, `${file} should read REPORT_PROBLEM_DAYS`);
+  }
 });
 
 test("the FAQ markup is valid FAQPage JSON-LD with the shown words", () => {

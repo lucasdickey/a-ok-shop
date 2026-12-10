@@ -122,7 +122,7 @@ export default function TeamOrdersPage() {
             ))}
             <li>{teamShippingLine()}</li>
             <li>
-              Because each piece is made to order, sales are final (
+              Because each piece is made to order, there are no returns or exchanges, only a refund if it arrives damaged (
               <Link href="/returns" className={LINK}>
                 returns
               </Link>

@@ -3,6 +3,7 @@ import { christmasOrderByLine } from "@/app/lib/christmas-delivery";
 import { deliveryTime } from "@/app/lib/delivery-time";
 import { EUROPE, europeCountriesFor, europeShippingWords, openEuropeCountries, type EuropeCountry } from "@/app/lib/europe";
 import { productShippingLine } from "@/app/lib/free-shipping";
+import { REPORT_PROBLEM_DAYS } from "@/app/lib/returns";
 import { SHIPPING_COUNTRIES, regionName, type ShippingCountry } from "@/app/lib/shipping";
 import { GARMENTS, type GarmentKey, type SizeChart } from "@/app/lib/size-charts";
 import { isUsOnly, usOnlyColors, usOnlyPlace } from "@/app/lib/us-only";
@@ -15,15 +16,15 @@ import { isUsOnly, usOnlyColors, usOnlyPlace } from "@/app/lib/us-only";
  *   - Who makes it?          the garment's maker and the labour group that lists it (MAKERS below);
  *                            only for makers on such a list
  *   - What does shipping cost? the rule checkout charges (shipping.ts, free-shipping.ts)
+ *   - Can I return it?       the Return Policy page and the Terms: no returns or exchanges; a refund
+ *                            for an item that arrives damaged, on a photo (days from returns.ts)
  *   - Can my AI agent buy it? what the agents page says: the agent opens checkout, the buyer pays
- * Returns are not answered here: the Terms and the Return Policy page say different things, and which
- * rule the shop keeps is the owner's to choose.
  * The same list feeds the page's FAQPage search markup (faqJsonLd), so what search engines read is
  * what the shopper sees. Nothing here is a new promise: a question with no answer on record is left out.
  */
 
 export type ProductQuestion = {
-  id: "arrive" | "fit" | "maker" | "shipping" | "agent";
+  id: "arrive" | "fit" | "maker" | "shipping" | "returns" | "agent";
   question: string;
   answer: string;
   /** A page on the shop with more, shown under the answer. */
@@ -116,6 +117,10 @@ function makerAnswer(garment: GarmentKey): string | null {
   return `It's printed for your order on a ${GARMENTS[garment].name}. ${maker.maker} is ${maker.listedBy}.`;
 }
 
+/** The return rule, as the Return Policy page and the Terms state it. */
+export const RETURNS_ANSWER =
+  `No. It's printed for your order and we hold no stock, so a return has nowhere to go. If it arrives damaged, email a photo of the damage to returns@a-ok.ai within ${REPORT_PROBLEM_DAYS} days of delivery and we'll refund it.`;
+
 function shippingAnswer(input: ProductQuestionsInput): string {
   const { home, europe } = shipsTo(input);
   const line = productShippingLine(input.priceCents, europe.length > 0 ? regionName(home) : undefined);
@@ -132,6 +137,12 @@ export function productQuestions(input: ProductQuestionsInput): ProductQuestion[
   if (maker) questions.push({ id: "maker", question: "Who makes it?", answer: maker });
   questions.push(
     { id: "shipping", question: "What does shipping cost?", answer: shippingAnswer(input) },
+    {
+      id: "returns",
+      question: "Can I return it?",
+      answer: RETURNS_ANSWER,
+      link: { href: "/returns", label: "Return policy" },
+    },
     {
       id: "agent",
       question: "Can my AI agent buy it?",

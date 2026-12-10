@@ -1,5 +1,6 @@
 import { shareMetadata } from '@/app/lib/share';
 import React from 'react';
+import { REPORT_PROBLEM_DAYS } from '@/app/lib/returns';
 
 export const metadata = shareMetadata({
   path: '/terms',
@@ -100,10 +101,12 @@ export default function TermsOfService() {
             for complete details. In summary:
           </p>
           <ul className="list-disc pl-6 mb-4 space-y-2">
-            <li>30-day return window for most items</li>
-            <li>Items must be unworn, unwashed, and in original condition</li>
+            <li>No returns or exchanges: each item is printed to order, and we hold no stock</li>
+            <li>
+              If an item arrives damaged, email a photo of the damage within {REPORT_PROBLEM_DAYS} days
+              of delivery and we&apos;ll refund it
+            </li>
             <li>Refunds issued to original payment method</li>
-            <li>Customer responsible for return shipping costs</li>
           </ul>
         </section>
 
@@ -222,7 +225,7 @@ export default function TermsOfService() {
 
         <div className="mt-12 border-t-2 border-dashed border-dark pt-8">
           <p className="text-sm text-gray-500">
-            These terms of service were last updated on November 6, 2025.
+            These terms of service were last updated on December 10, 2026.
           </p>
           <p className="text-sm text-gray-500 mt-2">
             By using A-OK, you acknowledge that you have read, understood, and agree to be bound
