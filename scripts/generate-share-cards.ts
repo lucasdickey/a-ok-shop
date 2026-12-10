@@ -10,7 +10,7 @@
  *   npm run share-cards -- llm-shirts   just the LLM shirts page's card
  *   npm run share-cards -- agent-shirts just the AI agent shirts page's card
  *
- * Run it after adding a product or changing a price, name or first photo: until then the
+ * Run it after adding a product or changing a price, name, first photo or the sizes on sale: until then the
  * product page shows the site-wide card, and `npm test` says which cards are out of date.
  * Uses the image tools that ship inside Next.js (no extra packages). Fonts come from Google
  * Fonts, like the site's own, and are kept in node_modules/.cache/share-cards.
@@ -304,19 +304,20 @@ async function main() {
       continue;
     }
     const file = shareCardPath(product.handle);
+    const sizes = shareCardSizeRange(product);
     const jpeg = await draw(
       {
         kind: facts.kind,
         name: facts.name,
         line: facts.line,
-        slipTop: ["Printed when you order", shareCardSizeRange(product)],
+        slipTop: ["Printed when you order", sizes],
         slipBottom: `1 × ${facts.kind}`,
         big: facts.price,
         photo: await photoData(facts.photo),
       },
       file
     );
-    cards[product.handle] = { file, ...SHARE_CARD_SIZE, name: facts.name, line: facts.line, price: facts.price, photo: facts.photo };
+    cards[product.handle] = { file, ...SHARE_CARD_SIZE, name: facts.name, line: facts.line, price: facts.price, photo: facts.photo, sizes };
     console.log(`${file}  ${Math.round(jpeg.length / 1024)} KB  ${facts.name}, ${facts.price}`);
   }
 
