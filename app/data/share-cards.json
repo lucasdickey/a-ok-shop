@@ -60,6 +60,16 @@
       "photo": "/images/products/a-ok-blueprint-sweatshirt-team-royal-front.png",
       "sizes": "S–2XL"
     },
+    "a-ok-cap": {
+      "file": "/images/share/a-ok-cap.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Cap",
+      "line": "",
+      "price": "$32",
+      "photo": "/images/products/a-ok-cap-ivory.webp",
+      "sizes": ""
+    },
     "a-ok-caps-lock-tee": {
       "file": "/images/share/a-ok-caps-lock-tee.jpg",
       "width": 1200,

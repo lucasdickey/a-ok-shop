@@ -23,6 +23,9 @@ type AnalyticsEvents = {
   // The cart's free-shipping note (components/cart/FreeShippingNote.tsx). Amounts in dollars.
   free_shipping_nudge_shown: { subtotal: number; remaining: number };
   free_shipping_reached: { subtotal: number };
+  // The cart's cap offer (components/cart/CapOffer.tsx): shown once per open drawer and subtotal, and taken.
+  cap_offer_shown: { subtotal: number };
+  cap_offer_added: { subtotal: number; color: string };
   // A shopper opened "What the card shows" under the Christmas line (components/ChristmasOrderBy.tsx), once per page.
   christmas_gift_card_opened: { placement: 'product_page' | 'cart' | 'gift_guide' | 'agents_page' | 'team_orders' | 'llm_shirts' | 'agent_shirts' | 'data_scientists' };
   // The gift guide (/gift-guide) was opened. Sent once PostHog has started, so a first visit counts too.
