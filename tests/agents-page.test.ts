@@ -255,8 +255,8 @@ test("its own search title, description and share card", () => {
 });
 
 test("as the guide says, a dry run tells the agent when a piece ships to US addresses only", async () => {
-  const usOnly = getProductByHandle("a-ok-caps-lock-tee");
-  assert.ok(usOnly, "the Caps Lock Tee (all-over print, US only) is in the catalog");
+  const usOnly = getProductByHandle("a-ok-blueprint-sweatshirt");
+  assert.ok(usOnly, "the Blueprint Sweatshirt (US only in every color) is in the catalog");
   const item = usOnly.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale);
   assert.ok(item);
   const saved = process.env.STRIPE_SECRET_KEY;

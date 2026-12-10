@@ -125,10 +125,10 @@ function CheckoutSuccessContent() {
             <div className="mt-6 border-t-2 border-dashed border-dark pt-4">
               <h2 className="micro font-normal">Giving it as a gift?</h2>
               <p className="mt-2">
-                Print a card to hand over while it&apos;s on its way. It shows what&apos;s coming, with no prices.
+                Print a note to hand over while it&apos;s on its way. It shows what&apos;s coming, with no prices.
               </p>
               <Link href={giftCardPath(sessionId)} className="btn btn-outline mt-4 justify-between gap-6">
-                Print a gift card <span aria-hidden="true">↗</span>
+                Print a gift note <span aria-hidden="true">↗</span>
               </Link>
             </div>
           )}

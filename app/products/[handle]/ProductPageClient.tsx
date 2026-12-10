@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import Image from 'next/image';
+import ProductPhoto from '@/app/components/ProductPhoto';
+import { productPagePhotoFit, productPagePhotoSizes } from '@/app/lib/product-photo';
 import AddToCartButton from '@/app/components/product/AddToCartButton';
 import ShippingNotice from '@/app/components/ShippingNotice';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
@@ -21,6 +22,8 @@ import { choiceStorage, saveChoice, savedChoice } from '@/app/lib/product-choice
 type ProductImage = {
   url: string;
   alt: string;
+  width?: number;
+  height?: number;
   color?: string;
   presentation?: 'chest-detail';
 };
@@ -491,15 +494,14 @@ export function ProductPageContent({
   };
 
   const imageClassName = (image?: ProductImage) => {
-    if (image?.presentation === 'chest-detail') {
+    const fit = productPagePhotoFit(image, images);
+    if (fit === 'close-up') {
       return 'object-cover object-[50%_30%] origin-[50%_10%] scale-[2]';
     }
     // The matching full-shirt view retains every edge of the garment.
-    const hasDetailView = images.some(
-      (other) => other.url === image?.url && other.presentation === 'chest-detail'
-    );
-    return hasDetailView ? 'object-contain' : 'object-cover';
+    return fit === 'contain' ? 'object-contain' : 'object-cover';
   };
+  const selectedFit = productPagePhotoFit(selectedImage, images);
 
   return (
     <>
@@ -507,14 +509,13 @@ export function ProductPageContent({
         {/* Product Images */}
         <div className="min-w-0 space-y-5">
           <div className="relative aspect-square overflow-hidden border-2 border-dark bg-club-yellow shadow-hard-lg">
-            <Image
+            <ProductPhoto
               src={selectedImage?.url || '/product-placeholder.jpg'}
               alt={selectedImage?.alt || product.title}
               fill
               className={imageClassName(selectedImage)}
               priority
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              unoptimized={!selectedImage?.url?.startsWith('http')}
+              sizes={productPagePhotoSizes({ closeUp: selectedFit === 'close-up', contained: selectedFit === 'contain', photo: selectedImage })}
             />
           </div>
           <p className="micro" aria-live="polite">
@@ -540,13 +541,12 @@ export function ProductPageContent({
                   }`}
                   onClick={() => showImage(index)}
                 >
-                  <Image
+                  <ProductPhoto
                     src={image.url}
                     alt={image.alt}
                     fill
                     className={imageClassName(image)}
                     sizes="(max-width: 768px) 25vw, (max-width: 1200px) 20vw, 10vw"
-                    unoptimized={!image.url?.startsWith('http')}
                   />
                 </button>
               ))}

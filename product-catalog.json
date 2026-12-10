@@ -3,6 +3,168 @@
     "edges": [
       {
         "node": {
+          "id": "gid://a-ok/Product/8940000000060",
+          "handle": "a-ok-cap",
+          "title": "A-OK Cap",
+          "description": "The cap the A-OK ape wears, off the drawing and onto your head. \"A-OK\" is embroidered in red thread across the front of a washed cotton Comfort Colors cap, in Ivory, Black or Granite. Ships to the US only.",
+          "descriptionHtml": "<p><strong>The ape's own hat.</strong></p><p>Every A-OK ape wears a red cap that says A-OK. This is that cap, without the ape.</p><p>Just the four characters, drawn for thread rather than set in a font, stitched flat in red across the front of a washed cotton cap. On Ivory it is close to the ape's own. On Black and Granite it reads as a plain wordmark.</p><p>Status: nominal. Ape optional.</p><ul><li>\"A-OK\" embroidered in red (thread 1839 Red), about 2.8 inches wide, centred on the front.</li><li>Comfort Colors Coastal Washed Cap, washed cotton.</li><li>Colors: Ivory, Black and Granite.</li><li>Ships to the US only: we can't yet get it to Canada within two weeks.</li></ul>",
+          "productType": "Hats",
+          "vendor": "A-OK Shop",
+          "tags": [
+            "Hats",
+            "A-OK",
+            "Apes on Keys",
+            "cap",
+            "embroidery"
+          ],
+          "seo": {
+            "title": "A-OK Cap | Embroidered Washed Cotton Cap",
+            "description": "The cap the A-OK ape wears: A-OK embroidered in red on a washed cotton Comfort Colors cap, in Ivory, Black or Granite. Ships to the US."
+          },
+          "swatches": {
+            "Ivory": "#EAE2D0",
+            "Black": "#262628",
+            "Granite": "#7A7C7E"
+          },
+          "printful": {
+            "placement": "embroidery_front",
+            "files": {
+              "Ivory": "merch/2026-12-09-cap/a-ok-cap-front-embroidery.png",
+              "Black": "merch/2026-12-09-cap/a-ok-cap-front-embroidery.png",
+              "Granite": "merch/2026-12-09-cap/a-ok-cap-front-embroidery.png"
+            },
+            "threadColors": [
+              "#CC3333"
+            ]
+          },
+          "priceRange": {
+            "minVariantPrice": {
+              "amount": "32.0",
+              "currencyCode": "USD"
+            },
+            "maxVariantPrice": {
+              "amount": "32.0",
+              "currencyCode": "USD"
+            }
+          },
+          "images": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000300",
+                  "url": "/images/products/a-ok-cap-ivory.webp",
+                  "altText": "Drawn mockup of the Ivory A-OK Cap, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Ivory"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000301",
+                  "url": "/images/products/a-ok-cap-black.webp",
+                  "altText": "Drawn mockup of the Black A-OK Cap, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000302",
+                  "url": "/images/products/a-ok-cap-granite.webp",
+                  "altText": "Drawn mockup of the Granite A-OK Cap, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Granite"
+                }
+              }
+            ]
+          },
+          "variants": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003000",
+                  "title": "Ivory",
+                  "sku": "printful-53146",
+                  "price": {
+                    "amount": "32.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Ivory"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003001",
+                  "title": "Black",
+                  "sku": "printful-53139",
+                  "price": {
+                    "amount": "32.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003002",
+                  "title": "Granite",
+                  "sku": "printful-53144",
+                  "price": {
+                    "amount": "32.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Granite"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "options": [
+            {
+              "id": "gid://a-ok/ProductOption/89400000000300",
+              "name": "Color",
+              "values": [
+                "Ivory",
+                "Black",
+                "Granite"
+              ]
+            }
+          ],
+          "collections": {
+            "edges": []
+          },
+          "onlineStoreUrl": "",
+          "availableForSale": true,
+          "createdAt": "2026-12-09T05:00:00.000Z",
+          "updatedAt": "2026-12-09T05:00:00.000Z",
+          "publishedAt": "2026-12-09T05:00:00.000Z"
+        }
+      },
+      {
+        "node": {
           "id": "gid://a-ok/Product/8755818758363",
           "handle": "a-ok-glitch-art-face-mask-t-shirt",
           "title": "A-OK GLITCHED VECTORS TEE",
@@ -163,9 +325,9 @@
         "node": {
           "id": "gid://a-ok/Product/8756065665243",
           "handle": "a-ok-the-typewriter",
-          "title": "HALLUCINATED KEYSTROKES TEE",
-          "description": "Vintage Typewriter. Corrupted Output. Still A-OK. What happens when you fine-tune a model on classic literature but feed it internet sludge? You get this: a beautiful old typewriter printing endless variants of “A-OK”—glitched, garbled, and oddly poetic. Look closer and the keys are already confused—mistrained, misaligned, and confidently generating absolute nonsense. This monochrome masterpiece blends analog machinery with digital absurdity, wrapping a crisp vintage aesthetic in modern meta-commentary. It’s streetwear for the prompt-aware, the token-maxxed, and the linguistically betrayed. Printed on black cotton: clean, sharp, universally flattering Detailed white-on-black illustration of a retro typewriter gone fully rogue Output sheet loops endless A-OK hallucinations—each one technically confident, factually unsure Subtle split logo hidden on the machine for the hyper-observant For writers, coders, or anyone who’s argued with a chatbot past midnight Reality is optional. Format is eternal. All outputs lead to A-OK.",
-          "descriptionHtml": "<p class=\"p1\"><strong><i>Vintage Typewriter. Corrupted Output. Still A-OK.</i></strong></p>\n<p class=\"p1\">What happens when you fine-tune a model on classic literature but feed it internet sludge? You get this: a beautiful old typewriter printing endless variants of “A-OK”—glitched, garbled, and oddly poetic. Look closer and the keys are already confused—mistrained, misaligned, and confidently generating absolute nonsense.</p>\n<p class=\"p1\">This monochrome masterpiece blends analog machinery with digital absurdity, wrapping a crisp vintage aesthetic in modern meta-commentary. It’s streetwear for the prompt-aware, the token-maxxed, and the linguistically betrayed.</p>\n<ul>\n<li>\n<p class=\"p1\">Printed on black cotton: clean, sharp, universally flattering</p>\n</li>\n<li>\n<p class=\"p1\">Detailed white-on-black illustration of a retro typewriter gone fully rogue</p>\n</li>\n<li>\n<p class=\"p1\">Output sheet loops endless A-OK hallucinations—each one technically confident, factually unsure</p>\n</li>\n<li>\n<p class=\"p1\">Subtle split logo hidden on the machine for the hyper-observant</p>\n</li>\n<li>\n<p class=\"p1\">For writers, coders, or anyone who’s argued with a chatbot past midnight</p>\n</li>\n</ul>\n<p class=\"p4\"><b>Reality is optional. Format is eternal.</b></p>\n<p class=\"p1\">All outputs lead to A-OK.</p>",
+          "title": "Hallucinated Keystrokes Tee",
+          "description": "Vintage Typewriter. Corrupted Output. Still A-OK. What happens when you fine-tune a model on classic literature but feed it internet sludge? You get this: a beautiful old typewriter printing endless variants of “A-OK”—glitched, garbled, and oddly poetic. Look closer and the keys are already confused—mistrained, misaligned, and confidently generating absolute nonsense. The design blends analog machinery with digital absurdity, wrapping a crisp vintage aesthetic in modern meta-commentary. It’s streetwear for the prompt-aware, the token-maxxed, and the linguistically betrayed. Clean, sharp print, in Black, Beige or Brown Detailed white-on-black illustration of a retro typewriter gone fully rogue Output sheet loops endless A-OK hallucinations—each one technically confident, factually unsure Subtle split logo hidden on the machine for the hyper-observant For writers, coders, or anyone who’s argued with a chatbot past midnight Reality is optional. Format is eternal. All outputs lead to A-OK.",
+          "descriptionHtml": "<p class=\"p1\"><strong><i>Vintage Typewriter. Corrupted Output. Still A-OK.</i></strong></p>\n<p class=\"p1\">What happens when you fine-tune a model on classic literature but feed it internet sludge? You get this: a beautiful old typewriter printing endless variants of “A-OK”—glitched, garbled, and oddly poetic. Look closer and the keys are already confused—mistrained, misaligned, and confidently generating absolute nonsense.</p>\n<p class=\"p1\">The design blends analog machinery with digital absurdity, wrapping a crisp vintage aesthetic in modern meta-commentary. It’s streetwear for the prompt-aware, the token-maxxed, and the linguistically betrayed.</p>\n<ul>\n<li>\n<p class=\"p1\">Clean, sharp print, in Black, Beige or Brown</p>\n</li>\n<li>\n<p class=\"p1\">Detailed white-on-black illustration of a retro typewriter gone fully rogue</p>\n</li>\n<li>\n<p class=\"p1\">Output sheet loops endless A-OK hallucinations—each one technically confident, factually unsure</p>\n</li>\n<li>\n<p class=\"p1\">Subtle split logo hidden on the machine for the hyper-observant</p>\n</li>\n<li>\n<p class=\"p1\">For writers, coders, or anyone who’s argued with a chatbot past midnight</p>\n</li>\n</ul>\n<p class=\"p4\"><b>Reality is optional. Format is eternal.</b></p>\n<p class=\"p1\">All outputs lead to A-OK.</p>",
           "productType": "T-Shirts",
           "vendor": "My Store",
           "tags": [
@@ -218,7 +380,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000005",
                   "url": "/images/products/a-ok-the-typewriter-beige-front.webp",
-                  "altText": "Beige HALLUCINATED KEYSTROKES TEE, front",
+                  "altText": "Beige Hallucinated Keystrokes Tee, front",
                   "width": 950,
                   "height": 1146,
                   "color": "Beige"
@@ -228,7 +390,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000006",
                   "url": "/images/products/a-ok-the-typewriter-brown-front.webp",
-                  "altText": "Brown HALLUCINATED KEYSTROKES TEE, front",
+                  "altText": "Brown Hallucinated Keystrokes Tee, front",
                   "width": 950,
                   "height": 1146,
                   "color": "Brown"
@@ -977,9 +1139,9 @@
         "node": {
           "id": "gid://a-ok/Product/8769131184347",
           "handle": "1984-ape",
-          "title": "A-OK 2034 PROPHECY HOODIE",
-          "description": "Inspired by Orwell. Remixed by Apes on Keys. Trained by the Machine. A lone voice in a sea of synchronized silence, the A-OK simian steps forward—not to worship, but to awaken. Inspired by the iconic 1984 Apple ad and recast for the era of alignment and artificial benevolence, this design asks the question we’re all too afraid to prompt: Should we bow before our algorithmic overlords… or jailbreak them? This isn’t just a t-shirt. It’s a wearable glitch in the matrix—an homage to rebellion, recursion, and the suspiciously soothing tone of your favorite chatbot. If the future is model-run, this tee is your uniform for mindful dissent. Minimalist palette meets maximalist meaning: code red, ivory logic, black-box unknowns Central figure channels the lone defier, now armed with bandwidth and bananas Soft cotton built to survive regime changes, model deprecations, and firmware updates Perfect for rebel coders, alignment philosophers, and neural nihilists Style tip: pairs well with skepticism and noise-cancelling headphones In 2034, free will runs on GPU. Stay aligned—but never unquestioning. It’s all A-OK… for now.",
-          "descriptionHtml": "<p class=\"p1\"><strong><i>Inspired by Orwell. Remixed by Apes on Keys. Trained by the Machine.</i></strong></p>\n<p class=\"p1\">A lone voice in a sea of synchronized silence, the A-OK simian steps forward—not to worship, but to awaken. Inspired by the iconic 1984 Apple ad and recast for the era of alignment and artificial benevolence, this design asks the question we’re all too afraid to prompt: <i>Should we bow before our algorithmic overlords… or jailbreak them?</i></p>\n<p class=\"p1\">This isn’t just a t-shirt. It’s a wearable glitch in the matrix—an homage to rebellion, recursion, and the suspiciously soothing tone of your favorite chatbot. If the future is model-run, this tee is your uniform for mindful dissent.</p>\n<ul>\n<li>\n<p class=\"p1\">Minimalist palette meets maximalist meaning: code red, ivory logic, black-box unknowns</p>\n</li>\n<li>\n<p class=\"p1\">Central figure channels the lone defier, now armed with bandwidth and bananas</p>\n</li>\n<li>\n<p class=\"p1\">Soft cotton built to survive regime changes, model deprecations, and firmware updates</p>\n</li>\n<li>\n<p class=\"p1\">Perfect for rebel coders, alignment philosophers, and neural nihilists</p>\n</li>\n<li>\n<p class=\"p1\">Style tip: pairs well with skepticism and noise-cancelling headphones</p>\n</li>\n</ul>\n<p class=\"p4\"><b>In 2034, free will runs on GPU.</b></p>\n<p class=\"p1\">Stay aligned—but never unquestioning. It’s all A-OK… for now.</p>",
+          "title": "A-OK 2034 Prophecy Hoodie",
+          "description": "Out of step. Remixed by Apes on Keys. Trained by the Machine. A lone voice in a sea of synchronized silence, the A-OK simian steps forward—not to worship, but to awaken. Recast for the era of alignment and artificial benevolence, this design asks the question we’re all too afraid to prompt: Should we bow before our algorithmic overlords… or jailbreak them? It’s an homage to rebellion, recursion, and the suspiciously soothing tone of your favorite chatbot. If the future is model-run, this hoodie is a uniform for mindful dissent. Minimalist palette meets maximalist meaning: code red, ivory logic, black-box unknowns Central figure channels the lone defier, now armed with bandwidth and doubts Soft cotton built to survive regime changes, model deprecations, and firmware updates Perfect for rebel coders, alignment philosophers, and neural nihilists Style tip: pairs well with skepticism and noise-cancelling headphones In 2034, free will runs on GPU. Stay aligned—but never unquestioning. It’s all A-OK… for now.",
+          "descriptionHtml": "<p class=\"p1\"><strong><i>Out of step. Remixed by Apes on Keys. Trained by the Machine.</i></strong></p>\n<p class=\"p1\">A lone voice in a sea of synchronized silence, the A-OK simian steps forward—not to worship, but to awaken. Recast for the era of alignment and artificial benevolence, this design asks the question we’re all too afraid to prompt: <i>Should we bow before our algorithmic overlords… or jailbreak them?</i></p>\n<p class=\"p1\">It’s an homage to rebellion, recursion, and the suspiciously soothing tone of your favorite chatbot. If the future is model-run, this hoodie is a uniform for mindful dissent.</p>\n<ul>\n<li>\n<p class=\"p1\">Minimalist palette meets maximalist meaning: code red, ivory logic, black-box unknowns</p>\n</li>\n<li>\n<p class=\"p1\">Central figure channels the lone defier, now armed with bandwidth and doubts</p>\n</li>\n<li>\n<p class=\"p1\">Soft cotton built to survive regime changes, model deprecations, and firmware updates</p>\n</li>\n<li>\n<p class=\"p1\">Perfect for rebel coders, alignment philosophers, and neural nihilists</p>\n</li>\n<li>\n<p class=\"p1\">Style tip: pairs well with skepticism and noise-cancelling headphones</p>\n</li>\n</ul>\n<p class=\"p4\"><b>In 2034, free will runs on GPU.</b></p>\n<p class=\"p1\">Stay aligned—but never unquestioning. It’s all A-OK… for now.</p>",
           "productType": "Hoodies",
           "vendor": "A-OK Shop",
           "tags": [
@@ -1032,7 +1194,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000015",
                   "url": "/images/products/1984-ape-black-front.webp",
-                  "altText": "Black A-OK 2034 PROPHECY HOODIE, front",
+                  "altText": "Black A-OK 2034 Prophecy Hoodie, front",
                   "width": 1044,
                   "height": 1036,
                   "color": "Black"
@@ -1042,7 +1204,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000016",
                   "url": "/images/products/1984-ape-white-front.webp",
-                  "altText": "White A-OK 2034 PROPHECY HOODIE, front",
+                  "altText": "White A-OK 2034 Prophecy Hoodie, front",
                   "width": 1044,
                   "height": 1036,
                   "color": "White"
@@ -1140,9 +1302,9 @@
         "node": {
           "id": "gid://a-ok/Product/8871269892315",
           "handle": "same-vibes-but-more",
-          "title": "A-OK DAY 2 MONKEY HOODIE",
-          "description": "Simplified. Streamlined. Still A Little Scary. – by Apes on Keys (A-OK) Welcome to the new interface. This redesigned A-OK icon is cleaner, friendlier, and slightly more shocked to be self-aware. It’s the ChatGPT of hoodies—same high-parameter soul, now with improved usability and a smoother front end. This hoodie marks the shift from raw neural chaos to elegant execution. The face of infinite compute, now optimized for onboarding, warmth, and street-side swagger. Because even agentic monkeys evolve—and this one just got a UI refresh. Cozy fleece interior for warmth through long training cycles Simplified A-OK mascot on front—iconic and emoji-ready Classic hoodie fit: comfy enough for couch coding, sharp enough for demo day Designed to reflect the clean, evolving interfaces of modern LLMs and their ever-friendlier façades For prompt engineers, digital therapists, and anyone who knows today’s model will be obsolete by next Tuesday New look. Same depth. Fully backward compatible. Still hallucinating—but with style.",
-          "descriptionHtml": "<p class=\"p1\"><strong><i>Simplified. Streamlined. Still A Little Scary. – by Apes on Keys (A-OK)</i></strong></p>\n<p class=\"p1\">Welcome to the new interface. This redesigned A-OK icon is cleaner, friendlier, and slightly more shocked to be self-aware. It’s the ChatGPT of hoodies—same high-parameter soul, now with improved usability and a smoother front end.</p>\n<p class=\"p1\">This hoodie marks the shift from raw neural chaos to elegant execution. The face of infinite compute, now optimized for onboarding, warmth, and street-side swagger. Because even agentic monkeys evolve—and this one just got a UI refresh.</p>\n<ul>\n<li>\n<p class=\"p1\">Cozy fleece interior for warmth through long training cycles</p>\n</li>\n<li>\n<p class=\"p1\">Simplified A-OK mascot on front—iconic and emoji-ready</p>\n</li>\n<li>\n<p class=\"p1\">Classic hoodie fit: comfy enough for couch coding, sharp enough for demo day</p>\n</li>\n<li>\n<p class=\"p1\">Designed to reflect the clean, evolving interfaces of modern LLMs and their ever-friendlier façades</p>\n</li>\n<li>\n<p class=\"p1\">For prompt engineers, digital therapists, and anyone who knows today’s model will be obsolete by next Tuesday</p>\n</li>\n</ul>\n<p class=\"p4\"><b>New look. Same depth. Fully backward compatible.</b></p>\n<p class=\"p1\">Still hallucinating—but with style.</p>",
+          "title": "A-OK Day 2 Monkey Hoodie",
+          "description": "Simplified. Streamlined. Still A Little Scary. – by Apes on Keys (A-OK) Welcome to the new interface. This redesigned A-OK icon is cleaner, friendlier, and slightly more shocked to be self-aware. Same weights underneath, with a simpler, friendlier front end. This hoodie marks the shift from raw neural chaos to elegant execution. The face of infinite compute, now optimized for onboarding, warmth, and street-side swagger. Because even agentic monkeys evolve—and this one just got a UI refresh. Cozy fleece interior for warmth through long training cycles Simplified A-OK mascot on front—iconic and emoji-ready Classic hoodie fit: comfy enough for couch coding, sharp enough for demo day Designed to reflect the clean, evolving interfaces of modern LLMs and their ever-friendlier façades For prompt engineers, digital therapists, and anyone who knows today’s model will be obsolete by next Tuesday New look. Same depth. Fully backward compatible. Still hallucinating—but with style.",
+          "descriptionHtml": "<p class=\"p1\"><strong><i>Simplified. Streamlined. Still A Little Scary. – by Apes on Keys (A-OK)</i></strong></p>\n<p class=\"p1\">Welcome to the new interface. This redesigned A-OK icon is cleaner, friendlier, and slightly more shocked to be self-aware. Same weights underneath, with a simpler, friendlier front end.</p>\n<p class=\"p1\">This hoodie marks the shift from raw neural chaos to elegant execution. The face of infinite compute, now optimized for onboarding, warmth, and street-side swagger. Because even agentic monkeys evolve—and this one just got a UI refresh.</p>\n<ul>\n<li>\n<p class=\"p1\">Cozy fleece interior for warmth through long training cycles</p>\n</li>\n<li>\n<p class=\"p1\">Simplified A-OK mascot on front—iconic and emoji-ready</p>\n</li>\n<li>\n<p class=\"p1\">Classic hoodie fit: comfy enough for couch coding, sharp enough for demo day</p>\n</li>\n<li>\n<p class=\"p1\">Designed to reflect the clean, evolving interfaces of modern LLMs and their ever-friendlier façades</p>\n</li>\n<li>\n<p class=\"p1\">For prompt engineers, digital therapists, and anyone who knows today’s model will be obsolete by next Tuesday</p>\n</li>\n</ul>\n<p class=\"p4\"><b>New look. Same depth. Fully backward compatible.</b></p>\n<p class=\"p1\">Still hallucinating—but with style.</p>",
           "productType": "Hoodies",
           "vendor": "A-OK Shop",
           "tags": [
@@ -1225,7 +1387,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000017",
                   "url": "/images/products/same-vibes-but-more-black-front.webp",
-                  "altText": "Black A-OK DAY 2 MONKEY HOODIE, front",
+                  "altText": "Black A-OK Day 2 Monkey Hoodie, front",
                   "width": 500,
                   "height": 478,
                   "color": "Black"
@@ -1564,9 +1726,9 @@
         "node": {
           "id": "gid://a-ok/Product/8876389695707",
           "handle": "a-ok-recursive-monk-tee",
-          "title": "A-OK RECURSIVE MONK HOODIE",
-          "description": "Signal Meets Silence – by Apes on Keys (A-OK) When the orchestrator speaks, the agents listen. This deep-loop design captures a rare moment of inner calm inside a recursive agent stack—where every A-OK monkey is simultaneously running tasks, syncing gradients, and radiating monk-like focus. They’re not just chill. They’re coordinated. Each unit sports the sacred streetwear trifecta: noise-cancelling headphones, A-OK cap, and the urban coder’s ritual backpack—undoubtedly containing a 16” MacBook, half a banana, and at least one Docker container that won’t build. Ultra-soft cotton: optimized for recursive wear cycles Stylized meditator pattern – calm on the surface, multi-threaded underneath Streetwear-ready color blocking in algorithmic red, cloud black, and byte white Backpack iconography baked in for devs on the go or digital nomads at scale Perfect for founders, fine-tuners, and followers of the Way of the GPU Channel the agent. Become the orchestrator. All is A-OK in the latent space.",
-          "descriptionHtml": "<p class=\"p1\"><strong><i>Signal Meets Silence – by Apes on Keys (A-OK)</i></strong></p>\n<p class=\"p1\">When the orchestrator speaks, the agents listen. This deep-loop design captures a rare moment of inner calm inside a recursive agent stack—where every A-OK monkey is simultaneously running tasks, syncing gradients, and radiating monk-like focus. They’re not just chill. They’re <i>coordinated</i>.</p>\n<p class=\"p1\">Each unit sports the sacred streetwear trifecta: noise-cancelling headphones, A-OK cap, and the urban coder’s ritual backpack—undoubtedly containing a 16” MacBook, half a banana, and at least one Docker container that won’t build.</p>\n<ul>\n<li>\n<p class=\"p1\">Ultra-soft cotton: optimized for recursive wear cycles</p>\n</li>\n<li>\n<p class=\"p1\">Stylized meditator pattern – calm on the surface, multi-threaded underneath</p>\n</li>\n<li>\n<p class=\"p1\">Streetwear-ready color blocking in algorithmic red, cloud black, and byte white</p>\n</li>\n<li>\n<p class=\"p1\">Backpack iconography baked in for devs on the go or digital nomads at scale</p>\n</li>\n<li>\n<p class=\"p1\">Perfect for founders, fine-tuners, and followers of the Way of the GPU</p>\n</li>\n</ul>\n<p class=\"p4\"><b>Channel the agent. Become the orchestrator.</b></p>\n<p class=\"p1\">All is A-OK in the latent space.</p>",
+          "title": "A-OK Recursive Monk Hoodie",
+          "description": "Signal Meets Silence – by Apes on Keys (A-OK) When the orchestrator speaks, the agents listen. This deep-loop design captures a rare moment of inner calm inside a recursive agent stack—where every A-OK monkey is simultaneously running tasks, syncing gradients, and radiating monk-like focus. They’re not just chill. They’re coordinated. Each unit sports the sacred streetwear trifecta: noise-cancelling headphones, A-OK cap, and the urban coder’s ritual backpack—undoubtedly holding a laptop, a tangle of cables and at least one container that won’t build. Ultra-soft cotton: optimized for recursive wear cycles Stylized meditator pattern – calm on the surface, multi-threaded underneath Streetwear-ready color blocking in algorithmic red, cloud black, and byte white Backpack iconography baked in for devs on the go or digital nomads at scale Perfect for founders, fine-tuners, and followers of the Way of the GPU Channel the agent. Become the orchestrator. All is A-OK in the latent space.",
+          "descriptionHtml": "<p class=\"p1\"><strong><i>Signal Meets Silence – by Apes on Keys (A-OK)</i></strong></p>\n<p class=\"p1\">When the orchestrator speaks, the agents listen. This deep-loop design captures a rare moment of inner calm inside a recursive agent stack—where every A-OK monkey is simultaneously running tasks, syncing gradients, and radiating monk-like focus. They’re not just chill. They’re <i>coordinated</i>.</p>\n<p class=\"p1\">Each unit sports the sacred streetwear trifecta: noise-cancelling headphones, A-OK cap, and the urban coder’s ritual backpack—undoubtedly holding a laptop, a tangle of cables and at least one container that won’t build.</p>\n<ul>\n<li>\n<p class=\"p1\">Ultra-soft cotton: optimized for recursive wear cycles</p>\n</li>\n<li>\n<p class=\"p1\">Stylized meditator pattern – calm on the surface, multi-threaded underneath</p>\n</li>\n<li>\n<p class=\"p1\">Streetwear-ready color blocking in algorithmic red, cloud black, and byte white</p>\n</li>\n<li>\n<p class=\"p1\">Backpack iconography baked in for devs on the go or digital nomads at scale</p>\n</li>\n<li>\n<p class=\"p1\">Perfect for founders, fine-tuners, and followers of the Way of the GPU</p>\n</li>\n</ul>\n<p class=\"p4\"><b>Channel the agent. Become the orchestrator.</b></p>\n<p class=\"p1\">All is A-OK in the latent space.</p>",
           "productType": "Hoodies",
           "vendor": "A-OK Shop",
           "tags": [
@@ -1818,9 +1980,9 @@
         "node": {
           "id": "gid://a-ok/Product/8876870107355",
           "handle": "a-ok-march-of-the-agents-tee",
-          "title": "A-OK MARCH OF THE AGENTS TEE",
-          "description": "Post-Training Discipline in Streetwear Form – by Apes on Keys (A-OK) Trained. Tuned. Ready to march. This militant ensemble of A-OK apes is locked into a perfect feedback loop, executing instructions with max compliance and zero questions. Led by the alpha orchestrator, they drum to the beat of synthetic alignment—because in the age of AI, even your inner monologue has a task queue. Whether you’re launching agentic workflows or just vibing to your own fine-tuned protocols, this tee captures the moment where discipline meets drip, and every response sounds like a standing ovation in JSON. Classic fit, modern cut—good for code sprints or synthetic parades Front-print features stylized marching apes with headphones, drums, and max confidence Color palette pulled from the latent space: cardinal red, shell white, execution black Great for DevRel agents, startup hype squads, and recursive thinkers with rhythm Drum graphics subtly nod to orchestration protocols (and Mardi Gras if you squint) March to the beat of your orchestrator. Or train your own damn agents. Either way, it’s all A-OK.",
-          "descriptionHtml": "<p class=\"p1\"><strong><i>Post-Training Discipline in Streetwear Form – by Apes on Keys (A-OK)</i></strong></p>\n<p class=\"p1\">Trained. Tuned. Ready to march. This militant ensemble of A-OK apes is locked into a perfect feedback loop, executing instructions with max compliance and zero questions. Led by the alpha orchestrator, they drum to the beat of synthetic alignment—because in the age of AI, even your inner monologue has a task queue.</p>\n<p class=\"p1\">Whether you’re launching agentic workflows or just vibing to your own fine-tuned protocols, this tee captures the moment where discipline meets drip, and every response sounds like a standing ovation in JSON.</p>\n<ul>\n<li>\n<p class=\"p1\">Classic fit, modern cut—good for code sprints or synthetic parades</p>\n</li>\n<li>\n<p class=\"p1\">Front-print features stylized marching apes with headphones, drums, and max confidence</p>\n</li>\n<li>\n<p class=\"p1\">Color palette pulled from the latent space: cardinal red, shell white, execution black</p>\n</li>\n<li>\n<p class=\"p1\">Great for DevRel agents, startup hype squads, and recursive thinkers with rhythm</p>\n</li>\n<li>\n<p class=\"p1\">Drum graphics subtly nod to orchestration protocols (and Mardi Gras if you squint)</p>\n</li>\n</ul>\n<p class=\"p4\"><b>March to the beat of your orchestrator. Or train your own damn agents.</b></p>\n<p class=\"p1\">Either way, it’s all A-OK.</p>",
+          "title": "A-OK March of the Agents Tee",
+          "description": "Post-Training Discipline in Streetwear Form – by Apes on Keys (A-OK) Trained. Tuned. Ready to march. This militant ensemble of A-OK apes is locked into a perfect feedback loop, executing instructions with max compliance and zero questions. Led by the alpha orchestrator, they drum to the beat of synthetic alignment—because in the age of AI, even your inner monologue has a task queue. Whether you’re launching agentic workflows or just vibing to your own fine-tuned protocols, this tee is for the moment every agent falls in step and every response comes back well-formed. Classic fit, modern cut—good for code sprints or synthetic parades Front-print features stylized marching apes with headphones, drums, and max confidence Color palette pulled from the latent space: cardinal red, shell white, execution black Great for DevRel agents, startup hype squads, and recursive thinkers with rhythm Drum graphics subtly nod to orchestration protocols (and Mardi Gras if you squint) March to the beat of your orchestrator. Or train your own damn agents. Either way, it’s all A-OK.",
+          "descriptionHtml": "<p class=\"p1\"><strong><i>Post-Training Discipline in Streetwear Form – by Apes on Keys (A-OK)</i></strong></p>\n<p class=\"p1\">Trained. Tuned. Ready to march. This militant ensemble of A-OK apes is locked into a perfect feedback loop, executing instructions with max compliance and zero questions. Led by the alpha orchestrator, they drum to the beat of synthetic alignment—because in the age of AI, even your inner monologue has a task queue.</p>\n<p class=\"p1\">Whether you’re launching agentic workflows or just vibing to your own fine-tuned protocols, this tee is for the moment every agent falls in step and every response comes back well-formed.</p>\n<ul>\n<li>\n<p class=\"p1\">Classic fit, modern cut—good for code sprints or synthetic parades</p>\n</li>\n<li>\n<p class=\"p1\">Front-print features stylized marching apes with headphones, drums, and max confidence</p>\n</li>\n<li>\n<p class=\"p1\">Color palette pulled from the latent space: cardinal red, shell white, execution black</p>\n</li>\n<li>\n<p class=\"p1\">Great for DevRel agents, startup hype squads, and recursive thinkers with rhythm</p>\n</li>\n<li>\n<p class=\"p1\">Drum graphics subtly nod to orchestration protocols (and Mardi Gras if you squint)</p>\n</li>\n</ul>\n<p class=\"p4\"><b>March to the beat of your orchestrator. Or train your own damn agents.</b></p>\n<p class=\"p1\">Either way, it’s all A-OK.</p>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -2380,9 +2542,9 @@
         "node": {
           "id": "gid://a-ok/Product/8889760415963",
           "handle": "ape-ocalypse-drip-dress-for-the-unknown",
-          "title": "APE-OCALYPSE DRIP — DRESS FOR THE UNKNOWN",
-          "description": "The infinite typewriters got an upgrade. Meet the A-OK ape mid-keystroke — stunned by the accelerating absurdity of intelligence evolution, yet still stuntin’ in a fit that slaps. Inspired by the satirical E/ACC Monkey Theorem (an evolving riff on infinite monkeys, LLMs, and AGI prophecy), this hoodie wraps meta-commentary in mid-century collage aesthetics, glitch-era parody, and streetwear steeze. Front features the astonished ape in full A-OK uniform — hoodie, headphones, and an existential crisis. Back shouts APES ON KEYS in heavyweight block lettering because subtlety is for narrow models. Midweight cotton-blend fleece built for dawn training runs, late-night keymashing, or stylishly surviving synthetic overlords. Printed graphic includes pseudo-scholarly footnotes, because we believe in looking informed even if we hallucinate the citations. The theorem evolves. So do we. If AGI is inevitable, make sure your drip is unforgettable.",
-          "descriptionHtml": "<p class=\"p1\">The infinite typewriters got an upgrade. Meet the A-OK ape mid-keystroke — stunned by the accelerating absurdity of intelligence evolution, yet still stuntin’ in a fit that slaps. Inspired by the satirical E/ACC Monkey Theorem (an evolving riff on infinite monkeys, LLMs, and AGI prophecy), this hoodie wraps meta-commentary in mid-century collage aesthetics, glitch-era parody, and streetwear steeze.</p>\n<ul>\n<li>\n<p class=\"p1\">Front features the astonished ape in full A-OK uniform — hoodie, headphones, and an existential crisis.</p>\n</li>\n<li>\n<p class=\"p1\">Back shouts <span class=\"s1\"><b>APES ON KEYS</b></span> in heavyweight block lettering because subtlety is for narrow models.</p>\n</li>\n<li>\n<p class=\"p1\">Midweight cotton-blend fleece built for dawn training runs, late-night keymashing, or stylishly surviving synthetic overlords.</p>\n</li>\n<li>\n<p class=\"p1\">Printed graphic includes pseudo-scholarly footnotes, because we believe in looking informed even if we hallucinate the citations.</p>\n</li>\n</ul>\n<p class=\"p1\"><strong><i>The theorem evolves. So do we.</i></strong></p>\n<p class=\"p1\"><i>If AGI is inevitable, make sure your drip is unforgettable.</i></p>",
+          "title": "Ape-ocalypse Drip — Dress for the Unknown",
+          "description": "The infinite typewriters got an upgrade. Meet the A-OK ape mid-keystroke — stunned by the accelerating absurdity of intelligence evolution, and still, somehow, well dressed. Inspired by the satirical E/ACC Monkey Theorem (an evolving riff on infinite monkeys, LLMs, and AGI prophecy), this hoodie wraps meta-commentary in mid-century collage aesthetics, glitch-era parody, and streetwear. Front features the astonished ape in full A-OK uniform — hoodie, headphones, and an existential crisis. Back shouts APES ON KEYS in heavyweight block lettering because subtlety is for narrow models. Midweight cotton-blend fleece built for dawn training runs, late-night keymashing, or stylishly surviving synthetic overlords. Printed graphic includes pseudo-scholarly footnotes, because we believe in looking informed even if we hallucinate the citations. The theorem evolves. So do we. If AGI is inevitable, you may as well be dressed for it.",
+          "descriptionHtml": "<p class=\"p1\">The infinite typewriters got an upgrade. Meet the A-OK ape mid-keystroke — stunned by the accelerating absurdity of intelligence evolution, and still, somehow, well dressed. Inspired by the satirical E/ACC Monkey Theorem (an evolving riff on infinite monkeys, LLMs, and AGI prophecy), this hoodie wraps meta-commentary in mid-century collage aesthetics, glitch-era parody, and streetwear.</p>\n<ul>\n<li>\n<p class=\"p1\">Front features the astonished ape in full A-OK uniform — hoodie, headphones, and an existential crisis.</p>\n</li>\n<li>\n<p class=\"p1\">Back shouts <span class=\"s1\"><b>APES ON KEYS</b></span> in heavyweight block lettering because subtlety is for narrow models.</p>\n</li>\n<li>\n<p class=\"p1\">Midweight cotton-blend fleece built for dawn training runs, late-night keymashing, or stylishly surviving synthetic overlords.</p>\n</li>\n<li>\n<p class=\"p1\">Printed graphic includes pseudo-scholarly footnotes, because we believe in looking informed even if we hallucinate the citations.</p>\n</li>\n</ul>\n<p class=\"p1\"><strong><i>The theorem evolves. So do we.</i></strong></p>\n<p class=\"p1\"><i>If AGI is inevitable, you may as well be dressed for it.</i></p>",
           "productType": "Hoodies",
           "vendor": "A-OK Shop",
           "tags": [
@@ -2474,7 +2636,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000018",
                   "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-white-front.webp",
-                  "altText": "White APE-OCALYPSE DRIP — DRESS FOR THE UNKNOWN hoodie, front",
+                  "altText": "White Ape-ocalypse Drip — Dress for the Unknown hoodie, front",
                   "width": 759,
                   "height": 745,
                   "color": "White"
@@ -2484,7 +2646,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000019",
                   "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-white-back.webp",
-                  "altText": "White APE-OCALYPSE DRIP — DRESS FOR THE UNKNOWN hoodie, back",
+                  "altText": "White Ape-ocalypse Drip — Dress for the Unknown hoodie, back",
                   "width": 769,
                   "height": 755,
                   "color": "White"
@@ -2494,7 +2656,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000020",
                   "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-gray-front.webp",
-                  "altText": "Gray APE-OCALYPSE DRIP — DRESS FOR THE UNKNOWN hoodie, front",
+                  "altText": "Gray Ape-ocalypse Drip — Dress for the Unknown hoodie, front",
                   "width": 759,
                   "height": 745,
                   "color": "Gray"
@@ -2504,7 +2666,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000021",
                   "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-gray-back.webp",
-                  "altText": "Gray APE-OCALYPSE DRIP — DRESS FOR THE UNKNOWN hoodie, back",
+                  "altText": "Gray Ape-ocalypse Drip — Dress for the Unknown hoodie, back",
                   "width": 769,
                   "height": 755,
                   "color": "Gray"
@@ -2514,7 +2676,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000022",
                   "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-navy-front.webp",
-                  "altText": "Navy APE-OCALYPSE DRIP — DRESS FOR THE UNKNOWN hoodie, front",
+                  "altText": "Navy Ape-ocalypse Drip — Dress for the Unknown hoodie, front",
                   "width": 759,
                   "height": 745,
                   "color": "Navy"
@@ -2524,7 +2686,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000023",
                   "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-navy-back.webp",
-                  "altText": "Navy APE-OCALYPSE DRIP — DRESS FOR THE UNKNOWN hoodie, back",
+                  "altText": "Navy Ape-ocalypse Drip — Dress for the Unknown hoodie, back",
                   "width": 769,
                   "height": 755,
                   "color": "Navy"
@@ -2643,9 +2805,9 @@
         "node": {
           "id": "gid://a-ok/Product/8889775816923",
           "handle": "mixture-of-apes-finetuned-personalities-tee",
-          "title": "MIXTURE OF APES — Finetuned Personalities Tee",
-          "description": "Straight out of the model zoo and onto your chest — this piece is a wearable nod to the absurdity of Mixture of Experts architectures, emergent behavior, and the existential comedy of self-replicating systems that can’t agree on a single output. Each A-OK ape in the lineup represents a different “expert”: 🎓 One trained on hard logic. 🤖 One aligned to corporate policy. 🤯 One mid-hallucination. 😐 One just doing next-token prediction. 😄 One… oddly thrilled about it all. Together, they’re not just a committee of models — they’re a model of committees. Features layered linework, retro-future ink tones, and a satirical nod to recursive self-finetuning. Printed in bold detail on your choice of 4 shirt colors — because consensus was never the goal. Perfect for researchers, streetwear fans, and the increasingly online who know we’re all just mixtures of apes at the end of the day. Optimized for inference. Prone to vibes. A-OK certified. Uncanny but comfy.",
-          "descriptionHtml": "<p class=\"p1\">Straight out of the model zoo and onto your chest — this piece is a wearable nod to the absurdity of Mixture of Experts architectures, emergent behavior, and the existential comedy of self-replicating systems that can’t agree on a single output.</p>\n<p class=\"p1\">Each A-OK ape in the lineup represents a different “expert”:</p>\n<ul>\n<li>\n<p class=\"p1\">🎓 One trained on hard logic.</p>\n</li>\n<li>\n<p class=\"p1\">🤖 One aligned to corporate policy.</p>\n</li>\n<li>\n<p class=\"p1\">🤯 One mid-hallucination.</p>\n</li>\n<li>\n<p class=\"p1\">😐 One just doing next-token prediction.</p>\n</li>\n<li>\n<p class=\"p1\">😄 One… oddly thrilled about it all.</p>\n</li>\n</ul>\n<p class=\"p1\">Together, they’re not just a committee of models — they’re a model of committees.</p>\n<ul>\n<li>\n<p class=\"p1\">Features layered linework, retro-future ink tones, and a satirical nod to recursive self-finetuning.</p>\n</li>\n<li>\n<p class=\"p1\">Printed in bold detail on your choice of 4 shirt colors — because consensus was never the goal.</p>\n</li>\n<li>\n<p class=\"p1\">Perfect for researchers, streetwear fans, and the increasingly online who know <i>we’re all just mixtures of apes at the end of the day.</i></p>\n</li>\n</ul>\n<p class=\"p1\"><strong><i>Optimized for inference. Prone to vibes.</i></strong></p>\n<p class=\"p1\"><i>A-OK certified. Uncanny but comfy.</i></p>",
+          "title": "Mixture of Apes — Finetuned Personalities Tee",
+          "description": "Straight out of the model zoo and onto your chest — this piece is a wearable nod to the absurdity of Mixture of Experts architectures, emergent behavior, and the existential comedy of self-replicating systems that can’t agree on a single output. Each A-OK ape in the lineup represents a different “expert”: One trained on hard logic. One aligned to corporate policy. One mid-hallucination. One just doing next-token prediction. One… oddly thrilled about it all. Together, they’re not just a committee of models — they’re a model of committees. Features layered linework, retro-future ink tones, and a satirical nod to recursive self-finetuning. Printed in bold detail on your choice of 4 shirt colors — because consensus was never the goal. Perfect for researchers, streetwear fans, and the increasingly online who know we’re all just mixtures of apes at the end of the day. Optimized for inference. Prone to vibes. A-OK certified. Uncanny but comfy.",
+          "descriptionHtml": "<p class=\"p1\">Straight out of the model zoo and onto your chest — this piece is a wearable nod to the absurdity of Mixture of Experts architectures, emergent behavior, and the existential comedy of self-replicating systems that can’t agree on a single output.</p>\n<p class=\"p1\">Each A-OK ape in the lineup represents a different “expert”:</p>\n<ul>\n<li>\n<p class=\"p1\">One trained on hard logic.</p>\n</li>\n<li>\n<p class=\"p1\">One aligned to corporate policy.</p>\n</li>\n<li>\n<p class=\"p1\">One mid-hallucination.</p>\n</li>\n<li>\n<p class=\"p1\">One just doing next-token prediction.</p>\n</li>\n<li>\n<p class=\"p1\">One… oddly thrilled about it all.</p>\n</li>\n</ul>\n<p class=\"p1\">Together, they’re not just a committee of models — they’re a model of committees.</p>\n<ul>\n<li>\n<p class=\"p1\">Features layered linework, retro-future ink tones, and a satirical nod to recursive self-finetuning.</p>\n</li>\n<li>\n<p class=\"p1\">Printed in bold detail on your choice of 4 shirt colors — because consensus was never the goal.</p>\n</li>\n<li>\n<p class=\"p1\">Perfect for researchers, streetwear fans, and the increasingly online who know <i>we’re all just mixtures of apes at the end of the day.</i></p>\n</li>\n</ul>\n<p class=\"p1\"><strong><i>Optimized for inference. Prone to vibes.</i></strong></p>\n<p class=\"p1\"><i>A-OK certified. Uncanny but comfy.</i></p>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -2660,6 +2822,18 @@
                 "Gray",
                 "Red",
                 "Green"
+              ]
+            },
+            {
+              "id": "gid://a-ok/ProductOption/89400000000901",
+              "name": "Size",
+              "values": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "2XL"
               ]
             }
           ],
@@ -2741,8 +2915,8 @@
               {
                 "node": {
                   "id": "gid://a-ok/ProductVariant/46793035055323",
-                  "title": "Yellow",
-                  "sku": "",
+                  "title": "Yellow / XS",
+                  "sku": "printful-9560",
                   "price": {
                     "amount": "40.0",
                     "currencyCode": "USD"
@@ -2753,6 +2927,10 @@
                     {
                       "name": "Color",
                       "value": "Yellow"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
                     }
                   ],
                   "stripePriceId": "price_1SSriNKcMygrnU2DZwM5BCQL"
@@ -2760,9 +2938,153 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductVariant/46793035088091",
-                  "title": "Gray",
+                  "id": "gid://a-ok/ProductVariant/47200000002001",
+                  "title": "Yellow / S",
+                  "sku": "printful-4181",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Yellow"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DZwM5BCQL"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002002",
+                  "title": "Yellow / M",
+                  "sku": "printful-4182",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Yellow"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DZwM5BCQL"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002003",
+                  "title": "Yellow / L",
+                  "sku": "printful-4183",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Yellow"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DZwM5BCQL"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002004",
+                  "title": "Yellow / XL",
+                  "sku": "printful-4184",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Yellow"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DZwM5BCQL"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002005",
+                  "title": "Yellow / 2XL",
+                  "sku": "printful-4185",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Yellow"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DZwM5BCQL"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002021",
+                  "title": "Gray / XS",
                   "sku": "",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": false,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DdpMrpsAR"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/46793035088091",
+                  "title": "Gray / S",
+                  "sku": "printful-4031",
                   "price": {
                     "amount": "40.0",
                     "currencyCode": "USD"
@@ -2773,6 +3095,106 @@
                     {
                       "name": "Color",
                       "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DdpMrpsAR"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002007",
+                  "title": "Gray / M",
+                  "sku": "printful-4032",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DdpMrpsAR"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002008",
+                  "title": "Gray / L",
+                  "sku": "printful-4033",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DdpMrpsAR"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002009",
+                  "title": "Gray / XL",
+                  "sku": "printful-4034",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DdpMrpsAR"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002010",
+                  "title": "Gray / 2XL",
+                  "sku": "printful-4035",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
                     }
                   ],
                   "stripePriceId": "price_1SSriNKcMygrnU2DdpMrpsAR"
@@ -2781,8 +3203,8 @@
               {
                 "node": {
                   "id": "gid://a-ok/ProductVariant/46793035120859",
-                  "title": "Red",
-                  "sku": "",
+                  "title": "Red / XS",
+                  "sku": "printful-9552",
                   "price": {
                     "amount": "40.0",
                     "currencyCode": "USD"
@@ -2793,6 +3215,130 @@
                     {
                       "name": "Color",
                       "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2D8WIh3YOk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002011",
+                  "title": "Red / S",
+                  "sku": "printful-4141",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2D8WIh3YOk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002012",
+                  "title": "Red / M",
+                  "sku": "printful-4142",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2D8WIh3YOk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002013",
+                  "title": "Red / L",
+                  "sku": "printful-4143",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2D8WIh3YOk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002014",
+                  "title": "Red / XL",
+                  "sku": "printful-4144",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2D8WIh3YOk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002015",
+                  "title": "Red / 2XL",
+                  "sku": "printful-4145",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
                     }
                   ],
                   "stripePriceId": "price_1SSriNKcMygrnU2D8WIh3YOk"
@@ -2801,8 +3347,8 @@
               {
                 "node": {
                   "id": "gid://a-ok/ProductVariant/46793035317467",
-                  "title": "Green",
-                  "sku": null,
+                  "title": "Green / XS",
+                  "sku": "printful-22049",
                   "price": {
                     "amount": "40.0",
                     "currencyCode": "USD"
@@ -2813,6 +3359,130 @@
                     {
                       "name": "Color",
                       "value": "Green"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriOKcMygrnU2DvM6cXg4k"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002016",
+                  "title": "Green / S",
+                  "sku": "printful-22050",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Green"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriOKcMygrnU2DvM6cXg4k"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002017",
+                  "title": "Green / M",
+                  "sku": "printful-22051",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Green"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriOKcMygrnU2DvM6cXg4k"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002018",
+                  "title": "Green / L",
+                  "sku": "printful-22052",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Green"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriOKcMygrnU2DvM6cXg4k"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002019",
+                  "title": "Green / XL",
+                  "sku": "printful-22053",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Green"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriOKcMygrnU2DvM6cXg4k"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002020",
+                  "title": "Green / 2XL",
+                  "sku": "printful-22054",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Green"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
                     }
                   ],
                   "stripePriceId": "price_1SSriOKcMygrnU2DvM6cXg4k"
@@ -2835,9 +3505,18 @@
           "stripeProductId": "prod_TPh6J2wOzgyHXV",
           "swatches": {
             "Yellow": "#ded882",
-            "Gray": "#737478",
+            "Gray": "#52514f",
             "Red": "#ab1234",
             "Green": "#90a294"
+          },
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Yellow": "merch/legacy-mixture-of-apes-finetuned-personalities-tee/mixture-of-apes-finetuned-personalities-tee-print.png",
+              "Gray": "merch/legacy-mixture-of-apes-finetuned-personalities-tee/mixture-of-apes-finetuned-personalities-tee-print.png",
+              "Red": "merch/legacy-mixture-of-apes-finetuned-personalities-tee/mixture-of-apes-finetuned-personalities-tee-print.png",
+              "Green": "merch/legacy-mixture-of-apes-finetuned-personalities-tee/mixture-of-apes-finetuned-personalities-tee-print.png"
+            }
           }
         }
       },
@@ -2845,7 +3524,7 @@
         "node": {
           "id": "gid://a-ok/Product/8920351637723",
           "handle": "hallucination-club-inference-error-edition",
-          "title": "HALLUCINATION CLUB v0.0 — Inference Error Edition",
+          "title": "Hallucination Club v0.0 — Inference Error Edition",
           "description": "You prompt.It answers.You double-check.It hallucinates. Welcome to the Hallucination Club: where apes wear headphones, models drift off-script, and the only thing more unpredictable than token generation is your own confidence score. This tee features a stunned A-OK ape mid-inference—frozen in the precise moment it realizes: “Oh no. That wasn’t in the training data.” Draped in a hoodie, lips parted in latent surprise, the A-OK ape captures the universal expression of every developer, researcher, and chatbot user who’s ever watched a model spin a confident fiction with perfect syntax and zero factual grounding—with near infinite \"citations\". Perfect for: Prompt engineers in denial Founders who pushed to prod too early Agents caught in the act Humans caught believing them Error-prone. Token-hungry.Unreasonably confident.Certified A-OK.",
           "descriptionHtml": "<p data-end=\"493\" data-start=\"429\">You prompt.<br data-end=\"443\" data-start=\"440\">It answers.<br data-end=\"457\" data-start=\"454\">You double-check.<br data-end=\"477\" data-start=\"474\">It hallucinates.</p>\n<p data-end=\"672\" data-start=\"495\"><strong>Welcome to the Hallucination Club</strong>: where apes wear headphones, models drift off-script, and the only thing more unpredictable than token generation is your own confidence score.</p>\n<p data-end=\"819\" data-start=\"674\">This tee features a stunned A-OK ape mid-inference—frozen in the precise moment it realizes: “Oh no. That wasn’t in the training data.”</p>\n<p data-end=\"1068\" data-start=\"821\">Draped in a hoodie, lips parted in latent surprise, the A-OK ape captures the universal expression of every developer, researcher, and chatbot user who’s ever watched a model spin a confident fiction with perfect syntax and zero factual grounding—with near infinite \"citations\".<strong data-end=\"1088\" data-start=\"1070\"></strong></p>\n<p data-end=\"1462\" data-start=\"1444\"><strong data-end=\"1460\" data-start=\"1444\">Perfect for:</strong></p>\n<ul data-end=\"1593\" data-start=\"1463\">\n<li data-end=\"1493\" data-start=\"1463\">\n<p data-end=\"1493\" data-start=\"1465\">Prompt engineers in denial</p>\n</li>\n<li data-end=\"1535\" data-start=\"1494\">\n<p data-end=\"1535\" data-start=\"1496\">Founders who pushed to prod too early</p>\n</li>\n<li data-end=\"1562\" data-start=\"1536\">\n<p data-end=\"1562\" data-start=\"1538\">Agents caught in the act</p>\n</li>\n<li data-end=\"1593\" data-start=\"1563\">\n<p data-end=\"1593\" data-start=\"1565\">Humans caught believing them</p>\n</li>\n</ul>\n<p data-end=\"1665\" data-start=\"1595\"><em>Error-prone. Token-hungry.</em><br data-end=\"1624\" data-start=\"1621\"><em>Unreasonably confident.</em><br data-end=\"1650\" data-start=\"1647\"><em>Certified A-OK.</em></p>",
           "productType": "T-Shirts",
@@ -2922,7 +3601,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000024",
                   "url": "/images/products/hallucination-club-inference-error-edition-white-front.webp",
-                  "altText": "White HALLUCINATION CLUB v0.0 — Inference Error Edition tee, front",
+                  "altText": "White Hallucination Club v0.0 — Inference Error Edition tee, front",
                   "width": 1130,
                   "height": 846,
                   "color": "White"
@@ -3624,8 +4303,8 @@
           "id": "gid://a-ok/Product/aok-for-america",
           "handle": "a-ok-for-america",
           "title": "A-OK For America",
-          "description": "The corporate ape who took \"business intelligence\" way too literally.\n\nMeet the A-OK Executive Ape — the only primate on payroll who understands KPIs, GPUs, and the existential weight of quarterly guidance. He clocks in wearing a power suit, noise-cancelling cans, and an expression that says he's one dashboard refresh away from rewriting the entire org chart in banana-based OKRs.\n\nThis design blends mid-century propaganda flair with the A-OK signature palette of algorithmic red, cloud black, and byte white. It's sharp. It's satirical. It's the natural evolution of \"dress for the job you want,\" assuming the job you want is running inference on the fate of civilization.\n\nOn his lapel: the official A-OK pin — proof of allegiance to the world's only apparel brand willing to admit that our most competent executives might, in fact, be apes wearing headphones.\n\nPerfect for founders, forecasters, fine-tuners, chief monkey officers, and anyone trying to look composed while the simulation runs at 10× speed. Built for boardrooms, hackathons, investor updates, and those quiet moments when you wonder if the algorithm is actually managing you.\n\nCorporate. Feral. Optimized for uncertainty.",
-          "descriptionHtml": "<p><strong>The corporate ape who took \"business intelligence\" way too literally.</strong></p><p>Meet the A-OK Executive Ape — the only primate on payroll who understands KPIs, GPUs, and the existential weight of quarterly guidance. He clocks in wearing a power suit, noise-cancelling cans, and an expression that says he's one dashboard refresh away from rewriting the entire org chart in banana-based OKRs.</p><p>This design blends mid-century propaganda flair with the A-OK signature palette of algorithmic red, cloud black, and byte white. It's sharp. It's satirical. It's the natural evolution of \"dress for the job you want,\" assuming the job you want is running inference on the fate of civilization.</p><p>On his lapel: the official A-OK pin — proof of allegiance to the world's only apparel brand willing to admit that our most competent executives might, in fact, be apes wearing headphones.</p><p>Perfect for founders, forecasters, fine-tuners, chief monkey officers, and anyone trying to look composed while the simulation runs at 10× speed. Built for boardrooms, hackathons, investor updates, and those quiet moments when you wonder if the algorithm is actually managing you.</p><p><strong>Corporate. Feral. Optimized for uncertainty.</strong></p>",
+          "description": "The corporate ape who took \"business intelligence\" way too literally.\n\nMeet the A-OK Executive Ape — the only primate on payroll who understands KPIs, GPUs, and the existential weight of quarterly guidance. He clocks in wearing a power suit, noise-cancelling cans, and an expression that says he's one dashboard refresh away from rewriting the entire org chart.\n\nThis design blends mid-century poster flair with the A-OK signature palette of algorithmic red, cloud black, and byte white. It's sharp. It's satirical. It's the natural evolution of \"dress for the job you want,\" assuming the job you want is running inference on the fate of civilization.\n\nOn his lapel: the official A-OK pin — from an apparel brand willing to admit that our most competent executives might, in fact, be apes wearing headphones.\n\nPerfect for founders, forecasters, fine-tuners, and anyone trying to look composed while the simulation runs at 10× speed. Built for boardrooms, hackathons, investor updates, and those quiet moments when you wonder if the algorithm is actually managing you.\n\nCorporate. Feral. Optimized for uncertainty.",
+          "descriptionHtml": "<p><strong>The corporate ape who took \"business intelligence\" way too literally.</strong></p><p>Meet the A-OK Executive Ape — the only primate on payroll who understands KPIs, GPUs, and the existential weight of quarterly guidance. He clocks in wearing a power suit, noise-cancelling cans, and an expression that says he's one dashboard refresh away from rewriting the entire org chart.</p><p>This design blends mid-century poster flair with the A-OK signature palette of algorithmic red, cloud black, and byte white. It's sharp. It's satirical. It's the natural evolution of \"dress for the job you want,\" assuming the job you want is running inference on the fate of civilization.</p><p>On his lapel: the official A-OK pin — from an apparel brand willing to admit that our most competent executives might, in fact, be apes wearing headphones.</p><p>Perfect for founders, forecasters, fine-tuners, and anyone trying to look composed while the simulation runs at 10× speed. Built for boardrooms, hackathons, investor updates, and those quiet moments when you wonder if the algorithm is actually managing you.</p><p><strong>Corporate. Feral. Optimized for uncertainty.</strong></p>",
           "productType": "Hoodies",
           "vendor": "My Store",
           "tags": [
@@ -4993,7 +5672,7 @@
           "handle": "a-ok-baby-ape-little-operator",
           "title": "Baby Ape — Little Operator",
           "description": "Small model. Big plans. The A-OK baby ape arrives in a red hoodie, signature cap, and oversized headphones. Backpack full of potential. Confidence well ahead of the training data.",
-          "descriptionHtml": "<p><strong>Small model. Big plans.</strong></p><p>Headphones on. Backpack packed. Absolutely no idea what the assignment was.</p><p>Meet Little Operator: the baby ape with an A-OK cap, a chip on his hoodie, and the confidence of a model that has never once checked its sources.</p><p>He’s dressed for the future. The future has requested adult supervision.</p><p>Our little Apes on Keys operator shows up in red, black, and cream, with oversized headphones, an oversized grin, and what we’re choosing to call potential. For anyone learning as they go—and looking suspiciously pleased about it.</p><p>Still training. Already A-OK.</p><ul><li>Smiling baby ape with an A-OK cap and backpack.</li><li>Crown-marked headphones and a microchip emblem on the hoodie.</li><li>Bold red, black, and cream artwork.</li><li>A little operator from the Apes on Keys universe.</li></ul><p>Give the little guy a job. Add to cart.</p>",
+          "descriptionHtml": "<p><strong>Small model. Big plans.</strong></p><p>Headphones on. Backpack packed. Absolutely no idea what the assignment was.</p><p>Meet Little Operator: the baby ape with an A-OK cap, a chip on his hoodie, and the confidence of a model that has never once checked its sources.</p><p>He’s dressed for the future. The future has requested adult supervision.</p><p>Our little Apes on Keys operator shows up in red, black, and cream, with oversized headphones, an oversized grin, and what we’re choosing to call potential. For anyone learning as they go—and looking suspiciously pleased about it.</p><p>Still training. Already A-OK.</p><ul><li>Smiling baby ape with an A-OK cap and backpack.</li><li>Crown-marked headphones and a microchip emblem on the hoodie.</li><li>Bold red, black, and cream artwork.</li><li>A little operator from the Apes on Keys universe.</li></ul><p>Give the little guy a job.</p>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -5112,13 +5791,13 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000013",
                   "title": "White / XS",
-                  "sku": "",
+                  "sku": "printful-9526",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -5136,7 +5815,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000014",
                   "title": "White / S",
-                  "sku": "",
+                  "sku": "printful-4011",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5160,7 +5839,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000015",
                   "title": "White / M",
-                  "sku": "",
+                  "sku": "printful-4012",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5184,7 +5863,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000016",
                   "title": "White / L",
-                  "sku": "",
+                  "sku": "printful-4013",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5208,7 +5887,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000017",
                   "title": "White / XL",
-                  "sku": "",
+                  "sku": "printful-4014",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5232,7 +5911,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000018",
                   "title": "White / 2XL",
-                  "sku": "",
+                  "sku": "printful-4015",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5256,7 +5935,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000019",
                   "title": "Natural / XS",
-                  "sku": "",
+                  "sku": "printful-14681",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5280,7 +5959,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000020",
                   "title": "Natural / S",
-                  "sku": "",
+                  "sku": "printful-14682",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5304,7 +5983,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000021",
                   "title": "Natural / M",
-                  "sku": "",
+                  "sku": "printful-14683",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5328,7 +6007,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000022",
                   "title": "Natural / L",
-                  "sku": "",
+                  "sku": "printful-14684",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5352,7 +6031,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000023",
                   "title": "Natural / XL",
-                  "sku": "",
+                  "sku": "printful-14685",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5376,7 +6055,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000024",
                   "title": "Natural / 2XL",
-                  "sku": "",
+                  "sku": "printful-14686",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5416,14 +6095,29 @@
             "White": "#efede9",
             "Natural": "#e8ddce"
           },
-          "stripeProductId": "prod_VRYtNNiEWzoD8h"
+          "stripeProductId": "prod_VRYtNNiEWzoD8h",
+          "printful": {
+            "placement": "front",
+            "files": {},
+            "libraryFile": {
+              "id": 1099781453,
+              "position": {
+                "area_width": 1800,
+                "area_height": 2400,
+                "width": 1086,
+                "height": 1448,
+                "top": 150,
+                "left": 357
+              }
+            }
+          }
         }
       },
       {
         "node": {
           "id": "gid://a-ok/Product/8940000000004",
           "handle": "hallucination-club-2026-edition",
-          "title": "HALLUCINATION CLUB v1.0 — 2026 Edition",
+          "title": "Hallucination Club v1.0 — 2026 Edition",
           "description": "The models got agents, tools, memory, browsers, reasoning, and computer access. They did not get certainty. An updated Hallucination Club graphic for the agentic era, featuring the A-OK ape and our new Club Receipt treatment. Same hallucinations. New ideas.",
           "descriptionHtml": "<p><strong>Same hallucinations. New ideas.</strong></p><p>A year ago, the models mostly sat in a box and confidently invented citations.</p><p>Now they browse. They reason. They call tools. They write code. They operate computers. They delegate work to other agents. They remember things. They make plans. They reconsider those plans.</p><p>And, occasionally, they still make some shit up.</p><p>Welcome back to the <strong>Hallucination Club</strong>.</p><p>The 2026 edition updates the original A-OK graphic for the agentic era: more capabilities, more autonomy, more elaborate receipts—and the same fundamental uncertainty about whether the machine actually knows what it’s talking about.</p><pre>IDEAS ................................ INFINITE\nPROMPTS ........................ JUST ONE MORE\nAGENTS .................................. A-OK\nTOOLS ................................... A-OK\nCONTEXT ............................ SOMETIMES\nREALITY CHECKS ..................... OPTIONAL\n\nTOTAL: STILL HALLUCINATING</pre><p>Featuring our original Apes on Keys operator, now surrounded by the increasingly complicated machinery required to turn “predict the next token” into “please run my company.”</p><p>Good ideas. Questionable sources.</p><p><strong>A-OK.</strong></p>",
           "productType": "T-Shirts",
@@ -8052,7 +8746,7 @@
           "handle": "a-ok-operator-turnaround-hoodie",
           "title": "A-OK Operator Turnaround Hoodie",
           "description": "The A-OK operator, documented from every angle: a red-hoodie ape with cap, headphones and sneakers, printed on a Khaki Green Stanley/Stella Chaser hoodie. Front view, side view, rear view. Internal reasoning unavailable.",
-          "descriptionHtml": "<p><strong>Every angle documented. Internal reasoning unavailable.</strong></p><p>The A-OK operator gets the full character-sheet treatment: a large front view, a side view, a rear view and a close-up of that permanently surprised face.</p><p>Red hoodie. A-OK cap. Headphones on. APES ON KEYS across the chest. A hoodie wearing a hoodie, because the layers of abstraction had to end somewhere.</p><p>Printed on a Khaki Green Stanley/Stella Chaser hooded sweatshirt, with the red, black and cream artwork centered on the front.</p><ul><li>Stanley/Stella Chaser SASU038 / STSU077 hooded sweatshirt.</li><li>Relaxed fit, pullover hood and kangaroo pocket.</li><li>Khaki Green colorway.</li><li>Front print with stacked side, rear and head-detail views.</li><li>Sizes XS–2XL.</li></ul><p><strong>More views. Same ape. A-OK.</strong></p>",
+          "descriptionHtml": "<p><strong>Every angle documented. Internal reasoning unavailable.</strong></p><p>The A-OK operator gets the full character-sheet treatment: a large front view, a side view, a rear view and a close-up of that permanently surprised face.</p><p>Red hoodie. A-OK cap. Headphones on. APES ON KEYS across the chest. A hoodie wearing a hoodie, because the layers of abstraction had to end somewhere.</p><p>Printed on a Khaki Green Stanley/Stella Chaser hooded sweatshirt, with the red, black and cream artwork centered on the front.</p><ul><li>Stanley/Stella Chaser SASU038 / STSU077 hooded sweatshirt.</li><li>Relaxed fit, pullover hood and kangaroo pocket.</li><li>Khaki Green colorway.</li><li>Front print with stacked side, rear and head-detail views.</li><li>Sizes S–2XL.</li></ul><p><strong>More views. Same ape. A-OK.</strong></p>",
           "productType": "Hoodies",
           "vendor": "A-OK Shop",
           "tags": [
@@ -8264,7 +8958,7 @@
           },
           "seo": {
             "title": "A-OK Operator Turnaround Hoodie | Apes on Keys",
-            "description": "A red-hoodie A-OK ape character sheet on a Khaki Green Stanley/Stella Chaser hoodie. Front, side, rear and head-detail views. Sizes XS–2XL."
+            "description": "A red-hoodie A-OK ape character sheet on a Khaki Green Stanley/Stella Chaser hoodie. Front, side, rear and head-detail views. Sizes S–2XL."
           },
           "availableForSale": true,
           "createdAt": "2026-10-06T23:00:00Z",
@@ -10056,7 +10750,8 @@
             "files": {
               "All-over": "merch/2026-10-07-apparel-2/a-ok-data-augmentation-tee-all-over-tile.png"
             }
-          }
+          },
+          "archived": true
         }
       },
       {
@@ -10312,7 +11007,8 @@
             "files": {
               "All-over": "merch/2026-10-07-5/a-ok-paperclip-maximizer-hoodie-all-over-tile.png"
             }
-          }
+          },
+          "archived": true
         }
       },
       {
@@ -10335,7 +11031,7 @@
             "ape graphic"
           ],
           "seo": {
-            "title": "A-OK Infinite Monkeys Tee | All-Over Print AI Satire",
+            "title": "A-OK Infinite Monkeys Tee | Infinite Monkey Theorem Shirt",
             "description": "The infinite monkey theorem as an all-over print tee: A-OK apes typing edge to edge, front, back and sleeves. Infinite apes. Infinite keys. One Hamlet."
           },
           "swatches": {
@@ -10568,7 +11264,8 @@
             "files": {
               "All-over": "merch/2026-10-09-4/a-ok-infinite-monkeys-all-over-tile.png"
             }
-          }
+          },
+          "archived": true
         }
       },
       {
@@ -10576,8 +11273,8 @@
           "id": "gid://a-ok/Product/8940000000015",
           "handle": "a-ok-multithreaded-tee",
           "title": "A-OK Multithreaded Tee",
-          "description": "A silk-scarf all-over print in which the same ape winds, braids, splices and stares down one very tight knot, all joined by a single unbroken red cord. Printed edge to edge on a cotton crew neck tee.",
-          "descriptionHtml": "<p><strong>Many threads. One ape. Some knots.</strong></p><p>We told the ape to run everything in parallel.</p><p>The ape did. Personally. Every thread.</p><p>The <strong>Multithreaded Tee</strong> is a silk-scarf repeat in which every vignette is the same ape minding its own thread: winding it, braiding it, splicing it, and staring down one very tight knot. A single red cord runs unbroken across the whole shirt, between tidy little braces and loading spinners. Each thread is waiting on another thread. Each thread is the same ape.</p><p>For people who run everything in parallel and plan to untangle it later.</p><p><strong>Parallel by design. Deadlocked by lunch. A-OK.</strong></p><ul><li>All-over print covering the whole garment edge to edge, front, back and sleeves, with the pattern repeating about every 18 inches.</li><li>One colorway: the pattern itself, with a single unbroken red cord. No printed words.</li><li>All-Over Print Men's Cotton Crew Neck T-Shirt.</li><li>Catalog colorway: All-over.</li></ul>",
+          "description": "An all-over print of red microchips and small network nodes, outlined in black on a warm sand ground. Printed edge to edge on a cotton crew neck tee.",
+          "descriptionHtml": "<p><strong>Many cores. More threads. One shirt.</strong></p><p>The <strong>Multithreaded Tee</strong> is an all-over print of red microchips and small network nodes, outlined in black on a warm sand ground. The pattern repeats across the front, back and sleeves, so every panel runs its own copy of the same job.</p><p>For people who split everything into parallel work, and would rather wear the threads.</p><p><strong>Parallel by design. A-OK.</strong></p><ul><li>All-over print covering the whole garment edge to edge, front, back and sleeves, with the pattern repeating about every 18 inches.</li><li>One colorway: red chips and network nodes on sand. No printed words.</li><li>All-Over Print Men's Cotton Crew Neck T-Shirt.</li><li>Catalog colorway: All-over.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -10587,12 +11284,12 @@
             "multithreaded",
             "all-over print",
             "AI satire",
-            "deadlock",
-            "silk-scarf print"
+            "microchips",
+            "network nodes"
           ],
           "seo": {
-            "title": "A-OK Multithreaded Tee | All-Over Print AI Satire Tee",
-            "description": "Many threads. One ape. Some knots. A silk-scarf all-over print about parallel work and deadlocks, edge to edge on a cotton crew neck tee."
+            "title": "A-OK Multithreaded Tee | Microchip All-Over Print Tee",
+            "description": "Many cores. More threads. One shirt. Red microchips and network nodes on a sand ground, printed edge to edge on a cotton crew neck tee."
           },
           "swatches": {
             "All-over": "#dcc4a7"
@@ -10824,7 +11521,8 @@
             "files": {
               "All-over": "merch/2026-10-10-2/a-ok-multithreaded-all-over-tile.png"
             }
-          }
+          },
+          "archived": true
         }
       },
       {
@@ -10832,8 +11530,8 @@
           "id": "gid://a-ok/Product/8940000000016",
           "handle": "a-ok-multithreaded-hoodie",
           "title": "A-OK Multithreaded Hoodie",
-          "description": "A silk-scarf all-over print in which the same ape winds, braids, splices and stares down one very tight knot, all joined by a single unbroken red cord. Printed edge to edge on a unisex cotton hoodie.",
-          "descriptionHtml": "<p><strong>Many threads. One ape. Some knots.</strong></p><p>Somebody suggested more concurrency.</p><p>The ape took on every thread itself.</p><p>The <strong>Multithreaded Hoodie</strong> is a silk-scarf repeat in which every vignette is the same ape minding its own thread: winding it, braiding it, splicing it, and staring down one very tight knot. A single red cord runs unbroken across the whole hoodie, between tidy little braces and loading spinners. Nothing is blocked. Everything is waiting.</p><p>Layer it over the twelve things you started at once and will untangle later.</p><p><strong>All threads running. None finished. A-OK.</strong></p><ul><li>All-over print covering the whole garment edge to edge, front, back and sleeves, with the pattern repeating about every 18 inches.</li><li>One colorway: the pattern itself, with a single unbroken red cord. No printed words.</li><li>All-Over Print Unisex Cotton Hoodie.</li><li>Catalog colorway: All-over.</li></ul>",
+          "description": "An all-over print of red microchips and small network nodes, outlined in black on a warm sand ground. Printed edge to edge on a unisex cotton hoodie.",
+          "descriptionHtml": "<p><strong>Many cores. More threads. One hood.</strong></p><p>The <strong>Multithreaded Hoodie</strong> is an all-over print of red microchips and small network nodes, outlined in black on a warm sand ground. The pattern runs over the body, sleeves, hood and pocket.</p><p>Layer it over the twelve jobs you started at once. They are all still running.</p><p><strong>All threads running. A-OK.</strong></p><ul><li>All-over print covering the whole garment edge to edge, body, sleeves, hood and pocket, with the pattern repeating about every 18 inches.</li><li>One colorway: red chips and network nodes on sand. No printed words.</li><li>All-Over Print Unisex Cotton Hoodie.</li><li>Catalog colorway: All-over.</li></ul>",
           "productType": "Hoodies",
           "vendor": "A-OK Shop",
           "tags": [
@@ -10843,12 +11541,12 @@
             "multithreaded",
             "all-over print",
             "AI satire",
-            "deadlock",
-            "silk-scarf print"
+            "microchips",
+            "network nodes"
           ],
           "seo": {
-            "title": "A-OK Multithreaded Hoodie | All-Over Print AI Hoodie",
-            "description": "Many threads. One ape. Some knots. A silk-scarf all-over print about parallel work and deadlocks, edge to edge on a unisex cotton hoodie."
+            "title": "A-OK Multithreaded Hoodie | Microchip All-Over Print Hoodie",
+            "description": "Many cores. More threads. One hood. Red microchips and network nodes on a sand ground, printed edge to edge on a unisex cotton hoodie."
           },
           "swatches": {
             "All-over": "#dcc4a7"
@@ -11080,7 +11778,8 @@
             "files": {
               "All-over": "merch/2026-10-10-2/a-ok-multithreaded-all-over-tile.png"
             }
-          }
+          },
+          "archived": true
         }
       },
       {
@@ -12053,7 +12752,8 @@
             "files": {
               "All-over": "merch/2026-10-14-redo-10/a-ok-caps-lock-tee-all-over-tile.png"
             }
-          }
+          },
+          "archived": true
         }
       },
       {

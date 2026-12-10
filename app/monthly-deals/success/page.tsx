@@ -180,15 +180,15 @@ function MonthlyDealsSuccessContent() {
           </div>
         </div>
 
-        {/* Gift card: no prices, for handing over while the order is on its way */}
+        {/* Gift note: no prices, for handing over while the order is on its way */}
         {isOrderRef(sessionId) && (
           <div className="border-2 border-dashed border-dark p-6 mb-8 text-left">
             <h3 className="font-bebas-neue text-lg mb-2">GIVING IT AS A GIFT?</h3>
             <p className="mb-4">
-              Print a card to hand over while it&apos;s on its way. It shows what&apos;s coming, with no prices.
+              Print a note to hand over while it&apos;s on its way. It shows what&apos;s coming, with no prices.
             </p>
             <Link href={giftCardPath(sessionId)} className="btn btn-outline inline-block">
-              Print a gift card
+              Print a gift note
             </Link>
           </div>
         )}
