@@ -118,11 +118,17 @@ test("who makes it is answered only for a maker on a labour group's list", () =>
   assert.match(answer(inputFor("a-ok-local-minimum-tee"), "maker")!, /Bella \+ Canvas 3001 tee\. Bella \+ Canvas is a member company of the Fair Labor Association/);
   assert.match(answer(inputFor("a-ok-escape-key-hoodie"), "maker")!, /Gildan 18500 hoodie\. Gildan is a member company of the Fair Labor Association/);
   assert.match(answer(inputFor("a-ok-operator-turnaround-hoodie"), "maker")!, /Stanley\/Stella is a member of Fair Wear/);
+  // The cap is embroidered, not printed, and its maker is listed through its parent company.
+  assert.equal(
+    answer(inputFor("a-ok-cap"), "maker"),
+    "It's embroidered for your order on a Comfort Colors Coastal Washed Cap. Comfort Colors is a Gildan brand, and Gildan is a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories."
+  );
+  assert.equal(answer(inputFor("a-ok-cap"), "fit"), undefined, "a one-size cap has no fit answer");
   // Cotton Heritage is on neither list; all-over prints and unknown blanks name no maker.
   for (const handle of ["a-ok-blueprint-sweatshirt", "a-ok-multithreaded-tee", "a-ok-the-typewriter", "a-ok-machine-payable-sticker"]) {
     assert.equal(answer(inputFor(handle), "maker"), undefined, handle);
   }
-  const listed: GarmentKey[] = ["bc3001", "gildan18500", "chaser"];
+  const listed: GarmentKey[] = ["bc3001", "gildan18500", "chaser", "ccCap"];
   assert.deepEqual(Object.keys(MAKERS).sort(), [...listed].sort());
 });
 

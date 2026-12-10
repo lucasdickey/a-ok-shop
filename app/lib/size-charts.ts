@@ -4,13 +4,14 @@
  *
  * A product gets a chart only when its garment is known (garmentOf below). Products whose garment no
  * record names (Hallucinated Keystrokes, Mixture of Apes, 2034 Prophecy, Ape-ocalypse, Baby Ape, and
- * the monthly deal) get none, rather than a guess.
+ * the monthly deal) get none, rather than a guess. The A-OK cap's garment is known (for its maker) but is
+ * one size, so it has no chart.
  *
  * Kept free of catalog imports: the product page works out the chart on the server and hands the
  * browser only the rows it shows.
  */
 
-export type GarmentKey = "bc3001" | "gildan18500" | "m2480" | "chaser" | "aopTee" | "aopHoodie";
+export type GarmentKey = "bc3001" | "gildan18500" | "m2480" | "chaser" | "aopTee" | "aopHoodie" | "ccCap";
 
 /** One size's measurements: [inches, centimetres]. */
 type Measure = readonly [number, number];
@@ -18,11 +19,14 @@ type SizeRow = { chest: Measure; length: Measure; sleeve?: Measure };
 
 type Garment = {
   name: string;
-  fit: string;
+  /** How the design goes on; "printed" when not said. */
+  decoration?: "embroidered";
+  /** Left out only for a one-size garment, which has no chart. */
+  fit?: string;
   /** Printful's advice to order a size up, said beside the size picker. */
   sizeUp?: string;
-  /** How far a garment can differ from the chart, in Printful's words. */
-  tolerance: string;
+  /** How far a garment can differ from the chart, in Printful's words; left out with fit. */
+  tolerance?: string;
   /** Where the sleeve is measured from; each garment differs, so they can't be compared. */
   sleeveFrom?: string;
   sizes: Readonly<Record<string, SizeRow>>;
@@ -116,6 +120,12 @@ export const GARMENTS: Readonly<Record<GarmentKey, Garment>> = {
       "2XL": { chest: [25.75, 65.5], length: [29.125, 74], sleeve: [25, 63.5] },
     },
   },
+  ccCap: {
+    // The A-OK cap's blank, as its own record names it. One size: no chart.
+    name: "Comfort Colors Coastal Washed Cap",
+    decoration: "embroidered",
+    sizes: {},
+  },
 };
 
 /** What the product page needs to draw a chart. Plain data, so the server can hand it to the browser. */
@@ -144,6 +154,7 @@ function namedGarment(product: ProductForGarment, placement?: string): GarmentKe
   if (/Gildan 18500/i.test(text)) return "gildan18500";
   if (/Cotton Heritage/i.test(text)) return "m2480";
   if (/Stanley\/Stella Chaser/i.test(text)) return "chaser";
+  if (/\b(hats?|caps?)\b/i.test(product.productType) && /Comfort Colors/i.test(text)) return "ccCap";
   return null;
 }
 
@@ -212,7 +223,7 @@ export function sizeChartFor(garment: GarmentKey | null, sizes: readonly string[
         ...(row.sleeve ? { sleeve: both(row.sleeve) } : {}),
       };
     });
-  if (rows.length === 0) return null;
+  if (rows.length === 0 || !spec.fit || !spec.tolerance) return null;
   return {
     garment: spec.name,
     fit: spec.fit,

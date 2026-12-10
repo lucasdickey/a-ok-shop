@@ -70,6 +70,7 @@ test("each product is matched to the garment its record names, older ones throug
     ["a-ok-operator-turnaround-hoodie", "chaser"],
     ["a-ok-caps-lock-tee", "aopTee"], // printed edge to edge; archived, read from its kept record
     ["a-ok-paperclip-maximizer-hoodie", "aopHoodie"],
+    ["a-ok-cap", "ccCap"], // a hat whose copy names Comfort Colors; one size, so no chart
   ];
   for (const [handle, garment] of cases) {
     const product = getProductByHandle(handle, { includeArchived: true });
