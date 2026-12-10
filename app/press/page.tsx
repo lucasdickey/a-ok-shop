@@ -1,0 +1,167 @@
+import Link from "next/link";
+import ProductCard from "@/app/components/product/ProductCard";
+import { toCardProduct } from "@/app/lib/card-product";
+import { europeAlsoSentence, openEuropeCountries } from "@/app/lib/europe";
+import { PRESS_DESCRIPTION, PRESS_PATH, PRESS_SOURCE_TAG, PRESS_TITLE, pressMakers, pressSections } from "@/app/lib/press";
+import { REPORT_PROBLEM_DAYS } from "@/app/lib/returns";
+import { shareMetadata } from "@/app/lib/share";
+import { SHIPPING_REGION } from "@/app/lib/shipping";
+import PressTracker from "./PressTracker";
+
+/*
+ * The press page: what Apes On Keys is, the shirts to feature, photos writers may use, plain facts and
+ * how to get in touch. Shirts, their lines and the makers: app/lib/press.ts. Every fact is one the site
+ * already states (the shipping region, the maker record, the Return Policy page, the footer's contact
+ * lines). It gives no delivery time: the product pages and checkout say that, and keep it current.
+ * The share card is the site's own until one is drawn for this page.
+ */
+
+export const metadata = shareMetadata({
+  path: PRESS_PATH,
+  title: PRESS_TITLE,
+  description: PRESS_DESCRIPTION,
+});
+
+export default function PressPage() {
+  const sections = pressSections();
+  const makers = pressMakers(sections);
+  let position = 0;
+
+  return (
+    <PressTracker sourceTag={PRESS_SOURCE_TAG}>
+      <div className="px-5 py-10 sm:px-8 lg:px-[4vw] lg:py-16">
+        <header className="mb-12 max-w-3xl">
+          <p className="micro">A–OK / Press</p>
+          <h1 className="display-heading mt-4 text-[clamp(56px,8vw,112px)]">
+            For the <span className="text-primary">press.</span>
+          </h1>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed">
+            Apes On Keys makes clothes for humans who make things with machines. Its shop, A-OK, sells tees and
+            hoodies that joke about how AI works: tokens, context windows, hallucinations, agents. Most designs take
+            one real idea from the field and have the ape live through it.
+          </p>
+          <p className="mt-4 max-w-xl text-lg leading-relaxed">
+            The ape is always the same character: a chimpanzee in a red-and-white A-OK cap and red headphones, a
+            little overwhelmed by the future and doing his best. New apes arrive most days in the{" "}
+            <Link href="/chaos-monkeys">Chaos Monkeys</Link> series, the shop&apos;s self-replicating art
+            experiment: each is written and art-directed by one AI model, illustrated by another, and picked by a
+            person before it ships. Made by people and models, joking about models.
+          </p>
+          <p className="mt-4 max-w-xl text-lg leading-relaxed">
+            The shop is built to be read by AI agents as well as people. An agent can find a shirt and open
+            checkout, and the person pays (<Link href="/agents">how that works</Link>).
+          </p>
+        </header>
+
+        {sections.map((section) => (
+          <section key={section.id} aria-labelledby={`group-${section.id}`} className="mb-16 sm:mb-6">
+            <h2
+              id={`group-${section.id}`}
+              className="display-heading scroll-mt-24 border-y-2 border-dashed border-dark py-3 text-3xl md:text-4xl"
+            >
+              {section.title}
+            </h2>
+            <p className="mb-8 mt-4 max-w-2xl leading-relaxed">{section.intro}</p>
+            <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+              {section.items.map((item) => {
+                const index = position++;
+                return (
+                  <li key={item.product.id} className="flex flex-col">
+                    <ProductCard
+                      product={toCardProduct(item.product)}
+                      index={index}
+                      priority={false}
+                      sourceTag={PRESS_SOURCE_TAG}
+                    />
+                    <p className="mt-4 text-sm leading-relaxed">{item.joke}</p>
+                    {item.shippingNote ? <p className="mt-2 text-xs text-dark-light">{item.shippingNote}</p> : null}
+                    <p className="mt-2 text-xs leading-relaxed">
+                      Full-size photos:{" "}
+                      {item.product.images.edges.map(({ node }, i) => (
+                        <span key={node.url}>
+                          {i > 0 ? " · " : null}
+                          <a href={node.url} target="_blank" rel="noopener" aria-label={node.altText || `${item.product.title}, photo ${i + 1}`}>
+                            {i + 1}
+                          </a>
+                        </span>
+                      ))}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+
+        <div className="grid max-w-5xl grid-cols-1 gap-8 lg:grid-cols-2">
+          <section aria-labelledby="photos" className="receipt-slip">
+            <h2 id="photos" className="micro border-b border-dashed border-dark pb-3">
+              Photos
+            </h2>
+            <ul className="mt-4 space-y-3 text-sm leading-relaxed">
+              <li>The product photos on this page may be used for coverage of Apes On Keys.</li>
+              <li>
+                The ape&apos;s face is the brand&apos;s logo:{" "}
+                <a href="/images/a-ok-suprised.jpg" target="_blank" rel="noopener">
+                  the A-OK badge
+                </a>
+                .
+              </li>
+              <li>
+                Every product, with more photos, is in <Link href="/products">the shop</Link>; the art series is on{" "}
+                <Link href="/chaos-monkeys">Chaos Monkeys</Link>.
+              </li>
+            </ul>
+          </section>
+
+          <section aria-labelledby="facts" className="receipt-slip">
+            <h2 id="facts" className="micro border-b border-dashed border-dark pb-3">
+              Plain facts
+            </h2>
+            <ul className="mt-4 space-y-3 text-sm leading-relaxed">
+              <li>Each piece is made to order: printed by Printful, the shop&apos;s print partner, when it is ordered.</li>
+              <li>
+                The shop ships to {SHIPPING_REGION}.{" "}
+                {openEuropeCountries().length === 0
+                  ? "A few pieces ship to US addresses only; each product page says which."
+                  : "A few pieces don't ship to Canada; each product page says which."}
+                {europeAlsoSentence() ? ` ${europeAlsoSentence()}` : ""}
+              </li>
+              {makers.length > 0 ? (
+                <li>
+                  The shirts on this page are printed on garments from makers that an independent labour group lists:{" "}
+                  {makers.map(({ maker, listedBy }, i) => (
+                    <span key={maker}>
+                      {i > 0 ? "; " : null}
+                      {maker}, {listedBy}
+                    </span>
+                  ))}
+                  .
+                </li>
+              ) : null}
+              <li>
+                Because each piece is printed for its order, sales are final. An item that arrives damaged, defective or
+                wrong is reported with photos within {REPORT_PROBLEM_DAYS} days (<Link href="/returns">Return Policy</Link>).
+              </li>
+            </ul>
+          </section>
+
+          <section aria-labelledby="contact" className="receipt-slip lg:col-span-2">
+            <h2 id="contact" className="micro border-b border-dashed border-dark pb-3">
+              Get in touch
+            </h2>
+            <ul className="mt-4 space-y-3 text-sm leading-relaxed">
+              <li>
+                Email <a href="mailto:info@a-ok.ai">info@a-ok.ai</a>, or find us on X at{" "}
+                <a href="https://x.com/apesonkeys" target="_blank" rel="noopener">
+                  @apesonkeys
+                </a>
+                .
+              </li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </PressTracker>
+  );
+}

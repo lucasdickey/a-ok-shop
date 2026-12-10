@@ -41,6 +41,8 @@ type AnalyticsEvents = {
   agent_shirts_viewed: Record<string, never>;
   // The gifts for data scientists page (/gifts-for-data-scientists) was opened.
   data_scientists_viewed: Record<string, never>;
+  // The press page (/press) was opened.
+  press_viewed: Record<string, never>;
   game_won: { tokens_collected: number };
   discount_code_issued: Record<string, never>;
   discount_code_failed: { reason: string };
