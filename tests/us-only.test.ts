@@ -124,6 +124,23 @@ test("a cart of fast items keeps both countries", async () => {
   );
 });
 
+test("the Mixture of Apes tee's Gray reaches Canada, and its Green stays US only", async () => {
+  // Read 2026-12-10 at 2XL: Asphalt (Gray) 5-8 business days to Canada, Sage (Green) 10-12.
+  const handle = "mixture-of-apes-finetuned-personalities-tee";
+  const gray = await sessionFor([line(handle, "Gray")]);
+  assert.deepEqual(gray.shipping_address_collection?.allowed_countries, ["US", "CA"]);
+  assert.equal(stripeText(gray, "shipping_address"), undefined);
+
+  const green = await sessionFor([line(handle, "Green")]);
+  assert.deepEqual(green.shipping_address_collection?.allowed_countries, ["US"]);
+  assert.match(stripeText(green, "shipping_address") ?? "", /in Green, so this order ships to US addresses only/);
+
+  // A cart with both goes to the US only, and names only the Green.
+  const both = await sessionFor([line(handle, "Gray"), line(handle, "Green")]);
+  assert.deepEqual(both.shipping_address_collection?.allowed_countries, ["US"]);
+  assert.doesNotMatch(stripeText(both, "shipping_address") ?? "", /Gray/);
+});
+
 test("the color comes from the variant the server resolves, not from what the browser says", async () => {
   // A slow variant id with no color given: the variant's own color counts.
   const noColor = await sessionFor([{ ...slow, color: undefined }]);

@@ -39,12 +39,8 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
   "same-vibes-but-more": { colors: ["Beige"], why: "Gildan 18500 Sand (Day 2 Monkey): 10-12 business days to Canada" },
   "a-ok-for-america": { colors: ["Dark Chocolate"], why: "Gildan 18500 Dark Chocolate: 10-12 business days to Canada" },
   "a-ok-drift-hoodie": { colors: ["Yellow"], why: "Gildan 18500 Gold: 10-12 business days to Canada" },
-
-  // Canada time not read yet for these colors; the product's other colors reach Canada in 6-9 business days.
-  "mixture-of-apes-finetuned-personalities-tee": {
-    colors: ["Gray", "Green"],
-    why: "Bella + Canvas 3001 Asphalt (Gray) and Sage (Green): Canada time not read",
-  },
+  // Read 2026-12-10 at 2XL: Sage 10-12; its Gray (Asphalt), Yellow and Red 5-8, so they ship to Canada.
+  "mixture-of-apes-finetuned-personalities-tee": { colors: ["Green"], why: "Bella + Canvas 3001 Sage: 10-12 business days to Canada" },
 
   // Blank not identified, so the Canada time is unknown.
   "a-ok-the-typewriter": { colors: "all", why: "Hallucinated Keystrokes: blank unknown" },

@@ -51,6 +51,10 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Canada too, so their quotes, sessions, agent guide and search data say so. Gray and Green stay US
  * only. 9 values; nothing else, and no price.
  *
+ * Refreshed again when the Mixture of Apes tee's Gray (Printful's Asphalt, 5-8 business days to
+ * Canada) opened to Canada: its Gray quote and Stripe session now allow Canada, and its agent guide
+ * names only Green (Sage, 10-12) as US only. 3 values; nothing else, and no price.
+ *
  * Grown since for the A-OK cap: its 8 outputs (quote, session, guide and product data) are added,
  * and the three agent pages that list products, or use the newest as an example, are refreshed.
  * Every other output still matches.
