@@ -1,4 +1,4 @@
-import { findCatalogVariant, getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
+import { AGENT_ONLY_TAG, findCatalogVariant, getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
 import { MAKERS } from "@/app/lib/product-questions";
 import { garmentOf, type GarmentKey } from "@/app/lib/size-charts";
 
@@ -11,6 +11,10 @@ import { garmentOf, type GarmentKey } from "@/app/lib/size-charts";
  * hoodie and the Comfort Colors cap (a Gildan brand). The all-over prints, the Cotton Heritage
  * sweatshirts, the older products whose garment no record names, and the monthly deal are on no list,
  * so they stay on sale but no topic page features them (sectionsFromGroups in app/lib/gift-guide.ts).
+ *
+ * The same goes for every list that offers the shop to shopping agents: the product feed, the ACP and
+ * MPP catalogs and the in-browser agent's search (listedForAgents below). A product off the lists keeps
+ * its page, and an agent that already names it can still read it and buy it.
  */
 
 /** The garment a product is printed on, worked out as its product page does, or null when no record says. */
@@ -22,4 +26,13 @@ export function garmentFor(product: SimpleProduct, all: readonly SimpleProduct[]
 export function isFairMade(product: SimpleProduct, all: readonly SimpleProduct[] = getAllProducts()): boolean {
   const garment = garmentFor(product, all);
   return garment !== null && MAKERS[garment] !== undefined;
+}
+
+/**
+ * The products a feed or agent catalog lists: the fair-made ones. Agent-only items (today the machine-payable
+ * sticker) are no garment, so the garment rule doesn't read them, and they keep their place.
+ */
+export function listedForAgents<T extends SimpleProduct>(products: readonly T[], all: readonly SimpleProduct[] = getAllProducts()): T[] {
+  const agentOnly = (product: SimpleProduct) => product.tags.some((tag) => tag.toLowerCase() === AGENT_ONLY_TAG);
+  return products.filter((product) => agentOnly(product) || isFairMade(product, all));
 }

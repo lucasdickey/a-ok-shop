@@ -1,11 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { NextRequest } from "next/server";
+import { GET as acpCatalog } from "@/app/api/acp/catalog/route";
+import { POST as acpCheckout } from "@/app/api/acp/checkout/route";
+import { GET as mppCatalog } from "@/app/api/mpp/catalog/route";
+import { GET as mppProducts } from "@/app/api/mpp/products/route";
+import { GET as storefront } from "@/app/api/storefront/route";
 import { buildLlmsTxt, productMarkdownUrl, productUrl } from "@/app/lib/agent-docs";
 import { AGENT_SHIRTS_GROUPS } from "@/app/lib/agent-shirts";
 import { agentsDeliveryLines, buildAgentsGuide } from "@/app/lib/agents-page";
-import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
+import { getAgentProducts, getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { DATA_SCIENTISTS_GROUPS } from "@/app/lib/data-scientist-gifts";
-import { garmentFor, isFairMade } from "@/app/lib/fair-made";
+import { garmentFor, isFairMade, listedForAgents } from "@/app/lib/fair-made";
+import { generateProductFeed } from "@/app/lib/product-feed";
+import { SITE_URL } from "@/app/lib/site";
 import { GIFT_GUIDE_GROUPS, sectionsFromGroups, type GiftGuideGroup } from "@/app/lib/gift-guide";
 import { LLM_SHIRTS_GROUPS } from "@/app/lib/llm-shirts";
 import { MAKERS } from "@/app/lib/product-questions";
@@ -122,5 +130,65 @@ test("the agent-readable guide offers every fair-made product and no other", () 
   // The guide's Christmas line reads only the products it offers.
   for (const { handle } of agentsDeliveryLines()) {
     assert.ok(isFairMade(byHandle.get(handle)!), `/agents.md's Christmas line reads ${handle}`);
+  }
+});
+
+// The five on sale today whose garment maker we can't show is on a labour list (two are on unlisted
+// garments, three on garments no record names), named so a slip in the rule shows too.
+const OFF_THE_LISTS = [
+  "a-ok-the-typewriter", // Hallucinated Keystrokes Tee
+  "a-ok-blueprint-sweatshirt",
+  "a-ok-fuzzy-spectrum-sweatshirt",
+  "ape-ocalypse-drip-dress-for-the-unknown",
+  "1984-ape", // A-OK 2034 Prophecy Hoodie
+];
+
+test("the product feed, the ACP and MPP catalogs and the in-browser agent's search list fair-made products only", async () => {
+  const fairHandles = all.filter((product) => isFairMade(product)).map((product) => product.handle).sort();
+  const notFairHandles = all.filter((product) => !isFairMade(product)).map((product) => product.handle).sort();
+  assert.deepEqual(notFairHandles, [...OFF_THE_LISTS].sort(), "the products off the lists are the five this test names");
+
+  const handleOf = new Map(getAgentProducts().map((product) => [product.id, product.handle]));
+  const request = (path: string) => new NextRequest(`${SITE_URL}${path}`);
+  const lists: Record<string, string[]> = {
+    "product feed": (await generateProductFeed()).map((item) => item.id),
+    "ACP catalog": ((await (await acpCatalog(request("/api/acp/catalog"))).json()) as { catalog: { products: Array<{ handle: string }> } }).catalog.products.map((p) => p.handle),
+    "MPP catalog": ((await (await mppCatalog(request("/api/mpp/catalog"))).json()) as { products: Array<{ handle: string }> }).products.map((p) => p.handle),
+    "MPP products": ((await (await mppProducts(request("/api/mpp/products"))).json()) as { products: Array<{ id: string }> }).products.map((p) => handleOf.get(p.id) ?? p.id),
+    "in-browser search": ((await (await storefront()).json()) as { products: Array<{ handle: string }> }).products.map((p) => p.handle),
+  };
+  for (const [name, handles] of Object.entries(lists)) {
+    for (const handle of OFF_THE_LISTS) assert.ok(!handles.includes(handle), `the ${name} lists ${handle}, whose maker we can't show is on a labour list`);
+    // Every fair-made product stays listed; the MPP lists also keep their agent-only items, which are no garment.
+    for (const handle of fairHandles) assert.ok(handles.includes(handle), `the ${name} dropped ${handle}, which is fair-made`);
+  }
+  const shopIds = new Set(all.map((product) => product.id));
+  const agentOnly = getAgentProducts().filter((product) => !shopIds.has(product.id));
+  assert.ok(agentOnly.length > 0, "the MPP lists carry an agent-only item, so this checks something");
+  assert.deepEqual(listedForAgents(agentOnly), agentOnly);
+  for (const { handle } of agentOnly) {
+    for (const name of ["MPP catalog", "MPP products"]) assert.ok(lists[name].includes(handle), `the ${name} dropped agent-only ${handle}`);
+  }
+});
+
+test("an agent that already names one of the five gets it, marked as off the lists, and can still buy it", async () => {
+  const { unlisted } = (await (await storefront()).json()) as { unlisted: Array<{ handle: string; listed: boolean; url: string }> };
+  assert.deepEqual(unlisted.map((p) => p.handle).sort(), [...OFF_THE_LISTS].sort());
+  for (const product of unlisted) {
+    assert.equal(product.listed, false, product.handle);
+    assert.equal(product.url, `/products/${product.handle}`);
+  }
+
+  // The five stay on sale: a checkout quote for one, from an agent holding its variant, prices it.
+  for (const handle of OFF_THE_LISTS) {
+    const product = byHandle.get(handle)!;
+    const variant = product.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale)!;
+    const option = (name: string) => variant.selectedOptions?.find((o) => o.name.toLowerCase() === name)?.value;
+    const body = { cart: { items: [{ variantId: variant.id, quantity: 1, size: option("size") ?? "M", color: option("color") }] }, dry_run: true };
+    const response = await acpCheckout(
+      new NextRequest(`${SITE_URL}/api/acp/checkout`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+    );
+    const answer = (await response.json()) as { error?: string };
+    assert.equal(response.status, 200, `${handle}: ${answer.error ?? ""}`);
   }
 });
