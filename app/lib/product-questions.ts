@@ -151,8 +151,8 @@ export function productQuestions(input: ProductQuestionsInput): ProductQuestion[
   return questions;
 }
 
-/** schema.org FAQPage markup for the same questions, word for word. */
-export function faqJsonLd(questions: readonly ProductQuestion[]) {
+/** schema.org FAQPage markup for the same questions, word for word. Topic pages use it too (app/lib/topic-pages.ts). */
+export function faqJsonLd(questions: readonly Pick<ProductQuestion, "question" | "answer">[]) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
