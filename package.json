@@ -4,9 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/generate-image-list.js && npm run --silent check:phone-photos && npm run --silent automatic-orders-line",
+    "prebuild": "node scripts/generate-image-list.js && npm run --silent automatic-orders-line && npm run --silent check:phone-photos",
     "build": "next build",
-    "vercel-build": "node scripts/generate-image-list.js && npm run --silent check:phone-photos && npm run --silent automatic-orders-line && next build",
+    "vercel-build": "node scripts/generate-image-list.js && npm run --silent automatic-orders-line && npm run --silent check:phone-photos && next build",
     "automatic-orders-line": "node --no-warnings --import ./scripts/test/register.mjs scripts/automatic-orders-line.ts || echo \"Automatic Printful orders: couldn't check at build time.\"",
     "start": "next start",
     "lint": "next lint",

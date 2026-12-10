@@ -70,9 +70,10 @@ function frontPrintVariant(handle = "a-ok-all-angles-tee", color = "White") {
   return variant;
 }
 
-/** A variant for sale of a product the shop still places by hand (an all-over print with no template). */
+/** A variant for sale of a product the shop still places by hand (an older product with no print-ready art yet). */
 function handPlacedVariant() {
-  return frontPrintVariant("a-ok-caps-lock-tee", colorOf(getProductByHandle("a-ok-caps-lock-tee")!.variants.edges[0].node));
+  const handle = "a-ok-fuzzy-spectrum-sweatshirt";
+  return frontPrintVariant(handle, colorOf(getProductByHandle(handle)!.variants.edges[0].node));
 }
 
 // Today's wording, typed out in full: nothing about it may change while orders are placed by hand.
@@ -147,7 +148,7 @@ describe("with every setting on", () => {
     const deal = monthlyDealVariantId(MONTHLY_DEAL.sizes[0], MONTHLY_DEAL.colors[0]);
     for (const [label, ids] of [
       ["the monthly deal", [deal]],
-      ["an all-over print with no template", [handPlacedVariant().id]],
+      ["a product with no print-ready art yet", [handPlacedVariant().id]],
       ["one by-hand item beside one that could go", [front, handPlacedVariant().id]],
       ["an item the catalog doesn't know", ["gid://a-ok/ProductVariant/does-not-exist"]],
       ["an order with no items read", []],
@@ -160,11 +161,11 @@ describe("with every setting on", () => {
   it("a page about no particular order checks every product on sale, so it keeps the wait while any is placed by hand", () => {
     const byHand = productsPlacedByHand();
     assert.equal(placingBusinessDays(undefined, ALL_ON), byHand.length > 0 ? PLACING_BUSINESS_DAYS : 0);
-    // Today 13 products on sale and the monthly deal have no print file or template on record. When this
+    // Today 5 products on sale and the monthly deal have no print file or template on record. When this
     // fails, every product can go by itself: pass placingBusinessDays() to the Terms' deliveryTime() call too.
     assert.ok(byHand.length > 0, "every product can now go to Printful by itself: see the comment above");
     assert.ok(byHand.includes("the monthly deal"));
-    assert.ok(byHand.includes("a-ok-caps-lock-tee"));
+    assert.ok(byHand.includes("a-ok-fuzzy-spectrum-sweatshirt"));
     assert.ok(!byHand.includes("a-ok-all-angles-tee"));
   });
 });
@@ -300,7 +301,7 @@ describe("the build log line", () => {
 
   it("runs before the build, and a failure can't stop it", () => {
     const scripts = JSON.parse(readFileSync("package.json", "utf8")).scripts as Record<string, string>;
-    assert.match(scripts["vercel-build"], /npm run --silent automatic-orders-line && next build$/);
+    assert.match(scripts["vercel-build"], /npm run --silent automatic-orders-line && npm run --silent check:phone-photos && next build$/);
     assert.match(scripts.prebuild, /npm run --silent automatic-orders-line/);
     assert.match(scripts["automatic-orders-line"], / \|\| echo "Automatic Printful orders: couldn't check at build time\."$/);
   });
