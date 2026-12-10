@@ -131,6 +131,11 @@ export function productCardFacts(product: Pick<SimpleProduct, "title" | "product
   };
 }
 
+/** The card's first slip line: how the product is made. An embroidered cap isn't printed. */
+export function shareCardMadeLine(placement: string | null | undefined): string {
+  return placement === "embroidery_front" ? "Embroidered when you order" : "Printed when you order";
+}
+
 /** What a drawn card shows, as it was drawn: `sizes` is the size range on its slip (shareCardSizeRange). */
 export type ShareCardRecord = { file: string; width: number; height: number; name: string; line: string; price: string; photo: string; sizes: string };
 

@@ -1,10 +1,12 @@
+import type { CartOfferTag } from "@/app/lib/cap-offer";
 import { SHIPPING_COUNTRIES, normaliseCountry, shipsTo } from "@/app/lib/shipping";
 import { openEuropeCountries } from "@/app/lib/europe";
 
 /*
  * Labels put on every Stripe Checkout Session, so Stripe's records show where each
  * checkout came from: the visitor's country, how it started, the analytics visitor id, and
- * the post or ad whose link brought the visitor (app/lib/source-tag.ts). With them, the weekly numbers can leave out automated runs and test traffic. No IP
+ * the post or ad whose link brought the visitor (app/lib/source-tag.ts), and the cart offer the
+ * shopper took, if any (app/lib/cap-offer.ts). With them, the weekly numbers can leave out automated runs and test traffic. No IP
  * address, name or email is stored here.
  */
 
@@ -48,6 +50,8 @@ export type CheckoutLabels = {
   posthog_distinct_id?: string;
   /** The tag of the post or ad whose link brought the visitor, such as "x01". */
   source_tag?: string;
+  /** "cap": the cart holds a cap added from the cart's cap offer. */
+  cart_offer?: CartOfferTag;
 };
 
 /** The labels for one checkout, as Stripe metadata (strings only). */
@@ -57,6 +61,8 @@ export function buildCheckoutLabels(input: {
   analyticsId?: string | null;
   /** Already checked with parseSourceTag. */
   sourceTag?: string | null;
+  /** Already checked against the cart with cartOfferTag. */
+  cartOffer?: CartOfferTag | null;
 }): CheckoutLabels {
   const ships = shipsTo(input.country, [...SHIPPING_COUNTRIES, ...openEuropeCountries()]);
   return {
@@ -65,6 +71,7 @@ export function buildCheckoutLabels(input: {
     ships_to_visitor_country: ships === null ? "unknown" : ships ? "yes" : "no",
     ...(input.analyticsId ? { posthog_distinct_id: input.analyticsId } : {}),
     ...(input.sourceTag ? { source_tag: input.sourceTag } : {}),
+    ...(input.cartOffer ? { cart_offer: input.cartOffer } : {}),
   };
 }
 
