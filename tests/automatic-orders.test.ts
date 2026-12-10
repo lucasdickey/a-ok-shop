@@ -37,7 +37,6 @@ const BY_HAND: Record<string, string> = {
   "a-ok-the-typewriter": "no Printful variant or print-ready art",
   "1984-ape": "no Printful variant or print-ready art",
   "ape-ocalypse-drip-dress-for-the-unknown": "no Printful variant or print-ready art",
-  "mixture-of-apes-finetuned-personalities-tee": "no Printful variant or print-ready art",
   "a-ok-operator-turnaround-hoodie": "no Printful variant or print-ready art",
   "a-ok-fuzzy-spectrum-sweatshirt": "no Printful variant or print-ready art",
   // The six all-over prints, which need a saved Printful template, are archived (off sale) since 10 December 2026.

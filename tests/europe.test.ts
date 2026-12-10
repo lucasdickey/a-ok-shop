@@ -178,7 +178,8 @@ test("what is too slow, or unknown, never goes to Europe", () => {
     "a-ok-paperclip-maximizer-hoodie", "a-ok-multithreaded-hoodie",
     // Fuzzy Spectrum (Khaki, 16-23) and Operator Turnaround (2XL 6-15; S and M unread).
     "a-ok-fuzzy-spectrum-sweatshirt", "a-ok-operator-turnaround-hoodie",
-    // The five older products whose garment nobody has identified.
+    // The four older products whose garment nobody has identified, and Mixture of Apes (Asphalt and
+    // Sage have no Europe time read).
     "a-ok-the-typewriter", "mixture-of-apes-finetuned-personalities-tee", "1984-ape",
     "ape-ocalypse-drip-dress-for-the-unknown", "a-ok-baby-ape-little-operator",
     // The monthly deal (garment unrecorded) and the sticker.
