@@ -43,6 +43,10 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Stripe session, agent guide and search data for each) left, the all-over sample cart's quote, session and
  * four route answers now say it is no longer available, and llms.txt (which lists every name) changed.
  * 7 values changed, 24 left; nothing else.
+ *
+ * Grown since for the A-OK cap: its 8 outputs (quote, session, guide and product data) are added,
+ * and the three agent pages that list products, or use the newest as an example, are refreshed.
+ * Every other output still matches.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
