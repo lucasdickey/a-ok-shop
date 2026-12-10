@@ -9,6 +9,7 @@
  *   npm run share-cards -- agents       just the "Send your agent" page's card
  *   npm run share-cards -- llm-shirts   just the LLM shirts page's card
  *   npm run share-cards -- agent-shirts just the AI agent shirts page's card
+ *   npm run share-cards -- data-scientists just the gifts for data scientists page's card
  *
  * Run it after adding a product or changing a price, name, first photo or the sizes on sale: until then the
  * product page shows the site-wide card, and `npm test` says which cards are out of date.
@@ -29,6 +30,7 @@ import { GIFT_GUIDE_SHARE_IMAGE } from "@/app/lib/share";
 import { AGENTS_SHARE_IMAGE } from "@/app/lib/share";
 import { LLM_SHIRTS_SHARE_IMAGE } from "@/app/lib/share";
 import { AGENT_SHIRTS_SHARE_IMAGE } from "@/app/lib/share";
+import { DATA_SCIENTISTS_SHARE_IMAGE } from "@/app/lib/share";
 
 const require = createRequire(import.meta.url);
 // Next's own image codecs (WebP in, PNG and JPEG out); the card renderer can't read WebP.
@@ -86,6 +88,9 @@ const LLM_SHIRTS_PHOTO = "/images/products/a-ok-temperature-zero-tee-black.webp"
 
 /** The AI agent shirts card's photo: the Long-Running Tee, one of the page's picks. */
 const AGENT_SHIRTS_PHOTO = "/images/products/a-ok-long-running-tee-black.webp";
+
+/** The gifts for data scientists card's photo: the Out of Distribution Tee, one of the page's picks. */
+const DATA_SCIENTISTS_PHOTO = "/images/products/a-ok-out-of-distribution-tee-black.webp";
 
 /** Headline size by length, so short names fill the space and long ones still fit in three lines. */
 function headlineSize(name: string): number {
@@ -193,7 +198,8 @@ async function main() {
   const agentsOnly = args.length === 1 && args[0] === "agents";
   const llmShirtsOnly = args.length === 1 && args[0] === "llm-shirts";
   const agentShirtsOnly = args.length === 1 && args[0] === "agent-shirts";
-  const pageOnly = giftGuideOnly || agentsOnly || llmShirtsOnly || agentShirtsOnly;
+  const dataScientistsOnly = args.length === 1 && args[0] === "data-scientists";
+  const pageOnly = giftGuideOnly || agentsOnly || llmShirtsOnly || agentShirtsOnly || dataScientistsOnly;
   const wanted = pageOnly ? [] : args;
   const products = pageOnly ? [] : getAllProducts().filter((p) => wanted.length === 0 || wanted.includes(p.handle));
   if (wanted.length > 0 && products.length !== wanted.length) {
@@ -211,7 +217,7 @@ async function main() {
     return jpeg;
   };
 
-  if (wanted.length === 0 && !giftGuideOnly && !llmShirtsOnly && !agentShirtsOnly) {
+  if (wanted.length === 0 && !giftGuideOnly && !llmShirtsOnly && !agentShirtsOnly && !dataScientistsOnly) {
     // The "Send your agent" page's card (app/agents): no price, so it never needs redrawing for one.
     await draw(
       {
@@ -228,7 +234,7 @@ async function main() {
     console.log(`${AGENTS_SHARE_IMAGE.url}  the agents page`);
   }
 
-  if (wanted.length === 0 && !agentsOnly && !llmShirtsOnly && !agentShirtsOnly) {
+  if (wanted.length === 0 && !agentsOnly && !llmShirtsOnly && !agentShirtsOnly && !dataScientistsOnly) {
     // The gift guide's card (app/gift-guide): no price, so it never needs redrawing for one.
     await draw(
       {
@@ -245,7 +251,7 @@ async function main() {
     console.log(`${GIFT_GUIDE_SHARE_IMAGE.url}  the gift guide`);
   }
 
-  if (wanted.length === 0 && !agentsOnly && !giftGuideOnly && !agentShirtsOnly) {
+  if (wanted.length === 0 && !agentsOnly && !giftGuideOnly && !agentShirtsOnly && !dataScientistsOnly) {
     // The LLM shirts page's card (app/llm-shirts): no price, so it never needs redrawing for one.
     await draw(
       {
@@ -262,7 +268,7 @@ async function main() {
     console.log(`${LLM_SHIRTS_SHARE_IMAGE.url}  the LLM shirts page`);
   }
 
-  if (wanted.length === 0 && !agentsOnly && !giftGuideOnly && !llmShirtsOnly) {
+  if (wanted.length === 0 && !agentsOnly && !giftGuideOnly && !llmShirtsOnly && !dataScientistsOnly) {
     // The AI agent shirts page's card (app/ai-agent-shirts): no price, so it never needs redrawing for one.
     await draw(
       {
@@ -277,6 +283,23 @@ async function main() {
       AGENT_SHIRTS_SHARE_IMAGE.url
     );
     console.log(`${AGENT_SHIRTS_SHARE_IMAGE.url}  the AI agent shirts page`);
+  }
+
+  if (wanted.length === 0 && !agentsOnly && !giftGuideOnly && !llmShirtsOnly && !agentShirtsOnly) {
+    // The gifts for data scientists page's card (app/gifts-for-data-scientists): no price, so it never needs redrawing for one.
+    await draw(
+      {
+        kind: "Gifts for data scientists",
+        name: "For data scientists",
+        line: "Drift, missing values, loss curves.",
+        slipTop: ["Printed to order", "Tees and a hoodie"],
+        slipBottom: "Each joke explained",
+        big: "A–OK",
+        photo: await photoData(DATA_SCIENTISTS_PHOTO),
+      },
+      DATA_SCIENTISTS_SHARE_IMAGE.url
+    );
+    console.log(`${DATA_SCIENTISTS_SHARE_IMAGE.url}  the gifts for data scientists page`);
   }
 
   if (wanted.length === 0 && !pageOnly) {

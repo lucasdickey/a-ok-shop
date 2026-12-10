@@ -5,11 +5,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { agentShirtsSections } from "@/app/lib/agent-shirts";
 import { getAllProducts } from "@/app/lib/catalog";
+import { dataScientistsSections } from "@/app/lib/data-scientist-gifts";
 import { giftGuideSections } from "@/app/lib/gift-guide";
 import { llmShirtsSections } from "@/app/lib/llm-shirts";
 import { AGENTS_LINK_LABEL, topicLinksFor } from "@/app/lib/topic-links";
 
-// Product pages link to the topic pages that list them (the gift guide, LLM shirts, AI agent shirts)
+// Product pages link to the topic pages that list them (the gift guide, LLM shirts, AI agent shirts,
+// gifts for data scientists)
 // and to the agent page, read from each page's own list, and never to a page that doesn't list them.
 
 const root = path.resolve(fileURLToPath(import.meta.url), "../..");
@@ -18,6 +20,7 @@ const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 const pages = [
   { path: "/ai-agent-shirts", sections: agentShirtsSections() },
   { path: "/llm-shirts", sections: llmShirtsSections() },
+  { path: "/gifts-for-data-scientists", sections: dataScientistsSections() },
   { path: "/gift-guide", sections: giftGuideSections() },
 ];
 
@@ -49,6 +52,14 @@ test("the examples read right", () => {
   assert.deepEqual(hrefs("a-ok-escape-key-hoodie"), ["/gift-guide#group-always-cold", "/agents"]);
   // On none of them: only the agent page.
   assert.deepEqual(hrefs("a-ok-mechanical-tee"), ["/agents"]);
+  // On the gifts for data scientists page and two others, in the pages' fixed order.
+  assert.deepEqual(hrefs("a-ok-local-minimum-tee"), [
+    "/llm-shirts#group-how-it-gets-made",
+    "/gifts-for-data-scientists#group-while-it-trains",
+    "/gift-guide#group-trains-models",
+    "/agents",
+  ]);
+  assert.deepEqual(hrefs("a-ok-knowledge-graph-tee"), ["/gifts-for-data-scientists#group-what-is-close", "/agents"]);
   const labels = topicLinksFor("a-ok-long-running-tee").map((link) => link.label);
   assert.deepEqual(labels, [
     "AI agent shirts: While the agent works",
@@ -81,7 +92,12 @@ test("every product on sale links to the agent page, which sends an agent to the
 });
 
 test("each link's anchor is a heading the page draws", () => {
-  for (const file of ["app/ai-agent-shirts/page.tsx", "app/llm-shirts/page.tsx", "app/gift-guide/page.tsx"]) {
+  for (const file of [
+    "app/ai-agent-shirts/page.tsx",
+    "app/llm-shirts/page.tsx",
+    "app/gifts-for-data-scientists/page.tsx",
+    "app/gift-guide/page.tsx",
+  ]) {
     assert.match(read(file), /id=\{`group-\$\{section\.id\}`\}/, file);
     // A jump lands with the heading below the sticky top bar (about 86px tall), not under it.
     assert.match(read(file), /id=\{`group-\$\{section\.id\}`\}\s+className="[^"]*\bscroll-mt-24\b/, file);

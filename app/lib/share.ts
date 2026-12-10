@@ -78,6 +78,14 @@ export const AGENT_SHIRTS_SHARE_IMAGE: ShareImage = {
   alt: "A-OK AI agent shirts: tees and hoodies about AI agents, for the people who build them, with each joke explained.",
 };
 
+/** The gifts for data scientists page's card (/gifts-for-data-scientists), drawn by the same script. No price on it. */
+export const DATA_SCIENTISTS_SHARE_IMAGE: ShareImage = {
+  url: "/images/share/data-scientists.jpg",
+  width: 1200,
+  height: 630,
+  alt: "A-OK gifts for data scientists: tees and a hoodie about drift, missing values, loss curves and embeddings, with each joke explained.",
+};
+
 /** Where a product's drawn card is served. */
 export const shareCardPath = (handle: string) => `/images/share/${handle}.jpg`;
 

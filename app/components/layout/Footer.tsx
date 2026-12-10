@@ -82,6 +82,11 @@ export default function Footer() {
               </Link>
             </li>
             <li>
+              <Link href="/gifts-for-data-scientists" className={linkClass}>
+                Gifts for data scientists
+              </Link>
+            </li>
+            <li>
               <Link href="/team-orders" className={linkClass}>
                 Team orders
               </Link>

@@ -72,7 +72,11 @@ test("the gift guide speaks the words gift buyers search for", () => {
   assert.ok(titles.includes("For a researcher who reads every paper"));
   assert.ok(titles.includes("For someone who thinks about AI safety"));
   const page = read("app/gift-guide/page.tsx");
-  assert.match(page, /For AI engineers, machine learning engineers, data scientists and researchers/);
+  // The same words a visitor reads, with "data scientists" leading to that page (app/gifts-for-data-scientists).
+  assert.match(
+    page,
+    /For AI engineers, machine learning engineers,\{" "\}\s+<Link href="\/gifts-for-data-scientists">data scientists<\/Link> and researchers/
+  );
   assert.match(page, /<li>\{deliveryTime\(\)\}<\/li>/);
   assert.match(page, /<Link href="\/team-orders">Team orders<\/Link> ship to one address\./);
   // The heading people see stays as it was.
