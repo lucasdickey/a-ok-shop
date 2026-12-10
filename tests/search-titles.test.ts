@@ -84,7 +84,8 @@ test("the gift guide speaks the words gift buyers search for", () => {
 });
 
 test("the Infinite Monkeys Tee's search title names the theorem people search for", () => {
-  const product = getProductByHandle("a-ok-infinite-monkeys-tee");
+  // Archived (off sale) since 10 December 2026; its record, search title included, is kept for its return.
+  const product = getProductByHandle("a-ok-infinite-monkeys-tee", { includeArchived: true });
   assert.ok(product);
   assert.equal(product.seo?.title, "A-OK Infinite Monkeys Tee | Infinite Monkey Theorem Shirt");
   assert.equal(productShareMetadata(product).title, "A-OK Infinite Monkeys Tee | Infinite Monkey Theorem Shirt");

@@ -92,12 +92,13 @@ test("the search description's claims hold: tees and hoodies about agents, for p
   for (const pick of builders.picks) assert.ok(handles.includes(pick.handle), pick.handle);
 });
 
-test("no all-over print is featured: their maker is on no labour list, though they stay on sale", () => {
+test("no all-over print is featured: their maker is on no labour list, and they are off sale", () => {
   // The owner's no-sweatshop rule (app/lib/fair-made.ts). The Caps Lock tee, the Multithreaded tee and
-  // hoodie and the Paperclip Maximizer hoodie were here until 10 December 2026.
+  // hoodie and the Paperclip Maximizer hoodie were here until 10 December 2026, when every all-over print
+  // was archived (taken off sale) too.
   const handles = agentShirtsSections().flatMap((section) => section.items.map((item) => item.product.handle));
   for (const handle of ["a-ok-caps-lock-tee", "a-ok-multithreaded-tee", "a-ok-multithreaded-hoodie", "a-ok-paperclip-maximizer-hoodie"]) {
-    assert.ok(onSale.has(handle), `${handle} is still on sale`);
+    assert.ok(!onSale.has(handle), `${handle} is off sale`);
     assert.ok(!handles.includes(handle), handle);
   }
 });

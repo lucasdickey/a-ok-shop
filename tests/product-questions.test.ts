@@ -24,7 +24,8 @@ const colorOf = (node: { selectedOptions?: Array<{ name: string; value: string }
 
 /** The page's inputs for a catalog product: its colors on sale, garment and chart. */
 function inputFor(handle: string, overrides: Partial<ProductQuestionsInput> = {}): ProductQuestionsInput {
-  const product = getProductByHandle(handle) as Product;
+  // Archived products too (the all-over prints, off sale since 10 December 2026), so their answers stay right if they return.
+  const product = getProductByHandle(handle, { includeArchived: true }) as Product;
   assert.ok(product, `${handle} is in the catalog`);
   const colors = Array.from(
     new Set(
