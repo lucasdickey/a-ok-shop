@@ -92,13 +92,13 @@ test("the search description's claims hold: tees and hoodies about agents, for p
   for (const pick of builders.picks) assert.ok(handles.includes(pick.handle), pick.handle);
 });
 
-test("the Multithreaded tee and hoodie sit with the agents that run at once, and say they ship to the US only", () => {
-  // Their text now describes the chips and network nodes their photos show (shop #152).
-  const group = agentShirtsSections().find((section) => section.id === "many-at-once")!;
-  const items = new Map(group.items.map((item) => [item.product.handle, item]));
-  for (const handle of ["a-ok-multithreaded-tee", "a-ok-multithreaded-hoodie"]) {
-    assert.ok(items.has(handle), handle);
-    assert.match(items.get(handle)!.shippingNote ?? "", /US/, handle);
+test("no all-over print is featured: their maker is on no labour list, though they stay on sale", () => {
+  // The owner's no-sweatshop rule (app/lib/fair-made.ts). The Caps Lock tee, the Multithreaded tee and
+  // hoodie and the Paperclip Maximizer hoodie were here until 10 December 2026.
+  const handles = agentShirtsSections().flatMap((section) => section.items.map((item) => item.product.handle));
+  for (const handle of ["a-ok-caps-lock-tee", "a-ok-multithreaded-tee", "a-ok-multithreaded-hoodie", "a-ok-paperclip-maximizer-hoodie"]) {
+    assert.ok(onSale.has(handle), `${handle} is still on sale`);
+    assert.ok(!handles.includes(handle), handle);
   }
 });
 
@@ -115,10 +115,9 @@ test("each product's shipping note is the product page's own", () => {
     for (const { product, shippingNote } of section.items) assert.equal(shippingNote, giftGuideShippingNote(product));
   }
   const notes = new Map(agentShirtsSections().flatMap((s) => s.items.map((item) => [item.product.handle, item.shippingNote])));
-  // All-over prints reach the US only, and say so; a plain tee that reaches Canada carries no note.
-  assert.match(notes.get("a-ok-paperclip-maximizer-hoodie") ?? "", /US/);
-  assert.match(notes.get("a-ok-caps-lock-tee") ?? "", /US/);
+  // A tee and a hoodie that reach Canada in every color carry no note.
   assert.equal(notes.get("a-ok-long-running-tee"), null);
+  assert.equal(notes.get("a-ok-escape-key-hoodie"), null);
 });
 
 test("delivery wording is the shop's own: its delivery sentence and Christmas line, nothing by hand", () => {

@@ -5,7 +5,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type Stripe from "stripe";
 import sitemap from "@/app/sitemap";
-import { findCatalogVariant, getAllProducts } from "@/app/lib/catalog";
+import { getAllProducts } from "@/app/lib/catalog";
+import { garmentFor, isFairMade } from "@/app/lib/fair-made";
 import { buildCheckoutLabels } from "@/app/lib/checkout-labels";
 import { christmasOrderByLine, NO_DELIVERY_TIME } from "@/app/lib/christmas-delivery";
 import {
@@ -19,10 +20,8 @@ import {
 import { GIFT_GUIDE_GROUPS, giftGuideShippingNote } from "@/app/lib/gift-guide";
 import { itemListJsonLd, jsonLdText } from "@/app/lib/item-list";
 import { ownerAlertEmail, toOrder } from "@/app/lib/paid-orders";
-import { MAKERS } from "@/app/lib/product-questions";
 import { DATA_SCIENTISTS_SHARE_IMAGE, SHARE_CARD_SIZE, shareMetadata } from "@/app/lib/share";
 import { SITE_URL } from "@/app/lib/site";
-import { garmentOf } from "@/app/lib/size-charts";
 import { sizesOnSale } from "@/app/lib/sizes";
 import {
   IN_SHOP_SOURCE_TAGS,
@@ -61,16 +60,9 @@ test("every pick is on sale today, with a delivery time on record, and none appe
 });
 
 test("every pick is printed on a garment whose maker is on a labour group's list", () => {
-  // The owner's no-sweatshop rule: all-over prints and the Cotton Heritage sweatshirt have no maker
-  // on record (MAKERS in app/lib/product-questions.ts), so none of them can be picked here.
+  // The owner's no-sweatshop rule, the same for every topic page (app/lib/fair-made.ts; tests/fair-made.test.ts).
   for (const { handle } of picks) {
-    const product = onSale.get(handle)!;
-    const garment = garmentOf(
-      product,
-      all,
-      (p) => findCatalogVariant(p.variants.edges[0]?.node.id ?? "")?.product.printful?.placement
-    );
-    assert.ok(garment && MAKERS[garment], `${handle} is printed on ${garment ?? "an unknown garment"}, whose maker isn't on record`);
+    assert.ok(isFairMade(onSale.get(handle)!), `${handle} is printed on ${garmentFor(onSale.get(handle)!) ?? "an unknown garment"}, whose maker isn't on a list`);
   }
 });
 
