@@ -26,11 +26,13 @@ export default function GiftPickCard({
   /** The guide's visit tag: kept for the visit on an add, as a click on a product link keeps it. */
   sourceTag: string;
 }) {
-  const { addToCart } = useCart();
+  const { cart, addToCart } = useCart();
   const options = useMemo(() => quickAddOptions(product), [product]);
   const [color, setColor] = useState<string | null>(options?.startColor ?? null);
   const [size, setSize] = useState('');
   const [message, setMessage] = useState('');
+  // The cart line the last "Added" message is about: once it leaves the cart, the message goes too.
+  const [addedLine, setAddedLine] = useState<string | null>(null);
   const sizeRef = useRef<HTMLSelectElement>(null);
 
   const card = (
@@ -49,26 +51,32 @@ export default function GiftPickCard({
   const add = () => {
     if (!chosenSize) {
       setMessage('Pick a size first.');
+      setAddedLine(null);
       sizeRef.current?.focus();
       return;
     }
     const { line, variant } = cartLineFor({ product, ...lineInputs(product), color, size: chosenSize });
     if (!variant) {
-      setMessage('That colour and size isn’t available right now.');
+      setMessage('That color and size isn’t available right now.');
+      setAddedLine(null);
       return;
     }
     rememberSourceTagIfNone(sourceTag);
     addToCart({ ...line, quantity: 1 });
     setMessage(`Added ${chosenSize}${color ? ` ${color}` : ''}.`);
+    setAddedLine(line.id);
   };
+  const shownMessage = addedLine && !cart.some((item) => item.id === addedLine) ? '' : message;
 
   return (
-    <div className="flex flex-col">
+    // From two cards a row, every name takes two lines' room, so a name that wraps doesn't drop its
+    // card's Color, Size and Add below the cards beside it.
+    <div className="flex flex-col sm:[&_h3]:min-h-[2lh]">
       {card}
       <div className="mt-3 flex items-end gap-2">
         {options.colors.length > 1 && (
           <label className="min-w-0 flex-1">
-            <span className="micro block">Colour</span>
+            <span className="micro block">Color</span>
             <select
               id={`${id}-color`}
               value={color ?? ''}
@@ -118,9 +126,9 @@ export default function GiftPickCard({
         </button>
       </div>
       <p id={`${id}-status`} role="status" className="mt-1 min-h-[1.25rem] text-sm font-semibold text-primary">
-        {message}
+        {shownMessage}
       </p>
-      <Link href={productHref} className="text-sm">
+      <Link href={productHref} className="text-link text-sm">
         {options.colors.length === 1 && color ? `In ${color}. ` : ''}Size chart and details
       </Link>
     </div>

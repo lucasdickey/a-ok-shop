@@ -113,7 +113,8 @@ export default function LlmShirtsPage() {
             {/* Only while the shop's Christmas line says an order may not arrive in time. */}
             <ChristmasLateNote lines={lines} />
             <li>
-              More by who they suit: <Link href="/gift-guide">gifts for people in AI</Link>, or{" "}
+              More by who they suit: <Link href="/gift-guide">gifts for people in AI</Link>,{" "}
+              <Link href="/gifts-for-data-scientists">gifts for data scientists</Link>, or{" "}
               <Link href="/products">the whole shop</Link>.
             </li>
           </ul>

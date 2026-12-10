@@ -109,8 +109,8 @@ export default function DataScientistsPage() {
             <li>
               We ship to {SHIPPING_REGION}.{" "}
               {openEuropeCountries().length === 0
-                ? "Any piece or colour that ships to US addresses only is marked above."
-                : "Any piece or colour that doesn't ship to Canada is marked above."}{" "}
+                ? "Any piece or color that ships to US addresses only is marked above."
+                : "Any piece or color that doesn't ship to Canada is marked above."}{" "}
               Shipping is free from {formatCents(FREE_SHIPPING_THRESHOLD_CENTS)}, and a flat{" "}
               {formatCents(FLAT_SHIPPING_CENTS)} below that.{europeAlsoLines() ? ` ${europeAlsoLines()}` : ""}
             </li>
