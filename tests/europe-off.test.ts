@@ -63,6 +63,10 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * every other Bella + Canvas 3001 White tee, and its lines now carry Printful SKUs. Only its White
  * quote, its two Stripe sessions and its agent guide changed. 4 values; nothing else.
  *
+ * Refreshed again when the Baby Ape tee's White (Bella + Canvas 3001 White, 6-9 business days to
+ * Canada) opened to Canada: its White quote and Stripe session now allow Canada, and its agent guide
+ * and search data name only Natural (10-12) as US only. 4 values; nothing else.
+ *
  * Refreshed again when the agent checkout fixes (#94) merged with main: llms.txt and index.md now
  * describe the machine-payment dry run and its refused test flags. The returns sentence is main's.
  * 2 values; nothing else.

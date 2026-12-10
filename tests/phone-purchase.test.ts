@@ -42,7 +42,7 @@ const clothing = () => getAllProducts().filter((product) => isClothing(product.p
 
 // --- 1. Size chart -------------------------------------------------------------------------------
 
-test("every garment the shop sells gets a chart; only the four with no garment on record go without", () => {
+test("every garment the shop sells gets a chart; only the three with no garment on record go without", () => {
   const without = clothing()
     .filter((product) => !chartOf(product.handle).chart)
     .map((product) => product.handle)
@@ -68,6 +68,7 @@ test("each product is matched to the garment its record names, older ones throug
     ["a-ok-operator-turnaround-hoodie", "chaser"],
     ["a-ok-caps-lock-tee", "aopTee"], // printed edge to edge; archived, read from its kept record
     ["a-ok-paperclip-maximizer-hoodie", "aopHoodie"],
+    ["a-ok-cap", "ccCap"], // a hat whose copy names Comfort Colors; one size, so no chart
   ];
   for (const [handle, garment] of cases) {
     const product = getProductByHandle(handle, { includeArchived: true });

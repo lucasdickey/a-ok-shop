@@ -59,7 +59,7 @@ export const CHRISTMAS_RULES: Readonly<Record<number, ChristmasRule>> = {
 
 /**
  * Products with no Printful delivery time on record, so no date is given for them anywhere:
- * the four older products whose blank nobody has identified, the monthly-deal hoodie (blank
+ * the three older products whose blank nobody has identified, the monthly-deal hoodie (blank
  * unrecorded) and the sticker (no Printful product named). Any other garment's slowest time is
  * in SLOWEST_BUSINESS_DAYS. A cart line with no handle yet counts as unknown too.
  */
@@ -67,7 +67,6 @@ export const NO_DELIVERY_TIME: ReadonlySet<string> = new Set([
   "a-ok-the-typewriter",
   "1984-ape",
   "ape-ocalypse-drip-dress-for-the-unknown",
-  "a-ok-baby-ape-little-operator",
   MONTHLY_DEAL_HANDLE,
   "a-ok-machine-payable-sticker",
 ]);
