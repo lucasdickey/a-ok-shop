@@ -80,9 +80,13 @@ export default function GiftPickCard({
     // which would make a card with a Color picker wider, its photo taller, than the card beside it.
     <div className="flex flex-col sm:row-span-4 sm:grid sm:grid-cols-1 sm:grid-rows-subgrid">
       {card}
-      <div className="mt-3 flex items-end gap-2">
+      {/* A card narrower than 16.5rem (four across from 1024 to about 1366 px, two across near 640 px,
+          the narrowest phones) has too little room left for a colour name beside Size and Add: the
+          Color picker then takes a line of its own, and Size grows beside Add. The query sits on this
+          line, not on the card: a query container there would end the subgrid that levels the rows. */}
+      <div className="mt-3 flex flex-wrap items-end gap-2 [container-type:inline-size]">
         {options.colors.length > 1 && (
-          <label className="min-w-0 flex-1">
+          <label className="min-w-0 flex-1 [@container(max-width:16.5rem)]:basis-full">
             <span className="micro block">Color</span>
             <select
               id={`${id}-color`}
@@ -101,7 +105,13 @@ export default function GiftPickCard({
             </select>
           </label>
         )}
-        <label className={options.colors.length > 1 ? 'w-[5.5rem] shrink-0' : 'min-w-0 flex-1'}>
+        <label
+          className={
+            options.colors.length > 1
+              ? 'w-[5.5rem] shrink-0 [@container(max-width:16.5rem)]:w-auto [@container(max-width:16.5rem)]:min-w-0 [@container(max-width:16.5rem)]:flex-1'
+              : 'min-w-0 flex-1'
+          }
+        >
           <span className="micro block">Size</span>
           <select
             ref={sizeRef}
