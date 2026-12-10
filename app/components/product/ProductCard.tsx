@@ -87,8 +87,13 @@ export default function ProductCard({
       <div className="receipt-tear isolate flex flex-1 flex-col bg-club-slip p-3 [text-shadow:0_0_2px_#FFFBED,0_0_4px_#FFFBED,0_0_6px_#FFFBED] sm:p-4">
         <PixelFade />
         <p className="micro text-primary">{categoryLabel}</p>
-        <h3 className="mt-1.5 flex flex-col gap-1 text-[15px] font-bold leading-tight sm:mt-2 sm:flex-row sm:justify-between sm:gap-3 sm:text-[17px]">
-          <Link href={href} className="no-underline hover:underline">
+        {/* From sm the price sits beside the name while the name's longest word and the price fit
+            side by side, and wraps below the name when they don't (a long name on a narrow card,
+            such as the Hallucination Club tees four across at 1024px): the name starts from no
+            width and grows into the line, so only its longest word decides whether the price fits.
+            A word longer than the whole card breaks rather than run past its edge. */}
+        <h3 className="mt-1.5 flex flex-col gap-1 text-[15px] font-bold leading-tight sm:mt-2 sm:flex-row sm:flex-wrap sm:gap-x-3 sm:gap-y-1 sm:text-[17px]">
+          <Link href={href} className="max-w-full no-underline [overflow-wrap:break-word] hover:underline sm:flex-1">
             {title}
           </Link>
           <span className="shrink-0">${price.toFixed(2)}</span>
