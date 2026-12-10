@@ -88,6 +88,7 @@ export async function POST(request: NextRequest) {
       }),
       reuseKey: analyticsId ?? undefined,
       shipTo,
+      giftMessage: true,
     });
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: 400 });
