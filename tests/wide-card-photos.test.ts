@@ -76,20 +76,30 @@ function fileWidth(url: string): number {
   return fileWidths.get(url)!;
 }
 
-/** A `sizes` length at a screen width: "45vw", "calc(50vw - 26px)" or "calc(152.7vw - 109px)". */
+/** A `sizes` length at a screen width: "45vw", "360px", "calc(50vw - 26px)" or "calc(152.7vw - 109px)". */
 function lengthAt(length: string, screenWidth: number): number {
   const calc = length.match(/^calc\(([\d.]+)vw - (\d+)px\)$/);
   if (calc) return (Number(calc[1]) * screenWidth) / 100 - Number(calc[2]);
   const vw = length.match(/^(\d+)vw$/);
   if (vw) return (Number(vw[1]) * screenWidth) / 100;
+  const px = length.match(/^(\d+)px$/);
+  if (px) return Number(px[1]);
   throw new Error(`unknown length ${length}`);
+}
+
+/** The phone length of a `sizes` hint at a screen width: the first `(max-width: Npx)` the screen fits. */
+function phoneLength(sizes: string, screenWidth: number): number {
+  for (const part of sizes.split(/,\s*(?![^()]*\))/)) {
+    const media = part.match(/^\(max-width: (\d+)px\)\s+(.+)$/);
+    assert.ok(media && Number(media[1]) <= 767, `${sizes} has no phone length for ${screenWidth}px`);
+    if (screenWidth <= Number(media[1])) return lengthAt(media[2], screenWidth);
+  }
+  throw new Error(`no phone length for ${screenWidth}px in ${sizes}`);
 }
 
 /** The file a browser loads: from Next's own srcset, the narrowest candidate at least as wide as asked. */
 function chosenFile(src: string, sizes: string, screen: { width: number; dpr: number }): string {
-  const media = sizes.split(/,\s*(?![^()]*\))/)[0].match(/^\(max-width: (\d+)px\)\s+(.+)$/);
-  assert.ok(media && screen.width <= Number(media[1]), sizes);
-  const asked = lengthAt(media[2], screen.width) * screen.dpr;
+  const asked = phoneLength(sizes, screen.width) * screen.dpr;
   const { props } = getImageProps({ src, alt: "", fill: true, sizes, loader: productPhotoLoader });
   const candidates = String(props.srcSet)
     .split(", ")
@@ -286,4 +296,70 @@ test("the product page draws and sizes its main photo by one rule", () => {
     page,
     /sizes=\{productPagePhotoSizes\(\{ closeUp: selectedFit === 'close-up', contained: selectedFit === 'contain', photo: selectedImage \}\)\}/
   );
+});
+
+/*
+ * The chest close-up on phones (9 December 2026). On its own row or as the product page's main photo it is
+ * drawn at twice a box the screen less 72px wide, wider than the photo itself on every phone. Its hint, the
+ * screen less 40px, sent a 360px phone at density 2 the 640 copy for 1,152px drawn. Below 400px it now asks
+ * for 360px, so density 2 and 3 load at least the 1080 copy, and no phone loads a narrower file than before.
+ */
+const CLOSE_UP_PHONES = [
+  ...PHONES,
+  { name: "phone 320 at 2", width: 320, dpr: 2 },
+  { name: "phone 360 at 3", width: 360, dpr: 3 },
+  { name: "phone 393 at 2.75", width: 393, dpr: 2.75 },
+  { name: "phone 412 at 2.625", width: 412, dpr: 2.625 },
+  { name: "phone 430 at 2", width: 430, dpr: 2 },
+];
+
+test("on phones a chest close-up loads at least the 1080 copy, and never a narrower file than before", () => {
+  const closeUps = photos.filter((p) => p.presentation === "chest-detail" && p.url.startsWith("/images/"));
+  const yellow = closeUps.find((p) => p.url.endsWith("a-ok-all-angles-tee-yellow-front.webp"));
+  assert.ok(yellow);
+  const plain = "calc(100vw - 40px)";
+  for (const photo of closeUps) {
+    const hints = [
+      {
+        what: "product page",
+        sizes: productPagePhotoSizes({ closeUp: true, photo }),
+        before: `(max-width: 767px) ${plain}, (max-width: 1360px) 90vw, 1200px`,
+      },
+      {
+        what: "card on its own row",
+        sizes: cardPhotoSizes({ closeUp: true, photo }),
+        before: `(max-width: 720px) ${plain}, (max-width: 1100px) 100vw, 66vw`,
+      },
+    ];
+    for (const { what, sizes, before } of hints) {
+      for (const screen of CLOSE_UP_PHONES) {
+        const was = chosenFile(photo.url, before, screen);
+        const now = chosenFile(photo.url, sizes, screen);
+        const where = `${photo.url} (${what}) on ${screen.name}: ${was} then ${now}`;
+        assert.ok(fileWidth(now) >= Math.min(1080, photo.width), where);
+        assert.ok(fileWidth(now) >= fileWidth(was), where);
+      }
+    }
+  }
+  // The 360px phone at density 2 got the 640 copy; now the 1080 copy, not the photo itself.
+  const before = `(max-width: 767px) ${plain}, (max-width: 1360px) 90vw, 1200px`;
+  const page = productPagePhotoSizes({ closeUp: true, photo: yellow });
+  assert.match(chosenFile(yellow.url, before, PHONES[0]), /\/sized\/640\//);
+  assert.match(chosenFile(yellow.url, page, PHONES[0]), /\/sized\/1080\//);
+});
+
+test("a close-up asks for at least 360px below 400px on its own row and the product page, not in the shop's grid", () => {
+  assert.equal(
+    productPagePhotoSizes({ closeUp: true }),
+    "(max-width: 400px) 360px, (max-width: 767px) calc(100vw - 40px), (max-width: 1360px) 90vw, 1200px"
+  );
+  assert.equal(
+    cardPhotoSizes({ closeUp: true }),
+    "(max-width: 400px) 360px, (max-width: 720px) calc(100vw - 40px), (max-width: 1100px) 100vw, 66vw"
+  );
+  assert.equal(cardPhotoSizes({ closeUp: true, phoneColumns: 2 }), "(max-width: 720px) calc(100vw - 88px), (max-width: 1100px) 100vw, 66vw");
+  assert.ok(!productPagePhotoSizes().includes("(max-width: 400px)"));
+  assert.ok(!cardPhotoSizes().includes("(max-width: 400px)"));
+  // At 400px the plain hint asks 360px too, so the two meet.
+  assert.equal(lengthAt("calc(100vw - 40px)", 400), 360);
 });

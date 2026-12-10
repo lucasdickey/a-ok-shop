@@ -36,12 +36,23 @@ export function productPhotoLoader({ src, width }: { src: string; width: number;
  * `sizes` hints: how wide a photo shows at each screen width, so the browser asks for a copy at least
  * that wide. A chest close-up is drawn at twice its box (scale-[2]), so above phone widths it asks for
  * twice the width, and an ordinary desktop screen gets the photo itself, as before the copies. A full-width
- * phone photo keeps the plain hint: it already gets the 1080 copy, within 4% of the 1122 px photo, and
- * asking for more would only send the full photo over mobile data. A close-up in the shop's grid of two
- * asks for twice its box, as drawn: the 1080 copy on a 390px phone at density 3, the 640 on a 360px
- * phone at density 2.
+ * phone close-up keeps the plain hint, never under 360px (CLOSE_UP_PHONE_FLOOR, below): it gets at least
+ * the 1080 copy, within 4% of the 1122 px photo, and asking for its drawn width would only send the full
+ * photo over mobile data. A close-up in the shop's grid of two asks for twice its box, as drawn: the 1080
+ * copy on a 390px phone at density 3, the 640 on a 360px phone at density 2.
  */
 const CLOSE_UP_ZOOM = 2;
+
+/*
+ * A chest close-up on a phone, on its own row or as the product page's main photo, is drawn at twice a box
+ * the screen less 72px wide: 1,152 device px on a 360px phone at density 2, wider than the photo itself. Its
+ * plain hint, the screen less 40px, asked for 640px there, so that phone loaded the 640 copy. Below 400px it
+ * now asks for 360px, so density 2 and 3 load the 1080 copy (62 KB; the 1122px photo itself is 191 KB, 4%
+ * wider for three times the weight). From 400px the plain hint asks for at least 360px and is kept, so no
+ * phone loads a narrower file than before.
+ */
+const CLOSE_UP_PHONE_MIN = 360;
+const CLOSE_UP_PHONE_FLOOR = `(max-width: ${CLOSE_UP_PHONE_MIN + 40}px) ${CLOSE_UP_PHONE_MIN}px, `;
 
 /** A photo's own width and height in px, from the catalog. */
 type PhotoShape = { width?: number; height?: number };
@@ -96,7 +107,7 @@ const PAGE_BOX_ASPECT = 1; // the product page's main photo box (aspect-square)
  * shape over the box's (coverScale): Hallucination Club (4:3) at 1.53 times. On phones such a photo asks
  * for that drawn width, so it loads a copy as wide as it shows (a 1080 copy drawn 1,456px wide on a 390px
  * phone, before). A photo that fits keeps its hint, as does one of unknown shape, and a close-up on its
- * own row (see above). Desktop hints don't change.
+ * own row (see above, never under 360px). Desktop hints don't change.
  */
 export function cardPhotoSizes({
   closeUp = false,
@@ -117,7 +128,8 @@ export function cardPhotoSizes({
   } else {
     phone = scale === null ? PHONE_FULL_WIDTH_BEFORE : PHONE_FULL_WIDTH;
   }
-  return `(max-width: 720px) ${phone}, (max-width: 1100px) ${50 * zoom}vw, ${33 * zoom}vw`;
+  const floor = closeUp && phoneColumns === 1 ? CLOSE_UP_PHONE_FLOOR : "";
+  return `${floor}(max-width: 720px) ${phone}, (max-width: 1100px) ${50 * zoom}vw, ${33 * zoom}vw`;
 }
 
 /** A photo on the product page, as the catalog lists it. */
@@ -145,7 +157,8 @@ export function productPagePhotoFit(
  * (coverScale): Hallucination Club (4:3) at 1.34 times. On phones it asks for that drawn width, as a card
  * does, so a 390px phone at density 3 loads the 1,400px photo, not the 1080 copy drawn 1,274px wide. Pass
  * `contained` for a photo fitted whole inside the box (productPagePhotoFit): it is drawn no wider than the
- * box and keeps its hint, as do a close-up and a photo of unknown shape. Desktop hints don't change.
+ * box and keeps its hint, as do a close-up (never under 360px, see CLOSE_UP_PHONE_FLOOR) and a photo of
+ * unknown shape. Desktop hints don't change.
  */
 export function productPagePhotoSizes({
   closeUp = false,
@@ -158,5 +171,6 @@ export function productPagePhotoSizes({
   if (closeUp || scale === null) phone = PHONE_FULL_WIDTH_BEFORE;
   else if (fitsBox(photo, PAGE_BOX_ASPECT)) phone = PHONE_FULL_WIDTH;
   else phone = contained ? PHONE_FULL_WIDTH_BEFORE : scaledLength(100, 72, scale);
-  return `(max-width: 767px) ${phone}, (max-width: 1360px) ${45 * zoom}vw, ${600 * zoom}px`;
+  const floor = closeUp ? CLOSE_UP_PHONE_FLOOR : "";
+  return `${floor}(max-width: 767px) ${phone}, (max-width: 1360px) ${45 * zoom}vw, ${600 * zoom}px`;
 }
