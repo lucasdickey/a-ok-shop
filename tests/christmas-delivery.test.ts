@@ -330,7 +330,7 @@ test("the late line itself is unchanged by the gift card sentence", () => {
 test("the gift card wording: after paying, no arrival promise, nothing pushy", () => {
   const sentence = CHRISTMAS_GIFT_CARD_LINE;
   assert.match(sentence, /^After you pay, /);
-  assert.match(sentence, /print a card/);
+  assert.match(sentence, /print a note/);
   assert.equal(sentence.split(". ").length, 1);
   for (const text of [sentence, CHRISTMAS_GIFT_CARD_DETAIL]) {
     assert.doesNotMatch(text, /\d|!|hurry|last chance|only \d|soon|quick|don't miss|guarantee|will arrive|arrives|in time|perfect|free/i);

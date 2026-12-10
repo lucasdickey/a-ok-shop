@@ -56,7 +56,7 @@ export default function ChristmasOrderBy({
           track('christmas_gift_card_opened', { placement });
         }}
       >
-        <summary className="cursor-pointer underline underline-offset-2">What the card shows</summary>
+        <summary className="cursor-pointer underline underline-offset-2">What the note shows</summary>
         <p className="mt-1">{CHRISTMAS_GIFT_CARD_DETAIL}</p>
       </details>
     </div>
