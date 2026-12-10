@@ -133,7 +133,7 @@ export function buildLlmsTxt(): string {
 
 > A-OK (Apes On Keys) sells nerd streetwear "for the confidently incorrect": print-on-demand tees and hoodies, plus Chaos Monkeys, a daily series of AI-made ape posters that shoppers can ask us to print. Prices are in US dollars, checkout runs on Stripe, and ${ordersShipTo()}.
 
-Every tee and hoodie is printed when it's ordered, ${clothingSizesWords()}, in the colors listed on its page. Because each item is made to order, all sales are final: there are no returns for a change of mind or a size that doesn't fit. Defects and wrong items are refunded or replaced if reported within 7 days of delivery (see the returns policy).
+Every tee and hoodie is printed when it's ordered, ${clothingSizesWords()}, in the colors listed on its page. Because each item is made to order, returns are for defects and wrong items only, reported within 7 days of delivery.
 
 ${howAgentsCanShop()}
 

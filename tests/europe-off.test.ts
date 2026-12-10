@@ -49,7 +49,7 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Every other output still matches.
  *
  * Refreshed again when the agent checkout fixes (#94) merged with main: llms.txt and index.md now
- * describe the machine-payment dry run and its refused test flags, and llms.txt says all sales are final.
+ * describe the machine-payment dry run and its refused test flags. The returns sentence is main's.
  * 2 values; nothing else.
  */
 
