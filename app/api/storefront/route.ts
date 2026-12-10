@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { getAllProducts, getProductsByCategory } from "@/app/lib/catalog";
 import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
+import { listedForAgents } from "@/app/lib/fair-made";
 import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 
 // What the storefront shows, for the in-page agent tools (components/WebMcpTools.tsx).
 // Built from the same catalog as the shop pages, so it never lists agent-only items.
+// `products` holds only fair-made products (app/lib/fair-made.ts): the agent's search reads those alone.
+// The others stay on sale, so they come under `unlisted`, for an agent that already names one by handle.
 export const dynamic = "force-static";
 
 const CATEGORIES = [
@@ -21,7 +24,9 @@ export async function GET() {
     }
   }
 
-  const products = getAllProducts().map((product) => {
+  const all = getAllProducts();
+  const listed = new Set(listedForAgents(all, all).map((product) => product.id));
+  const items = all.map((product) => {
     const variants = product.variants.edges.map(({ node }) => {
       const option = (name: string) =>
         node.selectedOptions?.find((o) => o.name.toLowerCase() === name)?.value;
@@ -37,6 +42,7 @@ export async function GET() {
     const sizesFor = (color?: string) => (blankSizes.length > 0 ? sizesInColor(blankSizes, variants, color) : []);
     return {
       handle: product.handle,
+      listed: listed.has(product.id),
       title: product.title,
       url: `/products/${product.handle}`,
       category: categoryOf.get(product.id) ?? product.productType,
@@ -66,5 +72,9 @@ export async function GET() {
     url: `/chaos-monkeys#n${monkey.id}`,
   }));
 
-  return NextResponse.json({ products, chaosMonkeys });
+  return NextResponse.json({
+    products: items.filter((item) => item.listed),
+    unlisted: items.filter((item) => !item.listed),
+    chaosMonkeys,
+  });
 }

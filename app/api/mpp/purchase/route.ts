@@ -183,7 +183,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: `Product not found: ${item.handle}` }, { status: 404 });
       }
 
-      const variant = product.variants?.edges?.find(
+      let variant = product.variants?.edges?.find(
         (edge: any) => isSameId(edge.node.id, item.variantId)
       )?.node;
 
@@ -222,6 +222,17 @@ export async function POST(request: NextRequest) {
             { error: `${product.title}${where} comes in ${inColor.join(', ')}` },
             { status: 400 }
           );
+        }
+        // Use the variant of this color in the size chosen, as the store checkout does, so the
+        // order's variant, SKU and size agree and Printful can take it without a hand order
+        // (planPrintfulOrder refuses a line whose variant is another size). A product whose
+        // variants carry no size keeps the variant sent.
+        const sized = product.variants.edges.find(
+          (edge: any) => optionOf(edge.node, 'color') === color && optionOf(edge.node, 'size') === item.size
+        )?.node;
+        if (sized && !isSameId(sized.id, variant.id)) {
+          variant = sized;
+          item.variantId = sized.id;
         }
       } else {
         delete item.size;

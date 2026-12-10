@@ -24,6 +24,7 @@ import { europeCountriesFor, europeNames, openEuropeCountries } from "@/app/lib/
 
 type StoreProduct = {
   handle: string;
+  listed: boolean;
   title: string;
   url: string;
   category: string;
@@ -38,7 +39,8 @@ type StoreProduct = {
   variants: Array<{ id: string; color?: string; size?: string; available: boolean }>;
 };
 type StoreMonkey = { id: string; title: string; slogan: string; joke: string; date: string; image: string; url: string };
-type Storefront = { products: StoreProduct[]; chaosMonkeys: StoreMonkey[] };
+// `products` are the fair-made ones search offers; `unlisted` are on sale but off the agents' lists (app/lib/fair-made.ts).
+type Storefront = { products: StoreProduct[]; unlisted: StoreProduct[]; chaosMonkeys: StoreMonkey[] };
 
 type ToolInput = Record<string, unknown>;
 type Tool = {
@@ -128,9 +130,15 @@ export default function WebMcpTools() {
     const europe = openEuropeCountries();
 
     const findProduct = async (handle: unknown) => {
-      const { products } = await loadStorefront();
+      const { products, unlisted } = await loadStorefront();
       const key = String(handle ?? "");
-      return products.find((p) => p.handle === key) ?? products.find((p) => sameText(p.title, key)) ?? null;
+      // A product off the agents' lists is still on sale: it answers to its exact handle, never to search or a title.
+      return (
+        products.find((p) => p.handle === key) ??
+        products.find((p) => sameText(p.title, key)) ??
+        unlisted.find((p) => p.handle === key) ??
+        null
+      );
     };
 
     const tools: Tool[] = [
@@ -192,6 +200,10 @@ export default function WebMcpTools() {
             })),
             photo: absolute(product.image),
             printed_on_demand: product.sizes.length > 0,
+            ...(!product.listed && {
+              in_search: false,
+              note: "Not in search or the shop's agent feeds: we list only products whose garment maker we can show is on an independent labour group's list, and we can't show that for this one yet. It is still on sale.",
+            }),
           };
         },
       },
