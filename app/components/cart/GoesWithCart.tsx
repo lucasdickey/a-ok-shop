@@ -1,0 +1,205 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useCart, type CartItem } from './CartProvider';
+import { track } from '@/app/lib/analytics';
+import {
+  cartSizePreferences,
+  describeReason,
+  pickCartLine,
+  pickColor,
+  pickImage,
+  presetPickSize,
+  type GoesWithCard,
+} from '@/app/lib/goes-with-card';
+import { sizesInColor } from '@/app/lib/sizes';
+import { isUsOnly, usOnlyPlace } from '@/app/lib/us-only';
+
+// One request per cart's contents per visit. A failed request is forgotten, so the next open tries again.
+// `handles` is each cart variant's product handle, as the server knows it, for the cart's shipping note.
+type Loaded = { picks: GoesWithCard[]; from: string[]; handles: Record<string, string> };
+const loaded = new Map<string, Promise<Loaded>>();
+function loadPicks(variantIds: string[]): Promise<Loaded> {
+  const key = variantIds.join(',');
+  let picks = loaded.get(key);
+  if (!picks) {
+    const query = new URLSearchParams(variantIds.map((id) => ['variant', id]));
+    picks = fetch(`/api/goes-with?${query}`)
+      .then((response) => {
+        if (!response.ok) throw new Error(`goes-with: ${response.status}`);
+        return response.json() as Promise<{ picks?: GoesWithCard[]; from?: string[]; handles?: Record<string, string> }>;
+      })
+      .then((body) => ({ picks: body.picks ?? [], from: body.from ?? [], handles: body.handles ?? {} }))
+      .catch((error) => {
+        loaded.delete(key);
+        throw error;
+      });
+    loaded.set(key, picks);
+  }
+  return picks;
+}
+
+/**
+ * Under the cart's lines: one or two products that go with what is in it (app/lib/goes-with.ts),
+ * each with a size picker and an Add button. Says why in a few words; no timers, no pressure.
+ */
+export default function GoesWithCart({ showPicks = true }: {
+  /** False where picks don't belong (the monthly deal page): it then only fills in handles for the shipping note. */
+  showPicks?: boolean;
+} = {}) {
+  const { cart, isOpen, addToCart, closeCart, fillHandles } = useCart();
+  const variantIds = Array.from(new Set(cart.map((item) => item.variantId).filter(Boolean))).sort();
+  const key = variantIds.join(',');
+  const [result, setResult] = useState<({ key: string } & Loaded) | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !key || result?.key === key) return;
+    let cancelled = false;
+    loadPicks(key.split(',')).then(
+      (body) => {
+        // Lines saved without a handle (before the shipping note) get it here, so the note covers them.
+        fillHandles(body.handles);
+        if (!cancelled) setResult({ key, ...body });
+      },
+      () => {} // no picks this time; the cart works as before
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, key, result?.key, fillHandles]);
+
+  // Picks for an earlier cart stay up until the new ones arrive, minus anything now in the cart.
+  const inCart = new Set(cart.map((item) => item.variantId));
+  const picks = (result?.picks ?? []).filter((pick) => !pick.variants?.some((variant) => inCart.has(variant.id)));
+  if (!showPicks || cart.length === 0 || picks.length === 0) return null;
+
+  const from = result?.from.join(',') ?? '';
+
+  return (
+    <section aria-labelledby="cart-goes-with-title" className="mt-4 border-2 border-dark bg-club-paper p-3">
+      <h3 id="cart-goes-with-title" className="micro text-[10px] text-dark-light">
+        Goes with your cart
+      </h3>
+      <ul>
+        {picks.map((pick, index) => (
+          <GoesWithRow
+            key={pick.handle}
+            pick={pick}
+            position={index + 1}
+            preferredColors={cart.map((item) => item.color)}
+            cartSizes={cartSizePreferences(cart)}
+            from={from}
+            onAdd={addToCart}
+            onOpen={closeCart}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function GoesWithRow({
+  pick,
+  position,
+  preferredColors,
+  cartSizes,
+  from,
+  onAdd,
+  onOpen,
+}: {
+  pick: GoesWithCard;
+  position: number;
+  preferredColors: Array<string | undefined>;
+  /** The cart's sizes, best first (cartSizePreferences): the first one sold here is preset. */
+  cartSizes: string[];
+  from: string;
+  onAdd: (item: CartItem) => void;
+  onOpen: () => void;
+}) {
+  const color = pickColor(pick, preferredColors);
+  const image = pickImage(pick, color);
+  const needsSize = pick.sizes.length > 0;
+  // Only the sizes sold in this color (White XS can be off sale while other colors keep it).
+  const sizes = sizesInColor(pick.sizes, pick.variants ?? [], color);
+  const [chosenSize, setChosenSize] = useState('');
+  const size =
+    (chosenSize && sizes.includes(chosenSize) ? chosenSize : '') || presetPickSize(sizes, cartSizes);
+
+  const matchesColor = (variant: { color?: string }) => !color || !variant.color || variant.color === color;
+  const variant =
+    (size && pick.variants?.find((v) => matchesColor(v) && v.size === size)) ||
+    pick.variants?.find(matchesColor);
+  const canAdd = Boolean(variant && (!needsSize || (size && sizes.includes(size))));
+  const href = color ? `/products/${pick.handle}?color=${encodeURIComponent(color)}` : `/products/${pick.handle}`;
+  const event = (action: 'opened' | 'added') =>
+    track('goes_with_pick', { placement: 'cart', action, from, pick: pick.handle, reason: pick.reason.kind, position });
+
+  const add = () => {
+    if (!variant || !canAdd) return;
+    const lineSize = needsSize ? size : undefined;
+    event('added');
+    onAdd(pickCartLine(pick, variant.id, { size: lineSize, color, imageUrl: image?.url }));
+  };
+
+  return (
+    <li className="mt-3 flex gap-3 border-t border-dashed border-dark pt-3 text-sm first:mt-2 first:border-t-0 first:pt-0">
+      <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden border-2 border-dark bg-club-yellow">
+        {image && <Image src={image.url} alt="" fill className="object-cover" sizes="56px" />}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="micro text-[10px] text-primary">{describeReason(pick.reason)}</p>
+        <div className="flex justify-between gap-2">
+          <Link
+            href={href}
+            onClick={() => {
+              event('opened');
+              onOpen();
+            }}
+            className="truncate font-semibold underline-offset-4 hover:underline"
+          >
+            {pick.title}
+          </Link>
+          <span className="shrink-0 font-mono">${pick.price.toFixed(2)}</span>
+        </div>
+        <div className="mt-2 flex items-center gap-2">
+          {needsSize && (
+            <label className="font-mono text-[11px] uppercase">
+              <span className="sr-only">Size for {pick.title}</span>
+              <select
+                value={size}
+                onChange={(e) => setChosenSize(e.target.value)}
+                className="min-h-[40px] border-2 border-dark bg-club-slip px-1 text-xs"
+              >
+                <option value="" disabled>
+                  Size
+                </option>
+                {sizes.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {color && <span className="truncate font-mono text-[11px] uppercase text-dark-light">{color}</span>}
+          <button
+            type="button"
+            onClick={add}
+            disabled={!canAdd}
+            aria-label={`Add ${pick.title} to cart`}
+            className="ml-auto min-h-[40px] shrink-0 border-2 border-dark bg-club-yellow px-3 font-mono text-[11px] uppercase hover:bg-club-slip disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Add
+          </button>
+        </div>
+        {/* The cart says where it ships; a pick that would narrow that says so before it is added
+            (app/lib/us-only.ts). Checkout then takes US addresses only, as for any US-only line. */}
+        {isUsOnly(pick.handle, color) && (
+          <p className="mt-1 text-[11px] text-dark-light">Ships to {usOnlyPlace()}.</p>
+        )}
+      </div>
+    </li>
+  );
+}

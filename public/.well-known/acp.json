@@ -18,19 +18,13 @@
       "method": "POST",
       "description": "Create a Stripe Checkout Session for product purchase. Send dry_run: true to get a quote without creating a session (for testing).",
       "requires": ["cart.items"]
-    },
-    "delegate_payment": {
-      "url": "https://a-ok.ai/api/acp/delegate-payment",
-      "method": "POST",
-      "description": "Create a Stripe Payment Intent for delegated payment",
-      "requires": ["amount"]
     }
   },
   "capabilities": {
     "catalog_browsing": true,
     "variant_selection": true,
     "hosted_checkout": true,
-    "delegate_payment": true,
+    "delegate_payment": false,
     "automatic_tax": true,
     "promotion_codes": true,
     "multiple_currencies": false,

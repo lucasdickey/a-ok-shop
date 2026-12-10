@@ -1,0 +1,75 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { getAllProducts } from "@/app/lib/catalog";
+import { isPickable } from "@/app/lib/goes-with";
+import { getClothingSizes, isClothing } from "@/app/lib/sizes";
+import { priceStoreCart, type CartItemInput } from "@/app/lib/store-checkout";
+import { isUsOnly } from "@/app/lib/us-only";
+import {
+  FLAT_SHIPPING_CENTS,
+  FREE_SHIPPING_THRESHOLD_CENTS,
+  formatCents,
+  freeShippingProgress,
+  toCents,
+} from "@/app/lib/free-shipping";
+
+// The cart's free-shipping note (app/components/cart/FreeShippingNote.tsx) must say what checkout charges.
+
+test("the note states today's rule: free from $50.00, else a flat $9.99", () => {
+  assert.equal(FREE_SHIPPING_THRESHOLD_CENTS, 5000);
+  assert.equal(FLAT_SHIPPING_CENTS, 999);
+  assert.equal(formatCents(FREE_SHIPPING_THRESHOLD_CENTS), "$50.00");
+  assert.equal(formatCents(FLAT_SHIPPING_CENTS), "$9.99");
+});
+
+test("the gap, the bar and the mark", () => {
+  assert.deepEqual(freeShippingProgress(3000), { qualifies: false, remainingCents: 2000, percent: 60 });
+  assert.deepEqual(freeShippingProgress(4999), { qualifies: false, remainingCents: 1, percent: 99 });
+  assert.deepEqual(freeShippingProgress(5000), { qualifies: true, remainingCents: 0, percent: 100 });
+  assert.deepEqual(freeShippingProgress(12000), { qualifies: true, remainingCents: 0, percent: 100 });
+  assert.deepEqual(freeShippingProgress(0), { qualifies: false, remainingCents: 5000, percent: 0 });
+  assert.deepEqual(freeShippingProgress(Number.NaN), { qualifies: false, remainingCents: 5000, percent: 0 });
+  assert.deepEqual(freeShippingProgress(-100), { qualifies: false, remainingCents: 5000, percent: 0 });
+});
+
+test("dollars as the cart keeps them turn into exact cents", () => {
+  // 3 x $16.67 is 50.010000000000005 in floating point.
+  assert.equal(toCents(16.67 * 3), 5001);
+  assert.equal(toCents(0.1 + 0.2), 30);
+  assert.equal(toCents(29.99), 2999);
+  assert.equal(toCents(Number.POSITIVE_INFINITY), 0);
+  assert.equal(formatCents(2001), "$20.01");
+});
+
+// One real catalog line, priced as checkout prices it.
+function lineFor(predicate: (handle: string, color?: string) => boolean): { item: CartItemInput; cents: number } {
+  for (const product of getAllProducts()) {
+    if (!isPickable(product)) continue;
+    const sizes = isClothing(product.productType, product.tags) ? getClothingSizes(product) : [];
+    for (const { node: variant } of product.variants.edges) {
+      if (!variant.availableForSale) continue;
+      const color = variant.selectedOptions?.find((option) => option.name.toLowerCase() === "color")?.value;
+      if (!predicate(product.handle, color)) continue;
+      const cents = Math.round(parseFloat(variant.price.amount) * 100);
+      if (!(cents > 0 && cents < FREE_SHIPPING_THRESHOLD_CENTS)) continue;
+      return { item: { variantId: variant.id, quantity: 1, size: sizes[0], color }, cents };
+    }
+  }
+  throw new Error("no catalog line under $50 matches");
+}
+
+for (const [where, predicate] of [
+  ["a cart that can ship to Canada", (handle: string, color?: string) => !isUsOnly(handle, color)],
+  ["a US-only cart", (handle: string, color?: string) => isUsOnly(handle, color)],
+] as const) {
+  test(`checkout charges what the note says, for ${where}`, () => {
+    const { item, cents } = lineFor(predicate);
+    for (let quantity = 1; quantity <= Math.ceil(FREE_SHIPPING_THRESHOLD_CENTS / cents) + 1; quantity++) {
+      const priced = priceStoreCart([{ ...item, quantity }]);
+      assert.ok(!("error" in priced), `checkout refused the cart: ${"error" in priced ? priced.error : ""}`);
+      const note = freeShippingProgress(cents * quantity);
+      assert.equal(priced.subtotalCents, cents * quantity);
+      assert.equal(priced.shippingCents, note.qualifies ? 0 : FLAT_SHIPPING_CENTS, `${quantity} x ${formatCents(cents)}`);
+    }
+  });
+}

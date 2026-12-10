@@ -1,5 +1,5 @@
 import Redis from 'ioredis';
-import { MPPOrder } from '@/app/types/mpp';
+import type { MPPOrder } from '@/app/types/mpp';
 import { errorForLog } from '@/app/lib/log-safe';
 
 /**

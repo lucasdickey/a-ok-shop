@@ -147,6 +147,9 @@ export type SimpleProduct = {
         id: string;
         url: string;
         altText: string;
+        /** The photo's own size in px, so its `sizes` hint can tell one wider than its box. */
+        width?: number;
+        height?: number;
         color?: string;
         presentation?: "chest-detail";
       };
@@ -258,6 +261,8 @@ function loadMappedProducts(): SimpleProduct[] {
           id: edge.node.id,
           url: edge.node.url,
           altText: edge.node.altText || product.title,
+          width: edge.node.width,
+          height: edge.node.height,
           color: edge.node.color,
           presentation: edge.node.presentation,
         },
