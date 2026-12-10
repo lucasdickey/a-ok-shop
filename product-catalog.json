@@ -3,6 +3,1955 @@
     "edges": [
       {
         "node": {
+          "id": "gid://a-ok/Product/8940000000061",
+          "handle": "a-ok-long-context-long-sleeve-tee",
+          "title": "A-OK Long Context Long Sleeve Tee",
+          "description": "Our Apes on Keys operator holds both ends of a long red scroll. The ends got read. The blank middle sags to the floor. The Long Context design on a Bella + Canvas 3501 long-sleeve tee in Black, Navy, Heather Grey and White.",
+          "descriptionHtml": "<p><strong>Reads it all. Remembers the ends. Long sleeves.</strong></p><p>We gave the ape the whole document.</p><p>It kept the first page and the last one. The middle ended up on the floor.</p><p>The <strong>Long Context Long Sleeve Tee</strong> has our Apes on Keys operator holding a red scroll that runs from one fist down to the sneakers and back up to the other. The lines at both ends are filled in. Everything between them hangs blank and piles up on the floor. Red cap. Headphones on. Eyes wide.</p><p>The same design as the Long Context Tee, with the sleeves the name was asking for.</p><p><strong>Full context. Selective recall. A-OK.</strong></p><ul><li>Center-chest graphic, about 7.8 inches wide and 15 inches tall. No slogan on the shirt. The only lettering is A-OK on the cap and Apes on Keys on the hoodie.</li><li>Red, black and cream artwork. On Black and Navy, the black ink prints in bone cream.</li><li>Bella + Canvas 3501 Unisex Long Sleeve Tee: combed ring-spun cotton, regular fit, side-seamed, with 2-inch ribbed cuffs. Solid colors are 100% cotton; Heather Grey is 90% cotton, 10% polyester.</li><li>Sizes S to 2XL.</li><li>Colors: Black, Navy, Heather Grey and White.</li><li>White ships to US addresses only: we can't yet get it to Canada within two weeks. Black, Navy and Heather Grey ship to the US and Canada.</li><li>The pictures are drawn mockups made from the print file, not photos.</li></ul>",
+          "productType": "Long Sleeve T-Shirts",
+          "vendor": "A-OK Shop",
+          "tags": [
+            "Long sleeve tees",
+            "T-shirts",
+            "A-OK",
+            "Apes on Keys",
+            "long context",
+            "context window",
+            "lost in the middle",
+            "AI satire",
+            "scroll"
+          ],
+          "seo": {
+            "title": "A-OK Long Context Long Sleeve Tee | Remembers the Ends",
+            "description": "An ape reads both ends of a long scroll while the blank middle sags to the floor. AI-satire long-sleeve tee on a Bella + Canvas 3501."
+          },
+          "swatches": {
+            "Black": "#131313",
+            "Navy": "#161324",
+            "Heather Grey": "#b5b4b4",
+            "White": "#ffffff"
+          },
+          "supportedSizes": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL"
+          ],
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Black": "merch/2026-12-10-long-sleeve/a-ok-long-context-long-sleeve-print-light-ink.png",
+              "Navy": "merch/2026-12-10-long-sleeve/a-ok-long-context-long-sleeve-print-light-ink.png",
+              "Heather Grey": "merch/2026-12-10-long-sleeve/a-ok-long-context-long-sleeve-print.png",
+              "White": "merch/2026-12-10-long-sleeve/a-ok-long-context-long-sleeve-print.png"
+            }
+          },
+          "priceRange": {
+            "minVariantPrice": {
+              "amount": "40.0",
+              "currencyCode": "USD"
+            },
+            "maxVariantPrice": {
+              "amount": "40.0",
+              "currencyCode": "USD"
+            }
+          },
+          "compareAtPriceRange": {
+            "minVariantPrice": {
+              "amount": "0.0",
+              "currencyCode": "USD"
+            },
+            "maxVariantPrice": {
+              "amount": "0.0",
+              "currencyCode": "USD"
+            }
+          },
+          "images": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000401",
+                  "url": "/images/products/a-ok-long-context-long-sleeve-tee-black.webp",
+                  "altText": "Drawn mockup of the Black A-OK Long Context Long Sleeve Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000402",
+                  "url": "/images/products/a-ok-long-context-long-sleeve-tee-navy.webp",
+                  "altText": "Drawn mockup of the Navy A-OK Long Context Long Sleeve Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000403",
+                  "url": "/images/products/a-ok-long-context-long-sleeve-tee-heather-grey.webp",
+                  "altText": "Drawn mockup of the Heather Grey A-OK Long Context Long Sleeve Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Heather Grey"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000404",
+                  "url": "/images/products/a-ok-long-context-long-sleeve-tee-white.webp",
+                  "altText": "Drawn mockup of the White A-OK Long Context Long Sleeve Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              }
+            ]
+          },
+          "variants": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003101",
+                  "title": "Black / S",
+                  "sku": "printful-10094",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003102",
+                  "title": "Black / M",
+                  "sku": "printful-10095",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003103",
+                  "title": "Black / L",
+                  "sku": "printful-10096",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003104",
+                  "title": "Black / XL",
+                  "sku": "printful-10097",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003105",
+                  "title": "Black / 2XL",
+                  "sku": "printful-10098",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003106",
+                  "title": "Navy / S",
+                  "sku": "printful-10124",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003107",
+                  "title": "Navy / M",
+                  "sku": "printful-10125",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003108",
+                  "title": "Navy / L",
+                  "sku": "printful-10126",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003109",
+                  "title": "Navy / XL",
+                  "sku": "printful-10127",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003110",
+                  "title": "Navy / 2XL",
+                  "sku": "printful-10128",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003111",
+                  "title": "Heather Grey / S",
+                  "sku": "printful-10088",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Heather Grey"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003112",
+                  "title": "Heather Grey / M",
+                  "sku": "printful-10089",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Heather Grey"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003113",
+                  "title": "Heather Grey / L",
+                  "sku": "printful-10090",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Heather Grey"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003114",
+                  "title": "Heather Grey / XL",
+                  "sku": "printful-10091",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Heather Grey"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003115",
+                  "title": "Heather Grey / 2XL",
+                  "sku": "printful-10092",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Heather Grey"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003116",
+                  "title": "White / S",
+                  "sku": "printful-10142",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003117",
+                  "title": "White / M",
+                  "sku": "printful-10143",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003118",
+                  "title": "White / L",
+                  "sku": "printful-10144",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003119",
+                  "title": "White / XL",
+                  "sku": "printful-10145",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003120",
+                  "title": "White / 2XL",
+                  "sku": "printful-10146",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "options": [
+            {
+              "id": "gid://a-ok/ProductOption/89400000000911",
+              "name": "Color",
+              "values": [
+                "Black",
+                "Navy",
+                "Heather Grey",
+                "White"
+              ]
+            },
+            {
+              "id": "gid://a-ok/ProductOption/89400000000912",
+              "name": "Size",
+              "values": [
+                "S",
+                "M",
+                "L",
+                "XL",
+                "2XL"
+              ]
+            }
+          ],
+          "collections": {
+            "edges": []
+          },
+          "onlineStoreUrl": "",
+          "availableForSale": true,
+          "createdAt": "2026-12-10T21:00:00.000Z",
+          "updatedAt": "2026-12-10T21:00:00.000Z",
+          "publishedAt": "2026-12-10T21:00:00.000Z"
+        }
+      },
+      {
+        "node": {
+          "id": "gid://a-ok/Product/8940000000062",
+          "handle": "a-ok-long-running-long-sleeve-tee",
+          "title": "A-OK Long-Running Long Sleeve Tee",
+          "description": "Our Apes on Keys operator as a pixel endless-runner sprite, 72 hours into the session with the stamina bar still full. The Long-Running design on a Bella + Canvas 3501 long-sleeve tee in Black, Navy, White and Red.",
+          "descriptionHtml": "<p><strong>72 hours in. Full bar. Sleeves down.</strong></p><p>The agent was given a task on Monday. It is now Thursday, and colder.</p><p>The <strong>Long-Running Long Sleeve Tee</strong> draws our Apes on Keys operator as an endless-runner sprite, mid-stride under a 72H counter and a stamina bar that has not moved. A-OK cap. Red headphones. Red hoodie. Sneakers still going.</p><p>The signposts he has passed are blank. Nobody remembers what the task was. The session continues.</p><p><strong>Still running. Still fresh. A-OK.</strong></p><ul><li>Pixel-sprite runner graphic with &quot;72H&quot; and a full stamina bar, about 11 inches wide, centered on the chest.</li><li>Red, black and cream artwork; on Black and Navy, the black ink prints in bone cream.</li><li>Bella + Canvas 3501 Unisex Long Sleeve Tee: combed ring-spun cotton, regular fit, side-seamed, with 2-inch ribbed cuffs. Solid colors are 100% cotton.</li><li>Sizes S to 2XL.</li><li>Colors: Black, Navy, White and Red.</li><li>White and Red ship to US addresses only: we can't yet get them to Canada within two weeks. Black and Navy ship to the US and Canada.</li><li>The pictures are drawn mockups made from the print file, not photos.</li></ul>",
+          "productType": "Long Sleeve T-Shirts",
+          "vendor": "A-OK Shop",
+          "tags": [
+            "Long sleeve tees",
+            "T-shirts",
+            "A-OK",
+            "Apes on Keys",
+            "pixel art",
+            "endless runner",
+            "AI agents",
+            "long-running agent",
+            "AI satire"
+          ],
+          "seo": {
+            "title": "A-OK Long-Running Long Sleeve Tee | Pixel Ape Endless Runner",
+            "description": "Pixel-sprite ape 72 hours into an agent session, stamina bar still full. Long-sleeve tee on a Bella + Canvas 3501."
+          },
+          "swatches": {
+            "Black": "#131313",
+            "Navy": "#161324",
+            "White": "#ffffff",
+            "Red": "#b9091d"
+          },
+          "supportedSizes": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL"
+          ],
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Black": "merch/2026-12-10-long-sleeve/a-ok-long-running-long-sleeve-print-light-ink.png",
+              "Navy": "merch/2026-12-10-long-sleeve/a-ok-long-running-long-sleeve-print-light-ink.png",
+              "White": "merch/2026-12-10-long-sleeve/a-ok-long-running-long-sleeve-print.png",
+              "Red": "merch/2026-12-10-long-sleeve/a-ok-long-running-long-sleeve-print.png"
+            }
+          },
+          "priceRange": {
+            "minVariantPrice": {
+              "amount": "40.0",
+              "currencyCode": "USD"
+            },
+            "maxVariantPrice": {
+              "amount": "40.0",
+              "currencyCode": "USD"
+            }
+          },
+          "compareAtPriceRange": {
+            "minVariantPrice": {
+              "amount": "0.0",
+              "currencyCode": "USD"
+            },
+            "maxVariantPrice": {
+              "amount": "0.0",
+              "currencyCode": "USD"
+            }
+          },
+          "images": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000405",
+                  "url": "/images/products/a-ok-long-running-long-sleeve-tee-black.webp",
+                  "altText": "Drawn mockup of the Black A-OK Long-Running Long Sleeve Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000406",
+                  "url": "/images/products/a-ok-long-running-long-sleeve-tee-navy.webp",
+                  "altText": "Drawn mockup of the Navy A-OK Long-Running Long Sleeve Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000407",
+                  "url": "/images/products/a-ok-long-running-long-sleeve-tee-white.webp",
+                  "altText": "Drawn mockup of the White A-OK Long-Running Long Sleeve Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000408",
+                  "url": "/images/products/a-ok-long-running-long-sleeve-tee-red.webp",
+                  "altText": "Drawn mockup of the Red A-OK Long-Running Long Sleeve Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              }
+            ]
+          },
+          "variants": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003121",
+                  "title": "Black / S",
+                  "sku": "printful-10094",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003122",
+                  "title": "Black / M",
+                  "sku": "printful-10095",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003123",
+                  "title": "Black / L",
+                  "sku": "printful-10096",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003124",
+                  "title": "Black / XL",
+                  "sku": "printful-10097",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003125",
+                  "title": "Black / 2XL",
+                  "sku": "printful-10098",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003126",
+                  "title": "Navy / S",
+                  "sku": "printful-10124",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003127",
+                  "title": "Navy / M",
+                  "sku": "printful-10125",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003128",
+                  "title": "Navy / L",
+                  "sku": "printful-10126",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003129",
+                  "title": "Navy / XL",
+                  "sku": "printful-10127",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003130",
+                  "title": "Navy / 2XL",
+                  "sku": "printful-10128",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003131",
+                  "title": "White / S",
+                  "sku": "printful-10142",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003132",
+                  "title": "White / M",
+                  "sku": "printful-10143",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003133",
+                  "title": "White / L",
+                  "sku": "printful-10144",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003134",
+                  "title": "White / XL",
+                  "sku": "printful-10145",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003135",
+                  "title": "White / 2XL",
+                  "sku": "printful-10146",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003136",
+                  "title": "Red / S",
+                  "sku": "printful-10136",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003137",
+                  "title": "Red / M",
+                  "sku": "printful-10137",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003138",
+                  "title": "Red / L",
+                  "sku": "printful-10138",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003139",
+                  "title": "Red / XL",
+                  "sku": "printful-10139",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003140",
+                  "title": "Red / 2XL",
+                  "sku": "printful-10140",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "options": [
+            {
+              "id": "gid://a-ok/ProductOption/89400000000913",
+              "name": "Color",
+              "values": [
+                "Black",
+                "Navy",
+                "White",
+                "Red"
+              ]
+            },
+            {
+              "id": "gid://a-ok/ProductOption/89400000000914",
+              "name": "Size",
+              "values": [
+                "S",
+                "M",
+                "L",
+                "XL",
+                "2XL"
+              ]
+            }
+          ],
+          "collections": {
+            "edges": []
+          },
+          "onlineStoreUrl": "",
+          "availableForSale": true,
+          "createdAt": "2026-12-10T21:00:00.000Z",
+          "updatedAt": "2026-12-10T21:00:00.000Z",
+          "publishedAt": "2026-12-10T21:00:00.000Z"
+        }
+      },
+      {
+        "node": {
+          "id": "gid://a-ok/Product/8940000000063",
+          "handle": "a-ok-deepfake-long-sleeve-tee",
+          "title": "A-OK Deepfake Long Sleeve Tee",
+          "description": "The Apes on Keys operator holds up a mask of his own face on a stick: a deepfake made by the original. Flawless. Undetectable. Also him. The Deepfake design on a Bella + Canvas 3501 long-sleeve tee in Black, Navy, Heather Grey, White and Red.",
+          "descriptionHtml": "<p><strong>Flawless. Undetectable. Also him.</strong></p><p>We asked for a convincing synthetic face.</p><p>The ape brought his own.</p><p>The <strong>Deepfake Long Sleeve Tee</strong> shows our Apes on Keys operator in the red hoodie, A-OK cap and headphones, holding up a mask of his own face on a stick. Same eyes. Same open-mouthed shock. The cap and headphones did not make it into the training data.</p><p>Both faces look equally surprised by the result. Neither has offered a way to tell them apart.</p><p><strong>Generated in-house. Verified by nobody. A-OK.</strong></p><ul><li>Center-chest graphic, about 11 inches wide.</li><li>Red, black and cream artwork with a torn-paper edge and a cracked, distressed finish.</li><li>Bella + Canvas 3501 Unisex Long Sleeve Tee: combed ring-spun cotton, regular fit, side-seamed, with 2-inch ribbed cuffs. Solid colors are 100% cotton; Heather Grey is 90% cotton, 10% polyester.</li><li>Sizes S to 2XL.</li><li>Colors: Black, Navy, Heather Grey, White and Red.</li><li>White and Red ship to US addresses only: we can't yet get them to Canada within two weeks. Black, Navy and Heather Grey ship to the US and Canada.</li><li>The pictures are drawn mockups made from the print file, not photos.</li></ul>",
+          "productType": "Long Sleeve T-Shirts",
+          "vendor": "A-OK Shop",
+          "tags": [
+            "Long sleeve tees",
+            "T-shirts",
+            "A-OK",
+            "Apes on Keys",
+            "ape graphic",
+            "AI satire",
+            "deepfake",
+            "synthetic media",
+            "red hoodie"
+          ],
+          "seo": {
+            "title": "A-OK Deepfake Long Sleeve Tee | AI Satire Ape Graphic",
+            "description": "An ape holds up a flawless mask of his own face. Flawless. Undetectable. Also him. An AI-culture satire long-sleeve tee from A-OK and Apes on Keys."
+          },
+          "swatches": {
+            "Black": "#131313",
+            "Navy": "#161324",
+            "Heather Grey": "#b5b4b4",
+            "White": "#ffffff",
+            "Red": "#b9091d"
+          },
+          "supportedSizes": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL"
+          ],
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Black": "merch/2026-12-10-long-sleeve/a-ok-deepfake-long-sleeve-print.png",
+              "Navy": "merch/2026-12-10-long-sleeve/a-ok-deepfake-long-sleeve-print.png",
+              "Heather Grey": "merch/2026-12-10-long-sleeve/a-ok-deepfake-long-sleeve-print.png",
+              "White": "merch/2026-12-10-long-sleeve/a-ok-deepfake-long-sleeve-print.png",
+              "Red": "merch/2026-12-10-long-sleeve/a-ok-deepfake-long-sleeve-print.png"
+            }
+          },
+          "priceRange": {
+            "minVariantPrice": {
+              "amount": "40.0",
+              "currencyCode": "USD"
+            },
+            "maxVariantPrice": {
+              "amount": "40.0",
+              "currencyCode": "USD"
+            }
+          },
+          "compareAtPriceRange": {
+            "minVariantPrice": {
+              "amount": "0.0",
+              "currencyCode": "USD"
+            },
+            "maxVariantPrice": {
+              "amount": "0.0",
+              "currencyCode": "USD"
+            }
+          },
+          "images": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000409",
+                  "url": "/images/products/a-ok-deepfake-long-sleeve-tee-black.webp",
+                  "altText": "Drawn mockup of the Black A-OK Deepfake Long Sleeve Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000410",
+                  "url": "/images/products/a-ok-deepfake-long-sleeve-tee-navy.webp",
+                  "altText": "Drawn mockup of the Navy A-OK Deepfake Long Sleeve Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000411",
+                  "url": "/images/products/a-ok-deepfake-long-sleeve-tee-heather-grey.webp",
+                  "altText": "Drawn mockup of the Heather Grey A-OK Deepfake Long Sleeve Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Heather Grey"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000412",
+                  "url": "/images/products/a-ok-deepfake-long-sleeve-tee-white.webp",
+                  "altText": "Drawn mockup of the White A-OK Deepfake Long Sleeve Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000413",
+                  "url": "/images/products/a-ok-deepfake-long-sleeve-tee-red.webp",
+                  "altText": "Drawn mockup of the Red A-OK Deepfake Long Sleeve Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              }
+            ]
+          },
+          "variants": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003141",
+                  "title": "Black / S",
+                  "sku": "printful-10094",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003142",
+                  "title": "Black / M",
+                  "sku": "printful-10095",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003143",
+                  "title": "Black / L",
+                  "sku": "printful-10096",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003144",
+                  "title": "Black / XL",
+                  "sku": "printful-10097",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003145",
+                  "title": "Black / 2XL",
+                  "sku": "printful-10098",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003146",
+                  "title": "Navy / S",
+                  "sku": "printful-10124",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003147",
+                  "title": "Navy / M",
+                  "sku": "printful-10125",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003148",
+                  "title": "Navy / L",
+                  "sku": "printful-10126",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003149",
+                  "title": "Navy / XL",
+                  "sku": "printful-10127",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003150",
+                  "title": "Navy / 2XL",
+                  "sku": "printful-10128",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003151",
+                  "title": "Heather Grey / S",
+                  "sku": "printful-10088",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Heather Grey"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003152",
+                  "title": "Heather Grey / M",
+                  "sku": "printful-10089",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Heather Grey"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003153",
+                  "title": "Heather Grey / L",
+                  "sku": "printful-10090",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Heather Grey"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003154",
+                  "title": "Heather Grey / XL",
+                  "sku": "printful-10091",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Heather Grey"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003155",
+                  "title": "Heather Grey / 2XL",
+                  "sku": "printful-10092",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Heather Grey"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003156",
+                  "title": "White / S",
+                  "sku": "printful-10142",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003157",
+                  "title": "White / M",
+                  "sku": "printful-10143",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003158",
+                  "title": "White / L",
+                  "sku": "printful-10144",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003159",
+                  "title": "White / XL",
+                  "sku": "printful-10145",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003160",
+                  "title": "White / 2XL",
+                  "sku": "printful-10146",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003161",
+                  "title": "Red / S",
+                  "sku": "printful-10136",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003162",
+                  "title": "Red / M",
+                  "sku": "printful-10137",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003163",
+                  "title": "Red / L",
+                  "sku": "printful-10138",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003164",
+                  "title": "Red / XL",
+                  "sku": "printful-10139",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003165",
+                  "title": "Red / 2XL",
+                  "sku": "printful-10140",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "options": [
+            {
+              "id": "gid://a-ok/ProductOption/89400000000915",
+              "name": "Color",
+              "values": [
+                "Black",
+                "Navy",
+                "Heather Grey",
+                "White",
+                "Red"
+              ]
+            },
+            {
+              "id": "gid://a-ok/ProductOption/89400000000916",
+              "name": "Size",
+              "values": [
+                "S",
+                "M",
+                "L",
+                "XL",
+                "2XL"
+              ]
+            }
+          ],
+          "collections": {
+            "edges": []
+          },
+          "onlineStoreUrl": "",
+          "availableForSale": true,
+          "createdAt": "2026-12-10T21:00:00.000Z",
+          "updatedAt": "2026-12-10T21:00:00.000Z",
+          "publishedAt": "2026-12-10T21:00:00.000Z"
+        }
+      },
+      {
+        "node": {
           "id": "gid://a-ok/Product/8940000000060",
           "handle": "a-ok-cap",
           "title": "A-OK Cap",

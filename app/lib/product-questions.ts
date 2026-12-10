@@ -43,6 +43,10 @@ export const MAKERS: Readonly<Partial<Record<GarmentKey, { maker: string; listed
     maker: "Bella + Canvas",
     listedBy: "a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories",
   },
+  bc3501: {
+    maker: "Bella + Canvas",
+    listedBy: "a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories",
+  },
   gildan18500: {
     maker: "Gildan",
     listedBy: "a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories",

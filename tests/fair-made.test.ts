@@ -49,7 +49,7 @@ test("every topic page picks only products whose garment maker is on a labour gr
 
 test("the rule follows the shop's maker record: listed makers in, the rest out", () => {
   // Listed: Bella + Canvas 3001 tee, Gildan 18500 hoodie, Stanley/Stella Chaser hoodie, Comfort Colors cap.
-  assert.deepEqual(Object.keys(MAKERS).sort(), ["bc3001", "ccCap", "chaser", "gildan18500"]);
+  assert.deepEqual(Object.keys(MAKERS).sort(), ["bc3001", "bc3501", "ccCap", "chaser", "gildan18500"]);
   for (const handle of [
     "a-ok-long-running-tee",
     "a-ok-escape-key-hoodie",

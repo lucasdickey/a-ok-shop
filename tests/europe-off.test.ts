@@ -71,6 +71,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * as the topic pages do: it dropped the five on sale whose garment maker is on no labour list (the two
  * Cotton Heritage sweatshirts, Hallucinated Keystrokes, Ape-ocalypse Drip and 2034 Prophecy). Only
  * llms.txt changed. 1 value; nothing else.
+ *
+ * Grown since for the three long-sleeve tees (Long Context, Long-Running and Deepfake on the Bella + Canvas
+ * 3501): their 32 outputs (a quote and Stripe session per colour, a guide and product data each) are added,
+ * and the three agent pages that list products are refreshed. With main's catalog and this change's code,
+ * every output matched; nothing else changed.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
