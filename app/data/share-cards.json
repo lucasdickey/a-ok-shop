@@ -4,10 +4,11 @@
       "file": "/images/share/1984-ape.jpg",
       "width": 1200,
       "height": 630,
-      "name": "2034 PROPHECY",
+      "name": "2034 Prophecy",
       "line": "",
       "price": "$75",
-      "photo": "/images/products/1984-ape-0.png"
+      "photo": "/images/products/1984-ape-0.png",
+      "sizes": "XS–2XL"
     },
     "a-ok-ai-powered-tee": {
       "file": "/images/share/a-ok-ai-powered-tee.jpg",
@@ -16,7 +17,8 @@
       "name": "AI-Powered",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-ai-powered-tee-red.webp"
+      "photo": "/images/products/a-ok-ai-powered-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-all-angles-tee": {
       "file": "/images/share/a-ok-all-angles-tee.jpg",
@@ -25,7 +27,8 @@
       "name": "All Angles",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-all-angles-tee-yellow-front.webp"
+      "photo": "/images/products/a-ok-all-angles-tee-yellow-front.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-auto-compact-tee": {
       "file": "/images/share/a-ok-auto-compact-tee.jpg",
@@ -34,7 +37,8 @@
       "name": "Auto-Compact",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-auto-compact-tee-black.webp"
+      "photo": "/images/products/a-ok-auto-compact-tee-black.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-baby-ape-little-operator": {
       "file": "/images/share/a-ok-baby-ape-little-operator.jpg",
@@ -43,7 +47,8 @@
       "name": "Baby Ape",
       "line": "Little Operator",
       "price": "$30",
-      "photo": "/images/products/a-ok-baby-ape-little-operator-0.webp"
+      "photo": "/images/products/a-ok-baby-ape-little-operator-0.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-blueprint-sweatshirt": {
       "file": "/images/share/a-ok-blueprint-sweatshirt.jpg",
@@ -52,7 +57,8 @@
       "name": "Blueprint",
       "line": "",
       "price": "$75",
-      "photo": "/images/products/a-ok-blueprint-sweatshirt-team-royal-front.png"
+      "photo": "/images/products/a-ok-blueprint-sweatshirt-team-royal-front.png",
+      "sizes": "S–2XL"
     },
     "a-ok-caps-lock-tee": {
       "file": "/images/share/a-ok-caps-lock-tee.jpg",
@@ -61,7 +67,8 @@
       "name": "Caps Lock",
       "line": "",
       "price": "$45",
-      "photo": "/images/products/a-ok-caps-lock-tee-front.webp"
+      "photo": "/images/products/a-ok-caps-lock-tee-front.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-data-augmentation-tee": {
       "file": "/images/share/a-ok-data-augmentation-tee.jpg",
@@ -70,7 +77,8 @@
       "name": "Data Augmentation",
       "line": "",
       "price": "$45",
-      "photo": "/images/products/a-ok-data-augmentation-tee-front.webp"
+      "photo": "/images/products/a-ok-data-augmentation-tee-front.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-deep-learning-tee": {
       "file": "/images/share/a-ok-deep-learning-tee.jpg",
@@ -79,7 +87,8 @@
       "name": "Deep Learning",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-deep-learning-tee-red.webp"
+      "photo": "/images/products/a-ok-deep-learning-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-deepfake-hoodie": {
       "file": "/images/share/a-ok-deepfake-hoodie.jpg",
@@ -88,7 +97,8 @@
       "name": "Deepfake",
       "line": "",
       "price": "$60",
-      "photo": "/images/products/a-ok-deepfake-hoodie-red.webp"
+      "photo": "/images/products/a-ok-deepfake-hoodie-red.webp",
+      "sizes": "S–2XL"
     },
     "a-ok-deepfake-tee": {
       "file": "/images/share/a-ok-deepfake-tee.jpg",
@@ -97,7 +107,8 @@
       "name": "Deepfake",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-deepfake-tee-red.webp"
+      "photo": "/images/products/a-ok-deepfake-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-drag-and-drop-tee": {
       "file": "/images/share/a-ok-drag-and-drop-tee.jpg",
@@ -106,7 +117,8 @@
       "name": "Drag and Drop",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-drag-and-drop-tee-black.webp"
+      "photo": "/images/products/a-ok-drag-and-drop-tee-black.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-drift-hoodie": {
       "file": "/images/share/a-ok-drift-hoodie.jpg",
@@ -115,7 +127,8 @@
       "name": "Drift",
       "line": "",
       "price": "$60",
-      "photo": "/images/products/a-ok-drift-hoodie-red.webp"
+      "photo": "/images/products/a-ok-drift-hoodie-red.webp",
+      "sizes": "S–2XL"
     },
     "a-ok-drift-tee": {
       "file": "/images/share/a-ok-drift-tee.jpg",
@@ -124,7 +137,8 @@
       "name": "Drift",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-drift-tee-red.webp"
+      "photo": "/images/products/a-ok-drift-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-embodied-tee": {
       "file": "/images/share/a-ok-embodied-tee.jpg",
@@ -133,7 +147,8 @@
       "name": "Embodied",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-embodied-tee-red.webp"
+      "photo": "/images/products/a-ok-embodied-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-escape-key-hoodie": {
       "file": "/images/share/a-ok-escape-key-hoodie.jpg",
@@ -142,7 +157,8 @@
       "name": "Escape Key",
       "line": "",
       "price": "$60",
-      "photo": "/images/products/a-ok-escape-key-hoodie-black.webp"
+      "photo": "/images/products/a-ok-escape-key-hoodie-black.webp",
+      "sizes": "S–2XL"
     },
     "a-ok-fine-tuning-tee": {
       "file": "/images/share/a-ok-fine-tuning-tee.jpg",
@@ -151,7 +167,8 @@
       "name": "Fine-Tuning",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-fine-tuning-tee-red.webp"
+      "photo": "/images/products/a-ok-fine-tuning-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-flops-tee": {
       "file": "/images/share/a-ok-flops-tee.jpg",
@@ -160,7 +177,8 @@
       "name": "FLOPS",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-flops-tee-red.webp"
+      "photo": "/images/products/a-ok-flops-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-for-america": {
       "file": "/images/share/a-ok-for-america.jpg",
@@ -169,7 +187,8 @@
       "name": "For America",
       "line": "",
       "price": "$60",
-      "photo": "/images/products/a-ok-for-america-biz-rendered.png"
+      "photo": "/images/products/a-ok-for-america-biz-rendered.png",
+      "sizes": "S–2XL"
     },
     "a-ok-full-pads-tee": {
       "file": "/images/share/a-ok-full-pads-tee.jpg",
@@ -178,7 +197,8 @@
       "name": "Full Pads",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-full-pads-tee-red.webp"
+      "photo": "/images/products/a-ok-full-pads-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-fuzzy-spectrum-sweatshirt": {
       "file": "/images/share/a-ok-fuzzy-spectrum-sweatshirt.jpg",
@@ -187,7 +207,8 @@
       "name": "Fuzzy Spectrum",
       "line": "",
       "price": "$75",
-      "photo": "/images/products/a-ok-fuzzy-spectrum-sweatshirt-khaki-front.png"
+      "photo": "/images/products/a-ok-fuzzy-spectrum-sweatshirt-khaki-front.png",
+      "sizes": "S–2XL"
     },
     "a-ok-infinite-monkeys-tee": {
       "file": "/images/share/a-ok-infinite-monkeys-tee.jpg",
@@ -196,7 +217,8 @@
       "name": "Infinite Monkeys",
       "line": "",
       "price": "$45",
-      "photo": "/images/products/a-ok-infinite-monkeys-tee-front.webp"
+      "photo": "/images/products/a-ok-infinite-monkeys-tee-front.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-inpainting-tee": {
       "file": "/images/share/a-ok-inpainting-tee.jpg",
@@ -205,7 +227,8 @@
       "name": "Inpainting",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-inpainting-tee-red.webp"
+      "photo": "/images/products/a-ok-inpainting-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-insert-token-tee": {
       "file": "/images/share/a-ok-insert-token-tee.jpg",
@@ -214,7 +237,8 @@
       "name": "Insert Token",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-insert-token-tee-red.webp"
+      "photo": "/images/products/a-ok-insert-token-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-key-rotation-tee": {
       "file": "/images/share/a-ok-key-rotation-tee.jpg",
@@ -223,7 +247,8 @@
       "name": "Key Rotation",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-key-rotation-tee-red.webp"
+      "photo": "/images/products/a-ok-key-rotation-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-knowledge-graph-tee": {
       "file": "/images/share/a-ok-knowledge-graph-tee.jpg",
@@ -232,7 +257,8 @@
       "name": "Knowledge Graph",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-knowledge-graph-tee-red.webp"
+      "photo": "/images/products/a-ok-knowledge-graph-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-local-minimum-tee": {
       "file": "/images/share/a-ok-local-minimum-tee.jpg",
@@ -241,7 +267,8 @@
       "name": "Local Minimum",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-local-minimum-tee-red.webp"
+      "photo": "/images/products/a-ok-local-minimum-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-long-context-tee": {
       "file": "/images/share/a-ok-long-context-tee.jpg",
@@ -250,7 +277,8 @@
       "name": "Long Context",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-long-context-tee-black.webp"
+      "photo": "/images/products/a-ok-long-context-tee-black.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-long-running-tee": {
       "file": "/images/share/a-ok-long-running-tee.jpg",
@@ -259,16 +287,18 @@
       "name": "Long-Running",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-long-running-tee-red.webp"
+      "photo": "/images/products/a-ok-long-running-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-march-of-the-agents-tee": {
       "file": "/images/share/a-ok-march-of-the-agents-tee.jpg",
       "width": 1200,
       "height": 630,
-      "name": "MARCH OF THE AGENTS",
+      "name": "March of the Agents",
       "line": "",
       "price": "$40",
-      "photo": "/images/products/a-ok-march-of-the-agents-tee-0.png"
+      "photo": "/images/products/a-ok-march-of-the-agents-tee-0.png",
+      "sizes": "XS–2XL"
     },
     "a-ok-mechanical-tee": {
       "file": "/images/share/a-ok-mechanical-tee.jpg",
@@ -277,7 +307,8 @@
       "name": "Mechanical",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-mechanical-tee-red.webp"
+      "photo": "/images/products/a-ok-mechanical-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-multithreaded-hoodie": {
       "file": "/images/share/a-ok-multithreaded-hoodie.jpg",
@@ -286,7 +317,8 @@
       "name": "Multithreaded",
       "line": "",
       "price": "$90",
-      "photo": "/images/products/a-ok-multithreaded-hoodie-front.webp"
+      "photo": "/images/products/a-ok-multithreaded-hoodie-front.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-multithreaded-tee": {
       "file": "/images/share/a-ok-multithreaded-tee.jpg",
@@ -295,7 +327,8 @@
       "name": "Multithreaded",
       "line": "",
       "price": "$45",
-      "photo": "/images/products/a-ok-multithreaded-tee-front.webp"
+      "photo": "/images/products/a-ok-multithreaded-tee-front.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-neural-net-tee": {
       "file": "/images/share/a-ok-neural-net-tee.jpg",
@@ -304,7 +337,8 @@
       "name": "Neural Net",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-neural-net-tee-yellow.webp"
+      "photo": "/images/products/a-ok-neural-net-tee-yellow.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-operator-turnaround-hoodie": {
       "file": "/images/share/a-ok-operator-turnaround-hoodie.jpg",
@@ -313,7 +347,8 @@
       "name": "Operator Turnaround",
       "line": "",
       "price": "$75",
-      "photo": "/images/products/a-ok-operator-turnaround-hoodie-khaki-green-front.png"
+      "photo": "/images/products/a-ok-operator-turnaround-hoodie-khaki-green-front.png",
+      "sizes": "S–2XL"
     },
     "a-ok-out-of-distribution-tee": {
       "file": "/images/share/a-ok-out-of-distribution-tee.jpg",
@@ -322,7 +357,8 @@
       "name": "Out of Distribution",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-out-of-distribution-tee-red.webp"
+      "photo": "/images/products/a-ok-out-of-distribution-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-paperclip-maximizer-hoodie": {
       "file": "/images/share/a-ok-paperclip-maximizer-hoodie.jpg",
@@ -331,7 +367,8 @@
       "name": "Paperclip Maximizer",
       "line": "",
       "price": "$90",
-      "photo": "/images/products/a-ok-paperclip-maximizer-hoodie-front.webp"
+      "photo": "/images/products/a-ok-paperclip-maximizer-hoodie-front.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-pinned-tee": {
       "file": "/images/share/a-ok-pinned-tee.jpg",
@@ -340,16 +377,18 @@
       "name": "Pinned",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-pinned-tee-red.webp"
+      "photo": "/images/products/a-ok-pinned-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-recursive-monk-tee": {
       "file": "/images/share/a-ok-recursive-monk-tee.jpg",
       "width": 1200,
       "height": 630,
-      "name": "RECURSIVE MONK",
+      "name": "Recursive Monk",
       "line": "",
       "price": "$75",
-      "photo": "/images/products/a-ok-recursive-monk-tee-0.png"
+      "photo": "/images/products/a-ok-recursive-monk-tee-0.png",
+      "sizes": "S–2XL"
     },
     "a-ok-resharded-tee": {
       "file": "/images/share/a-ok-resharded-tee.jpg",
@@ -358,7 +397,8 @@
       "name": "Resharded",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-resharded-tee-red.webp"
+      "photo": "/images/products/a-ok-resharded-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-runtime-tee": {
       "file": "/images/share/a-ok-runtime-tee.jpg",
@@ -367,7 +407,8 @@
       "name": "Runtime",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-runtime-tee-red.webp"
+      "photo": "/images/products/a-ok-runtime-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-scaled-up-tee": {
       "file": "/images/share/a-ok-scaled-up-tee.jpg",
@@ -376,7 +417,8 @@
       "name": "Scaled Up",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-scaled-up-tee-red.webp"
+      "photo": "/images/products/a-ok-scaled-up-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-serverless-tee": {
       "file": "/images/share/a-ok-serverless-tee.jpg",
@@ -385,7 +427,8 @@
       "name": "Serverless",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-serverless-tee-red.webp"
+      "photo": "/images/products/a-ok-serverless-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-sharded-tee": {
       "file": "/images/share/a-ok-sharded-tee.jpg",
@@ -394,7 +437,8 @@
       "name": "Sharded",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-sharded-tee-red.webp"
+      "photo": "/images/products/a-ok-sharded-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-similarity-search-tee": {
       "file": "/images/share/a-ok-similarity-search-tee.jpg",
@@ -403,7 +447,8 @@
       "name": "Similarity Search",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-similarity-search-tee-yellow.webp"
+      "photo": "/images/products/a-ok-similarity-search-tee-yellow.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-singularity-tee": {
       "file": "/images/share/a-ok-singularity-tee.jpg",
@@ -412,7 +457,8 @@
       "name": "Singularity",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-singularity-tee-red.webp"
+      "photo": "/images/products/a-ok-singularity-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-sovereign-tee": {
       "file": "/images/share/a-ok-sovereign-tee.jpg",
@@ -421,7 +467,8 @@
       "name": "Sovereign",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-sovereign-tee-red.webp"
+      "photo": "/images/products/a-ok-sovereign-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-temperature-zero-tee": {
       "file": "/images/share/a-ok-temperature-zero-tee.jpg",
@@ -430,16 +477,18 @@
       "name": "Temperature 0.0",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-temperature-zero-tee-black.webp"
+      "photo": "/images/products/a-ok-temperature-zero-tee-black.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-the-typewriter": {
       "file": "/images/share/a-ok-the-typewriter.jpg",
       "width": 1200,
       "height": 630,
-      "name": "HALLUCINATED KEYSTROKES",
+      "name": "Hallucinated Keystrokes",
       "line": "",
       "price": "$50",
-      "photo": "/images/products/a-ok-the-typewriter-0.png"
+      "photo": "/images/products/a-ok-the-typewriter-0.png",
+      "sizes": "XS–2XL"
     },
     "a-ok-transformer-unit-exploded-view-tee": {
       "file": "/images/share/a-ok-transformer-unit-exploded-view-tee.jpg",
@@ -448,7 +497,8 @@
       "name": "Transformer Unit",
       "line": "Exploded View",
       "price": "$30",
-      "photo": "/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp"
+      "photo": "/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-virtual-machine-tee": {
       "file": "/images/share/a-ok-virtual-machine-tee.jpg",
@@ -457,7 +507,8 @@
       "name": "Virtual Machine",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-virtual-machine-tee-white.webp"
+      "photo": "/images/products/a-ok-virtual-machine-tee-white.webp",
+      "sizes": "S–2XL"
     },
     "a-ok-voice-mode-tee": {
       "file": "/images/share/a-ok-voice-mode-tee.jpg",
@@ -466,7 +517,8 @@
       "name": "Voice Mode",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-voice-mode-tee-red.webp"
+      "photo": "/images/products/a-ok-voice-mode-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-world-model-tee": {
       "file": "/images/share/a-ok-world-model-tee.jpg",
@@ -475,52 +527,58 @@
       "name": "World Model",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-world-model-tee-red.webp"
+      "photo": "/images/products/a-ok-world-model-tee-red.webp",
+      "sizes": "XS–2XL"
     },
     "ape-ocalypse-drip-dress-for-the-unknown": {
       "file": "/images/share/ape-ocalypse-drip-dress-for-the-unknown.jpg",
       "width": 1200,
       "height": 630,
-      "name": "APE-OCALYPSE DRIP",
-      "line": "DRESS FOR THE UNKNOWN",
+      "name": "Ape-ocalypse Drip",
+      "line": "Dress for the Unknown",
       "price": "$75",
-      "photo": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-0.png"
+      "photo": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-0.png",
+      "sizes": "XS–2XL"
     },
     "hallucination-club-2026-edition": {
       "file": "/images/share/hallucination-club-2026-edition.jpg",
       "width": 1200,
       "height": 630,
-      "name": "HALLUCINATION CLUB v1.0",
+      "name": "Hallucination Club v1.0",
       "line": "2026 Edition",
       "price": "$30",
-      "photo": "/images/products/hallucination-club-2026-edition-2.webp"
+      "photo": "/images/products/hallucination-club-2026-edition-2.webp",
+      "sizes": "XS–2XL"
     },
     "hallucination-club-inference-error-edition": {
       "file": "/images/share/hallucination-club-inference-error-edition.jpg",
       "width": 1200,
       "height": 630,
-      "name": "HALLUCINATION CLUB v0.0",
+      "name": "Hallucination Club v0.0",
       "line": "Inference Error Edition",
       "price": "$45",
-      "photo": "/images/products/hallucination-club-inference-error-edition-0.png"
+      "photo": "/images/products/hallucination-club-inference-error-edition-0.png",
+      "sizes": "XS–2XL"
     },
     "mixture-of-apes-finetuned-personalities-tee": {
       "file": "/images/share/mixture-of-apes-finetuned-personalities-tee.jpg",
       "width": 1200,
       "height": 630,
-      "name": "MIXTURE OF APES",
+      "name": "Mixture of Apes",
       "line": "Finetuned Personalities",
       "price": "$40",
-      "photo": "/images/products/mixture-of-apes-finetuned-personalities-tee-0.png"
+      "photo": "/images/products/mixture-of-apes-finetuned-personalities-tee-0.png",
+      "sizes": "XS–2XL"
     },
     "same-vibes-but-more": {
       "file": "/images/share/same-vibes-but-more.jpg",
       "width": 1200,
       "height": 630,
-      "name": "DAY 2 MONKEY",
+      "name": "Day 2 Monkey",
       "line": "",
       "price": "$75",
-      "photo": "/images/products/same-vibes-but-more-0.png"
+      "photo": "/images/products/same-vibes-but-more-0.png",
+      "sizes": "S–2XL"
     }
   }
 }

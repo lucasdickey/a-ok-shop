@@ -7,7 +7,7 @@ import { CLOTHING_SIZES } from "@/app/lib/sizes";
 export const MONTHLY_DEAL = {
   id: "monthly-deal-2025-01",
   month: "2025-01",
-  title: "A-OK DAY 2 MONKEY HOODIE",
+  title: "A-OK Day 2 Monkey Hoodie",
   description: "Simplified. Streamlined. Still A Little Scary. A hoodie designed to reflect the clean, evolving interfaces of modern LLMs with a focus on comfort and style. New look. Same depth. Fully backward compatible.",
   price: 50.0,
   originalPrice: 75.0,
@@ -50,3 +50,23 @@ export function cartLineHandle(line: { variantId?: string; handle?: string }): s
   if (line.variantId && isMonthlyDealVariant(line.variantId)) return MONTHLY_DEAL_HANDLE;
   return line.handle;
 }
+
+/** The deal's name without the brand: "A-OK Day 2 Monkey Hoodie" -> "Day 2 Monkey Hoodie". */
+export function monthlyDealName(title: string = MONTHLY_DEAL.title): string {
+  return title
+    .replace(/^A-OK\s+/i, "")
+    .toLowerCase()
+    .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+}
+
+function listColors(colors: readonly string[]): string {
+  if (colors.length <= 1) return colors.join("");
+  return `${colors.slice(0, -1).join(", ")} or ${colors[colors.length - 1]}`;
+}
+
+/**
+ * The deal page's search title and description (app/monthly-deals/layout.tsx), built from the deal itself.
+ * No price comparison: the page stays out of the sitemap (app/sitemap.ts), and its search text doesn't push a discount.
+ */
+export const MONTHLY_DEAL_TITLE = `Monthly deal: ${monthlyDealName()} · A-OK`;
+export const MONTHLY_DEAL_DESCRIPTION = `The A-OK ${monthlyDealName()}. In ${listColors(MONTHLY_DEAL.colors)}.`;

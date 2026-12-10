@@ -1,6 +1,6 @@
 import { createHash } from "crypto";
 import type Stripe from "stripe";
-import { getAllProducts, isSameId, type SimpleProduct } from "@/app/lib/catalog";
+import { findCatalogVariant, getAllProducts, isSameId, type SimpleProduct } from "@/app/lib/catalog";
 import type { CheckoutLabels } from "@/app/lib/checkout-labels";
 import {
   FLAT_SHIPPING_CENTS,
@@ -15,6 +15,7 @@ import { checkoutDeliveryNote } from "@/app/lib/delivery-time";
 import { europeNote, europeShippingCents, shipsToEurope, type EuropeCountry } from "@/app/lib/europe";
 import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 import { errorForLog } from "@/app/lib/log-safe";
+import { giftMessageField } from "@/app/lib/gift-message";
 
 /*
  * Turns a cart into a Stripe Checkout Session. Shared by the store's own checkout
@@ -179,6 +180,11 @@ export type CheckoutOptions = {
   collectPromotionsConsent?: boolean;
   /** A European country this order goes to alone (app/lib/europe.ts). Leave out for the US and Canada. */
   shipTo?: EuropeCountry;
+  /**
+   * Offer the optional gift note on Stripe's page (app/lib/gift-message.ts), printed on Printful's
+   * packing slip. For checkouts a person fills in; off for the agent API, whose callers don't type one.
+   */
+  giftMessage?: boolean;
 };
 
 export type ServerPricedLine = {
@@ -255,7 +261,12 @@ export function priceStoreCart(
   for (const item of items) {
     const resolved = resolveVariant(products, item);
     if (resolved && "error" in resolved) return { error: resolved.error };
-    if (!resolved) return { error: "An item in your cart is no longer available" };
+    if (!resolved) {
+      // Taken off sale (archived, like the all-over prints): name it from the server's record, so the shopper knows what to remove.
+      const retired = findCatalogVariant(item.variantId)?.product;
+      if (retired?.archived) return { error: `${retired.title} is no longer available. Remove it from your cart.` };
+      return { error: "An item in your cart is no longer available" };
+    }
 
     const { product, variant } = resolved;
     const size = resolved.size || "";
@@ -496,6 +507,7 @@ export async function createStoreCheckoutSession(
         enabled: true,
       },
     }),
+    ...(options.giftMessage && { custom_fields: [giftMessageField()] }),
     // Custom branding
     custom_text: {
       ...(usOnlyItems.length > 0 && {

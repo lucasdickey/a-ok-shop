@@ -220,7 +220,7 @@ export default function GalleryPage() {
               key={`${image.source}-${image.name}`}
               className="overflow-hidden border-2 border-dark bg-club-paper shadow-hard"
             >
-              <Link href={image.url} target="_blank" rel="noopener noreferrer">
+              <Link href={image.url} target="_blank" rel="noopener noreferrer" className="block">
                 <div className="h-64 w-full border-b-2 border-dark">
                   {image.source === "self-replicating-art" ? (
                     // Use a different approach for external images to avoid CORS issues

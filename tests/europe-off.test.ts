@@ -19,6 +19,30 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Refreshed once since, for a change of its own: the 184 Stripe sessions now carry each line's photo
  * and no longer ask for a phone number (tests/phone-purchase.test.ts). With those two put back, every
  * session matched the first fingerprints exactly; nothing else changed.
+ *
+ * Refreshed again when the Multithreaded tee and hoodie's text was corrected to describe the chip and
+ * network-node print they carry: only those two products' agent guide and search data changed.
+ *
+ * Refreshed again when the Recursive Monk Hoodie and March of the Agents Tee names moved out of
+ * capitals: only those two products' quotes, Stripe sessions, agent guide and search data, and
+ * llms.txt (which lists every name), changed. 13 values; nothing else.
+ *
+ * Refreshed again when seven more names moved out of capitals (Hallucinated Keystrokes, 2034
+ * Prophecy, Day 2 Monkey, Ape-ocalypse Drip, Mixture of Apes, Hallucination Club v0.0 and v1.0):
+ * only those seven products' quotes, Stripe sessions, agent guide and search data, and llms.txt
+ * changed. 59 values; with the old names put back, none.
+ *
+ * Refreshed again when twelve photo descriptions of five of those products moved out of capitals
+ * too: only those five products' agent guides changed. 5 values; with the old wording put back, none.
+ *
+ * Refreshed again when eight products' descriptions dropped lines that broke the brand rules (company
+ * and product names, banana jokes, hype): only those eight products' agent guides and search data
+ * changed. 16 values; nothing else.
+ *
+ * Refreshed again when the six all-over prints were archived (taken off sale): their 24 values (quote,
+ * Stripe session, agent guide and search data for each) left, the all-over sample cart's quote, session and
+ * four route answers now say it is no longer available, and llms.txt (which lists every name) changed.
+ * 7 values changed, 24 left; nothing else.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);

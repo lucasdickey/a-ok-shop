@@ -54,7 +54,7 @@ test("a PostHog event leaves the browser with no order reference anywhere in it"
       $pathname: `/gift/${SESSION_ID}`,
       $referrer: thankYou,
       $elements_chain: `a.btn:attr__href="/gift/${PI_ID}"nth-child="1"`,
-      $elements: [{ tag_name: "a", attr__href: `/gift/${PI_ID}`, $el_text: "Print a card" }],
+      $elements: [{ tag_name: "a", attr__href: `/gift/${PI_ID}`, $el_text: "Print a gift note" }],
       $heatmap_data: { [giftUrl]: [{ x: 1, y: 2 }] },
       $screen_height: 900,
       $is_identified: false,

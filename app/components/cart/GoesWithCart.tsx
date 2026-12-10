@@ -15,6 +15,7 @@ import {
   type GoesWithCard,
 } from '@/app/lib/goes-with-card';
 import { sizesInColor } from '@/app/lib/sizes';
+import { isUsOnly, usOnlyPlace } from '@/app/lib/us-only';
 
 // One request per cart's contents per visit. A failed request is forgotten, so the next open tries again.
 // `handles` is each cart variant's product handle, as the server knows it, for the cart's shipping note.
@@ -193,6 +194,11 @@ function GoesWithRow({
             Add
           </button>
         </div>
+        {/* The cart says where it ships; a pick that would narrow that says so before it is added
+            (app/lib/us-only.ts). Checkout then takes US addresses only, as for any US-only line. */}
+        {isUsOnly(pick.handle, color) && (
+          <p className="mt-1 text-[11px] text-dark-light">Ships to {usOnlyPlace()}.</p>
+        )}
       </div>
     </li>
   );

@@ -1,4 +1,6 @@
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import assert from "node:assert/strict";
 import type Stripe from "stripe";
 import { NextRequest } from "next/server";
@@ -313,4 +315,40 @@ test("product card labels: type first, tags only when the type names no garment"
   assert.equal(productCardLabel("Hats", []), "Hats");
   assert.equal(productCardLabel("", ["Hoodies"]), "Hoodies");
   assert.equal(productCardLabel("Stickers", []), "Stickers");
+});
+
+test("a product's written size range matches the sizes it sells", () => {
+  // The Operator Turnaround Hoodie's description said "Sizes XS–2XL" while checkout sold S–2XL.
+  // Any "Sizes A–B" in a garment's description, page text or search description must name the
+  // first and last size on sale in some color, as the size picker offers them.
+  const raw = JSON.parse(readFileSync(path.join(process.cwd(), "product-catalog.json"), "utf8"));
+  const texts = new Map<string, string[]>(
+    raw.products.edges.map(({ node }: { node: Record<string, any> }) => [
+      node.handle,
+      [node.description, node.descriptionHtml, node.seo?.title, node.seo?.description].filter(
+        (text): text is string => typeof text === "string"
+      ),
+    ])
+  );
+  let checked = 0;
+  for (const product of getAllProducts()) {
+    const sized = product.variants.edges.map(({ node }) => ({
+      color: optionOf(node, "color"),
+      size: optionOf(node, "size"),
+      available: node.availableForSale,
+    }));
+    const onSale = sizesInColor(getClothingSizes(product), sized);
+    for (const text of texts.get(product.handle) ?? []) {
+      for (const match of Array.from(text.matchAll(/\bSizes? (XS|S|M|L|XL|2XL)\s*[–-]\s*(XS|S|M|L|XL|2XL)\b/g))) {
+        assert.deepEqual(
+          [match[1], match[2]],
+          [onSale[0], onSale[onSale.length - 1]],
+          `${product.handle} says "${match[0]}" but sells ${onSale.join(", ")}`
+        );
+        checked += 1;
+      }
+    }
+  }
+  // The hoodie and both sweatshirts write their range today.
+  assert.ok(checked >= 6, `only ${checked} written size ranges found`);
 });

@@ -41,12 +41,7 @@ const BY_HAND: Record<string, string> = {
   "a-ok-baby-ape-little-operator": "no Printful variant or print-ready art",
   "a-ok-operator-turnaround-hoodie": "no Printful variant or print-ready art",
   "a-ok-fuzzy-spectrum-sweatshirt": "no Printful variant or print-ready art",
-  "a-ok-data-augmentation-tee": "all-over print with no saved Printful template",
-  "a-ok-paperclip-maximizer-hoodie": "all-over print with no saved Printful template",
-  "a-ok-infinite-monkeys-tee": "all-over print with no saved Printful template",
-  "a-ok-multithreaded-tee": "all-over print with no saved Printful template",
-  "a-ok-multithreaded-hoodie": "all-over print with no saved Printful template",
-  "a-ok-caps-lock-tee": "all-over print with no saved Printful template",
+  // The six all-over prints, which need a saved Printful template, are archived (off sale) since 10 December 2026.
 };
 
 const SENT_AS_FILE = ["front", "embroidery_front"];

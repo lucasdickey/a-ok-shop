@@ -1,0 +1,184 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { findCatalogVariant, getAllProducts, getProductByHandle } from "@/app/lib/catalog";
+import { deliveryTime } from "@/app/lib/delivery-time";
+import { productShippingLine } from "@/app/lib/free-shipping";
+import { garmentOf, sizeChartFor, type GarmentKey } from "@/app/lib/size-charts";
+import { getClothingSizes, isClothing } from "@/app/lib/sizes";
+import { isUsOnly } from "@/app/lib/us-only";
+import { MAKERS, faqJsonLd, productQuestions, type ProductQuestion, type ProductQuestionsInput } from "@/app/lib/product-questions";
+
+/*
+ * The product page's Questions (app/lib/product-questions.ts): each answer follows the data the rest
+ * of the shop reads, a US-only product says so, and the FAQ markup carries the same words.
+ */
+
+const NOW = new Date("2026-12-09T15:00:00Z");
+const AFTER_CHRISTMAS = new Date("2026-12-30T15:00:00Z");
+
+type Product = NonNullable<ReturnType<typeof getProductByHandle>>;
+
+const colorOf = (node: { selectedOptions?: Array<{ name: string; value: string }> }) =>
+  node.selectedOptions?.find((option) => option.name.toLowerCase() === "color")?.value;
+
+/** The page's inputs for a catalog product: its colors on sale, garment and chart. */
+function inputFor(handle: string, overrides: Partial<ProductQuestionsInput> = {}): ProductQuestionsInput {
+  // Archived products too (the all-over prints, off sale since 10 December 2026), so their answers stay right if they return.
+  const product = getProductByHandle(handle, { includeArchived: true }) as Product;
+  assert.ok(product, `${handle} is in the catalog`);
+  const colors = Array.from(
+    new Set(
+      product.variants.edges
+        .map((edge) => edge.node)
+        .filter((node) => node.availableForSale)
+        .map(colorOf)
+        .filter((color): color is string => Boolean(color))
+    )
+  );
+  const clothing = isClothing(product.productType, product.tags);
+  const garment = garmentOf(
+    product,
+    getAllProducts(),
+    (p) => findCatalogVariant(p.variants.edges[0]?.node.id ?? "")?.product.printful?.placement
+  );
+  return {
+    handle,
+    priceCents: Math.round(parseFloat(product.priceRange.minVariantPrice.amount) * 100),
+    colors,
+    isClothing: clothing,
+    garment,
+    sizeChart: clothing ? sizeChartFor(garment, getClothingSizes(product)) : null,
+    now: NOW,
+    openEurope: [],
+    ...overrides,
+  };
+}
+
+const answer = (input: ProductQuestionsInput, id: ProductQuestion["id"]) => productQuestions(input).find((q) => q.id === id)?.answer;
+
+test("every product answers arrival, shipping and agents from the shop's own lines", () => {
+  for (const product of getAllProducts()) {
+    const input = inputFor(product.handle);
+    const ids = productQuestions(input).map((q) => q.id);
+    for (const id of ["arrive", "shipping", "agent"] as const) assert.ok(ids.includes(id), `${product.handle}: ${id}`);
+    assert.equal(new Set(ids).size, ids.length, `${product.handle}: no question twice`);
+
+    const usOnly = isUsOnly(product.handle) || (input.colors.length > 0 && input.colors.every((c) => isUsOnly(product.handle, c)));
+    assert.ok(
+      answer(input, "arrive")!.startsWith(deliveryTime(undefined, usOnly ? ["US"] : ["US", "CA"])),
+      `${product.handle}: the delivery line the checkout shows`
+    );
+    assert.equal(answer(input, "shipping"), productShippingLine(input.priceCents), `${product.handle}: shipping line`);
+  }
+});
+
+test("a US-only product says so, and names no Canada delivery time", () => {
+  for (const handle of ["a-ok-multithreaded-tee", "a-ok-operator-turnaround-hoodie", "a-ok-the-typewriter"]) {
+    const arrive = answer(inputFor(handle), "arrive")!;
+    assert.match(arrive, /so it ships to the US only\./, handle);
+    assert.doesNotMatch(arrive, /in Canada/, handle);
+    assert.ok(arrive.includes(deliveryTime(undefined, ["US"])), handle);
+  }
+});
+
+test("a product with one slow color names it, and keeps Canada's time for the rest", () => {
+  const arrive = answer(inputFor("a-ok-all-angles-tee"), "arrive")!;
+  assert.ok(arrive.startsWith(deliveryTime(undefined, ["US", "CA"])));
+  assert.match(arrive, /Natural ships to the US only: we can't yet promise delivery to Canada within two weeks in that color\./);
+});
+
+test("a product that ships to the US and Canada says nothing of US only", () => {
+  const arrive = answer(inputFor("a-ok-local-minimum-tee"), "arrive")!;
+  assert.doesNotMatch(arrive, /US only/);
+  assert.match(arrive, /in Canada/);
+});
+
+test("the Christmas line shows while the shop shows it, and not after Christmas", () => {
+  const input = inputFor("a-ok-local-minimum-tee", { now: new Date("2026-12-01T15:00:00Z") });
+  assert.match(answer(input, "arrive")!, /for delivery by Christmas/);
+  assert.doesNotMatch(answer({ ...input, now: AFTER_CHRISTMAS }, "arrive")!, /Christmas/);
+});
+
+test("fit is answered only where the garment is known, with the size-up note where Printful gives one", () => {
+  const tee = answer(inputFor("a-ok-local-minimum-tee"), "fit")!;
+  assert.match(tee, /^Bella \+ Canvas 3001 tee, regular fit\./);
+  assert.match(tee, /size chart on this page/);
+  assert.doesNotMatch(tee, /size up/);
+
+  for (const handle of ["a-ok-fuzzy-spectrum-sweatshirt", "a-ok-blueprint-sweatshirt", "a-ok-operator-turnaround-hoodie"]) {
+    assert.match(answer(inputFor(handle), "fit")!, /one size up/, handle);
+  }
+  for (const handle of ["a-ok-the-typewriter", "1984-ape", "a-ok-machine-payable-sticker"]) {
+    assert.equal(answer(inputFor(handle), "fit"), undefined, handle);
+  }
+});
+
+test("who makes it is answered only for a maker on a labour group's list", () => {
+  assert.match(answer(inputFor("a-ok-local-minimum-tee"), "maker")!, /Bella \+ Canvas 3001 tee\. Bella \+ Canvas is a member company of the Fair Labor Association/);
+  assert.match(answer(inputFor("a-ok-escape-key-hoodie"), "maker")!, /Gildan 18500 hoodie\. Gildan is a member company of the Fair Labor Association/);
+  assert.match(answer(inputFor("a-ok-operator-turnaround-hoodie"), "maker")!, /Stanley\/Stella is a member of Fair Wear/);
+  // Cotton Heritage is on neither list; all-over prints and unknown blanks name no maker.
+  for (const handle of ["a-ok-blueprint-sweatshirt", "a-ok-multithreaded-tee", "a-ok-the-typewriter", "a-ok-machine-payable-sticker"]) {
+    assert.equal(answer(inputFor(handle), "maker"), undefined, handle);
+  }
+  const listed: GarmentKey[] = ["bc3001", "gildan18500", "chaser"];
+  assert.deepEqual(Object.keys(MAKERS).sort(), [...listed].sort());
+});
+
+test("shipping follows the checkout's rule on both sides of the free-shipping line", () => {
+  const input = inputFor("a-ok-local-minimum-tee");
+  assert.equal(answer({ ...input, priceCents: 3000 }, "shipping"), "Shipping $9.99, free on orders from $50.");
+  assert.equal(answer({ ...input, priceCents: 5500 }, "shipping"), "Ships free: every order from $50 does.");
+});
+
+test("an open European country adds its time and charge", () => {
+  const input = inputFor("a-ok-local-minimum-tee", { openEurope: ["GB"] });
+  assert.match(answer(input, "arrive")!, /in the UK/);
+  assert.match(answer(input, "shipping")!, /^The US and Canada: .*The UK: shipping \$9\.99, free from \$50\.00\.$/);
+});
+
+test("no product answers returns, on the page or in the markup, until the owner picks a return rule", () => {
+  // The Terms and the Return Policy page disagree on returns; an answer here would take a side.
+  for (const product of getAllProducts()) {
+    const questions = productQuestions(inputFor(product.handle));
+    const words = JSON.stringify(faqJsonLd(questions));
+    assert.doesNotMatch(words, /return|refund|sales are final|exchange/i, product.handle);
+    assert.ok(questions.every((q) => q.link?.href !== "/returns"), product.handle);
+  }
+});
+
+test("the return policy page reads its number of days from one constant", () => {
+  const page = readFileSync("app/returns/page.tsx", "utf8");
+  assert.equal((page.match(/\{REPORT_PROBLEM_DAYS\} days/g) ?? []).length, 2);
+  assert.doesNotMatch(page, /<strong>\d+ days<\/strong>/);
+});
+
+test("the FAQ markup is valid FAQPage JSON-LD with the shown words", () => {
+  for (const product of getAllProducts()) {
+    const questions = productQuestions(inputFor(product.handle));
+    // As the page writes it: "<" escaped so no answer can close the script tag.
+    const written = JSON.stringify(faqJsonLd(questions)).replace(/</g, "\\u003c");
+    assert.doesNotMatch(written, /</, product.handle);
+    const data = JSON.parse(written);
+    assert.equal(data["@context"], "https://schema.org");
+    assert.equal(data["@type"], "FAQPage");
+    assert.equal(data.mainEntity.length, questions.length);
+    data.mainEntity.forEach((entity: { "@type": string; name: string; acceptedAnswer: { "@type": string; text: string } }, i: number) => {
+      assert.equal(entity["@type"], "Question");
+      assert.equal(entity.acceptedAnswer["@type"], "Answer");
+      assert.equal(entity.name, questions[i].question);
+      assert.equal(entity.acceptedAnswer.text, questions[i].answer);
+      assert.ok(entity.acceptedAnswer.text.length > 20, `${product.handle}: ${entity.name}`);
+    });
+  }
+});
+
+test("the section draws its markup and its words from the same list", () => {
+  const source = readFileSync("app/components/product/ProductQuestions.tsx", "utf8");
+  assert.match(source, /faqJsonLd\(questions\)/);
+  assert.match(source, /\{q\.question\}/);
+  assert.match(source, /\{q\.answer\}/);
+  const page = readFileSync("app/products/[handle]/page.tsx", "utf8");
+  assert.match(page, /<ProductQuestions\s/);
+});
