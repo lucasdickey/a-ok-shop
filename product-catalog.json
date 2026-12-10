@@ -3,6 +3,168 @@
     "edges": [
       {
         "node": {
+          "id": "gid://a-ok/Product/8940000000060",
+          "handle": "a-ok-cap",
+          "title": "A-OK Cap",
+          "description": "The cap the A-OK ape wears, off the drawing and onto your head. \"A-OK\" is embroidered in red thread across the front of a washed cotton Comfort Colors cap, in Ivory, Black or Granite. Ships to the US only.",
+          "descriptionHtml": "<p><strong>The ape's own hat.</strong></p><p>Every A-OK ape wears a red cap that says A-OK. This is that cap, without the ape.</p><p>Just the four characters, drawn for thread rather than set in a font, stitched flat in red across the front of a washed cotton cap. On Ivory it is close to the ape's own. On Black and Granite it reads as a plain wordmark.</p><p>Status: nominal. Ape optional.</p><ul><li>\"A-OK\" embroidered in red (thread 1839 Red), about 2.8 inches wide, centred on the front.</li><li>Comfort Colors Coastal Washed Cap, washed cotton.</li><li>Colors: Ivory, Black and Granite.</li><li>Ships to the US only: we can't yet get it to Canada within two weeks.</li></ul>",
+          "productType": "Hats",
+          "vendor": "A-OK Shop",
+          "tags": [
+            "Hats",
+            "A-OK",
+            "Apes on Keys",
+            "cap",
+            "embroidery"
+          ],
+          "seo": {
+            "title": "A-OK Cap | Embroidered Washed Cotton Cap",
+            "description": "The cap the A-OK ape wears: A-OK embroidered in red on a washed cotton Comfort Colors cap, in Ivory, Black or Granite. Ships to the US."
+          },
+          "swatches": {
+            "Ivory": "#EAE2D0",
+            "Black": "#262628",
+            "Granite": "#7A7C7E"
+          },
+          "printful": {
+            "placement": "embroidery_front",
+            "files": {
+              "Ivory": "merch/2026-12-09-cap/a-ok-cap-front-embroidery.png",
+              "Black": "merch/2026-12-09-cap/a-ok-cap-front-embroidery.png",
+              "Granite": "merch/2026-12-09-cap/a-ok-cap-front-embroidery.png"
+            },
+            "threadColors": [
+              "#CC3333"
+            ]
+          },
+          "priceRange": {
+            "minVariantPrice": {
+              "amount": "32.0",
+              "currencyCode": "USD"
+            },
+            "maxVariantPrice": {
+              "amount": "32.0",
+              "currencyCode": "USD"
+            }
+          },
+          "images": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000300",
+                  "url": "/images/products/a-ok-cap-ivory.webp",
+                  "altText": "Drawn mockup of the Ivory A-OK Cap, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Ivory"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000301",
+                  "url": "/images/products/a-ok-cap-black.webp",
+                  "altText": "Drawn mockup of the Black A-OK Cap, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000302",
+                  "url": "/images/products/a-ok-cap-granite.webp",
+                  "altText": "Drawn mockup of the Granite A-OK Cap, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Granite"
+                }
+              }
+            ]
+          },
+          "variants": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003000",
+                  "title": "Ivory",
+                  "sku": "printful-53146",
+                  "price": {
+                    "amount": "32.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Ivory"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003001",
+                  "title": "Black",
+                  "sku": "printful-53139",
+                  "price": {
+                    "amount": "32.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003002",
+                  "title": "Granite",
+                  "sku": "printful-53144",
+                  "price": {
+                    "amount": "32.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Granite"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "options": [
+            {
+              "id": "gid://a-ok/ProductOption/89400000000300",
+              "name": "Color",
+              "values": [
+                "Ivory",
+                "Black",
+                "Granite"
+              ]
+            }
+          ],
+          "collections": {
+            "edges": []
+          },
+          "onlineStoreUrl": "",
+          "availableForSale": true,
+          "createdAt": "2026-12-09T05:00:00.000Z",
+          "updatedAt": "2026-12-09T05:00:00.000Z",
+          "publishedAt": "2026-12-09T05:00:00.000Z"
+        }
+      },
+      {
+        "node": {
           "id": "gid://a-ok/Product/8755818758363",
           "handle": "a-ok-glitch-art-face-mask-t-shirt",
           "title": "A-OK GLITCHED VECTORS TEE",

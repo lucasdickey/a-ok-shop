@@ -22,8 +22,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import React from "react";
 import { ImageResponse } from "next/dist/compiled/@vercel/og/index.node.js";
-import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
-import { GAME_SHARE_IMAGE, productCardFacts, shareCardSizeRange, SHARE_CARD_SIZE, shareCardPath, type ShareCardRecord } from "@/app/lib/share";
+import { findCatalogVariant, getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
+import {
+  GAME_SHARE_IMAGE,
+  productCardFacts,
+  shareCardMadeLine,
+  shareCardSizeRange,
+  SHARE_CARD_SIZE,
+  shareCardPath,
+  type ShareCardRecord,
+} from "@/app/lib/share";
 
 // Kept on its own line so it merges beside other changes to the import above.
 import { GIFT_GUIDE_SHARE_IMAGE } from "@/app/lib/share";
@@ -327,13 +335,14 @@ async function main() {
       continue;
     }
     const file = shareCardPath(product.handle);
+    const placement = findCatalogVariant(product.variants.edges[0]?.node.id ?? "")?.product.printful?.placement;
     const sizes = shareCardSizeRange(product);
     const jpeg = await draw(
       {
         kind: facts.kind,
         name: facts.name,
         line: facts.line,
-        slipTop: ["Printed when you order", sizes],
+        slipTop: [shareCardMadeLine(placement), sizes],
         slipBottom: `1 × ${facts.kind}`,
         big: facts.price,
         photo: await photoData(facts.photo),

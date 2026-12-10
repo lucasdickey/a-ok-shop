@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import catalogData from "../product-catalog.json";
 import { getClothingSizes, isClothing, sizesInColor } from "../app/lib/sizes";
-import { isPrintFilePath } from "../app/lib/printful";
+import { isPrintFilePath, printfulThreadColors } from "../app/lib/printful";
 import { compareWithRecord } from "../scripts/print-file-check";
 import type { Product } from "../app/lib/catalog";
 
@@ -47,7 +47,10 @@ describe("catalog data for Printful", () => {
     assert.ok(withDesign.length >= 42, `only ${withDesign.length} products have a Printful design`);
     for (const product of withDesign) {
       const design = product.printful!;
-      assert.ok(design.placement === "front" || design.placement === "all-over", product.handle);
+      assert.ok(["front", "all-over", "embroidery_front"].includes(design.placement), product.handle);
+      if (design.placement === "embroidery_front") {
+        assert.ok(printfulThreadColors(design.threadColors), `${product.handle}: no thread colours from Printful's list`);
+      }
       if (design.libraryFile) {
         // Art that lives only in Printful's file library: one file, by its id, for every colour.
         assert.equal(design.placement, "front", `${product.handle}: a library file is a front print`);
