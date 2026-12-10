@@ -95,7 +95,7 @@ export function formatPrice(amount: string | number, currency = "USD"): string {
 
 /**
  * What a product's card shows. The card's record keeps the same facts, so a card drawn
- * before a change of price, name or photo is never served.
+ * before a change of price, name, photo or sizes is never served.
  */
 /** The share card's size range, "XS–2XL", from the sizes on sale (sizesOnSale); "" for a product without sizes. */
 export function shareCardSizeRange(product: SizedProduct): string {
@@ -123,16 +123,26 @@ export function productCardFacts(product: Pick<SimpleProduct, "title" | "product
   };
 }
 
-export type ShareCardRecord = { file: string; width: number; height: number; name: string; line: string; price: string; photo: string };
+/** What a drawn card shows, as it was drawn: `sizes` is the size range on its slip (shareCardSizeRange). */
+export type ShareCardRecord = { file: string; width: number; height: number; name: string; line: string; price: string; photo: string; sizes: string };
 
 const CARDS = (shareCards as { cards: Record<string, ShareCardRecord> }).cards;
 
-/** The drawn card's record, when one was made from the product as it is now. */
+/**
+ * The drawn card's record, when one was made from the product as it is now: same name, line,
+ * price, photo and size range. A card whose sizes no longer match what is on sale is never
+ * served, so a shared link never promises a size that checkout won't sell.
+ */
 export function currentShareCard(product: SimpleProduct): ShareCardRecord | null {
   const card = CARDS[product.handle];
   if (!card) return null;
   const facts = productCardFacts(product);
-  const same = card.name === facts.name && card.line === facts.line && card.price === facts.price && card.photo === facts.photo;
+  const same =
+    card.name === facts.name &&
+    card.line === facts.line &&
+    card.price === facts.price &&
+    card.photo === facts.photo &&
+    card.sizes === shareCardSizeRange(product);
   return same ? card : null;
 }
 
