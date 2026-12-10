@@ -198,7 +198,7 @@ export default function WebMcpTools() {
             printed_on_demand: product.sizes.length > 0,
             ...(!product.listed && {
               in_search: false,
-              note: "Not in search or the shop's agent feeds: we list only products whose garment maker is on an independent labour group's list, and this one's isn't. It is still on sale.",
+              note: "Not in search or the shop's agent feeds: we list only products whose garment maker we can show is on an independent labour group's list, and we can't show that for this one yet. It is still on sale.",
             }),
           };
         },

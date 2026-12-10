@@ -133,7 +133,8 @@ test("the agent-readable guide offers every fair-made product and no other", () 
   }
 });
 
-// The five on sale today whose garment maker is on no labour list, named so a slip in the rule shows too.
+// The five on sale today whose garment maker we can't show is on a labour list (two are on unlisted
+// garments, three on garments no record names), named so a slip in the rule shows too.
 const OFF_THE_LISTS = [
   "a-ok-the-typewriter", // Hallucinated Keystrokes Tee
   "a-ok-blueprint-sweatshirt",
@@ -157,7 +158,7 @@ test("the product feed, the ACP and MPP catalogs and the in-browser agent's sear
     "in-browser search": ((await (await storefront()).json()) as { products: Array<{ handle: string }> }).products.map((p) => p.handle),
   };
   for (const [name, handles] of Object.entries(lists)) {
-    for (const handle of OFF_THE_LISTS) assert.ok(!handles.includes(handle), `the ${name} lists ${handle}, whose maker is on no labour list`);
+    for (const handle of OFF_THE_LISTS) assert.ok(!handles.includes(handle), `the ${name} lists ${handle}, whose maker we can't show is on a labour list`);
     // Every fair-made product stays listed; the MPP lists also keep their agent-only items, which are no garment.
     for (const handle of fairHandles) assert.ok(handles.includes(handle), `the ${name} dropped ${handle}, which is fair-made`);
   }
