@@ -4,7 +4,8 @@
  * scripts/check-share-cards.ts check that each one unfolds into a card with a picture.
  * Add a link here when a new post uses one.
  */
-const tag = (content: string) => `?utm_source=x&utm_medium=social&utm_campaign=first-buyers&utm_content=${content}`;
+// Each X post's own short tag (app/lib/source-tag.ts): it lands on the Stripe order as source_tag.
+const tag = (post: string) => `?src=${post}`;
 
 export const LAUNCH_LINKS: readonly string[] = [
   "/",

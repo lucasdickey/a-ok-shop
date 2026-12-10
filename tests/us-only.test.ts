@@ -6,6 +6,7 @@ import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { createStoreCheckoutSession, quoteStoreCheckout, type CartItemInput } from "@/app/lib/store-checkout";
 import { cartShippingCountries, isUsOnly, US_ONLY, usOnlyColors, usOnlyNote } from "@/app/lib/us-only";
 import { regionName, shipsTo } from "@/app/lib/shipping";
+import { checkoutDeliveryNote } from "@/app/lib/delivery-time";
 import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE } from "@/app/lib/monthly-deal";
 import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
 import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
@@ -119,7 +120,7 @@ test("a cart of fast items keeps both countries", async () => {
   // The submit line is the shop's usual delivery note, with no US-only wording added.
   assert.equal(
     stripeText(params, "submit"),
-    "Printed to order. Delivery takes about 7-10 business days in the US and 6-9 in Canada.",
+    checkoutDeliveryNote(),
   );
 });
 
@@ -134,7 +135,7 @@ test("the color comes from the variant the server resolves, not from what the br
 });
 
 test("products closed in every color ship to the US only", async () => {
-  for (const handle of ["a-ok-blueprint-sweatshirt", "a-ok-data-augmentation-tee", "a-ok-baby-ape-little-operator"]) {
+  for (const handle of ["a-ok-blueprint-sweatshirt", "a-ok-operator-turnaround-hoodie", "a-ok-baby-ape-little-operator"]) {
     const product = getProductByHandle(handle);
     assert.ok(product);
     const variant = product.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale);
@@ -220,6 +221,11 @@ test("the machine-payments purchase refuses a Canadian address for a slow color"
 
 test("every entry in the US-only list names a product and colors the shop sells", () => {
   const products = new Map(getAllProducts().map((product) => [product.handle, product]));
+  // An archived product keeps its entry, so it ships under the same rule if it comes back on sale.
+  for (const handle of Object.keys(US_ONLY)) {
+    const archived = getProductByHandle(handle, { includeArchived: true });
+    if (archived?.archived) products.set(handle, archived);
+  }
   for (const [handle, rule] of Object.entries(US_ONLY)) {
     // The monthly deal isn't in the catalog: its colors come from app/lib/monthly-deal.ts.
     if (handle === MONTHLY_DEAL_HANDLE) {

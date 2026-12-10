@@ -171,8 +171,8 @@ describe("goes-with picks in the cart", () => {
   });
 
   it("suggests the other garment of a design in the cart", () => {
-    const picks = pickGoesWithCart([byHandle("a-ok-multithreaded-tee")], catalog);
-    assert.equal(picks[0].product.handle, "a-ok-multithreaded-hoodie");
+    const picks = pickGoesWithCart([byHandle("a-ok-deepfake-tee")], catalog);
+    assert.equal(picks[0].product.handle, "a-ok-deepfake-hoodie");
   });
 
   it("is empty for an empty cart, and deterministic", () => {
@@ -197,6 +197,16 @@ describe("goes-with cards", () => {
     const card = toGoesWithCard(byHandle("a-ok-drift-hoodie"), { kind: "series" });
     assert.equal(pickColor(card, ["Green"]), "Green");
     assert.equal(pickColor(card, ["Navy", undefined]), card.images.find((image) => image.color)?.color);
+  });
+
+  it("show a pick labelled by colour in that colour, whatever the shopper picked", () => {
+    const card = toGoesWithCard(byHandle("a-ok-drift-hoodie"), { kind: "colour", colour: "White" });
+    assert.ok(card.colors.includes("White") && card.colors.includes("Green"));
+    assert.equal(pickColor(card, []), "White");
+    assert.equal(pickColor(card, ["Green"]), "White");
+    // A label colour it isn't sold in falls back as before.
+    const unsold = { ...card, reason: { kind: "colour" as const, colour: "Plaid" } };
+    assert.equal(pickColor(unsold, ["Green"]), "Green");
   });
 
   it("read the garment from the product type and the series from the title", () => {

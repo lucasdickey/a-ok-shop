@@ -1,15 +1,27 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
+import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
+import { thankYouDeliverySteps, type DeliveryCountry } from "@/app/lib/delivery-time";
+import { fetchOrderShipsTo } from "@/app/lib/order-ships-to";
+import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import OrderPicks from "@/app/components/OrderPicks";
 
-const NEXT_STEPS = [
-  "You'll receive an email confirmation shortly",
-  "We place your order with our print partner within 1-2 business days",
-  "From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included",
-  "You'll receive tracking information once shipped",
-];
+/** The longest the page waits for the order's countries before it shows the steps for every country. */
+const COUNTRIES_WAIT_MS = 4000;
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** What happens next, with the delivery time for the countries this order could ship to. */
+function nextSteps(shipsTo: readonly DeliveryCountry[] | null): string[] {
+  return [
+    "You'll receive an email confirmation shortly",
+    ...thankYouDeliverySteps(undefined, shipsTo ?? SHIPPING_COUNTRIES),
+    "You'll receive tracking information once shipped",
+  ];
+}
 
 function Processing({ label }: { label: string }) {
   return (
@@ -24,15 +36,28 @@ function CheckoutSuccessContent() {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id");
   const [loading, setLoading] = useState(true);
+  const [shipsTo, setShipsTo] = useState<DeliveryCountry[] | null>(null);
 
   useEffect(() => {
-    if (sessionId) {
-      // Clear the cart after successful checkout
-      localStorage.removeItem('cart');
-      setTimeout(() => setLoading(false), 1000);
-    } else {
+    if (!sessionId) {
       setLoading(false);
+      return;
     }
+    // Clear the cart after successful checkout
+    localStorage.removeItem('cart');
+    let cancelled = false;
+    // Where this order could ship (app/lib/order-ships-to.ts), so a US-only order reads the US time
+    // alone. The spinner waits for it a little; an answer that comes later updates the steps, and with
+    // none they name both countries, as before.
+    const countries = fetchOrderShipsTo(sessionId).then((found) => {
+      if (!cancelled && found) setShipsTo(found);
+    });
+    Promise.all([wait(1000), Promise.race([countries, wait(COUNTRIES_WAIT_MS)])]).then(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [sessionId]);
 
   if (!sessionId) {
@@ -81,13 +106,25 @@ function CheckoutSuccessContent() {
             What happens next?
           </h2>
           <ul>
-            {NEXT_STEPS.map((step) => (
+            {nextSteps(shipsTo).map((step) => (
               <li key={step} className="receipt-line">
                 <span>{step}</span>
                 <span className="text-primary" aria-hidden="true">✓</span>
               </li>
             ))}
           </ul>
+
+          {isOrderRef(sessionId) && (
+            <div className="mt-6 border-t-2 border-dashed border-dark pt-4">
+              <h2 className="micro font-normal">Giving it as a gift?</h2>
+              <p className="mt-2">
+                Print a note to hand over while it&apos;s on its way. It shows what&apos;s coming, with no prices.
+              </p>
+              <Link href={giftCardPath(sessionId)} className="btn btn-outline mt-4 justify-between gap-6">
+                Print a gift note <span aria-hidden="true">↗</span>
+              </Link>
+            </div>
+          )}
 
           <div className="mt-6 flex justify-between border-t-2 border-dashed border-dark pt-4 text-[15px] font-bold">
             <span>YOU BELONG HERE.</span>
@@ -103,6 +140,8 @@ function CheckoutSuccessContent() {
             View gallery <span aria-hidden="true">↗</span>
           </Link>
         </div>
+
+        <OrderPicks orderRef={sessionId} />
       </div>
     </div>
   );

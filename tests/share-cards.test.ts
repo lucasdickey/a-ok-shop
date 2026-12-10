@@ -7,6 +7,8 @@ import { buildProductJsonLd } from "@/app/lib/agent-docs";
 import { getAllProducts, getProductByHandle, type SimpleProduct } from "@/app/lib/catalog";
 import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
 import { currentShareCard, GAME_SHARE_IMAGE, productShareImage, productShareMetadata, SHARE_CARD_SIZE, SITE_SHARE_IMAGE } from "@/app/lib/share";
+// Kept on its own line so it merges beside other changes to the import above.
+import { shareCardSizeRange } from "@/app/lib/share";
 import { SITE_URL } from "@/app/lib/site";
 import { isUsOnly } from "@/app/lib/us-only";
 import { LAUNCH_LINKS, pathOf } from "@/scripts/launch-links";
@@ -91,6 +93,26 @@ test("a card drawn before a price change is never shown", () => {
   assert.equal(productShareImage(repriced), SITE_SHARE_IMAGE);
 });
 
+test("a card drawn before a change of sizes on sale is never shown", () => {
+  // The Operator Turnaround hoodie's card said XS–2XL for weeks after its blank lost XS: the
+  // record now keeps the size range drawn on the slip, so a card that names a size checkout
+  // won't sell is out of date like one with an old price.
+  const product = getProductByHandle("a-ok-long-context-tee") as SimpleProduct;
+  assert.equal(shareCardSizeRange(product), "XS–2XL");
+  assert.ok(currentShareCard(product), "the Long Context Tee's card should be current today");
+  const isXs = (node: SimpleProduct["variants"]["edges"][number]["node"]) =>
+    node.selectedOptions?.some((o) => o.name.toLowerCase() === "size" && o.value === "XS");
+  const noXs = {
+    ...product,
+    variants: { ...product.variants, edges: product.variants.edges.map(({ node }) => ({ node: { ...node, availableForSale: isXs(node) ? false : node.availableForSale } })) },
+  };
+  assert.equal(shareCardSizeRange(noXs), "S–2XL");
+  assert.equal(currentShareCard(noXs), null);
+  assert.equal(productShareImage(noXs), SITE_SHARE_IMAGE);
+  const noXl = { ...product, supportedSizes: ["XS", "S", "M", "L", "XL"] };
+  assert.equal(currentShareCard(noXl), null, "a blank that stops at XL makes the card out of date too");
+});
+
 test("every launch link opens a page whose card picture loads", () => {
   for (const link of LAUNCH_LINKS) {
     const page = pathOf(link);
@@ -117,8 +139,10 @@ test("product search data matches the catalog's price and the checkout's shippin
     const amount = Number(product.priceRange.minVariantPrice.amount);
     assert.equal(data.offers.price, amount.toFixed(2));
     assert.equal(data.offers.priceCurrency, product.priceRange.minVariantPrice.currencyCode);
-    assert.equal(data.offers.shippingDetails.shippingRate.value, amount >= 50 ? "0.00" : "9.99");
-    const countries = data.offers.shippingDetails.shippingDestination.map((d) => d.addressCountry);
+    // The US and Canada rate comes first; a list only once a European country is open (app/lib/europe.ts).
+    const home = [data.offers.shippingDetails].flat()[0];
+    assert.equal(home.shippingRate.value, amount >= 50 ? "0.00" : "9.99");
+    const countries: string[] = home.shippingDestination.map((d) => d.addressCountry);
     assert.ok(countries.includes("US"));
     const colors = product.options?.find((o) => o.name.toLowerCase() === "color")?.values ?? [];
     const canadaPossible = colors.length > 0 ? colors.some((c) => !isUsOnly(product.handle, c)) : !isUsOnly(product.handle);

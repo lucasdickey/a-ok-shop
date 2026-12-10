@@ -7,7 +7,9 @@ import { getPrintRequests, setPrintRequest } from "@/app/components/PrintRequest
 import { getAnalyticsId } from "@/app/lib/analytics";
 import { isDryRun } from "@/app/lib/checkout-labels";
 import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
+import { getSourceTag } from "@/app/lib/source-tag";
 import { isUsOnly } from "@/app/lib/us-only";
+import { europeCountriesFor, europeNames, openEuropeCountries } from "@/app/lib/europe";
 
 /*
  * WebMCP: the shop's own actions, offered as tools to AI agents running in the visitor's browser
@@ -117,6 +119,10 @@ export default function WebMcpTools() {
       (navigator as unknown as { modelContext?: ModelContext }).modelContext;
     if (!context?.registerTool) return;
 
+    // European countries open for orders (app/lib/europe.ts); empty while every setting is off,
+    // and then the tools read exactly as before.
+    const europe = openEuropeCountries();
+
     const findProduct = async (handle: unknown) => {
       const { products } = await loadStorefront();
       const key = String(handle ?? "");
@@ -172,8 +178,12 @@ export default function WebMcpTools() {
               name: c.name,
               swatch: c.swatch,
               photo: absolute(c.image),
-              // Some colors can't reach Canada within two weeks, so they ship to the US only.
-              ships_to: isUsOnly(product.handle, c.name) ? ["US"] : [...SHIPPING_COUNTRIES],
+              // Some colors can't reach Canada within two weeks, so they ship to the US only. Open
+              // European countries (app/lib/europe.ts) follow for the colors that may go there.
+              ships_to: [
+                ...(isUsOnly(product.handle, c.name) ? ["US"] : SHIPPING_COUNTRIES),
+                ...europeCountriesFor(product.handle, c.name),
+              ],
             })),
             photo: absolute(product.image),
             printed_on_demand: product.sizes.length > 0,
@@ -190,7 +200,7 @@ export default function WebMcpTools() {
           properties: {
             handle: { type: "string", description: "The product's handle." },
             color: { type: "string", description: "One of the product's colors. Optional when it has only one." },
-            size: { type: "string", description: "One of XS, S, M, L, XL, 2XL for tees and hoodies." },
+            size: { type: "string", description: "For tees and hoodies, one of the sizes get_product lists for this product (XS–2XL, but some start at S)." },
             quantity: { type: "integer", minimum: 1, maximum: MAX_QUANTITY_PER_ITEM, description: "How many (default 1)." },
           },
           required: ["handle"],
@@ -279,7 +289,9 @@ export default function WebMcpTools() {
         name: "begin_checkout",
         title: "Go to checkout",
         description:
-          "Take the shopper to secure checkout (Stripe) for everything in the cart. The shopper enters shipping and payment there themselves; nothing is charged by this tool. Confirm the cart with the shopper first. We ship to the US and Canada only. Testing your agent? Pass dry_run: true to get the price, shipping and countries we ship to without opening a checkout.",
+          europe.length === 0
+            ? "Take the shopper to secure checkout (Stripe) for everything in the cart. The shopper enters shipping and payment there themselves; nothing is charged by this tool. Confirm the cart with the shopper first. We ship to the US and Canada only. Testing your agent? Pass dry_run: true to get the price, shipping and countries we ship to without opening a checkout."
+            : `Take the shopper to secure checkout (Stripe) for everything in the cart. The shopper enters shipping and payment there themselves; nothing is charged by this tool. Confirm the cart with the shopper first. We ship to the US and Canada, and most tees and hoodies to ${europeNames(europe)}: for an address there, pass ship_to with its country code (${europe.join(", ")}). Testing your agent? Pass dry_run: true to get the price, shipping and countries we ship to without opening a checkout.`,
         inputSchema: {
           type: "object",
           properties: {
@@ -287,10 +299,17 @@ export default function WebMcpTools() {
               type: "boolean",
               description: "Return what checkout would charge, without opening a checkout or leaving the page. Use it for tests.",
             },
+            ...(europe.length > 0 && {
+              ship_to: {
+                type: "string",
+                enum: ["US", "CA", ...europe],
+                description: "Where the order goes. Leave out, or US or CA, for the US and Canada. A European code opens a checkout for that country alone, at its own shipping.",
+              },
+            }),
           },
         },
         annotations: { consequentialHint: true },
-        execute: async ({ dry_run } = {}) => {
+        execute: async ({ dry_run, ship_to } = {}) => {
           const { cart, subtotal, closeCart } = live.current.cartApi;
           if (cart.length === 0) return { error: "The cart is empty." };
           if (live.current.pathname?.startsWith("/monthly-deals")) {
@@ -310,7 +329,9 @@ export default function WebMcpTools() {
                 subtotal,
                 channel: "agent_browser",
                 analytics_id: getAnalyticsId(),
+                source_tag: getSourceTag(),
                 dry_run: dryRun,
+                ...(europe.length > 0 && typeof ship_to === "string" ? { ship_to } : {}),
               }),
             });
             const data = (await response.json().catch(() => ({}))) as { url?: string; error?: unknown };

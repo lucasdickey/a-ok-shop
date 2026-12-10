@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Space_Grotesk, Barlow_Condensed } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
+// Vercel's page-view count, with no order reference in the page address (see VercelAnalytics.tsx).
+import Analytics from "./components/analytics/VercelAnalytics";
 import "./globals.css";
 import SiteChrome from "./components/layout/SiteChrome";
 import CartProvider from "./components/cart/CartProvider";
@@ -8,8 +9,9 @@ import CartDrawer from "./components/cart/CartDrawer";
 import GameModal from "./components/game/GameModal";
 import WebMcpTools from "./components/WebMcpTools";
 import { SITE_URL } from "./lib/site";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_SHARE_IMAGE, SITE_TITLE } from "./lib/share";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_SHARE_DESCRIPTION, SITE_SHARE_IMAGE, SITE_SHARE_TITLE, SITE_TITLE } from "./lib/share";
 import PostHogInit from "./components/analytics/PostHogInit";
+import SourceTagInit from "./components/analytics/SourceTagInit";
 
 const spaceGrotesk = Space_Grotesk({ 
   subsets: ["latin"],
@@ -35,8 +37,8 @@ export const metadata: Metadata = {
   },
   // The site-wide card, for pages without their own. Pages set their own address (app/lib/share.ts).
   openGraph: {
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
+    title: SITE_SHARE_TITLE,
+    description: SITE_SHARE_DESCRIPTION,
     siteName: SITE_NAME,
     images: [SITE_SHARE_IMAGE],
     locale: "en_US",
@@ -44,8 +46,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
+    title: SITE_SHARE_TITLE,
+    description: SITE_SHARE_DESCRIPTION,
     images: [SITE_SHARE_IMAGE],
   },
 };
@@ -80,6 +82,7 @@ export default function RootLayout({
           <WebMcpTools />
         </CartProvider>
         <PostHogInit />
+        <SourceTagInit />
         <Analytics />
       </body>
     </html>

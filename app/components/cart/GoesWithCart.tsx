@@ -5,7 +5,17 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useCart, type CartItem } from './CartProvider';
 import { track } from '@/app/lib/analytics';
-import { describeReason, pickCartLine, pickColor, pickImage, type GoesWithCard } from '@/app/lib/goes-with-card';
+import {
+  cartSizePreferences,
+  describeReason,
+  pickCartLine,
+  pickColor,
+  pickImage,
+  presetPickSize,
+  type GoesWithCard,
+} from '@/app/lib/goes-with-card';
+import { sizesInColor } from '@/app/lib/sizes';
+import { isUsOnly, usOnlyPlace } from '@/app/lib/us-only';
 
 // One request per cart's contents per visit. A failed request is forgotten, so the next open tries again.
 // `handles` is each cart variant's product handle, as the server knows it, for the cart's shipping note.
@@ -29,12 +39,6 @@ function loadPicks(variantIds: string[]): Promise<Loaded> {
     loaded.set(key, picks);
   }
   return picks;
-}
-
-/** The size every sized line in the cart shares, if they share one: the shopper's own pick, not a guess. */
-function cartSize(cart: CartItem[]): string | undefined {
-  const sizes = Array.from(new Set(cart.map((item) => item.size).filter((size): size is string => Boolean(size))));
-  return sizes.length === 1 ? sizes[0] : undefined;
 }
 
 /**
@@ -85,7 +89,7 @@ export default function GoesWithCart({ showPicks = true }: {
             pick={pick}
             position={index + 1}
             preferredColors={cart.map((item) => item.color)}
-            presetSize={cartSize(cart)}
+            cartSizes={cartSizePreferences(cart)}
             from={from}
             onAdd={addToCart}
             onOpen={closeCart}
@@ -100,7 +104,7 @@ function GoesWithRow({
   pick,
   position,
   preferredColors,
-  presetSize,
+  cartSizes,
   from,
   onAdd,
   onOpen,
@@ -108,7 +112,8 @@ function GoesWithRow({
   pick: GoesWithCard;
   position: number;
   preferredColors: Array<string | undefined>;
-  presetSize?: string;
+  /** The cart's sizes, best first (cartSizePreferences): the first one sold here is preset. */
+  cartSizes: string[];
   from: string;
   onAdd: (item: CartItem) => void;
   onOpen: () => void;
@@ -116,14 +121,17 @@ function GoesWithRow({
   const color = pickColor(pick, preferredColors);
   const image = pickImage(pick, color);
   const needsSize = pick.sizes.length > 0;
+  // Only the sizes sold in this color (White XS can be off sale while other colors keep it).
+  const sizes = sizesInColor(pick.sizes, pick.variants ?? [], color);
   const [chosenSize, setChosenSize] = useState('');
-  const size = chosenSize || (presetSize && pick.sizes.includes(presetSize) ? presetSize : '');
+  const size =
+    (chosenSize && sizes.includes(chosenSize) ? chosenSize : '') || presetPickSize(sizes, cartSizes);
 
   const matchesColor = (variant: { color?: string }) => !color || !variant.color || variant.color === color;
   const variant =
     (size && pick.variants?.find((v) => matchesColor(v) && v.size === size)) ||
     pick.variants?.find(matchesColor);
-  const canAdd = Boolean(variant && (!needsSize || (size && pick.sizes.includes(size))));
+  const canAdd = Boolean(variant && (!needsSize || (size && sizes.includes(size))));
   const href = color ? `/products/${pick.handle}?color=${encodeURIComponent(color)}` : `/products/${pick.handle}`;
   const event = (action: 'opened' | 'added') =>
     track('goes_with_pick', { placement: 'cart', action, from, pick: pick.handle, reason: pick.reason.kind, position });
@@ -167,7 +175,7 @@ function GoesWithRow({
                 <option value="" disabled>
                   Size
                 </option>
-                {pick.sizes.map((option) => (
+                {sizes.map((option) => (
                   <option key={option} value={option}>
                     {option}
                   </option>
@@ -186,6 +194,11 @@ function GoesWithRow({
             Add
           </button>
         </div>
+        {/* The cart says where it ships; a pick that would narrow that says so before it is added
+            (app/lib/us-only.ts). Checkout then takes US addresses only, as for any US-only line. */}
+        {isUsOnly(pick.handle, color) && (
+          <p className="mt-1 text-[11px] text-dark-light">Ships to {usOnlyPlace()}.</p>
+        )}
       </div>
     </li>
   );
