@@ -37,7 +37,6 @@ const BY_HAND: Record<string, string> = {
   "a-ok-the-typewriter": "no Printful variant or print-ready art",
   "1984-ape": "no Printful variant or print-ready art",
   "ape-ocalypse-drip-dress-for-the-unknown": "no Printful variant or print-ready art",
-  "a-ok-baby-ape-little-operator": "no Printful variant or print-ready art",
   "a-ok-operator-turnaround-hoodie": "no Printful variant or print-ready art",
   "a-ok-fuzzy-spectrum-sweatshirt": "no Printful variant or print-ready art",
   // The six all-over prints, which need a saved Printful template, are archived (off sale) since 10 December 2026.
@@ -165,6 +164,15 @@ describe("automatic Printful orders, from checkout to Printful's order", () => {
             } else {
               assert.equal(options, undefined, `${label}: a print needs no item options`);
             }
+            if ("id" in file) {
+              // Art that lives only in the owner's Printful file library, sent by its id at its own size.
+              const library = product.printful?.libraryFile;
+              assert.ok(library, `${label}: sent a library file the catalog doesn't name`);
+              assert.equal(file.id, library.id, `${label}: library file id`);
+              assert.deepEqual(file.position, { ...library.position, limit_to_print_area: true }, `${label}: position`);
+              continue;
+            }
+            assert.equal(design.libraryFile, undefined, `${label}: has a library file but was sent a link`);
             const link = new URL(file.url);
             assert.equal(`${link.origin}${link.pathname}`, "https://a-ok.ai/api/printful/print-file", `${label}: link`);
             const path = link.searchParams.get("path") ?? "";

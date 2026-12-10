@@ -3,8 +3,8 @@
  * read from Printful's product pages (Size guide > Product measurements) on 9 December 2026.
  *
  * A product gets a chart only when its garment is known (garmentOf below). Products whose garment no
- * record names (Hallucinated Keystrokes, 2034 Prophecy, Ape-ocalypse, Baby Ape, and the monthly
- * deal) get none, rather than a guess.
+ * record names (Hallucinated Keystrokes, 2034 Prophecy, Ape-ocalypse, and the monthly deal) get
+ * none, rather than a guess.
  *
  * Kept free of catalog imports: the product page works out the chart on the server and hands the
  * browser only the rows it shows.

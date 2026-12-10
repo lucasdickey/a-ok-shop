@@ -38,7 +38,7 @@ test("every topic page picks only products whose garment maker is on a labour gr
 test("the rule follows the shop's maker record: listed makers in, the rest out", () => {
   // Listed: Bella + Canvas 3001 tee, Gildan 18500 hoodie, Stanley/Stella Chaser hoodie.
   assert.deepEqual(Object.keys(MAKERS).sort(), ["bc3001", "chaser", "gildan18500"]);
-  for (const handle of ["a-ok-long-running-tee", "a-ok-escape-key-hoodie", "a-ok-operator-turnaround-hoodie"]) {
+  for (const handle of ["a-ok-long-running-tee", "a-ok-escape-key-hoodie", "a-ok-operator-turnaround-hoodie", "a-ok-baby-ape-little-operator"]) {
     assert.equal(isFairMade(byHandle.get(handle)!), true, handle);
   }
   // On no list: all-over prints (archived since 10 December 2026, so read from their kept records; still out
@@ -52,7 +52,6 @@ test("the rule follows the shop's maker record: listed makers in, the rest out",
     "a-ok-blueprint-sweatshirt",
     "a-ok-fuzzy-spectrum-sweatshirt",
     "1984-ape",
-    "a-ok-baby-ape-little-operator",
   ]) {
     const product = byHandle.get(handle);
     assert.ok(product, `${handle} stays on sale`);

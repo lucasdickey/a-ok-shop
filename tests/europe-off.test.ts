@@ -58,6 +58,10 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Grown since for the A-OK cap: its 8 outputs (quote, session, guide and product data) are added,
  * and the three agent pages that list products, or use the newest as an example, are refreshed.
  * Every other output still matches.
+ *
+ * Refreshed again when the Baby Ape tee was linked to Printful: its White XS went off sale, as on
+ * every other Bella + Canvas 3001 White tee, and its lines now carry Printful SKUs. Only its White
+ * quote, its two Stripe sessions and its agent guide changed. 4 values; nothing else.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);

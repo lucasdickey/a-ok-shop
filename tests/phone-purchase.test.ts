@@ -47,11 +47,10 @@ test("every garment the shop sells gets a chart; only the four with no garment o
     .filter((product) => !chartOf(product.handle).chart)
     .map((product) => product.handle)
     .sort();
-  // Hallucinated Keystrokes, 2034 Prophecy, Ape-ocalypse and Baby Ape: no record names
-  // their blank (app/lib/us-only.ts says the same). The monthly deal isn't a catalog product.
+  // Hallucinated Keystrokes, 2034 Prophecy and Ape-ocalypse: no record names their blank
+  // (app/lib/us-only.ts says the same). The monthly deal isn't a catalog product.
   assert.deepEqual(without, [
     "1984-ape",
-    "a-ok-baby-ape-little-operator",
     "a-ok-the-typewriter",
     "ape-ocalypse-drip-dress-for-the-unknown",
   ]);
