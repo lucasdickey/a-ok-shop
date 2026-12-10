@@ -36,9 +36,15 @@ test("every topic page picks only products whose garment maker is on a labour gr
 });
 
 test("the rule follows the shop's maker record: listed makers in, the rest out", () => {
-  // Listed: Bella + Canvas 3001 tee, Gildan 18500 hoodie, Stanley/Stella Chaser hoodie.
-  assert.deepEqual(Object.keys(MAKERS).sort(), ["bc3001", "chaser", "gildan18500"]);
-  for (const handle of ["a-ok-long-running-tee", "a-ok-escape-key-hoodie", "a-ok-operator-turnaround-hoodie", "a-ok-baby-ape-little-operator"]) {
+  // Listed: Bella + Canvas 3001 tee, Gildan 18500 hoodie, Stanley/Stella Chaser hoodie, Comfort Colors cap.
+  assert.deepEqual(Object.keys(MAKERS).sort(), ["bc3001", "ccCap", "chaser", "gildan18500"]);
+  for (const handle of [
+    "a-ok-long-running-tee",
+    "a-ok-escape-key-hoodie",
+    "a-ok-operator-turnaround-hoodie",
+    "a-ok-baby-ape-little-operator",
+    "a-ok-cap",
+  ]) {
     assert.equal(isFairMade(byHandle.get(handle)!), true, handle);
   }
   // On no list: all-over prints (archived since 10 December 2026, so read from their kept records; still out
@@ -57,6 +63,22 @@ test("the rule follows the shop's maker record: listed makers in, the rest out",
     assert.ok(product, `${handle} stays on sale`);
     assert.equal(isFairMade(product), false, handle);
   }
+});
+
+test("the A-OK cap is fair-made, so a gift or topic page may feature it, with its US-only note", () => {
+  const cap = byHandle.get("a-ok-cap");
+  assert.ok(cap, "the cap is on sale");
+  assert.equal(garmentFor(cap), "ccCap");
+  assert.equal(isFairMade(cap), true);
+  const groups: GiftGuideGroup[] = [
+    { id: "add-ons", title: "Add-ons", intro: "Small things.", picks: [{ handle: "a-ok-cap", joke: "The ape's own hat." }] },
+  ];
+  const sections = sectionsFromGroups(groups, all);
+  assert.deepEqual(
+    sections.map((section) => [section.id, section.items.map((item) => item.product.handle)]),
+    [["add-ons", ["a-ok-cap"]]]
+  );
+  assert.equal(sections[0].items[0].shippingNote, "Ships to US addresses only.");
 });
 
 test("a page's shared builder drops a pick whose maker is on no list, even if one is added by mistake", () => {
