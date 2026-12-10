@@ -69,9 +69,14 @@ export default function GiftPickCard({
   const shownMessage = addedLine && !cart.some((item) => item.id === addedLine) ? '' : message;
 
   return (
-    // From two cards a row, every name takes two lines' room, so a name that wraps doesn't drop its
-    // card's Color, Size and Add below the cards beside it.
-    <div className="flex flex-col sm:[&_h3]:min-h-[2lh]">
+    // From two cards a row, the card's four parts (photo and name, Color/Size/Add, the status line, the
+    // details link) are rows of the list item's subgrid, which shares its rows with the cards beside it.
+    // So a name or a details link that wraps to more lines grows the whole row, and every card's
+    // controls stay level, however long the name. Each gift page's list item spans six rows: these four,
+    // then the joke and the shipping note. Its list has no row gap from two cards a row (a gap would
+    // open between these parts too): each list item's bottom padding spaces the rows, and its
+    // section's bottom margin is that much smaller.
+    <div className="flex flex-col sm:row-span-4 sm:grid sm:grid-rows-subgrid">
       {card}
       <div className="mt-3 flex items-end gap-2">
         {options.colors.length > 1 && (
