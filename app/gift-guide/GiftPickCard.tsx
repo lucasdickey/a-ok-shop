@@ -75,8 +75,10 @@ export default function GiftPickCard({
     // controls stay level, however long the name. Each gift page's list item spans six rows: these four,
     // then the joke and the shipping note. Its list has no row gap from two cards a row (a gap would
     // open between these parts too): each list item's bottom padding spaces the rows, and its
-    // section's bottom margin is that much smaller.
-    <div className="flex flex-col sm:row-span-4 sm:grid sm:grid-rows-subgrid">
+    // section's bottom margin is that much smaller. Here and on the list item, sm:grid-cols-1 keeps the
+    // one column at its share of the row: a grid's default column grows to fit the Color/Size/Add line,
+    // which would make a card with a Color picker wider, its photo taller, than the card beside it.
+    <div className="flex flex-col sm:row-span-4 sm:grid sm:grid-cols-1 sm:grid-rows-subgrid">
       {card}
       <div className="mt-3 flex items-end gap-2">
         {options.colors.length > 1 && (

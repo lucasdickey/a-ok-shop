@@ -75,7 +75,7 @@ export default function AgentShirtsPage() {
               {section.items.map((item) => {
                 const index = position++;
                 return (
-                  <li key={item.product.id} className="flex flex-col sm:row-span-6 sm:grid sm:grid-rows-subgrid sm:pb-10">
+                  <li key={item.product.id} className="flex flex-col sm:row-span-6 sm:grid sm:grid-cols-1 sm:grid-rows-subgrid sm:pb-10">
                     {/* As on the gift guide: colour, size and Add on the card. No card is in a phone's
                         first screen, so none of their photos is fetched ahead of the page. */}
                     <GiftPickCard

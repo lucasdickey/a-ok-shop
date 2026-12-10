@@ -82,7 +82,7 @@ export default function GiftGuidePage() {
               {section.items.map((item) => {
                 const index = position++;
                 return (
-                  <li key={item.product.id} className="flex flex-col sm:row-span-6 sm:grid sm:grid-rows-subgrid sm:pb-10">
+                  <li key={item.product.id} className="flex flex-col sm:row-span-6 sm:grid sm:grid-cols-1 sm:grid-rows-subgrid sm:pb-10">
                     {/* With its own colour, size and Add, so a phone shopper can add from the guide. No card
                         is in a phone's first screen, so none of their photos is fetched ahead of the page. */}
                     <GiftPickCard
