@@ -208,7 +208,8 @@ export function isEuropeCountry(code: unknown): code is EuropeCountry {
  * Spectrum sweatshirt (Khaki, 16-23), the Operator Turnaround hoodie (6-15 at 2XL; L and XL read
  * 5-8, S and M unread), the four older products whose garment nobody has identified, the Mixture of
  * Apes tee (its Gray and Green, Printful's Asphalt and Sage, have no Europe time read), the monthly
- * deal hoodie (garment unrecorded) and the sticker. A product added to the shop later ships to Europe
+ * deal hoodie (garment unrecorded), the sticker and the embroidered cap (sold in the US only, not
+ * read for Europe). A product added to the shop later ships to Europe
  * only once it is added here: tests/europe.test.ts checks every entry's Printful variants against
  * the ones read for Europe.
  *

@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCart, type CartItem } from './CartProvider';
+import { useVisitorCountry } from '@/app/components/ShippingNotice';
 import { track } from '@/app/lib/analytics';
 import {
   cartSizePreferences,
   describeReason,
   pickCartLine,
   pickColor,
+  pickForCountry,
   pickImage,
   presetPickSize,
   type GoesWithCard,
@@ -50,6 +52,7 @@ export default function GoesWithCart({ showPicks = true }: {
   showPicks?: boolean;
 } = {}) {
   const { cart, isOpen, addToCart, closeCart, fillHandles } = useCart();
+  const country = useVisitorCountry();
   const variantIds = Array.from(new Set(cart.map((item) => item.variantId).filter(Boolean))).sort();
   const key = variantIds.join(',');
   const [result, setResult] = useState<({ key: string } & Loaded) | null>(null);
@@ -70,9 +73,13 @@ export default function GoesWithCart({ showPicks = true }: {
     };
   }, [isOpen, key, result?.key, fillHandles]);
 
-  // Picks for an earlier cart stay up until the new ones arrive, minus anything now in the cart.
+  // Picks for an earlier cart stay up until the new ones arrive, minus anything now in the cart, and
+  // minus US-only colours for a visitor not known to be in the US (the cap, for one).
   const inCart = new Set(cart.map((item) => item.variantId));
-  const picks = (result?.picks ?? []).filter((pick) => !pick.variants?.some((variant) => inCart.has(variant.id)));
+  const picks = (result?.picks ?? [])
+    .filter((pick) => !pick.variants?.some((variant) => inCart.has(variant.id)))
+    .map((pick) => pickForCountry(pick, country))
+    .filter((pick): pick is GoesWithCard => pick !== null);
   if (!showPicks || cart.length === 0 || picks.length === 0) return null;
 
   const from = result?.from.join(',') ?? '';

@@ -485,9 +485,9 @@
  "route:mpp:twoTeesDE": "b58fd97d83a61320eedd14d2",
  "route:mpp:slowCA": "755dfd72e128c214f24bf25b",
  "route:mpp:noAddress": "c4655f664d3775d6e79b44d8",
- "agents:llms.txt": "f33416d815acab2152935182",
- "agents:index.md": "8a280285a1ea4c61230456d3",
- "agents:guide": "e5dbe886c451d577da7b509c",
+ "agents:llms.txt": "d2ec31e9841755af8a75333f",
+ "agents:index.md": "27ce88de067143e06dfe50b0",
+ "agents:guide": "40696aa61446b613ce0df2b2",
  "agents:shipping-line": "5415543c219c3a4c2c765346",
  "team:shipping-line": "ddb4e846914d7bd79c5f3cfa",
  "delivery:checkout:default:placing-default": "ae2f5e1b21ab27258dc96aea",
@@ -522,5 +522,13 @@
  "delivery:email:US+CA:placing-0": "704a69bfccf8ed80beb1bcfe",
  "delivery:thank-you:US+CA:placing-0": "5412e32835707212923ea680",
  "delivery:time:US+CA:placing-0": "a4c2a4cfdc280520544ec72b",
- "delivery:agents": "7ce2fff925d18331e0e2e3f7"
+ "delivery:agents": "7ce2fff925d18331e0e2e3f7",
+ "quote:a-ok-cap:Ivory": "9c7ce79a7c461ebc344fddc1",
+ "session:a-ok-cap:Ivory": "d1194da89d39232558685188",
+ "quote:a-ok-cap:Black": "577343e8ebba6fdd8233c69a",
+ "session:a-ok-cap:Black": "dbccf69e20fba42c29386316",
+ "quote:a-ok-cap:Granite": "9579fabd5cbed950216b4d11",
+ "session:a-ok-cap:Granite": "8fb517ffbc0f8326ca1139ea",
+ "guide:a-ok-cap": "4695e37fdef5ce4696709fbb",
+ "jsonld:a-ok-cap": "760abd93eb63200db8e435dd"
 }

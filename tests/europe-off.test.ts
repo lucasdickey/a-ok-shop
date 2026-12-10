@@ -50,6 +50,10 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * size, and its Yellow and Red (6-9 business days to Canada on the Bella + Canvas 3001) now ship to
  * Canada too, so their quotes, sessions, agent guide and search data say so. Gray and Green stay US
  * only. 9 values; nothing else, and no price.
+ *
+ * Grown since for the A-OK cap: its 8 outputs (quote, session, guide and product data) are added,
+ * and the three agent pages that list products, or use the newest as an example, are refreshed.
+ * Every other output still matches.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
