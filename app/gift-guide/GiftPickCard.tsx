@@ -69,13 +69,24 @@ export default function GiftPickCard({
   const shownMessage = addedLine && !cart.some((item) => item.id === addedLine) ? '' : message;
 
   return (
-    // From two cards a row, every name takes two lines' room, so a name that wraps doesn't drop its
-    // card's Color, Size and Add below the cards beside it.
-    <div className="flex flex-col sm:[&_h3]:min-h-[2lh]">
+    // From two cards a row, the card's four parts (photo and name, Color/Size/Add, the status line, the
+    // details link) are rows of the list item's subgrid, which shares its rows with the cards beside it.
+    // So a name or a details link that wraps to more lines grows the whole row, and every card's
+    // controls stay level, however long the name. Each gift page's list item spans six rows: these four,
+    // then the joke and the shipping note. Its list has no row gap from two cards a row (a gap would
+    // open between these parts too): each list item's bottom padding spaces the rows, and its
+    // section's bottom margin is that much smaller. Here and on the list item, sm:grid-cols-1 keeps the
+    // one column at its share of the row: a grid's default column grows to fit the Color/Size/Add line,
+    // which would make a card with a Color picker wider, its photo taller, than the card beside it.
+    <div className="flex flex-col sm:row-span-4 sm:grid sm:grid-cols-1 sm:grid-rows-subgrid">
       {card}
-      <div className="mt-3 flex items-end gap-2">
+      {/* A card narrower than 16.5rem (four across from 1024 to about 1366 px, two across near 640 px,
+          the narrowest phones) has too little room left for a colour name beside Size and Add: the
+          Color picker then takes a line of its own, and Size grows beside Add. The query sits on this
+          line, not on the card: a query container there would end the subgrid that levels the rows. */}
+      <div className="mt-3 flex flex-wrap items-end gap-2 [container-type:inline-size]">
         {options.colors.length > 1 && (
-          <label className="min-w-0 flex-1">
+          <label className="min-w-0 flex-1 [@container(max-width:16.5rem)]:basis-full">
             <span className="micro block">Color</span>
             <select
               id={`${id}-color`}
@@ -94,7 +105,13 @@ export default function GiftPickCard({
             </select>
           </label>
         )}
-        <label className={options.colors.length > 1 ? 'w-[5.5rem] shrink-0' : 'min-w-0 flex-1'}>
+        <label
+          className={
+            options.colors.length > 1
+              ? 'w-[5.5rem] shrink-0 [@container(max-width:16.5rem)]:w-auto [@container(max-width:16.5rem)]:min-w-0 [@container(max-width:16.5rem)]:flex-1'
+              : 'min-w-0 flex-1'
+          }
+        >
           <span className="micro block">Size</span>
           <select
             ref={sizeRef}

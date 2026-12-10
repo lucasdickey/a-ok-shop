@@ -63,7 +63,7 @@ export default function AgentShirtsPage() {
         </header>
 
         {sections.map((section) => (
-          <section key={section.id} aria-labelledby={`group-${section.id}`} className="mb-16">
+          <section key={section.id} aria-labelledby={`group-${section.id}`} className="mb-16 sm:mb-6">
             <h2
               id={`group-${section.id}`}
               className="display-heading scroll-mt-24 border-y-2 border-dashed border-dark py-3 text-3xl md:text-4xl"
@@ -71,11 +71,11 @@ export default function AgentShirtsPage() {
               {section.title}
             </h2>
             <p className="mb-8 mt-4 max-w-2xl leading-relaxed">{section.intro}</p>
-            <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+            <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 sm:gap-y-0 lg:grid-cols-4">
               {section.items.map((item) => {
                 const index = position++;
                 return (
-                  <li key={item.product.id} className="flex flex-col">
+                  <li key={item.product.id} className="flex flex-col sm:row-span-6 sm:grid sm:grid-cols-1 sm:grid-rows-subgrid sm:pb-10">
                     {/* As on the gift guide: colour, size and Add on the card. No card is in a phone's
                         first screen, so none of their photos is fetched ahead of the page. */}
                     <GiftPickCard
