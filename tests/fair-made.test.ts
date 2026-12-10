@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AGENT_SHIRTS_GROUPS } from "@/app/lib/agent-shirts";
-import { getAllProducts } from "@/app/lib/catalog";
+import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { DATA_SCIENTISTS_GROUPS } from "@/app/lib/data-scientist-gifts";
 import { garmentFor, isFairMade } from "@/app/lib/fair-made";
 import { GIFT_GUIDE_GROUPS, sectionsFromGroups, type GiftGuideGroup } from "@/app/lib/gift-guide";
@@ -36,26 +36,49 @@ test("every topic page picks only products whose garment maker is on a labour gr
 });
 
 test("the rule follows the shop's maker record: listed makers in, the rest out", () => {
-  // Listed: Bella + Canvas 3001 tee, Gildan 18500 hoodie, Stanley/Stella Chaser hoodie.
-  assert.deepEqual(Object.keys(MAKERS).sort(), ["bc3001", "chaser", "gildan18500"]);
-  for (const handle of ["a-ok-long-running-tee", "a-ok-escape-key-hoodie", "a-ok-operator-turnaround-hoodie"]) {
+  // Listed: Bella + Canvas 3001 tee, Gildan 18500 hoodie, Stanley/Stella Chaser hoodie, Comfort Colors cap.
+  assert.deepEqual(Object.keys(MAKERS).sort(), ["bc3001", "ccCap", "chaser", "gildan18500"]);
+  for (const handle of [
+    "a-ok-long-running-tee",
+    "a-ok-escape-key-hoodie",
+    "a-ok-operator-turnaround-hoodie",
+    "a-ok-baby-ape-little-operator",
+    "a-ok-cap",
+  ]) {
     assert.equal(isFairMade(byHandle.get(handle)!), true, handle);
   }
-  // On no list: all-over prints, the Cotton Heritage sweatshirts, and older products whose garment no record names.
+  // On no list: all-over prints (archived since 10 December 2026, so read from their kept records; still out
+  // if they come back), the Cotton Heritage sweatshirts, and older products whose garment no record names.
+  for (const handle of ["a-ok-paperclip-maximizer-hoodie", "a-ok-caps-lock-tee", "a-ok-multithreaded-tee", "a-ok-multithreaded-hoodie"]) {
+    const product = getProductByHandle(handle, { includeArchived: true });
+    assert.ok(product?.archived, `${handle} is archived`);
+    assert.equal(isFairMade(product), false, handle);
+  }
   for (const handle of [
-    "a-ok-paperclip-maximizer-hoodie",
-    "a-ok-caps-lock-tee",
-    "a-ok-multithreaded-tee",
-    "a-ok-multithreaded-hoodie",
     "a-ok-blueprint-sweatshirt",
     "a-ok-fuzzy-spectrum-sweatshirt",
     "1984-ape",
-    "a-ok-baby-ape-little-operator",
   ]) {
     const product = byHandle.get(handle);
     assert.ok(product, `${handle} stays on sale`);
     assert.equal(isFairMade(product), false, handle);
   }
+});
+
+test("the A-OK cap is fair-made, so a gift or topic page may feature it, with its US-only note", () => {
+  const cap = byHandle.get("a-ok-cap");
+  assert.ok(cap, "the cap is on sale");
+  assert.equal(garmentFor(cap), "ccCap");
+  assert.equal(isFairMade(cap), true);
+  const groups: GiftGuideGroup[] = [
+    { id: "add-ons", title: "Add-ons", intro: "Small things.", picks: [{ handle: "a-ok-cap", joke: "The ape's own hat." }] },
+  ];
+  const sections = sectionsFromGroups(groups, all);
+  assert.deepEqual(
+    sections.map((section) => [section.id, section.items.map((item) => item.product.handle)]),
+    [["add-ons", ["a-ok-cap"]]]
+  );
+  assert.equal(sections[0].items[0].shippingNote, "Ships to US addresses only.");
 });
 
 test("a page's shared builder drops a pick whose maker is on no list, even if one is added by mistake", () => {

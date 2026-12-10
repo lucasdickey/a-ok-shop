@@ -30,19 +30,24 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
   "a-ok-blueprint-sweatshirt": { colors: "all", why: "Cotton Heritage M2480 Team Royal: 10-12 business days to Canada" },
   "a-ok-operator-turnaround-hoodie": { colors: "all", why: "Stanley/Stella Chaser Khaki Green: 10-12 business days to Canada" },
 
+  // The embroidered cap: 9-11 business days to Canada, one day past two weeks (Ivory and Black read; Granite not).
+  "a-ok-cap": { colors: "all", why: "Comfort Colors Coastal Washed Cap: 9-11 business days to Canada" },
+
   // One slow color; the product's other colors reach Canada in 6-9 business days.
   "a-ok-all-angles-tee": { colors: ["Natural"], why: "Bella + Canvas 3001 Natural: 10-12 business days to Canada" },
+  // On the 3001 since its Printful link (White and Natural): times as read for the 3001 on 2026-12-08.
+  "a-ok-baby-ape-little-operator": { colors: ["Natural"], why: "Bella + Canvas 3001 Natural: 10-12 business days to Canada" },
   "hallucination-club-2026-edition": { colors: ["Oat"], why: "Bella + Canvas 3001 Heather Dust: 10-12 business days to Canada" },
   "same-vibes-but-more": { colors: ["Beige"], why: "Gildan 18500 Sand (Day 2 Monkey): 10-12 business days to Canada" },
   "a-ok-for-america": { colors: ["Dark Chocolate"], why: "Gildan 18500 Dark Chocolate: 10-12 business days to Canada" },
   "a-ok-drift-hoodie": { colors: ["Yellow"], why: "Gildan 18500 Gold: 10-12 business days to Canada" },
+  // Read 2026-12-10 at 2XL: Sage 10-12; its Gray (Asphalt), Yellow and Red 5-8, so they ship to Canada.
+  "mixture-of-apes-finetuned-personalities-tee": { colors: ["Green"], why: "Bella + Canvas 3001 Sage: 10-12 business days to Canada" },
 
   // Blank not identified, so the Canada time is unknown.
   "a-ok-the-typewriter": { colors: "all", why: "Hallucinated Keystrokes: blank unknown" },
-  "mixture-of-apes-finetuned-personalities-tee": { colors: "all", why: "Mixture of Apes: blank unknown" },
   "1984-ape": { colors: "all", why: "2034 Prophecy: blank unknown" },
   "ape-ocalypse-drip-dress-for-the-unknown": { colors: "all", why: "Ape-ocalypse: blank unknown" },
-  "a-ok-baby-ape-little-operator": { colors: "all", why: "Baby Ape: blank unknown" },
   // The monthly deal (app/lib/monthly-deal.ts), not a catalog product: its key is MONTHLY_DEAL_HANDLE.
   // No record names its blank. If it is the Gildan 18500 like the catalog's Day 2 Monkey hoodie,
   // Black and Navy reach Canada in 6-9 business days, but "Heather Grey" is not a Gildan color:

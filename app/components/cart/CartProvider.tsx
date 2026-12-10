@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { track } from '@/app/lib/analytics';
 import { withHandles } from '@/app/lib/goes-with-card';
+import type { CartOfferTag } from '@/app/lib/cap-offer';
 import { afterAdd, takeCartOpenParam } from '@/app/lib/cart-open';
 
 export type CartItem = {
@@ -19,6 +20,8 @@ export type CartItem = {
   handle?: string;
   size?: string;
   color?: string;
+  /** Added from the cart's cap offer (app/lib/cap-offer.ts), so checkout can tag the order. */
+  offer?: CartOfferTag;
 };
 
 /** A short note after an add that didn't open the cart (see addToCart). */

@@ -25,7 +25,8 @@ const colorOf = (node: { selectedOptions?: Array<{ name: string; value: string }
 
 /** The page's inputs for a catalog product: its colors on sale, garment and chart. */
 function inputFor(handle: string, overrides: Partial<ProductQuestionsInput> = {}): ProductQuestionsInput {
-  const product = getProductByHandle(handle) as Product;
+  // Archived products too (the all-over prints, off sale since 10 December 2026), so their answers stay right if they return.
+  const product = getProductByHandle(handle, { includeArchived: true }) as Product;
   assert.ok(product, `${handle} is in the catalog`);
   const colors = Array.from(
     new Set(
@@ -118,11 +119,17 @@ test("who makes it is answered only for a maker on a labour group's list", () =>
   assert.match(answer(inputFor("a-ok-local-minimum-tee"), "maker")!, /Bella \+ Canvas 3001 tee\. Bella \+ Canvas is a member company of the Fair Labor Association/);
   assert.match(answer(inputFor("a-ok-escape-key-hoodie"), "maker")!, /Gildan 18500 hoodie\. Gildan is a member company of the Fair Labor Association/);
   assert.match(answer(inputFor("a-ok-operator-turnaround-hoodie"), "maker")!, /Stanley\/Stella is a member of Fair Wear/);
+  // The cap is embroidered, not printed, and its maker is listed through its parent company.
+  assert.equal(
+    answer(inputFor("a-ok-cap"), "maker"),
+    "It's embroidered for your order on a Comfort Colors Coastal Washed Cap. Comfort Colors is a Gildan brand, and Gildan is a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories."
+  );
+  assert.equal(answer(inputFor("a-ok-cap"), "fit"), undefined, "a one-size cap has no fit answer");
   // Cotton Heritage is on neither list; all-over prints and unknown blanks name no maker.
   for (const handle of ["a-ok-blueprint-sweatshirt", "a-ok-multithreaded-tee", "a-ok-the-typewriter", "a-ok-machine-payable-sticker"]) {
     assert.equal(answer(inputFor(handle), "maker"), undefined, handle);
   }
-  const listed: GarmentKey[] = ["bc3001", "gildan18500", "chaser"];
+  const listed: GarmentKey[] = ["bc3001", "gildan18500", "chaser", "ccCap"];
   assert.deepEqual(Object.keys(MAKERS).sort(), [...listed].sort());
 });
 
@@ -165,7 +172,7 @@ test("the Terms, the return policy and the agent notes state one return rule, wi
   const terms = readFileSync("app/terms/page.tsx", "utf8");
   assert.match(terms, /No returns or exchanges/);
   assert.match(terms, /\{REPORT_PROBLEM_DAYS\} days/);
-  for (const file of ["app/returns/page.tsx", "app/terms/page.tsx", "app/lib/agent-docs.ts", "app/lib/agents-page.ts"]) {
+  for (const file of ["app/returns/page.tsx", "app/terms/page.tsx", "app/lib/agent-docs.ts", "app/lib/agents-page.ts", "app/press/page.tsx"]) {
     const text = readFileSync(file, "utf8");
     assert.doesNotMatch(text, /30-day|30 day|sales are final|all sales final|put right|prepaid return|replacement/i, file);
     assert.doesNotMatch(text, /within 7 days/, `${file} should read REPORT_PROBLEM_DAYS`);

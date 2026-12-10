@@ -203,7 +203,7 @@ test("every listed copy is on disk, and every copy on disk is listed", () => {
   }
 });
 
-test("every catalog photo has phone-sized copies (run scripts/make-phone-photos.py after adding photos)", () => {
+test("every catalog photo has phone-sized copies (npm run phone-photos; chaos sell runs it)", () => {
   const missing = catalog
     .flatMap((product: SimpleProduct) => product.images.edges.map((edge) => edge.node.url))
     .filter((url) => url.startsWith("/images/products/") && photoCopyWidths(url).length === 0);

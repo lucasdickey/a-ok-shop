@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useCart, CartItem } from "@/app/components/cart/CartProvider";
 import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE, monthlyDealVariantId } from "@/app/lib/monthly-deal";
 import { isUsOnly } from "@/app/lib/us-only";
+import { cartOfferField } from "@/app/lib/cap-offer";
 import ShippingNotice from "@/app/components/ShippingNotice";
 
 
@@ -54,7 +55,9 @@ export default function MonthlyDealsPage() {
         },
         body: JSON.stringify({
           items: cart,
-          subtotal
+          subtotal,
+          // A cap added from the cart's offer keeps its tag (app/lib/cap-offer.ts).
+          cart_offer: cartOfferField(cart),
         }),
       });
 

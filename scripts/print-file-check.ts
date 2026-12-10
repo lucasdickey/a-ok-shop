@@ -15,9 +15,12 @@ import { inflateSync } from "zlib";
 /** The archive's own record of a product it made: what the design tool sold, colour by colour. */
 export type ProductRecord = {
   handle: string;
-  /** Shop colour → its print file, a name in the record's own folder. */
-  colors?: Array<{ color: string; printFile: string }>;
-  /** "Color / Size" (or "Size / Color") → Printful catalog variant id. */
+  /**
+   * Shop colour → its print file, a name in the record's own folder, or, for art that lives only in
+   * Printful's file library, that file's Printful id.
+   */
+  colors?: Array<{ color: string; printFile?: string; printfulFile?: number }>;
+  /** "Color / Size" (or "Size / Color"; "Color" alone for a one-size item) → Printful catalog variant id. */
   variants?: Record<string, string | number>;
 };
 
@@ -50,7 +53,7 @@ export function readProductRecords(archiveDir: string): Map<string, Array<{ fold
 /** The parts of a catalog product this comparison reads (app/lib/catalog.ts Product). */
 export type CatalogProductIds = {
   handle: string;
-  printful?: { files: Record<string, string> };
+  printful?: { files: Record<string, string>; libraryFile?: { id: number } };
   variants: {
     edges: Array<{
       node: { sku?: string | null; availableForSale: boolean; selectedOptions: Array<{ name: string; value: string }> };
@@ -60,8 +63,8 @@ export type CatalogProductIds = {
 
 /**
  * Differences between a catalog product and the archive's record of it: each colour and size for
- * sale must carry the record's Printful variant id, and each colour's print file must be the one
- * the record names. Empty when they agree.
+ * sale must carry the record's Printful variant id, and each colour's print file (or Printful
+ * library file) must be the one the record names. Empty when they agree.
  */
 export function compareWithRecord(
   product: CatalogProductIds,
@@ -88,7 +91,11 @@ export function compareWithRecord(
     if (!variant.availableForSale) continue;
     const color = option(variant.selectedOptions, "color");
     const size = option(variant.selectedOptions, "size");
-    const want = record.variants?.[`${color} / ${size}`] ?? record.variants?.[`${size} / ${color}`];
+    // A one-size item (a cap, a sticker) has no size: the design tool writes its key as the colour alone.
+    const want =
+      (size ? undefined : record.variants?.[color]) ??
+      record.variants?.[`${color} / ${size}`] ??
+      record.variants?.[`${size} / ${color}`];
     const got = (variant.sku ?? "").replace(/^printful-/, "");
     if (want === undefined) problems.push(`${product.handle} ${color} ${size}: the archive record has no Printful variant for it (catalog sends ${got || "none"})`);
     else if (String(want) !== got) problems.push(`${product.handle} ${color} ${size}: catalog sends Printful variant ${got || "none"}, the archive record says ${want}`);
@@ -98,6 +105,17 @@ export function compareWithRecord(
     const entry = (record.colors ?? []).find((c) => c.color === color);
     if (!entry) problems.push(`${product.handle} ${color}: the archive record has no print file for this colour (catalog sends ${file})`);
     else if (`${folder}/${entry.printFile}` !== file) problems.push(`${product.handle} ${color}: catalog sends print file ${file}, the archive record says ${folder}/${entry.printFile}`);
+  }
+
+  const library = product.printful?.libraryFile;
+  if (library) {
+    const colors = new Set(product.variants.edges.filter((e) => e.node.availableForSale).map((e) => option(e.node.selectedOptions, "color")));
+    for (const color of Array.from(colors)) {
+      const entry = (record.colors ?? []).find((c) => c.color === color);
+      if (entry?.printfulFile !== library.id) {
+        problems.push(`${product.handle} ${color}: catalog sends Printful library file ${library.id}, the archive record says ${entry?.printfulFile ?? "none"}`);
+      }
+    }
   }
   return problems;
 }

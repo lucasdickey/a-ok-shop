@@ -121,10 +121,10 @@ test("every order gets two to four picks, or none, and never something already i
 });
 
 test("an order shipping outside the US never gets a pick, or a pick's colour, that can't reach it in two weeks", () => {
-  // Real cases from the catalog, so this isn't checking nothing: the Multithreaded tee's US picks
-  // include all-over prints, and the Drift tee's include the Drift hoodie, whose Yellow is US-only.
-  const multithreaded = [byHandle("a-ok-multithreaded-tee")];
-  assert.ok(pickForOrder(multithreaded, "US").some((pick) => isUsOnly(pick.handle)), "US orders may get US-only picks");
+  // Real cases from the catalog, so this isn't checking nothing: the Blueprint sweatshirt's US picks
+  // include the US-only Fuzzy Spectrum sweatshirt, and the Drift tee's include the Drift hoodie, whose Yellow is US-only.
+  const blueprint = [byHandle("a-ok-blueprint-sweatshirt")];
+  assert.ok(pickForOrder(blueprint, "US").some((pick) => isUsOnly(pick.handle)), "US orders may get US-only picks");
   const drift = [byHandle("a-ok-drift-tee")];
   const driftHoodieUs = pickForOrder(drift, "US").find((pick) => pick.handle === "a-ok-drift-hoodie");
   assert.ok(driftHoodieUs?.colors.includes("Yellow"), "a US order sees every colour");

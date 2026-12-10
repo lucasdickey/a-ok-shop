@@ -3,6 +3,168 @@
     "edges": [
       {
         "node": {
+          "id": "gid://a-ok/Product/8940000000060",
+          "handle": "a-ok-cap",
+          "title": "A-OK Cap",
+          "description": "The cap the A-OK ape wears, off the drawing and onto your head. \"A-OK\" is embroidered in red thread across the front of a washed cotton Comfort Colors cap, in Ivory, Black or Granite. Ships to the US only.",
+          "descriptionHtml": "<p><strong>The ape's own hat.</strong></p><p>Every A-OK ape wears a red cap that says A-OK. This is that cap, without the ape.</p><p>Just the four characters, drawn for thread rather than set in a font, stitched flat in red across the front of a washed cotton cap. On Ivory it is close to the ape's own. On Black and Granite it reads as a plain wordmark.</p><p>Status: nominal. Ape optional.</p><ul><li>\"A-OK\" embroidered in red (thread 1839 Red), about 2.8 inches wide, centred on the front.</li><li>Comfort Colors Coastal Washed Cap, washed cotton.</li><li>Colors: Ivory, Black and Granite.</li><li>Ships to the US only: we can't yet get it to Canada within two weeks.</li></ul>",
+          "productType": "Hats",
+          "vendor": "A-OK Shop",
+          "tags": [
+            "Hats",
+            "A-OK",
+            "Apes on Keys",
+            "cap",
+            "embroidery"
+          ],
+          "seo": {
+            "title": "A-OK Cap | Embroidered Washed Cotton Cap",
+            "description": "The cap the A-OK ape wears: A-OK embroidered in red on a washed cotton Comfort Colors cap, in Ivory, Black or Granite. Ships to the US."
+          },
+          "swatches": {
+            "Ivory": "#EAE2D0",
+            "Black": "#262628",
+            "Granite": "#7A7C7E"
+          },
+          "printful": {
+            "placement": "embroidery_front",
+            "files": {
+              "Ivory": "merch/2026-12-09-cap/a-ok-cap-front-embroidery.png",
+              "Black": "merch/2026-12-09-cap/a-ok-cap-front-embroidery.png",
+              "Granite": "merch/2026-12-09-cap/a-ok-cap-front-embroidery.png"
+            },
+            "threadColors": [
+              "#CC3333"
+            ]
+          },
+          "priceRange": {
+            "minVariantPrice": {
+              "amount": "32.0",
+              "currencyCode": "USD"
+            },
+            "maxVariantPrice": {
+              "amount": "32.0",
+              "currencyCode": "USD"
+            }
+          },
+          "images": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000300",
+                  "url": "/images/products/a-ok-cap-ivory.webp",
+                  "altText": "Drawn mockup of the Ivory A-OK Cap, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Ivory"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000301",
+                  "url": "/images/products/a-ok-cap-black.webp",
+                  "altText": "Drawn mockup of the Black A-OK Cap, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000302",
+                  "url": "/images/products/a-ok-cap-granite.webp",
+                  "altText": "Drawn mockup of the Granite A-OK Cap, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Granite"
+                }
+              }
+            ]
+          },
+          "variants": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003000",
+                  "title": "Ivory",
+                  "sku": "printful-53146",
+                  "price": {
+                    "amount": "32.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Ivory"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003001",
+                  "title": "Black",
+                  "sku": "printful-53139",
+                  "price": {
+                    "amount": "32.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000003002",
+                  "title": "Granite",
+                  "sku": "printful-53144",
+                  "price": {
+                    "amount": "32.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Granite"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "options": [
+            {
+              "id": "gid://a-ok/ProductOption/89400000000300",
+              "name": "Color",
+              "values": [
+                "Ivory",
+                "Black",
+                "Granite"
+              ]
+            }
+          ],
+          "collections": {
+            "edges": []
+          },
+          "onlineStoreUrl": "",
+          "availableForSale": true,
+          "createdAt": "2026-12-09T05:00:00.000Z",
+          "updatedAt": "2026-12-09T05:00:00.000Z",
+          "publishedAt": "2026-12-09T05:00:00.000Z"
+        }
+      },
+      {
+        "node": {
           "id": "gid://a-ok/Product/8755818758363",
           "handle": "a-ok-glitch-art-face-mask-t-shirt",
           "title": "A-OK GLITCHED VECTORS TEE",
@@ -2661,6 +2823,18 @@
                 "Red",
                 "Green"
               ]
+            },
+            {
+              "id": "gid://a-ok/ProductOption/89400000000901",
+              "name": "Size",
+              "values": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "2XL"
+              ]
             }
           ],
           "priceRange": {
@@ -2741,8 +2915,8 @@
               {
                 "node": {
                   "id": "gid://a-ok/ProductVariant/46793035055323",
-                  "title": "Yellow",
-                  "sku": "",
+                  "title": "Yellow / XS",
+                  "sku": "printful-9560",
                   "price": {
                     "amount": "40.0",
                     "currencyCode": "USD"
@@ -2753,6 +2927,10 @@
                     {
                       "name": "Color",
                       "value": "Yellow"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
                     }
                   ],
                   "stripePriceId": "price_1SSriNKcMygrnU2DZwM5BCQL"
@@ -2760,9 +2938,153 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductVariant/46793035088091",
-                  "title": "Gray",
+                  "id": "gid://a-ok/ProductVariant/47200000002001",
+                  "title": "Yellow / S",
+                  "sku": "printful-4181",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Yellow"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DZwM5BCQL"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002002",
+                  "title": "Yellow / M",
+                  "sku": "printful-4182",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Yellow"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DZwM5BCQL"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002003",
+                  "title": "Yellow / L",
+                  "sku": "printful-4183",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Yellow"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DZwM5BCQL"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002004",
+                  "title": "Yellow / XL",
+                  "sku": "printful-4184",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Yellow"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DZwM5BCQL"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002005",
+                  "title": "Yellow / 2XL",
+                  "sku": "printful-4185",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Yellow"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DZwM5BCQL"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002021",
+                  "title": "Gray / XS",
                   "sku": "",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": false,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DdpMrpsAR"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/46793035088091",
+                  "title": "Gray / S",
+                  "sku": "printful-4031",
                   "price": {
                     "amount": "40.0",
                     "currencyCode": "USD"
@@ -2773,6 +3095,106 @@
                     {
                       "name": "Color",
                       "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DdpMrpsAR"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002007",
+                  "title": "Gray / M",
+                  "sku": "printful-4032",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DdpMrpsAR"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002008",
+                  "title": "Gray / L",
+                  "sku": "printful-4033",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DdpMrpsAR"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002009",
+                  "title": "Gray / XL",
+                  "sku": "printful-4034",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DdpMrpsAR"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002010",
+                  "title": "Gray / 2XL",
+                  "sku": "printful-4035",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
                     }
                   ],
                   "stripePriceId": "price_1SSriNKcMygrnU2DdpMrpsAR"
@@ -2781,8 +3203,8 @@
               {
                 "node": {
                   "id": "gid://a-ok/ProductVariant/46793035120859",
-                  "title": "Red",
-                  "sku": "",
+                  "title": "Red / XS",
+                  "sku": "printful-9552",
                   "price": {
                     "amount": "40.0",
                     "currencyCode": "USD"
@@ -2793,6 +3215,130 @@
                     {
                       "name": "Color",
                       "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2D8WIh3YOk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002011",
+                  "title": "Red / S",
+                  "sku": "printful-4141",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2D8WIh3YOk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002012",
+                  "title": "Red / M",
+                  "sku": "printful-4142",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2D8WIh3YOk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002013",
+                  "title": "Red / L",
+                  "sku": "printful-4143",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2D8WIh3YOk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002014",
+                  "title": "Red / XL",
+                  "sku": "printful-4144",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2D8WIh3YOk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002015",
+                  "title": "Red / 2XL",
+                  "sku": "printful-4145",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
                     }
                   ],
                   "stripePriceId": "price_1SSriNKcMygrnU2D8WIh3YOk"
@@ -2801,8 +3347,8 @@
               {
                 "node": {
                   "id": "gid://a-ok/ProductVariant/46793035317467",
-                  "title": "Green",
-                  "sku": null,
+                  "title": "Green / XS",
+                  "sku": "printful-22049",
                   "price": {
                     "amount": "40.0",
                     "currencyCode": "USD"
@@ -2813,6 +3359,130 @@
                     {
                       "name": "Color",
                       "value": "Green"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriOKcMygrnU2DvM6cXg4k"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002016",
+                  "title": "Green / S",
+                  "sku": "printful-22050",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Green"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriOKcMygrnU2DvM6cXg4k"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002017",
+                  "title": "Green / M",
+                  "sku": "printful-22051",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Green"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriOKcMygrnU2DvM6cXg4k"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002018",
+                  "title": "Green / L",
+                  "sku": "printful-22052",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Green"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriOKcMygrnU2DvM6cXg4k"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002019",
+                  "title": "Green / XL",
+                  "sku": "printful-22053",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Green"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriOKcMygrnU2DvM6cXg4k"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002020",
+                  "title": "Green / 2XL",
+                  "sku": "printful-22054",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Green"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
                     }
                   ],
                   "stripePriceId": "price_1SSriOKcMygrnU2DvM6cXg4k"
@@ -2834,10 +3504,19 @@
           },
           "stripeProductId": "prod_TPh6J2wOzgyHXV",
           "swatches": {
-            "Yellow": "#ded882",
-            "Gray": "#737478",
-            "Red": "#ab1234",
-            "Green": "#90a294"
+            "Yellow": "#ffd667",
+            "Gray": "#52514f",
+            "Red": "#d0071e",
+            "Green": "#9eab96"
+          },
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Yellow": "merch/legacy-mixture-of-apes-finetuned-personalities-tee/mixture-of-apes-finetuned-personalities-tee-print.png",
+              "Gray": "merch/legacy-mixture-of-apes-finetuned-personalities-tee/mixture-of-apes-finetuned-personalities-tee-print.png",
+              "Red": "merch/legacy-mixture-of-apes-finetuned-personalities-tee/mixture-of-apes-finetuned-personalities-tee-print.png",
+              "Green": "merch/legacy-mixture-of-apes-finetuned-personalities-tee/mixture-of-apes-finetuned-personalities-tee-print.png"
+            }
           }
         }
       },
@@ -5112,13 +5791,13 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000013",
                   "title": "White / XS",
-                  "sku": "",
+                  "sku": "printful-9526",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -5136,7 +5815,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000014",
                   "title": "White / S",
-                  "sku": "",
+                  "sku": "printful-4011",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5160,7 +5839,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000015",
                   "title": "White / M",
-                  "sku": "",
+                  "sku": "printful-4012",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5184,7 +5863,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000016",
                   "title": "White / L",
-                  "sku": "",
+                  "sku": "printful-4013",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5208,7 +5887,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000017",
                   "title": "White / XL",
-                  "sku": "",
+                  "sku": "printful-4014",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5232,7 +5911,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000018",
                   "title": "White / 2XL",
-                  "sku": "",
+                  "sku": "printful-4015",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5256,7 +5935,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000019",
                   "title": "Natural / XS",
-                  "sku": "",
+                  "sku": "printful-14681",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5280,7 +5959,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000020",
                   "title": "Natural / S",
-                  "sku": "",
+                  "sku": "printful-14682",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5304,7 +5983,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000021",
                   "title": "Natural / M",
-                  "sku": "",
+                  "sku": "printful-14683",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5328,7 +6007,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000022",
                   "title": "Natural / L",
-                  "sku": "",
+                  "sku": "printful-14684",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5352,7 +6031,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000023",
                   "title": "Natural / XL",
-                  "sku": "",
+                  "sku": "printful-14685",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5376,7 +6055,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000024",
                   "title": "Natural / 2XL",
-                  "sku": "",
+                  "sku": "printful-14686",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5416,7 +6095,22 @@
             "White": "#efede9",
             "Natural": "#e8ddce"
           },
-          "stripeProductId": "prod_VRYtNNiEWzoD8h"
+          "stripeProductId": "prod_VRYtNNiEWzoD8h",
+          "printful": {
+            "placement": "front",
+            "files": {},
+            "libraryFile": {
+              "id": 1099781453,
+              "position": {
+                "area_width": 1800,
+                "area_height": 2400,
+                "width": 1086,
+                "height": 1448,
+                "top": 150,
+                "left": 357
+              }
+            }
+          }
         }
       },
       {
@@ -10056,7 +10750,8 @@
             "files": {
               "All-over": "merch/2026-10-07-apparel-2/a-ok-data-augmentation-tee-all-over-tile.png"
             }
-          }
+          },
+          "archived": true
         }
       },
       {
@@ -10312,7 +11007,8 @@
             "files": {
               "All-over": "merch/2026-10-07-5/a-ok-paperclip-maximizer-hoodie-all-over-tile.png"
             }
-          }
+          },
+          "archived": true
         }
       },
       {
@@ -10568,7 +11264,8 @@
             "files": {
               "All-over": "merch/2026-10-09-4/a-ok-infinite-monkeys-all-over-tile.png"
             }
-          }
+          },
+          "archived": true
         }
       },
       {
@@ -10824,7 +11521,8 @@
             "files": {
               "All-over": "merch/2026-10-10-2/a-ok-multithreaded-all-over-tile.png"
             }
-          }
+          },
+          "archived": true
         }
       },
       {
@@ -11080,7 +11778,8 @@
             "files": {
               "All-over": "merch/2026-10-10-2/a-ok-multithreaded-all-over-tile.png"
             }
-          }
+          },
+          "archived": true
         }
       },
       {
@@ -12053,7 +12752,8 @@
             "files": {
               "All-over": "merch/2026-10-14-redo-10/a-ok-caps-lock-tee-all-over-tile.png"
             }
-          }
+          },
+          "archived": true
         }
       },
       {

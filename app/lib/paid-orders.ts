@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import type { FulfilmentResult } from "@/app/lib/printful";
 import { parseSourceTag } from "@/app/lib/source-tag";
+import { giftMessageFromSession } from "@/app/lib/gift-message";
 
 /*
  * A paid order as the Stripe webhook (app/api/stripe/webhook/route.ts) sees it, and the emails
@@ -30,6 +31,8 @@ export type Order = {
   shippingName: string;
   shippingAddress: Stripe.Address | null;
   items: OrderItem[];
+  /** The buyer's gift note for the packing slip, cleaned (app/lib/gift-message.ts), or "" when none. */
+  giftMessage?: string;
   amountSubtotal: number;
   amountShipping: number;
   amountTax: number;
@@ -101,6 +104,7 @@ export function toOrder(session: Stripe.Checkout.Session, lineItems: Stripe.Line
     shippingName: shipping?.name ?? "",
     shippingAddress: shipping?.address ?? null,
     items,
+    giftMessage: giftMessageFromSession(session),
     amountSubtotal: session.amount_subtotal ?? 0,
     amountShipping: session.total_details?.amount_shipping ?? 0,
     amountTax: session.total_details?.amount_tax ?? 0,
@@ -237,6 +241,24 @@ export function tellsOwnerToPlaceByHand(result: FulfilmentResult, retryUntil: Da
   return false;
 }
 
+/**
+ * The buyer's gift note, set apart so it can be copied whole into Printful's packing slip note when
+ * the order is placed by hand. The same words go on the slip of an automatic Printful order.
+ */
+function giftNoteLines(message: string): string[] {
+  return [
+    "The buyer wrote a gift note for the packing slip. When placing it by hand, paste it into Printful's packing slip message:",
+    message,
+  ];
+}
+
+function giftNoteHtml(message: string): string {
+  const [intro] = giftNoteLines(message);
+  return `<h2 style="font-size: 16px;">Gift note</h2>
+      <p>${escapeHtml(intro)}</p>
+      <blockquote style="margin: 0 0 1em; padding: 8px 12px; border-left: 3px solid #111; background: #f4f4f4; white-space: pre-wrap;">${escapeHtml(message)}</blockquote>`;
+}
+
 /** An email about one order: a heading, what to do, then everything needed to place it. */
 function orderEmail(order: Order, subject: string, heading: string, actionLines: string[]): OwnerEmail {
   const testPrefix = order.livemode ? "" : "[TEST] ";
@@ -256,6 +278,7 @@ function orderEmail(order: Order, subject: string, heading: string, actionLines:
     "PRINTFUL",
     ...actionLines,
     "",
+    ...(order.giftMessage ? ["GIFT NOTE", ...giftNoteLines(order.giftMessage), ""] : []),
     `Placed: ${order.createdAt.toISOString()}`,
     `Checkout session: ${order.sessionId}`,
     order.sourceTag ? `Came from: ${order.sourceTag}` : "",
@@ -279,6 +302,7 @@ function orderEmail(order: Order, subject: string, heading: string, actionLines:
       <h1 style="font-size: 20px;">${escapeHtml(heading)}</h1>
       <h2 style="font-size: 16px;">Printful</h2>
       <p>${actionLines.map(escapeHtml).join("<br/>")}</p>
+      ${order.giftMessage ? giftNoteHtml(order.giftMessage) : ""}
       <p>Placed: ${escapeHtml(order.createdAt.toISOString())}<br/>
       Checkout session: ${escapeHtml(order.sessionId)}<br/>
       ${order.sourceTag ? `Came from: ${escapeHtml(order.sourceTag)}<br/>` : ""}

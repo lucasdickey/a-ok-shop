@@ -174,6 +174,9 @@ export default function Footer() {
           <Link href="/terms" className={linkClass}>
             Terms
           </Link>
+          <Link href="/press" className={linkClass}>
+            Press
+          </Link>
         </nav>
         <span>
           &copy; {new Date().getFullYear()} A-OK Store ·{" "}

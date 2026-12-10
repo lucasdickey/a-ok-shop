@@ -108,12 +108,38 @@ export type Product = {
  * "printful-<Printful catalog variant id>"). Written by the design tool when it sells a product.
  */
 export type PrintfulDesign = {
-  /** "front": one chest print file per colour. "all-over": printed edge to edge, which needs `template`. */
-  placement: "front" | "all-over";
+  /**
+   * "front": one chest print file per colour. "all-over": printed edge to edge, which needs `template`.
+   * "embroidery_front": stitched on the front of a cap, one file per colour, in `threadColors`.
+   */
+  placement: "front" | "all-over" | "embroidery_front";
   /** Shop colour → the print file's path in the private print-files archive (lucasdickey/a-ok-print-files). */
   files: Record<string, string>;
   /** A Printful product template id: the design saved in Printful. Used instead of `files` when set. */
   template?: number;
+  /**
+   * Embroidery only: the thread colours, as the hex codes Printful's API names its standard threads by
+   * (thread 1839 Red is #CC3333). See PRINTFUL_THREAD_COLORS in app/lib/printful.ts.
+   */
+  threadColors?: string[];
+  /**
+   * Front art that lives only in the owner's Printful file library, used for every colour in place
+   * of `files` (which is then empty). Printful takes a library file by its id; the position keeps
+   * it at its own size, since a file sent without one is stretched to fill the print area.
+   */
+  libraryFile?: PrintfulLibraryFile;
+};
+
+/** A file in the owner's Printful file library, and where it prints (Printful's item file `position`). */
+export type PrintfulLibraryFile = {
+  /** The file's id in Printful's file library. */
+  id: number;
+  /**
+   * In Printful's position units: the front print area is area_width × area_height, and the file
+   * sits width × height at top/left inside it. 150 units an inch, Printful's own frame for a tee
+   * front (1800 × 2400 = 12 × 16 in).
+   */
+  position: { area_width: number; area_height: number; width: number; height: number; top: number; left: number };
 };
 
 export type CatalogVariant = Product["variants"]["edges"][number]["node"];

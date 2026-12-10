@@ -34,7 +34,9 @@ export type ProductQuestion = {
 
 /**
  * The maker of each garment the shop prints on, and the independent labour group that lists that
- * maker (read on the groups' and makers' own pages, 9 December 2026). A garment missing here gets no
+ * maker (read on the groups' and makers' own pages, 9 December 2026; Comfort Colors, for the cap, on the
+ * Fair Labor Association's page for Gildan, which names it among Gildan's brands, 10 December 2026:
+ * https://www.fairlabor.org/member/gildan-activewear-inc/). A garment missing here gets no
  * "Who makes it?" answer: the all-over prints (cut and sewn by the print partner) and the Cotton
  * Heritage sweatshirt, whose maker is on neither list.
  */
@@ -46,6 +48,11 @@ export const MAKERS: Readonly<Partial<Record<GarmentKey, { maker: string; listed
   gildan18500: {
     maker: "Gildan",
     listedBy: "a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories",
+  },
+  ccCap: {
+    maker: "Comfort Colors",
+    listedBy:
+      "a Gildan brand, and Gildan is a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories",
   },
   chaser: {
     maker: "Stanley/Stella",
@@ -115,7 +122,8 @@ function fitAnswer(chart: SizeChart): string {
 function makerAnswer(garment: GarmentKey): string | null {
   const maker = MAKERS[garment];
   if (!maker) return null;
-  return `It's printed for your order on a ${GARMENTS[garment].name}. ${maker.maker} is ${maker.listedBy}.`;
+  const { name, decoration = "printed" } = GARMENTS[garment];
+  return `It's ${decoration} for your order on a ${name}. ${maker.maker} is ${maker.listedBy}.`;
 }
 
 /** The return rule, as the Return Policy page and the Terms state it. */

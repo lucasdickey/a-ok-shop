@@ -35,8 +35,9 @@ export { PLACING_BUSINESS_DAYS };
 /**
  * Printful's slowest published time, in business days with printing included, for anything on
  * sale that can ship to each country. Read from Printful's product pages on 8 December 2026:
- * US 7-10 on every blank on sale (8-10 most, 7-9 all-over prints); Canada 6-9 on every colour
- * still open to Canada (slower colours ship to the US only: app/lib/us-only.ts).
+ * US 7-10 on every blank on sale (8-10 most, 7-9 all-over prints; the embroidered cap 6-9, read
+ * 9 December); Canada 6-9 on every colour still open to Canada (slower colours ship to the US
+ * only: app/lib/us-only.ts).
  */
 export const SLOWEST_BUSINESS_DAYS: Readonly<Record<ShippingCountry, number>> = { US: 10, CA: 9 };
 
@@ -58,16 +59,14 @@ export const CHRISTMAS_RULES: Readonly<Record<number, ChristmasRule>> = {
 
 /**
  * Products with no Printful delivery time on record, so no date is given for them anywhere:
- * the five older products whose blank nobody has identified, the monthly-deal hoodie (blank
+ * the three older products whose blank nobody has identified, the monthly-deal hoodie (blank
  * unrecorded) and the sticker (no Printful product named). Any other garment's slowest time is
  * in SLOWEST_BUSINESS_DAYS. A cart line with no handle yet counts as unknown too.
  */
 export const NO_DELIVERY_TIME: ReadonlySet<string> = new Set([
   "a-ok-the-typewriter",
-  "mixture-of-apes-finetuned-personalities-tee",
   "1984-ape",
   "ape-ocalypse-drip-dress-for-the-unknown",
-  "a-ok-baby-ape-little-operator",
   MONTHLY_DEAL_HANDLE,
   "a-ok-machine-payable-sticker",
 ]);
