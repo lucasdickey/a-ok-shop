@@ -33,6 +33,19 @@ export const PRESS_TITLE = "Press: About Apes On Keys, Photos and Facts · A-OK"
 export const PRESS_DESCRIPTION =
   "For writers and podcasters: what Apes On Keys is, shirts to feature, product photos to use, plain facts on how they're made and shipped, and how to reach us.";
 
+/**
+ * What a screen reader says for the page's full-size photo link `index` (from 0) of `product`: the
+ * catalog's own description when it has one, else the photo's shirt colour from the catalog and the
+ * shirt's name, else the name and the photo's number. The catalog fills a missing description with the
+ * product's title, so that title counts as none.
+ */
+export function pressPhotoLabel(product: SimpleProduct, index: number): string {
+  const photo = product.images.edges[index]?.node;
+  if (photo?.altText && photo.altText !== product.title) return photo.altText;
+  if (photo?.color) return `${photo.color} ${product.title}, photo ${index + 1}`;
+  return `${product.title}, photo ${index + 1}`;
+}
+
 /** The line a topic page already gives `handle`, read from the first page that lists it. */
 export function topicLineFor(handle: string): string {
   const groups: readonly GiftGuideGroup[] = [...GIFT_GUIDE_GROUPS, ...LLM_SHIRTS_GROUPS, ...AGENT_SHIRTS_GROUPS, ...DATA_SCIENTISTS_GROUPS];

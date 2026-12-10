@@ -18,6 +18,7 @@ import {
   PRESS_SOURCE_TAG,
   PRESS_TITLE,
   pressMakers,
+  pressPhotoLabel,
   pressSections,
   topicLineFor,
 } from "@/app/lib/press";
@@ -138,6 +139,28 @@ test("photos are the catalog's own files, offered for coverage only, with no oth
   assert.ok(existsSync(path.join(root, "public/images/a-ok-suprised.jpg")));
   assert.match(page, /may be used for coverage of Apes On Keys\./);
   for (const text of [page, lib]) assert.doesNotMatch(text, /licen[cs]e|copyright|royalty|creative commons|attribution/i);
+});
+
+test("each photo link names its shirt colour from the catalog, and is a comfortable tap on a phone", () => {
+  for (const section of pressSections()) {
+    for (const { product } of section.items) {
+      const labels = product.images.edges.map((_, i) => pressPhotoLabel(product, i));
+      assert.equal(new Set(labels).size, labels.length, `${product.handle}: two photo links share one description`);
+      product.images.edges.forEach(({ node }, i) => {
+        if (node.color) assert.match(labels[i], new RegExp(`\\b${node.color}\\b`, "i"), `${product.handle} photo ${i + 1}`);
+      });
+    }
+  }
+  const march = pressSections()
+    .flatMap((section) => section.items)
+    .find((item) => item.product.handle === "a-ok-march-of-the-agents-tee");
+  assert.ok(march, "March of the Agents is on the page");
+  assert.deepEqual(
+    march.product.images.edges.map((_, i) => pressPhotoLabel(march.product, i)),
+    ["Red ", "", "Blue ", "White "].map((colour, i) => `${colour}${march.product.title}, photo ${i + 1}`),
+  );
+  assert.match(page, /aria-label=\{pressPhotoLabel\(item\.product, i\)\}/);
+  assert.match(page, /min-h-11 min-w-11[^"]*sm:min-h-0 sm:min-w-0/, "photo links are 44px tap targets on phones");
 });
 
 test("the copy stays dry, with no invented history, numbers or quotes", () => {
