@@ -5112,13 +5112,13 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000013",
                   "title": "White / XS",
-                  "sku": "",
+                  "sku": "printful-9526",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -5136,7 +5136,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000014",
                   "title": "White / S",
-                  "sku": "",
+                  "sku": "printful-4011",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5160,7 +5160,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000015",
                   "title": "White / M",
-                  "sku": "",
+                  "sku": "printful-4012",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5184,7 +5184,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000016",
                   "title": "White / L",
-                  "sku": "",
+                  "sku": "printful-4013",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5208,7 +5208,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000017",
                   "title": "White / XL",
-                  "sku": "",
+                  "sku": "printful-4014",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5232,7 +5232,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000018",
                   "title": "White / 2XL",
-                  "sku": "",
+                  "sku": "printful-4015",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5256,7 +5256,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000019",
                   "title": "Natural / XS",
-                  "sku": "",
+                  "sku": "printful-14681",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5280,7 +5280,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000020",
                   "title": "Natural / S",
-                  "sku": "",
+                  "sku": "printful-14682",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5304,7 +5304,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000021",
                   "title": "Natural / M",
-                  "sku": "",
+                  "sku": "printful-14683",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5328,7 +5328,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000022",
                   "title": "Natural / L",
-                  "sku": "",
+                  "sku": "printful-14684",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5352,7 +5352,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000023",
                   "title": "Natural / XL",
-                  "sku": "",
+                  "sku": "printful-14685",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5376,7 +5376,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000024",
                   "title": "Natural / 2XL",
-                  "sku": "",
+                  "sku": "printful-14686",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5416,7 +5416,22 @@
             "White": "#efede9",
             "Natural": "#e8ddce"
           },
-          "stripeProductId": "prod_VRYtNNiEWzoD8h"
+          "stripeProductId": "prod_VRYtNNiEWzoD8h",
+          "printful": {
+            "placement": "front",
+            "files": {},
+            "libraryFile": {
+              "id": 1099781453,
+              "position": {
+                "area_width": 1800,
+                "area_height": 2400,
+                "width": 1086,
+                "height": 1448,
+                "top": 150,
+                "left": 357
+              }
+            }
+          }
         }
       },
       {
