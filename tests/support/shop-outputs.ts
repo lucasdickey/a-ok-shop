@@ -1,0 +1,208 @@
+import { createHash } from "node:crypto";
+import type Stripe from "stripe";
+import { NextRequest } from "next/server";
+import { getAllProducts, getProductByHandle, type SimpleProduct } from "@/app/lib/catalog";
+import { createStoreCheckoutSession, quoteStoreCheckout, type CartItemInput } from "@/app/lib/store-checkout";
+import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
+import {
+  buildHomeMarkdown,
+  buildLlmsTxt,
+  buildProductJsonLd,
+  buildProductMarkdown,
+} from "@/app/lib/agent-docs";
+import { agentsShippingLine, buildAgentsGuide } from "@/app/lib/agents-page";
+import { teamShippingLine } from "@/app/lib/team-orders";
+import {
+  agentDeliveryLines,
+  checkoutDeliveryNote,
+  deliveryTime,
+  orderEmailDeliveryLine,
+  thankYouDeliverySteps,
+} from "@/app/lib/delivery-time";
+import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
+import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
+import { POST as mppPurchase } from "@/app/api/mpp/purchase/route";
+import { GET as visitorCountry } from "@/app/api/visitor-country/route";
+
+/*
+ * Everything a shopper or an agent is told or charged, gathered in one place, so a test can check
+ * that a change leaves it all exactly as it was (tests/europe-off.test.ts compares a fingerprint of
+ * each output with tests/fixtures/shop-outputs-before-europe.json, taken from main before the Europe
+ * settings were added). Each value is a fingerprint (sha256) of the output, so the file stays small;
+ * a failing key names the output that changed.
+ */
+
+type Option = { name: string; value: string };
+const optionOf = (node: { selectedOptions?: Option[] | null }, name: string) =>
+  node.selectedOptions?.find((option) => option.name.toLowerCase() === name)?.value;
+
+/** One cart line for each colour a product sells, in the first size checkout takes for it. */
+export function oneLinePerColour(product: SimpleProduct): Array<{ color: string; item: CartItemInput }> {
+  const nodes = product.variants.edges.map((edge) => edge.node);
+  const colours = Array.from(new Set(nodes.filter((n) => n.availableForSale).map((n) => optionOf(n, "color") ?? "")));
+  const sized = nodes.map((n) => ({ color: optionOf(n, "color"), size: optionOf(n, "size"), available: n.availableForSale }));
+  return colours.map((color) => {
+    const variant = nodes.find((n) => n.availableForSale && (optionOf(n, "color") ?? "") === color)!;
+    const size = isClothing(product.productType, product.tags)
+      ? sizesInColor(getClothingSizes(product), sized, color || undefined)[0]
+      : undefined;
+    return { color, item: { variantId: variant.id, quantity: 1, size, color: color || undefined } };
+  });
+}
+
+/** A Stripe stand-in that hands back the parameters checkout would send. */
+function capturingStripe() {
+  const sent: Stripe.Checkout.SessionCreateParams[] = [];
+  const stripe = {
+    checkout: {
+      sessions: {
+        create: async (params: Stripe.Checkout.SessionCreateParams) => {
+          sent.push(params);
+          return { id: "cs_test", url: "https://checkout.stripe.test/cs_test", status: "open" };
+        },
+        list: async () => ({ data: [] }),
+      },
+    },
+  } as unknown as Stripe;
+  return { stripe, sent };
+}
+
+function post(url: string, body: unknown, headers: Record<string, string> = {}) {
+  return new NextRequest(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+}
+
+const fingerprint = (value: unknown) =>
+  createHash("sha256").update(typeof value === "string" ? value : JSON.stringify(value)).digest("hex").slice(0, 24);
+
+const address = (country: string) => ({
+  name: "Test Buyer",
+  address: { line1: "1 Test St", city: "Testville", state: "TS", postal_code: "12345", country },
+});
+
+/** Runs with Stripe's secret unset (dry runs and the payment challenge need none), as the tests do. */
+async function withEnv<T>(env: Record<string, string | undefined>, run: () => Promise<T>): Promise<T> {
+  const saved = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
+  for (const [key, value] of Object.entries(env)) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+  try {
+    return await run();
+  } finally {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
+
+/** Every output, by name, as a fingerprint. */
+export async function shopOutputs(): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  const products = getAllProducts();
+
+  for (const product of products) {
+    for (const { color, item } of oneLinePerColour(product)) {
+      const key = `${product.handle}:${color}`;
+      out[`quote:${key}`] = fingerprint(quoteStoreCheckout([item], { country: null }));
+      const { stripe, sent } = capturingStripe();
+      await createStoreCheckoutSession(stripe, [item], { baseUrl: "https://a-ok.ai" });
+      out[`session:${key}`] = fingerprint(sent[0] ?? null);
+    }
+    out[`guide:${product.handle}`] = fingerprint(buildProductMarkdown(product.handle) ?? "");
+    out[`jsonld:${product.handle}`] = fingerprint(buildProductJsonLd(product));
+  }
+
+  // Mixed carts: two tees over the free-shipping line, a tee with a US-only colour, a tee and a hoodie.
+  // Archived products too: the all-over cart below holds one, which checkout refuses since 10 December 2026.
+  const line = (handle: string, color: string, size = "M", quantity = 1): CartItemInput => {
+    const product = getProductByHandle(handle, { includeArchived: true })!;
+    const variant = product.variants.edges.map((e) => e.node).find((n) => n.availableForSale && optionOf(n, "color") === color)!;
+    return { variantId: variant.id, quantity, size, color };
+  };
+  const carts: Record<string, CartItemInput[]> = {
+    twoTees: [line("a-ok-sovereign-tee", "Red", "M", 2)],
+    usOnlyMix: [line("a-ok-sovereign-tee", "Red"), line("a-ok-all-angles-tee", "Natural")],
+    teeAndHoodie: [line("a-ok-sovereign-tee", "Red"), line("a-ok-drift-hoodie", "Yellow", "L")],
+    allOver: [line("a-ok-infinite-monkeys-tee", "All-over")],
+  };
+  for (const [name, items] of Object.entries(carts)) {
+    out[`quote:cart:${name}`] = fingerprint(quoteStoreCheckout(items, { country: "NO" }));
+    const { stripe, sent } = capturingStripe();
+    await createStoreCheckoutSession(stripe, items, { baseUrl: "https://a-ok.ai" });
+    out[`session:cart:${name}`] = fingerprint(sent[0] ?? null);
+  }
+
+  // The routes, as a browser or an agent calls them, from Norway, asking for Norway, with Stripe's secret unset.
+  await withEnv({ STRIPE_SECRET_KEY: undefined }, async () => {
+    for (const [name, items] of Object.entries(carts)) {
+      for (const body of [
+        { items, dry_run: true },
+        { items, dry_run: true, ship_to: "NO" },
+      ]) {
+        const response = await catalogCheckout(post("https://a-ok.ai/api/catalog/checkout", body, { "x-vercel-ip-country": "NO" }));
+        out[`route:store:${name}:${"ship_to" in body ? "asks-NO" : "plain"}`] = fingerprint([response.status, await response.json()]);
+      }
+      for (const body of [
+        { cart: { items }, dry_run: true },
+        { cart: { items }, dry_run: true, ship_to: "NO" },
+      ]) {
+        const response = await agentCheckout(post("https://a-ok.ai/api/acp/checkout", body));
+        out[`route:agent:${name}:${"ship_to" in body ? "asks-NO" : "plain"}`] = fingerprint([response.status, await response.json()]);
+      }
+    }
+    for (const country of ["NO", "US", ""]) {
+      const response = visitorCountry(
+        new NextRequest("https://a-ok.ai/api/visitor-country", { headers: country ? { "x-vercel-ip-country": country } : {} })
+      );
+      out[`route:visitor-country:${country || "unknown"}`] = fingerprint(await response.json());
+    }
+  });
+
+  // The agent payment route's first answer: what it would charge, or why it refuses.
+  await withEnv({ STRIPE_SECRET_KEY: "sk_test_outputs", STRIPE_NETWORK_ID: "net_outputs" }, async () => {
+    const mppLine = (handle: string, color: string, quantity = 1) => {
+      const product = getProductByHandle(handle)!;
+      const variant = product.variants.edges.map((e) => e.node).find((n) => n.availableForSale && optionOf(n, "color") === color)!;
+      return { handle, variantId: variant.id, quantity, size: "M" };
+    };
+    const cases: Record<string, unknown> = {
+      teeUS: { items: [mppLine("a-ok-sovereign-tee", "Red")], shipping: address("US") },
+      teeCA: { items: [mppLine("a-ok-sovereign-tee", "Red")], shipping: address("CA") },
+      teeNO: { items: [mppLine("a-ok-sovereign-tee", "Red")], shipping: address("NO") },
+      teeGB: { items: [mppLine("a-ok-sovereign-tee", "Red")], shipping: address("GB") },
+      twoTeesDE: { items: [mppLine("a-ok-sovereign-tee", "Red", 2)], shipping: address("DE") },
+      slowCA: { items: [mppLine("a-ok-all-angles-tee", "Natural")], shipping: address("CA") },
+      noAddress: { items: [mppLine("a-ok-sovereign-tee", "Red")] },
+    };
+    for (const [name, body] of Object.entries(cases)) {
+      const response = await mppPurchase(post("https://a-ok.ai/api/mpp/purchase", body));
+      const json = await response.json();
+      out[`route:mpp:${name}`] = fingerprint([response.status, json.error ?? null, json.amount ?? null]);
+    }
+  });
+
+  out["agents:llms.txt"] = fingerprint(buildLlmsTxt());
+  out["agents:index.md"] = fingerprint(buildHomeMarkdown());
+  out["agents:guide"] = fingerprint(buildAgentsGuide(new Date("2026-12-09T12:00:00Z")));
+  out["agents:shipping-line"] = fingerprint(agentsShippingLine());
+  out["team:shipping-line"] = fingerprint(teamShippingLine());
+
+  for (const countries of [undefined, ["US"], ["CA"], ["US", "CA"]] as const) {
+    const name = countries ? countries.join("+") : "default";
+    for (const placing of [undefined, 0]) {
+      const key = `${name}:placing-${placing ?? "default"}`;
+      out[`delivery:checkout:${key}`] = fingerprint(checkoutDeliveryNote(placing, countries as string[] | undefined));
+      out[`delivery:email:${key}`] = fingerprint(orderEmailDeliveryLine(placing, countries as string[] | undefined));
+      out[`delivery:thank-you:${key}`] = fingerprint(thankYouDeliverySteps(placing, countries as string[] | undefined));
+      out[`delivery:time:${key}`] = fingerprint(deliveryTime(placing, countries as string[] | undefined));
+    }
+  }
+  out["delivery:agents"] = fingerprint(agentDeliveryLines());
+
+  return out;
+}

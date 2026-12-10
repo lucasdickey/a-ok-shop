@@ -1,16 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripeClient } from "@/app/lib/stripe-client";
+import { cartOfferTag } from "@/app/lib/cap-offer";
+import { findCatalogVariant } from "@/app/lib/catalog";
 import { buildCheckoutLabels, parseAnalyticsId, visitorCountry } from "@/app/lib/checkout-labels";
-import {
-  createStoreCheckoutSession,
-  parseCartItems,
-  type ServerPricedLine,
-} from "@/app/lib/store-checkout";
-import {
-  MONTHLY_DEAL,
-  isMonthlyDealVariant,
-  monthlyDealVariantId,
-} from "@/app/lib/monthly-deal";
+import { createStoreCheckoutSession, parseCartItems } from "@/app/lib/store-checkout";
+import { MONTHLY_DEAL } from "@/app/lib/monthly-deal";
+import { priceMonthlyDealLines } from "@/app/lib/monthly-deal-checkout";
+import { parseSourceTag } from "@/app/lib/source-tag";
 
 /*
  * Checkout from the monthly deals page. Prices come from the server, never from the
@@ -55,43 +51,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const catalogItems = items.filter((item) => !isMonthlyDealVariant(item.variantId));
-    const dealLines: ServerPricedLine[] = [];
-    const unitAmountCents = Math.round(MONTHLY_DEAL.price * 100);
-
-    for (const item of items) {
-      if (!isMonthlyDealVariant(item.variantId)) continue;
-      const { size, color } = item;
-      if (
-        !size ||
-        !color ||
-        !MONTHLY_DEAL.sizes.includes(size) ||
-        !MONTHLY_DEAL.colors.includes(color) ||
-        item.variantId !== monthlyDealVariantId(size, color)
-      ) {
-        return NextResponse.json(
-          { error: `${MONTHLY_DEAL.title} isn't available in that size or color` },
-          { status: 400 }
-        );
-      }
-      const image = MONTHLY_DEAL.images[0];
-      dealLines.push({
-        unitAmountCents,
-        quantity: item.quantity,
-        lineItem: {
-          price_data: {
-            currency: "usd",
-            product_data: {
-              name: `${MONTHLY_DEAL.title} - ${color} / ${size}`,
-              images: image.startsWith("http") ? [image] : [],
-              metadata: { size, color, variantId: item.variantId, sku: "" },
-            },
-            unit_amount: unitAmountCents,
-          },
-          quantity: item.quantity,
-        },
-      });
+    // The deal is priced, and its shipping countries set, on the server (monthly-deal-checkout.ts).
+    const deal = priceMonthlyDealLines(items);
+    if ("error" in deal) {
+      return NextResponse.json({ error: deal.error }, { status: 400 });
     }
+    const { catalogItems, dealLines } = deal;
 
     const baseUrl = getBaseUrl(request);
     const analyticsId = parseAnalyticsId(body?.analytics_id);
@@ -104,9 +69,16 @@ export async function POST(request: NextRequest) {
         channel: "monthly_deal",
         country: visitorCountry(request.headers),
         analyticsId,
+        sourceTag: parseSourceTag(body?.source_tag),
+        // A cap added from the cart's offer, tagged only if the cart really holds it.
+        cartOffer: cartOfferTag(
+          body?.cart_offer,
+          items.map((item) => findCatalogVariant(item.variantId)?.product.handle)
+        ),
       }),
       reuseKey: analyticsId ?? undefined,
       serverPricedLines: dealLines,
+      giftMessage: true,
     });
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: 400 });

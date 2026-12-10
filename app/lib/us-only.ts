@@ -1,0 +1,101 @@
+import { SHIPPING_COUNTRIES, type ShippingCountry } from "@/app/lib/shipping";
+import { openEuropeCountries } from "@/app/lib/europe";
+
+/*
+ * Product colors we ship to US addresses only.
+ *
+ * The rule: delivery must take two weeks or less. Printful makes some colors only in its
+ * US plants, and those take more than 9 business days to reach Canada, which can pass
+ * 14 calendar days. Products whose blank nobody has identified yet are here too, in every
+ * color, until their Canada time is known.
+ *
+ * Keyed by product handle (the monthly deal, which has none, by MONTHLY_DEAL_HANDLE). `colors`
+ * lists the Color option values (as in the catalog) that ship to the US only, or "all" for
+ * every color. To reopen Canada for a color, delete it (or the whole entry) here: the product page, the cart, every checkout and the agent APIs
+ * all read this list. Business days to Canada are Printful's estimates, read 2026-12-08.
+ *
+ * Kept apart from product-catalog.json, and free of catalog imports, so the browser can read it.
+ */
+export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[]; why: string }>> = {
+  // All-over prints: 15-17 business days to Canada.
+  "a-ok-data-augmentation-tee": { colors: "all", why: "All-over tee: 15-17 business days to Canada" },
+  "a-ok-infinite-monkeys-tee": { colors: "all", why: "All-over tee: 15-17 business days to Canada" },
+  "a-ok-multithreaded-tee": { colors: "all", why: "All-over tee: 15-17 business days to Canada" },
+  "a-ok-caps-lock-tee": { colors: "all", why: "All-over tee: 15-17 business days to Canada" },
+  "a-ok-paperclip-maximizer-hoodie": { colors: "all", why: "All-over hoodie: 15-17 business days to Canada" },
+  "a-ok-multithreaded-hoodie": { colors: "all", why: "All-over hoodie: 15-17 business days to Canada" },
+
+  // Sweatshirts and the Chaser hoodie: their only color is made in the US.
+  "a-ok-fuzzy-spectrum-sweatshirt": { colors: "all", why: "Cotton Heritage M2480 Khaki: 15-18 business days to Canada" },
+  "a-ok-blueprint-sweatshirt": { colors: "all", why: "Cotton Heritage M2480 Team Royal: 10-12 business days to Canada" },
+  "a-ok-operator-turnaround-hoodie": { colors: "all", why: "Stanley/Stella Chaser Khaki Green: 10-12 business days to Canada" },
+
+  // The embroidered cap: 9-11 business days to Canada, one day past two weeks (Ivory and Black read; Granite not).
+  "a-ok-cap": { colors: "all", why: "Comfort Colors Coastal Washed Cap: 9-11 business days to Canada" },
+
+  // One slow color; the product's other colors reach Canada in 6-9 business days.
+  "a-ok-all-angles-tee": { colors: ["Natural"], why: "Bella + Canvas 3001 Natural: 10-12 business days to Canada" },
+  "hallucination-club-2026-edition": { colors: ["Oat"], why: "Bella + Canvas 3001 Heather Dust: 10-12 business days to Canada" },
+  "same-vibes-but-more": { colors: ["Beige"], why: "Gildan 18500 Sand (Day 2 Monkey): 10-12 business days to Canada" },
+  "a-ok-for-america": { colors: ["Dark Chocolate"], why: "Gildan 18500 Dark Chocolate: 10-12 business days to Canada" },
+  "a-ok-drift-hoodie": { colors: ["Yellow"], why: "Gildan 18500 Gold: 10-12 business days to Canada" },
+
+  // Blank not identified, so the Canada time is unknown.
+  "a-ok-the-typewriter": { colors: "all", why: "Hallucinated Keystrokes: blank unknown" },
+  "mixture-of-apes-finetuned-personalities-tee": { colors: "all", why: "Mixture of Apes: blank unknown" },
+  "1984-ape": { colors: "all", why: "2034 Prophecy: blank unknown" },
+  "ape-ocalypse-drip-dress-for-the-unknown": { colors: "all", why: "Ape-ocalypse: blank unknown" },
+  "a-ok-baby-ape-little-operator": { colors: "all", why: "Baby Ape: blank unknown" },
+  // The monthly deal (app/lib/monthly-deal.ts), not a catalog product: its key is MONTHLY_DEAL_HANDLE.
+  // No record names its blank. If it is the Gildan 18500 like the catalog's Day 2 Monkey hoodie,
+  // Black and Navy reach Canada in 6-9 business days, but "Heather Grey" is not a Gildan color:
+  // Sport Grey and Dark Heather take 6-9, Ash, Graphite Heather and Charcoal 15-18.
+  "monthly-deal": { colors: "all", why: "Monthly deal hoodie: blank unknown" },
+};
+
+const ONLY_US: readonly ShippingCountry[] = ["US"];
+
+/** True when this product, in this color, ships to US addresses only. */
+export function isUsOnly(handle: string | null | undefined, color?: string | null): boolean {
+  const rule = handle ? US_ONLY[handle] : undefined;
+  if (!rule) return false;
+  if (rule.colors === "all") return true;
+  const wanted = color?.trim().toLowerCase();
+  return Boolean(wanted) && rule.colors.some((value) => value.toLowerCase() === wanted);
+}
+
+/**
+ * How a page says "ships to the US only": those exact words while every European country is closed,
+ * and "the US, not Canada" once one is open (app/lib/europe.ts), since some of these colors go there.
+ */
+export function usOnlyPlace(open: readonly string[] = openEuropeCountries()): string {
+  return open.length === 0 ? "the US only" : "the US, not Canada";
+}
+
+/** The colors of a product that ship to the US only, out of the ones it sells. */
+export function usOnlyColors(handle: string | null | undefined, colors: readonly string[]): string[] {
+  return colors.filter((color) => isUsOnly(handle, color));
+}
+
+/** Where a cart can ship: every country each of its lines can go to. Empty carts ship anywhere we do. */
+export function cartShippingCountries(
+  lines: ReadonlyArray<{ handle?: string | null; color?: string | null }>
+): ShippingCountry[] {
+  const limited = lines.some((line) => isUsOnly(line.handle, line.color));
+  return [...(limited ? ONLY_US : SHIPPING_COUNTRIES)];
+}
+
+/** "A, B and 2 more": names for a sentence, at most three spelled out. */
+function listNames(names: readonly string[]): string {
+  const unique = Array.from(new Set(names));
+  const shown = unique.slice(0, 3);
+  const more = unique.length - shown.length;
+  if (more > 0) return `${shown.join(", ")} and ${more} more`;
+  if (shown.length <= 1) return shown.join("");
+  return `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}`;
+}
+
+/** One calm sentence on why an order ships to the US only, naming what makes it so. */
+export function usOnlyNote(names: readonly string[]): string {
+  return `We can't yet promise delivery to Canada within two weeks for ${listNames(names)}, so this order ships to US addresses only.`;
+}

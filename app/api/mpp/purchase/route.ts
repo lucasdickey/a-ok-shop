@@ -1,12 +1,21 @@
 import { getProductByHandle, isSameId } from '@/app/lib/catalog';
 import { getStripeClient } from '@/app/lib/stripe-client';
 import { createStripePaymentFromSPT, parsePaymentAuthorization } from '@/app/lib/mpp-payment-verifier';
-import { getOrder, saveOrder, MPPOrder } from '@/app/lib/mpp-order-store';
+import { getOrder, saveOrder, type MPPOrder } from '@/app/lib/mpp-order-store';
 import { errorForLog } from '@/app/lib/log-safe';
 import { createHash } from 'crypto';
-import { getClothingSizes, isClothing } from '@/app/lib/sizes';
+import { getClothingSizes, isClothing, sizesInColor } from '@/app/lib/sizes';
 import { SHIPPING_COUNTRIES } from '@/app/lib/store-checkout';
-import { MPPItem, MPPOrderConfirmation, MPPPaymentChallenge, MPPPurchaseRequest, MPPShipping } from '@/app/types/mpp';
+import { shipsTo } from '@/app/lib/shipping';
+import { cartShippingCountries, isUsOnly, usOnlyNote } from '@/app/lib/us-only';
+import {
+  europeNote,
+  europeShippingCents,
+  isEuropeCountry,
+  openEuropeCountries,
+  shipsToEurope,
+} from '@/app/lib/europe';
+import type { MPPItem, MPPOrderConfirmation, MPPPaymentChallenge, MPPPurchaseRequest, MPPShipping } from '@/app/types/mpp';
 import { NextRequest, NextResponse } from 'next/server';
 
 const MAX_QUANTITY_PER_ITEM = 20;
@@ -45,12 +54,54 @@ function parsePurchaseRequest(raw: unknown): MPPPurchaseRequest | { error: strin
 const SHIPPING_ERROR =
   `\`shipping\` must be { name, address: { line1, line2?, city, state, postal_code, country } } with country ${SHIPPING_COUNTRIES.join(' or ')}`;
 
+/** Where an agent may send an order: the US and Canada, and any European country whose setting is on (europe.ts). */
+function shippingCountries(): string[] {
+  return [...SHIPPING_COUNTRIES, ...openEuropeCountries()];
+}
+
+/** The address rule in words. While no European country is open it is SHIPPING_ERROR, as it always was. */
+function shippingError(): string {
+  const countries = shippingCountries();
+  if (countries.length === SHIPPING_COUNTRIES.length) return SHIPPING_ERROR;
+  return `\`shipping\` must be { name, address: { line1, line2?, city, state (US and CA), postal_code, country } } with country ${countries.slice(0, -1).join(', ')} or ${countries[countries.length - 1]}`;
+}
+
+/**
+ * The three-letter codes (ISO 3166-1 alpha-3) of the countries the shop can ship to, the US and Canada
+ * and each European country it has a setting for (europe.ts), so an agent that sends "USA" or "CAN" is
+ * read as US or CA. Whether a European country is open is checked after, as for its two-letter code.
+ */
+const THREE_LETTER_CODES: Readonly<Record<string, string>> = {
+  USA: 'US',
+  CAN: 'CA',
+  GBR: 'GB',
+  NLD: 'NL',
+  DEU: 'DE',
+  NOR: 'NO',
+};
+
+/**
+ * The address's country as a two-letter code, read whole: " us " is US, "UK" is GB (the standard
+ * code), and the three-letter code of a country we can ship to is its two-letter one ("USA" is US).
+ * Anything else, like a country's name, is null, never cut to its first two letters: "Northern
+ * Ireland" isn't Norway (NO), nor "Denmark" Germany (DE), nor "Cambodia" Canada.
+ * Undefined when no country was sent.
+ */
+function parseCountry(value: unknown): string | null | undefined {
+  if (value === undefined || value === null || (typeof value === 'string' && !value.trim())) return undefined;
+  if (typeof value !== 'string') return null;
+  const code = value.trim().toUpperCase();
+  if (Object.hasOwn(THREE_LETTER_CODES, code)) return THREE_LETTER_CODES[code];
+  if (!/^[A-Z]{2}$/.test(code)) return null;
+  return code === 'UK' ? 'GB' : code;
+}
+
 /** Checks the shipping address. Returns undefined when none was sent. */
 function parseShipping(raw: unknown): MPPShipping | { error: string } | undefined {
   if (raw === undefined || raw === null) return undefined;
-  if (typeof raw !== 'object') return { error: SHIPPING_ERROR };
+  if (typeof raw !== 'object') return { error: shippingError() };
   const { name, address } = raw as Record<string, unknown>;
-  if (!address || typeof address !== 'object') return { error: SHIPPING_ERROR };
+  if (!address || typeof address !== 'object') return { error: shippingError() };
   const fields = address as Record<string, unknown>;
 
   // Trimmed, non-empty, and short enough for Stripe's address fields.
@@ -64,17 +115,27 @@ function parseShipping(raw: unknown): MPPShipping | { error: string } | undefine
     city: text(fields.city, 100),
     state: text(fields.state, 100),
     postal_code: text(fields.postal_code, 20),
-    country: text(fields.country, 2)?.toUpperCase(),
   };
-  const { name: shipName, line1, city, state, postal_code, country } = parsed;
-  if (!shipName || !line1 || !city || !state || !postal_code || !country) return { error: SHIPPING_ERROR };
-  if (!(SHIPPING_COUNTRIES as readonly string[]).includes(country)) {
-    return { error: `We only ship to ${SHIPPING_COUNTRIES.join(' and ')}` };
+  const country = parseCountry(fields.country);
+  if (country === null) {
+    const allowed = shippingCountries();
+    return {
+      error: `\`shipping.address.country\` must be a two-letter country code, not a name: ${allowed.slice(0, -1).join(', ')} or ${allowed[allowed.length - 1]}`,
+    };
+  }
+  const { name: shipName, line1, city, state, postal_code } = parsed;
+  // A state or province is needed for the US and Canada; European addresses (europe.ts) have none to give,
+  // and Printful takes them without one.
+  const needsState = !(isEuropeCountry(country) && openEuropeCountries().includes(country));
+  if (!shipName || !line1 || !city || (needsState && !state) || !postal_code || !country) return { error: shippingError() };
+  const allowed = shippingCountries();
+  if (!allowed.includes(country)) {
+    return { error: `We only ship to ${allowed.slice(0, -1).join(allowed.length > 2 ? ', ' : ' ')}${allowed.length > 2 ? ',' : ''} and ${allowed[allowed.length - 1]}` };
   }
 
   return {
     name: shipName,
-    address: { line1, line2: parsed.line2, city, state, postal_code, country },
+    address: { line1, line2: parsed.line2, city, state: state ?? '', postal_code, country },
   };
 }
 
@@ -108,6 +169,12 @@ export async function POST(request: NextRequest) {
     // Digital goods have nothing to ship. Tracked so a five-cent download
     // doesn't get $9.99 of freight bolted onto it (see the shipping rule below).
     let requiresShipping = false;
+    // Where each line can ship, from the catalog's product and variant color (us-only.ts).
+    const shippingLines: Array<{ handle: string; color?: string }> = [];
+    const lineTitles: string[] = [];
+    // Digital lines ship nothing, so they never keep an order from a country.
+    const lineDigital: boolean[] = [];
+    const usOnlyItems: string[] = [];
 
     for (const item of items) {
       const product = getProductByHandle(item.handle);
@@ -135,6 +202,27 @@ export async function POST(request: NextRequest) {
         if (!sizes.includes(item.size)) {
           return NextResponse.json({ error: `${product.title} comes in ${sizes.join(', ')}` }, { status: 400 });
         }
+        // The size is sent apart from the variant, so check it is sold in this variant's color
+        // (White XS is off sale while Printful is out of it): app/lib/sizes.ts, sizesInColor.
+        const optionOf = (node: any, name: string): string | undefined =>
+          node.selectedOptions?.find((option: { name: string; value: string }) => option.name.toLowerCase() === name)?.value;
+        const color = optionOf(variant, 'color');
+        const inColor = sizesInColor(
+          sizes,
+          product.variants.edges.map((edge: any) => ({
+            color: optionOf(edge.node, 'color'),
+            size: optionOf(edge.node, 'size'),
+            available: edge.node.availableForSale,
+          })),
+          color
+        );
+        if (!inColor.includes(item.size)) {
+          const where = color ? ` in ${color}` : '';
+          return NextResponse.json(
+            { error: `${product.title}${where} comes in ${inColor.join(', ')}` },
+            { status: 400 }
+          );
+        }
       } else {
         delete item.size;
       }
@@ -149,6 +237,16 @@ export async function POST(request: NextRequest) {
       );
       if (!isDigital) {
         requiresShipping = true;
+      }
+
+      const variantColor = variant.selectedOptions?.find(
+        (option: { name: string; value: string }) => option.name.toLowerCase() === 'color'
+      )?.value;
+      shippingLines.push({ handle: product.handle, color: variantColor });
+      lineTitles.push(product.title);
+      lineDigital.push(isDigital);
+      if (isUsOnly(product.handle, variantColor)) {
+        usOnlyItems.push(variantColor ? `${product.title} in ${variantColor}` : product.title);
       }
 
       const price = parseFloat(variant.price.amount);
@@ -168,11 +266,27 @@ export async function POST(request: NextRequest) {
     // would settle at $10.04 and stop being a cheap way to exercise the protocol.
     // A physical order without an address can't be fulfilled; digital orders don't keep one.
     if (requiresShipping && !shipping) {
-      return NextResponse.json({ error: `This order ships, so it needs a shipping address. ${SHIPPING_ERROR}` }, { status: 400 });
+      return NextResponse.json({ error: `This order ships, so it needs a shipping address. ${shippingError()}` }, { status: 400 });
     }
     if (!requiresShipping) shipping = undefined;
+    // A European address (only possible while its setting is on): every line must be one that may go
+    // there, and the order pays that country's shipping, the same rule as the Stripe checkout.
+    const europe = shipping && isEuropeCountry(shipping.address.country) ? shipping.address.country : null;
+    if (europe) {
+      const refused = shippingLines
+        .map((line, i) => ({ ...line, title: lineTitles[i], digital: lineDigital[i] }))
+        .filter((line) => !line.digital && !shipsToEurope(europe, line.handle, line.color))
+        .map((line) => (line.color ? `${line.title} in ${line.color}` : line.title));
+      if (refused.length > 0) return NextResponse.json({ error: europeNote(europe, refused) }, { status: 400 });
+    }
+    // Same rule as the Stripe checkout: a color we can't get to Canada within two weeks ships to the US only.
+    if (shipping && !europe && !shipsTo(shipping.address.country, cartShippingCountries(shippingLines))) {
+      return NextResponse.json({ error: usOnlyNote(usOnlyItems) }, { status: 400 });
+    }
 
-    const shippingCost = requiresShipping && totalAmount < 50 ? 9.99 : 0;
+    const shippingCost = europe
+      ? europeShippingCents(europe, Math.round(totalAmount * 100)) / 100
+      : requiresShipping && totalAmount < 50 ? 9.99 : 0;
     const amountInCents = Math.round((totalAmount + shippingCost) * 100);
     console.log('[MPP] Order totals - items:', totalAmount.toFixed(2), 'shipping:', shippingCost.toFixed(2));
 

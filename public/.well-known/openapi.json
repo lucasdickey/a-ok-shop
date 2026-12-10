@@ -132,7 +132,7 @@
           "title": {
             "type": "string",
             "description": "Product name",
-            "example": "A-OK DAY 2 MONKEY HOODIE"
+            "example": "A-OK Day 2 Monkey Hoodie"
           },
           "description": {
             "type": "string",
@@ -294,6 +294,11 @@
             "type": "boolean",
             "default": false,
             "description": "Return a quote (price, shipping, countries we ship to) without creating a Stripe Checkout Session. Use it when testing an agent."
+          },
+          "ship_to": {
+            "type": "string",
+            "description": "Where the order goes, as a two-letter country code. While the shop ships to the US and Canada only, this field is ignored; /llms.txt says where it ships today. Once the shop opens a European country (the UK as GB, NL, DE or NO), naming it opens a checkout for that country alone, at its own shipping; products that can't go there are refused with the reason. Leave it out, or send US or CA, for the US and Canada.",
+            "example": "US"
           }
         }
       },

@@ -1,0 +1,153 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { buildProductJsonLd } from "@/app/lib/agent-docs";
+import { getAllProducts, getProductByHandle, type SimpleProduct } from "@/app/lib/catalog";
+import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
+import { currentShareCard, GAME_SHARE_IMAGE, productShareImage, productShareMetadata, SHARE_CARD_SIZE, SITE_SHARE_IMAGE } from "@/app/lib/share";
+// Kept on its own line so it merges beside other changes to the import above.
+import { shareCardSizeRange } from "@/app/lib/share";
+import { SITE_URL } from "@/app/lib/site";
+import { isUsOnly } from "@/app/lib/us-only";
+import { LAUNCH_LINKS, pathOf } from "@/scripts/launch-links";
+
+// A shared link to the shop should unfold into a card: a picture that loads, at its stated
+// size, with a title and a description. These tests read the catalog, the cards' record and
+// the picture files; scripts/check-share-cards.ts reads the same tags from a running site.
+
+const root = path.resolve(fileURLToPath(import.meta.url), "../..");
+const publicFile = (url: string) => path.join(root, "public", decodeURIComponent(new URL(url, SITE_URL).pathname));
+
+/** Width and height of a PNG, JPEG or WebP file, read from its header. */
+function imageSize(file: string): { width: number; height: number } {
+  const b = readFileSync(file);
+  if (b.readUInt32BE(0) === 0x89504e47) return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
+  if (b[0] === 0xff && b[1] === 0xd8) {
+    for (let i = 2; i < b.length; ) {
+      const marker = b[i + 1];
+      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+        return { height: b.readUInt16BE(i + 5), width: b.readUInt16BE(i + 7) };
+      }
+      i += 2 + b.readUInt16BE(i + 2);
+    }
+  }
+  if (b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WEBP") {
+    const chunk = b.toString("ascii", 12, 16);
+    if (chunk === "VP8X") return { width: 1 + b.readUIntLE(24, 3), height: 1 + b.readUIntLE(27, 3) };
+    if (chunk === "VP8L") {
+      const bits = b.readUInt32LE(21);
+      return { width: 1 + (bits & 0x3fff), height: 1 + ((bits >> 14) & 0x3fff) };
+    }
+    if (chunk === "VP8 ") return { width: b.readUInt16LE(26) & 0x3fff, height: b.readUInt16LE(28) & 0x3fff };
+  }
+  throw new Error(`Can't read the size of ${file}`);
+}
+
+/** The picture a page's card shows, and the size its tags state. */
+function assertPictureLoads(image: { url: string; width: number; height: number }, where: string) {
+  const file = publicFile(image.url);
+  assert.ok(existsSync(file), `${where}: picture ${image.url} is not in public/`);
+  assert.deepEqual(imageSize(file), { width: image.width, height: image.height }, `${where}: picture size differs from its tags`);
+  // X takes pictures up to 5 MB; small ones unfold faster.
+  assert.ok(statSync(file).size < 1024 * 1024, `${where}: picture is over 1 MB`);
+}
+
+test("every product on sale has a card drawn from it as it is now", () => {
+  const stale = getAllProducts().filter((product) => !currentShareCard(product)).map((p) => p.handle);
+  assert.deepEqual(stale, [], `Run "npm run share-cards -- ${stale.join(" ")}" to draw these cards`);
+  for (const product of getAllProducts()) {
+    const card = currentShareCard(product)!;
+    assert.deepEqual({ width: card.width, height: card.height }, SHARE_CARD_SIZE);
+    assertPictureLoads({ url: card.file, width: card.width, height: card.height }, product.handle);
+  }
+});
+
+test("the site-wide card exists at its stated size", () => {
+  assertPictureLoads(SITE_SHARE_IMAGE, "site-wide card");
+});
+
+test("a product page's tags carry full addresses, a large card, the price and the page's own address", () => {
+  for (const product of getAllProducts()) {
+    const metadata = productShareMetadata(product);
+    const og = metadata.openGraph as { url: string; title: string; images: Array<{ url: string; width: number; height: number }> };
+    const twitter = metadata.twitter as { card: string; images: Array<{ url: string }> };
+    const price = `$${Number(product.priceRange.minVariantPrice.amount)}`;
+    assert.equal(og.url, `${SITE_URL}/products/${product.handle}`);
+    assert.equal((metadata.alternates as { canonical: string }).canonical, og.url);
+    assert.match(og.images[0].url, /^https:\/\//, `${product.handle}: picture address is not a full address`);
+    assert.ok(og.images[0].width > 0 && og.images[0].height > 0);
+    assert.equal(twitter.card, "summary_large_image");
+    assert.equal(twitter.images[0].url, og.images[0].url);
+    assert.ok(og.title.endsWith(price), `${product.handle}: card title "${og.title}" lacks ${price}`);
+    assert.ok(metadata.description, `${product.handle}: no description`);
+    assert.equal(metadata.other?.["product:price:amount"], Number(product.priceRange.minVariantPrice.amount).toFixed(2));
+  }
+});
+
+test("a card drawn before a price change is never shown", () => {
+  const product = getProductByHandle("a-ok-long-context-tee") as SimpleProduct;
+  assert.notEqual(productShareImage(product), SITE_SHARE_IMAGE);
+  const repriced = { ...product, priceRange: { minVariantPrice: { amount: "31.00", currencyCode: "USD" } } };
+  assert.equal(productShareImage(repriced), SITE_SHARE_IMAGE);
+});
+
+test("a card drawn before a change of sizes on sale is never shown", () => {
+  // The Operator Turnaround hoodie's card said XS–2XL for weeks after its blank lost XS: the
+  // record now keeps the size range drawn on the slip, so a card that names a size checkout
+  // won't sell is out of date like one with an old price.
+  const product = getProductByHandle("a-ok-long-context-tee") as SimpleProduct;
+  assert.equal(shareCardSizeRange(product), "XS–2XL");
+  assert.ok(currentShareCard(product), "the Long Context Tee's card should be current today");
+  const isXs = (node: SimpleProduct["variants"]["edges"][number]["node"]) =>
+    node.selectedOptions?.some((o) => o.name.toLowerCase() === "size" && o.value === "XS");
+  const noXs = {
+    ...product,
+    variants: { ...product.variants, edges: product.variants.edges.map(({ node }) => ({ node: { ...node, availableForSale: isXs(node) ? false : node.availableForSale } })) },
+  };
+  assert.equal(shareCardSizeRange(noXs), "S–2XL");
+  assert.equal(currentShareCard(noXs), null);
+  assert.equal(productShareImage(noXs), SITE_SHARE_IMAGE);
+  const noXl = { ...product, supportedSizes: ["XS", "S", "M", "L", "XL"] };
+  assert.equal(currentShareCard(noXl), null, "a blank that stops at XL makes the card out of date too");
+});
+
+test("every launch link opens a page whose card picture loads", () => {
+  for (const link of LAUNCH_LINKS) {
+    const page = pathOf(link);
+    const handle = page.match(/^\/products\/([^/]+)$/)?.[1];
+    if (handle) {
+      const product = getProductByHandle(handle);
+      assert.ok(product && !product.archived, `${link}: product not on sale`);
+      assert.ok(currentShareCard(product), `${link}: card missing or out of date`);
+      assertPictureLoads(productShareImage(product), link);
+    } else if (page === "/chaos-monkeys") {
+      const latest = getChaosMonkeys()[0];
+      assertPictureLoads({ url: latest.image, width: latest.width, height: latest.height }, link);
+    } else if (page === "/game") {
+      assertPictureLoads(GAME_SHARE_IMAGE, link);
+    } else {
+      assert.ok(["/", "/products"].includes(page), `${link}: no card check for this page; add one`);
+    }
+  }
+});
+
+test("product search data matches the catalog's price and the checkout's shipping", () => {
+  for (const product of getAllProducts()) {
+    const data = buildProductJsonLd(product);
+    const amount = Number(product.priceRange.minVariantPrice.amount);
+    assert.equal(data.offers.price, amount.toFixed(2));
+    assert.equal(data.offers.priceCurrency, product.priceRange.minVariantPrice.currencyCode);
+    // The US and Canada rate comes first; a list only once a European country is open (app/lib/europe.ts).
+    const home = [data.offers.shippingDetails].flat()[0];
+    assert.equal(home.shippingRate.value, amount >= 50 ? "0.00" : "9.99");
+    const countries: string[] = home.shippingDestination.map((d) => d.addressCountry);
+    assert.ok(countries.includes("US"));
+    const colors = product.options?.find((o) => o.name.toLowerCase() === "color")?.values ?? [];
+    const canadaPossible = colors.length > 0 ? colors.some((c) => !isUsOnly(product.handle, c)) : !isUsOnly(product.handle);
+    if (isUsOnly(product.handle)) assert.deepEqual(countries, ["US"], `${product.handle} ships to the US only`);
+    if (!canadaPossible) assert.ok(!countries.includes("CA"), `${product.handle}: Canada listed but no color ships there`);
+    assert.equal(data.offers.hasMerchantReturnPolicy.returnPolicyCategory, "https://schema.org/MerchantReturnNotPermitted");
+  }
+});

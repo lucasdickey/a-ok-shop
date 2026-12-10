@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import type { SimpleProduct } from "@/app/lib/catalog";
+import type { CardProduct } from "@/app/lib/card-product";
 import ProductCard from "@/app/components/product/ProductCard";
 import { pickTileColors } from "@/app/lib/tileColors";
 import { CATEGORY_FILTERS } from "./categories";
@@ -75,7 +75,7 @@ export default function ProductBrowser({
   categoryIds,
   tileSeed,
 }: {
-  products: SimpleProduct[];
+  products: CardProduct[];
   categoryIds: Record<string, string[]>;
   /** Seeds each tile's random color, so neighbors differ in every category. */
   tileSeed: number;
@@ -135,6 +135,17 @@ export default function ProductBrowser({
             Printed on demand, XS–2XL.
             <br />
             Keep the receipt.
+            <br />
+            {/* Two pages that group the shop's AI tees by idea and by who they suit. */}
+            <span className="mt-2 inline-block">
+              <Link href="/llm-shirts" className="underline decoration-2 underline-offset-4">
+                LLM shirts
+              </Link>{" "}
+              ·{" "}
+              <Link href="/gift-guide" className="underline decoration-2 underline-offset-4">
+                Gifts for people in AI
+              </Link>
+            </span>
           </p>
         </div>
       </header>
@@ -178,7 +189,13 @@ export default function ProductBrowser({
           <div key={category} className="grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-6 sm:gap-y-8 lg:grid-cols-3">
             {visible.map((product, index) => (
               <div key={product.id} className="rise-in" style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}>
-                <ProductCard product={product} index={index} priority={index < 4} color={tileColors[index]} />
+                <ProductCard
+                  product={product}
+                  index={index}
+                  priority={index < 4}
+                  color={tileColors[index]}
+                  phoneColumns={2}
+                />
               </div>
             ))}
           </div>

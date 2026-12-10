@@ -106,6 +106,7 @@ import {
   publishedOn,
   readManifest,
   syncSite,
+  makePhoneCopies,
   verifySite,
   waitForDeploy,
   writeManifest,
@@ -1268,8 +1269,9 @@ async function printMerch(options: Options): Promise<void> {
 }
 
 /**
- * Puts printed drafts on the shop: photos into public/images/products, products into product-catalog.json, then a
- * Stripe product with a price per variant, then lint, build, commit, push, and wait for Vercel, like `ship`.
+ * Puts printed drafts on the shop: photos into public/images/products (with their phone-sized copies), products into
+ * product-catalog.json, then a Stripe product with a price per variant, then lint, build, commit, push, and wait for
+ * Vercel, like `ship`.
  */
 async function sell(options: Options): Promise<void> {
   const ids = options.positional;
@@ -1363,6 +1365,8 @@ async function sell(options: Options): Promise<void> {
   writeCatalog();
 
   try {
+    // Phone-sized copies of the new photos go in the same commit; the build fails on a photo without current ones.
+    paths.push(...(await makePhoneCopies()));
     await verifySite();
     if (dryRun) {
       await discardChanges([IMAGE_DIR, PRODUCT_IMAGE_DIR]);

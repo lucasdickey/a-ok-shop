@@ -4,11 +4,16 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/generate-image-list.js",
+    "prebuild": "node scripts/generate-image-list.js && npm run --silent check:phone-photos",
     "build": "next build",
-    "vercel-build": "node scripts/generate-image-list.js && next build",
+    "vercel-build": "node scripts/generate-image-list.js && npm run --silent check:phone-photos && next build",
     "start": "next start",
     "lint": "next lint",
+    "check:automatic-orders": "PRINT_FILES_DIR=${PRINT_FILES_DIR:-../a-ok-print-files} node --import ./scripts/test/register.mjs --test tests/automatic-orders.test.ts",
+    "share-cards": "node --import ./scripts/test/register.mjs scripts/generate-share-cards.ts",
+    "check:share-cards": "node --import ./scripts/test/register.mjs scripts/check-share-cards.ts",
+    "phone-photos": "node --import ./scripts/test/register.mjs scripts/make-phone-photos.ts",
+    "check:phone-photos": "node --import ./scripts/test/register.mjs scripts/make-phone-photos.ts --check",
     "test": "node --import ./scripts/test/register.mjs --test tests/*.test.ts"
   },
   "dependencies": {
@@ -35,6 +40,7 @@
     "eslint": "^8.56.0",
     "eslint-config-next": "^14.0.4",
     "postcss": "^8.4.32",
+    "sharp": "^0.35.6",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.3.3"
   }
