@@ -38,6 +38,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Refreshed again when eight products' descriptions dropped lines that broke the brand rules (company
  * and product names, banana jokes, hype): only those eight products' agent guides and search data
  * changed. 16 values; nothing else.
+ *
+ * Refreshed again when the six all-over prints were archived (taken off sale): their 24 values (quote,
+ * Stripe session, agent guide and search data for each) left, the all-over sample cart's quote, session and
+ * four route answers now say it is no longer available, and llms.txt (which lists every name) changed.
+ * 7 values changed, 24 left; nothing else.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
