@@ -1,0 +1,79 @@
+import { AGENT_SHIRTS_GROUPS } from "@/app/lib/agent-shirts";
+import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
+import { DATA_SCIENTISTS_GROUPS } from "@/app/lib/data-scientist-gifts";
+import { garmentFor } from "@/app/lib/fair-made";
+import { GIFT_GUIDE_GROUPS, sectionsFromGroups, type GiftGuideGroup, type GiftGuideSection } from "@/app/lib/gift-guide";
+import { LLM_SHIRTS_GROUPS } from "@/app/lib/llm-shirts";
+import { MAKERS } from "@/app/lib/product-questions";
+
+/*
+ * The press page (/press): one page for writers, newsletter authors and podcasters who hear about
+ * the shop, to read, quote and take photos from. It says only what the site already says: the home
+ * page's line on who the clothes are for, the Chaos Monkeys page on how the art is made, the agents
+ * page on what an AI agent can do here, the Return Policy page on returns, and the shop's own
+ * shipping and maker records. No history, numbers, founder details or quotes of its own.
+ *
+ * The shirts it features are read like a topic page's (sectionsFromGroups in app/lib/gift-guide.ts):
+ * on sale, with a delivery time on record, and printed on a garment whose maker is on an independent
+ * labour group's list (isFairMade in app/lib/fair-made.ts). Each keeps the one-line explanation a
+ * topic page already gives it, so the shop explains a shirt the same way everywhere.
+ *
+ * Product links carry the visit tag PRESS_SOURCE_TAG (app/lib/source-tag.ts), so an order that started
+ * here shows "Came from: press" in the owner's order email.
+ */
+
+/** The visit tag on the page's product links. */
+export const PRESS_SOURCE_TAG = "press";
+
+/** The page's address. */
+export const PRESS_PATH = "/press";
+
+/** Search title and description (about 60 and 160 characters show in results). */
+export const PRESS_TITLE = "Press: About Apes On Keys, Photos and Facts · A-OK";
+export const PRESS_DESCRIPTION =
+  "For writers and podcasters: what Apes On Keys is, shirts to feature, product photos to use, plain facts on how they're made and shipped, and how to reach us.";
+
+/** The line a topic page already gives `handle`, read from the first page that lists it. */
+export function topicLineFor(handle: string): string {
+  const groups: readonly GiftGuideGroup[] = [...GIFT_GUIDE_GROUPS, ...LLM_SHIRTS_GROUPS, ...AGENT_SHIRTS_GROUPS, ...DATA_SCIENTISTS_GROUPS];
+  const pick = groups.flatMap((group) => group.picks).find((p) => p.handle === handle);
+  if (!pick) throw new Error(`${handle} is on no topic page, so it has no line to reuse`);
+  return pick.joke;
+}
+
+/** The handles the page features, in its order. */
+export const PRESS_PICK_HANDLES: readonly string[] = [
+  "hallucination-club-2026-edition",
+  "a-ok-long-context-tee",
+  "a-ok-temperature-zero-tee",
+  "a-ok-transformer-unit-exploded-view-tee",
+  "a-ok-march-of-the-agents-tee",
+  "a-ok-auto-compact-tee",
+  "a-ok-local-minimum-tee",
+  "a-ok-escape-key-hoodie",
+];
+
+export const PRESS_GROUPS: readonly GiftGuideGroup[] = [
+  {
+    id: "shirts",
+    title: "Shirts to feature",
+    intro: "Each is printed on a garment whose maker an independent labour group lists. One line under each says what it is about.",
+    picks: PRESS_PICK_HANDLES.map((handle) => ({ handle, joke: topicLineFor(handle) })),
+  },
+];
+
+/** The page's shirts as they stand in the catalog today, filtered by the topic pages' shared rule. */
+export function pressSections(products: readonly SimpleProduct[] = getAllProducts()): GiftGuideSection[] {
+  return sectionsFromGroups(PRESS_GROUPS, products);
+}
+
+/** The makers of the garments the page features, each with the labour group's listing, from the shop's maker record. */
+export function pressMakers(sections: readonly GiftGuideSection[] = pressSections()): Array<{ maker: string; listedBy: string }> {
+  const seen = new Map<string, string>();
+  for (const { product } of sections.flatMap((section) => section.items)) {
+    const garment = garmentFor(product);
+    const record = garment ? MAKERS[garment] : undefined;
+    if (record && !seen.has(record.maker)) seen.set(record.maker, record.listedBy);
+  }
+  return Array.from(seen, ([maker, listedBy]) => ({ maker, listedBy }));
+}
