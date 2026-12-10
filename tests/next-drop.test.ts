@@ -167,8 +167,11 @@ describe("next drop: Refusal, Distilled, Backprop and Bubble", () => {
               const sent = plan.request.items[0];
               assert.equal(sent.variant_id, PRINTFUL[`${item.blank} ${printfulColor}`][size]);
               assert.equal(sent.retail_price, Number(item.price).toFixed(2));
-              const url = new URL(sent.files![0].url);
-              assert.equal(sent.files![0].type, "front");
+              const file = sent.files![0];
+              // The drop's print files are fetched from a link, not taken from Printful's file library.
+              assert.ok("url" in file, `${shopColor} / ${size} sends its print file as a link`);
+              const url = new URL(file.url);
+              assert.equal(file.type, "front");
               assert.equal(url.searchParams.get("path"), item.file);
               assert.equal(plan.request.recipient.country_code, country);
             }
