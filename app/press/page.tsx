@@ -77,9 +77,10 @@ export default function PressPage() {
                     {item.shippingNote ? <p className="mt-2 text-xs text-dark-light">{item.shippingNote}</p> : null}
                     <p className="mt-2 flex flex-wrap items-center gap-x-1 text-xs leading-relaxed">
                       <span className="mr-1">Full-size photos:</span>
-                      {item.product.images.edges.map(({ node }, i) => (
+                      {/* Each dot follows its own link, so a wrapped row starts with a number, not a dot.
+                          Phones show no dots: their links are big, spaced tap boxes already. */}
+                      {item.product.images.edges.map(({ node }, i, edges) => (
                         <span key={node.url} className="inline-flex items-center gap-x-1">
-                          {i > 0 ? <span aria-hidden="true">·</span> : null}
                           <a
                             href={node.url}
                             target="_blank"
@@ -89,6 +90,11 @@ export default function PressPage() {
                           >
                             {i + 1}
                           </a>
+                          {i < edges.length - 1 ? (
+                            <span aria-hidden="true" className="hidden sm:inline">
+                              ·
+                            </span>
+                          ) : null}
                         </span>
                       ))}
                     </p>
