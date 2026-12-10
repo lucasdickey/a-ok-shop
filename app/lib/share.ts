@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import shareCards from "../data/share-cards.json";
 import type { SimpleProduct } from "./catalog";
 import { absoluteUrl, SITE_URL } from "./site";
+import { sizesOnSale, type SizedProduct } from "./sizes";
 
 /*
  * What a shared link unfolds into on X, iMessage, Slack, Discord, LinkedIn and the rest:
@@ -14,8 +15,18 @@ import { absoluteUrl, SITE_URL } from "./site";
  */
 
 export const SITE_NAME = "a-ok.ai";
-export const SITE_TITLE = "ꓘO-∀ - A-OK Merch";
-export const SITE_DESCRIPTION = "Apes On Keys - Nerd Streetwear (for real)";
+/**
+ * The home page's search title and description, and the fallback for any page without its own. In
+ * plain words that say what the shop sells, as people search for it: the upside-down mark means
+ * nothing to a search engine, so it stays on the share card only (SITE_SHARE_TITLE).
+ */
+export const SITE_TITLE = "A-OK by Apes On Keys · Tees and hoodies about AI";
+export const SITE_DESCRIPTION =
+  "Tees and hoodies that joke about how AI works: tokens, context windows, hallucinations, agents. Printed when you order.";
+/** The share card's title on the home page and on pages without their own: the brand's upside-down mark. */
+export const SITE_SHARE_TITLE = "ꓘO-∀ - A-OK Merch";
+/** The share card's description on the home page and on pages without their own. */
+export const SITE_SHARE_DESCRIPTION = "Apes On Keys - Nerd Streetwear (for real)";
 
 export type ShareImage = { url: string; width: number; height: number; alt: string };
 
@@ -51,6 +62,30 @@ export const AGENTS_SHARE_IMAGE: ShareImage = {
   alt: "A-OK: your AI agent can shop here. Copy the prompt; it finds a tee and opens checkout, and you pay.",
 };
 
+/** The LLM shirts page's card (/llm-shirts), drawn by the same script. No price on it. */
+export const LLM_SHIRTS_SHARE_IMAGE: ShareImage = {
+  url: "/images/share/llm-shirts.jpg",
+  width: 1200,
+  height: 630,
+  alt: "A-OK LLM shirts: tees and a hoodie about how large language models work and fail, with each joke explained.",
+};
+
+/** The AI agent shirts page's card (/ai-agent-shirts), drawn by the same script. No price on it. */
+export const AGENT_SHIRTS_SHARE_IMAGE: ShareImage = {
+  url: "/images/share/agent-shirts.jpg",
+  width: 1200,
+  height: 630,
+  alt: "A-OK AI agent shirts: tees and hoodies about AI agents, for the people who build them, with each joke explained.",
+};
+
+/** The gifts for data scientists page's card (/gifts-for-data-scientists), drawn by the same script. No price on it. */
+export const DATA_SCIENTISTS_SHARE_IMAGE: ShareImage = {
+  url: "/images/share/data-scientists.jpg",
+  width: 1200,
+  height: 630,
+  alt: "A-OK gifts for data scientists: tees and a hoodie about drift, missing values, loss curves and embeddings, with each joke explained.",
+};
+
 /** Where a product's drawn card is served. */
 export const shareCardPath = (handle: string) => `/images/share/${handle}.jpg`;
 
@@ -68,8 +103,14 @@ export function formatPrice(amount: string | number, currency = "USD"): string {
 
 /**
  * What a product's card shows. The card's record keeps the same facts, so a card drawn
- * before a change of price, name or photo is never served.
+ * before a change of price, name, photo or sizes is never served.
  */
+/** The share card's size range, "XS–2XL", from the sizes on sale (sizesOnSale); "" for a product without sizes. */
+export function shareCardSizeRange(product: SizedProduct): string {
+  const sizes = sizesOnSale(product);
+  return sizes.length > 1 ? `${sizes[0]}–${sizes[sizes.length - 1]}` : sizes[0] ?? "";
+}
+
 export function productCardFacts(product: Pick<SimpleProduct, "title" | "productType" | "priceRange" | "images">) {
   const kind = KINDS[product.productType] ?? product.productType.replace(/s$/, "");
   // "A-OK Transformer Unit — Exploded View Tee" -> name "Transformer Unit", line "Exploded View".
@@ -90,16 +131,31 @@ export function productCardFacts(product: Pick<SimpleProduct, "title" | "product
   };
 }
 
-export type ShareCardRecord = { file: string; width: number; height: number; name: string; line: string; price: string; photo: string };
+/** The card's first slip line: how the product is made. An embroidered cap isn't printed. */
+export function shareCardMadeLine(placement: string | null | undefined): string {
+  return placement === "embroidery_front" ? "Embroidered when you order" : "Printed when you order";
+}
+
+/** What a drawn card shows, as it was drawn: `sizes` is the size range on its slip (shareCardSizeRange). */
+export type ShareCardRecord = { file: string; width: number; height: number; name: string; line: string; price: string; photo: string; sizes: string };
 
 const CARDS = (shareCards as { cards: Record<string, ShareCardRecord> }).cards;
 
-/** The drawn card's record, when one was made from the product as it is now. */
+/**
+ * The drawn card's record, when one was made from the product as it is now: same name, line,
+ * price, photo and size range. A card whose sizes no longer match what is on sale is never
+ * served, so a shared link never promises a size that checkout won't sell.
+ */
 export function currentShareCard(product: SimpleProduct): ShareCardRecord | null {
   const card = CARDS[product.handle];
   if (!card) return null;
   const facts = productCardFacts(product);
-  const same = card.name === facts.name && card.line === facts.line && card.price === facts.price && card.photo === facts.photo;
+  const same =
+    card.name === facts.name &&
+    card.line === facts.line &&
+    card.price === facts.price &&
+    card.photo === facts.photo &&
+    card.sizes === shareCardSizeRange(product);
   return same ? card : null;
 }
 

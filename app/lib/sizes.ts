@@ -62,3 +62,27 @@ export function chooseSize(
   if (elsewhere && color) return { error: `${elsewhere} isn't available in ${color} right now.`, sizes: offered };
   return { error: `"${String(requested)}" isn't a size we print for this product.`, sizes: offered };
 }
+
+/** What sizesOnSale reads of a product: its type and tags, its blank's sizes and its variants. */
+export type SizedProduct = {
+  productType: string;
+  tags?: readonly string[];
+  supportedSizes?: readonly string[];
+  variants: {
+    edges: readonly { node: { availableForSale: boolean; selectedOptions?: readonly { name: string; value: string }[] } }[];
+  };
+};
+
+/**
+ * The sizes a garment is on sale in, in any color: its blank's sizes less any size that is off sale
+ * in every color, as checkout checks them. Empty for a product that takes no size. The agent pages,
+ * /llms.txt and the share cards name these, so none offers a size that checkout refuses.
+ */
+export function sizesOnSale(product: SizedProduct): string[] {
+  if (!isClothing(product.productType, product.tags ?? [])) return [];
+  const variants = product.variants.edges.map(({ node }) => {
+    const option = (name: string) => node.selectedOptions?.find((o) => o.name.toLowerCase() === name)?.value;
+    return { color: option("color"), size: option("size"), available: node.availableForSale };
+  });
+  return sizesInColor(getClothingSizes(product), variants);
+}

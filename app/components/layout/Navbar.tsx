@@ -9,6 +9,8 @@ const NAV_LINKS = [
   { href: "/products", label: "The collection" },
   { href: "/products?category=t-shirts", label: "Tees" },
   { href: "/products?category=hoodies", label: "Hoodies" },
+  // The gift pages (the gift guide links on to the rest, such as gifts for data scientists).
+  { href: "/gift-guide", label: "Gifts" },
   { href: "/chaos-monkeys", label: "Chaos Monkeys" },
   { href: "/game", label: "Run, Human, Run!" },
 ];

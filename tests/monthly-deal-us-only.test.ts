@@ -119,7 +119,7 @@ test("a cart with the deal and a fast catalog color goes to the US only", async 
   assert.deepEqual(params.shipping_address_collection?.allowed_countries, ["US"]);
   assert.doesNotMatch(payNote(params), /Canada/);
   const message = addressNote(params);
-  assert.match(message, /DAY 2 MONKEY HOODIE in Black/);
+  assert.match(message, /Day 2 Monkey Hoodie in Black/);
   assert.doesNotMatch(message, /All Angles/);
 });
 

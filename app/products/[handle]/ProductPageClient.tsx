@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import ProductPhoto from '@/app/components/ProductPhoto';
+import { productPagePhotoFit, productPagePhotoSizes } from '@/app/lib/product-photo';
 import AddToCartButton from '@/app/components/product/AddToCartButton';
 import ShippingNotice from '@/app/components/ShippingNotice';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
@@ -21,6 +22,8 @@ import { choiceStorage, saveChoice, savedChoice } from '@/app/lib/product-choice
 type ProductImage = {
   url: string;
   alt: string;
+  width?: number;
+  height?: number;
   color?: string;
   presentation?: 'chest-detail';
 };
@@ -491,15 +494,14 @@ export function ProductPageContent({
   };
 
   const imageClassName = (image?: ProductImage) => {
-    if (image?.presentation === 'chest-detail') {
+    const fit = productPagePhotoFit(image, images);
+    if (fit === 'close-up') {
       return 'object-cover object-[50%_30%] origin-[50%_10%] scale-[2]';
     }
     // The matching full-shirt view retains every edge of the garment.
-    const hasDetailView = images.some(
-      (other) => other.url === image?.url && other.presentation === 'chest-detail'
-    );
-    return hasDetailView ? 'object-contain' : 'object-cover';
+    return fit === 'contain' ? 'object-contain' : 'object-cover';
   };
+  const selectedFit = productPagePhotoFit(selectedImage, images);
 
   return (
     <>
@@ -513,8 +515,7 @@ export function ProductPageContent({
               fill
               className={imageClassName(selectedImage)}
               priority
-              // On phones the page's 20px side margins (px-5) take 40px: so a phone gets the 1080px copy, not the full photo.
-              sizes="(max-width: 768px) calc(100vw - 40px), (max-width: 1200px) 50vw, 33vw"
+              sizes={productPagePhotoSizes({ closeUp: selectedFit === 'close-up', contained: selectedFit === 'contain', photo: selectedImage })}
             />
           </div>
           <p className="micro" aria-live="polite">

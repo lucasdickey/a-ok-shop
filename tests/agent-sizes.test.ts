@@ -60,7 +60,8 @@ test("every size an agent is offered, in every color, is one checkout accepts", 
       }
     }
   }
-  assert.ok(checked > 1000, `only ${checked} color and size pairs checked`);
+  // 991 on 10 December 2026, after the six all-over prints were taken off sale.
+  assert.ok(checked > 900, `only ${checked} color and size pairs checked`);
 });
 
 test("no color lists a size whose variant in that color is off sale", async () => {
@@ -94,22 +95,23 @@ test("the add_to_cart size check refuses a size missing in the chosen color, and
   });
 });
 
-test("product pages for agents list sizes by color, and no longer say every size is available", () => {
+test("product pages for agents list sizes by color, and say every size is available only when no color is short", () => {
   const tee = buildProductMarkdown(TEE);
   assert.ok(tee);
-  assert.match(tee, /^- Sizes: XS, S, M, L, XL, 2XL \(printed to order\)$/m);
+  // The sizes line itself follows main's wording (tests/sizes-on-sale-text.test.ts).
+  assert.match(tee, /^- Sizes: XS, S, M, L, XL, 2XL \(printed to order; the Variants table below shows which sizes each color comes in\)$/m);
   assert.match(tee, /^- White comes in S, M, L, XL, 2XL only \(XS not available in White right now\)$/m);
   assert.doesNotMatch(tee, /^- Red comes in/m);
 
   const vm = buildProductMarkdown(WHITE_ONLY);
   assert.ok(vm);
-  assert.match(vm, /^- Sizes: S, M, L, XL, 2XL \(printed to order\)$/m);
+  assert.match(vm, /^- Sizes: S, M, L, XL, 2XL \(printed to order, so every size is available\)$/m);
   // White is its only color, so its sizes are the product's: no extra line.
   assert.doesNotMatch(vm, /comes in/);
 
   for (const product of getAllProducts()) {
     const page = buildProductMarkdown(product.handle) ?? "";
-    assert.doesNotMatch(page, /every size is available/, product.handle);
+    if (/^- Sizes: /m.test(page)) assert.equal(/every size is available/.test(page), !/ comes in .* only \(/.test(page), product.handle);
     const { sizes, sizesByColor, variants } = describeProduct(product);
     for (const [color, inColor] of Object.entries(sizesByColor)) {
       for (const size of inColor) {
@@ -118,7 +120,9 @@ test("product pages for agents list sizes by color, and no longer say every size
       }
     }
   }
-  assert.doesNotMatch(buildLlmsTxt(), /every size is available|in sizes XS, S, M, L, XL, 2XL/);
+  // llms.txt names the sizes sold and that each page lists its own (main's wording, tests/sizes-on-sale-text.test.ts).
+  assert.doesNotMatch(buildLlmsTxt(), /every size is available/);
+  assert.match(buildLlmsTxt(), /each item's page lists its own sizes/);
 });
 
 test("the two older hoodies are sold S-2XL, like the shop's other Gildan-style hoodies", () => {
@@ -132,7 +136,7 @@ test("the two older hoodies are sold S-2XL, like the shop's other Gildan-style h
     );
     assert.ok("error" in quote, `${handle} XS is refused`);
     const page = buildProductMarkdown(handle) ?? "";
-    assert.match(page, /^- Sizes: S, M, L, XL, 2XL \(printed to order\)$/m, handle);
+    assert.match(page, /^- Sizes: S, M, L, XL, 2XL \(printed to order, so every size is available\)$/m, handle);
   }
 });
 

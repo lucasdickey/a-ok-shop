@@ -171,8 +171,8 @@ describe("goes-with picks in the cart", () => {
   });
 
   it("suggests the other garment of a design in the cart", () => {
-    const picks = pickGoesWithCart([byHandle("a-ok-multithreaded-tee")], catalog);
-    assert.equal(picks[0].product.handle, "a-ok-multithreaded-hoodie");
+    const picks = pickGoesWithCart([byHandle("a-ok-deepfake-tee")], catalog);
+    assert.equal(picks[0].product.handle, "a-ok-deepfake-hoodie");
   });
 
   it("is empty for an empty cart, and deterministic", () => {

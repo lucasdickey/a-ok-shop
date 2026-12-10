@@ -2,7 +2,7 @@ import { getAllProducts, getFeaturedProducts, getProductByHandle, getProductsByC
 import { formatDropDate, getChaosMonkeys, getLatestDrop, type ChaosMonkey } from "@/app/lib/chaos-monkeys";
 import { absoluteUrl, SITE_URL } from "@/app/lib/site";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_COUNTRIES } from "@/app/lib/shipping";
-import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
+import { CLOTHING_SIZES, isClothing, sizesInColor, sizesOnSale } from "@/app/lib/sizes";
 import { isUsOnly, usOnlyPlace } from "@/app/lib/us-only";
 import { withSourceTag } from "@/app/lib/source-tag";
 import { deliveryTime } from "@/app/lib/delivery-time";
@@ -39,28 +39,37 @@ const money = (amount: number, currency: string) =>
 export const productUrl = (handle: string) => `${SITE_URL}/products/${handle}`;
 export const productMarkdownUrl = (handle: string) => `${productUrl(handle)}.md`;
 
+function variantFacts(product: SimpleProduct) {
+  return product.variants.edges.map(({ node }) => {
+    const option = (name: string) => node.selectedOptions?.find((o) => o.name.toLowerCase() === name)?.value;
+    return { id: node.id, color: option("color"), size: option("size"), available: node.availableForSale };
+  });
+}
+
+/** True when each color on sale comes in every one of the sizes in `sizes`. */
+function everyColorHasEvery(product: SimpleProduct, colors: readonly string[], sizes: readonly string[]): boolean {
+  const variants = variantFacts(product);
+  return colors.every((color) => sizesInColor(sizes, variants, color).length === sizes.length);
+}
+
 /**
  * The facts a shopper picks from: price, sellable colors and sizes. `sizes` are those sold in any
  * color and `sizesByColor` each color's own, by the rule of the product page and every checkout
  * (sizes.ts, sizesInColor), so these pages never offer a size checkout refuses.
  */
 export function describeProduct(product: SimpleProduct) {
-  const variants = product.variants.edges.map(({ node }) => {
-    const option = (name: string) => node.selectedOptions?.find((o) => o.name.toLowerCase() === name)?.value;
-    return { id: node.id, color: option("color"), size: option("size"), available: node.availableForSale };
-  });
+  const variants = variantFacts(product);
   const colorOption = product.options?.find((o) => o.name.toLowerCase() === "color")?.values ?? [];
   const category = CATEGORIES.find((c) => getProductsByCategory(c.id).some((p) => p.id === product.id));
   const colors = colorOption.filter((color) => variants.some((v) => v.color === color && v.available));
-  const blankSizes = isClothing(product.productType, product.tags) ? getClothingSizes(product) : [];
-  const sizesFor = (color?: string) => (blankSizes.length > 0 ? sizesInColor(blankSizes, variants, color) : []);
+  const sizes = sizesOnSale(product);
   return {
     price: Number(product.priceRange.minVariantPrice.amount),
     currency: product.priceRange.minVariantPrice.currencyCode,
     category: category?.label ?? product.productType,
     colors,
-    sizes: sizesFor(),
-    sizesByColor: Object.fromEntries(colors.map((color) => [color, sizesFor(color)])) as Record<string, string[]>,
+    sizes,
+    sizesByColor: Object.fromEntries(colors.map((color) => [color, sizesInColor(sizes, variants, color)])) as Record<string, string[]>,
     variants,
     images: product.images.edges.map(({ node }) => ({ ...node, url: absoluteUrl(node.url) })),
   };
@@ -102,6 +111,24 @@ function ordersShipTo(open: readonly EuropeCountry[] = openEuropeCountries()): s
     : `orders ship to the US and Canada, and most tees and hoodies to ${europeNames(open)} too`;
 }
 
+/**
+ * The sizes line for every tee and hoodie listed: "in sizes XS, S, M, L, XL, 2XL" while each sells all
+ * of them; else the full list, and that some items start or stop at another size, as each page says.
+ */
+function clothingSizesWords(): string {
+  const all = `in sizes ${CLOTHING_SIZES.join(", ")}`;
+  const runs = getAllProducts()
+    .filter((product) => isClothing(product.productType, product.tags))
+    .map((product) => sizesOnSale(product))
+    .filter((sizes) => sizes.length < CLOTHING_SIZES.length);
+  if (runs.length === 0) return all;
+  // When every shorter item sells one unbroken run to the largest size, from the same start, say so.
+  const start = runs[0][0];
+  const fromStart = CLOTHING_SIZES.slice(CLOTHING_SIZES.indexOf(start)).join();
+  const some = runs.every((sizes) => sizes.join() === fromStart) ? `some start at ${start}` : "some come in fewer";
+  return `${all} (${some}: each item's page lists its own sizes)`;
+}
+
 /** /llms.txt: what the shop is, and where everything is. */
 export function buildLlmsTxt(): string {
   const sections = CATEGORIES.map((category) => {
@@ -113,7 +140,7 @@ export function buildLlmsTxt(): string {
 
 > A-OK (Apes On Keys) sells nerd streetwear "for the confidently incorrect": print-on-demand tees and hoodies, plus Chaos Monkeys, a daily series of AI-made ape posters that shoppers can ask us to print. Prices are in US dollars, checkout runs on Stripe, and ${ordersShipTo()}.
 
-Every tee and hoodie is printed when it's ordered, in the colors and sizes listed on its page (most from XS to 2XL; not every size in every color). Because each item is made to order, returns are for defects and wrong items only, reported within 7 days of delivery.
+Every tee and hoodie is printed when it's ordered, ${clothingSizesWords()}, in the colors listed on its page. Because each item is made to order, returns are for defects and wrong items only, reported within 7 days of delivery.
 
 ${howAgentsCanShop()}
 
@@ -246,7 +273,13 @@ export function buildProductMarkdown(handle: string): string | null {
     `- Price: ${money(price, currency)}`,
     `- Category: ${category}`,
     colors.length > 0 ? `- Colors: ${colors.join(", ")}` : null,
-    sizes.length > 0 ? `- Sizes: ${sizes.join(", ")} (printed to order)` : null,
+    sizes.length > 0
+      ? `- Sizes: ${sizes.join(", ")} (${
+          everyColorHasEvery(product, colors, sizes)
+            ? "printed to order, so every size is available"
+            : "printed to order; the Variants table below shows which sizes each color comes in"
+        })`
+      : null,
     ...shortColors.map((color) => {
       const missing = sizes.filter((size) => !sizesByColor[color].includes(size));
       return `- ${color} comes in ${sizesByColor[color].join(", ")} only (${missing.join(", ")} not available in ${color} right now)`;

@@ -18,7 +18,7 @@ export type CardProduct = Pick<
   SimpleProduct,
   "id" | "handle" | "title" | "priceRange" | "productType" | "tags" | "options" | "supportedSizes"
 > & {
-  images: { edges: Array<{ node: Pick<Photo, "id" | "url" | "altText" | "color" | "presentation"> }> };
+  images: { edges: Array<{ node: Pick<Photo, "id" | "url" | "altText" | "width" | "height" | "color" | "presentation"> }> };
   variants: { edges: Array<{ node: Pick<Variant, "id" | "availableForSale" | "selectedOptions"> }> };
 };
 
@@ -41,6 +41,8 @@ export function toCardProduct(product: SimpleProduct): CardProduct {
           id: node.id,
           url: node.url,
           altText: node.altText,
+          ...(node.width !== undefined && { width: node.width }),
+          ...(node.height !== undefined && { height: node.height }),
           ...(node.color !== undefined && { color: node.color }),
           ...(node.presentation !== undefined && { presentation: node.presentation }),
         },

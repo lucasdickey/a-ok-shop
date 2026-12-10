@@ -14,6 +14,7 @@ import {
   sendToPrintful,
   verifyPrintFilePath,
   type FulfilmentOrder,
+  type PrintfulItemFile,
   type PrintfulSettings,
 } from "../app/lib/printful";
 
@@ -59,6 +60,12 @@ function order(items: FulfilmentOrder["items"], overrides: Partial<FulfilmentOrd
   };
 }
 
+/** A print file's link; fails the test if the file was sent from Printful's library instead. */
+function linkOf(file: PrintfulItemFile): string {
+  assert.ok("url" in file, "expected a print file link, got a library file");
+  return file.url;
+}
+
 const SETTINGS: PrintfulSettings = {
   token: "test-printful-token",
   redis: true,
@@ -81,7 +88,7 @@ describe("mapping a paid order to a Printful order", () => {
     assert.equal(item.retail_price, "30.00");
     assert.equal(item.files?.length, 1);
     assert.equal(item.files?.[0].type, "front");
-    const url = new URL(item.files![0].url);
+    const url = new URL(linkOf(item.files![0]));
     assert.equal(url.origin + url.pathname, "https://a-ok.ai/api/printful/print-file");
     const path = url.searchParams.get("path")!;
     assert.equal(path, "merch/2026-11-08-blogs-5/a-ok-key-rotation-tee-print.png");
@@ -110,7 +117,7 @@ describe("mapping a paid order to a Printful order", () => {
       const plan = planPrintfulOrder(order([line("a-ok-local-minimum-tee", `${color} / L`)]), SETTINGS);
       assert.equal(plan.kind, "order");
       if (plan.kind !== "order") continue;
-      const path = new URL(plan.request.items[0].files![0].url).searchParams.get("path");
+      const path = new URL(linkOf(plan.request.items[0].files![0])).searchParams.get("path");
       assert.equal(path, files[color]);
     }
   });
@@ -194,6 +201,39 @@ describe("mapping a paid order to a Printful order", () => {
     assert.equal(planPrintfulOrder(order([tee], { shippingAddress: null }), SETTINGS).kind, "by-hand");
     assert.equal(planPrintfulOrder(order([tee], { shippingAddress: { ...ADDRESS, state: null } }), SETTINGS).kind, "by-hand");
     assert.equal(planPrintfulOrder(order([tee], { shippingAddress: { ...ADDRESS, country: "CA", state: "ON" } }), SETTINGS).kind, "order");
+  });
+
+  it("sends art from Printful's file library by its id, at its own size, with no link needed", () => {
+    // Baby Ape's art lives only in the owner's Printful library (little-operator-original.png).
+    for (const title of ["White / M", "Natural / XS"]) {
+      const plan = planPrintfulOrder(order([line("a-ok-baby-ape-little-operator", title)]), { ...SETTINGS, printFilesToken: undefined });
+      assert.equal(plan.kind, "order", title);
+      if (plan.kind !== "order") continue;
+      const item = plan.request.items[0];
+      assert.equal(item.variant_id, title === "White / M" ? 4012 : 14681);
+      assert.deepEqual(item.files, [
+        {
+          type: "front",
+          id: 1099781453,
+          position: { area_width: 1800, area_height: 2400, width: 1086, height: 1448, top: 150, left: 357, limit_to_print_area: true },
+        },
+      ]);
+      assert.equal(item.product_template_id, undefined);
+    }
+  });
+
+  it("refuses a library file id that isn't a whole positive number", () => {
+    const tee = line("a-ok-baby-ape-little-operator", "White / M");
+    const design = findCatalogVariant(tee.variantId)!.product.printful!;
+    const saved = design.libraryFile!;
+    design.libraryFile = { ...saved, id: 0 };
+    try {
+      const plan = planPrintfulOrder(order([tee]), SETTINGS);
+      assert.equal(plan.kind, "by-hand");
+      if (plan.kind === "by-hand") assert.match(plan.reasons[0], /library file id/);
+    } finally {
+      design.libraryFile = saved;
+    }
   });
 
   it("can't send a front print without a way for Printful to fetch the file", () => {

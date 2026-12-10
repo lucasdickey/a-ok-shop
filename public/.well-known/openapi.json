@@ -132,7 +132,7 @@
           "title": {
             "type": "string",
             "description": "Product name",
-            "example": "A-OK DAY 2 MONKEY HOODIE"
+            "example": "A-OK Day 2 Monkey Hoodie"
           },
           "description": {
             "type": "string",
