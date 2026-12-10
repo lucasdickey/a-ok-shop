@@ -51,9 +51,17 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Canada too, so their quotes, sessions, agent guide and search data say so. Gray and Green stay US
  * only. 9 values; nothing else, and no price.
  *
+ * Refreshed again when the Mixture of Apes tee's Gray (Printful's Asphalt, 5-8 business days to
+ * Canada) opened to Canada: its Gray quote and Stripe session now allow Canada, and its agent guide
+ * names only Green (Sage, 10-12) as US only. 3 values; nothing else, and no price.
+ *
  * Grown since for the A-OK cap: its 8 outputs (quote, session, guide and product data) are added,
  * and the three agent pages that list products, or use the newest as an example, are refreshed.
  * Every other output still matches.
+ *
+ * Refreshed again when the Baby Ape tee was linked to Printful: its White XS went off sale, as on
+ * every other Bella + Canvas 3001 White tee, and its lines now carry Printful SKUs. Only its White
+ * quote, its two Stripe sessions and its agent guide changed. 4 values; nothing else.
  *
  * Refreshed again when the agent checkout fixes (#94) merged with main: llms.txt and index.md now
  * describe the machine-payment dry run and its refused test flags. The returns sentence is main's.

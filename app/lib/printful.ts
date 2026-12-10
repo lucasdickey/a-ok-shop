@@ -1,5 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "crypto";
-import { findCatalogVariant } from "@/app/lib/catalog";
+import { findCatalogVariant, type PrintfulLibraryFile } from "@/app/lib/catalog";
 import { isMonthlyDealVariant } from "@/app/lib/monthly-deal";
 import { getClothingSizes, isClothing } from "@/app/lib/sizes";
 import { SITE_URL } from "@/app/lib/site";
@@ -11,7 +11,8 @@ import { cleanGiftMessage, withoutGiftMessage } from "@/app/lib/gift-message";
  * Each catalog variant's SKU is "printful-<id>": the Printful catalog variant (blank, colour and
  * size). The product's `printful` field in product-catalog.json says which print file goes on which
  * colour; Printful fetches the file from a signed link to the private print-files archive
- * (app/api/printful/print-file). All-over prints are sent as a Printful product template instead.
+ * (app/api/printful/print-file). All-over prints are sent as a Printful product template instead,
+ * and art that lives only in the owner's Printful file library as that file's id (`libraryFile`).
  * Embroidered caps send their file as the "embroidery_front" placement, with the design's thread
  * colours as the item's `thread_colors` option and `embroidery_type` "flat", as Printful's v1
  * catalog (product 1686) and its hat order example give them.
@@ -186,11 +187,16 @@ export type PrintfulItem = {
   quantity: number;
   name?: string;
   retail_price?: string;
-  files?: Array<{ type: string; url: string }>;
+  files?: PrintfulItemFile[];
   /** Item options, such as an embroidery's thread colours and type. */
   options?: Array<{ id: string; value: string | string[] }>;
   product_template_id?: number;
 };
+
+/** A print file as Printful's order takes it: fetched from a link, or already in the owner's file library. */
+export type PrintfulItemFile =
+  | { type: string; url: string }
+  | { type: string; id: number; position: PrintfulLibraryFile["position"] & { limit_to_print_area: true } };
 
 export type PrintfulOrderRequest = {
   external_id: string;
@@ -294,6 +300,12 @@ function mapLine(
       { id: "embroidery_type", value: "flat" },
       { id: "thread_colors", value: threads },
     ];
+  }
+
+  if (design.libraryFile) {
+    const { id, position } = design.libraryFile;
+    if (!Number.isSafeInteger(id) || id <= 0) return { reason: `${label}: the Printful library file id ${id} isn't valid` };
+    return { item: { ...item, files: [{ type: "front", id, position: { ...position, limit_to_print_area: true } }] } };
   }
 
   const color = variantColor ?? line.color;

@@ -132,7 +132,9 @@ describe("sending a cap order to Printful", () => {
       assert.equal(item.retail_price, "32.00");
       assert.equal(item.files?.length, 1);
       assert.equal(item.files![0].type, "embroidery_front");
-      assert.ok(item.files![0].url.includes(encodeURIComponent(FILE)), item.files![0].url);
+      const file = item.files![0];
+      assert.ok("url" in file, "expected a print file link, got a library file");
+      assert.ok(file.url.includes(encodeURIComponent(FILE)), file.url);
       assert.deepEqual(item.options, [
         { id: "embroidery_type", value: "flat" },
         { id: "thread_colors", value: ["#CC3333"] },
