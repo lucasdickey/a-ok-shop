@@ -205,7 +205,7 @@ export function christmasOrderByLine(
  * comes after paying: before that there is no order, so no card to link to.
  */
 export const CHRISTMAS_GIFT_CARD_LINE =
-  "After you pay, you can print a card to give on the day, saying a gift is on its way.";
+  "After you pay, you can print a note to give on the day, saying a gift is on its way.";
 
 /** What the card shows, for a shopper who asks: true of every card (app/lib/gift-card.ts). */
 export const CHRISTMAS_GIFT_CARD_DETAIL =
@@ -229,7 +229,7 @@ export function christmasGiftCardLine(
  * products (the same switch, ending at midnight Eastern between 25 and 26 December), else null.
  */
 export const CHRISTMAS_LATE_ORDER_NOTE =
-  "Your gift may arrive after Christmas. Once you pay, you can print a card that says a gift is on its way.";
+  "Your gift may arrive after Christmas. Once you pay, you can print a note that says a gift is on its way.";
 
 export function christmasLateOrderNote(
   lines: readonly DeliveryLine[],

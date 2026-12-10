@@ -128,7 +128,7 @@ function TooManyLookups() {
     <div className="gift-page px-5 py-12 sm:px-8 lg:py-16">
       <div className="mx-auto max-w-xl space-y-6">
         <h1 className="display-heading text-[clamp(36px,8vw,56px)]">Please hold.</h1>
-        <p>Too many card lookups from here lately. Wait a few minutes, then reload this page.</p>
+        <p>Too many lookups from here lately. Wait a few minutes, then reload this page.</p>
         <Link href="/" className="btn btn-outline justify-between gap-6">
           Back to the shop <span aria-hidden="true">↗</span>
         </Link>

@@ -37,8 +37,8 @@ export function giftCardEmailLine(ref: unknown): { text: string; html: string } 
   if (!isOrderRef(ref)) return null;
   const url = giftCardUrl(ref);
   return {
-    text: `Giving it as a gift? Print a card to hand over while it's on its way. It shows what's coming, with no prices: ${url}`,
-    html: `<div style="font-family: Arial, sans-serif; color: #111; line-height: 1.5;"><p>Giving it as a gift? <a href="${url}">Print a card</a> to hand over while it&#39;s on its way. It shows what&#39;s coming, with no prices.</p></div>`,
+    text: `Giving it as a gift? Print a gift note to hand over while it's on its way. It shows what's coming, with no prices: ${url}`,
+    html: `<div style="font-family: Arial, sans-serif; color: #111; line-height: 1.5;"><p>Giving it as a gift? <a href="${url}">Print a gift note</a> to hand over while it&#39;s on its way. It shows what&#39;s coming, with no prices.</p></div>`,
   };
 }
 

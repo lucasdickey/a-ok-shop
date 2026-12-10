@@ -380,8 +380,8 @@ test("the card page counts a lookup only for a well-formed reference, and before
   assert.match(page, /if \(card === "busy"\) return <TooManyLookups \/>;/);
 });
 
-test("a reference with no card gets a plain 'Gift card not found' title, with nothing of the order in it", () => {
-  assert.equal(giftCardNotFoundMetadata.title, "Gift card not found | A-OK");
+test("a reference with no card gets a plain 'Gift note not found' title, with nothing of the order in it", () => {
+  assert.equal(giftCardNotFoundMetadata.title, "Gift note not found | A-OK");
   assert.equal(giftCardBusyMetadata.title, "Please hold | A-OK");
   for (const head of [giftCardNotFoundMetadata, giftCardBusyMetadata]) {
     const json = JSON.stringify(head);
@@ -391,4 +391,49 @@ test("a reference with no card gets a plain 'Gift card not found' title, with no
     assert.ok(openGraph && twitter, "it sets its own preview, so the site's priced share card isn't used");
     for (const tags of [openGraph, twitter] as Array<Record<string, unknown>>) assert.equal(tags.images, undefined);
   }
+});
+
+/*
+ * The printable page holds no money, so nothing a shopper or the person getting the gift reads
+ * calls it a "card" (which reads as store credit, which the shop doesn't sell). It is a gift note.
+ * Code names (giftCard…, /gift/<ref>) stay as they are; only the words people see are checked.
+ */
+test("everything people read about the printable page calls it a note, never a card", async () => {
+  const { CHRISTMAS_GIFT_CARD_LINE, CHRISTMAS_GIFT_CARD_DETAIL, CHRISTMAS_LATE_ORDER_NOTE } = await import(
+    "@/app/lib/christmas-delivery"
+  );
+  const line = giftCardEmailLine(PI_ID);
+  assert.ok(line);
+  // Each head's title and description, as a browser tab or a link preview shows them.
+  const heads = [giftCardMetadata, giftCardNotFoundMetadata, giftCardBusyMetadata].flatMap((head) => [
+    String(head.title),
+    String(head.description),
+    String(head.openGraph?.title),
+    String(head.openGraph?.description),
+  ]);
+  const sentences = [CHRISTMAS_GIFT_CARD_LINE, CHRISTMAS_GIFT_CARD_DETAIL, CHRISTMAS_LATE_ORDER_NOTE, line.text, line.html, ...heads];
+  for (const text of sentences) assert.doesNotMatch(text, /\bcards?\b|store credit|balance/i, text);
+  assert.match(line.html, />Print a gift note</);
+  assert.match(CHRISTMAS_GIFT_CARD_LINE, /print a note/);
+  assert.match(CHRISTMAS_LATE_ORDER_NOTE, /print a note/);
+
+  // The pages and buttons that show it, with comments taken out (code names like giftCard stay).
+  const files = [
+    "app/checkout/success/page.tsx",
+    "app/monthly-deals/success/page.tsx",
+    "app/gift/[ref]/page.tsx",
+    "app/gift/[ref]/PrintButton.tsx",
+    "app/components/ChristmasOrderBy.tsx",
+    "app/gift-guide/ChristmasLateNote.tsx",
+  ];
+  for (const file of files) {
+    const shown = readFileSync(file, "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/^\s*\/\/.*$/gm, "");
+    assert.doesNotMatch(shown, /gift cards?\b|print (a|this) card|card lookups|the card shows/i, file);
+  }
+  for (const file of ["app/checkout/success/page.tsx", "app/monthly-deals/success/page.tsx"]) {
+    assert.match(readFileSync(file, "utf8"), /Print a gift note/, file);
+  }
+  assert.match(readFileSync("app/gift/[ref]/PrintButton.tsx", "utf8"), /Print this note/);
 });

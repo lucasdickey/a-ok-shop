@@ -201,7 +201,7 @@ export default function WebMcpTools() {
           properties: {
             handle: { type: "string", description: "The product's handle." },
             color: { type: "string", description: "One of the product's colors. Optional when it has only one." },
-            size: { type: "string", description: "One of XS, S, M, L, XL, 2XL for tees and hoodies." },
+            size: { type: "string", description: "For tees and hoodies, one of the sizes get_product lists for this product (XS–2XL, but some start at S)." },
             quantity: { type: "integer", minimum: 1, maximum: MAX_QUANTITY_PER_ITEM, description: "How many (default 1)." },
           },
           required: ["handle"],

@@ -9,7 +9,7 @@ import CartDrawer from "./components/cart/CartDrawer";
 import GameModal from "./components/game/GameModal";
 import WebMcpTools from "./components/WebMcpTools";
 import { SITE_URL } from "./lib/site";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_SHARE_IMAGE, SITE_TITLE } from "./lib/share";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_SHARE_DESCRIPTION, SITE_SHARE_IMAGE, SITE_SHARE_TITLE, SITE_TITLE } from "./lib/share";
 import PostHogInit from "./components/analytics/PostHogInit";
 import SourceTagInit from "./components/analytics/SourceTagInit";
 
@@ -37,8 +37,8 @@ export const metadata: Metadata = {
   },
   // The site-wide card, for pages without their own. Pages set their own address (app/lib/share.ts).
   openGraph: {
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
+    title: SITE_SHARE_TITLE,
+    description: SITE_SHARE_DESCRIPTION,
     siteName: SITE_NAME,
     images: [SITE_SHARE_IMAGE],
     locale: "en_US",
@@ -46,8 +46,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
+    title: SITE_SHARE_TITLE,
+    description: SITE_SHARE_DESCRIPTION,
     images: [SITE_SHARE_IMAGE],
   },
 };
