@@ -67,6 +67,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Canada) opened to Canada: its White quote and Stripe session now allow Canada, and its agent guide
  * and search data name only Natural (10-12) as US only. 4 values; nothing else.
  *
+ * Refreshed again when llms.txt began to list only fair-made products (isFairMade, app/lib/fair-made.ts),
+ * as the topic pages do: it dropped the five on sale whose garment maker is on no labour list (the two
+ * Cotton Heritage sweatshirts, Hallucinated Keystrokes, Ape-ocalypse Drip and 2034 Prophecy). Only
+ * llms.txt changed. 1 value; nothing else.
+ *
  * Refreshed again when the owner chose the return rule (no returns or exchanges; a refund for an item
  * that arrives damaged, misprinted or wrong, on a photo): only llms.txt and the agents guide, which state
  * that rule, changed. 2 values; with the old returns sentence put back, none.

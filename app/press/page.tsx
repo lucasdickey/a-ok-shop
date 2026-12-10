@@ -2,7 +2,7 @@ import Link from "next/link";
 import ProductCard from "@/app/components/product/ProductCard";
 import { toCardProduct } from "@/app/lib/card-product";
 import { europeAlsoSentence, openEuropeCountries } from "@/app/lib/europe";
-import { PRESS_DESCRIPTION, PRESS_PATH, PRESS_SOURCE_TAG, PRESS_TITLE, pressMakers, pressSections } from "@/app/lib/press";
+import { PRESS_DESCRIPTION, PRESS_PATH, PRESS_SOURCE_TAG, PRESS_TITLE, pressMakers, pressPhotoLabel, pressSections } from "@/app/lib/press";
 import { REPORT_PROBLEM_DAYS } from "@/app/lib/returns";
 import { shareMetadata } from "@/app/lib/share";
 import { SHIPPING_REGION } from "@/app/lib/shipping";
@@ -75,14 +75,26 @@ export default function PressPage() {
                     />
                     <p className="mt-4 text-sm leading-relaxed">{item.joke}</p>
                     {item.shippingNote ? <p className="mt-2 text-xs text-dark-light">{item.shippingNote}</p> : null}
-                    <p className="mt-2 text-xs leading-relaxed">
-                      Full-size photos:{" "}
-                      {item.product.images.edges.map(({ node }, i) => (
-                        <span key={node.url}>
-                          {i > 0 ? " · " : null}
-                          <a href={node.url} target="_blank" rel="noopener" aria-label={node.altText || `${item.product.title}, photo ${i + 1}`}>
+                    <p className="mt-2 flex flex-wrap items-center gap-x-1 text-xs leading-relaxed">
+                      <span className="mr-1">Full-size photos:</span>
+                      {/* Each dot follows its own link, so a wrapped row starts with a number, not a dot.
+                          Phones show no dots: their links are big, spaced tap boxes already. */}
+                      {item.product.images.edges.map(({ node }, i, edges) => (
+                        <span key={node.url} className="inline-flex items-center gap-x-1">
+                          <a
+                            href={node.url}
+                            target="_blank"
+                            rel="noopener"
+                            aria-label={pressPhotoLabel(item.product, i)}
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center sm:min-h-0 sm:min-w-0 sm:px-0.5"
+                          >
                             {i + 1}
                           </a>
+                          {i < edges.length - 1 ? (
+                            <span aria-hidden="true" className="hidden sm:inline">
+                              ·
+                            </span>
+                          ) : null}
                         </span>
                       ))}
                     </p>

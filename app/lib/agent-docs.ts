@@ -7,6 +7,7 @@ import { CLOTHING_SIZES, isClothing, sizesInColor, sizesOnSale } from "@/app/lib
 import { isUsOnly, usOnlyPlace } from "@/app/lib/us-only";
 import { withSourceTag } from "@/app/lib/source-tag";
 import { deliveryTime } from "@/app/lib/delivery-time";
+import { isFairMade } from "@/app/lib/fair-made";
 import {
   EUROPE,
   europeCountriesFor,
@@ -22,6 +23,10 @@ import {
  * (/index.md, /products/<handle>.md, /chaos-monkeys.md) and the structured data on product
  * pages. Everything is built from the catalog and the Chaos Monkeys manifest, so it stays
  * in step with the site. Like the shop pages, it never lists agent-only items.
+ *
+ * /llms.txt offers only fair-made products (isFairMade in app/lib/fair-made.ts), as the topic
+ * pages do: the owner's rule is no merchandise from sweatshops. The others stay on sale, with
+ * their own pages, but the map that sends agents shopping doesn't list them.
  */
 
 const CATEGORIES = [
@@ -112,7 +117,7 @@ function ordersShipTo(open: readonly EuropeCountry[] = openEuropeCountries()): s
 function clothingSizesWords(): string {
   const all = `in sizes ${CLOTHING_SIZES.join(", ")}`;
   const runs = getAllProducts()
-    .filter((product) => isClothing(product.productType, product.tags))
+    .filter((product) => isClothing(product.productType, product.tags) && isFairMade(product))
     .map((product) => sizesOnSale(product))
     .filter((sizes) => sizes.length < CLOTHING_SIZES.length);
   if (runs.length === 0) return all;
@@ -126,7 +131,7 @@ function clothingSizesWords(): string {
 /** /llms.txt: what the shop is, and where everything is. */
 export function buildLlmsTxt(): string {
   const sections = CATEGORIES.map((category) => {
-    const products = getProductsByCategory(category.id);
+    const products = getProductsByCategory(category.id).filter((product) => isFairMade(product));
     return products.length > 0 ? `## ${category.label}\n\n${products.map(productLine).join("\n")}` : null;
   }).filter(Boolean);
 

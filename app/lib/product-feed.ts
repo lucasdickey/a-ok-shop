@@ -3,9 +3,13 @@
  *
  * Transforms local JSON catalog into OpenAI Product Feed Spec compliant format
  * See: https://developers.openai.com/commerce/specs/feed
+ *
+ * Lists only fair-made products (listedForAgents in app/lib/fair-made.ts): the owner's rule is no
+ * merchandise from sweatshops. The others stay on sale with their own pages.
  */
 
 import { getAllProducts } from './catalog';
+import { listedForAgents } from './fair-made';
 import { SITE_URL } from './site';
 
 export interface ProductFeedItem {
@@ -49,7 +53,7 @@ export interface ProductFeedItem {
  * Generate OpenAI-compliant product feed from local JSON catalog
  */
 export async function generateProductFeed(): Promise<ProductFeedItem[]> {
-  const products = getAllProducts();
+  const products = listedForAgents(getAllProducts());
   const baseUrl = SITE_URL;
 
   const feed: ProductFeedItem[] = [];
