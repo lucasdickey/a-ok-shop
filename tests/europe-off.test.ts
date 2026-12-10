@@ -71,6 +71,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * as the topic pages do: it dropped the five on sale whose garment maker is on no labour list (the two
  * Cotton Heritage sweatshirts, Hallucinated Keystrokes, Ape-ocalypse Drip and 2034 Prophecy). Only
  * llms.txt changed. 1 value; nothing else.
+ *
+ * Refreshed again when sets came in (app/lib/sets.ts): two fair-made tees, or a tee and the cap, cost
+ * 10% less each. The two sample carts that hold two tees (twoTees and usOnlyMix) now price both at
+ * the set price: their quotes, Stripe sessions and four route answers each changed. 12 values; nothing
+ * else, no single product, and nothing on the agent payment route.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);

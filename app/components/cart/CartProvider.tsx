@@ -5,6 +5,7 @@ import { track } from '@/app/lib/analytics';
 import { withHandles } from '@/app/lib/goes-with-card';
 import type { CartOfferTag } from '@/app/lib/cap-offer';
 import { afterAdd, takeCartOpenParam } from '@/app/lib/cart-open';
+import { setSaving as savingFromSets, type SetKind } from '@/app/lib/sets';
 
 export type CartItem = {
   id: string;
@@ -43,7 +44,12 @@ type CartContextType = {
   fillHandles: (handles: Readonly<Record<string, string>>) => void;
   clearCart: () => void;
   totalItems: number;
+  /** What checkout charges for the items, in dollars: the lines' prices less what sets take off. */
   subtotal: number;
+  /** Which products go in a set, by handle (app/lib/sets.ts), from the server. */
+  setKinds: Readonly<Record<string, SetKind>>;
+  /** How many items are priced as sets, and what that takes off, in cents. Checkout works it out again on the server. */
+  setSaving: { items: number; cents: number };
 };
 
 // Checkout rejects more than this per line (see app/lib/store-checkout.ts).
@@ -59,7 +65,16 @@ export function useCart() {
   return context;
 }
 
-export default function CartProvider({ children }: { children: ReactNode }) {
+const NO_SET_KINDS: Readonly<Record<string, SetKind>> = {};
+
+export default function CartProvider({
+  children,
+  setKinds = NO_SET_KINDS,
+}: {
+  children: ReactNode;
+  /** Which products go in a set, by handle: the site's layout works it out from the catalog. */
+  setKinds?: Readonly<Record<string, SetKind>>;
+}) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -190,10 +205,17 @@ export default function CartProvider({ children }: { children: ReactNode }) {
 
   const totalItems = cart.reduce((total, item) => total + item.quantity, 0);
   
-  const subtotal = cart.reduce(
-    (total, item) => total + item.price * item.quantity,
-    0
+  // Sets (app/lib/sets.ts): two tees, or a tee and the cap, cost 10% less each, as checkout charges.
+  // A line whose handle isn't known yet counts at its full price until the cart fills it in.
+  const setSaving = savingFromSets(
+    cart.map((item) => ({
+      kind: item.handle ? setKinds[item.handle] : undefined,
+      unitCents: Math.round(item.price * 100),
+      quantity: item.quantity,
+    }))
   );
+  const listCents = cart.reduce((total, item) => total + Math.round(item.price * 100) * item.quantity, 0);
+  const subtotal = (listCents - setSaving.cents) / 100;
 
   return (
     <CartContext.Provider
@@ -212,6 +234,8 @@ export default function CartProvider({ children }: { children: ReactNode }) {
         clearCart,
         totalItems,
         subtotal,
+        setKinds,
+        setSaving,
       }}
     >
       {children}

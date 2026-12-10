@@ -16,6 +16,7 @@ import {
 } from "@/app/lib/printful";
 import { priceStoreCart, quoteStoreCheckout } from "@/app/lib/store-checkout";
 import { isUsOnly } from "@/app/lib/us-only";
+import { setUnitCents } from "@/app/lib/sets";
 
 /*
  * The embroidered A-OK cap: Comfort Colors Coastal Washed Cap CCWC0 (Printful product 1686), "A-OK" in
@@ -114,7 +115,9 @@ describe("the A-OK cap in the catalog", () => {
     const withCap = quoteStoreCheckout([tee, { variantId: variantOf(CAP_OFFER_HANDLE, "Ivory").id, quantity: 1, color: "Ivory" }], { country: "US" });
     assert.ok(!("error" in alone) && !("error" in withCap));
     assert.equal(alone.shipping_cents, 999);
-    assert.equal(withCap.subtotal_cents, 6200);
+    // A tee and the cap are a set (app/lib/sets.ts): $30 and $32, each 10% off.
+    assert.equal(withCap.subtotal_cents, setUnitCents(3000) + setUnitCents(3200));
+    assert.equal(withCap.subtotal_cents, 5580);
     assert.equal(withCap.shipping_cents, 0);
     assert.equal(withCap.line_items[1].name, "A-OK Cap - Ivory");
   });

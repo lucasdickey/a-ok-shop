@@ -11,6 +11,7 @@ import TopicLinks from "@/app/components/product/TopicLinks";
 import { topicLinksFor } from "@/app/lib/topic-links";
 import ProductQuestions from "@/app/components/product/ProductQuestions";
 import { productQuestions } from "@/app/lib/product-questions";
+import { productSetLineFor } from "@/app/lib/sets-server";
 
 export const dynamic = "force-dynamic";
 
@@ -366,6 +367,7 @@ export default async function ProductPage({
         requestedColor={typeof searchParams.color === "string" ? searchParams.color : undefined}
         goesWith={goesWith}
         sizeChart={sizeChart}
+        setLine={productSetLineFor(product)}
       />
       {/* Answers to what decides a purchase, from the same data as the rest of the page, with FAQ markup. */}
       <ProductQuestions
