@@ -34,6 +34,10 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  *
  * Refreshed again when twelve photo descriptions of five of those products moved out of capitals
  * too: only those five products' agent guides changed. 5 values; with the old wording put back, none.
+ *
+ * Refreshed again when eight products' descriptions dropped lines that broke the brand rules (company
+ * and product names, banana jokes, hype): only those eight products' agent guides and search data
+ * changed. 16 values; nothing else.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
