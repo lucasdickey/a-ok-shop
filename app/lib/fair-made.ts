@@ -59,6 +59,22 @@ function listWords(words: readonly string[]): string {
 export function fairMadeLine(all: readonly SimpleProduct[] = getAllProducts()): string | null {
   const onSale = all.filter((product) => product.variants.edges.some(({ node }) => node.availableForSale));
   const fairMade = onSale.filter((product) => isFairMade(product, all));
+  const named = fairMakersWords(fairMade, all);
+  if (named === null) return null;
+  const share = fairMade.length === onSale.length ? `All ${onSale.length}` : `${fairMade.length} of the ${onSale.length}`;
+  return `${share} pieces on sale are printed or embroidered on garments from makers on an independent labour group's list: ${named}.`;
+}
+
+/**
+ * The makers of these products' garments, by labour group, the group and maker with the most pieces first:
+ * "Bella + Canvas, Gildan and Comfort Colors (Fair Labor Association), and Stanley/Stella (Fair Wear)".
+ * Products that aren't fair-made are skipped. Null when none is.
+ */
+export function fairMakersWords(
+  products: readonly SimpleProduct[],
+  all: readonly SimpleProduct[] = getAllProducts()
+): string | null {
+  const fairMade = products.filter((product) => isFairMade(product, all));
   if (fairMade.length === 0) return null;
 
   // Each labour group with its makers, the group and maker with the most pieces first.
@@ -76,7 +92,5 @@ export function fairMadeLine(all: readonly SimpleProduct[] = getAllProducts()): 
       const names = Array.from(makers).sort((a, b) => b[1] - a[1]).map(([maker]) => maker);
       return `${listWords(names)} (${group})`;
     });
-  const named = groups.length <= 1 ? groups.join("") : `${groups.slice(0, -1).join(", ")}, and ${groups.at(-1)}`;
-  const share = fairMade.length === onSale.length ? `All ${onSale.length}` : `${fairMade.length} of the ${onSale.length}`;
-  return `${share} pieces on sale are printed or embroidered on garments from makers on an independent labour group's list: ${named}.`;
+  return groups.length <= 1 ? groups.join("") : `${groups.slice(0, -1).join(", ")}, and ${groups.at(-1)}`;
 }
