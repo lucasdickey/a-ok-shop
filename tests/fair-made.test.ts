@@ -18,6 +18,7 @@ import { SITE_URL } from "@/app/lib/site";
 import { GIFT_GUIDE_GROUPS, sectionsFromGroups, type GiftGuideGroup } from "@/app/lib/gift-guide";
 import { LLM_SHIRTS_GROUPS } from "@/app/lib/llm-shirts";
 import { MAKERS } from "@/app/lib/product-questions";
+import { TOPIC_PAGES } from "@/app/lib/topic-pages";
 
 // The owner's rule: "sourcing merchandise from sweat shops are a no-no". The shop's topic pages are
 // where search and posts lead, so they feature only products printed on a garment whose maker an
@@ -32,6 +33,7 @@ const PAGES: ReadonlyArray<{ name: string; file: string; groups: readonly GiftGu
   { name: "AI agent shirts", file: "app/lib/agent-shirts.ts", groups: AGENT_SHIRTS_GROUPS },
   { name: "gifts for data scientists", file: "app/lib/data-scientist-gifts.ts", groups: DATA_SCIENTISTS_GROUPS },
   { name: "LLM shirts", file: "app/lib/llm-shirts.ts", groups: LLM_SHIRTS_GROUPS },
+  ...TOPIC_PAGES.map((page) => ({ name: page.name, file: "app/lib/topic-pages.ts", groups: page.groups })),
 ];
 
 test("every topic page picks only products whose garment maker is on a labour group's list", () => {

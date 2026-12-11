@@ -45,3 +45,38 @@ export function listedForAgents<T extends SimpleProduct>(products: readonly T[],
     garmentFor(product, all) === null;
   return products.filter((product) => agentOnlyDownload(product) || isFairMade(product, all));
 }
+
+/** "a, b and c" */
+function listWords(words: readonly string[]): string {
+  return words.length <= 1 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+}
+
+/**
+ * One plain line on how many pieces on sale are fair-made, naming their makers by labour group, for the
+ * home page and the press page. Counted from the catalog with isFairMade, so it never says "all" while a
+ * piece on sale fails the check, and names only makers the shop's record lists. Null when none passes.
+ */
+export function fairMadeLine(all: readonly SimpleProduct[] = getAllProducts()): string | null {
+  const onSale = all.filter((product) => product.variants.edges.some(({ node }) => node.availableForSale));
+  const fairMade = onSale.filter((product) => isFairMade(product, all));
+  if (fairMade.length === 0) return null;
+
+  // Each labour group with its makers, the group and maker with the most pieces first.
+  const counts = new Map<string, { group: string; pieces: number; makers: Map<string, number> }>();
+  for (const product of fairMade) {
+    const { maker, group } = MAKERS[garmentFor(product, all)!]!;
+    const entry = counts.get(group) ?? { group, pieces: 0, makers: new Map<string, number>() };
+    entry.pieces += 1;
+    entry.makers.set(maker, (entry.makers.get(maker) ?? 0) + 1);
+    counts.set(group, entry);
+  }
+  const groups = Array.from(counts.values())
+    .sort((a, b) => b.pieces - a.pieces)
+    .map(({ group, makers }) => {
+      const names = Array.from(makers).sort((a, b) => b[1] - a[1]).map(([maker]) => maker);
+      return `${listWords(names)} (${group})`;
+    });
+  const named = groups.length <= 1 ? groups.join("") : `${groups.slice(0, -1).join(", ")}, and ${groups.at(-1)}`;
+  const share = fairMade.length === onSale.length ? `All ${onSale.length}` : `${fairMade.length} of the ${onSale.length}`;
+  return `${share} pieces on sale are printed on garments from makers on an independent labour group's list: ${named}.`;
+}
