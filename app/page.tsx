@@ -12,6 +12,8 @@ import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
 import { fairMadeLine } from "@/app/lib/fair-made";
 import { clubPhotoSizes, heroPhotoSizes } from "@/app/lib/home-photos";
 import { newTileSeed, pickTileColors } from "@/app/lib/tileColors";
+import { jsonLdText } from "@/app/lib/item-list";
+import { siteJsonLd } from "@/app/lib/site-jsonld";
 import { shareMetadata, SITE_DESCRIPTION, SITE_SHARE_DESCRIPTION, SITE_SHARE_TITLE, SITE_TITLE } from "@/app/lib/share";
 
 // Search sees the plain title; a shared link keeps the brand's upside-down mark.
@@ -91,6 +93,8 @@ export default async function Home() {
 
   return (
     <>
+      {/* The site's name and the store behind it, for search engines (app/lib/site-jsonld.ts). */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(siteJsonLd()) }} />
       {/* Hero */}
       <section className="grid grid-cols-1 bg-club-yellow lg:grid-cols-[0.82fr_1fr]">
         <div className="px-5 pb-2 pt-8 sm:px-8 lg:pb-8 lg:pl-[4vw] lg:pr-[2vw] lg:pt-12">

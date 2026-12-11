@@ -35,6 +35,10 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Refreshed again when twelve photo descriptions of five of those products moved out of capitals
  * too: only those five products' agent guides changed. 5 values; with the old wording put back, none.
  *
+ * Refreshed again, later, when 43 photo descriptions on 16 products came to name the design, the
+ * garment and the photo's colour, for image search (tests/photo-alt-text.test.ts): only those 16
+ * products' agent guides, which list each photo with its description, changed. 16 values; nothing else.
+ *
  * Refreshed again when eight products' descriptions dropped lines that broke the brand rules (company
  * and product names, banana jokes, hype): only those eight products' agent guides and search data
  * changed. 16 values; nothing else.
@@ -71,6 +75,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * as the topic pages do: it dropped the five on sale whose garment maker is on no labour list (the two
  * Cotton Heritage sweatshirts, Hallucinated Keystrokes, Ape-ocalypse Drip and 2034 Prophecy). Only
  * llms.txt changed. 1 value; nothing else.
+ *
+ * Refreshed again when llms.txt began to give each product's sizes on sale, US-only colors and web
+ * page, the garment makers, the delivery, shipping and express lines the shipping page states, and
+ * links to the catalog feeds and the press page (tests/llms-txt.test.ts). Only llms.txt changed.
+ * 1 value; nothing else.
  *
  * Refreshed again when the delivery wording stopped saying every piece is printed, since the cap is
  * embroidered: "Made to order" above Stripe's Pay button and in the order email, "made for your order"
