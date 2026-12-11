@@ -66,7 +66,7 @@ const TEST_WORD_PARTS = [
 const wordsOf = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
 /**
- * Whether a name or value holds a test word as one of its words (X-Stripe-Test-Mode, utm_sandbox,
+ * Whether a name or value holds a test word as one of its words (X-Stripe-Test-Mode, X-Use-Sandbox,
  * "test_mode"), as the whole of it run together (X-ValidateOnly), or run into a longer word
  * (X-Testmode-Flag). Words that only contain one, like "attestation" or "contest", don't count.
  */
@@ -74,42 +74,6 @@ function hasTestWord(text: string): boolean {
   const words = wordsOf(text);
   const plain = words.join('');
   return words.some((word) => TEST_WORDS.has(word)) || TEST_WORDS.has(plain) || TEST_WORD_PARTS.some((part) => plain.includes(part));
-}
-
-/**
- * Words a person tags a trial link with, though never a header: these count only in a tracking
- * tag's value. A tag can say anything, so this list stays short.
- */
-const TEST_TAG_WORDS = new Set(['qa', 'staging', 'tst', 'dummy']);
-
-/** Words of buying that a test word may be run into, either way round: testpurchase, ordertest. */
-const PURCHASE_WORDS = [
-  'purchase', 'purchases', 'order', 'orders', 'buy', 'pay', 'payment', 'charge', 'checkout', 'txn',
-  'transaction', 'card', 'agent', 'account', 'cart', 'shop', 'stripe', 'run', 'mode', 'flag', 'only',
-];
-
-const isTestTagWord = (word: string) => TEST_WORDS.has(word) || TEST_TAG_WORDS.has(word);
-
-/**
- * Whether a tracking tag's value reads like a test. #94 refuses every tag; this branch lets the
- * standard ones through, so a value is refused whenever a person would read it as a test: one
- * #94 would take for a test flag's name (looksLikeTestFlag), one holding a test word
- * (hasTestWord), a test word with digits (test1, testing123, demo2), one of the tag words above,
- * or a test word run into a word of buying (testpurchase, mockorder, ordertest). Real campaign
- * names that only hold a test word inside another word (contest, deepfake) still pass.
- */
-function isTestTagValue(value: string): boolean {
-  if (looksLikeTestFlag(value) || hasTestWord(value)) return true;
-  // Split at digits too, so that test1 gives "test".
-  return value.toLowerCase().split(/[^a-z]+/).some(
-    (word) =>
-      isTestTagWord(word) ||
-      PURCHASE_WORDS.some(
-        (buying) =>
-          (word.endsWith(buying) && isTestTagWord(word.slice(0, -buying.length))) ||
-          (word.startsWith(buying) && isTestTagWord(word.slice(buying.length)))
-      )
-  );
 }
 
 /**
@@ -174,19 +138,8 @@ function readDryRun(
     }
   }
   for (const name of Array.from(new Set(query.keys()))) {
-    if (DRY_RUN_NAMES.includes(name)) continue;
-    const isTag = /^utm_/i.test(name);
-    if (looksLikeTestFlag(name) || (isTag && hasTestWord(name))) {
+    if (looksLikeTestFlag(name)) {
       return refuse(`Unknown query flag ${quoted(name)}: the test flag is dry_run (true or false).`);
-    }
-    // Tracking tags are let through (isHarmlessQueryParameter), so one that reads like a test
-    // (utm_campaign=test, utm_source=test1) is refused here: it would otherwise be ignored next to
-    // a real payment.
-    const testValue = isTag ? query.getAll(name).find(isTestTagValue) : undefined;
-    if (testValue !== undefined) {
-      return refuse(
-        `Query tag ${quoted(`${name}=${testValue}`)} looks like a test flag, but the shop reads none from tags: the test flag is dry_run (true or false).`
-      );
     }
   }
   for (const [name, value] of Array.from(headers.entries())) {
@@ -243,16 +196,12 @@ const KNOWN_FIELDS_HINT =
   'The purchase takes items ({ handle, variantId, quantity, size, color }), email, shipping ({ name, address: { line1, line2, city, state, postal_code, country } }), agentId, currency ("USD") and dry_run. To test without paying, send "dry_run": true.';
 
 /**
- * Query parameters that say nothing about the order: Vercel's preview access (a preview
- * deployment's link may carry it) and the standard utm_ tracking tags from a shared link. Only
- * these named tags, never any utm_ name, so a guessed flag like utm_test stays refused, as in
- * #94. readDryRun has already refused a name or tag value that reads like a test
- * (utm_dry_run, utm_campaign=test).
+ * Query parameters that say nothing about the order: Vercel's preview access, which a preview
+ * deployment's link may carry. Tracking tags (utm_source and the like) are not let through: #94
+ * refuses every one, and a tag can't be told apart from a test label (utm_source=smoketest), so
+ * they stay refused with nothing charged, and the agent is told to send the order without them.
  */
-const HARMLESS_QUERY_PARAMETERS = new Set([
-  'x-vercel-protection-bypass', 'x-vercel-set-bypass-cookie',
-  'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id',
-]);
+const HARMLESS_QUERY_PARAMETERS = new Set(['x-vercel-protection-bypass', 'x-vercel-set-bypass-cookie']);
 
 function isHarmlessQueryParameter(name: string): boolean {
   return HARMLESS_QUERY_PARAMETERS.has(name.toLowerCase());
@@ -340,7 +289,7 @@ function refuseUnknownFields(body: unknown, query: URLSearchParams): { error: st
   if (inQuery.length > 0) {
     const what = inQuery.length === 1 ? 'Unknown query parameter' : 'Unknown query parameters';
     return {
-      error: `${what} ${quoteFields(inQuery)}: the only one the purchase reads is dry_run (Vercel's preview-access parameters and the tags utm_source, utm_medium, utm_campaign, utm_term, utm_content and utm_id are let through). Nothing was charged.`,
+      error: `${what} ${quoteFields(inQuery)}: the only one the purchase reads is dry_run (Vercel's preview-access parameters are let through; tracking tags like utm_source are not, so send the order without them). Nothing was charged.`,
     };
   }
   return null;

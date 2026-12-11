@@ -550,7 +550,7 @@ test("every field the shop documents is still read: the full order is charged on
 
 // --- Harmless extras: accepted, so agents aren't turned away for nothing ---
 
-test("an item color that matches its variant, a USD currency and Vercel or utm_ query parameters are accepted and charged once each", async () => {
+test("an item color that matches its variant, a USD currency and Vercel's preview-access query parameters are accepted and charged once each", async () => {
   // tee.variant is the Sovereign Tee in Red.
   const item = { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "M" };
   const cases: Array<{ label: string; body: unknown; query?: string }> = [
@@ -560,8 +560,7 @@ test("an item color that matches its variant, a USD currency and Vercel or utm_ 
     { label: "currency USD", body: order({ email: "d@example.com", currency: "USD" }) },
     { label: "currency usd", body: order({ email: "e@example.com", currency: " usd " }) },
     { label: "Vercel preview access", body: order({ email: "f@example.com" }), query: "?x-vercel-protection-bypass=secret&x-vercel-set-bypass-cookie=true" },
-    { label: "utm_ tags", body: order({ email: "g@example.com" }), query: "?utm_source=hn&utm_medium=post&utm_campaign=show-hn" },
-    { label: "all at once, with dry_run=0", body: order({ email: "h@example.com", currency: "USD" }, { ...item, color: "Red" } as never), query: "?utm_source=hn&dry_run=0" },
+    { label: "all at once, with dry_run=0", body: order({ email: "h@example.com", currency: "USD" }, { ...item, color: "Red" } as never), query: "?x-vercel-protection-bypass=secret&dry_run=0" },
   ];
   for (let i = 0; i < cases.length; i++) {
     const { label, body, query } = cases[i];
@@ -573,7 +572,7 @@ test("an item color that matches its variant, a USD currency and Vercel or utm_ 
 
 test("the harmless extras work on a dry run too, which still charges nothing", async () => {
   const item = { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "M", color: "red" };
-  const response = await POST(post(order({ currency: "USD", dry_run: true }, item as never), credential("spt_extra_dry"), "?utm_source=hn"));
+  const response = await POST(post(order({ currency: "USD", dry_run: true }, item as never), credential("spt_extra_dry"), "?x-vercel-protection-bypass=secret"));
   assert.equal(response.status, 200);
   const quote = await response.json();
   assert.equal(quote.dry_run, true);
@@ -672,39 +671,34 @@ test("a query parameter outside the let-through list is still refused, even one 
   );
 });
 
-test("a utm_ tag that is a guessed test flag, or carries a test value, is refused as #94 refuses it, not charged", async () => {
+test("every utm_ tag is refused as #94 refuses it, whatever its value, with nothing charged", async () => {
+  // A tag can't be told apart from a test label (utm_source=smoketest), so tags get #94's rule
+  // unchanged: refused before any charge, like any other query parameter the purchase doesn't read.
   const queries = [
+    // Guessed test flags.
     "?utm_test=1", "?utm_sandbox=1", "?utm_mock=1", "?UTM_TEST=1", "?utm_testmode=true", "?utm_live=0",
+    "?utm_source_platform=x", "?utm_foo=1", "?utm_=1", "?utm_source=hn&utm_test=1",
+    // Test-like values.
     "?utm_source=test", "?utm_campaign=dry-run", "?utm_medium=sandbox", "?utm_content=TEST_MODE", "?utm_term=no-charge",
-    "?utm_source=hn&utm_source=test", "?utm_source=hn&utm_test=1", "?utm_source_platform=x", "?utm_foo=1", "?utm_=1",
+    "?utm_source=test1", "?utm_source=testing123", "?utm_source=demo1", "?utm_source=qa", "?utm_source=staging",
+    "?utm_campaign=testpurchase", "?utm_source=smoketest", "?utm_source=unittest", "?utm_source=qatest",
+    "?utm_campaign=testcampaign", "?utm_source=dev", "?utm_source=preview", "?utm_source=internal",
+    "?utm_source=hn&utm_source=test",
+    // Ordinary values: refused the same way, as on #94. The agent sends the order without them.
+    "?utm_source=hn&utm_medium=post&utm_campaign=show-hn&utm_term=shirt&utm_content=x01&utm_id=42",
+    "?UTM_Source=newsletter", "?utm_source=chatgpt.com", "?utm_campaign=contest-winners", "?utm_source=",
   ];
   await assertRefused(
     queries.map((query) => ({
       label: query,
-      request: () => post(order(), credential("spt_utm_test"), query),
-      error: /Unknown query (flag|parameter)|looks like a test flag, but the shop reads none from tags/,
-    }))
-  );
-  // A tag value a person would read as a test, though not one of the test words as written: a
-  // test word with digits, a run-together test purchase, or a trial-link word. #94 refuses each of
-  // these (it refuses every tag), so this branch must too.
-  const values = [
-    "?utm_source=test1", "?utm_source=testing123", "?utm_source=1test", "?utm_source=demo1", "?utm_source=mock1",
-    "?utm_source=fake1", "?utm_source=trial1", "?utm_campaign=sandbox2", "?utm_source=tst", "?utm_source=qa",
-    "?utm_source=QA-team", "?utm_source=staging", "?utm_medium=dummy", "?utm_campaign=testpurchase",
-    "?utm_campaign=TestOrder", "?utm_content=mockpayment", "?utm_term=ordertest", "?utm_id=stripetest42",
-    "?utm_campaign=demo-run-3", "?utm_source=istest", "?utm_source=hn&utm_campaign=test2",
-  ];
-  await assertRefused(
-    values.map((query) => ({
-      label: query,
-      request: () => post(order(), credential("spt_utm_value"), query),
-      error: /looks like a test flag, but the shop reads none from tags/,
+      request: () => post(order(), credential("spt_utm"), query),
+      error: /Unknown query (flag|parameter)/,
     }))
   );
   // A tagged dry run is refused too, rather than read as a real request or a dry run.
   await assertRefused([
-    { label: "dry run with utm_test", request: () => post(order({ dry_run: true }), undefined, "?utm_test=1"), error: /Unknown query flag "utm_test"/ },
+    { label: "dry run with utm_test", request: () => post(order({ dry_run: true }), undefined, "?utm_test=1"), error: /Unknown query (flag|parameter)s? "utm_test"/ },
+    { label: "dry run with utm_source", request: () => post(order({ dry_run: true }), undefined, "?utm_source=hn"), error: /Unknown query parameters? "utm_source"/ },
   ]);
 });
 
@@ -725,18 +719,8 @@ test("a header test flag whose name holds a test word among other words is refus
   );
 });
 
-test("the standard utm_ tags, and headers or tags that only contain a test word inside another word, are still charged once each", async () => {
+test("headers that only contain a test word inside another word, or are neither a mode nor a flag, are still charged once each", async () => {
   const cases: Array<{ label: string; query?: string; header?: Record<string, string> }> = [
-    { label: "all six utm_ tags", query: "?utm_source=hn&utm_medium=post&utm_campaign=show-hn&utm_term=shirt&utm_content=x01&utm_id=42" },
-    { label: "utm_ tag in capitals", query: "?UTM_Source=newsletter" },
-    { label: "contest is not test", query: "?utm_campaign=contest-winners" },
-    { label: "a dated campaign", query: "?utm_campaign=black-friday-2026" },
-    { label: "a referrer site", query: "?utm_source=news.ycombinator.com&utm_medium=referral" },
-    { label: "an agent's own tag", query: "?utm_source=chatgpt.com" },
-    { label: "fake inside a product name", query: "?utm_content=deepfake-hoodie" },
-    { label: "a numbered post", query: "?utm_content=post2&utm_term=v3" },
-    { label: "a word that starts like a test word", query: "?utm_campaign=testimonials&utm_source=democrats" },
-    { label: "an empty tag", query: "?utm_source=" },
     { label: "a header holding test inside a word", header: { "X-Attestation": "abc" } },
     { label: "a value with test inside a word", header: { "X-Mode": "latest" } },
     { label: "a browser's fetch mode", header: { "Sec-Fetch-Mode": "no-cors" } },
