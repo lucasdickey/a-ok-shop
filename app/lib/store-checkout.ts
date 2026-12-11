@@ -3,15 +3,20 @@ import type Stripe from "stripe";
 import { findCatalogVariant, getAllProducts, isSameId, type SimpleProduct } from "@/app/lib/catalog";
 import type { CheckoutLabels } from "@/app/lib/checkout-labels";
 import {
+  EXPRESS_COUNTRY,
+  EXPRESS_SHIPPING_CENTS,
+  EXPRESS_SPEED,
   FLAT_SHIPPING_CENTS,
   FREE_SHIPPING_THRESHOLD_CENTS,
   SHIPPING_COUNTRIES,
+  SHIPPING_SPEED_KEY,
+  expressPhoneField,
   regionName,
   shipsTo,
   type ShippingCountry,
 } from "@/app/lib/shipping";
 import { cartShippingCountries, isUsOnly, usOnlyNote } from "@/app/lib/us-only";
-import { checkoutDeliveryNote } from "@/app/lib/delivery-time";
+import { EXPRESS_BUSINESS_DAYS, checkoutDeliveryNote, expressFor, expressLongestBusinessDays } from "@/app/lib/delivery-time";
 import { europeNote, europeShippingCents, shipsToEurope, type EuropeCountry } from "@/app/lib/europe";
 import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 import { giftMessageField } from "@/app/lib/gift-message";
@@ -201,6 +206,12 @@ export type PricedCart = {
   shippingCountries: ShippingCountry[] | [EuropeCountry];
   /** "Product in Color" for each line that ships to the US only. */
   usOnlyItems: string[];
+  /**
+   * Whether checkout offers paid express beside standard shipping, and whether the cart holds an
+   * embroidered item (slower to make); null when it doesn't: an order for a European country, or a
+   * line with no Printful delivery time on record (app/lib/delivery-time.ts, expressFor).
+   */
+  express: { embroidered: boolean } | null;
 };
 
 /**
@@ -317,18 +328,21 @@ export function priceStoreCart(
       shippingCents: europeShippingCents(shipTo, subtotalCents),
       shippingCountries: [shipTo],
       usOnlyItems: [],
+      express: null,
     };
   }
 
   const shippingCents =
     subtotalCents < FREE_SHIPPING_THRESHOLD_CENTS ? FLAT_SHIPPING_CENTS : 0;
 
+  const shippingCountries = cartShippingCountries(shipping);
   return {
     lineItems,
     subtotalCents,
     shippingCents,
-    shippingCountries: cartShippingCountries(shipping),
+    shippingCountries,
     usOnlyItems: Array.from(new Set(usOnlyItems)),
+    express: shippingCountries.includes(EXPRESS_COUNTRY) ? expressFor(shipping.map((line) => line.handle)) : null,
   };
 }
 
@@ -454,7 +468,11 @@ export async function createStoreCheckoutSession(
 
   const priced = priceStoreCart(items, options.serverPricedLines, options.shipTo, options.baseUrl);
   if ("error" in priced) return priced;
-  const { lineItems, shippingCents, shippingCountries, usOnlyItems } = priced;
+  const { lineItems, shippingCents, shippingCountries, usOnlyItems, express } = priced;
+  const customFields = [
+    ...(express ? [expressPhoneField()] : []),
+    ...(options.giftMessage ? [giftMessageField()] : []),
+  ];
 
   const params: Stripe.Checkout.SessionCreateParams = {
     line_items: lineItems,
@@ -476,10 +494,30 @@ export async function createStoreCheckoutSession(
           fixed_amount: { amount: shippingCents, currency: "usd" },
         },
       },
+      // Paid express beside it. Stripe can't limit a rate to one country, so the name says where it
+      // goes; an express order to anywhere else is handed to the owner, not sent to Printful
+      // (app/lib/printful.ts). The estimate counts the wait to place the order, as every stated time does.
+      ...(express
+        ? [
+            {
+              shipping_rate_data: {
+                type: "fixed_amount" as const,
+                display_name: "Express (US addresses only)",
+                fixed_amount: { amount: EXPRESS_SHIPPING_CENTS, currency: "usd" },
+                delivery_estimate: {
+                  minimum: { unit: "business_day" as const, value: EXPRESS_BUSINESS_DAYS.fastest },
+                  maximum: { unit: "business_day" as const, value: expressLongestBusinessDays(express.embroidered) },
+                },
+                metadata: { [SHIPPING_SPEED_KEY]: EXPRESS_SPEED },
+              },
+            },
+          ]
+        : []),
     ],
-    // No phone number: nothing needs it. The owner's order email and the Printful order both leave it
-    // out when it is blank (app/lib/paid-orders.ts, app/lib/printful.ts), and it was one more field
-    // on a phone's screen.
+    // No Stripe phone field: once on, Stripe requires it of every buyer. Where express is offered, an
+    // optional field of our own asks for it (Printful's express needs one, app/lib/shipping.ts). The
+    // owner's order email and the Printful order leave it out when it is blank (app/lib/paid-orders.ts,
+    // app/lib/printful.ts).
     // Lets shoppers enter the code they win in Run, Human, Run! (created by /api/discount).
     allow_promotion_codes: true,
     customer_creation: "always",
@@ -498,7 +536,7 @@ export async function createStoreCheckoutSession(
         enabled: true,
       },
     }),
-    ...(options.giftMessage && { custom_fields: [giftMessageField()] }),
+    ...(customFields.length > 0 && { custom_fields: customFields }),
     // Custom branding
     custom_text: {
       ...(usOnlyItems.length > 0 && {
@@ -507,7 +545,7 @@ export async function createStoreCheckoutSession(
       submit: {
         // A US-only cart reads the US time alone: nothing about Canada, where it can't go; a
         // European order reads its own country's time.
-        message: checkoutDeliveryNote(undefined, shippingCountries),
+        message: checkoutDeliveryNote(undefined, shippingCountries, express),
       },
     },
   };
