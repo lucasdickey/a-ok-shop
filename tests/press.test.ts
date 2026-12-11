@@ -109,7 +109,7 @@ test("no delivery time: no days, weeks or dates for arrival anywhere on the page
 });
 
 test("plain facts are the site's own: made to order by Printful, the shipping region, the Return Policy", () => {
-  assert.match(page, /printed by Printful, the shop&apos;s print partner, when it is ordered/);
+  assert.match(page, /printed or embroidered by Printful, the shop&apos;s print partner, when it is ordered/);
   assert.match(page, /The shop ships to \{SHIPPING_REGION\}\./);
   assert.match(page, /sales are final/);
   assert.match(read("app/returns/page.tsx"), /All Sales Are Final/);

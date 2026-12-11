@@ -121,7 +121,7 @@ export function buildAgentsGuide(now: Date): string {
 
   return `# Buying from A-OK for a person
 
-You're helping someone buy from A-OK (Apes On Keys): nerd streetwear about AI, printed when it's ordered. Prices are in US dollars, and we ship to ${shipsToWords()}.
+You're helping someone buy from A-OK (Apes On Keys): nerd streetwear about AI, made when it's ordered. Prices are in US dollars, and we ship to ${shipsToWords()}.
 
 The person chooses and pays. You find, explain and open the checkout.
 

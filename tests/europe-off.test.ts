@@ -72,6 +72,16 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Cotton Heritage sweatshirts, Hallucinated Keystrokes, Ape-ocalypse Drip and 2034 Prophecy). Only
  * llms.txt changed. 1 value; nothing else.
  *
+ * Refreshed again when the delivery wording stopped saying every piece is printed, since the cap is
+ * embroidered: "Made to order" above Stripe's Pay button and in the order email, "made for your order"
+ * and "printing or embroidery included" in the delivery lines. Only the 180 Stripe sessions, the 24
+ * delivery lines, the agents delivery lines and the agents guide changed. 206 values; no price, quote
+ * or product text.
+ *
+ * Refreshed again when the agents guide's opening line said the shop's pieces are "made when it's
+ * ordered", not "printed", since the cap is embroidered. Only the agents guide changed. 1 value;
+ * nothing else.
+ *
  * Refreshed again when agents were offered only the sizes Printful can make (tests/agent-sizes.test.ts):
  * the agent guides of the 26 tees with a colour short of XS (White, or Mixture of Apes Gray) name it,
  * the 2034 Prophecy and Ape-ocalypse Drip hoodies sell S-2XL (their quotes and Stripe sessions now

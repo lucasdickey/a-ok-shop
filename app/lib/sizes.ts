@@ -11,6 +11,21 @@ export function isClothing(productType: string, tags: readonly string[] = []): b
   });
 }
 
+/**
+ * Whether a product page says "Size / One size" where a garment's size picker would be: true for a
+ * product that isn't clothing, isn't a download (tagged "digital", like the machine-payable sticker)
+ * and whose variants name no size, like the cap.
+ */
+export function showsOneSize(
+  product: { productType: string; tags?: readonly string[] },
+  variants: readonly { selectedOptions?: readonly { name: string; value: string }[] | null }[]
+): boolean {
+  const tags = product.tags ?? [];
+  if (isClothing(product.productType, tags)) return false;
+  if (tags.some((tag) => tag.toLowerCase() === "digital")) return false;
+  return !variants.some((v) => v.selectedOptions?.some((o) => o.name.toLowerCase() === "size" && o.value));
+}
+
 /** Use a blank's supported sizes when specified, keeping the existing default otherwise. */
 export function getClothingSizes(product: { supportedSizes?: readonly string[] }): readonly string[] {
   return product.supportedSizes ?? CLOTHING_SIZES;
