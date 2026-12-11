@@ -132,13 +132,17 @@ describe("the gift note field at checkout", () => {
     const { stripe, created } = fakeStripe();
     const withNote = await createStoreCheckoutSession(stripe, [teeLine()], { baseUrl: "https://a-ok.ai", giftMessage: true });
     assert.ok(!("error" in withNote));
-    assert.deepEqual(created[0].custom_fields, [giftMessageField()]);
+    // Beside the express phone field (app/lib/shipping.ts), which a tee's checkout also offers.
+    assert.deepEqual(
+      created[0].custom_fields?.filter((field) => field.key === GIFT_MESSAGE_FIELD_KEY),
+      [giftMessageField()]
+    );
     // Nothing else about the checkout changes.
     assert.equal(created[0].mode, "payment");
     assert.ok((created[0].custom_text?.submit as { message?: string } | undefined)?.message);
 
     await createStoreCheckoutSession(stripe, [teeLine()], { baseUrl: "https://a-ok.ai" });
-    assert.equal(created[1].custom_fields, undefined);
+    assert.equal(created[1].custom_fields?.some((field) => field.key === GIFT_MESSAGE_FIELD_KEY), false);
   });
 
   it("is offered by the shop's own checkout and the monthly deal, not the agent API", () => {

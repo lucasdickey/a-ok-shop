@@ -85,6 +85,17 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Grown since for the next drop (Refusal, Distilled and Backprop tees, Bubble hoodie): their 30 outputs
  * (quote and session per colour, guide and product data) are added, and llms.txt and the agents' home
  * page, which list every product, are refreshed. Every other output still matches.
+ *
+ * Refreshed again when checkout began offering paid express to US addresses beside standard shipping
+ * (app/lib/shipping.ts): each Stripe session whose items all have a Printful delivery time on record,
+ * bar the cap (Printful has no express for it), now carries the express rate, the optional phone field
+ * and the express time above the Pay button. Only those 167 Stripe sessions changed; the sessions of
+ * the cap and of the three products with no delivery time on record, and every quote, page, guide and
+ * delivery line, are as before.
+ *
+ * With the next drop and express shipping together, the drop's 11 Stripe sessions carry express too.
+ * With the express rate, phone field and express time taken out, each matches its earlier fingerprint
+ * exactly. 11 values; nothing else.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
