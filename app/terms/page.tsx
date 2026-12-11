@@ -1,5 +1,5 @@
 import { shareMetadata } from '@/app/lib/share';
-import { deliveryTime, europeAlsoLines } from '@/app/lib/delivery-time';
+import { deliveryTime, europeAlsoLines, expressCostLine, expressDeliveryTime } from '@/app/lib/delivery-time';
 import { formatCents } from '@/app/lib/free-shipping';
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from '@/app/lib/shipping';
 import React from 'react';
@@ -88,11 +88,14 @@ export default function TermsOfService() {
           </p>
           <p className="mb-4">Every item is made to order. {deliveryTime()}</p>
           <p className="mb-4">
-            Shipping in {SHIPPING_REGION} is a flat {formatCents(FLAT_SHIPPING_CENTS)} per order, and
+            Standard shipping in {SHIPPING_REGION} is a flat {formatCents(FLAT_SHIPPING_CENTS)} per order, and
             free on orders of {formatCents(FREE_SHIPPING_THRESHOLD_CENTS)} or more, counted on the
             item subtotal before any discount code. Checkout shows the shipping charge before you
             pay.{europeAlsoLines() ? ` ${europeAlsoLines()}` : ''} We are not responsible for delays
             caused by shipping carriers, customs, or circumstances beyond our control.
+          </p>
+          <p className="mb-4">
+            {expressCostLine()} {expressDeliveryTime()}
           </p>
         </section>
 
