@@ -130,6 +130,37 @@ export function placingBusinessDays(lines?: readonly PlacingLine[] | null, env: 
 }
 
 /**
+ * The placing wait for an express order: always PLACING_BUSINESS_DAYS. The order planner passes an
+ * express order to a US address with a phone number, but Printful's Express rate is only asked for
+ * when the order is sent (sendToPrintful in app/lib/printful.ts), and when Printful offers none the
+ * order goes to the owner to place by hand. Nothing before then can rule that out, so no express time
+ * counts on nobody placing the order. The shipping page's express line uses it too.
+ */
+export const EXPRESS_PLACING_BUSINESS_DAYS = PLACING_BUSINESS_DAYS;
+
+/**
+ * The placing wait at checkout, before the buyer has typed an address: an express order keeps
+ * EXPRESS_PLACING_BUSINESS_DAYS, any other order is judged item by item (placingBusinessDays).
+ * Stripe's express estimate and the note above Pay both take this figure.
+ */
+export function checkoutPlacingDays(lines: readonly PlacingLine[], express: boolean, env: Env = process.env): number {
+  return express ? EXPRESS_PLACING_BUSINESS_DAYS : placingBusinessDays(lines, env);
+}
+
+/**
+ * The placing wait for a paid order, judged on the order exactly as fulfilment will plan it: its own
+ * address, phone number, express choice and lines, not a made-up complete US address. 0 only when
+ * every automatic-order setting is on, the order isn't express, and the order planner
+ * (planPrintfulOrder) would send all of it. An order the planner hands to the owner, such as one with
+ * an incomplete address, keeps PLACING_BUSINESS_DAYS, as does one with nothing to print.
+ */
+export function orderPlacingDays(order: FulfilmentOrder, env: Env = process.env): number {
+  if (order.express) return EXPRESS_PLACING_BUSINESS_DAYS;
+  if (missingAutomaticOrderSettings(env).length > 0) return PLACING_BUSINESS_DAYS;
+  return planPrintfulOrder(order, ALL_ON).kind === "order" ? 0 : PLACING_BUSINESS_DAYS;
+}
+
+/**
  * Every item a buyer can send to Europe: each variant on sale whose product and color are in
  * EUROPE_COLORS (app/lib/europe.ts), as the catalog sells it.
  */

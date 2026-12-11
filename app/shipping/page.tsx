@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { deliveryTime, europeAlsoLines, expressCostLine, expressDeliveryTime } from "@/app/lib/delivery-time";
 import { openEuropeCountries } from "@/app/lib/europe";
-import { placingBusinessDays } from "@/app/lib/placing-days";
+import { EXPRESS_PLACING_BUSINESS_DAYS, placingBusinessDays } from "@/app/lib/placing-days";
 import { formatCents } from "@/app/lib/free-shipping";
 import { shareMetadata } from "@/app/lib/share";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
@@ -12,7 +12,8 @@ import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } f
  * Every figure comes from the code checkout charges by (app/lib/shipping.ts) and the sentence the
  * checkout note and order email use (app/lib/delivery-time.ts), so the page can't drift from them.
  * Its times count the wait to place an order with Printful as the agents page does: dropped only once
- * every product on sale reaches Printful with nobody placing it (app/lib/placing-days.ts).
+ * every product on sale reaches Printful with nobody placing it (app/lib/placing-days.ts). The express
+ * time always keeps the wait, as express checkout does (EXPRESS_PLACING_BUSINESS_DAYS).
  * It states no return rule of its own: that lives on the Return Policy page.
  */
 
@@ -60,7 +61,7 @@ export default function ShippingPage() {
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">How long it takes</h2>
           <p className="mb-4">Every piece is printed or embroidered for your order. {deliveryTime(placingDays)}</p>
-          <p className="mb-4">{expressDeliveryTime(placingDays)}</p>
+          <p className="mb-4">{expressDeliveryTime(EXPRESS_PLACING_BUSINESS_DAYS)}</p>
           <p className="mb-4">
             Business days are Monday to Friday. These times are our print partner&apos;s estimates, not
             guarantees.

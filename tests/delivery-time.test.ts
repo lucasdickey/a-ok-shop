@@ -152,7 +152,8 @@ test("no delivery line types its own time: each reads app/lib/delivery-time.ts",
     ["app/monthly-deals/success/page.tsx", "{deliveryTime(sessionData.placingDays, sessionData.shipsTo)}"],
     ["app/lib/agents-page.ts", "AGENTS_DELIVERY_LINES: readonly string[] = agentDeliveryLines(placingBusinessDays())"],
     ["app/shipping/page.tsx", "{deliveryTime(placingDays)}"],
-    ["app/shipping/page.tsx", "{expressDeliveryTime(placingDays)}"],
+    // Express keeps the placing wait whatever the settings (app/lib/placing-days.ts).
+    ["app/shipping/page.tsx", "{expressDeliveryTime(EXPRESS_PLACING_BUSINESS_DAYS)}"],
   ];
   for (const [file, use] of uses) assert.ok(readFileSync(file, "utf8").includes(use), `${file} should use ${use}`);
 });

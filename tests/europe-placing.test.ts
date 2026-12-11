@@ -1,5 +1,6 @@
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { getAgentProducts } from "@/app/lib/catalog";
 import { europeShortLine, longestBusinessDays } from "@/app/lib/delivery-time";
@@ -124,4 +125,45 @@ test("the build works the figure out from the settings, and a value set by hand 
     Object.assign(process.env, keep);
     delete require.cache[configPath];
   }
+});
+
+test("if the build's check fails or prints anything but digits, the figure is still set, to the hand-placing wait", () => {
+  const require = createRequire(import.meta.url);
+  const configPath = require.resolve("../next.config.js");
+  const childProcess = require("node:child_process") as { execFileSync: (...args: unknown[]) => unknown };
+  const realExecFileSync = childProcess.execFileSync;
+  const keep = { ...process.env };
+  const configWith = (check: () => unknown) => {
+    childProcess.execFileSync = check;
+    delete require.cache[configPath];
+    return require(configPath).env;
+  };
+  try {
+    // A value set by hand under the figure's name, with every setting on: none of it may reach the server.
+    Object.assign(process.env, ALL_ON);
+    process.env[BUILD_FIGURE] = "0";
+    const hand = { [BUILD_FIGURE]: String(PLACING_BUSINESS_DAYS) };
+    assert.deepEqual(
+      configWith(() => {
+        throw new Error("the check couldn't run");
+      }),
+      hand
+    );
+    assert.deepEqual(configWith(() => "Error: something went wrong\n"), hand);
+    assert.deepEqual(configWith(() => ""), hand);
+    assert.deepEqual(configWith(() => " 0 x"), hand);
+    // The check's own answer still goes through.
+    assert.deepEqual(configWith(() => "0\n"), { [BUILD_FIGURE]: "0" });
+  } finally {
+    childProcess.execFileSync = realExecFileSync;
+    for (const name of Object.keys(process.env)) if (!(name in keep)) delete process.env[name];
+    Object.assign(process.env, keep);
+    delete require.cache[configPath];
+  }
+});
+
+test("next.config.js's hand-placing fallback is the shop's hand-placing wait", () => {
+  const config = readFileSync("next.config.js", "utf8");
+  assert.ok(config.includes(`const HAND_PLACING_DAYS = '${PLACING_BUSINESS_DAYS}';`));
+  assert.ok(config.includes("env: { AOK_EUROPE_PLACING_DAYS: europePlacingDays },"), "the figure is always set");
 });

@@ -19,8 +19,11 @@ import { fetchOrderDelivery } from "@/app/lib/order-ships-to";
 import { loadOrderSummary } from "@/app/lib/order-summary";
 import {
   AUTOMATIC_ORDER_SETTINGS,
+  EXPRESS_PLACING_BUSINESS_DAYS,
   automaticOrdersLine,
+  checkoutPlacingDays,
   missingAutomaticOrderSettings,
+  orderPlacingDays,
   placingBusinessDays,
   productsPlacedByHand,
   sendsByItself,
@@ -236,6 +239,78 @@ describe("an agent order is judged as it will really be placed", () => {
   });
 });
 
+describe("a paid order is judged on its own address and shipping, not a made-up one", () => {
+  /** A one-line order of a variant the shop can send by itself, to this address. */
+  const paidOrder = (address: FulfilmentOrder["shippingAddress"], extra: Partial<FulfilmentOrder> = {}): FulfilmentOrder => {
+    const variant = frontPrintVariant();
+    return {
+      sessionId: "pi_address_test",
+      paymentIntentId: "pi_address_test",
+      livemode: true,
+      customerName: "agent-1",
+      customerEmail: "buyer@example.com",
+      customerPhone: "",
+      shippingName: "Test Buyer",
+      shippingAddress: address,
+      items: [{ name: "A tee", quantity: 1, size: sizeOf(variant), color: colorOf(variant), variantId: variant.id, sku: "", amountTotal: 3600 }],
+      ...extra,
+    };
+  };
+  const COMPLETE = { line1: "1 Main St", city: "Portland", state: "OR", postal_code: "97201", country: "US" };
+  const plannerSendsIt = (order: FulfilmentOrder) => planPrintfulOrder(order, printfulSettings(ALL_ON)).kind === "order";
+
+  it("a complete US address, every setting on: no wait, as the planner sends it", () => {
+    const order = paidOrder(COMPLETE);
+    assert.equal(plannerSendsIt(order), true);
+    assert.equal(orderPlacingDays(order, ALL_ON), 0);
+  });
+
+  it("an incomplete address keeps the wait, as the planner hands the order to the owner", () => {
+    const incomplete: Array<[string, FulfilmentOrder]> = [
+      ["no address at all", paidOrder(null)],
+      ["no street", paidOrder({ ...COMPLETE, line1: "" })],
+      ["no city", paidOrder({ ...COMPLETE, city: null })],
+      ["no postal code", paidOrder({ ...COMPLETE, postal_code: undefined })],
+      ["no country", paidOrder({ ...COMPLETE, country: "" })],
+      ["no state for a US address", paidOrder({ ...COMPLETE, state: "" })],
+      ["no name", paidOrder(COMPLETE, { shippingName: "", customerName: "" })],
+    ];
+    for (const [label, order] of incomplete) {
+      assert.equal(plannerSendsIt(order), false, `${label}: the planner sends it by hand`);
+      assert.equal(orderPlacingDays(order, ALL_ON), PLACING_BUSINESS_DAYS, label);
+      // The item alone could go by itself: the old judgement, on a made-up address, dropped the wait.
+      assert.equal(placingBusinessDays(order.items.map((item) => item.variantId), ALL_ON), 0, label);
+    }
+    assert.deepEqual(wording(orderPlacingDays(paidOrder(null), ALL_ON)), wording(PLACING_BUSINESS_DAYS));
+  });
+
+  it("an express order keeps the wait even when the planner passes it, as Printful may offer no Express rate", () => {
+    const order = paidOrder(COMPLETE, { express: true, customerPhone: "5035550123" });
+    assert.equal(plannerSendsIt(order), true, "the planner passes it; the rate is only asked for when it is sent");
+    assert.equal(orderPlacingDays(order, ALL_ON), PLACING_BUSINESS_DAYS);
+    assert.equal(EXPRESS_PLACING_BUSINESS_DAYS, PLACING_BUSINESS_DAYS);
+  });
+
+  it("with any setting missing, every order keeps the wait", () => {
+    for (const { label, names } of NEEDED) assert.equal(orderPlacingDays(paidOrder(COMPLETE), without(names)), PLACING_BUSINESS_DAYS, label);
+    assert.equal(orderPlacingDays(paidOrder(COMPLETE), {}), PLACING_BUSINESS_DAYS);
+  });
+
+  it("checkout: express always keeps the wait; any other cart is judged item by item", () => {
+    const front = frontPrintVariant().id;
+    assert.equal(checkoutPlacingDays([front], true, ALL_ON), PLACING_BUSINESS_DAYS);
+    assert.equal(checkoutPlacingDays([front], false, ALL_ON), 0);
+    assert.equal(checkoutPlacingDays([front, handPlacedVariant().id], false, ALL_ON), PLACING_BUSINESS_DAYS);
+    assert.equal(checkoutPlacingDays([front], false, {}), PLACING_BUSINESS_DAYS);
+  });
+
+  it("the shipping page's express line keeps the wait whatever the settings", () => {
+    const page = readFileSync("app/shipping/page.tsx", "utf8");
+    assert.ok(page.includes("{expressDeliveryTime(EXPRESS_PLACING_BUSINESS_DAYS)}"));
+    assert.match(expressDeliveryTime(EXPRESS_PLACING_BUSINESS_DAYS), /within 1-2 business days.*allow up to 10 business days/);
+  });
+});
+
 describe("with any one setting missing", () => {
   for (const needed of NEEDED) {
     it(`without ${needed.label}, every line is today's, word for word`, () => {
@@ -384,17 +459,20 @@ describe("each delivery line takes the figure for its own order", () => {
     return { note: submit ? submit.message : undefined, longest: rate?.delivery_estimate?.maximum?.value };
   }
 
-  it("express: the Pay note and Stripe's estimate take the same wait as the order, never less", async () => {
+  it("express: the Pay note and Stripe's estimate keep the wait even with every setting on, as Printful may offer no Express rate", async () => {
     const before = await expressCheckout([line(frontPrintVariant())]);
     assert.equal(before.note, checkoutDeliveryNote(PLACING_BUSINESS_DAYS, ["US"], true));
     assert.equal(before.longest, expressLongestBusinessDays(PLACING_BUSINESS_DAYS));
     assert.match(before.note ?? "", /within 1-2 business days/);
 
+    // With every setting on, a cart the shop can send by itself still keeps the wait when it is express:
+    // sendToPrintful hands an express order to the owner if Printful offers no Express rate for it.
     Object.assign(process.env, ALL_ON);
     const after = await expressCheckout([line(frontPrintVariant())]);
-    assert.equal(after.note, `Made to order. ${expressDeliveryTime(0)}`);
-    assert.equal(after.longest, expressLongestBusinessDays(0));
-    assert.doesNotMatch(after.note ?? "", /place your order/);
+    assert.equal(after.note, checkoutDeliveryNote(PLACING_BUSINESS_DAYS, ["US"], true));
+    assert.equal(after.longest, expressLongestBusinessDays(PLACING_BUSINESS_DAYS));
+    assert.equal(after.longest, 10);
+    assert.match(after.note ?? "", /within 1-2 business days/);
 
     // A cart with an item still placed by hand keeps the wait in both.
     const mixed = await expressCheckout([line(frontPrintVariant()), line(handPlacedVariant())]);
@@ -459,7 +537,7 @@ describe("each delivery line takes the figure for its own order", () => {
     const route = readFileSync("app/api/stripe/webhook/route.ts", "utf8");
     // The agent email judges the same order that fulfilment plans, built by the same function.
     assert.ok(route.includes("placingDays: mppPlacingDays(paymentIntent)"));
-    assert.ok(route.includes("return placingBusinessDays(toMPPOrder(paymentIntent, \"\").items);"));
+    assert.ok(route.includes("return orderPlacingDays(toMPPOrder(paymentIntent, \"\"));"));
     assert.ok(route.includes("await fulfilPaidOrder(toMPPOrder(paymentIntent, "));
     assert.ok(route.includes("orderEmailDeliveryLine(orderData.placingDays, orderData.shipsTo)"));
   });

@@ -605,8 +605,9 @@ describe("express on the shop's pages", () => {
   it("the shipping page gives its price and time, from the code checkout charges by", () => {
     const page = read("app/shipping/page.tsx");
     assert.match(page, /<li>\{expressCostLine\(\)\}<\/li>/);
-    // With the same placing wait as its standard time (app/lib/placing-days.ts).
-    assert.match(page, /\{expressDeliveryTime\(placingDays\)\}/);
+    // Always with the placing wait, as express checkout keeps it: Printful may offer no Express rate
+    // when the order is sent, and the owner then places it by hand (app/lib/placing-days.ts).
+    assert.match(page, /\{expressDeliveryTime\(EXPRESS_PLACING_BUSINESS_DAYS\)\}/);
     assert.match(page, /standard shipping is a flat \{formatCents\(FLAT_SHIPPING_CENTS\)\} per order/);
   });
 
