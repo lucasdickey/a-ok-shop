@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import productCatalog from "../product-catalog.json";
 import { AGENT_ONLY_TAG, getAllProducts, getAgentProducts } from "@/app/lib/catalog";
 import { listedForAgents } from "@/app/lib/fair-made";
-import { buildGoogleFeedXml, googleFeedItems, ONE_SIZE, type GoogleFeedItem } from "@/app/lib/google-feed";
+import { buildGoogleFeedXml, googleFeedItems, MIN_PHOTO_PX, ONE_SIZE, type GoogleFeedItem } from "@/app/lib/google-feed";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS } from "@/app/lib/shipping";
 import { CLOTHING_SIZES, isClothing } from "@/app/lib/sizes";
 import { quoteStoreCheckout } from "@/app/lib/store-checkout";
@@ -26,6 +26,16 @@ const optionOf = (node: { selectedOptions?: Option[] | null }, name: string) =>
 /** The product each item was cut from, by its checkout variant. */
 const productOf = (item: GoogleFeedItem) =>
   getAgentProducts().find((product) => product.variants.edges.some(({ node }) => node.id === item.checkout.variantId));
+
+type CatalogPhoto = { url: string; width?: number; height?: number; color?: string; presentation?: string };
+const photosOf = (product: { images: { edges: Array<{ node: CatalogPhoto }> } }) => product.images.edges.map(({ node }) => node);
+const large = (photo: CatalogPhoto) => (photo.width ?? 0) >= MIN_PHOTO_PX && (photo.height ?? 0) >= MIN_PHOTO_PX;
+
+/** A colour whose own photos are all under Google's 500 px: it waits for a larger one. */
+function photoTooSmall(product: { images: { edges: Array<{ node: CatalogPhoto }> } }, color: string | undefined): boolean {
+  const own = photosOf(product).filter((photo) => color && photo.color === color && !photo.presentation);
+  return own.length > 0 && !own.some(large);
+}
 
 function quoteOne(variantId: string, color?: string, size?: string) {
   return quoteStoreCheckout([{ variantId, quantity: 1, color, size }], { country: "US" });
@@ -52,10 +62,15 @@ test("the feed lists every colour and size checkout sells, of each fair-made pro
   assert.equal(listed.size, items.length, "no colour and size is listed twice");
 
   const buyable = new Set<string>();
+  const waiting: string[] = [];
   for (const product of listedForAgents(getAllProducts())) {
     const nodes = product.variants.edges.map(({ node }) => node);
     const colors = Array.from(new Set(nodes.map((node) => optionOf(node, "color"))));
     for (const color of colors) {
+      if (photoTooSmall(product, color)) {
+        waiting.push(`${product.handle}|${color}`);
+        continue;
+      }
       // Any variant of the colour, on sale or not: checkout decides whether it sells.
       const variant = nodes.find((node) => optionOf(node, "color") === color)!;
       const sizes = isClothing(product.productType, product.tags) ? CLOTHING_SIZES : [undefined];
@@ -66,6 +81,50 @@ test("the feed lists every colour and size checkout sells, of each fair-made pro
     }
   }
   assert.deepEqual(Array.from(listed).sort(), Array.from(buyable).sort());
+  // Only the Black Day 2 Monkey hoodie waits for a photo of 500 px a side; its Beige is listed.
+  assert.deepEqual(waiting, ["same-vibes-but-more|Black"]);
+  assert.ok(items.some((item) => productOf(item)?.handle === "same-vibes-but-more" && item.color === "Beige"));
+});
+
+test("every photo is at least 500 px a side, in the item's colour, and listed once", () => {
+  for (const item of items) {
+    const photos = photosOf(productOf(item)!);
+    const links = [item.imageLink, ...item.additionalImageLinks];
+    assert.equal(new Set(links).size, links.length, `${item.title}: a photo listed twice`);
+    for (const link of links) {
+      const matching = photos.filter((photo) => link.endsWith(photo.url));
+      assert.ok(matching.length > 0, `${item.title}: ${link} is a catalog photo`);
+      for (const photo of matching) assert.ok(large(photo), `${item.title}: ${photo.url} is ${photo.width}x${photo.height}`);
+    }
+  }
+  const yellow = items.find((item) => productOf(item)?.handle === "a-ok-all-angles-tee" && item.color === "Yellow");
+  assert.ok(yellow, "the yellow All Angles tee is listed");
+  assert.ok(!yellow.additionalImageLinks.includes(yellow.imageLink), "its main photo is not repeated");
+});
+
+test("a colour left out for a small photo comes back once the catalog holds a large one", () => {
+  const hoodie = getAllProducts().find((product) => product.handle === "same-vibes-but-more")!;
+  const blackOf = (product: typeof hoodie) => googleFeedItems([product]).filter((item) => item.color === "Black");
+  assert.equal(blackOf(hoodie).length, 0);
+  const larger = {
+    ...hoodie,
+    images: {
+      edges: hoodie.images.edges.map(({ node }) =>
+        node.color === "Black" ? { node: { ...node, width: 1000, height: 1000 } } : { node }
+      ),
+    },
+  };
+  const black = blackOf(larger);
+  assert.ok(black.length > 0);
+  for (const item of black) assert.ok(item.imageLink.endsWith("/images/products/same-vibes-but-more-black-front.webp"));
+});
+
+test("descriptions leave shipping out; the product page keeps it", () => {
+  for (const item of items) assert.doesNotMatch(item.description, /\b(ship|deliver)\w*/i, item.title);
+  const cap = items.find((item) => productOf(item)?.handle === "a-ok-cap")!;
+  assert.ok(cap.description.endsWith("in Ivory, Black or Granite."), cap.description);
+  const capPage = getAllProducts().find((product) => product.handle === "a-ok-cap")!;
+  assert.match(capPage.description, /Ships to the US only\./);
 });
 
 test("off-sale sizes stay out: White XS on the 3001 tee, XS on the Chaser hoodie, the Purple tee", () => {
