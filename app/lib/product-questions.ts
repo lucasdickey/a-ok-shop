@@ -39,22 +39,28 @@ export type ProductQuestion = {
  * "Who makes it?" answer: the all-over prints (cut and sewn by the print partner) and the Cotton
  * Heritage sweatshirt, whose maker is on neither list.
  */
-export const MAKERS: Readonly<Partial<Record<GarmentKey, { maker: string; listedBy: string }>>> = {
+export const MAKERS: Readonly<
+  Partial<Record<GarmentKey, { maker: string; listedBy: string; group: "Fair Labor Association" | "Fair Wear" }>>
+> = {
   bc3001: {
     maker: "Bella + Canvas",
+    group: "Fair Labor Association",
     listedBy: "a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories",
   },
   gildan18500: {
     maker: "Gildan",
+    group: "Fair Labor Association",
     listedBy: "a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories",
   },
   ccCap: {
     maker: "Comfort Colors",
+    group: "Fair Labor Association",
     listedBy:
       "a Gildan brand, and Gildan is a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories",
   },
   chaser: {
     maker: "Stanley/Stella",
+    group: "Fair Wear",
     listedBy: "a member of Fair Wear, an independent group that checks working conditions in the factories that make its members' clothes",
   },
 };
@@ -162,8 +168,8 @@ export function productQuestions(input: ProductQuestionsInput): ProductQuestion[
   return questions;
 }
 
-/** schema.org FAQPage markup for the same questions, word for word. */
-export function faqJsonLd(questions: readonly ProductQuestion[]) {
+/** schema.org FAQPage markup for the same questions, word for word. Topic pages use it too (app/lib/topic-pages.ts). */
+export function faqJsonLd(questions: readonly Pick<ProductQuestion, "question" | "answer">[]) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",

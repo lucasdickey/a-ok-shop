@@ -2,6 +2,7 @@ import Link from "next/link";
 import ProductCard from "@/app/components/product/ProductCard";
 import { toCardProduct } from "@/app/lib/card-product";
 import { europeAlsoSentence, openEuropeCountries } from "@/app/lib/europe";
+import { fairMadeLine } from "@/app/lib/fair-made";
 import { PRESS_DESCRIPTION, PRESS_PATH, PRESS_SOURCE_TAG, PRESS_TITLE, pressMakers, pressPhotoLabel, pressSections } from "@/app/lib/press";
 import { shareMetadata } from "@/app/lib/share";
 import { SHIPPING_REGION } from "@/app/lib/shipping";
@@ -24,6 +25,7 @@ export const metadata = shareMetadata({
 export default function PressPage() {
   const sections = pressSections();
   const makers = pressMakers(sections);
+  const fairMade = fairMadeLine();
   let position = 0;
 
   return (
@@ -35,10 +37,11 @@ export default function PressPage() {
             For the <span className="text-primary">press.</span>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed">
-            Apes On Keys makes clothes for humans who make things with machines. Its shop, A-OK, sells tees and
-            hoodies that joke about how AI works: tokens, context windows, hallucinations, agents. Most designs take
-            one real idea from the field and have the ape live through it.
+            Apes On Keys makes tees and hoodies with jokes for people who build with AI. Its shop is A-OK. The
+            jokes are about how AI works: tokens, context windows, hallucinations, agents. Most designs take one real
+            idea from the field and have the ape live through it.
           </p>
+          {fairMade && <p className="mt-4 max-w-xl text-lg leading-relaxed">{fairMade}</p>}
           <p className="mt-4 max-w-xl text-lg leading-relaxed">
             The ape is always the same character: a chimpanzee in a red-and-white A-OK cap and red headphones, a
             little overwhelmed by the future and doing his best. New apes arrive most days in the{" "}
@@ -130,7 +133,7 @@ export default function PressPage() {
               Plain facts
             </h2>
             <ul className="mt-4 space-y-3 text-sm leading-relaxed">
-              <li>Each piece is made to order: printed by Printful, the shop&apos;s print partner, when it is ordered.</li>
+              <li>Each piece is made to order: printed or embroidered by Printful, the shop&apos;s print partner, when it is ordered.</li>
               <li>
                 The shop ships to {SHIPPING_REGION}.{" "}
                 {openEuropeCountries().length === 0
@@ -151,7 +154,7 @@ export default function PressPage() {
                 </li>
               ) : null}
               <li>
-                Because each piece is printed for its order, there are no returns or exchanges, only a refund if it arrives
+                Because each piece is made for its order, there are no returns or exchanges, only a refund if it arrives
                 damaged, misprinted or wrong and the buyer emails a photo of it
                 (<Link href="/returns">Return Policy</Link>).
               </li>

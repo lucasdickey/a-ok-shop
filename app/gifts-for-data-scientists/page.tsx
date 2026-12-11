@@ -1,4 +1,5 @@
 import Link from "next/link";
+import MoreByTopic from "@/app/components/MoreByTopic";
 import ChristmasOrderBy from "@/app/components/ChristmasOrderBy";
 import ChristmasLateNote from "@/app/gift-guide/ChristmasLateNote";
 import GiftPickCard from "@/app/gift-guide/GiftPickCard";
@@ -116,10 +117,7 @@ export default function DataScientistsPage() {
             </li>
             {/* Only while the shop's Christmas line says an order may not arrive in time. */}
             <ChristmasLateNote lines={lines} />
-            <li>
-              More by topic: <Link href="/gift-guide">gifts for people in AI</Link>,{" "}
-              <Link href="/llm-shirts">LLM shirts</Link>, or <Link href="/products">the whole shop</Link>.
-            </li>
+            <MoreByTopic current="/gifts-for-data-scientists" />
           </ul>
         </section>
       </div>

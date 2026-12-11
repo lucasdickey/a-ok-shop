@@ -1,4 +1,5 @@
 import Link from "next/link";
+import MoreByTopic from "@/app/components/MoreByTopic";
 import ChristmasOrderBy from "@/app/components/ChristmasOrderBy";
 import { formatCents } from "@/app/lib/free-shipping";
 import {
@@ -124,6 +125,7 @@ export default function GiftGuidePage() {
             <li>
               Buying for a whole team? <Link href="/team-orders">Team orders</Link> ship to one address.
             </li>
+            <MoreByTopic current="/gift-guide" />
           </ul>
         </section>
       </div>

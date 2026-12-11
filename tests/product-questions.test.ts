@@ -169,7 +169,7 @@ test("the Terms, the return policy and the agent notes state one return rule, wi
   assert.match(page, /No Returns or Exchanges/);
   const terms = readFileSync("app/terms/page.tsx", "utf8");
   assert.match(terms, /No returns or exchanges/);
-  for (const file of ["app/returns/page.tsx", "app/terms/page.tsx", "app/lib/agent-docs.ts", "app/lib/agents-page.ts", "app/press/page.tsx", "app/lib/product-questions.ts"]) {
+  for (const file of ["app/returns/page.tsx", "app/terms/page.tsx", "app/lib/agent-docs.ts", "app/lib/agents-page.ts", "app/press/page.tsx", "app/lib/product-questions.ts", "app/components/TopicPage.tsx"]) {
     const text = readFileSync(file, "utf8");
     assert.doesNotMatch(text, /30-day|30 day|sales are final|all sales final|put right|prepaid return|replacement/i, file);
     // The owner's rule sets no window for the photo: no page may add one.
