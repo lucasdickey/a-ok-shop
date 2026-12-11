@@ -71,6 +71,12 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * as the topic pages do: it dropped the five on sale whose garment maker is on no labour list (the two
  * Cotton Heritage sweatshirts, Hallucinated Keystrokes, Ape-ocalypse Drip and 2034 Prophecy). Only
  * llms.txt changed. 1 value; nothing else.
+ *
+ * Refreshed again when the delivery wording stopped saying every piece is printed, since the cap is
+ * embroidered: "Made to order" above Stripe's Pay button and in the order email, "made for your order"
+ * and "printing or embroidery included" in the delivery lines. Only the 180 Stripe sessions, the 24
+ * delivery lines, the agents delivery lines and the agents guide changed. 206 values; no price, quote
+ * or product text.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
