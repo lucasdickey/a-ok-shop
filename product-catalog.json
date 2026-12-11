@@ -3504,10 +3504,10 @@
           },
           "stripeProductId": "prod_TPh6J2wOzgyHXV",
           "swatches": {
-            "Yellow": "#ded882",
+            "Yellow": "#ffd667",
             "Gray": "#52514f",
-            "Red": "#ab1234",
-            "Green": "#90a294"
+            "Red": "#d0071e",
+            "Green": "#9eab96"
           },
           "printful": {
             "placement": "front",
@@ -32304,7 +32304,7 @@
               "Red": "merch/2026-11-10-ipo-7/a-ok-long-running-tee-print.png",
               "Green": "merch/2026-11-10-ipo-7/a-ok-long-running-tee-print.png",
               "Black": "merch/2026-11-10-ipo-7/a-ok-long-running-tee-print-light-ink.png",
-              "White": "merch/2026-11-10-ipo-7/a-ok-long-running-tee-print.png",
+              "White": "merch/2026-11-10-ipo-7/a-ok-long-running-print-outlined.png",
               "Navy": "merch/2026-11-10-ipo-7/a-ok-long-running-tee-print-light-ink.png"
             }
           }

@@ -87,6 +87,21 @@ export default function Footer() {
               </Link>
             </li>
             <li>
+              <Link href="/machine-learning-shirts" className={linkClass}>
+                Machine learning shirts
+              </Link>
+            </li>
+            <li>
+              <Link href="/ai-researcher-shirts" className={linkClass}>
+                AI researcher shirts
+              </Link>
+            </li>
+            <li>
+              <Link href="/software-engineer-shirts" className={linkClass}>
+                Software engineer shirts
+              </Link>
+            </li>
+            <li>
               <Link href="/team-orders" className={linkClass}>
                 Team orders
               </Link>
@@ -173,6 +188,9 @@ export default function Footer() {
           </Link>
           <Link href="/terms" className={linkClass}>
             Terms
+          </Link>
+          <Link href="/press" className={linkClass}>
+            Press
           </Link>
         </nav>
         <span>

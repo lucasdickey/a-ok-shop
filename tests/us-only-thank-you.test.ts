@@ -21,11 +21,11 @@ const AGENT_REF = "pi_3Q9x8Y7w6V5u4T3s2R1q0P9o";
 test("the thank-you steps and email line name the US time alone for a US-only order", () => {
   assert.deepEqual(thankYouDeliverySteps(undefined, ["US"]), [
     "We place your order with our print partner within 1-2 business days",
-    "From then, delivery takes about 7-10 business days in the US, printing included",
+    "From then, delivery takes about 7-10 business days in the US, printing or embroidery included",
   ]);
   assert.equal(
     orderEmailDeliveryLine(undefined, ["US"]),
-    "Your items are printed to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US. In all, allow up to 12 business days in the US."
+    "Your items are made to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US. In all, allow up to 12 business days in the US."
   );
   for (const placing of [0, 1, 2, 3]) {
     const usOnly = [...thankYouDeliverySteps(placing, ["US"]), orderEmailDeliveryLine(placing, ["US"])].join(" ");

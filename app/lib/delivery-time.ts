@@ -125,7 +125,7 @@ export function checkoutDeliveryNote(
   placingDays: number = PLACING_BUSINESS_DAYS,
   countries: readonly string[] = SHIPPING_COUNTRIES
 ): string {
-  return `Printed to order. ${deliveryTime(placingDays, countries)}`;
+  return `Made to order. ${deliveryTime(placingDays, countries)}`;
 }
 
 /** The delivery line in the order confirmation email: the US time alone for a US-only order. */
@@ -133,7 +133,7 @@ export function orderEmailDeliveryLine(
   placingDays: number = PLACING_BUSINESS_DAYS,
   countries: readonly string[] = SHIPPING_COUNTRIES
 ): string {
-  return `Your items are printed to order. ${deliveryTime(placingDays, countries)}`;
+  return `Your items are made to order. ${deliveryTime(placingDays, countries)}`;
 }
 
 /** The thank-you page's steps on delivery, one per line: the US time alone for a US-only order. */
@@ -142,19 +142,19 @@ export function thankYouDeliverySteps(
   countries: readonly string[] = SHIPPING_COUNTRIES
 ): string[] {
   const wait = placingWait(placingDays);
-  if (!wait) return [`Delivery takes ${printfulTime(countries)}, printing included`];
+  if (!wait) return [`Delivery takes ${printfulTime(countries)}, printing or embroidery included`];
   return [
     `We place your order with our print partner ${wait}`,
-    `From then, delivery takes ${printfulTime(countries)}, printing included`,
+    `From then, delivery takes ${printfulTime(countries)}, printing or embroidery included`,
   ];
 }
 
 /** What the agents and team-orders pages tell a buyer about delivery. */
 export function agentDeliveryLines(placingDays: number = PLACING_BUSINESS_DAYS): string[] {
   const wait = placingWait(placingDays);
-  if (!wait) return ["Each piece is printed for your order.", `Delivery takes ${printfulTime()}, printing included.`];
+  if (!wait) return ["Each piece is made for your order.", `Delivery takes ${printfulTime()}, printing or embroidery included.`];
   return [
-    `Each piece is printed for your order. We place it with our print partner ${wait}.`,
-    `From then, delivery takes ${printfulTime()}, printing included.`,
+    `Each piece is made for your order. We place it with our print partner ${wait}.`,
+    `From then, delivery takes ${printfulTime()}, printing or embroidery included.`,
   ];
 }

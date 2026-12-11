@@ -232,10 +232,10 @@ test("delivery times are the thank-you page's, and match the slowest times on re
   assert.ok(read("app/checkout/success/page.tsx").includes("...thankYouDeliverySteps(placingDays ?? undefined, shipsTo ?? SHIPPING_COUNTRIES)"));
   const thankYou = thankYouDeliverySteps().join(" ");
   assert.ok(thankYou.includes("within 1-2 business days"));
-  assert.ok(thankYou.includes("delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included"));
+  assert.ok(thankYou.includes("delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included"));
   const text = AGENTS_DELIVERY_LINES.join(" ");
   assert.ok(text.includes("within 1-2 business days"));
-  assert.ok(text.includes("delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included"));
+  assert.ok(text.includes("delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included"));
   assert.equal(PLACING_BUSINESS_DAYS, 2, "the placing time changed: update AGENTS_DELIVERY_LINES");
   assert.deepEqual(SLOWEST_BUSINESS_DAYS, { US: 10, CA: 9 }, "Printful's times changed: update AGENTS_DELIVERY_LINES");
 });

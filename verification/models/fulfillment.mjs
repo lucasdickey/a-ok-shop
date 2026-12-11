@@ -25,33 +25,33 @@ const MAX_OVERLAP = 2;
 /** What one webhook run does, in order, for each kind of order. */
 function program(order, variant) {
   const printful = [
-    { kind: "printful" }, // route.ts:149 sendToPrintful, under withLock; route.ts:155 reads the clock once
+    { kind: "printful" }, // route.ts:158 sendToPrintful, under withLock; route.ts:166 reads the clock once
     variant.markRetryingAfterAlert
       ? null
       : { kind: "once", step: "retrying", when: "retrying" }, // route.ts fulfilPaidOrder: runOnce(printful-retrying), before the email
     variant.noHandOffRecord ? null : { kind: "handOff", when: "handsOff" }, // route.ts recordHandOff, before an alert that says "place it by hand"
     { kind: "once", step: "alert" }, // route.ts runOnce(order-alert) -> sendOwnerEmail(ownerAlertEmail)
     variant.markRetryingAfterAlert ? { kind: "once", step: "retrying", when: "retrying" } : null,
-    { kind: "retry" }, // route.ts:166-168: still retrying, so return 500
+    { kind: "retry" }, // route.ts:180-182: still retrying, so return 500
     { kind: "once", step: "recovered", when: "sentAfterRetrying" }, // route.ts fulfilPaidOrder, printfulFollowUp
     variant.noHandOffRecord ? null : { kind: "handOff", when: "notSentAndToldRetrying" }, // route.ts recordHandOff, before the give-up email
     { kind: "once", step: "gaveUp", when: "notSentAndToldRetrying" }, // route.ts fulfilPaidOrder, printfulFollowUp in paid-orders.ts
-    { kind: "ack" }, // route.ts:116 responds 200, so Stripe stops
+    { kind: "ack" }, // route.ts:123 responds 200, so Stripe stops
   ].filter(Boolean);
   if (order === "checkout") {
-    // handlePaidCheckoutSession, route.ts:119-137, then fulfilPaidOrder, route.ts:145-183
+    // handlePaidCheckoutSession, route.ts:126-144, then fulfilPaidOrder, route.ts:154-199
     return [
-      { kind: "retrieve" }, // route.ts:121 re-reads the session, including the charge's receipt_email
-      { kind: "once", step: "receipt" }, // route.ts:133 runOnce(order-receipt) -> ensureCustomerReceipt
+      { kind: "retrieve" }, // route.ts:128 re-reads the session, including the charge's receipt_email
+      { kind: "once", step: "receipt" }, // route.ts:140 runOnce(order-receipt) -> ensureCustomerReceipt
       ...printful,
     ];
   }
-  // Agent (MPP) payment: handleMPPPaymentSucceeded, route.ts:437-462
+  // Agent (MPP) payment: handleMPPPaymentSucceeded, route.ts:452-480
   return [
-    { kind: "resolve" }, // route.ts:438 looks up the customer email; a Stripe error here fails the run
+    { kind: "resolve" }, // route.ts:453 looks up the customer email; a Stripe error here fails the run
     variant.confirmEveryRetry
       ? { kind: "unguarded", step: "confirm" } // the code before B5 was fixed
-      : { kind: "once", step: "confirm", soft: true }, // route.ts:453 runOnce(mpp-confirmation), failure logged
+      : { kind: "once", step: "confirm", soft: true }, // route.ts:471 runOnce(mpp-confirmation), failure logged
     ...printful,
   ];
 }
@@ -88,7 +88,7 @@ export function spec(config) {
   /** The side effect of one step, when its call succeeds. */
   function effect(s, run, step) {
     if (step === "receipt") {
-      // ensureCustomerReceipt, route.ts:200-212: skip if the charge already has receipt_email,
+      // ensureCustomerReceipt, route.ts:234-246: skip if the charge already has receipt_email,
       // otherwise set it on the PaymentIntent and Stripe emails the receipt.
       // Assumption: each such update makes Stripe send a receipt.
       if (run.saw && !variant.noReceiptGuard) return;
@@ -97,9 +97,9 @@ export function spec(config) {
       return;
     }
     if (step === "retrying") return; // runOnce with an empty step: only the mark matters
-    // The owner emails go through sendOwnerEmail (route.ts:219-253) with an Idempotency-Key per
+    // The owner emails go through sendOwnerEmail (route.ts:253-287) with an Idempotency-Key per
     // email; Resend drops (or, with new content, refuses with 409, read as sent) a repeat key
-    // within 24 hours. sendConfirmationEmail (route.ts:316) has its own key.
+    // within 24 hours. sendConfirmationEmail (route.ts:350) has its own key.
     if (!variant.noResendKey && s.resendSeen[step]) return;
     s.resendSeen[step] = true;
     s.sent[step]++;
@@ -110,7 +110,7 @@ export function spec(config) {
     if (step === "alert" && run.result === "handOff") s.toldByHand = true;
   }
 
-  /** Whether a conditional once-step applies to this run (route.ts:156-181). */
+  /** Whether a conditional once-step applies to this run (route.ts:167-198). */
   function applies(s, run, when) {
     if (when === "retrying") return run.result === "failed" && run.inWindow;
     // tellsOwnerToPlaceByHand (paid-orders.ts): the alert says "place it by hand".
@@ -135,13 +135,13 @@ export function spec(config) {
       const t = copy(s);
       t.deliveriesLeft--;
       t.runs.push({ op: 0, phase: "claim", saw: false, holds: null, pf: "lock", lock: false, result: null, inWindow: null });
-      push("Stripe delivers the paid event (route.ts:38)", t);
+      push("Stripe delivers the paid event (route.ts:84)", t);
     }
 
     if (s.windowOpen) {
       const t = copy(s);
       t.windowOpen = false;
-      push("6 hours pass since payment (route.ts:25 PRINTFUL_RETRY_HOURS)", t);
+      push("6 hours pass since payment (route.ts:32 PRINTFUL_RETRY_HOURS)", t);
     }
 
     for (const key of ONCE_KEYS) {
@@ -154,7 +154,7 @@ export function spec(config) {
     if (s.lock === "held" && !s.runs.some((r) => r.lock)) {
       const t = copy(s);
       t.lock = "none";
-      push("the stuck Printful lock expires after 120s (route.ts:27)", t);
+      push("the stuck Printful lock expires after 120s (route.ts:34)", t);
     }
 
     s.runs.forEach((run, i) => {
@@ -175,13 +175,13 @@ export function spec(config) {
         const t = copy(s);
         t.runs[i].saw = s.receiptEmailSet;
         t.runs[i].op++;
-        push("a run re-reads the session from Stripe (route.ts:121)", t);
+        push("a run re-reads the session from Stripe (route.ts:128)", t);
       } else if (op.kind === "resolve") {
         const ok = copy(s);
         ok.runs[i].op++;
-        push("a run looks up the customer email (route.ts:434)", ok);
+        push("a run looks up the customer email (route.ts:423)", ok);
         const bad = copy(s);
-        push(finish(bad, "that Stripe lookup fails, so the run returns 500 (route.ts:108-114)"), bad);
+        push(finish(bad, "that Stripe lookup fails, so the run returns 500 (route.ts:113-120)"), bad);
       } else if (op.kind === "unguarded") {
         // The code before B5 was fixed: no runOnce and no Resend Idempotency-Key.
         const ok = copy(s);
@@ -195,7 +195,7 @@ export function spec(config) {
         const t = copy(s);
         t.acked = true;
         finish(t, "");
-        push("the run answers 200 and Stripe stops retrying (route.ts:116)", t);
+        push("the run answers 200 and Stripe stops retrying (route.ts:123)", t);
       } else if (op.kind === "handOff") {
         if (run.phase === "claim" && !applies(s, run, op.when)) {
           const t = copy(s);
@@ -227,18 +227,18 @@ export function spec(config) {
           push(finish(t, "Printful failed inside the window, but the run answers 200 and Stripe stops retrying"), t);
         } else if (run.result === "failed" && run.inWindow) {
           const t = copy(s);
-          push(finish(t, "Printful failed inside the window, so the run returns 500 and Stripe retries (route.ts:166-168)"), t);
+          push(finish(t, "Printful failed inside the window, so the run returns 500 and Stripe retries (route.ts:180-182)"), t);
         } else {
           const t = copy(s);
           t.runs[i].op++;
-          push(run.result === "failed" ? "Printful failed after the window: no retry (route.ts:166)" : "nothing to retry (route.ts:166)", t);
+          push(run.result === "failed" ? "Printful failed after the window: no retry (route.ts:180)" : "nothing to retry (route.ts:180)", t);
         }
       } else if (op.kind === "once") {
         const key = op.step;
         if (op.when && run.phase === "claim" && !applies(s, run, op.when)) {
           const t = copy(s);
           t.runs[i].op++;
-          push(`"${key}" doesn't apply to this run (route.ts:160/172/177)`, t);
+          push(`"${key}" doesn't apply to this run (route.ts:171/188/193)`, t);
           return;
         }
         if (run.phase === "claim") {
@@ -259,7 +259,7 @@ export function spec(config) {
           } else if (op.soft) {
             const t = copy(s);
             t.runs[i].op++;
-            push(`"${key}" is claimed by another run; the error is logged and the run goes on (route.ts:449-451)`, t);
+            push(`"${key}" is claimed by another run; the error is logged and the run goes on (route.ts:471-473)`, t);
           } else {
             const t = copy(s);
             push(finish(t, `"${key}" is claimed by another run, so this run returns 500 (kv.ts:34)`), t);
@@ -280,7 +280,7 @@ export function spec(config) {
             bad.runs[i].holds = null;
             bad.runs[i].phase = "claim";
             bad.runs[i].op++;
-            push(`sending "${key}" fails, the claim is released, the error is logged and the run goes on (kv.ts:39-41, route.ts:449-451)`, bad);
+            push(`sending "${key}" fails, the claim is released, the error is logged and the run goes on (kv.ts:39-41, route.ts:471-473)`, bad);
           } else {
             if (redis) bad.claims[key] = "none";
             push(finish(bad, `sending "${key}" fails, the claim is released and the run returns 500 (kv.ts:39-41)`), bad);
@@ -298,7 +298,7 @@ export function spec(config) {
     return moves;
   }
 
-  /** sendToPrintful (printful.ts:405-440) under withLock (kv.ts:65-78). */
+  /** sendToPrintful (printful.ts:496-545) under withLock (kv.ts:65-78). */
   function printfulMoves(s, run, i, push, finish) {
     const unique = !variant.printfulAllowsRepeatIds;
     const done = (t, result, label) => {
@@ -332,48 +332,48 @@ export function spec(config) {
       done(copy(s), "handOff", "the hand-off is already recorded, so nothing is sent to Printful (printful.ts sendToPrintful)");
     } else if (run.pf === "lookup") {
       const t = copy(s);
-      if (s.printfulOrders > 0 && !variant.noLookup) done(t, "sent", "a run finds the order in Printful by its external id (printful.ts:424)");
+      if (s.printfulOrders > 0 && !variant.noLookup) done(t, "sent", "a run finds the order in Printful by its external id (printful.ts:527)");
       else {
         t.runs[i].pf = "create";
-        push("a run finds no order in Printful (printful.ts:424)", t);
+        push("a run finds no order in Printful (printful.ts:527)", t);
       }
-      done(copy(s), "failed", "looking the order up in Printful fails (printful.ts:424, 438)");
+      done(copy(s), "failed", "looking the order up in Printful fails (printful.ts:527, 543)");
     } else if (run.pf === "create") {
       const refused = unique && s.printfulOrders > 0;
       {
         const t = copy(s);
         if (refused) {
           t.runs[i].pf = "relookup";
-          push("Printful refuses a second order with the same external id (printful.ts:427)", t);
+          push("Printful refuses a second order with the same external id (printful.ts:530)", t);
         } else {
           t.printfulOrders++;
           if (t.toldByHand) t.orderAfterHandOff = true;
-          done(t, "sent", "Printful creates the order (printful.ts:427)");
+          done(t, "sent", "Printful creates the order (printful.ts:530)");
         }
       }
       {
         const t = copy(s);
         t.runs[i].pf = "relookup";
-        push("creating the order fails and Printful made nothing (printful.ts:427)", t);
+        push("creating the order fails and Printful made nothing (printful.ts:530)", t);
       }
       if (!refused) {
         const t = copy(s);
         t.printfulOrders++;
         if (t.toldByHand) t.orderAfterHandOff = true;
         t.runs[i].pf = "relookup";
-        push("creating the order times out after Printful made it (printful.ts:427)", t);
+        push("creating the order times out after Printful made it (printful.ts:530)", t);
       }
     } else if (run.pf === "relookup") {
-      done(copy(s), s.printfulOrders > 0 ? "sent" : "failed", "a run looks the order up again after the error (printful.ts:431)");
-      done(copy(s), "failed", "that look-up fails too, so the result is a failure (printful.ts:431-438)");
+      done(copy(s), s.printfulOrders > 0 ? "sent" : "failed", "a run looks the order up again after the error (printful.ts:534)");
+      done(copy(s), "failed", "that look-up fails too, so the result is a failure (printful.ts:534-543)");
     } else if (run.pf === "unlock") {
       const t = copy(s);
       if (run.lock) t.lock = "none";
       t.runs[i].lock = false;
       t.runs[i].op++;
-      // route.ts:155: the run reads the clock once, here, for its email and its retry decision.
+      // route.ts:166: the run reads the clock once, here, for its email and its retry decision.
       t.runs[i].inWindow = s.windowOpen;
-      push(`${redis ? "the run releases the Printful lock (kv.ts:76)" : "sendToPrintful returns its result (printful.ts:423)"}, ${s.windowOpen ? "inside" : "after"} the 6-hour window (route.ts:155-156)`, t);
+      push(`${redis ? "the run releases the Printful lock (kv.ts:76)" : "sendToPrintful returns its result (printful.ts:525)"}, ${s.windowOpen ? "inside" : "after"} the 6-hour window (route.ts:166-167)`, t);
     }
   }
 

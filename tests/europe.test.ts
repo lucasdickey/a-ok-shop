@@ -392,7 +392,7 @@ for (const c of CASES) {
       assert.equal(deliveryTime(0, [c.country]), `Delivery takes ${c.printful}.`);
       assert.deepEqual(thankYouDeliverySteps(undefined, [c.country]), [
         "We place your order with our print partner within 1-2 business days",
-        `From then, delivery takes ${c.printful}, printing included`,
+        `From then, delivery takes ${c.printful}, printing or embroidery included`,
       ]);
       assert.ok(checkoutDeliveryNote(undefined, [c.country]).length <= 1200);
     });

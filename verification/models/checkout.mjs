@@ -19,7 +19,7 @@
 const MAX_PAID_REQUESTS = 2;
 
 // Two products from product-catalog.json: a tee whose blank comes in XS-2XL, and the
-// Fuzzy Spectrum Sweatshirt, whose blank starts at S (supportedSizes, product-catalog.json:7205).
+// Fuzzy Spectrum Sweatshirt, whose blank starts at S (supportedSizes, product-catalog.json:8983).
 const PRODUCTS = {
   tee: { priceCents: 3000, sizes: ["XS", "S", "M", "L", "XL", "2XL"] },
   sweatshirt: { priceCents: 6000, sizes: ["S", "M", "L", "XL", "2XL"] },
@@ -164,11 +164,11 @@ function agentSpec({ redis, echoesRequest = true, variant }) {
 function handle(endpoint, req, variant) {
   const product = PRODUCTS[req.item];
   if (endpoint === "store") {
-    // store-checkout.ts:77-84 checks the size against this blank; 150 takes the price from the catalog.
+    // store-checkout.ts:98-103 checks the size against this blank; 264 takes the price from the catalog.
     if (!variant.storeTrustsBrowser && !product.sizes.includes(req.size)) return { rejected: true };
     const unit = variant.storeTrustsBrowser ? req.clientPriceCents : product.priceCents;
     const subtotal = variant.storeTrustsBrowser ? req.clientSubtotalCents : unit;
-    const shipping = subtotal < FREE_SHIPPING_FROM_CENTS ? SHIPPING_CENTS : 0; // store-checkout.ts:178-179
+    const shipping = subtotal < FREE_SHIPPING_FROM_CENTS ? SHIPPING_CENTS : 0; // store-checkout.ts:323-324
     return { unit, shipping, size: req.size };
   }
   if (endpoint === "monthly deals") {
@@ -181,15 +181,15 @@ function handle(endpoint, req, variant) {
     }
     // monthly-deals/create-checkout-session/route.ts: catalog items in the cart are priced
     // like the store checkout; the deal line is checked against the deal's own sizes and
-    // priced from app/lib/monthly-deal.ts; shipping is decided by createStoreCheckoutSession
+    // priced by priceMonthlyDealLines (app/lib/monthly-deal-checkout.ts) from app/lib/monthly-deal.ts; shipping is decided by createStoreCheckoutSession
     // from the server's subtotal.
     if (req.item !== "deal") return handle("store", req, {});
     if (!MONTHLY_DEAL.sizes.includes(req.size)) return { rejected: true };
     const unit = MONTHLY_DEAL.priceCents;
     return { unit, shipping: unit < FREE_SHIPPING_FROM_CENTS ? SHIPPING_CENTS : 0, size: req.size };
   }
-  // agent purchase: mpp/purchase/route.ts:127-136 checks the size against this blank's sizes
-  // (getClothingSizes); :153 takes the price from the catalog; :174 adds shipping under $50.
+  // agent purchase: mpp/purchase/route.ts:197-204 checks the size against this blank's sizes
+  // (getClothingSizes); :252 takes the price from the catalog; :289 adds shipping under $50.
   const allowed = variant.agentUsesShopWideSizes ? CLOTHING_SIZES : product.sizes;
   if (!allowed.includes(req.size)) return { rejected: true };
   const unit = product.priceCents;
@@ -257,6 +257,7 @@ export const covers = [
   "app/lib/mpp-payment-verifier.ts: createStripePaymentFromSPT, parsePaymentAuthorization",
   "app/lib/mpp-order-store.ts: saveOrder, getOrder",
   "app/lib/monthly-deal.ts: MONTHLY_DEAL",
+  "app/lib/monthly-deal-checkout.ts: priceMonthlyDealLines",
   "app/lib/store-checkout.ts: resolveVariant, createStoreCheckoutSession",
   "app/api/catalog/checkout/route.ts: POST",
   "app/api/monthly-deals/create-checkout-session/route.ts: POST",
