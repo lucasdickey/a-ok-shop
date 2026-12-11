@@ -204,7 +204,7 @@ test("delivery times are the thank-you page's, as the agents page states them", 
   assert.equal(TEAM_DELIVERY_LINES, AGENTS_DELIVERY_LINES);
   const thankYou = thankYouDeliverySteps().join(" ");
   assert.ok(thankYou.includes("within 1-2 business days"));
-  assert.ok(thankYou.includes("delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included"));
+  assert.ok(thankYou.includes("delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included"));
   const text = TEAM_DELIVERY_LINES.join(" ");
   assert.ok(text.includes("within 1-2 business days"));
   assert.ok(text.includes("7-10 business days in the US and 6-9 in Canada"));

@@ -72,6 +72,16 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Cotton Heritage sweatshirts, Hallucinated Keystrokes, Ape-ocalypse Drip and 2034 Prophecy). Only
  * llms.txt changed. 1 value; nothing else.
  *
+ * Refreshed again when the delivery wording stopped saying every piece is printed, since the cap is
+ * embroidered: "Made to order" above Stripe's Pay button and in the order email, "made for your order"
+ * and "printing or embroidery included" in the delivery lines. Only the 180 Stripe sessions, the 24
+ * delivery lines, the agents delivery lines and the agents guide changed. 206 values; no price, quote
+ * or product text.
+ *
+ * Refreshed again when the agents guide's opening line said the shop's pieces are "made when it's
+ * ordered", not "printed", since the cap is embroidered. Only the agents guide changed. 1 value;
+ * nothing else.
+ *
  * Refreshed again when sets came in (app/lib/sets.ts): two fair-made tees, or a tee and the cap, cost
  * 10% less each. The two sample carts that hold two tees (twoTees and usOnlyMix) now price both at
  * the set price: their quotes, Stripe sessions and four route answers each changed. 12 values; nothing

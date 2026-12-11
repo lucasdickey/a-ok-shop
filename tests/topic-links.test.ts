@@ -9,9 +9,10 @@ import { dataScientistsSections } from "@/app/lib/data-scientist-gifts";
 import { giftGuideSections } from "@/app/lib/gift-guide";
 import { llmShirtsSections } from "@/app/lib/llm-shirts";
 import { AGENTS_LINK_LABEL, topicLinksFor } from "@/app/lib/topic-links";
+import { TOPIC_PAGES, topicPageSections } from "@/app/lib/topic-pages";
 
 // Product pages link to the topic pages that list them (the gift guide, LLM shirts, AI agent shirts,
-// gifts for data scientists)
+// gifts for data scientists, and the machine learning, AI researcher and software engineer shirts pages)
 // and to the agent page, read from each page's own list, and never to a page that doesn't list them.
 
 const root = path.resolve(fileURLToPath(import.meta.url), "../..");
@@ -21,6 +22,7 @@ const pages = [
   { path: "/ai-agent-shirts", sections: agentShirtsSections() },
   { path: "/llm-shirts", sections: llmShirtsSections() },
   { path: "/gifts-for-data-scientists", sections: dataScientistsSections() },
+  ...TOPIC_PAGES.map((page) => ({ path: page.path, sections: topicPageSections(page) })),
   { path: "/gift-guide", sections: giftGuideSections() },
 ];
 
@@ -50,18 +52,32 @@ test("the examples read right", () => {
   ]);
   // On the gift guide only.
   assert.deepEqual(hrefs("a-ok-deepfake-hoodie"), ["/gift-guide#group-always-cold", "/agents"]);
-  // On the AI agent shirts page too since 10 December 2026, in place of an all-over print.
-  assert.deepEqual(hrefs("a-ok-escape-key-hoodie"), ["/ai-agent-shirts#group-while-it-works", "/gift-guide#group-always-cold", "/agents"]);
+  // On the AI agent shirts page too since 10 December 2026, in place of an all-over print, and on the
+  // software engineer shirts page since its start.
+  assert.deepEqual(hrefs("a-ok-escape-key-hoodie"), [
+    "/ai-agent-shirts#group-while-it-works",
+    "/software-engineer-shirts#group-at-the-desk",
+    "/gift-guide#group-always-cold",
+    "/agents",
+  ]);
+  // On the software engineer shirts page alone, and the agent page.
+  assert.deepEqual(hrefs("a-ok-mechanical-tee"), ["/software-engineer-shirts#group-at-the-desk", "/agents"]);
   // On none of them: only the agent page.
-  assert.deepEqual(hrefs("a-ok-mechanical-tee"), ["/agents"]);
-  // On the gifts for data scientists page and two others, in the pages' fixed order.
+  assert.deepEqual(hrefs("a-ok-baby-ape-little-operator"), ["/agents"]);
+  // On the gifts for data scientists page, the machine learning shirts page and two others, in the pages' fixed order.
   assert.deepEqual(hrefs("a-ok-local-minimum-tee"), [
     "/llm-shirts#group-how-it-gets-made",
     "/gifts-for-data-scientists#group-while-it-trains",
+    "/machine-learning-shirts#group-while-it-trains",
     "/gift-guide#group-trains-models",
     "/agents",
   ]);
-  assert.deepEqual(hrefs("a-ok-knowledge-graph-tee"), ["/gifts-for-data-scientists#group-what-is-close", "/agents"]);
+  assert.deepEqual(hrefs("a-ok-pinned-tee"), ["/software-engineer-shirts#group-keeping-it-running", "/agents"]);
+  assert.deepEqual(hrefs("a-ok-knowledge-graph-tee"), [
+    "/gifts-for-data-scientists#group-what-is-close",
+    "/ai-researcher-shirts#group-looking-inside",
+    "/agents",
+  ]);
   const labels = topicLinksFor("a-ok-long-running-tee").map((link) => link.label);
   assert.deepEqual(labels, [
     "AI agent shirts: While the agent works",
@@ -72,7 +88,12 @@ test("the examples read right", () => {
   // since 10 December 2026 they are archived (off sale) too, so not even the agent page is linked.
   assert.deepEqual(hrefs("a-ok-multithreaded-tee"), []);
   assert.deepEqual(hrefs("a-ok-paperclip-maximizer-hoodie"), []);
-  assert.deepEqual(hrefs("a-ok-sharded-tee"), ["/ai-agent-shirts#group-many-at-once", "/llm-shirts#group-how-it-gets-made", "/agents"]);
+  assert.deepEqual(hrefs("a-ok-sharded-tee"), [
+    "/ai-agent-shirts#group-many-at-once",
+    "/llm-shirts#group-how-it-gets-made",
+    "/machine-learning-shirts#group-while-it-trains",
+    "/agents",
+  ]);
 });
 
 test("the agent page link says what an agent does there: the buyer still pays", () => {
@@ -101,6 +122,7 @@ test("each link's anchor is a heading the page draws", () => {
     "app/llm-shirts/page.tsx",
     "app/gifts-for-data-scientists/page.tsx",
     "app/gift-guide/page.tsx",
+    "app/components/TopicPage.tsx",
   ]) {
     assert.match(read(file), /id=\{`group-\$\{section\.id\}`\}/, file);
     // A jump lands with the heading below the sticky top bar (about 86px tall), not under it.

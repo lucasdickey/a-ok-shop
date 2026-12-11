@@ -132,7 +132,8 @@ export default function ProductBrowser({
         <div className="flex flex-col items-start justify-between gap-5 md:flex-row md:items-end">
           <ShopTitle word={filter?.title ?? category} />
           <p className="text-sm md:text-[17px]">
-            Printed on demand, XS–2XL.
+            {/* No size range here: the grid holds a one-size cap, and some blanks have no XS. */}
+            Made to order. Sizes on each product.
             <br />
             Keep the receipt.
             <br />

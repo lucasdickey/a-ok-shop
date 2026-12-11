@@ -363,7 +363,7 @@ test("the card's words stay plain: no sales push and no prices", () => {
 test("the card's words hold whether the gift is still being made, on its way or delivered", () => {
   const page = read("app/gift/[ref]/page.tsx");
   const shown = (page.match(/>([^<>{}]*[A-Za-z][^<>{}]*)</g) ?? []).join(" ");
-  assert.match(shown, /It&apos;s printed to order, one at a time\. This is what&apos;s coming:/);
+  assert.match(shown, /It&apos;s made to order, one at a time\. This is what&apos;s coming:/);
   assert.doesNotMatch(shown, /being made|in the making|hasn.t shipped|not shipped|will ship|arrives? (soon|in|by)|tracking/i);
 });
 
