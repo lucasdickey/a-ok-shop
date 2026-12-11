@@ -87,7 +87,7 @@ export default async function GiftCardPage({ params }: { params: { ref: string }
             <span className="text-primary">on its way.</span>
           </h1>
           {/* True in every state (in the making, shipped or delivered): the shop doesn't reliably know which. */}
-          <p className="mt-5 text-center">It&apos;s printed to order, one at a time. This is what&apos;s coming:</p>
+          <p className="mt-5 text-center">It&apos;s made to order, one at a time. This is what&apos;s coming:</p>
 
           <ul className="mt-8 space-y-5 border-t-2 border-dashed border-dark pt-6">
             {card.items.map((item, index) => (

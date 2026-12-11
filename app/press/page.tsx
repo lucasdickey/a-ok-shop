@@ -134,7 +134,7 @@ export default function PressPage() {
               Plain facts
             </h2>
             <ul className="mt-4 space-y-3 text-sm leading-relaxed">
-              <li>Each piece is made to order: printed by Printful, the shop&apos;s print partner, when it is ordered.</li>
+              <li>Each piece is made to order: printed or embroidered by Printful, the shop&apos;s print partner, when it is ordered.</li>
               <li>
                 The shop ships to {SHIPPING_REGION}.{" "}
                 {openEuropeCountries().length === 0
@@ -155,7 +155,7 @@ export default function PressPage() {
                 </li>
               ) : null}
               <li>
-                Because each piece is printed for its order, sales are final. An item that arrives damaged, defective or
+                Because each piece is made for its order, sales are final. An item that arrives damaged, defective or
                 wrong is reported with photos within {REPORT_PROBLEM_DAYS} days (<Link href="/returns">Return Policy</Link>).
               </li>
             </ul>
