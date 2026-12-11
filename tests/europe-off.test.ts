@@ -82,6 +82,18 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * ordered", not "printed", since the cap is embroidered. Only the agents guide changed. 1 value;
  * nothing else.
  *
+ * Refreshed again when checkout began offering paid express to US addresses beside standard shipping
+ * (app/lib/shipping.ts): each Stripe session whose items all have a Printful delivery time on record,
+ * bar the cap (Printful has no express for it), now carries the express rate, the optional phone field
+ * and the express time above the Pay button. Only those 167 Stripe sessions changed; the sessions of
+ * the cap and of the three products with no delivery time on record, and every quote, page, guide and
+ * delivery line, are as before.
+ *
+ * Refreshed again when express moved into the cart (a tick box that opens a checkout for US addresses
+ * only, with Stripe's required phone field): a checkout without it offers standard shipping alone, as
+ * before express. The same 167 Stripe sessions changed, each back to its fingerprint from before
+ * express exactly; nothing else.
+ *
  * Refreshed again when agents were offered only the sizes Printful can make (tests/agent-sizes.test.ts):
  * the agent guides of the 26 tees with a colour short of XS (White, or Mixture of Apes Gray) name it,
  * the 2034 Prophecy and Ape-ocalypse Drip hoodies sell S-2XL (their quotes and Stripe sessions now
