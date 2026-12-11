@@ -78,5 +78,5 @@ export function fairMadeLine(all: readonly SimpleProduct[] = getAllProducts()): 
     });
   const named = groups.length <= 1 ? groups.join("") : `${groups.slice(0, -1).join(", ")}, and ${groups.at(-1)}`;
   const share = fairMade.length === onSale.length ? `All ${onSale.length}` : `${fairMade.length} of the ${onSale.length}`;
-  return `${share} pieces on sale are printed on garments from makers on an independent labour group's list: ${named}.`;
+  return `${share} pieces on sale are printed or embroidered on garments from makers on an independent labour group's list: ${named}.`;
 }

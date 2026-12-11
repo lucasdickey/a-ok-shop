@@ -43,6 +43,8 @@ test("the fair-made line counts the catalog with the shared rule, and names only
   }
   // Each maker sits under its own labour group.
   assert.match(line, /Bella \+ Canvas, Gildan and Comfort Colors \(Fair Labor Association\), and Stanley\/Stella \(Fair Wear\)\.$/);
+  // The count takes in the Comfort Colors cap, which is embroidered, so the line can't say only "printed".
+  assert.match(line, / pieces on sale are printed or embroidered on garments /, line);
   // The sweatshirts' maker is on no list, so it is never named.
   assert.doesNotMatch(line, /Cotton Heritage|sweatshirt/i);
 });
