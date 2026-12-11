@@ -349,6 +349,10 @@ export function ProductDetails({
           value={chosenSize}
         />
       )}
+      {/* A product that takes no size, like the cap, says so where the size picker would be. */}
+      {!isClothingItem && !variants.some((v) => optionOf(v, 'size')) && (
+        <p className="micro mt-6">Size / One size</p>
+      )}
       {isClothingItem && hasSizeOptions && sizeChart?.sizeUp && (
         <p className="mt-2 border-l-4 border-primary pl-2 text-sm font-semibold">{sizeChart.sizeUp}</p>
       )}
