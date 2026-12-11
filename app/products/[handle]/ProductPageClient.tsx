@@ -9,7 +9,7 @@ import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyColors, usOnlyPlace } from '@/app/lib/us-only';
 import { europeCountriesFor, openEuropeCountries } from '@/app/lib/europe';
 import { europeShortLine } from '@/app/lib/delivery-time';
-import { sizesInColor } from '@/app/lib/sizes';
+import { showsOneSize, sizesInColor } from '@/app/lib/sizes';
 import GoesWith from '@/app/components/product/GoesWith';
 import SizeChart from '@/app/components/product/SizeChart';
 import type { GoesWithCard } from '@/app/lib/goes-with-card';
@@ -348,6 +348,10 @@ export function ProductDetails({
           onSizeSelect={handleSizeSelect}
           value={chosenSize}
         />
+      )}
+      {/* A product that takes no size, like the cap, says so where the size picker would be; a download doesn't. */}
+      {showsOneSize(product, variants) && (
+        <p className="micro mt-6">Size / One size</p>
       )}
       {isClothingItem && hasSizeOptions && sizeChart?.sizeUp && (
         <p className="mt-2 border-l-4 border-primary pl-2 text-sm font-semibold">{sizeChart.sizeUp}</p>

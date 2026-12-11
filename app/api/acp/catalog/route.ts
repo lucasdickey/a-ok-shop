@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { getAllProducts } from "@/app/lib/catalog";
 import { getCorsHeaders } from "@/app/lib/cors";
+import { listedForAgents } from "@/app/lib/fair-made";
 import { absoluteUrl } from "@/app/lib/site";
 
 type CatalogProduct = ReturnType<typeof getAllProducts>[number];
@@ -101,7 +102,8 @@ type CatalogResponse = {
 };
 
 export async function GET(request: NextRequest) {
-  const products = getAllProducts();
+  // Fair-made products only (app/lib/fair-made.ts); the others stay on sale with their own pages.
+  const products = listedForAgents(getAllProducts());
 
   const response: CatalogResponse = {
     protocol: "acp-draft-2024-12",

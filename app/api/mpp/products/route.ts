@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAgentProducts } from "@/app/lib/catalog";
 import { getCorsHeaders } from "@/app/lib/cors";
 import { getClothingSizes, isClothing } from "@/app/lib/sizes";
+import { listedForAgents } from "@/app/lib/fair-made";
 
 export async function GET(request: NextRequest) {
-  // Agent feed: includes agent-only SKUs the storefront hides.
-  const products = getAgentProducts();
+  // Agent feed: includes agent-only SKUs the storefront hides, and only fair-made garments (app/lib/fair-made.ts).
+  const products = listedForAgents(getAgentProducts());
   const origin = request.headers.get("origin");
   const corsHeaders = getCorsHeaders(origin);
 

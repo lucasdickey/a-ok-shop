@@ -10,6 +10,7 @@
  *   npm run share-cards -- llm-shirts   just the LLM shirts page's card
  *   npm run share-cards -- agent-shirts just the AI agent shirts page's card
  *   npm run share-cards -- data-scientists just the gifts for data scientists page's card
+ *   npm run share-cards -- topic-pages  just the machine learning, AI researcher and software engineer shirts pages' cards
  *
  * Run it after adding a product or changing a price, name, first photo or the sizes on sale: until then the
  * product page shows the site-wide card, and `npm test` says which cards are out of date.
@@ -39,6 +40,7 @@ import { AGENTS_SHARE_IMAGE } from "@/app/lib/share";
 import { LLM_SHIRTS_SHARE_IMAGE } from "@/app/lib/share";
 import { AGENT_SHIRTS_SHARE_IMAGE } from "@/app/lib/share";
 import { DATA_SCIENTISTS_SHARE_IMAGE } from "@/app/lib/share";
+import { TOPIC_PAGES, type TopicPageId } from "@/app/lib/topic-pages";
 
 const require = createRequire(import.meta.url);
 // Next's own image codecs (WebP in, PNG and JPEG out); the card renderer can't read WebP.
@@ -99,6 +101,25 @@ const AGENT_SHIRTS_PHOTO = "/images/products/a-ok-long-running-tee-black.webp";
 
 /** The gifts for data scientists card's photo: the Out of Distribution Tee, one of the page's picks. */
 const DATA_SCIENTISTS_PHOTO = "/images/products/a-ok-out-of-distribution-tee-black.webp";
+
+/** The topic pages' cards (app/lib/topic-pages.ts): a short line and a photo of one of each page's picks. */
+const TOPIC_PAGE_CARDS: Readonly<Record<TopicPageId, { name: string; line: string; photo: string }>> = {
+  "machine-learning-shirts": {
+    name: "ML shirts",
+    line: "Layers, loss curves, drift.",
+    photo: "/images/products/a-ok-local-minimum-tee-black.webp",
+  },
+  "ai-researcher-shirts": {
+    name: "AI researcher shirts",
+    line: "Transformers, scale, what's inside.",
+    photo: "/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp",
+  },
+  "software-engineer-shirts": {
+    name: "Engineer shirts",
+    line: "Servers, keys, pinned versions.",
+    photo: "/images/products/a-ok-serverless-tee-black.webp",
+  },
+};
 
 /** Headline size by length, so short names fill the space and long ones still fit in three lines. */
 function headlineSize(name: string): number {
@@ -207,7 +228,8 @@ async function main() {
   const llmShirtsOnly = args.length === 1 && args[0] === "llm-shirts";
   const agentShirtsOnly = args.length === 1 && args[0] === "agent-shirts";
   const dataScientistsOnly = args.length === 1 && args[0] === "data-scientists";
-  const pageOnly = giftGuideOnly || agentsOnly || llmShirtsOnly || agentShirtsOnly || dataScientistsOnly;
+  const topicPagesOnly = args.length === 1 && args[0] === "topic-pages";
+  const pageOnly = giftGuideOnly || agentsOnly || llmShirtsOnly || agentShirtsOnly || dataScientistsOnly || topicPagesOnly;
   const wanted = pageOnly ? [] : args;
   const products = pageOnly ? [] : getAllProducts().filter((p) => wanted.length === 0 || wanted.includes(p.handle));
   if (wanted.length > 0 && products.length !== wanted.length) {
@@ -225,7 +247,7 @@ async function main() {
     return jpeg;
   };
 
-  if (wanted.length === 0 && !giftGuideOnly && !llmShirtsOnly && !agentShirtsOnly && !dataScientistsOnly) {
+  if (wanted.length === 0 && !giftGuideOnly && !llmShirtsOnly && !agentShirtsOnly && !dataScientistsOnly && !topicPagesOnly) {
     // The "Send your agent" page's card (app/agents): no price, so it never needs redrawing for one.
     await draw(
       {
@@ -242,7 +264,7 @@ async function main() {
     console.log(`${AGENTS_SHARE_IMAGE.url}  the agents page`);
   }
 
-  if (wanted.length === 0 && !agentsOnly && !llmShirtsOnly && !agentShirtsOnly && !dataScientistsOnly) {
+  if (wanted.length === 0 && !agentsOnly && !llmShirtsOnly && !agentShirtsOnly && !dataScientistsOnly && !topicPagesOnly) {
     // The gift guide's card (app/gift-guide): no price, so it never needs redrawing for one.
     await draw(
       {
@@ -259,7 +281,7 @@ async function main() {
     console.log(`${GIFT_GUIDE_SHARE_IMAGE.url}  the gift guide`);
   }
 
-  if (wanted.length === 0 && !agentsOnly && !giftGuideOnly && !agentShirtsOnly && !dataScientistsOnly) {
+  if (wanted.length === 0 && !agentsOnly && !giftGuideOnly && !agentShirtsOnly && !dataScientistsOnly && !topicPagesOnly) {
     // The LLM shirts page's card (app/llm-shirts): no price, so it never needs redrawing for one.
     await draw(
       {
@@ -276,7 +298,7 @@ async function main() {
     console.log(`${LLM_SHIRTS_SHARE_IMAGE.url}  the LLM shirts page`);
   }
 
-  if (wanted.length === 0 && !agentsOnly && !giftGuideOnly && !llmShirtsOnly && !dataScientistsOnly) {
+  if (wanted.length === 0 && !agentsOnly && !giftGuideOnly && !llmShirtsOnly && !dataScientistsOnly && !topicPagesOnly) {
     // The AI agent shirts page's card (app/ai-agent-shirts): no price, so it never needs redrawing for one.
     await draw(
       {
@@ -293,7 +315,7 @@ async function main() {
     console.log(`${AGENT_SHIRTS_SHARE_IMAGE.url}  the AI agent shirts page`);
   }
 
-  if (wanted.length === 0 && !agentsOnly && !giftGuideOnly && !llmShirtsOnly && !agentShirtsOnly) {
+  if (wanted.length === 0 && !agentsOnly && !giftGuideOnly && !llmShirtsOnly && !agentShirtsOnly && !topicPagesOnly) {
     // The gifts for data scientists page's card (app/gifts-for-data-scientists): no price, so it never needs redrawing for one.
     await draw(
       {
@@ -308,6 +330,26 @@ async function main() {
       DATA_SCIENTISTS_SHARE_IMAGE.url
     );
     console.log(`${DATA_SCIENTISTS_SHARE_IMAGE.url}  the gifts for data scientists page`);
+  }
+
+  if (wanted.length === 0 && (!pageOnly || topicPagesOnly)) {
+    // The topic pages' cards (app/lib/topic-pages.ts): no price, so they never need redrawing for one.
+    for (const page of TOPIC_PAGES) {
+      const spec = TOPIC_PAGE_CARDS[page.id];
+      await draw(
+        {
+          kind: page.name,
+          name: spec.name,
+          line: spec.line,
+          slipTop: ["Printed to order", "Tees and a hoodie"],
+          slipBottom: "Each joke explained",
+          big: "A–OK",
+          photo: await photoData(spec.photo),
+        },
+        page.shareImage.url
+      );
+      console.log(`${page.shareImage.url}  the ${page.name} page`);
+    }
   }
 
   if (wanted.length === 0 && !pageOnly) {

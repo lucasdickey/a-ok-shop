@@ -53,8 +53,10 @@ function sessionStore(): TagStorage | null {
  * guide's (AGENTS_SOURCE_TAG in app/lib/agents-page.ts), the team orders page's
  * (TEAM_ORDERS_SOURCE_TAG in app/lib/team-orders.ts), the LLM shirts page's
  * (LLM_SHIRTS_SOURCE_TAG in app/lib/llm-shirts.ts), the AI agent shirts page's
- * (AGENT_SHIRTS_SOURCE_TAG in app/lib/agent-shirts.ts), and the gifts for data scientists page's
- * (DATA_SCIENTISTS_SOURCE_TAG in app/lib/data-scientist-gifts.ts). They credit the shop's own page only when
+ * (AGENT_SHIRTS_SOURCE_TAG in app/lib/agent-shirts.ts), the gifts for data scientists page's
+ * (DATA_SCIENTISTS_SOURCE_TAG in app/lib/data-scientist-gifts.ts), the machine learning, AI researcher
+ * and software engineer shirts pages' (each page's id in app/lib/topic-pages.ts), and the press page's
+ * (PRESS_SOURCE_TAG in app/lib/press.ts). They credit the shop's own page only when
  * no post or ad brought the visitor: they never replace a tag the visit already has, on a click,
  * a reload, or a new tab that starts with this tab's storage.
  */
@@ -65,6 +67,10 @@ export const IN_SHOP_SOURCE_TAGS: ReadonlySet<string> = new Set([
   "llm-shirts",
   "agent-shirts",
   "data-scientists",
+  "machine-learning-shirts",
+  "ai-researcher-shirts",
+  "software-engineer-shirts",
+  "press",
 ]);
 
 /** Whether `tag` is one of the shop's own link tags rather than a post's or ad's. */
