@@ -86,11 +86,11 @@ const TODAY = {
     "7-10 business days in the US. In all, allow up to 12 business days in the US.",
   thankYou: [
     "We place your order with our print partner within 1-2 business days",
-    "From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included",
+    "From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included",
   ],
   agents: [
-    "Each piece is printed for your order. We place it with our print partner within 1-2 business days.",
-    "From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included.",
+    "Each piece is made for your order. We place it with our print partner within 1-2 business days.",
+    "From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included.",
   ],
 };
 
@@ -98,10 +98,10 @@ const TODAY = {
 const AUTOMATIC = {
   deliveryTime: "Delivery takes about 7-10 business days in the US and 6-9 in Canada.",
   usOnly: "Delivery takes about 7-10 business days in the US.",
-  thankYou: ["Delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included"],
+  thankYou: ["Delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included"],
   agents: [
-    "Each piece is printed for your order.",
-    "Delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included.",
+    "Each piece is made for your order.",
+    "Delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included.",
   ],
 };
 
@@ -124,8 +124,8 @@ describe("with every setting on", () => {
     const lines = wording(days);
     assert.equal(lines.deliveryTime, AUTOMATIC.deliveryTime);
     assert.equal(lines.usOnly, AUTOMATIC.usOnly);
-    assert.equal(lines.checkout, `Printed to order. ${AUTOMATIC.deliveryTime}`);
-    assert.equal(lines.email, `Your items are printed to order. ${AUTOMATIC.deliveryTime}`);
+    assert.equal(lines.checkout, `Made to order. ${AUTOMATIC.deliveryTime}`);
+    assert.equal(lines.email, `Your items are made to order. ${AUTOMATIC.deliveryTime}`);
     assert.deepEqual(lines.thankYou, AUTOMATIC.thankYou);
     assert.deepEqual(lines.agents, AUTOMATIC.agents);
     for (const text of [lines.deliveryTime, lines.checkout, lines.email, ...lines.thankYou, ...lines.agents]) {
@@ -242,8 +242,8 @@ describe("with any one setting missing", () => {
       const lines = wording(placingBusinessDays([frontPrintVariant().id], env));
       assert.equal(lines.deliveryTime, TODAY.deliveryTime);
       assert.equal(lines.usOnly, TODAY.usOnly);
-      assert.equal(lines.checkout, `Printed to order. ${TODAY.deliveryTime}`);
-      assert.equal(lines.email, `Your items are printed to order. ${TODAY.deliveryTime}`);
+      assert.equal(lines.checkout, `Made to order. ${TODAY.deliveryTime}`);
+      assert.equal(lines.email, `Your items are made to order. ${TODAY.deliveryTime}`);
       assert.deepEqual(lines.thankYou, TODAY.thankYou);
       assert.deepEqual(lines.agents, TODAY.agents);
     });
@@ -362,7 +362,7 @@ describe("each delivery line takes the figure for its own order", () => {
     Object.assign(process.env, ALL_ON);
     const after = await payNote([line(frontPrintVariant())]);
     assert.equal(after.note, checkoutDeliveryNote(0, after.countries));
-    assert.match(after.note ?? "", /^Printed to order\. Delivery takes about 7-10 business days in the US/);
+    assert.match(after.note ?? "", /^Made to order\. Delivery takes about 7-10 business days in the US/);
 
     // A cart with an item still placed by hand keeps the wait.
     const mixed = await payNote([line(frontPrintVariant()), line(handPlacedVariant())]);
