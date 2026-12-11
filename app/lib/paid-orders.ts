@@ -2,6 +2,9 @@ import type Stripe from "stripe";
 import type { FulfilmentResult } from "@/app/lib/printful";
 import { parseSourceTag } from "@/app/lib/source-tag";
 import { giftMessageFromSession } from "@/app/lib/gift-message";
+import { EXPRESS_COUNTRY, EXPRESS_SPEED, SHIPPING_SPEED_KEY, phoneFromSession } from "@/app/lib/shipping";
+import { PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS, addBusinessDays, shopToday } from "@/app/lib/christmas-delivery";
+import { EXPRESS_BUSINESS_DAYS, expressLongestBusinessDays } from "@/app/lib/delivery-time";
 
 /*
  * A paid order as the Stripe webhook (app/api/stripe/webhook/route.ts) sees it, and the emails
@@ -33,6 +36,8 @@ export type Order = {
   items: OrderItem[];
   /** The buyer's gift note for the packing slip, cleaned (app/lib/gift-message.ts), or "" when none. */
   giftMessage?: string;
+  /** The buyer paid for express shipping (app/lib/shipping.ts): Printful must ship it express. */
+  express?: boolean;
   amountSubtotal: number;
   amountShipping: number;
   amountTax: number;
@@ -70,6 +75,17 @@ export async function listAllLineItems(stripe: LineItemLister, sessionId: string
   }
 }
 
+/**
+ * Whether the buyer picked the express rate. The webhook expands the session's shipping rate, whose
+ * metadata the checkout marks (app/lib/store-checkout.ts); its name is a fallback, should the
+ * metadata ever be missing.
+ */
+export function pickedExpress(session: Pick<Stripe.Checkout.Session, "shipping_cost">): boolean {
+  const rate = session.shipping_cost?.shipping_rate;
+  if (!rate || typeof rate === "string") return false;
+  return rate.metadata?.[SHIPPING_SPEED_KEY] === EXPRESS_SPEED || /^express\b/i.test(rate.display_name ?? "");
+}
+
 export function toOrder(session: Stripe.Checkout.Session, lineItems: Stripe.LineItem[]): Order {
   const shipping = session.collected_information?.shipping_details ?? null;
   const paymentIntent = session.payment_intent;
@@ -100,11 +116,13 @@ export function toOrder(session: Stripe.Checkout.Session, lineItems: Stripe.Line
     createdAt: new Date(session.created * 1000),
     customerName: session.customer_details?.name ?? "",
     customerEmail: session.customer_details?.email ?? "",
-    customerPhone: session.customer_details?.phone ?? "",
+    // Stripe's own phone field, on for express checkouts; else the older optional one (app/lib/shipping.ts).
+    customerPhone: session.customer_details?.phone || phoneFromSession(session),
     shippingName: shipping?.name ?? "",
     shippingAddress: shipping?.address ?? null,
     items,
     giftMessage: giftMessageFromSession(session),
+    express: pickedExpress(session),
     amountSubtotal: session.amount_subtotal ?? 0,
     amountShipping: session.total_details?.amount_shipping ?? 0,
     amountTax: session.total_details?.amount_tax ?? 0,
@@ -170,7 +188,9 @@ export function describeFulfilment(
   switch (result.status) {
     case "sent": {
       const ref = `Printful order #${result.printfulId} (reference ${result.externalId})`;
-      const earlier = result.alreadyThere ? " It was made by an earlier attempt." : "";
+      const earlier = `${result.alreadyThere ? " It was made by an earlier attempt." : ""}${
+        result.shippingMethod ? ` It ships by Printful's ${result.shippingMethod}.` : ""
+      }`;
       if (result.printfulStatus === "draft") {
         return {
           headline: `Printful draft #${result.printfulId} to confirm`,
@@ -260,8 +280,45 @@ function giftNoteHtml(message: string): string {
 }
 
 /** An email about one order: a heading, what to do, then everything needed to place it. */
+/**
+ * What heads an express order's email, above everything else, so a hand-placed order is placed express.
+ *
+ * It also gives the day the buyer was told the order arrives by (checkout's express estimate, counted
+ * from the day they paid) and the day to place it for Printful's express to make that. An order goes
+ * to the owner by hand when Printful offers it no Express rate (app/lib/printful.ts, sendToPrintful),
+ * and placed at standard speed it could arrive after that day, so the email says so plainly.
+ */
+export function expressLines(order: Order): string[] {
+  if (!order.express) return [];
+  // Express checkouts take US addresses only since 11 December 2026; one opened before then could take
+  // a Canadian address, and express is priced for the US.
+  const country = order.shippingAddress?.country?.toUpperCase() || "";
+  const paidDay = shopToday(order.createdAt);
+  const placeBy = dayWords(addBusinessDays(paidDay, PLACING_BUSINESS_DAYS));
+  const arriveBy = dayWords(addBusinessDays(paidDay, expressLongestBusinessDays(PLACING_BUSINESS_DAYS)));
+  return [
+    `EXPRESS SHIPPING: the buyer paid ${formatAmount(order.amountShipping)} for Express. Ship it with Printful's Express method, not standard.`,
+    ...(country && country !== EXPRESS_COUNTRY
+      ? [
+          `NOT A US ADDRESS: this express order goes to ${country}, but express is priced for US addresses. Check Printful's express price there before placing it.`,
+        ]
+      : []),
+    ...(order.customerPhone ? [] : ["The buyer gave no phone number, which Printful's Express needs."]),
+    `ARRIVE BY ${arriveBy}: checkout told the buyer to allow up to ${expressLongestBusinessDays(PLACING_BUSINESS_DAYS)} business days. Place it with Printful by ${placeBy}, as Printful's Express takes up to ${EXPRESS_BUSINESS_DAYS.slowest} business days from then.`,
+    `IF PRINTFUL OFFERS NO EXPRESS for this order, standard takes up to ${SLOWEST_BUSINESS_DAYS.US} business days and would arrive after ${arriveBy}. Pick Printful's fastest rate that still arrives by then. If none does, the buyer paid for a time Printful can't meet: decide what to tell them before placing it.`,
+  ];
+}
+
+/** "Monday, December 22" for a calendar day written YYYY-MM-DD. */
+function dayWords(day: string): string {
+  return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(
+    new Date(`${day}T12:00:00Z`)
+  );
+}
+
 function orderEmail(order: Order, subject: string, heading: string, actionLines: string[]): OwnerEmail {
-  const testPrefix = order.livemode ? "" : "[TEST] ";
+  const testPrefix = `${order.livemode ? "" : "[TEST] "}${order.express ? "EXPRESS: " : ""}`;
+  const express = expressLines(order);
   const addressLines = formatAddressLines(order.shippingName, order.shippingAddress);
   const itemLines = order.items.map(formatItemLine);
   const dashboardUrl = paymentDashboardUrl(order);
@@ -273,6 +330,8 @@ function orderEmail(order: Order, subject: string, heading: string, actionLines:
   ];
 
   const text = [
+    ...express,
+    ...(express.length ? [""] : []),
     heading,
     "",
     "PRINTFUL",
@@ -299,6 +358,13 @@ function orderEmail(order: Order, subject: string, heading: string, actionLines:
 
   const html = `
     <div style="font-family: Arial, sans-serif; color: #111; line-height: 1.5;">
+      ${
+        express.length
+          ? `<p style="margin: 0 0 1em; padding: 10px 14px; border: 3px solid #111; background: #ffe14d; font-weight: bold;">${express
+              .map(escapeHtml)
+              .join("<br/>")}</p>`
+          : ""
+      }
       <h1 style="font-size: 20px;">${escapeHtml(heading)}</h1>
       <h2 style="font-size: 16px;">Printful</h2>
       <p>${actionLines.map(escapeHtml).join("<br/>")}</p>

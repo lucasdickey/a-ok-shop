@@ -72,6 +72,28 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Cotton Heritage sweatshirts, Hallucinated Keystrokes, Ape-ocalypse Drip and 2034 Prophecy). Only
  * llms.txt changed. 1 value; nothing else.
  *
+ * Refreshed again when the delivery wording stopped saying every piece is printed, since the cap is
+ * embroidered: "Made to order" above Stripe's Pay button and in the order email, "made for your order"
+ * and "printing or embroidery included" in the delivery lines. Only the 180 Stripe sessions, the 24
+ * delivery lines, the agents delivery lines and the agents guide changed. 206 values; no price, quote
+ * or product text.
+ *
+ * Refreshed again when the agents guide's opening line said the shop's pieces are "made when it's
+ * ordered", not "printed", since the cap is embroidered. Only the agents guide changed. 1 value;
+ * nothing else.
+ *
+ * Refreshed again when checkout began offering paid express to US addresses beside standard shipping
+ * (app/lib/shipping.ts): each Stripe session whose items all have a Printful delivery time on record,
+ * bar the cap (Printful has no express for it), now carries the express rate, the optional phone field
+ * and the express time above the Pay button. Only those 167 Stripe sessions changed; the sessions of
+ * the cap and of the three products with no delivery time on record, and every quote, page, guide and
+ * delivery line, are as before.
+ *
+ * Refreshed again when express moved into the cart (a tick box that opens a checkout for US addresses
+ * only, with Stripe's required phone field): a checkout without it offers standard shipping alone, as
+ * before express. The same 167 Stripe sessions changed, each back to its fingerprint from before
+ * express exactly; nothing else.
+ *
  * Grown since for the three long-sleeve tees (Long Context, Long-Running and Deepfake on the Bella + Canvas
  * 3501): their 32 outputs (a quote and Stripe session per colour, a guide and product data each) are added,
  * and the three agent pages that list products are refreshed. With main's catalog and this change's code,
@@ -80,6 +102,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Refreshed again when Long-Running's long sleeve dropped White (its cream art vanishes on a white shirt):
  * its White quote and Stripe session are gone, and its guide, product data, llms.txt and index.md now
  * say 3 colours. 6 values; nothing else.
+ *
+ * Refreshed when the long-sleeve change was brought up to date with main after express shipping: only
+ * its own 30 tee outputs and the three agent pages were taken afresh. Their quotes, guides and product
+ * data were unchanged; their Stripe sessions and the agents guide now carry main's "made to order"
+ * wording. Every other value is main's, unchanged.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
