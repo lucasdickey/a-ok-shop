@@ -113,7 +113,7 @@ export const MACHINE_LEARNING_SHIRTS: TopicPage = {
         },
         {
           handle: "a-ok-flops-tee",
-          joke: "Training is counted in FLOPS, the calculations a chip does each second. The ape's skateboard is a graphics card, and he still bails mid-air.",
+          joke: "A chip's speed is counted in FLOPS, the calculations it does each second. The ape's skateboard is a graphics card, and he still bails mid-air.",
         },
         {
           handle: "a-ok-sharded-tee",
@@ -308,6 +308,18 @@ export const SOFTWARE_ENGINEER_SHIRTS: TopicPage = {
 
 /** The pages, in the order the footer and product pages list them. */
 export const TOPIC_PAGES: readonly TopicPage[] = [MACHINE_LEARNING_SHIRTS, AI_RESEARCHER_SHIRTS, SOFTWARE_ENGINEER_SHIRTS];
+
+/**
+ * Every topic page in the shop, older ones first, for the "More by topic" row at the foot of each
+ * (app/components/MoreByTopic.tsx). A new topic page added here is linked from all the others.
+ */
+export const TOPIC_LINKS: ReadonlyArray<{ href: string; label: string }> = [
+  { href: "/gift-guide", label: "gifts for people in AI" },
+  { href: "/llm-shirts", label: "LLM shirts" },
+  { href: "/ai-agent-shirts", label: "AI agent shirts" },
+  { href: "/gifts-for-data-scientists", label: "gifts for data scientists" },
+  ...TOPIC_PAGES.map((page) => ({ href: page.path, label: page.linkLabel })),
+];
 
 /** The page's search title, description, address and share card. */
 export function topicPageMetadata(page: TopicPage) {

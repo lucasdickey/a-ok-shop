@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ChristmasOrderBy from "@/app/components/ChristmasOrderBy";
+import MoreByTopic from "@/app/components/MoreByTopic";
 import TopicPageTracker from "@/app/components/TopicPageTracker";
 import ChristmasLateNote from "@/app/gift-guide/ChristmasLateNote";
 import GiftPickCard from "@/app/gift-guide/GiftPickCard";
@@ -10,7 +11,7 @@ import { formatCents } from "@/app/lib/free-shipping";
 import { itemListJsonLd, jsonLdText } from "@/app/lib/item-list";
 import { faqJsonLd } from "@/app/lib/product-questions";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
-import { TOPIC_PAGES, topicPageQuestions, topicPageSections, type TopicPage as TopicPageSpec } from "@/app/lib/topic-pages";
+import { topicPageQuestions, topicPageSections, type TopicPage as TopicPageSpec } from "@/app/lib/topic-pages";
 
 /*
  * One topic page (app/lib/topic-pages.ts): its products in groups, each with one plain line on the
@@ -21,22 +22,12 @@ import { TOPIC_PAGES, topicPageQuestions, topicPageSections, type TopicPage as T
  * (FAQPage), word for word.
  */
 
-/** The shop's other topic pages, for the line at the foot of the page. */
-const OTHER_TOPICS: ReadonlyArray<{ href: string; label: string }> = [
-  { href: "/gift-guide", label: "gifts for people in AI" },
-  { href: "/llm-shirts", label: "LLM shirts" },
-  { href: "/ai-agent-shirts", label: "AI agent shirts" },
-  { href: "/gifts-for-data-scientists", label: "gifts for data scientists" },
-  ...TOPIC_PAGES.map((page) => ({ href: page.path, label: page.linkLabel })),
-];
-
 export default function TopicPage({ page }: { page: TopicPageSpec }) {
   const sections = topicPageSections(page);
   const questions = topicPageQuestions(page, sections);
   // The Christmas line reads every product on the page, as the cart reads its lines.
   const lines = sections.flatMap((section) => section.items.map((item) => ({ handle: item.product.handle })));
   const listed = sections.flatMap((section) => section.items.map((item) => item.product));
-  const others = OTHER_TOPICS.filter((topic) => topic.href !== page.path);
   let position = 0;
 
   return (
@@ -119,16 +110,7 @@ export default function TopicPage({ page }: { page: TopicPageSpec }) {
             </li>
             {/* Only while the shop's Christmas line says an order may not arrive in time. */}
             <ChristmasLateNote lines={lines} />
-            <li>
-              More by topic:{" "}
-              {others.map((topic, i) => (
-                <span key={topic.href}>
-                  {i > 0 ? ", " : null}
-                  <Link href={topic.href}>{topic.label}</Link>
-                </span>
-              ))}
-              , or <Link href="/products">the whole shop</Link>.
-            </li>
+            <MoreByTopic current={page.path} />
           </ul>
         </section>
       </div>
