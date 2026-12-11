@@ -77,6 +77,10 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * and "printing or embroidery included" in the delivery lines. Only the 180 Stripe sessions, the 24
  * delivery lines, the agents delivery lines and the agents guide changed. 206 values; no price, quote
  * or product text.
+ *
+ * Refreshed again when the agents guide's opening line said the shop's pieces are "made when it's
+ * ordered", not "printed", since the cap is embroidered. Only the agents guide changed. 1 value;
+ * nothing else.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
