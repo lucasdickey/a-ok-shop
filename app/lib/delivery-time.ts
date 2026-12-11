@@ -7,7 +7,13 @@ import {
   openEuropeCountries,
   type EuropeCountry,
 } from "@/app/lib/europe";
-import { EXPRESS_SHIPPING_CENTS, SHIPPING_COUNTRIES, type ShippingCountry } from "@/app/lib/shipping";
+import {
+  EXPRESS_EXTRA_HEAVY_CENTS,
+  EXPRESS_EXTRA_TEE_CENTS,
+  EXPRESS_SHIPPING_CENTS,
+  SHIPPING_COUNTRIES,
+  type ShippingCountry,
+} from "@/app/lib/shipping";
 
 /*
  * Every delivery time the shop tells a buyer, built from two figures so they can't drift apart:
@@ -114,17 +120,16 @@ export function deliveryTime(
 }
 
 /**
- * Stripe Checkout's note above the Pay button (Stripe allows up to 1200 characters). When the checkout
- * offers express (`express`), it adds that time too.
+ * Stripe Checkout's note above the Pay button (Stripe allows up to 1200 characters). An express
+ * checkout (`express`), which ships to the US only, gives the express time instead.
  */
 export function checkoutDeliveryNote(
   placingDays: number = PLACING_BUSINESS_DAYS,
   countries: readonly string[] = SHIPPING_COUNTRIES,
   express: boolean = false
 ): string {
-  const standard = `Made to order. ${deliveryTime(placingDays, countries)}`;
-  if (!express) return standard;
-  return `${standard} Express, US addresses only: allow up to ${expressLongestBusinessDays(placingDays)} business days in all.`;
+  if (express) return `Made to order. ${expressDeliveryTime(placingDays)}`;
+  return `Made to order. ${deliveryTime(placingDays, countries)}`;
 }
 
 /** The delivery line in the order confirmation email: the US time alone for a US-only order. */
@@ -166,18 +171,19 @@ export function agentDeliveryLines(placingDays: number = PLACING_BUSINESS_DAYS):
  * shipping page and its help article on US express, 11 December 2026. As with standard, every stated
  * time adds the wait before an order is placed.
  *
- * Printful offers no express on the embroidered cap (its draft order quoted none, 11 December 2026),
- * so no checkout whose cart holds it offers express.
+ * Printful offers no express on the embroidered cap or the Operator Turnaround hoodie (its draft
+ * orders quoted none, alone or with a tee, 11 December 2026), so no cart that holds either offers it.
  */
 
 /** Printful's express to US addresses, in business days, making included. */
 export const EXPRESS_BUSINESS_DAYS = { fastest: 3, slowest: 8 } as const;
 
 /**
- * Products Printful won't ship express: the embroidered cap. Kept here, not read from the catalog, so
- * the browser can use it; a test checks it against the catalog's embroidered products.
+ * Products Printful won't ship express: the embroidered cap, and the Operator Turnaround hoodie, whose
+ * Stanley/Stella Chaser blank gets no express offer. Kept here, not read from the catalog, so the
+ * browser can use it; a test checks it against the catalog's embroidered products.
  */
-export const NO_EXPRESS_HANDLES: ReadonlySet<string> = new Set(["a-ok-cap"]);
+export const NO_EXPRESS_HANDLES: ReadonlySet<string> = new Set(["a-ok-cap", "a-ok-operator-turnaround-hoodie"]);
 
 /**
  * Whether express can be offered for these products (a cart's lines, or one product): not for no
@@ -199,12 +205,21 @@ function dollars(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
 }
 
+/** The express price rule: "$12.99 for the first piece, plus $2.50 for each more tee and $6.99 for each more hoodie or sweatshirt". */
+export function expressPriceWords(): string {
+  return (
+    `${dollars(EXPRESS_SHIPPING_CENTS)} for the first piece, plus ${dollars(EXPRESS_EXTRA_TEE_CENTS)} for each more tee ` +
+    `and ${dollars(EXPRESS_EXTRA_HEAVY_CENTS)} for each more hoodie or sweatshirt`
+  );
+}
+
 /** The express price, for the shipping page and the Terms. */
 export function expressCostLine(): string {
   return (
-    `Express shipping, for US addresses only, is ${dollars(EXPRESS_SHIPPING_CENTS)} per order, whatever the order's ` +
-    "size, including orders that ship free with standard shipping. Checkout offers it beside standard shipping, " +
-    "except on orders with the embroidered cap, which our print partner doesn't ship express."
+    `Express shipping, for US addresses only, is ${expressPriceWords()} (in an order with both, a hoodie or ` +
+    "sweatshirt counts as the first piece). It is charged even on orders that ship free with standard shipping. " +
+    "You choose it in your cart before checkout, which then asks for a phone number for the carrier. It isn't " +
+    "offered on orders with the embroidered cap or the Operator Turnaround hoodie, which our print partner doesn't ship express."
   );
 }
 
@@ -223,9 +238,17 @@ export function expressDeliveryTime(placingDays: number = PLACING_BUSINESS_DAYS)
   );
 }
 
-/** One short line for a product page or the cart: "Express to US addresses: $12.99 at checkout. Allow up to 10 business days in all." */
+/** One short line for a product page: "Express to US addresses: from $12.99, chosen in your cart. Allow up to 10 business days in all." */
 export function expressShortLine(placingDays: number = PLACING_BUSINESS_DAYS): string {
-  return `Express to US addresses: ${dollars(EXPRESS_SHIPPING_CENTS)} at checkout. Allow up to ${expressLongestBusinessDays(
+  return `Express to US addresses: from ${dollars(EXPRESS_SHIPPING_CENTS)}, chosen in your cart. Allow up to ${expressLongestBusinessDays(
     placingDays
   )} business days in all.`;
+}
+
+/** What the cart says under its Express choice: the price rule, the time, and the phone number. */
+export function expressCartLine(placingDays: number = PLACING_BUSINESS_DAYS): string {
+  return (
+    `${expressPriceWords()}. Allow up to ${expressLongestBusinessDays(placingDays)} business days in all. ` +
+    "Checkout then takes US addresses only and asks for a phone number."
+  );
 }

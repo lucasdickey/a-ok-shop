@@ -2,7 +2,7 @@ import type Stripe from "stripe";
 import type { FulfilmentResult } from "@/app/lib/printful";
 import { parseSourceTag } from "@/app/lib/source-tag";
 import { giftMessageFromSession } from "@/app/lib/gift-message";
-import { EXPRESS_SPEED, SHIPPING_SPEED_KEY, phoneFromSession } from "@/app/lib/shipping";
+import { EXPRESS_COUNTRY, EXPRESS_SPEED, SHIPPING_SPEED_KEY, phoneFromSession } from "@/app/lib/shipping";
 
 /*
  * A paid order as the Stripe webhook (app/api/stripe/webhook/route.ts) sees it, and the emails
@@ -114,7 +114,7 @@ export function toOrder(session: Stripe.Checkout.Session, lineItems: Stripe.Line
     createdAt: new Date(session.created * 1000),
     customerName: session.customer_details?.name ?? "",
     customerEmail: session.customer_details?.email ?? "",
-    // Stripe's own phone field is off; the checkout's optional one (app/lib/shipping.ts) takes its place.
+    // Stripe's own phone field, on for express checkouts; else the older optional one (app/lib/shipping.ts).
     customerPhone: session.customer_details?.phone || phoneFromSession(session),
     shippingName: shipping?.name ?? "",
     shippingAddress: shipping?.address ?? null,
@@ -283,8 +283,16 @@ function giftNoteHtml(message: string): string {
  */
 export function expressLines(order: Order): string[] {
   if (!order.express) return [];
+  // Express checkouts take US addresses only since 11 December 2026; one opened before then could take
+  // a Canadian address, and express is priced for the US.
+  const country = order.shippingAddress?.country?.toUpperCase() || "";
   return [
     `EXPRESS SHIPPING: the buyer paid ${formatAmount(order.amountShipping)} for Express. Ship it with Printful's Express method, not standard.`,
+    ...(country && country !== EXPRESS_COUNTRY
+      ? [
+          `NOT A US ADDRESS: this express order goes to ${country}, but express is priced for US addresses. Check Printful's express price there before placing it.`,
+        ]
+      : []),
     ...(order.customerPhone ? [] : ["The buyer gave no phone number, which Printful's Express needs."]),
   ];
 }
