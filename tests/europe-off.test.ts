@@ -94,6 +94,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * before express. The same 167 Stripe sessions changed, each back to its fingerprint from before
  * express exactly; nothing else.
  *
+ * Refreshed again when each product's search data gave every shipping option one country and a
+ * delivery time (handling and transit days from app/lib/delivery-time.ts), with a US express option
+ * where checkout offers it (tests/product-search-data.test.ts): only the 53 search data values
+ * changed; every quote, Stripe session, guide, page and delivery line is as before.
+ *
  * Refreshed again when sets came in (app/lib/sets.ts): two fair-made tees, or a tee and the cap, cost
  * 10% less each. The two sample carts that hold two tees (twoTees and usOnlyMix) now price both at
  * the set price: their quotes, Stripe sessions and four route answers each changed. 12 values; nothing

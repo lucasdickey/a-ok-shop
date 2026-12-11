@@ -335,6 +335,7 @@ export function ProductDetails({
       <ChristmasOrderBy
         placement="product_page"
         className="mt-1"
+        expressOffered={expressFor([product.handle])}
         lines={[{ handle: product.handle, color: selectedColor }]}
         countries={shipsUsOnly ? ['US'] : undefined}
       />
