@@ -93,9 +93,10 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * the cap and of the three products with no delivery time on record, and every quote, page, guide and
  * delivery line, are as before.
  *
- * With the next drop and express shipping together, the drop's 11 Stripe sessions carry express too.
- * With the express rate, phone field and express time taken out, each matches its earlier fingerprint
- * exactly. 11 values; nothing else.
+ * Refreshed again when express moved into the cart (a tick box that opens a checkout for US addresses
+ * only, with Stripe's required phone field): a checkout without it offers standard shipping alone, as
+ * before express. The same 167 Stripe sessions changed, each back to its fingerprint from before
+ * express exactly; nothing else.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);

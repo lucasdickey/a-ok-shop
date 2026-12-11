@@ -145,7 +145,7 @@ test("no delivery line types its own time: each reads app/lib/delivery-time.ts",
   assert.deepEqual(typed, []);
 
   const uses: Array<[string, string]> = [
-    ["app/lib/store-checkout.ts", "message: checkoutDeliveryNote(undefined, shippingCountries, express)"],
+    ["app/lib/store-checkout.ts", "message: checkoutDeliveryNote(undefined, shippingCountries, expressOrder)"],
     ["app/api/stripe/webhook/route.ts", 'lines.push("", orderEmailDeliveryLine(undefined, orderData.shipsTo));'],
     ["app/api/stripe/webhook/route.ts", "<p>${orderEmailDeliveryLine(undefined, orderData.shipsTo)}</p>"],
     ["app/checkout/success/page.tsx", "...thankYouDeliverySteps(undefined, shipsTo ?? SHIPPING_COUNTRIES)"],

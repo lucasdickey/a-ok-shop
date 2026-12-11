@@ -37,12 +37,14 @@ function getBaseUrl(request: NextRequest): string {
 
 /*
  * Checkout for the store's cart and for the begin_checkout tool (an AI agent in the
- * visitor's browser). Body: { items, channel?, analytics_id?, source_tag?, cart_offer?, return_path?, dry_run?, ship_to?, delivery_country? }.
+ * visitor's browser). Body: { items, channel?, analytics_id?, source_tag?, cart_offer?, return_path?, dry_run?, ship_to?, delivery_country?, express? }.
  * cart_offer "cap" tags the Stripe record only when the cart really holds the cap (app/lib/cap-offer.ts).
  * return_path is the page the shopper pressed Checkout on: Stripe's Back arrow returns there, cart open.
  * With dry_run, it returns what checkout would charge and creates nothing in Stripe.
  * ship_to names a European country whose setting is on (app/lib/europe.ts); while none is on, it
  * is ignored.
+ * express true is the cart's Express choice: a checkout for US addresses only, with express shipping
+ * and a phone number (app/lib/store-checkout.ts). Anything else is standard shipping.
  * For the begin_checkout tool (channel agent_browser), a real checkout opens only if the cart ships
  * to the agent's delivery_country, or else the visitor's own, and the answer adds the total and the
  * shopper's next step (app/lib/agent-checkout.ts).
@@ -118,6 +120,7 @@ export async function POST(request: NextRequest) {
       }),
       reuseKey: analyticsId ?? undefined,
       shipTo,
+      express: body?.express === true,
       giftMessage: true,
     });
     if ("error" in result) {
