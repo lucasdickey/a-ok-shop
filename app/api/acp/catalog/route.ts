@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAllProducts } from "@/app/lib/catalog";
 import { getCorsHeaders } from "@/app/lib/cors";
 import { listedForAgents } from "@/app/lib/fair-made";
+import { withSizesOnSale } from "@/app/lib/sizes";
 import { absoluteUrl } from "@/app/lib/site";
 
 type CatalogProduct = ReturnType<typeof getAllProducts>[number];
@@ -114,7 +115,8 @@ export async function GET(request: NextRequest) {
         products[0]?.priceRange.minVariantPrice.currencyCode || "USD",
     },
     catalog: {
-      products: products.map(mapProduct),
+      // Only the sizes checkout sells (sizes.ts, withSizesOnSale), not the catalog's raw size list.
+      products: products.map((product) => mapProduct(withSizesOnSale(product))),
     },
   };
 
