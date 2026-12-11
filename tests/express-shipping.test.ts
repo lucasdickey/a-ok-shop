@@ -7,6 +7,7 @@ import {
   NO_EXPRESS_HANDLES,
   EXPRESS_BUSINESS_DAYS,
   checkoutDeliveryNote,
+  expressCartLine,
   expressCostLine,
   expressDeliveryTime,
   expressFor,
@@ -15,13 +16,14 @@ import {
 } from "@/app/lib/delivery-time";
 import { NO_DELIVERY_TIME, PLACING_BUSINESS_DAYS } from "@/app/lib/christmas-delivery";
 import {
+  EXPRESS_EXTRA_HEAVY_CENTS,
+  EXPRESS_EXTRA_TEE_CENTS,
   EXPRESS_SHIPPING_CENTS,
   EXPRESS_SPEED,
   FLAT_SHIPPING_CENTS,
   PHONE_FIELD_KEY,
-  PHONE_FIELD_LABEL,
   SHIPPING_SPEED_KEY,
-  expressPhoneField,
+  expressShippingCents,
   phoneFromSession,
 } from "@/app/lib/shipping";
 import { createStoreCheckoutSession, priceStoreCart, type CartItemInput } from "@/app/lib/store-checkout";
@@ -35,9 +37,9 @@ import {
 } from "@/app/lib/printful";
 
 /*
- * Paid express shipping: offered at checkout beside standard for US addresses, with the buyer's
- * phone number asked for in an optional field; marked on the paid order; sent to Printful with its
- * Express rate, or handed to the owner saying why; and named, with its price and time, on the
+ * Paid express shipping: chosen in the cart, priced from the cart's pieces, then a checkout for US
+ * addresses only with Stripe's required phone field; marked on the paid order; sent to Printful with
+ * its Express rate, or handed to the owner saying why; and named, with its price and time, on the
  * shipping page, the Terms, the product page and the cart.
  */
 
@@ -66,11 +68,19 @@ function line(handle: string, quantity = 1): CartItemInput {
   return { variantId: variant.id, quantity, size: option("size") ?? "M", color: option("color") };
 }
 
-async function sessionFor(items: CartItemInput[]): Promise<Stripe.Checkout.SessionCreateParams> {
+async function sessionFor(items: CartItemInput[], express = false): Promise<Stripe.Checkout.SessionCreateParams> {
   const { stripe, created } = fakeStripe();
-  const result = await createStoreCheckoutSession(stripe, items, { baseUrl: "https://a-ok.ai", giftMessage: true });
+  const result = await createStoreCheckoutSession(stripe, items, { baseUrl: "https://a-ok.ai", giftMessage: true, express });
   assert.ok(!("error" in result), JSON.stringify(result));
   return created[0];
+}
+
+async function refusal(items: CartItemInput[]): Promise<string> {
+  const { stripe, created } = fakeStripe();
+  const result = await createStoreCheckoutSession(stripe, items, { baseUrl: "https://a-ok.ai", giftMessage: true, express: true });
+  assert.equal(created.length, 0, "no Stripe session");
+  assert.ok("error" in result);
+  return "error" in result ? result.error : "";
 }
 
 type RateData = Stripe.Checkout.SessionCreateParams.ShippingOption.ShippingRateData;
@@ -78,23 +88,90 @@ const rates = (params: Stripe.Checkout.SessionCreateParams): RateData[] =>
   (params.shipping_options ?? []).map((option) => option.shipping_rate_data!);
 const submitNote = (params: Stripe.Checkout.SessionCreateParams) =>
   (params.custom_text?.submit as { message?: string } | undefined)?.message ?? "";
+const addressNote = (params: Stripe.Checkout.SessionCreateParams) =>
+  (params.custom_text?.shipping_address as { message?: string } | undefined)?.message ?? "";
 
 const TEE = "a-ok-key-rotation-tee";
 const CAP = "a-ok-cap";
+/** On the Gildan 18500. */
+const HOODIE = "a-ok-drift-hoodie";
+/** On the Cotton Heritage M2480. */
+const SWEATSHIRT = "a-ok-fuzzy-spectrum-sweatshirt";
+/** On the Stanley/Stella Chaser, which Printful won't ship express. */
+const CHASER_HOODIE = "a-ok-operator-turnaround-hoodie";
+
+/** What express costs this cart at checkout. */
+function expressCentsFor(items: CartItemInput[]): number {
+  const priced = priceStoreCart(items);
+  assert.ok(!("error" in priced), JSON.stringify(priced));
+  return "error" in priced ? 0 : priced.expressCents;
+}
+
+/** Printful's $0.40 per-order holiday surcharge, until 17 January 2027. */
+const SURCHARGE = 40;
 
 /* ------------------------------------------------------------------ the price and times */
 
 describe("express price and times", () => {
-  it("is $12.99 flat, ending in .99, above standard's flat rate", () => {
+  it("is $12.99 for the first piece, $2.50 for each more tee and $6.99 for each more hoodie or sweatshirt", () => {
     assert.equal(EXPRESS_SHIPPING_CENTS, 1299);
-    assert.equal(EXPRESS_SHIPPING_CENTS % 100, 99);
+    assert.equal(EXPRESS_EXTRA_TEE_CENTS, 250);
+    assert.equal(EXPRESS_EXTRA_HEAVY_CENTS, 699);
     assert.ok(EXPRESS_SHIPPING_CENTS > FLAT_SHIPPING_CENTS);
+    const tee = (quantity: number) => ({ productType: "T-Shirts", quantity });
+    const hoodie = (quantity: number) => ({ productType: "Hoodies", quantity });
+    assert.equal(expressShippingCents([]), 0);
+    assert.equal(expressShippingCents([tee(0)]), 0);
+    assert.equal(expressShippingCents([tee(1)]), 1299);
+    assert.equal(expressShippingCents([hoodie(1)]), 1299);
+    assert.equal(expressShippingCents([tee(3)]), 1299 + 2 * 250);
+    assert.equal(expressShippingCents([hoodie(3)]), 1299 + 2 * 699);
+    // A hoodie counts as the first piece, whatever the order of the lines.
+    assert.equal(expressShippingCents([tee(1), hoodie(1)]), 1299 + 250);
+    assert.equal(expressShippingCents([hoodie(1), tee(1)]), 1299 + 250);
+    assert.equal(expressShippingCents([tee(2), hoodie(2)]), 1299 + 699 + 2 * 250);
+    // A garment of any other type is priced as a hoodie or sweatshirt, the dearer kind.
+    assert.equal(expressShippingCents([{ productType: "Sweatshirts", quantity: 2 }]), 1299 + 699);
+    assert.equal(expressShippingCents([{ quantity: 2 }]), 1299 + 699);
   });
 
-  it("covers Printful's express on one or two items, with its holiday surcharge", () => {
-    // Printful's quotes, 11 December 2026: one tee $9.99, one hoodie or crewneck $12.49, two tees
-    // $12.19, plus $0.40 per order.
-    for (const printfulCents of [999, 1249, 1219]) assert.ok(EXPRESS_SHIPPING_CENTS >= printfulCents + 40, String(printfulCents));
+  it("covers each of Printful's express quotes, with its holiday surcharge, on the shop's own carts", () => {
+    // Printful's quotes for this account, 11 December 2026, to New York, plus $0.40 per order.
+    const quotes: Array<[string, CartItemInput[], number]> = [
+      ["one tee", [line(TEE)], 999],
+      ["one hoodie", [line(HOODIE)], 1249],
+      ["one M2480 sweatshirt", [line(SWEATSHIRT)], 1249],
+      ["two tees", [line(TEE, 2)], 1219],
+      ["a tee and a hoodie", [line(TEE), line(HOODIE)], 1469],
+      ["a hoodie and a tee", [line(HOODIE), line(TEE)], 1469],
+      ["two hoodies", [line(HOODIE, 2)], 1899],
+      ["two M2480 sweatshirts", [line(SWEATSHIRT, 2)], 1899],
+      ["a hoodie and a sweatshirt", [line(HOODIE), line(SWEATSHIRT)], 1899],
+    ];
+    for (const [name, items, printfulCents] of quotes) {
+      assert.ok(expressCentsFor(items) >= printfulCents + SURCHARGE, `${name}: ${expressCentsFor(items)}`);
+    }
+    // The Gildan 18000 crewneck quoted as the hoodie; the shop prices any sweatshirt the same.
+    assert.ok(expressShippingCents([{ productType: "Sweatshirts", quantity: 1 }]) >= 1249 + SURCHARGE);
+  });
+
+  it("keeps a margin on bigger, unquoted carts: each more piece adds more than Printful's step", () => {
+    // From the quotes, a second tee adds $2.20 to Printful's express and a second hoodie or sweatshirt
+    // $6.50. Carried on, up to the 20 a line can hold, the shop's price stays above Printful's.
+    assert.ok(EXPRESS_EXTRA_TEE_CENTS > 220);
+    assert.ok(EXPRESS_EXTRA_HEAVY_CENTS > 650);
+    for (let tees = 0; tees <= 20; tees++) {
+      for (let heavy = 0; heavy <= 20; heavy++) {
+        if (tees + heavy === 0) continue;
+        const printful =
+          (heavy > 0 ? 1249 + (heavy - 1) * 650 + tees * 220 : 999 + (tees - 1) * 220) + SURCHARGE;
+        const ours = expressShippingCents([
+          { productType: "T-Shirts", quantity: tees },
+          { productType: "Hoodies", quantity: heavy },
+        ]);
+        assert.ok(ours >= printful, `${tees} tees, ${heavy} hoodies: ${ours} against ${printful}`);
+      }
+    }
   });
 
   it("states Printful's express door to door, 3-8 business days", () => {
@@ -111,23 +188,29 @@ describe("express price and times", () => {
     assert.ok(expressLongestBusinessDays() <= 10);
   });
 
-  it("leaves out exactly the embroidered products, which Printful won't ship express", () => {
+  it("leaves out every embroidered product, and only the named blanks Printful quoted no express for", () => {
     const catalog = JSON.parse(readFileSync("product-catalog.json", "utf8")) as {
       products: { edges: Array<{ node: { handle: string; printful?: { placement?: string } } }> };
     };
     const embroidered = catalog.products.edges
       .map(({ node }) => node)
       .filter((product) => product.printful?.placement === "embroidery_front")
-      .map((product) => product.handle)
-      .sort();
-    assert.deepEqual(Array.from(NO_EXPRESS_HANDLES).sort(), embroidered);
+      .map((product) => product.handle);
+    // Printful quoted no express for the Stanley/Stella Chaser hoodie, alone or with a tee (11 December 2026).
+    const noExpressBlanks = [CHASER_HOODIE];
+    assert.deepEqual(Array.from(NO_EXPRESS_HANDLES).sort(), [...embroidered, ...noExpressBlanks].sort());
     assert.ok(NO_EXPRESS_HANDLES.has(CAP));
+    assert.ok(embroidered.includes(CAP));
+    for (const handle of noExpressBlanks) assert.ok(getProductByHandle(handle), `${handle} is on sale`);
   });
 
-  it("is offered only for products with a Printful delivery time on record, and never with the cap", () => {
+  it("is offered only for products with a Printful delivery time on record, never with the cap or the Chaser hoodie", () => {
     assert.equal(expressFor([TEE]), true);
     assert.equal(expressFor([CAP]), false);
     assert.equal(expressFor([TEE, CAP]), false);
+    assert.equal(expressFor([CHASER_HOODIE]), false);
+    assert.equal(expressFor([TEE, CHASER_HOODIE]), false);
+    assert.equal(expressFor([HOODIE, SWEATSHIRT]), true);
     assert.equal(expressFor([]), false);
     assert.equal(expressFor([TEE, null]), false);
     for (const handle of Array.from(NO_DELIVERY_TIME)) assert.equal(expressFor([TEE, handle]), false, handle);
@@ -135,12 +218,18 @@ describe("express price and times", () => {
 });
 
 describe("express in words", () => {
-  it("names the price, US addresses only, and that it is charged even on free-shipping orders", () => {
+  it("names the price rule, US addresses only, the cart, the phone, and that it is charged even on free-shipping orders", () => {
     const words = expressCostLine();
     assert.match(words, /US addresses only/);
-    assert.ok(words.includes(`$${(EXPRESS_SHIPPING_CENTS / 100).toFixed(2)} per order`));
-    assert.match(words, /including orders that ship free with standard shipping/);
-    assert.match(words, /except on orders with the embroidered cap/);
+    assert.ok(
+      words.includes("$12.99 for the first piece, plus $2.50 for each more tee and $6.99 for each more hoodie or sweatshirt"),
+      words
+    );
+    assert.match(words, /a hoodie or sweatshirt counts as the first piece/);
+    assert.match(words, /charged even on orders that ship free with standard shipping/);
+    assert.match(words, /in your cart before checkout/);
+    assert.match(words, /phone number/);
+    assert.match(words, /the embroidered cap or the Operator Turnaround hoodie/);
   });
 
   it("gives the time with the wait to place", () => {
@@ -153,103 +242,123 @@ describe("express in words", () => {
     assert.equal(expressDeliveryTime(0), "With express, delivery takes about 3-8 business days.");
   });
 
-  it("gives a short line for a product page or the cart", () => {
-    assert.equal(expressShortLine(), "Express to US addresses: $12.99 at checkout. Allow up to 10 business days in all.");
+  it("gives a short line for a product page, and the price, time and phone under the cart's choice", () => {
+    assert.equal(expressShortLine(), "Express to US addresses: from $12.99, chosen in your cart. Allow up to 10 business days in all.");
+    assert.equal(
+      expressCartLine(),
+      "$12.99 for the first piece, plus $2.50 for each more tee and $6.99 for each more hoodie or sweatshirt. " +
+        "Allow up to 10 business days in all. Checkout then takes US addresses only and asks for a phone number."
+    );
   });
 
   it("says nothing of Christmas, and nothing pushy", () => {
-    for (const words of [expressCostLine(), expressDeliveryTime(), expressShortLine()]) {
+    for (const words of [expressCostLine(), expressDeliveryTime(), expressShortLine(), expressCartLine()]) {
       assert.doesNotMatch(words, /christmas|holiday|hurry|now|guarantee|fast/i);
     }
   });
 
-  it("adds the express time to the note above Stripe's Pay button only when express is offered", () => {
+  it("gives the express time alone above Stripe's Pay button on an express checkout", () => {
     assert.equal(checkoutDeliveryNote(undefined, undefined, false), checkoutDeliveryNote());
-    assert.equal(
-      checkoutDeliveryNote(undefined, undefined, true),
-      `${checkoutDeliveryNote()} Express, US addresses only: allow up to 10 business days in all.`
-    );
+    assert.doesNotMatch(checkoutDeliveryNote(), /Express|express/);
+    assert.equal(checkoutDeliveryNote(undefined, ["US"], true), `Made to order. ${expressDeliveryTime()}`);
   });
 });
 
 /* ------------------------------------------------------------------ Stripe Checkout */
 
 describe("express at checkout", () => {
-  it("is a second, paid rate beside standard, which is unchanged", async () => {
+  it("is chosen in the cart: a checkout for US addresses only, with the express rate alone", async () => {
+    const params = await sessionFor([line(TEE)], true);
+    assert.deepEqual(params.shipping_address_collection?.allowed_countries, ["US"]);
+    assert.deepEqual(rates(params), [
+      {
+        type: "fixed_amount",
+        display_name: "Express (US addresses only)",
+        fixed_amount: { amount: EXPRESS_SHIPPING_CENTS, currency: "usd" },
+        delivery_estimate: {
+          minimum: { unit: "business_day", value: 3 },
+          maximum: { unit: "business_day", value: PLACING_BUSINESS_DAYS + 8 },
+        },
+        metadata: { [SHIPPING_SPEED_KEY]: EXPRESS_SPEED },
+      },
+    ]);
+    assert.equal(submitNote(params), `Made to order. ${expressDeliveryTime()}`);
+    assert.equal(addressNote(params), "Express ships to US addresses only. To send this order to Canada, go back to your cart and untick Express.");
+  });
+
+  it("asks for a phone number with Stripe's own field, which Stripe requires", async () => {
+    const params = await sessionFor([line(TEE)], true);
+    assert.deepEqual(params.phone_number_collection, { enabled: true });
+    assert.deepEqual(params.custom_fields?.map((field) => field.key), ["giftnote"]);
+  });
+
+  it("prices express from the cart's pieces, also on an order that ships free with standard", async () => {
+    const threeTees = await sessionFor([line(TEE, 3)], true);
+    assert.equal(rates(threeTees)[0].fixed_amount?.amount, 1299 + 2 * 250);
+    const teeAndHoodie = await sessionFor([line(TEE), line(HOODIE)], true);
+    assert.equal(rates(teeAndHoodie)[0].fixed_amount?.amount, 1299 + 250);
+    const twoHoodies = await sessionFor([line(HOODIE, 2)], true);
+    assert.equal(rates(twoHoodies)[0].fixed_amount?.amount, 1299 + 699);
+  });
+
+  it("leaves out the Canada line on a cart that goes to the US only anyway", async () => {
+    // The All Angles tee in Natural ships to the US only (app/lib/us-only.ts).
+    const product = getProductByHandle("a-ok-all-angles-tee")!;
+    const variant = product.variants.edges
+      .map(({ node }) => node)
+      .find((node) => node.availableForSale && node.selectedOptions?.some((o) => o.name.toLowerCase() === "color" && o.value === "Natural"))!;
+    const natural: CartItemInput = { variantId: variant.id, quantity: 1, size: "M", color: "Natural" };
+    const standard = await sessionFor([natural]);
+    assert.deepEqual(standard.shipping_address_collection?.allowed_countries, ["US"]);
+    const params = await sessionFor([natural], true);
+    assert.equal(addressNote(params), "Express ships to US addresses only.");
+  });
+
+  it("is refused for a cart that can't go express, and no Stripe session is made", async () => {
+    for (const items of [[line(CAP)], [line(TEE), line(CAP)], [line(CHASER_HOODIE)], [line(TEE), line(CHASER_HOODIE)], [line(TEE), line("a-ok-the-typewriter")]]) {
+      assert.match(await refusal(items), /Express isn't offered for this order\. Untick Express in your cart/);
+    }
+  });
+
+  it("is never on a standard checkout: one standard rate, the US and Canada, and no phone box", async () => {
+    for (const items of [[line(TEE)], [line(TEE, 3)], [line(CAP)], [line(TEE), line(CAP)], [line(CHASER_HOODIE)], [line(TEE), line("a-ok-the-typewriter")]]) {
+      const params = await sessionFor(items);
+      assert.equal(rates(params).length, 1);
+      assert.match(rates(params)[0].display_name ?? "", /^(Standard|Free) shipping$/);
+      assert.equal(rates(params)[0].metadata, undefined);
+      assert.equal("phone_number_collection" in params, false, "standard buyers aren't asked for a phone number");
+      assert.equal(params.custom_fields?.some((field) => field.key === PHONE_FIELD_KEY), false);
+      assert.doesNotMatch(submitNote(params), /Express/);
+    }
     const params = await sessionFor([line(TEE)]);
-    const [standard, express] = rates(params);
-    assert.equal(rates(params).length, 2);
-    assert.deepEqual(standard, {
+    assert.deepEqual(params.shipping_address_collection?.allowed_countries, ["US", "CA"]);
+    assert.deepEqual(rates(params)[0], {
       type: "fixed_amount",
       display_name: "Standard shipping",
       fixed_amount: { amount: FLAT_SHIPPING_CENTS, currency: "usd" },
     });
-    assert.deepEqual(express, {
-      type: "fixed_amount",
-      display_name: "Express (US addresses only)",
-      fixed_amount: { amount: EXPRESS_SHIPPING_CENTS, currency: "usd" },
-      delivery_estimate: {
-        minimum: { unit: "business_day", value: 3 },
-        maximum: { unit: "business_day", value: PLACING_BUSINESS_DAYS + 8 },
-      },
-      metadata: { [SHIPPING_SPEED_KEY]: EXPRESS_SPEED },
-    });
-    assert.ok(express.display_name!.length <= 100);
   });
 
-  it("is still charged on an order that ships free with standard", async () => {
-    const params = await sessionFor([line(TEE, 3)]);
-    const [standard, express] = rates(params);
-    assert.equal(standard.display_name, "Free shipping");
-    assert.equal(standard.fixed_amount?.amount, 0);
-    assert.equal(express.fixed_amount?.amount, EXPRESS_SHIPPING_CENTS);
-  });
-
-  it("isn't offered on a checkout whose cart holds the cap, alone or with other items", async () => {
-    for (const items of [[line(CAP)], [line(TEE), line(CAP)], [line(TEE, 3), line(CAP)]]) {
-      const params = await sessionFor(items);
-      assert.equal(rates(params).length, 1);
-      assert.equal(rates(params)[0].display_name === "Standard shipping" || rates(params)[0].display_name === "Free shipping", true);
-      assert.equal(params.custom_fields?.some((field) => field.key === PHONE_FIELD_KEY), false);
-      assert.doesNotMatch(submitNote(params), /Express/);
+  it("is priced only where it can be offered", () => {
+    const capCart = priceStoreCart([line(TEE), line(CAP)]);
+    assert.ok(!("error" in capCart));
+    if (!("error" in capCart)) {
+      assert.equal(capCart.express, false);
+      assert.equal(capCart.expressCents, 0);
     }
-    const priced = priceStoreCart([line(TEE), line(CAP)]);
-    assert.ok(!("error" in priced));
-    if (!("error" in priced)) assert.equal(priced.express, false);
-  });
-
-  it("asks for the phone number in an optional field, beside the gift note", async () => {
-    const params = await sessionFor([line(TEE)]);
-    assert.deepEqual(
-      params.custom_fields?.map((field) => field.key),
-      [PHONE_FIELD_KEY, "giftnote"]
-    );
-    assert.deepEqual(params.custom_fields?.[0], expressPhoneField());
-    const field = expressPhoneField();
-    assert.equal(field.optional, true, "standard buyers can leave it empty");
-    assert.equal(field.type, "numeric");
-    assert.ok(PHONE_FIELD_LABEL.length <= 50, "Stripe's label limit is 50 characters");
-    assert.match(PHONE_FIELD_KEY, /^[A-Za-z0-9]+$/);
-    assert.equal("phone_number_collection" in params, false, "Stripe's own phone field would be required of everyone");
-    assert.ok((params.custom_fields?.length ?? 0) <= 3, "Stripe takes at most three fields");
-  });
-
-  it("leaves where a cart can ship unchanged: the US and Canada, or the US alone", async () => {
-    const params = await sessionFor([line(TEE)]);
-    assert.deepEqual(params.shipping_address_collection?.allowed_countries, ["US", "CA"]);
-  });
-
-  it("isn't offered for a product with no delivery time on record, nor asks for a phone", async () => {
-    const params = await sessionFor([line(TEE), line("a-ok-the-typewriter")]);
-    assert.equal(rates(params).length, 1);
-    assert.equal(params.custom_fields?.some((field) => field.key === PHONE_FIELD_KEY), false);
-    assert.doesNotMatch(submitNote(params), /Express/);
+    assert.equal(expressCentsFor([line(TEE)]), EXPRESS_SHIPPING_CENTS);
   });
 
   it("isn't offered on an order priced for a European country", () => {
     const priced = priceStoreCart([line(TEE)], [], "NO");
     if ("error" in priced) return; // This tee may not be open to Norway; then there is no such order.
     assert.equal(priced.express, false);
+    assert.equal(priced.expressCents, 0);
+  });
+
+  it("is passed on by the store's checkout route only when the cart sends express: true", () => {
+    const route = readFileSync("app/api/catalog/checkout/route.ts", "utf8");
+    assert.match(route, /express: body\?\.express === true,/);
   });
 });
 
@@ -260,7 +369,7 @@ const ADDRESS = { line1: "1 Main St", line2: null, city: "Portland", state: "OR"
 function phoneField(value: string | null): Stripe.Checkout.Session.CustomField {
   return {
     key: PHONE_FIELD_KEY,
-    label: { type: "custom", custom: PHONE_FIELD_LABEL },
+    label: { type: "custom", custom: "Phone number, needed for Express" },
     optional: true,
     type: "numeric",
     numeric: { value, default_value: null, maximum_length: 11, minimum_length: 10 },
@@ -270,6 +379,7 @@ function phoneField(value: string | null): Stripe.Checkout.Session.CustomField {
 function paidSession({
   express = false,
   phone = null as string | null,
+  stripePhone = null as string | null,
   country = "US",
   rateAsId = false,
 } = {}): Stripe.Checkout.Session {
@@ -285,7 +395,7 @@ function paidSession({
     payment_status: "paid",
     payment_intent: "pi_3QabcDEFghiJKLmnoPQRstu1",
     metadata: { source: "a-ok-shop-catalog" },
-    customer_details: { name: "Ada Buyer", email: "ada@example.com", phone: null },
+    customer_details: { name: "Ada Buyer", email: "ada@example.com", phone: stripePhone },
     collected_information: { shipping_details: { name: "Ada Buyer", address: { ...ADDRESS, country } } },
     custom_fields: phone === null ? [] : [phoneField(phone)],
     shipping_cost: { amount_total: express ? EXPRESS_SHIPPING_CENTS : 999, shipping_rate: rateAsId ? rate.id : rate },
@@ -323,7 +433,11 @@ describe("an express order as the webhook reads it", () => {
     );
   });
 
-  it("takes the phone number from the optional field, digits only", () => {
+  it("takes the phone number from Stripe's own field, which express checkouts require", () => {
+    assert.equal(toOrder(paidSession({ express: true, stripePhone: "+15035550123" }), [teeLineItem()]).customerPhone, "+15035550123");
+  });
+
+  it("still takes it from the older optional field, for a checkout opened before the change, digits only", () => {
     assert.equal(toOrder(paidSession({ phone: "5035550123" }), [teeLineItem()]).customerPhone, "5035550123");
     assert.equal(toOrder(paidSession({ phone: "15035550123" }), [teeLineItem()]).customerPhone, "15035550123");
     for (const bad of ["123", "25035550123", "", null]) {
@@ -346,6 +460,19 @@ describe("the owner's email for an express order", () => {
     );
     assert.match(email.html, /^\s*<div[^>]*>\s*<p[^>]*>EXPRESS SHIPPING: /);
     assert.match(email.text, /Phone: 5035550123/);
+  });
+
+  it("flags an express order to an address outside the US", () => {
+    const email = ownerAlertEmail(toOrder(paidSession({ express: true, phone: "5035550123", country: "CA" }), [teeLineItem()]), off, retryUntil);
+    assert.equal(
+      email.text.split("\n")[1],
+      "NOT A US ADDRESS: this express order goes to CA, but express is priced for US addresses. Check Printful's express price there before placing it."
+    );
+    assert.match(email.html, /NOT A US ADDRESS/);
+    const us = ownerAlertEmail(toOrder(paidSession({ express: true, phone: "5035550123" }), [teeLineItem()]), off, retryUntil);
+    assert.doesNotMatch(us.text, /NOT A US ADDRESS/);
+    const standard = ownerAlertEmail(toOrder(paidSession({ country: "CA" }), [teeLineItem()]), off, retryUntil);
+    assert.doesNotMatch(standard.text, /NOT A US ADDRESS/);
   });
 
   it("says when the buyer gave no phone number", () => {
@@ -488,13 +615,19 @@ describe("express on the shop's pages", () => {
     assert.match(section, /\{expressCostLine\(\)\} \{expressDeliveryTime\(\)\}/);
   });
 
-  it("the product page and the cart show the short line only where checkout offers express", () => {
+  it("the product page shows the short line, and the cart the Express choice, only where the cart can go express", () => {
     const productPage = read("app/products/[handle]/ProductPageClient.tsx");
     assert.match(productPage, /expressFor\(\[product\.handle\]\) && \(/);
     assert.match(productPage, /\{expressShortLine\(\)\}/);
     const cart = read("app/components/cart/CartDrawer.tsx");
     assert.match(cart, /const cartExpress = expressFor\(cart\.map\(\(item\) => cartLineHandle\(item\)\)\);/);
-    assert.match(cart, /\{cartExpress && <p className="mt-1 text-xs text-dark-light">\{expressShortLine\(\)\}<\/p>\}/);
+    assert.match(cart, /const offerExpress = cartExpress && !destination && !isMonthlyDeals;/);
+    assert.match(cart, /const express = offerExpress && expressPicked;/);
+    assert.match(cart, /\{offerExpress && \(\s*<label/);
+    assert.match(cart, /type="checkbox"/);
+    assert.match(cart, /\{expressCartLine\(\)\}/);
+    // The request asks for express only when the box is ticked on a cart that can go express.
+    assert.match(cart, /\.\.\.\(express \? \{ express: true \} : \{\}\),/);
   });
 
   it("no page types an express price or time of its own", () => {
