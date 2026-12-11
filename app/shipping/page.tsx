@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { deliveryTime, europeAlsoLines } from "@/app/lib/delivery-time";
+import { deliveryTime, europeAlsoLines, expressCostLine, expressDeliveryTime } from "@/app/lib/delivery-time";
 import { openEuropeCountries } from "@/app/lib/europe";
 import { formatCents } from "@/app/lib/free-shipping";
 import { shareMetadata } from "@/app/lib/share";
@@ -47,7 +47,8 @@ export default function ShippingPage() {
               Orders of {formatCents(FREE_SHIPPING_THRESHOLD_CENTS)} or more ship free, counted on the items
               before any discount code.
             </li>
-            <li>Below that, shipping is a flat {formatCents(FLAT_SHIPPING_CENTS)} per order.</li>
+            <li>Below that, standard shipping is a flat {formatCents(FLAT_SHIPPING_CENTS)} per order.</li>
+            <li>{expressCostLine()}</li>
             <li>Prices and shipping are in US dollars, and the shipping charge shows at checkout before you pay.</li>
           </ul>
         </section>
@@ -55,6 +56,7 @@ export default function ShippingPage() {
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">How long it takes</h2>
           <p className="mb-4">Every piece is printed or embroidered for your order. {deliveryTime()}</p>
+          <p className="mb-4">{expressDeliveryTime()}</p>
           <p className="mb-4">
             Business days are Monday to Friday. These times are our print partner&apos;s estimates, not
             guarantees.
