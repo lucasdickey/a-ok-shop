@@ -39,6 +39,19 @@ export function formatCents(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
 }
 
+/**
+ * What the cart says in place of the free-shipping note while Express is ticked: express is charged on
+ * every order, so nothing about free shipping, bar that it doesn't apply on an order that would ship free.
+ * "Express shipping for this cart: $15.49." Each sentence is one template literal (the build's minifier
+ * once dropped words between joined ones).
+ */
+export function expressCartShippingLine(expressCents: number, subtotalCents: number): string {
+  const price = formatCents(expressCents);
+  return freeShippingProgress(subtotalCents).qualifies
+    ? `Express shipping for this cart: ${price}. It is charged even though standard shipping would be free.`
+    : `Express shipping for this cart: ${price}.`;
+}
+
 /** "$50", or "$9.99" when there are cents. */
 function formatDollars(cents: number): string {
   return cents % 100 === 0 ? `$${cents / 100}` : formatCents(cents);

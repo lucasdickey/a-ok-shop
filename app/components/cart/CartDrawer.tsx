@@ -26,6 +26,8 @@ import {
   type EuropeCountry,
 } from '@/app/lib/europe';
 import { deliveryTime, expressCartLine, expressFor } from '@/app/lib/delivery-time';
+import { expressCartCents } from '@/app/lib/shipping';
+import { expressCartShippingLine, toCents } from '@/app/lib/free-shipping';
 
 /** European countries open for orders (app/lib/europe.ts): fixed when the site is built, empty while all are off. */
 const EUROPE_OPEN = openEuropeCountries();
@@ -445,8 +447,18 @@ export default function CartDrawer() {
                 )}
                 {/* The cap ships to the US only, and the monthly deal has its own checkout, so neither gets the offer. */}
                 {!destination && <CapOffer hidden={isMonthlyDeals} />}
-                {/* Norway pays its shipping on every order, so the free-shipping line is only for the rest. */}
-                {(!destination || EUROPE[destination].freeFromCents !== null) && <FreeShippingNote />}
+                {/* Norway pays its shipping on every order, so the free-shipping line is only for the rest. Express is
+                    charged on every order too, so with it ticked the cart says what express costs instead. */}
+                {express ? (
+                  <p className="mb-3 text-sm font-semibold" aria-live="polite">
+                    {expressCartShippingLine(
+                      expressCartCents(cart.map((item) => ({ handle: cartLineHandle(item), quantity: item.quantity }))),
+                      toCents(subtotal)
+                    )}
+                  </p>
+                ) : (
+                  (!destination || EUROPE[destination].freeFromCents !== null) && <FreeShippingNote />
+                )}
                 {destination ? (
                   <div className="mt-1">
                     <p className="micro text-[10px] text-dark-light">
@@ -485,6 +497,7 @@ export default function CartDrawer() {
                     {/* The Christmas dates are for the US and Canada only. */}
                     <ChristmasOrderBy
                       placement="cart"
+                      express={express}
                       className="mt-1"
                       lines={cart.map((item) => ({ handle: cartLineHandle(item), color: item.color }))}
                     />
