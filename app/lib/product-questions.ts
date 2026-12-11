@@ -48,6 +48,7 @@ export const MAKERS: Readonly<
   },
   bc3501: {
     maker: "Bella + Canvas",
+    group: "Fair Labor Association",
     listedBy: "a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories",
   },
   gildan18500: {
