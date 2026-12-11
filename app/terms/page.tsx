@@ -1,5 +1,6 @@
 import { shareMetadata } from '@/app/lib/share';
 import React from 'react';
+import { expressCostLine, expressDeliveryTime } from '@/app/lib/delivery-time';
 
 export const metadata = shareMetadata({
   path: '/terms',
@@ -90,6 +91,9 @@ export default function TermsOfService() {
             Shipping costs are calculated at checkout based on your location and selected shipping
             method. We are not responsible for delays caused by shipping carriers, customs, or
             circumstances beyond our control.
+          </p>
+          <p className="mb-4">
+            {expressCostLine()} {expressDeliveryTime()}
           </p>
         </section>
 

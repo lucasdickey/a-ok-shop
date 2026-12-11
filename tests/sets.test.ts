@@ -21,7 +21,14 @@ import {
   type CartItemInput,
   type PricedCart,
 } from "@/app/lib/store-checkout";
-import { FREE_SHIPPING_THRESHOLD_CENTS } from "@/app/lib/shipping";
+import {
+  EXPRESS_SPEED,
+  FREE_SHIPPING_THRESHOLD_CENTS,
+  SHIPPING_SPEED_KEY,
+  expressCartCents,
+  expressShippingCents,
+} from "@/app/lib/shipping";
+import { expressCartShippingLine } from "@/app/lib/free-shipping";
 import { getClothingSizes, sizesInColor } from "@/app/lib/sizes";
 import { MONTHLY_DEAL, monthlyDealVariantId } from "@/app/lib/monthly-deal";
 import { priceMonthlyDealLines } from "@/app/lib/monthly-deal-checkout";
@@ -341,6 +348,70 @@ describe("checkout prices sets itself", () => {
     sent.length = 0;
     await createStoreCheckoutSession(stripe, [item(TEE, { size: "M" })], { baseUrl: "https://a-ok.ai" });
     assert.equal(sent[0].metadata?.set_items, undefined);
+  });
+});
+
+/* ------------------------------------------------------------------ with express */
+
+describe("sets with express shipping", () => {
+  const twoTees = () => [item(TEE, { size: "M" }), item(OTHER_TEE, { size: "L" })];
+
+  it("charges express on the garments, whatever the set takes off, and keeps the set prices", async () => {
+    const cart = priced(twoTees());
+    assert.equal(cart.setItems, 2);
+    assert.ok(cart.express, "two tees can go express");
+    // Express counts pieces, not dollars: the same as two tees at full price.
+    assert.equal(cart.expressCents, expressShippingCents([{ productType: "T-Shirts", quantity: 2 }]));
+    // The cart works out the same express price from its lines' handles.
+    assert.equal(cart.expressCents, expressCartCents([{ handle: TEE, quantity: 1 }, { handle: OTHER_TEE, quantity: 1 }]));
+
+    const sent: Stripe.Checkout.SessionCreateParams[] = [];
+    const stripe = {
+      checkout: {
+        sessions: {
+          create: async (params: Stripe.Checkout.SessionCreateParams) => {
+            sent.push(params);
+            return { id: "cs_test_set_express", url: "https://checkout.stripe.com/c/pay/x" } as Stripe.Checkout.Session;
+          },
+          list: async () => ({ data: [] }),
+        },
+      },
+    } as unknown as Stripe;
+    const result = await createStoreCheckoutSession(stripe, twoTees(), { baseUrl: "https://a-ok.ai", express: true });
+    assert.ok(!("error" in result), "error" in result ? result.error : "");
+    const params = sent[0];
+    assert.deepEqual(
+      params.line_items?.map((line) => line.price_data?.unit_amount),
+      cart.lineItems.map((line) => line.price_data?.unit_amount)
+    );
+    assert.equal(params.metadata?.set_items, "2");
+    assert.equal(params.shipping_options?.length, 1);
+    const rate = params.shipping_options?.[0].shipping_rate_data;
+    assert.equal(rate?.fixed_amount?.amount, cart.expressCents);
+    assert.equal(rate?.metadata?.[SHIPPING_SPEED_KEY], EXPRESS_SPEED);
+    assert.deepEqual(params.shipping_address_collection?.allowed_countries, ["US"]);
+    assert.equal(params.phone_number_collection?.enabled, true);
+  });
+
+  it("tells the shopper express is charged even where the set subtotal ships free", () => {
+    const cart = priced(twoTees());
+    // Free standard shipping is judged on the subtotal after the set price, in the cart and at checkout alike.
+    const free = cart.subtotalCents >= FREE_SHIPPING_THRESHOLD_CENTS;
+    assert.equal(cart.shippingCents === 0, free);
+    assert.equal(/charged even though standard shipping would be free/.test(expressCartShippingLine(cart.expressCents, cart.subtotalCents)), free);
+  });
+
+  it("offers no express for a tee and the cap, which Printful won't ship express", async () => {
+    const cart = priced([item(TEE, { size: "M" }), item(CAP)]);
+    assert.equal(cart.setItems, 2);
+    assert.equal(cart.express, false);
+    assert.equal(cart.expressCents, 0);
+    const stripe = { checkout: { sessions: { create: async () => assert.fail("no session") } } } as unknown as Stripe;
+    const result = await createStoreCheckoutSession(stripe, [item(TEE, { size: "M" }), item(CAP)], {
+      baseUrl: "https://a-ok.ai",
+      express: true,
+    });
+    assert.ok("error" in result && /Express isn't offered/.test(result.error));
   });
 });
 

@@ -8,7 +8,7 @@ import ShippingNotice from '@/app/components/ShippingNotice';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyColors, usOnlyPlace } from '@/app/lib/us-only';
 import { europeCountriesFor, openEuropeCountries } from '@/app/lib/europe';
-import { europeShortLine } from '@/app/lib/delivery-time';
+import { europeShortLine, expressFor, expressShortLine } from '@/app/lib/delivery-time';
 import { showsOneSize, sizesInColor } from '@/app/lib/sizes';
 import GoesWith from '@/app/components/product/GoesWith';
 import SizeChart from '@/app/components/product/SizeChart';
@@ -320,6 +320,10 @@ export function ProductDetails({
           alsoTo.length > 0 ? regionName(shipsUsOnly ? ['US'] : ['US', 'CA']) : undefined
         )}
       </p>
+      {/* Paid express to US addresses, as checkout offers it: not for the cap, nor a product with no delivery time on record. */}
+      {expressFor([product.handle]) && (
+        <p className="mt-1 text-xs text-dark-light">{expressShortLine()}</p>
+      )}
       {/* Sets (app/lib/sets.ts): this item with a second tee, or a tee with the cap, 10% off both. */}
       {setLine && <p className="mt-1 text-xs text-dark-light">{setLine}</p>}
       {/* Each open European country's charge and time; nothing while every country is closed. */}

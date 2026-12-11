@@ -27,7 +27,9 @@ import {
   shipsToEurope,
   type EuropeCountry,
 } from '@/app/lib/europe';
-import { deliveryTime } from '@/app/lib/delivery-time';
+import { deliveryTime, expressCartLine, expressFor } from '@/app/lib/delivery-time';
+import { expressCartCents } from '@/app/lib/shipping';
+import { expressCartShippingLine, toCents } from '@/app/lib/free-shipping';
 
 /** European countries open for orders (app/lib/europe.ts): fixed when the site is built, empty while all are off. */
 const EUROPE_OPEN = openEuropeCountries();
@@ -42,6 +44,11 @@ export default function CartDrawer() {
   // Lines that keep the whole order to US addresses (app/lib/us-only.ts), said before Stripe's page.
   // Checkout works this out again on the server; this is only the note.
   const usOnlyLines = cart.filter((item) => isUsOnly(cartLineHandle(item), item.color)).map((item) => item.title);
+  // Whether this cart can go express: not with the cap or the Operator Turnaround hoodie in it.
+  const cartExpress = expressFor(cart.map((item) => cartLineHandle(item)));
+  // The shopper's Express choice. Stripe's page can't offer a rate to the US alone, so it is made here,
+  // and checkout then takes US addresses only and asks for a phone number (app/lib/store-checkout.ts).
+  const [expressPicked, setExpressPicked] = useState(false);
   // True from the Checkout press until Stripe's page opens, so a second press
   // doesn't open a second checkout.
   const [checkingOut, setCheckingOut] = useState(false);
@@ -63,6 +70,9 @@ export default function CartDrawer() {
     };
   }, []);
   const destination = offerEurope && shipTo ? shipTo : null;
+  // Express goes to the US only, never with a European destination or the monthly deal's own checkout.
+  const offerExpress = cartExpress && !destination && !isMonthlyDeals;
+  const express = offerExpress && expressPicked;
   // Open European countries every line can go to, for the US and Canada notice: none while all are closed.
   const cartAlsoTo = offerEurope
     ? EUROPE_OPEN.filter((country) => cart.every((item) => shipsToEurope(country, cartLineHandle(item), item.color)))
@@ -215,6 +225,7 @@ export default function CartDrawer() {
           // Checkout tags the order only if the cart really holds the cap (app/lib/cap-offer.ts).
           cart_offer: cartOfferField(cart),
           ...(destination ? { ship_to: destination } : {}),
+          ...(express ? { express: true } : {}),
           // Stripe's Back arrow returns to this page with the cart open (app/lib/cart-open.ts).
           return_path: window.location.pathname,
         }),
@@ -438,8 +449,18 @@ export default function CartDrawer() {
                 )}
                 {/* The cap ships to the US only, and the monthly deal has its own checkout, so neither gets the offer. */}
                 {!destination && <CapOffer hidden={isMonthlyDeals} />}
-                {/* Norway pays its shipping on every order, so the free-shipping line is only for the rest. */}
-                {(!destination || EUROPE[destination].freeFromCents !== null) && <FreeShippingNote />}
+                {/* Norway pays its shipping on every order, so the free-shipping line is only for the rest. Express is
+                    charged on every order too, so with it ticked the cart says what express costs instead. */}
+                {express ? (
+                  <p className="mb-3 text-sm font-semibold" aria-live="polite">
+                    {expressCartShippingLine(
+                      expressCartCents(cart.map((item) => ({ handle: cartLineHandle(item), quantity: item.quantity }))),
+                      toCents(subtotal)
+                    )}
+                  </p>
+                ) : (
+                  (!destination || EUROPE[destination].freeFromCents !== null) && <FreeShippingNote />
+                )}
                 {destination ? (
                   <div className="mt-1">
                     <p className="micro text-[10px] text-dark-light">
@@ -461,9 +482,24 @@ export default function CartDrawer() {
                       alsoTo={cartAlsoTo}
                       limit={usOnlyLines.length > 0 ? usOnlyNote(usOnlyLines) : undefined}
                     />
+                    {/* Paid express, chosen here, where this cart can go express (expressFor). */}
+                    {offerExpress && (
+                      <label className="mt-2 flex items-start gap-2 text-xs text-dark-light">
+                        <input
+                          type="checkbox"
+                          className="mt-0.5"
+                          checked={expressPicked}
+                          onChange={(event) => setExpressPicked(event.target.checked)}
+                        />
+                        <span>
+                          <span className="font-bold text-dark">Express to a US address</span>: {expressCartLine()}
+                        </span>
+                      </label>
+                    )}
                     {/* The Christmas dates are for the US and Canada only. */}
                     <ChristmasOrderBy
                       placement="cart"
+                      express={express}
                       className="mt-1"
                       lines={cart.map((item) => ({ handle: cartLineHandle(item), color: item.color }))}
                     />
