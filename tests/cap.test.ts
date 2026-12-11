@@ -30,6 +30,9 @@ const FILE = "merch/2026-12-09-cap/a-ok-cap-front-embroidery.png";
 // Printful catalog variants of product 1686, read from Printful's product page on 9 December 2026.
 const VARIANTS: Record<string, number> = { Ivory: 53146, Black: 53139, Granite: 53144 };
 const TEE = "a-ok-auto-compact-tee"; // a $30 tee that ships to Canada too
+const PAGE = path.join(root, "app/products/[handle]/ProductPageClient.tsx");
+// The product page's "Size / One size" line and the conditions that show it.
+const ONE_SIZE_LINE = /\{!isClothingItem &&[^{}]*?!variants\.some\(\(v\) => optionOf\(v, 'size'\)\) && \(\s*<p[^>]*>Size \/ One size<\/p>/;
 
 const SETTINGS: PrintfulSettings = {
   token: "test-token",
@@ -108,8 +111,22 @@ describe("the A-OK cap in the catalog", () => {
     for (const { node } of product.variants.edges) {
       assert.ok(!node.selectedOptions?.some((o) => o.name.toLowerCase() === "size"), node.id);
     }
-    const page = readFileSync(path.join(root, "app/products/[handle]/ProductPageClient.tsx"), "utf8");
-    assert.match(page, /\{!isClothingItem && !variants\.some\(\(v\) => optionOf\(v, 'size'\)\) && \(\s*<p[^>]*>Size \/ One size<\/p>/);
+    assert.ok(!product.tags.some((tag) => tag.toLowerCase() === "digital"));
+    assert.match(readFileSync(PAGE, "utf8"), ONE_SIZE_LINE);
+  });
+
+  it("leaves the One size line off the digital sticker, a download with no size", () => {
+    const sticker = getProductByHandle("a-ok-machine-payable-sticker");
+    assert.ok(sticker, "the digital sticker is in the catalog");
+    // It meets every other condition for the line, so only the digital check keeps it off.
+    assert.equal(isClothing(sticker.productType, sticker.tags), false);
+    assert.ok(sticker.tags.some((tag) => tag.toLowerCase() === "digital"));
+    for (const { node } of sticker.variants.edges) {
+      assert.ok(!node.selectedOptions?.some((o) => o.name.toLowerCase() === "size"), node.id);
+    }
+    const page = readFileSync(PAGE, "utf8");
+    assert.match(page, ONE_SIZE_LINE);
+    assert.match(page.match(ONE_SIZE_LINE)![0], /\.some\(\(tag: string\) => tag\.toLowerCase\(\) === 'digital'\)/);
   });
 
   it("ships to the US only, in every colour", () => {

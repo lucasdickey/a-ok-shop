@@ -349,8 +349,11 @@ export function ProductDetails({
           value={chosenSize}
         />
       )}
-      {/* A product that takes no size, like the cap, says so where the size picker would be. */}
-      {!isClothingItem && !variants.some((v) => optionOf(v, 'size')) && (
+      {/* A product that takes no size, like the cap, says so where the size picker would be. A digital
+          item (tagged "digital", like the machine-payable sticker) is a download, so it has no size line. */}
+      {!isClothingItem &&
+        !(product?.tags ?? []).some((tag: string) => tag.toLowerCase() === 'digital') &&
+        !variants.some((v) => optionOf(v, 'size')) && (
         <p className="micro mt-6">Size / One size</p>
       )}
       {isClothingItem && hasSizeOptions && sizeChart?.sizeUp && (
