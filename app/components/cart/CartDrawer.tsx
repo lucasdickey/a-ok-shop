@@ -25,7 +25,7 @@ import {
   shipsToEurope,
   type EuropeCountry,
 } from '@/app/lib/europe';
-import { deliveryTime } from '@/app/lib/delivery-time';
+import { deliveryTime, expressFor, expressShortLine } from '@/app/lib/delivery-time';
 
 /** European countries open for orders (app/lib/europe.ts): fixed when the site is built, empty while all are off. */
 const EUROPE_OPEN = openEuropeCountries();
@@ -40,6 +40,8 @@ export default function CartDrawer() {
   // Lines that keep the whole order to US addresses (app/lib/us-only.ts), said before Stripe's page.
   // Checkout works this out again on the server; this is only the note.
   const usOnlyLines = cart.filter((item) => isUsOnly(cartLineHandle(item), item.color)).map((item) => item.title);
+  // Whether checkout will offer paid express for this cart: not with the cap in it.
+  const cartExpress = expressFor(cart.map((item) => cartLineHandle(item)));
   // True from the Checkout press until Stripe's page opens, so a second press
   // doesn't open a second checkout.
   const [checkingOut, setCheckingOut] = useState(false);
@@ -459,6 +461,8 @@ export default function CartDrawer() {
                       alsoTo={cartAlsoTo}
                       limit={usOnlyLines.length > 0 ? usOnlyNote(usOnlyLines) : undefined}
                     />
+                    {/* Paid express, when checkout will offer it for this cart (expressFor). */}
+                    {cartExpress && <p className="mt-1 text-xs text-dark-light">{expressShortLine()}</p>}
                     {/* The Christmas dates are for the US and Canada only. */}
                     <ChristmasOrderBy
                       placement="cart"
