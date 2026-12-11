@@ -207,10 +207,9 @@ function dollars(cents: number): string {
 
 /** The express price rule: "$12.99 for the first piece, plus $2.50 for each more tee and $6.99 for each more hoodie or sweatshirt". */
 export function expressPriceWords(): string {
-  return (
-    `${dollars(EXPRESS_SHIPPING_CENTS)} for the first piece, plus ${dollars(EXPRESS_EXTRA_TEE_CENTS)} for each more tee ` +
-    `and ${dollars(EXPRESS_EXTRA_HEAVY_CENTS)} for each more hoodie or sweatshirt`
-  );
+  // One template literal: the build's minifier dropped " for each more tee " when two were joined with +.
+  const [first, tee, heavy] = [EXPRESS_SHIPPING_CENTS, EXPRESS_EXTRA_TEE_CENTS, EXPRESS_EXTRA_HEAVY_CENTS].map(dollars);
+  return `${first} for the first piece, plus ${tee} for each more tee and ${heavy} for each more hoodie or sweatshirt`;
 }
 
 /** The express price, for the shipping page and the Terms. */
