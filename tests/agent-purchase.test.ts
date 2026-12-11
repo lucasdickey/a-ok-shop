@@ -251,7 +251,9 @@ test("dry run: prices the order like the payment request, and calls nothing", as
   assert.equal(quote.shipping_cents, tee.cents < 5000 ? 999 : 0);
   assert.equal(quote.total_cents, quote.subtotal_cents + quote.shipping_cents);
   assert.equal(quote.line_items[0].size, "M");
-  assert.equal(quote.line_items[0].variant_id, tee.variant.id);
+  // The route uses the variant of the size chosen (#185), here M in the tee's own color.
+  const teeColor = tee.variant.selectedOptions?.find((option) => option.name === "Color")?.value ?? "";
+  assert.equal(quote.line_items[0].variant_id, inColor("a-ok-sovereign-tee", teeColor).variantId);
   assert.deepEqual(quote.shipping_countries, ["US", "CA"]);
   assert.equal(quote.ships_to, "US");
   assert.match(quote.note, /nothing was charged/);

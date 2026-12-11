@@ -1,8 +1,10 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { track } from '@/app/lib/analytics';
 import { withHandles } from '@/app/lib/goes-with-card';
+import type { CartOfferTag } from '@/app/lib/cap-offer';
+import { afterAdd, takeCartOpenParam } from '@/app/lib/cart-open';
 
 export type CartItem = {
   id: string;
@@ -18,11 +20,19 @@ export type CartItem = {
   handle?: string;
   size?: string;
   color?: string;
+  /** Added from the cart's cap offer (app/lib/cap-offer.ts), so checkout can tag the order. */
+  offer?: CartOfferTag;
 };
+
+/** A short note after an add that didn't open the cart (see addToCart). */
+export type CartAddedNote = { title: string; key: number; options?: string };
 
 type CartContextType = {
   cart: CartItem[];
   isOpen: boolean;
+  /** Set after an add to a cart that already held items: the page stays in view, with a note. */
+  added: CartAddedNote | null;
+  dismissAdded: () => void;
   openCart: () => void;
   closeCart: () => void;
   addToCart: (item: CartItem) => void;
@@ -53,18 +63,29 @@ export default function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [added, setAdded] = useState<CartAddedNote | null>(null);
+  // Whether this page visit has added anything yet: its first add opens the cart.
+  const hasAdded = useRef(false);
 
   // Initialize cart from localStorage
   useEffect(() => {
     setMounted(true);
     const storedCart = localStorage.getItem('cart');
+    let restored: CartItem[] = [];
     if (storedCart) {
       try {
-        setCart(JSON.parse(storedCart));
+        restored = JSON.parse(storedCart);
+        setCart(restored);
       } catch (error) {
         console.error('Failed to parse cart from localStorage:', error);
         localStorage.removeItem('cart');
       }
+    }
+    // Back from Stripe's checkout (app/lib/cart-open.ts): show the cart again, and tidy the address.
+    const { open, search } = takeCartOpenParam(window.location.search);
+    if (open) {
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${search}${window.location.hash}`);
+      if (Array.isArray(restored) && restored.length > 0) setIsOpen(true);
     }
   }, []);
 
@@ -75,8 +96,12 @@ export default function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [cart, mounted]);
 
-  const openCart = () => setIsOpen(true);
+  const openCart = () => {
+    setAdded(null);
+    setIsOpen(true);
+  };
   const closeCart = () => setIsOpen(false);
+  const dismissAdded = useCallback(() => setAdded(null), []);
 
   const addToCart = (item: CartItem) => {
     // Report only what actually lands in the cart; lines are capped at MAX_QUANTITY_PER_ITEM.
@@ -113,7 +138,15 @@ export default function CartProvider({ children }: { children: ReactNode }) {
         color: item.color,
       });
     }
-    openCart();
+    // The visit's first add opens the cart; later ones show a short note instead (app/lib/cart-open.ts).
+    const next = afterAdd({ addedThisVisit: hasAdded.current, linesBefore: cart.length, isOpen });
+    hasAdded.current = true;
+    if (next === 'open') openCart();
+    // Size and colour lead, so a second size of the same shirt reads plainly on a narrow screen.
+    else if (next === 'note') {
+      const options = [item.size, item.color].filter(Boolean).join(' ');
+      setAdded({ title: options ? item.title.split(' - ')[0] : item.title, options: options || undefined, key: Date.now() });
+    }
   };
 
   const removeFromCart = (id: string) => {
@@ -167,6 +200,8 @@ export default function CartProvider({ children }: { children: ReactNode }) {
       value={{
         cart,
         isOpen,
+        added,
+        dismissAdded,
         openCart,
         closeCart,
         addToCart,

@@ -12,11 +12,14 @@ import {
 } from "@/app/lib/store-checkout";
 import { anyValue, fieldsOf, listOf, quoteFields, unknownFields } from "@/app/lib/request-fields";
 import { getStripeClient } from "@/app/lib/stripe-client";
+import { parseShipTo, type EuropeCountry } from "@/app/lib/europe";
 
 // Agent checkout (ACP): the same Stripe checkout as the store's cart, so agent orders
 // are priced from the catalog, carry size and color, and pay the same shipping.
 // With `dry_run: true` it returns the price, shipping and countries we ship to, and creates
 // no Stripe session: agents testing their flow should use it.
+// `ship_to` names a European country whose setting is on (app/lib/europe.ts): the checkout then
+// takes addresses there only, at its own shipping. While none is on, it is ignored.
 
 type CheckoutRequest = {
   items: CartItemInput[];
@@ -26,6 +29,7 @@ type CheckoutRequest = {
   customer_email?: string;
   locale?: Stripe.Checkout.SessionCreateParams.Locale;
   dry_run: boolean;
+  ship_to?: EuropeCountry;
 };
 
 const MAX_AGENT_METADATA_KEYS = 40;
@@ -47,12 +51,13 @@ const CHECKOUT_FIELDS = fieldsOf({
   metadata: anyValue,
   locale: anyValue,
   dry_run: anyValue,
+  ship_to: anyValue,
 });
 
 function refuseUnknownFields(body: unknown): string | null {
   const unknown = unknownFields(body, CHECKOUT_FIELDS);
   if (unknown.length === 0) return null;
-  return `${unknown.length === 1 ? "Unknown field" : "Unknown fields"} ${quoteFields(unknown)}. The checkout takes cart ({ items: [{ variantId, quantity, size, color }] }), customer ({ email }), success_url, cancel_url, metadata, locale and dry_run. To test without opening a checkout, send "dry_run": true. No checkout was opened.`;
+  return `${unknown.length === 1 ? "Unknown field" : "Unknown fields"} ${quoteFields(unknown)}. The checkout takes cart ({ items: [{ variantId, quantity, size, color }] }), customer ({ email }), success_url, cancel_url, metadata, locale, ship_to and dry_run. To test without opening a checkout, send "dry_run": true. No checkout was opened.`;
 }
 
 function normaliseMetadata(value: unknown) {
@@ -115,6 +120,8 @@ function parseRequest(payload: unknown): CheckoutRequest {
   }
 
   const email = data.customer?.email;
+  const destination = parseShipTo(data.ship_to);
+  if ("error" in destination) throw new Error(destination.error);
   return {
     items,
     success_url: webAddress(data.success_url ?? data.successUrl),
@@ -123,6 +130,7 @@ function parseRequest(payload: unknown): CheckoutRequest {
     customer_email: typeof email === "string" && email ? email : undefined,
     locale: typeof data.locale === "string" ? (data.locale as CheckoutRequest["locale"]) : undefined,
     dry_run: isDryRun(data.dry_run),
+    ...(destination.shipTo ? { ship_to: destination.shipTo } : {}),
   };
 }
 
@@ -153,7 +161,7 @@ export async function POST(request: NextRequest) {
   if (payload.dry_run) {
     // The caller here is the agent's server, not the shopper, so its country says nothing
     // about where the order ships: leave it out of the quote.
-    const quote = quoteStoreCheckout(payload.items, { country: null });
+    const quote = quoteStoreCheckout(payload.items, { country: null, shipTo: payload.ship_to });
     if ("error" in quote) {
       return NextResponse.json({ error: quote.error }, { status: 400, headers });
     }
@@ -188,6 +196,7 @@ export async function POST(request: NextRequest) {
       // retry with the same idempotency key identical when the agent retries from elsewhere.
       labels: buildCheckoutLabels({ channel: "agent_api", country: null }),
       idempotencyKey,
+      shipTo: payload.ship_to,
     });
 
     if ("error" in result) {

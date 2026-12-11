@@ -35,7 +35,18 @@ const nextConfig = {
     ];
   },
   async headers() {
+    // The thank-you pages, whose address holds the order reference (?session_id=): the next page, on
+    // this site or another, gets only "https://a-ok.ai/" as its referrer, so the reference goes no
+    // further. PostHog also waits on any page whose referrer holds one (postHogConfig in
+    // app/lib/analytics.ts), which this keeps from happening on the shop's own pages. The gift card
+    // page sends no referrer at all (app/gift/[ref]/share.ts).
+    // The mailing list's unsubscribe page, whose address holds a subscriber's private token (?t=), the same.
+    const orderRefPages = ['/checkout/success', '/monthly-deals/success', '/newsletter/unsubscribe'].map((source) => ({
+      source,
+      headers: [{ key: 'Referrer-Policy', value: 'strict-origin' }],
+    }));
     return [
+      ...orderRefPages,
       {
         // Apply CORS headers to .well-known manifest files for agent discovery
         source: '/.well-known/:path*',

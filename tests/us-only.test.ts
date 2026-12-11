@@ -6,6 +6,7 @@ import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { createStoreCheckoutSession, quoteStoreCheckout, type CartItemInput } from "@/app/lib/store-checkout";
 import { cartShippingCountries, isUsOnly, US_ONLY, usOnlyColors, usOnlyNote } from "@/app/lib/us-only";
 import { regionName, shipsTo } from "@/app/lib/shipping";
+import { checkoutDeliveryNote } from "@/app/lib/delivery-time";
 import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE } from "@/app/lib/monthly-deal";
 import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
 import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
@@ -119,8 +120,38 @@ test("a cart of fast items keeps both countries", async () => {
   // The submit line is the shop's usual delivery note, with no US-only wording added.
   assert.equal(
     stripeText(params, "submit"),
-    "Printed to order. Delivery takes about 7-10 business days in the US and 6-9 in Canada.",
+    checkoutDeliveryNote(),
   );
+});
+
+test("the Mixture of Apes tee's Gray reaches Canada, and its Green stays US only", async () => {
+  // Read 2026-12-10 at 2XL: Asphalt (Gray) 5-8 business days to Canada, Sage (Green) 10-12.
+  const handle = "mixture-of-apes-finetuned-personalities-tee";
+  const gray = await sessionFor([line(handle, "Gray")]);
+  assert.deepEqual(gray.shipping_address_collection?.allowed_countries, ["US", "CA"]);
+  assert.equal(stripeText(gray, "shipping_address"), undefined);
+
+  const green = await sessionFor([line(handle, "Green")]);
+  assert.deepEqual(green.shipping_address_collection?.allowed_countries, ["US"]);
+  assert.match(stripeText(green, "shipping_address") ?? "", /in Green, so this order ships to US addresses only/);
+
+  // A cart with both goes to the US only, and names only the Green.
+  const both = await sessionFor([line(handle, "Gray"), line(handle, "Green")]);
+  assert.deepEqual(both.shipping_address_collection?.allowed_countries, ["US"]);
+  assert.doesNotMatch(stripeText(both, "shipping_address") ?? "", /Gray/);
+});
+
+test("the Baby Ape tee's White reaches Canada, and its Natural stays US only, as on the other 3001 tees", async () => {
+  // Bella + Canvas 3001: White 6-9 business days to Canada, Natural 10-12 (read 2026-12-08).
+  const handle = "a-ok-baby-ape-little-operator";
+  assert.deepEqual(US_ONLY[handle], US_ONLY["a-ok-all-angles-tee"]);
+  const white = await sessionFor([line(handle, "White")]);
+  assert.deepEqual(white.shipping_address_collection?.allowed_countries, ["US", "CA"]);
+  assert.equal(stripeText(white, "shipping_address"), undefined);
+
+  const natural = await sessionFor([line(handle, "Natural")]);
+  assert.deepEqual(natural.shipping_address_collection?.allowed_countries, ["US"]);
+  assert.match(stripeText(natural, "shipping_address") ?? "", /in Natural, so this order ships to US addresses only/);
 });
 
 test("the color comes from the variant the server resolves, not from what the browser says", async () => {
@@ -134,7 +165,7 @@ test("the color comes from the variant the server resolves, not from what the br
 });
 
 test("products closed in every color ship to the US only", async () => {
-  for (const handle of ["a-ok-blueprint-sweatshirt", "a-ok-data-augmentation-tee", "a-ok-baby-ape-little-operator"]) {
+  for (const handle of ["a-ok-blueprint-sweatshirt", "a-ok-operator-turnaround-hoodie", "a-ok-the-typewriter"]) {
     const product = getProductByHandle(handle);
     assert.ok(product);
     const variant = product.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale);
@@ -220,6 +251,11 @@ test("the machine-payments purchase refuses a Canadian address for a slow color"
 
 test("every entry in the US-only list names a product and colors the shop sells", () => {
   const products = new Map(getAllProducts().map((product) => [product.handle, product]));
+  // An archived product keeps its entry, so it ships under the same rule if it comes back on sale.
+  for (const handle of Object.keys(US_ONLY)) {
+    const archived = getProductByHandle(handle, { includeArchived: true });
+    if (archived?.archived) products.set(handle, archived);
+  }
   for (const [handle, rule] of Object.entries(US_ONLY)) {
     // The monthly deal isn't in the catalog: its colors come from app/lib/monthly-deal.ts.
     if (handle === MONTHLY_DEAL_HANDLE) {

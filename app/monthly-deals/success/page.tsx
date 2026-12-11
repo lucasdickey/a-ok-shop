@@ -3,26 +3,49 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
+import OrderPicks from "@/app/components/OrderPicks";
+import { deliveryTime } from "@/app/lib/delivery-time";
+import type { ShippingCountry } from "@/app/lib/shipping";
+
+// What the order lookup answers (app/lib/order-summary.ts): items and amounts, nothing about the buyer.
+type OrderSummary = {
+  lines: { name: string; size?: string; color?: string; quantity: number; amountTotal: number }[];
+  currency: string;
+  amountSubtotal: number;
+  amountShipping: number;
+  amountTax: number;
+  amountTotal: number;
+  // Where this order's checkout let it ship: the US only for the deal hoodie (app/lib/us-only.ts).
+  shipsTo: ShippingCountry[];
+};
+
+const money = (amount: number) => `$${(amount / 100).toFixed(2)}`;
 
 function MonthlyDealsSuccessContent() {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id");
-  const [sessionData, setSessionData] = useState<any>(null);
+  const [sessionData, setSessionData] = useState<OrderSummary | null>(null);
+  const [tooManyLookups, setTooManyLookups] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (sessionId) {
       // Clear the cart after successful checkout
       localStorage.removeItem('cart');
-      // Fetch session details
-      fetch(`/api/monthly-deals/checkout-session?session_id=${sessionId}`)
-        .then((response) => response.json())
-        .then((data) => {
-          setSessionData(data);
+      // The order's summary. The reference goes in the body, so it stays out of request logs.
+      fetch("/api/monthly-deals/checkout-session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ref: sessionId }),
+      })
+        .then(async (response) => {
+          if (response.status === 429) setTooManyLookups(true);
+          const data = response.ok ? await response.json() : null;
+          setSessionData(data?.order ?? null);
           setLoading(false);
         })
-        .catch((error) => {
-          console.error("Error fetching session:", error);
+        .catch(() => {
           setLoading(false);
         });
     } else {
@@ -36,6 +59,21 @@ function MonthlyDealsSuccessContent() {
         <div className="max-w-2xl mx-auto">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#8B1E24] mx-auto mb-4"></div>
           <p className="text-gray-600">Loading order confirmation...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (sessionId && tooManyLookups) {
+    return (
+      <div className="container mx-auto py-16 px-8 text-center">
+        <div className="max-w-2xl mx-auto">
+          <h1 className="text-3xl font-bebas-neue text-dark mb-4">
+            PLEASE HOLD
+          </h1>
+          <p className="text-gray-600 mb-8">
+            Too many order lookups from here lately. Wait a few minutes, then reload this page.
+          </p>
         </div>
       </div>
     );
@@ -75,28 +113,28 @@ function MonthlyDealsSuccessContent() {
           <p className="text-xl text-gray-600 mb-2">
             Thank you for your purchase
           </p>
-          {sessionData.customer_details?.email && (
-            <p className="text-gray-500">
-              Confirmation sent to {sessionData.customer_details.email}
-            </p>
-          )}
         </div>
 
         {/* Order Details */}
         <div className="bg-gray-50 rounded-lg p-6 border-2 border-gray-200 mb-8 text-left">
           <h2 className="text-xl font-bebas-neue mb-4 text-center">ORDER DETAILS</h2>
           
-          {sessionData.line_items?.data && (
+          {sessionData.lines.length > 0 && (
             <div className="space-y-3 mb-4">
-              {sessionData.line_items.data.map((item: any, index: number) => (
+              {sessionData.lines.map((item, index) => (
                 <div key={index} className="flex justify-between items-center">
                   <div>
-                    <span className="font-medium">{item.description}</span>
+                    <span className="font-medium">{item.name}</span>
                     {item.quantity > 1 && (
                       <span className="text-gray-600"> (Qty: {item.quantity})</span>
                     )}
+                    {(item.color || item.size) && (
+                      <span className="block text-sm text-gray-600">
+                        {[item.color, item.size].filter(Boolean).join(" / ")}
+                      </span>
+                    )}
                   </div>
-                  <span>${(item.amount_total / 100).toFixed(2)}</span>
+                  <span>{money(item.amountTotal)}</span>
                 </div>
               ))}
             </div>
@@ -107,45 +145,27 @@ function MonthlyDealsSuccessContent() {
           <div className="space-y-2">
             <div className="flex justify-between">
               <span>Subtotal:</span>
-              <span>${((sessionData.amount_subtotal || 0) / 100).toFixed(2)}</span>
+              <span>{money(sessionData.amountSubtotal)}</span>
             </div>
-            {sessionData.total_details?.amount_shipping > 0 && (
+            {sessionData.amountShipping > 0 && (
               <div className="flex justify-between">
                 <span>Shipping:</span>
-                <span>${(sessionData.total_details.amount_shipping / 100).toFixed(2)}</span>
+                <span>{money(sessionData.amountShipping)}</span>
               </div>
             )}
-            {sessionData.total_details?.amount_tax > 0 && (
+            {sessionData.amountTax > 0 && (
               <div className="flex justify-between">
                 <span>Tax:</span>
-                <span>${(sessionData.total_details.amount_tax / 100).toFixed(2)}</span>
+                <span>{money(sessionData.amountTax)}</span>
               </div>
             )}
             <hr className="border-gray-300" />
             <div className="flex justify-between font-bebas-neue text-lg">
               <span>TOTAL PAID:</span>
-              <span>${((sessionData.amount_total || 0) / 100).toFixed(2)}</span>
+              <span>{money(sessionData.amountTotal)}</span>
             </div>
           </div>
         </div>
-
-        {/* Shipping Info */}
-        {sessionData.shipping_details && (
-          <div className="bg-blue-50 rounded-lg p-6 border border-blue-200 mb-8">
-            <h3 className="font-bebas-neue text-lg mb-3">SHIPPING TO:</h3>
-            <div className="text-left">
-              <p className="font-medium">{sessionData.customer_details?.name}</p>
-              <p>{sessionData.shipping_details.address.line1}</p>
-              {sessionData.shipping_details.address.line2 && (
-                <p>{sessionData.shipping_details.address.line2}</p>
-              )}
-              <p>
-                {sessionData.shipping_details.address.city}, {sessionData.shipping_details.address.state} {sessionData.shipping_details.address.postal_code}
-              </p>
-              <p>{sessionData.shipping_details.address.country}</p>
-            </div>
-          </div>
-        )}
 
         {/* Next Steps */}
         <div className="bg-yellow-50 rounded-lg p-6 border border-yellow-200 mb-8">
@@ -153,10 +173,23 @@ function MonthlyDealsSuccessContent() {
           <div className="text-left space-y-2 text-yellow-700">
             <p>✓ Your order has been confirmed and payment processed</p>
             <p>✓ You&apos;ll receive an email confirmation shortly</p>
-            <p>✓ Your item is printed to order. Delivery takes about <strong>7-10 business days</strong> in the US and <strong>6-9</strong> in Canada, counted from when it goes to print</p>
+            <p>✓ Your item is made to order. {deliveryTime(undefined, sessionData.shipsTo)}</p>
             <p>✓ You&apos;ll receive tracking information once shipped</p>
           </div>
         </div>
+
+        {/* Gift note: no prices, for handing over while the order is on its way */}
+        {isOrderRef(sessionId) && (
+          <div className="border-2 border-dashed border-dark p-6 mb-8 text-left">
+            <h3 className="font-bebas-neue text-lg mb-2">GIVING IT AS A GIFT?</h3>
+            <p className="mb-4">
+              Print a note to hand over while it&apos;s on its way. It shows what&apos;s coming, with no prices.
+            </p>
+            <Link href={giftCardPath(sessionId)} className="btn btn-outline inline-block">
+              Print a gift note
+            </Link>
+          </div>
+        )}
 
         {/* Action Buttons */}
         <div className="space-y-4">
@@ -169,6 +202,8 @@ function MonthlyDealsSuccessContent() {
             </Link>
           </div>
         </div>
+
+        <OrderPicks orderRef={sessionId} />
 
         {/* Support */}
         <div className="mt-12 pt-8 border-t border-gray-200">

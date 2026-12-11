@@ -1,9 +1,12 @@
 import React from 'react';
+import { shareMetadata } from '@/app/lib/share';
+import { REPORT_PROBLEM_DAYS } from '@/app/lib/returns';
 
-export const metadata = {
+export const metadata = shareMetadata({
+  path: '/returns',
   title: 'Return Policy | A-OK',
-  description: 'Return and refund policy for A-OK'
-};
+  description: 'Return and refund policy for A-OK',
+});
 
 export default function ReturnPolicy() {
   return (
@@ -59,7 +62,7 @@ export default function ReturnPolicy() {
             <li>We&apos;ll provide a prepaid return label and issue a full refund or replacement</li>
           </ul>
           <p className="mb-4">
-            Please report defects within <strong>7 days</strong> of receiving your order.
+            Please report defects within <strong>{REPORT_PROBLEM_DAYS} days</strong> of receiving your order.
           </p>
         </section>
 
@@ -75,7 +78,7 @@ export default function ReturnPolicy() {
             <li>Or provide a full refund if you prefer</li>
           </ul>
           <p className="text-sm text-gray-600">
-            Report incorrect items within <strong>7 days</strong> of delivery.
+            Report incorrect items within <strong>{REPORT_PROBLEM_DAYS} days</strong> of delivery.
           </p>
         </section>
 

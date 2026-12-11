@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { buildProductJsonLd, productMarkdownUrl } from "@/app/lib/agent-docs";
-import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
+import { findCatalogVariant, getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { productShareMetadata } from "@/app/lib/share";
 import { pickGoesWith, toGoesWithCard } from "@/app/lib/goes-with";
-import { CLOTHING_SIZES, getClothingSizes, isClothing } from "@/app/lib/sizes";
+import { CLOTHING_SIZES, getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
+import { garmentOf, sizeChartFor } from "@/app/lib/size-charts";
 import { ProductPageContent } from "./ProductPageClient";
+import TopicLinks from "@/app/components/product/TopicLinks";
+import { topicLinksFor } from "@/app/lib/topic-links";
+import ProductQuestions from "@/app/components/product/ProductQuestions";
+import { productQuestions } from "@/app/lib/product-questions";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +59,8 @@ export default async function ProductPage({
     return {
       url: imageUrl,
       alt: node.altText || product.title,
+      width: node.width,
+      height: node.height,
       color: node.color,
       presentation: node.presentation,
     };
@@ -134,6 +141,26 @@ export default async function ProductPage({
   sizeValues.sort((a, b) => CLOTHING_SIZES.indexOf(a) - CLOTHING_SIZES.indexOf(b));
 
   const hasSizeOptions = sizeValues.length > 0;
+
+  // Printful's measurements for this garment, in the sizes sold in at least one colour; none when no
+  // record names the garment (app/lib/size-charts.ts).
+  const optionOf = (v: (typeof variants)[number], name: string) =>
+    v.selectedOptions?.find((o) => o.name.toLowerCase() === name)?.value;
+  const garment = garmentOf(
+    product,
+    getAllProducts(),
+    (p) => findCatalogVariant(p.variants.edges[0]?.node.id ?? "")?.product.printful?.placement
+  );
+  const sizeChart = isClothingItem
+    ? sizeChartFor(
+        garment,
+        sizesInColor(
+          sizeValues,
+          variants.map((v) => ({ color: optionOf(v, "color"), size: optionOf(v, "size"), available: v.available })),
+          null
+        )
+      )
+    : null;
 
   console.log("Product has size options:", hasSizeOptions);
   console.log("Size options:", sizeValues);
@@ -338,7 +365,22 @@ export default async function ProductPage({
         colorAvailability={colorAvailability}
         requestedColor={typeof searchParams.color === "string" ? searchParams.color : undefined}
         goesWith={goesWith}
+        sizeChart={sizeChart}
       />
+      {/* Answers to what decides a purchase, from the same data as the rest of the page, with FAQ markup. */}
+      <ProductQuestions
+        questions={productQuestions({
+          handle: product.handle,
+          priceCents: Math.round(price * 100),
+          colors: colorValues,
+          isClothing: isClothingItem,
+          garment,
+          sizeChart,
+          now: new Date(),
+        })}
+      />
+      {/* The topic pages that list this product: the gift guide, LLM shirts, AI agent shirts, and the agent page. */}
+      <TopicLinks links={topicLinksFor(product.handle)} />
     </div>
   );
 }

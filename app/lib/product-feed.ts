@@ -3,9 +3,13 @@
  *
  * Transforms local JSON catalog into OpenAI Product Feed Spec compliant format
  * See: https://developers.openai.com/commerce/specs/feed
+ *
+ * Lists only fair-made products (listedForAgents in app/lib/fair-made.ts): the owner's rule is no
+ * merchandise from sweatshops. The others stay on sale with their own pages.
  */
 
 import { getAllProducts } from './catalog';
+import { listedForAgents } from './fair-made';
 import { SITE_URL } from './site';
 
 export interface ProductFeedItem {
@@ -49,7 +53,7 @@ export interface ProductFeedItem {
  * Generate OpenAI-compliant product feed from local JSON catalog
  */
 export async function generateProductFeed(): Promise<ProductFeedItem[]> {
-  const products = getAllProducts();
+  const products = listedForAgents(getAllProducts());
   const baseUrl = SITE_URL;
 
   const feed: ProductFeedItem[] = [];
@@ -91,9 +95,7 @@ export async function generateProductFeed(): Promise<ProductFeedItem[]> {
       seller_privacy_policy: `${baseUrl}/privacy`,
       seller_tos: `${baseUrl}/terms`,
       return_policy: `${baseUrl}/returns`,
-      // All sales final due to just-in-time manufacturing (see /returns). The 7 days in llms.txt
-      // are for reporting a defect or a wrong item, which this field doesn't describe.
-      return_window: 0,
+      return_window: 0, // All sales final due to just-in-time manufacturing
       enable_search: true,
       enable_checkout: false, // Shoppers buy on the product page; there is no in-chat checkout.
       item_group_id: product.id, // Group variants under their product id

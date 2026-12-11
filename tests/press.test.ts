@@ -1,0 +1,244 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import type Stripe from "stripe";
+import sitemap from "@/app/sitemap";
+import { getAllProducts } from "@/app/lib/catalog";
+import { NO_DELIVERY_TIME } from "@/app/lib/christmas-delivery";
+import { garmentFor, isFairMade } from "@/app/lib/fair-made";
+import { buildCheckoutLabels } from "@/app/lib/checkout-labels";
+import { ownerAlertEmail, toOrder } from "@/app/lib/paid-orders";
+import {
+  PRESS_DESCRIPTION,
+  PRESS_GROUPS,
+  PRESS_PATH,
+  PRESS_PICK_HANDLES,
+  PRESS_SOURCE_TAG,
+  PRESS_TITLE,
+  pressMakers,
+  pressPhotoLabel,
+  pressSections,
+  topicLineFor,
+} from "@/app/lib/press";
+import { MAKERS } from "@/app/lib/product-questions";
+import { SITE_SHARE_IMAGE, shareMetadata } from "@/app/lib/share";
+import { SITE_URL } from "@/app/lib/site";
+import {
+  IN_SHOP_SOURCE_TAGS,
+  SOURCE_TAG_STORAGE_KEY,
+  getSourceTag,
+  parseSourceTag,
+  rememberSourceTag,
+  rememberSourceTagIfNone,
+  withSourceTag,
+} from "@/app/lib/source-tag";
+
+// The press page (/press): for writers and podcasters. Only fair-made shirts, at the catalog's price,
+// with lines the topic pages already use; photos that are the catalog's own files; facts the site
+// already states, with no delivery time; and only the contact routes the footer already shows.
+
+const root = path.resolve(fileURLToPath(import.meta.url), "../..");
+const read = (file: string) => readFileSync(path.join(root, file), "utf8");
+const page = read("app/press/page.tsx");
+const lib = read("app/lib/press.ts");
+
+const all = getAllProducts();
+const onSale = new Map(all.map((product) => [product.handle, product]));
+
+/** The words a reader sees in the page's markup: text between tags, without code. */
+const pageText = page
+  .split(/<[^>]*>/)
+  .filter((part) => /[A-Za-z]{3}/.test(part) && !/[{};=]/.test(part));
+
+test("every shirt is on sale today, with a delivery time on record, and none appears twice", () => {
+  for (const handle of PRESS_PICK_HANDLES) {
+    assert.ok(onSale.has(handle), `${handle} is not on sale: replace it in app/lib/press.ts`);
+    assert.ok(!NO_DELIVERY_TIME.has(handle), `${handle} has no delivery time on record`);
+  }
+  assert.equal(new Set(PRESS_PICK_HANDLES).size, PRESS_PICK_HANDLES.length, "a shirt appears twice");
+  const shown = pressSections().flatMap((section) => section.items.map((item) => item.product.handle));
+  assert.deepEqual(shown, [...PRESS_PICK_HANDLES], "every pick shows today, in order");
+});
+
+test("only fair-made shirts: each maker is on a labour group's list, by the topic pages' shared rule", () => {
+  for (const handle of PRESS_PICK_HANDLES) {
+    const product = onSale.get(handle)!;
+    assert.ok(isFairMade(product), `${handle} is printed on ${garmentFor(product) ?? "an unknown garment"}, whose maker isn't on a list`);
+    assert.ok(["T-Shirts", "Hoodies"].includes(product.productType), `${handle} is not a shirt`);
+  }
+  // The page reads its shirts through the same filter as every topic page, so a product whose maker
+  // leaves the list, or that goes off sale, drops out on its own.
+  assert.match(lib, /sectionsFromGroups\(PRESS_GROUPS, products\)/);
+  const withoutFirst = all.filter((product) => product.handle !== PRESS_PICK_HANDLES[0]);
+  assert.ok(!pressSections(withoutFirst).some((s) => s.items.some((i) => i.product.handle === PRESS_PICK_HANDLES[0])));
+});
+
+test("the makers named are the shop's own record for the shirts shown", () => {
+  const makers = pressMakers();
+  assert.ok(makers.length > 0);
+  const expected = new Set(PRESS_PICK_HANDLES.map((handle) => MAKERS[garmentFor(onSale.get(handle)!)!]!.maker));
+  assert.deepEqual(new Set(makers.map((m) => m.maker)), expected);
+  for (const { maker, listedBy } of makers) {
+    assert.ok(Object.values(MAKERS).some((record) => record?.maker === maker && record.listedBy === listedBy), maker);
+  }
+  assert.match(page, /\{maker\}, \{listedBy\}/);
+});
+
+test("each shirt's line is the one a topic page already gives it", () => {
+  for (const pick of PRESS_GROUPS.flatMap((group) => group.picks)) {
+    assert.equal(pick.joke, topicLineFor(pick.handle));
+  }
+  assert.throws(() => topicLineFor("a-ok-blueprint-sweatshirt"));
+});
+
+test("prices and names come from the catalog: the page writes none of its own", () => {
+  assert.doesNotMatch(lib, /\$\d/);
+  assert.doesNotMatch(page, /\$\d/);
+  assert.match(page, /<ProductCard\s+product=\{toCardProduct\(item\.product\)\}/);
+});
+
+test("no delivery time: no days, weeks or dates for arrival anywhere on the page", () => {
+  for (const text of [page, lib]) {
+    assert.doesNotMatch(text, /deliveryTime|europeAlsoLines|business days|weeks|arrives? by|in time for|guarantee/i);
+    assert.doesNotMatch(text, /delivery-time/);
+  }
+  // The one number of days is the Return Policy's window for reporting a problem, read from its record.
+  assert.match(page, /within \{REPORT_PROBLEM_DAYS\} days/);
+});
+
+test("plain facts are the site's own: made to order by Printful, the shipping region, the Return Policy", () => {
+  assert.match(page, /printed or embroidered by Printful, the shop&apos;s print partner, when it is ordered/);
+  assert.match(page, /The shop ships to \{SHIPPING_REGION\}\./);
+  assert.match(page, /sales are final/);
+  assert.match(read("app/returns/page.tsx"), /All Sales Are Final/);
+  assert.match(page, /<Link href="\/returns">Return Policy<\/Link>/);
+});
+
+test("contact: only the routes the footer already shows, and no new address", () => {
+  const footer = read("app/components/layout/Footer.tsx").replace(/\s+@\s+/g, "@");
+  const emails = page.match(/[a-z0-9.+-]+@[a-z0-9.-]+\.[a-z]+/gi) ?? [];
+  assert.ok(emails.length > 0, "the page gives an email");
+  for (const email of emails) assert.ok(footer.includes(email), `${email} is not in the footer`);
+  const outside = (page.match(/https?:\/\/[^"\s]+/g) ?? []).filter((url) => !url.startsWith(SITE_URL));
+  for (const url of outside) assert.ok(footer.includes(url), `${url} is not in the footer`);
+  assert.doesNotMatch(page, /<form|<input/);
+});
+
+test("photos are the catalog's own files, offered for coverage only, with no other terms", () => {
+  for (const section of pressSections()) {
+    for (const { product } of section.items) {
+      assert.ok(product.images.edges.length > 0, product.handle);
+      for (const { node } of product.images.edges) {
+        assert.ok(node.url.startsWith("/images/"), `${node.url} is not one of the shop's files`);
+        assert.ok(existsSync(path.join(root, "public", node.url)), `${node.url} is missing`);
+      }
+    }
+  }
+  assert.ok(existsSync(path.join(root, "public/images/a-ok-suprised.jpg")));
+  assert.match(page, /may be used for coverage of Apes On Keys\./);
+  for (const text of [page, lib]) assert.doesNotMatch(text, /licen[cs]e|copyright|royalty|creative commons|attribution/i);
+});
+
+test("each photo link names its shirt colour from the catalog, and is a comfortable tap on a phone", () => {
+  for (const section of pressSections()) {
+    for (const { product } of section.items) {
+      const labels = product.images.edges.map((_, i) => pressPhotoLabel(product, i));
+      assert.equal(new Set(labels).size, labels.length, `${product.handle}: two photo links share one description`);
+      product.images.edges.forEach(({ node }, i) => {
+        if (node.color) assert.match(labels[i], new RegExp(`\\b${node.color}\\b`, "i"), `${product.handle} photo ${i + 1}`);
+      });
+    }
+  }
+  const march = pressSections()
+    .flatMap((section) => section.items)
+    .find((item) => item.product.handle === "a-ok-march-of-the-agents-tee");
+  assert.ok(march, "March of the Agents is on the page");
+  assert.deepEqual(
+    march.product.images.edges.map((_, i) => pressPhotoLabel(march.product, i)),
+    ["Red ", "", "Blue ", "White "].map((colour, i) => `${colour}${march.product.title}, photo ${i + 1}`),
+  );
+  assert.match(page, /aria-label=\{pressPhotoLabel\(item\.product, i\)\}/);
+  assert.match(page, /min-h-11 min-w-11[^"]*sm:min-h-0 sm:min-w-0/, "photo links are 44px tap targets on phones");
+});
+
+test("the copy stays dry, with no invented history, numbers or quotes", () => {
+  const copy = [PRESS_TITLE, PRESS_DESCRIPTION, ...PRESS_GROUPS.flatMap((g) => [g.title, g.intro]), ...pageText];
+  for (const text of copy) {
+    assert.doesNotMatch(text, /!/, text);
+    assert.doesNotMatch(text, /\b(best|ultimate|funny|hilarious|must-have|perfect|hurry|limited time|order now|selling fast|nerdy|geeky)\b/i, text);
+    assert.doesNotMatch(text, /\b(OpenAI|ChatGPT|GPT|Claude|Anthropic|Gemini|Google|Llama|Meta|Mistral|Copilot)\b/, text);
+    assert.doesNotMatch(text, /\b(founded|since 20\d\d|founder|customers love|thousands|million)\b/i, text);
+    assert.doesNotMatch(text, /[“”]|&quot;/, text);
+  }
+});
+
+test("its own search title, description and address, open to search engines", () => {
+  assert.ok(PRESS_TITLE.length <= 60, `title is ${PRESS_TITLE.length} characters`);
+  assert.ok(PRESS_DESCRIPTION.length <= 160, `description is ${PRESS_DESCRIPTION.length} characters`);
+  const metadata = shareMetadata({ path: PRESS_PATH, title: PRESS_TITLE, description: PRESS_DESCRIPTION });
+  assert.equal((metadata.alternates as { canonical: string }).canonical, `${SITE_URL}/press`);
+  const og = metadata.openGraph as { url: string; images: Array<{ url: string }> };
+  assert.equal(og.url, `${SITE_URL}/press`);
+  assert.equal(og.images[0].url, `${SITE_URL}${SITE_SHARE_IMAGE.url}`);
+  assert.match(page, /shareMetadata\(\{\s+path: PRESS_PATH,\s+title: PRESS_TITLE,\s+description: PRESS_DESCRIPTION,\s+\}\)/);
+  assert.doesNotMatch(page, /robots|noindex/);
+});
+
+test("the sitemap and the footer link it", () => {
+  assert.equal(PRESS_PATH, "/press");
+  assert.ok(sitemap().some((entry) => entry.url === `${SITE_URL}/press`));
+  const footer = read("app/components/layout/Footer.tsx");
+  assert.match(footer, /<Link href="\/press" className=\{linkClass\}>\s+Press\s+<\/Link>/);
+  assert.ok(existsSync(path.join(root, "app/press/page.tsx")), "the page lives at the address");
+});
+
+/** Stands in for the tab's session storage. */
+function memoryStorage(initial: Record<string, string> = {}) {
+  const values = new Map(Object.entries(initial));
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => void values.set(key, value),
+  };
+}
+
+test("product links carry the page's visit tag, one of the shop's own, which never takes a post's credit", () => {
+  assert.equal(PRESS_SOURCE_TAG, "press");
+  assert.equal(parseSourceTag(PRESS_SOURCE_TAG), PRESS_SOURCE_TAG);
+  assert.ok(IN_SHOP_SOURCE_TAGS.has(PRESS_SOURCE_TAG));
+  assert.match(page, /<PressTracker sourceTag=\{PRESS_SOURCE_TAG\}>/);
+  assert.match(page, /sourceTag=\{PRESS_SOURCE_TAG\}\s+\/>/);
+  assert.match(read("app/press/PressTracker.tsx"), /trackOnceStarted\('press_viewed', \{\}\)/);
+
+  const link = withSourceTag("/products/a-ok-long-context-tee", PRESS_SOURCE_TAG);
+  const search = link.slice(link.indexOf("?"));
+  const fromPitch = memoryStorage({ [SOURCE_TAG_STORAGE_KEY]: "wo-latentspace" });
+  rememberSourceTagIfNone(PRESS_SOURCE_TAG, fromPitch);
+  rememberSourceTag(search, fromPitch);
+  assert.equal(getSourceTag(fromPitch), "wo-latentspace");
+  const fresh = memoryStorage();
+  rememberSourceTagIfNone(PRESS_SOURCE_TAG, fresh);
+  assert.equal(getSourceTag(fresh), "press");
+});
+
+test("an order from the page says so in the owner's email", () => {
+  const labels = buildCheckoutLabels({ channel: "site", country: "US", sourceTag: parseSourceTag(PRESS_SOURCE_TAG) });
+  assert.equal(labels.source_tag, "press");
+  const session = {
+    id: "cs_test_press",
+    created: 1765180800,
+    livemode: false,
+    payment_intent: "pi_test_1",
+    metadata: { source: "a-ok-shop-catalog", ...labels },
+    customer_details: { name: "Ada Buyer", email: "ada@example.com", phone: "" },
+    collected_information: {
+      shipping_details: { name: "Ada Buyer", address: { line1: "1 Main St", line2: null, city: "Portland", state: "OR", postal_code: "97201", country: "US" } },
+    },
+    amount_subtotal: 3000,
+    amount_total: 3999,
+    total_details: { amount_shipping: 999, amount_tax: 0 },
+  } as unknown as Stripe.Checkout.Session;
+  const email = ownerAlertEmail(toOrder(session, []), { status: "nothing-to-ship" }, new Date());
+  assert.match(email.text, /^Came from: press$/m);
+});

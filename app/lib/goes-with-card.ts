@@ -1,5 +1,8 @@
 // Kept apart from goes-with.ts so client components can use it without bundling the catalog.
 
+import { normaliseCountry } from "@/app/lib/shipping";
+import { isUsOnly } from "@/app/lib/us-only";
+
 export type GoesWithReason =
   | { kind: "series" }
   | { kind: "other-garment"; garment: string }
@@ -41,13 +44,41 @@ export function describeReason(reason: GoesWithReason): string {
   }
 }
 
-/** The colour to show a pick in: the first preferred one the pick comes in, else the colour of its first photo. */
+/**
+ * The colour to show a pick in. A pick labelled by colour ("Also in Black") shows that colour, so the
+ * photo and link match the label; else the first preferred one the pick comes in, else the colour of
+ * its first photo. Only colours the pick is for sale in count, so a colour a buyer can't get never shows.
+ */
 export function pickColor(pick: GoesWithCard, preferred: ReadonlyArray<string | null | undefined>): string | undefined {
+  const labelled = pick.reason.kind === "colour" ? [pick.reason.colour] : [];
   return (
-    preferred.find((color): color is string => Boolean(color) && pick.colors.includes(color as string)) ??
+    [...labelled, ...preferred].find((color): color is string => Boolean(color) && pick.colors.includes(color as string)) ??
     pick.images.find((image) => image.color && pick.colors.includes(image.color))?.color ??
     pick.colors[0]
   );
+}
+
+/**
+ * A pick as a visitor from this country may buy it. A visitor not known to be in the US (Canada, or a
+ * country not yet read) isn't offered colours that ship to the US only (app/lib/us-only.ts), the same
+ * rule the cart's cap offer follows. A pick left with no colour, or labelled by a colour it lost, is
+ * dropped (null). US visitors get the pick as it is.
+ */
+export function pickForCountry(pick: GoesWithCard, country: string | null | undefined): GoesWithCard | null {
+  if (normaliseCountry(country) === "US") return pick;
+  if (isUsOnly(pick.handle)) return null;
+  const allowed = (color: string | undefined) => !color || !isUsOnly(pick.handle, color);
+  if (pick.reason.kind === "colour" && !allowed(pick.reason.colour)) return null;
+  const colors = pick.colors.filter(allowed);
+  if (pick.colors.length > 0 && colors.length === 0) return null;
+  if (colors.length === pick.colors.length) return pick;
+  return { ...pick, colors, variants: pick.variants?.filter((variant) => allowed(variant.color)) };
+}
+
+/** A pick's product page, in the colour it shows. The address carries nothing else: no order, no session. */
+export function pickPageHref(pick: Pick<GoesWithCard, "handle">, color: string | undefined): string {
+  const path = `/products/${encodeURIComponent(pick.handle)}`;
+  return color ? `${path}?color=${encodeURIComponent(color)}` : path;
 }
 
 /** The pick's photo in that colour, else its first photo. */
@@ -95,4 +126,30 @@ export function withHandles<T extends { variantId: string; handle?: string }>(
     return { ...line, handle };
   });
   return changed ? next : lines;
+}
+
+/**
+ * The sizes to preset a pick's size picker with, best first: the shopper's own sizes from their cart.
+ * With one size in the cart, that size. With several, the one the cart holds most of (counting
+ * quantity), a tie going to the line added last; then the others the same way. The pick takes the
+ * first one it sells in its colour, so it comes ready to add however many lines the cart holds.
+ */
+export function cartSizePreferences(
+  cart: ReadonlyArray<{ size?: string | null; quantity?: number }>
+): string[] {
+  const count = new Map<string, number>();
+  const last = new Map<string, number>();
+  cart.forEach((line, index) => {
+    if (!line.size) return;
+    count.set(line.size, (count.get(line.size) ?? 0) + Math.max(1, line.quantity ?? 1));
+    last.set(line.size, index);
+  });
+  return Array.from(count.keys()).sort(
+    (a, b) => (count.get(b) ?? 0) - (count.get(a) ?? 0) || (last.get(b) ?? 0) - (last.get(a) ?? 0)
+  );
+}
+
+/** A pick's preset size: the first of the cart's sizes (cartSizePreferences) that it sells in its colour. */
+export function presetPickSize(sold: readonly string[], cartSizes: readonly string[]): string {
+  return cartSizes.find((size) => sold.includes(size)) ?? "";
 }

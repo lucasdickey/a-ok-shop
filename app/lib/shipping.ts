@@ -1,9 +1,12 @@
+import type Stripe from "stripe";
+import { EUROPE, isEuropeCountry } from "@/app/lib/europe";
+
 /*
  * Where the shop ships. Kept apart from store-checkout.ts so the browser can read it
  * without loading the catalog. Some product colors ship to the US only: see us-only.ts.
  */
 
-/** We only ship to these countries. */
+/** We ship to these countries. Some European ones can be opened too, each by its own setting: see europe.ts. */
 export const SHIPPING_COUNTRIES = ["US", "CA"] as const;
 
 export type ShippingCountry = (typeof SHIPPING_COUNTRIES)[number];
@@ -14,12 +17,110 @@ export const FREE_SHIPPING_THRESHOLD_CENTS = 5000;
 /** Flat shipping on smaller orders (US dollars, in cents). */
 export const FLAT_SHIPPING_CENTS = 999;
 
+/**
+ * Express shipping, to US addresses only (US dollars, in cents): EXPRESS_SHIPPING_CENTS for the first
+ * piece, plus EXPRESS_EXTRA_TEE_CENTS for each further tee and EXPRESS_EXTRA_HEAVY_CENTS for each
+ * further hoodie or sweatshirt (expressShippingCents). Always charged: free shipping from
+ * FREE_SHIPPING_THRESHOLD_CENTS is for standard shipping alone. The shopper picks it in the cart, and
+ * checkout then opens for US addresses only, with express alone (app/lib/store-checkout.ts).
+ *
+ * Printful's express quotes for this account (11 December 2026, to New York): one tee $9.99; one
+ * hoodie, crewneck or M2480 sweatshirt $12.49; two tees $12.19; a tee and a hoodie $14.69; two hoodies
+ * or two sweatshirts $18.99; plus its $0.40 per-order surcharge until 17 January 2027. So a second tee
+ * adds $2.20 and a second hoodie or sweatshirt $6.50, and a mixed order counts the hoodie first. These
+ * prices cover each quote with the surcharge, and each further piece adds a little more than Printful's
+ * step, so bigger, unquoted orders keep a small margin. Printful offers no express on the embroidered
+ * cap or the Stanley/Stella Chaser hoodie (delivery-time.ts, NO_EXPRESS_HANDLES).
+ */
+export const EXPRESS_SHIPPING_CENTS = 1299;
+
+/** Express for each tee after the first piece. */
+export const EXPRESS_EXTRA_TEE_CENTS = 250;
+
+/** Express for each hoodie or sweatshirt after the first piece. */
+export const EXPRESS_EXTRA_HEAVY_CENTS = 699;
+
+/** The catalog's productType for a tee; every other garment is priced as a hoodie or sweatshirt. */
+const TEE_TYPE = "T-Shirts";
+
+/**
+ * What express costs for an order: its pieces, each with the product's catalog type and how many.
+ * A hoodie or sweatshirt counts as the first piece where there is one. Zero for no pieces.
+ */
+export function expressShippingCents(pieces: readonly { productType?: string; quantity: number }[]): number {
+  let tees = 0;
+  let heavy = 0;
+  for (const piece of pieces) {
+    const count = Number.isFinite(piece.quantity) ? Math.max(0, Math.floor(piece.quantity)) : 0;
+    if (piece.productType === TEE_TYPE) tees += count;
+    else heavy += count;
+  }
+  if (tees + heavy === 0) return 0;
+  const extraHeavy = Math.max(0, heavy - 1);
+  const extraTees = heavy > 0 ? tees : tees - 1;
+  return EXPRESS_SHIPPING_CENTS + extraHeavy * EXPRESS_EXTRA_HEAVY_CENTS + extraTees * EXPRESS_EXTRA_TEE_CENTS;
+}
+
+/**
+ * The hoodies and sweatshirts that can go express, so the cart can show what express costs: a cart line
+ * keeps no product type, and the catalog is too big for the browser. Every other line that can go express
+ * is a tee. Archived products are left out, since checkout refuses them. A test checks this list against
+ * the catalog's types (tests/express-cart.test.ts).
+ */
+export const EXPRESS_HEAVY_HANDLES: ReadonlySet<string> = new Set([
+  "same-vibes-but-more",
+  "a-ok-recursive-monk-tee",
+  "a-ok-for-america",
+  "a-ok-fuzzy-spectrum-sweatshirt",
+  "a-ok-blueprint-sweatshirt",
+  "a-ok-escape-key-hoodie",
+  "a-ok-drift-hoodie",
+  "a-ok-deepfake-hoodie",
+]);
+
+/** What express costs for a cart that can go express, from each line's handle: the sum checkout charges (expressShippingCents). */
+export function expressCartCents(lines: readonly { handle?: string | null; quantity: number }[]): number {
+  return expressShippingCents(
+    lines.map((line) => ({
+      productType: line.handle && EXPRESS_HEAVY_HANDLES.has(line.handle) ? "Hoodies" : TEE_TYPE,
+      quantity: line.quantity,
+    }))
+  );
+}
+
+/** The one country express goes to. Printful's US express needs the buyer's phone number. */
+export const EXPRESS_COUNTRY = "US";
+
+/** The shipping rate's metadata key and value that mark an express order for the webhook. */
+export const SHIPPING_SPEED_KEY = "speed";
+export const EXPRESS_SPEED = "express";
+
+/*
+ * The buyer's phone number, for Printful's express. An express checkout turns on Stripe's own phone
+ * field, which Stripe requires, and the webhook reads it from the session's customer details. Before
+ * 11 December 2026 checkout asked in an optional field of its own, keyed PHONE_FIELD_KEY; a checkout
+ * opened then can still be paid within Stripe's 24 hours, so that field is still read.
+ */
+
+/** Stripe's key for the older optional field. */
+export const PHONE_FIELD_KEY = "phone";
+
+/** The phone number typed in that older field: 10 digits, or 11 starting with 1; "" when empty or anything else. */
+export function phoneFromSession(session: Pick<Stripe.Checkout.Session, "custom_fields">): string {
+  const field = session.custom_fields?.find((entry) => entry.key === PHONE_FIELD_KEY);
+  const raw = field?.type === "numeric" ? field.numeric?.value : null;
+  const digits = typeof raw === "string" ? raw.replace(/\D/g, "") : "";
+  return /^1?\d{10}$/.test(digits) ? digits : "";
+}
+
 /** The same list in words, for shoppers. */
 export const SHIPPING_REGION = "the US and Canada";
 
 /** A list of countries we ship to, in words: "the US", "the US and Canada". */
 export function regionName(countries: readonly string[] = SHIPPING_COUNTRIES): string {
-  const names = countries.map((code) => (code === "US" ? "the US" : code === "CA" ? "Canada" : code));
+  const names = countries.map((code) =>
+    code === "US" ? "the US" : code === "CA" ? "Canada" : isEuropeCountry(code) ? EUROPE[code].name : code
+  );
   if (names.length === 0) return "nowhere";
   if (names.length === 1) return names[0];
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;

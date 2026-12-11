@@ -11,7 +11,70 @@ export function isClothing(productType: string, tags: readonly string[] = []): b
   });
 }
 
+/**
+ * Whether a product page says "Size / One size" where a garment's size picker would be: true for a
+ * product that isn't clothing, isn't a download (tagged "digital", like the machine-payable sticker)
+ * and whose variants name no size, like the cap.
+ */
+export function showsOneSize(
+  product: { productType: string; tags?: readonly string[] },
+  variants: readonly { selectedOptions?: readonly { name: string; value: string }[] | null }[]
+): boolean {
+  const tags = product.tags ?? [];
+  if (isClothing(product.productType, tags)) return false;
+  if (tags.some((tag) => tag.toLowerCase() === "digital")) return false;
+  return !variants.some((v) => v.selectedOptions?.some((o) => o.name.toLowerCase() === "size" && o.value));
+}
+
 /** Use a blank's supported sizes when specified, keeping the existing default otherwise. */
 export function getClothingSizes(product: { supportedSizes?: readonly string[] }): readonly string[] {
   return product.supportedSizes ?? CLOTHING_SIZES;
+}
+
+/** A variant as color, size and whether it is on sale (`availableForSale` in product-catalog.json). */
+export type SizedVariant = { color?: string | null; size?: string | null; available?: boolean };
+
+/**
+ * The sizes a garment is sold in, in one color: `sizes` (its blank's, from getClothingSizes), less
+ * any size whose variant in that color is off sale. That is how one color in one size is taken off
+ * sale while Printful is out of it, such as White XS on the Bella + Canvas 3001: set that variant's
+ * `availableForSale` to false in product-catalog.json, and back to true when Printful has it again.
+ *
+ * `variants` may list every variant (with `available`) or only those on sale. A color whose
+ * variants carry no size keeps every size. With no color, a size counts if any color has it.
+ * The product page, the cart's picks and every checkout use this, so they agree.
+ */
+export function sizesInColor(
+  sizes: readonly string[],
+  variants: readonly SizedVariant[],
+  color?: string | null
+): string[] {
+  const wanted = color?.trim().toLowerCase();
+  const inColor = variants.filter((v) => !wanted || !v.color || v.color.toLowerCase() === wanted);
+  if (!inColor.some((v) => v.size)) return [...sizes];
+  return sizes.filter((size) => inColor.some((v) => v.size === size && v.available !== false));
+}
+
+/** What sizesOnSale reads of a product: its type and tags, its blank's sizes and its variants. */
+export type SizedProduct = {
+  productType: string;
+  tags?: readonly string[];
+  supportedSizes?: readonly string[];
+  variants: {
+    edges: readonly { node: { availableForSale: boolean; selectedOptions?: readonly { name: string; value: string }[] } }[];
+  };
+};
+
+/**
+ * The sizes a garment is on sale in, in any color: its blank's sizes less any size that is off sale
+ * in every color, as checkout checks them. Empty for a product that takes no size. The agent pages,
+ * /llms.txt and the share cards name these, so none offers a size that checkout refuses.
+ */
+export function sizesOnSale(product: SizedProduct): string[] {
+  if (!isClothing(product.productType, product.tags ?? [])) return [];
+  const variants = product.variants.edges.map(({ node }) => {
+    const option = (name: string) => node.selectedOptions?.find((o) => o.name.toLowerCase() === name)?.value;
+    return { color: option("color"), size: option("size"), available: node.availableForSale };
+  });
+  return sizesInColor(getClothingSizes(product), variants);
 }

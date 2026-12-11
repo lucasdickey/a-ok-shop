@@ -5,9 +5,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { MAX_QUANTITY_PER_ITEM, useCart, type CartItem } from "@/app/components/cart/CartProvider";
 import { getPrintRequests, setPrintRequest } from "@/app/components/PrintRequestButton";
 import { getAnalyticsId } from "@/app/lib/analytics";
+import { cartOfferField } from "@/app/lib/cap-offer";
 import { isDryRun } from "@/app/lib/checkout-labels";
 import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
+import { getSourceTag } from "@/app/lib/source-tag";
 import { isUsOnly } from "@/app/lib/us-only";
+import { europeCountriesFor, europeNames, openEuropeCountries } from "@/app/lib/europe";
 
 /*
  * WebMCP: the shop's own actions, offered as tools to AI agents running in the visitor's browser
@@ -20,6 +23,7 @@ import { isUsOnly } from "@/app/lib/us-only";
 
 type StoreProduct = {
   handle: string;
+  listed: boolean;
   title: string;
   url: string;
   category: string;
@@ -32,7 +36,8 @@ type StoreProduct = {
   variants: Array<{ id: string; color?: string; size?: string; available: boolean }>;
 };
 type StoreMonkey = { id: string; title: string; slogan: string; joke: string; date: string; image: string; url: string };
-type Storefront = { products: StoreProduct[]; chaosMonkeys: StoreMonkey[] };
+// `products` are the fair-made ones search offers; `unlisted` are on sale but off the agents' lists (app/lib/fair-made.ts).
+type Storefront = { products: StoreProduct[]; unlisted: StoreProduct[]; chaosMonkeys: StoreMonkey[] };
 
 type ToolInput = Record<string, unknown>;
 type Tool = {
@@ -117,10 +122,20 @@ export default function WebMcpTools() {
       (navigator as unknown as { modelContext?: ModelContext }).modelContext;
     if (!context?.registerTool) return;
 
+    // European countries open for orders (app/lib/europe.ts); empty while every setting is off,
+    // and then the tools read exactly as before.
+    const europe = openEuropeCountries();
+
     const findProduct = async (handle: unknown) => {
-      const { products } = await loadStorefront();
+      const { products, unlisted } = await loadStorefront();
       const key = String(handle ?? "");
-      return products.find((p) => p.handle === key) ?? products.find((p) => sameText(p.title, key)) ?? null;
+      // A product off the agents' lists is still on sale: it answers to its exact handle, never to search or a title.
+      return (
+        products.find((p) => p.handle === key) ??
+        products.find((p) => sameText(p.title, key)) ??
+        unlisted.find((p) => p.handle === key) ??
+        null
+      );
     };
 
     const tools: Tool[] = [
@@ -172,11 +187,19 @@ export default function WebMcpTools() {
               name: c.name,
               swatch: c.swatch,
               photo: absolute(c.image),
-              // Some colors can't reach Canada within two weeks, so they ship to the US only.
-              ships_to: isUsOnly(product.handle, c.name) ? ["US"] : [...SHIPPING_COUNTRIES],
+              // Some colors can't reach Canada within two weeks, so they ship to the US only. Open
+              // European countries (app/lib/europe.ts) follow for the colors that may go there.
+              ships_to: [
+                ...(isUsOnly(product.handle, c.name) ? ["US"] : SHIPPING_COUNTRIES),
+                ...europeCountriesFor(product.handle, c.name),
+              ],
             })),
             photo: absolute(product.image),
             printed_on_demand: product.sizes.length > 0,
+            ...(!product.listed && {
+              in_search: false,
+              note: "Not in search or the shop's agent feeds: we list only products whose garment maker we can show is on an independent labour group's list, and we can't show that for this one yet. It is still on sale.",
+            }),
           };
         },
       },
@@ -190,7 +213,7 @@ export default function WebMcpTools() {
           properties: {
             handle: { type: "string", description: "The product's handle." },
             color: { type: "string", description: "One of the product's colors. Optional when it has only one." },
-            size: { type: "string", description: "One of XS, S, M, L, XL, 2XL for tees and hoodies." },
+            size: { type: "string", description: "For tees and hoodies, one of the sizes get_product lists for this product (XS–2XL, but some start at S)." },
             quantity: { type: "integer", minimum: 1, maximum: MAX_QUANTITY_PER_ITEM, description: "How many (default 1)." },
           },
           required: ["handle"],
@@ -279,7 +302,10 @@ export default function WebMcpTools() {
         name: "begin_checkout",
         title: "Go to checkout",
         description:
-          "Take the shopper to secure checkout (Stripe) for everything in the cart. The shopper enters shipping and payment there themselves; nothing is charged by this tool. Confirm the cart with the shopper first. We ship to the US and Canada only. Testing your agent? Pass dry_run: true to get the price, shipping and countries we ship to without opening a checkout.",
+          (europe.length === 0
+            ? "Take the shopper to secure checkout (Stripe) for everything in the cart. The shopper enters shipping and payment there themselves; nothing is charged by this tool. Confirm the cart with the shopper first. We ship to the US and Canada only. Testing your agent? Pass dry_run: true to get the price, shipping and countries we ship to without opening a checkout."
+            : `Take the shopper to secure checkout (Stripe) for everything in the cart. The shopper enters shipping and payment there themselves; nothing is charged by this tool. Confirm the cart with the shopper first. We ship to the US and Canada, and most tees and hoodies to ${europeNames(europe)}: for an address there, pass ship_to with its country code (${europe.join(", ")}). Testing your agent? Pass dry_run: true to get the price, shipping and countries we ship to without opening a checkout.`) +
+          " Before it opens checkout, the shop checks the country the order goes to: pass delivery_country (ask the shopper if unsure), or the shopper's own country, from their connection, is used. For a country we don't ship to it opens nothing and says so. Once open, it returns the total with shipping and what the shopper must do next: tell them.",
         inputSchema: {
           type: "object",
           properties: {
@@ -287,10 +313,21 @@ export default function WebMcpTools() {
               type: "boolean",
               description: "Return what checkout would charge, without opening a checkout or leaving the page. Use it for tests.",
             },
+            delivery_country: {
+              type: "string",
+              description: "Two-letter code of the country the order ships to, e.g. US or CA. Leave out to use the shopper's own country.",
+            },
+            ...(europe.length > 0 && {
+              ship_to: {
+                type: "string",
+                enum: ["US", "CA", ...europe],
+                description: "Where the order goes. Leave out, or US or CA, for the US and Canada. A European code opens a checkout for that country alone, at its own shipping.",
+              },
+            }),
           },
         },
         annotations: { consequentialHint: true },
-        execute: async ({ dry_run } = {}) => {
+        execute: async ({ dry_run, ship_to, delivery_country } = {}) => {
           const { cart, subtotal, closeCart } = live.current.cartApi;
           if (cart.length === 0) return { error: "The cart is empty." };
           if (live.current.pathname?.startsWith("/monthly-deals")) {
@@ -310,21 +347,31 @@ export default function WebMcpTools() {
                 subtotal,
                 channel: "agent_browser",
                 analytics_id: getAnalyticsId(),
+                source_tag: getSourceTag(),
+                // Tagged only if the cart really holds the cap (app/lib/cap-offer.ts).
+                cart_offer: cartOfferField(cart),
                 dry_run: dryRun,
+                ...(europe.length > 0 && typeof ship_to === "string" ? { ship_to } : {}),
+                // The server opens the agent's checkout only for a country this cart ships to (app/lib/agent-checkout.ts).
+                ...(typeof delivery_country === "string" ? { delivery_country } : {}),
               }),
             });
-            const data = (await response.json().catch(() => ({}))) as { url?: string; error?: unknown };
+            const data = (await response.json().catch(() => ({}))) as { url?: string; error?: unknown; ships_to?: unknown };
             if (!response.ok) {
-              return { error: typeof data.error === "string" ? data.error : "Checkout couldn't start. Try again." };
+              return {
+                error: typeof data.error === "string" ? data.error : "Checkout couldn't start. Try again.",
+                ...(Array.isArray(data.ships_to) && { ships_to: data.ships_to }),
+              };
             }
             if (dryRun) return data;
             if (!data.url) return { error: "Checkout couldn't start. Try again." };
             closeCart();
             opening = true;
-            const url = data.url;
+            const { url, reused: _reused, ...order } = data as { url: string; reused?: unknown } & Record<string, unknown>;
             // Leave a moment for this result to reach the agent before the page changes.
             window.setTimeout(() => window.location.assign(url), 400);
-            return { status: "Opening secure checkout. The shopper completes shipping and payment there.", checkout_url: url };
+            // order: the total with shipping, where it ships, when the link expires, and the shopper's next step.
+            return { status: "Opening secure checkout. The shopper completes shipping and payment there.", checkout_url: url, ...order };
           } finally {
             // Free the guard at once if checkout didn't start; otherwise keep it up while the
             // page moves to Stripe, and free it later in case the move is blocked.

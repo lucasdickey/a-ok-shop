@@ -164,7 +164,7 @@ code it traces to. `node verification/run.mjs --paths` prints every path.
   three Gildan 18500 hoodies (Escape Key, Drift, Deepfake) offered XS in every checkout,
   though the Gildan 18500 starts at S.
 - **Now:** agent purchases and the storefront feed use the blank's own list,
-  `getClothingSizes(product)` (`app/api/mpp/purchase/route.ts:431`,
+  `getClothingSizes(product)` (`app/api/mpp/purchase/route.ts:493`,
   `app/api/storefront/route.ts:47`); the agent's error names the sizes the garment comes in,
   and `/api/mpp/products` lists each garment's `sizes` so agents can pick a valid one up
   front. The three hoodies list S to 2XL: XS is off the size
