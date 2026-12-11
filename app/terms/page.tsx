@@ -1,4 +1,7 @@
 import { shareMetadata } from '@/app/lib/share';
+import { deliveryTime, europeAlsoLines } from '@/app/lib/delivery-time';
+import { formatCents } from '@/app/lib/free-shipping';
+import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from '@/app/lib/shipping';
 import React from 'react';
 
 export const metadata = shareMetadata({
@@ -80,16 +83,16 @@ export default function TermsOfService() {
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">5. Shipping and Delivery</h2>
           <p className="mb-4">
-            We currently ship to the United States and Canada. Delivery times vary by location:
+            We currently ship to {SHIPPING_REGION}. Some colors ship to US addresses only; the
+            product page says so before you buy.
           </p>
-          <ul className="list-disc pl-6 mb-4 space-y-2">
-            <li><strong>US:</strong> 3-7 business days (standard shipping)</li>
-            <li><strong>Canada:</strong> 7-14 business days</li>
-          </ul>
+          <p className="mb-4">Every item is made to order. {deliveryTime()}</p>
           <p className="mb-4">
-            Shipping costs are calculated at checkout based on your location and selected shipping
-            method. We are not responsible for delays caused by shipping carriers, customs, or
-            circumstances beyond our control.
+            Shipping in {SHIPPING_REGION} is a flat {formatCents(FLAT_SHIPPING_CENTS)} per order, and
+            free on orders of {formatCents(FREE_SHIPPING_THRESHOLD_CENTS)} or more, counted on the
+            item subtotal before any discount code. Checkout shows the shipping charge before you
+            pay.{europeAlsoLines() ? ` ${europeAlsoLines()}` : ''} We are not responsible for delays
+            caused by shipping carriers, customs, or circumstances beyond our control.
           </p>
         </section>
 
