@@ -94,6 +94,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * before express. The same 167 Stripe sessions changed, each back to its fingerprint from before
  * express exactly; nothing else.
  *
+ * Refreshed again when each product's search data gave every shipping option one country and a
+ * delivery time (handling and transit days from app/lib/delivery-time.ts), with a US express option
+ * where checkout offers it (tests/product-search-data.test.ts): only the 53 search data values
+ * changed; every quote, Stripe session, guide, page and delivery line is as before.
+ *
  * Refreshed again when the owner chose the return rule (no returns or exchanges; a refund for an item
  * that arrives damaged, misprinted or wrong, on a photo): only llms.txt and the agents guide, which state
  * that rule, changed. 2 values; with the old returns sentence put back, none.

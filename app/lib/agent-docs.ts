@@ -1,11 +1,11 @@
 import { getAllProducts, getFeaturedProducts, getProductByHandle, getProductsByCategory, type SimpleProduct } from "@/app/lib/catalog";
 import { formatDropDate, getChaosMonkeys, getLatestDrop, type ChaosMonkey } from "@/app/lib/chaos-monkeys";
 import { absoluteUrl, SITE_URL } from "@/app/lib/site";
-import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_COUNTRIES } from "@/app/lib/shipping";
+import { EXPRESS_COUNTRY, EXPRESS_SHIPPING_CENTS, FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_COUNTRIES } from "@/app/lib/shipping";
 import { CLOTHING_SIZES, isClothing, sizesInColor, sizesOnSale } from "@/app/lib/sizes";
 import { isUsOnly, usOnlyPlace } from "@/app/lib/us-only";
 import { withSourceTag } from "@/app/lib/source-tag";
-import { deliveryTime } from "@/app/lib/delivery-time";
+import { deliveryTime, deliveryTimeJsonLd, expressDeliveryTimeJsonLd, expressFor } from "@/app/lib/delivery-time";
 import { isFairMade } from "@/app/lib/fair-made";
 import {
   EUROPE,
@@ -321,11 +321,29 @@ export function buildProductJsonLd(product: SimpleProduct) {
   const toCanada = colors.length > 0 ? colors.some((color) => !isUsOnly(product.handle, color)) : !isUsOnly(product.handle);
   const countries = SHIPPING_COUNTRIES.filter((country) => country === "US" || toCanada);
   const shippingCents = Math.round(price * 100) >= FREE_SHIPPING_THRESHOLD_CENTS ? 0 : FLAT_SHIPPING_CENTS;
-  const homeShipping = {
+  // One entry per country, as Google takes one delivery time per entry (app/lib/delivery-time.ts).
+  const homeShipping = countries.map((country) => ({
     "@type": "OfferShippingDetails",
     shippingRate: { "@type": "MonetaryAmount", value: (shippingCents / 100).toFixed(2), currency: "USD" },
-    shippingDestination: countries.map((country) => ({ "@type": "DefinedRegion", addressCountry: country })),
-  };
+    shippingDestination: [{ "@type": "DefinedRegion", addressCountry: country }],
+    deliveryTime: deliveryTimeJsonLd(country),
+  }));
+  // Paid express to US addresses where checkout offers it, at its price for one piece, charged even
+  // where standard shipping is free.
+  const expressShipping = expressFor([product.handle])
+    ? [
+        {
+          "@type": "OfferShippingDetails",
+          shippingRate: {
+            "@type": "MonetaryAmount",
+            value: (EXPRESS_SHIPPING_CENTS / 100).toFixed(2),
+            currency: "USD",
+          },
+          shippingDestination: [{ "@type": "DefinedRegion", addressCountry: EXPRESS_COUNTRY }],
+          deliveryTime: expressDeliveryTimeJsonLd(),
+        },
+      ]
+    : [];
   // Each open European country some color on sale can go to (app/lib/europe.ts), at its rate for this one item.
   const europe = openEuropeCountries().filter((country) =>
     colors.some((color) => europeCountriesFor(product.handle, color, [country]).length > 0)
@@ -338,6 +356,7 @@ export function buildProductJsonLd(product: SimpleProduct) {
       currency: "USD",
     },
     shippingDestination: [{ "@type": "DefinedRegion", addressCountry: country }],
+    deliveryTime: deliveryTimeJsonLd(country),
   }));
   return {
     "@context": "https://schema.org",
@@ -355,7 +374,7 @@ export function buildProductJsonLd(product: SimpleProduct) {
       priceCurrency: currency,
       availability: available ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       itemCondition: "https://schema.org/NewCondition",
-      shippingDetails: europeShipping.length > 0 ? [homeShipping, ...europeShipping] : homeShipping,
+      shippingDetails: [...homeShipping, ...expressShipping, ...europeShipping],
       // Made to order, so no returns; an item that arrives damaged, misprinted or wrong is refunded on a photo (see /returns).
       hasMerchantReturnPolicy: {
         "@type": "MerchantReturnPolicy",

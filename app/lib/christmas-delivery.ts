@@ -329,3 +329,60 @@ function lateSentence(late: readonly ShippingCountry[], countries: readonly Ship
   if (late.length === countries.length) return "Ordered now, this may not arrive by Christmas.";
   return `Ordered now, this may not arrive by Christmas in ${regionName(late)}.`;
 }
+
+/*
+ * Express, after its promised date has passed: Printful's own last express day for Christmas may still
+ * be ahead. While an order placed today can still reach Printful by that day after the wait to place it,
+ * the shop says so, and says plainly that arrival by Christmas isn't certain: Printful's slowest express
+ * time, counted from its deadline, ends after 24 December, which is why christmasOrderBy gives no
+ * express date any more. No promise and no countdown, and gone from the next day.
+ *
+ * 2026: Printful's express deadline is Tuesday 15 December (end of day Pacific). Less the 2 business
+ * days' wait to place an order, that is Sunday 13 December. Days are counted in the shop's time zone
+ * (US Eastern, as every Christmas date here), so the line goes at midnight Eastern between 13 and
+ * 14 December (2026-12-14T05:00:00Z), the same instant for every visitor. An order from that Sunday
+ * evening is placed by the end of Tuesday, three hours before Printful's Pacific deadline closes.
+ */
+
+/** The last day an express order can be placed and still reach Printful by its Christmas express deadline, or null with none. */
+export function christmasExpressReachBy(
+  country: ShippingCountry,
+  rule: ChristmasRule,
+  placingDays: number = PLACING_BUSINESS_DAYS
+): string | null {
+  const deadline = rule.printfulExpressDeadline?.[country];
+  return deadline ? latestStart(deadline, placingDays) : null;
+}
+
+export type ChristmasExpressReachOptions = {
+  /** Whether the page or cart offers express for these lines (expressFor, or the cart's own offer). */
+  expressOffered: boolean;
+  /** Where the page already says it ships, when fewer places than its lines. */
+  countries?: readonly string[];
+  rules?: Readonly<Record<number, ChristmasRule>>;
+  placingDays?: number;
+};
+
+/**
+ * "With express, an order placed by 13 December reaches our print partner by its last express day for
+ * Christmas, though arrival by Christmas isn't certain." Only where express is offered and the lines can
+ * ship to the US, only after express's own promised date (until then, that line names the date), and
+ * only through the last day to reach Printful in time. Otherwise null.
+ */
+export function christmasExpressReachLine(
+  lines: readonly DeliveryLine[],
+  now: Date,
+  { expressOffered, countries: limit, rules = CHRISTMAS_RULES, placingDays = PLACING_BUSINESS_DAYS }: ChristmasExpressReachOptions
+): string | null {
+  if (!expressOffered || lines.length === 0) return null;
+  if (lines.some((line) => !line.handle || NO_DELIVERY_TIME.has(line.handle))) return null;
+  if (!cartShippingCountries(lines).includes(EXPRESS_COUNTRY) || (limit && !limit.includes(EXPRESS_COUNTRY))) return null;
+
+  const today = shopToday(now);
+  const rule = christmasRule(Number(today.slice(0, 4)), rules);
+  const reachBy = christmasExpressReachBy(EXPRESS_COUNTRY, rule, placingDays);
+  if (!reachBy || today > reachBy) return null;
+  const promised = christmasOrderBy(EXPRESS_COUNTRY, rule, placingDays, true);
+  if (promised && today <= promised) return null;
+  return `With express, an order placed by ${dayName(reachBy)} reaches our print partner by its last express day for Christmas, though arrival by Christmas isn't certain.`;
+}
