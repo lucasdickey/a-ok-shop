@@ -16,6 +16,10 @@ import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
  * shop serves; archived and agent-only products never reach getAllProducts. tests/google-feed.test.ts
  * prices every item through checkout.
  *
+ * Photos are at least 500 px a side, as Google asks from 31 January 2027; a colour whose own photos
+ * are all smaller stays out until a large enough one is in the catalog. Descriptions leave out any
+ * sentence about shipping, as Google asks; the shipping attributes below carry it instead.
+ *
  * Shipping is the US rule checkout charges for one item: the flat rate below the free-shipping
  * threshold, free from it, with the threshold given too. Delivery times are left to the Merchant
  * Center account's shipping settings, since Printful's figures don't split into handling and transit.
@@ -71,28 +75,62 @@ function idTail(id: string): string {
 
 const dollars = (cents: number) => `${(cents / 100).toFixed(2)} USD`;
 
-/** Plain text for Google: tags dropped, whitespace collapsed, within Google's 5000 characters. */
+/** Words that make a sentence about shipping, which Google asks descriptions to leave out. */
+const SHIPPING_WORDS = /\b(ship|ships|shipped|shipping|deliver|delivers|delivered|delivery|deliveries)\b/i;
+
+/**
+ * Plain text for Google: tags dropped, whitespace collapsed, any sentence about shipping left out
+ * (the product page keeps it), within Google's 5000 characters.
+ */
 function plainText(text: string): string {
-  return text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 5000);
+  return text
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => !SHIPPING_WORDS.test(sentence))
+    .join(" ")
+    .slice(0, 5000);
 }
 
 function isHat(product: SimpleProduct): boolean {
   return [product.productType, ...product.tags].some((value) => /\b(hats?|caps?)\b/i.test(value));
 }
 
-/** The product's photo in this colour (as Stripe's page picks it), then its other photos in that colour. */
+/** Google's smallest photo, in px on each side, from 31 January 2027. */
+export const MIN_PHOTO_PX = 500;
+
+type Photo = SimpleProduct["images"]["edges"][number]["node"];
+
+/**
+ * Large enough for Google, by the catalog's own size (tests/wide-card-photos.test.ts holds it to the
+ * file's). A photo with no size given counts as too small.
+ */
+const largeEnough = (photo: Photo) => (photo.width ?? 0) >= MIN_PHOTO_PX && (photo.height ?? 0) >= MIN_PHOTO_PX;
+
+/**
+ * The product's photo in this colour (as Stripe's page picks it), then its other photos in that colour,
+ * each at least MIN_PHOTO_PX a side and listed once. A colour with photos of its own is shown only in
+ * them: while none is large enough, the colour is left out (null), never shown in another colour's photo.
+ */
 function photosFor(product: SimpleProduct, color: string | undefined): { main: string; more: string[] } | null {
-  const photos = product.images.edges.map((edge) => edge.node);
-  const main =
-    (color && photos.find((photo) => photo.color === color && !photo.presentation)) ||
-    photos.find((photo) => !photo.presentation) ||
-    photos[0];
-  if (!main?.url) return null;
-  const more = photos
-    .filter((photo) => photo !== main && photo.url && (!color || photo.color === color))
-    .slice(0, 10)
-    .map((photo) => absoluteUrl(photo.url));
-  return { main: absoluteUrl(main.url), more };
+  const photos = product.images.edges.map((edge) => edge.node).filter((photo) => photo.url);
+  const own = photos.filter((photo) => color && photo.color === color && !photo.presentation);
+  const main = own.length
+    ? own.find(largeEnough)
+    : photos.find((photo) => !photo.presentation && largeEnough(photo)) || photos.find(largeEnough);
+  if (!main) return null;
+  const mainUrl = absoluteUrl(main.url);
+  const more = Array.from(
+    new Set(
+      photos
+        .filter((photo) => photo !== main && largeEnough(photo) && (!color || photo.color === color))
+        .map((photo) => absoluteUrl(photo.url))
+    )
+  )
+    .filter((url) => url !== mainUrl)
+    .slice(0, 10);
+  return { main: mainUrl, more };
 }
 
 /** One product's items: every colour on sale, in every size checkout takes in that colour. */
@@ -109,7 +147,7 @@ function itemsFor(product: SimpleProduct): GoogleFeedItem[] {
     available: node.availableForSale,
   }));
   const colors = Array.from(new Set(onSale.map((node) => optionOf(node, "color"))));
-  const description = plainText(product.description || product.descriptionHtml || product.title);
+  const description = plainText(product.description || product.descriptionHtml || product.title) || product.title;
   const items: GoogleFeedItem[] = [];
 
   for (const color of colors) {
