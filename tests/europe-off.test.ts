@@ -94,6 +94,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * before express. The same 167 Stripe sessions changed, each back to its fingerprint from before
  * express exactly; nothing else.
  *
+ * Refreshed again when each product's search data gave every shipping option one country and a
+ * delivery time (handling and transit days from app/lib/delivery-time.ts), with a US express option
+ * where checkout offers it (tests/product-search-data.test.ts): only the 53 search data values
+ * changed; every quote, Stripe session, guide, page and delivery line is as before.
+ *
  * Grown since for the three long-sleeve tees (Long Context, Long-Running and Deepfake on the Bella + Canvas
  * 3501): their 32 outputs (a quote and Stripe session per colour, a guide and product data each) are added,
  * and the three agent pages that list products are refreshed. With main's catalog and this change's code,
@@ -107,6 +112,10 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * its own 30 tee outputs and the three agent pages were taken afresh. Their quotes, guides and product
  * data were unchanged; their Stripe sessions and the agents guide now carry main's "made to order"
  * wording. Every other value is main's, unchanged.
+ *
+ * Refreshed when the long-sleeve change was brought up to date with main after the search data change:
+ * only the search data of its own three long-sleeve tees was taken afresh, and in each only the
+ * shipping options changed, as on every other product. 3 values; nothing else.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);

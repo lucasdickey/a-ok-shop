@@ -30,3 +30,20 @@ export function productCardLabel(productType: string, tags: readonly string[]): 
         : "t-shirt";
   return isClothing(productType, tags) || cardType !== "t-shirt" ? CARD_LABELS[cardType] : productType || "Goods";
 }
+
+const CARD_LABEL_CATEGORIES: Readonly<Record<string, string>> = {
+  Tees: "t-shirts",
+  Hoodies: "hoodies",
+  Sweatshirts: "hoodies",
+  Hats: "hats",
+};
+
+/**
+ * Where an off-sale (archived) product's old address sends a visitor, for good: its category on the
+ * shop page ("/products?category=t-shirts"), or the shop page for anything outside the chips. None of
+ * the archived designs lives on in another product, so its kind of item is the closest page on sale.
+ */
+export function offSaleProductPath(productType: string, tags: readonly string[]): string {
+  const category = CARD_LABEL_CATEGORIES[productCardLabel(productType, tags)];
+  return category ? `/products?category=${category}` : "/products";
+}
