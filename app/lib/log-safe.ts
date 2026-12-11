@@ -15,14 +15,26 @@ export function maskEmails(text: string): string {
 }
 
 /**
+ * JSON.parse's error quotes up to ten characters either side of where it stopped, like
+ * `Unexpected token 'x', ..."buyer@exam"... is not valid JSON`: part of an email that
+ * maskEmails can't recognise. The quote is replaced by "[text]".
+ */
+const JSON_QUOTE = /, (?:\.\.\.)?"[\s\S]*?"(?:\.\.\.)? is not valid JSON/g;
+
+function maskForLog(text: string): string {
+  return maskEmails(text.replace(JSON_QUOTE, ", [text] is not valid JSON"));
+}
+
+/**
  * An error as one log string: its stack (or name and message) and its code, if any, with email
- * addresses masked. Logs no other fields, since an error object can carry the request we sent.
+ * addresses and the text a JSON error quotes masked. Logs no other fields, since an error object
+ * can carry the request we sent.
  */
 export function errorForLog(error: unknown): string {
   if (error instanceof Error) {
     const code = (error as { code?: unknown }).code;
     const text = error.stack || `${error.name}: ${error.message}`;
-    return maskEmails(typeof code === "string" && code ? `${text}\n(code: ${code})` : text);
+    return maskForLog(typeof code === "string" && code ? `${text}\n(code: ${code})` : text);
   }
-  return maskEmails(String(error));
+  return maskForLog(String(error));
 }

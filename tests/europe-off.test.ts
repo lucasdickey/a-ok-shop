@@ -91,6 +91,10 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * ordered", not "printed", since the cap is embroidered. Only the agents guide changed. 1 value;
  * nothing else.
  *
+ * Refreshed again when the agent checkout fixes (#94) merged with main: llms.txt and index.md now
+ * describe the machine-payment dry run and its refused test flags. The returns sentence is main's.
+ * 2 values; nothing else.
+ *
  * Refreshed again when checkout began offering paid express to US addresses beside standard shipping
  * (app/lib/shipping.ts): each Stripe session whose items all have a Printful delivery time on record,
  * bar the cap (Printful has no express for it), now carries the express rate, the optional phone field

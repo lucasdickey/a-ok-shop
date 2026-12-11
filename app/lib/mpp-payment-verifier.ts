@@ -123,7 +123,7 @@ export async function createStripePaymentFromSPT(
         currency: 'usd',
         method: 'stripe-link',
         timestamp: Date.now(),
-        error: 'This payment request was already used. If an earlier try went through, this is its order id; otherwise send the order without payment to get a new payment request.',
+        error: 'This payment request was already used, so this try was not charged. If an earlier try with it went through, that order stands (this is its order id): do not pay again. Only if the earlier try was declined, or to place a separate new order, send the order without payment to get a new payment request, and send its id back in your credential\'s challenge field.',
         alreadyUsed: true,
       };
     }
@@ -207,7 +207,8 @@ export function parsePaymentAuthorization(authHeader: string): {
     console.warn('[MPP] No recognized payment token in credential envelope');
     return { method: 'unknown' };
   } catch (error) {
-    console.warn('[MPP] Error parsing Authorization header:', error);
+    // A JSON error quotes the decoded credential, which can hold a buyer's email.
+    console.warn('[MPP] Error parsing Authorization header:', errorForLog(error));
     return { method: 'unknown' };
   }
 }

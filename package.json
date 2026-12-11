@@ -14,7 +14,7 @@
     "check:share-cards": "node --import ./scripts/test/register.mjs scripts/check-share-cards.ts",
     "phone-photos": "node --import ./scripts/test/register.mjs scripts/make-phone-photos.ts",
     "check:phone-photos": "node --import ./scripts/test/register.mjs scripts/make-phone-photos.ts --check",
-    "test": "node --import ./scripts/test/register.mjs --test tests/*.test.ts"
+    "test": "node --import ./scripts/test/register.mjs --experimental-test-module-mocks --test tests/*.test.ts && node verification/run.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^1.5.0",
