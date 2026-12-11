@@ -72,6 +72,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Cotton Heritage sweatshirts, Hallucinated Keystrokes, Ape-ocalypse Drip and 2034 Prophecy). Only
  * llms.txt changed. 1 value; nothing else.
  *
+ * Refreshed again when llms.txt began to give each product's sizes on sale, US-only colors and web
+ * page, the garment makers, the delivery, shipping and express lines the shipping page states, and
+ * links to the catalog feeds and the press page (tests/llms-txt.test.ts). Only llms.txt changed.
+ * 1 value; nothing else.
+ *
  * Refreshed again when the delivery wording stopped saying every piece is printed, since the cap is
  * embroidered: "Made to order" above Stripe's Pay button and in the order email, "made for your order"
  * and "printing or embroidery included" in the delivery lines. Only the 180 Stripe sessions, the 24
@@ -97,6 +102,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * only, with Stripe's required phone field): a checkout without it offers standard shipping alone, as
  * before express. The same 167 Stripe sessions changed, each back to its fingerprint from before
  * express exactly; nothing else.
+ *
+ * Refreshed again when each product's search data gave every shipping option one country and a
+ * delivery time (handling and transit days from app/lib/delivery-time.ts), with a US express option
+ * where checkout offers it (tests/product-search-data.test.ts): only the 53 search data values
+ * changed; every quote, Stripe session, guide, page and delivery line is as before.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
