@@ -498,6 +498,7 @@ export default function CartDrawer() {
                     <ChristmasOrderBy
                       placement="cart"
                       express={express}
+                      expressOffered={offerExpress}
                       className="mt-1"
                       lines={cart.map((item) => ({ handle: cartLineHandle(item), color: item.color }))}
                     />
