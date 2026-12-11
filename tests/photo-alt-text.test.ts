@@ -14,6 +14,7 @@ import { productImageEntries } from "@/app/lib/image-sitemap";
 /** The word a shopper would use for each kind of product, as the catalog's product types name them. */
 const GARMENT_WORDS: Record<string, RegExp> = {
   "T-Shirts": /\b(tee|t-shirt)\b/i,
+  "Long Sleeve T-Shirts": /\blong[- ]sleeve (tee|t-shirt)\b/i,
   Hoodies: /\bhoodie\b/i,
   Sweatshirts: /\bsweatshirt\b/i,
   Hats: /\bcap\b/i,
