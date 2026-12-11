@@ -23,11 +23,12 @@ export const PLACING_BUSINESS_DAYS = 2;
  * (next.config.js runs scripts/europe-placing-days.ts, which asks europePlacingDays in
  * app/lib/placing-days.ts), and the figure goes into the browser's and the server's code alike, so
  * the two always agree on which countries are open. A change of settings counts from the next
- * deploy, as every Vercel setting does. Outside a build (tests, a check that couldn't run) nothing
- * sets it, and orders count as placed by hand.
+ * deploy, as every Vercel setting does. If the check can't run, the build sets the hand-placing wait;
+ * outside a build (tests) nothing sets it, and orders count as placed by hand.
  *
  * AOK_EUROPE_PLACING_DAYS is read by its literal name so Next.js can put the build's figure in its
- * place; it is not a setting for anyone to change in Vercel (next.config.js ignores any such value).
+ * place; it is not a setting for anyone to change in Vercel (next.config.js always sets it, so any
+ * such value is overridden).
  */
 export function europePlacingBusinessDays(): number {
   return process.env.AOK_EUROPE_PLACING_DAYS === "0" ? 0 : PLACING_BUSINESS_DAYS;

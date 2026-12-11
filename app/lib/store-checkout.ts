@@ -16,7 +16,7 @@ import {
 } from "@/app/lib/shipping";
 import { cartShippingCountries, isUsOnly, usOnlyNote } from "@/app/lib/us-only";
 import { EXPRESS_BUSINESS_DAYS, checkoutDeliveryNote, expressFor, expressLongestBusinessDays } from "@/app/lib/delivery-time";
-import { placingBusinessDays } from "@/app/lib/placing-days";
+import { checkoutPlacingDays } from "@/app/lib/placing-days";
 import { europeNote, europeShippingCents, shipsToEurope, type EuropeCountry } from "@/app/lib/europe";
 import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 import { giftMessageField } from "@/app/lib/gift-message";
@@ -500,9 +500,10 @@ export async function createStoreCheckoutSession(
   }
   const expressOrder = options.express === true;
   // The business days to allow for placing this order with Printful: 0 only when every item can reach
-  // Printful with nobody placing it (app/lib/placing-days.ts). The delivery note and the express
-  // estimate both count it, so neither promises fewer days than the order takes.
-  const placingDays = placingBusinessDays(lineItems.map(lineVariantId));
+  // Printful with nobody placing it, and never for express, which Printful may not offer when the order
+  // is sent (checkoutPlacingDays, app/lib/placing-days.ts). The delivery note and the express estimate
+  // both count it, so neither promises fewer days than the order takes.
+  const placingDays = checkoutPlacingDays(lineItems.map(lineVariantId), expressOrder);
   const customFields = [...(options.giftMessage ? [giftMessageField()] : [])];
   const addressNote = expressOrder
     ? `Express ships to US addresses only.${

@@ -21,7 +21,7 @@ import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import type { MPPItem } from "@/app/types/mpp";
 import { giftCardEmailLine } from "@/app/lib/gift-card";
 import { orderEmailDeliveryLine } from "@/app/lib/delivery-time";
-import { placingBusinessDays } from "@/app/lib/placing-days";
+import { orderPlacingDays } from "@/app/lib/placing-days";
 import { PLACING_BUSINESS_DAYS } from "@/app/lib/placing";
 import { cartShippingCountries } from "@/app/lib/us-only";
 import { isEuropeCountry } from "@/app/lib/europe";
@@ -504,13 +504,13 @@ function mppShippingCountries(items: MPPItem[], country?: string | null): string
 }
 
 /**
- * The placing wait for an agent order, judged on the order that fulfilment will plan (toMPPOrder): the
- * agent's own size, which can differ from its variant's, and the planner refuses that line. An order
- * that can't be read counts as placed by hand.
+ * The placing wait for an agent order, judged on the very order that fulfilment will plan (toMPPOrder):
+ * the agent's own size, which can differ from its variant's, and the real shipping address, which the
+ * planner sends to the owner when it is incomplete. An order that can't be read counts as placed by hand.
  */
 function mppPlacingDays(paymentIntent: Stripe.PaymentIntent): number {
   try {
-    return placingBusinessDays(toMPPOrder(paymentIntent, "").items);
+    return orderPlacingDays(toMPPOrder(paymentIntent, ""));
   } catch {
     return PLACING_BUSINESS_DAYS;
   }
