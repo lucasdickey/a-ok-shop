@@ -6,6 +6,7 @@ import { getProductByHandle } from "@/app/lib/catalog";
 import { getStripeClient } from "@/app/lib/stripe-client";
 import { quoteStoreCheckout, type CartItemInput } from "@/app/lib/store-checkout";
 import { isUsOnly, US_ONLY } from "@/app/lib/us-only";
+import { checkoutDeliveryNote } from "@/app/lib/delivery-time";
 import {
   MONTHLY_DEAL,
   MONTHLY_DEAL_HANDLE,
@@ -77,6 +78,12 @@ function post(url: string, body: unknown) {
   });
 }
 
+/** The note Stripe shows above the Pay button, or "". */
+function payNote(params: Stripe.Checkout.SessionCreateParams): string {
+  const text = params.custom_text?.submit;
+  return text ? text.message : "";
+}
+
 /** The line Stripe shows on its address step, or "". */
 function addressNote(params: Stripe.Checkout.SessionCreateParams): string {
   const text = params.custom_text?.shipping_address;
@@ -99,6 +106,9 @@ test("the deal hoodie refuses Canada at checkout, in every color it sells", asyn
     const message = addressNote(params);
     assert.match(message, new RegExp(`${MONTHLY_DEAL.title} in ${color}`), color);
     assert.match(message, /US addresses only/, color);
+    // The note above the Pay button gives the US time alone, with nothing about Canada.
+    assert.equal(payNote(params), checkoutDeliveryNote(undefined, ["US"]), color);
+    assert.doesNotMatch(payNote(params), /Canada/, color);
     // Price unchanged: $50, from the server.
     assert.equal(params.line_items?.[0]?.price_data?.unit_amount, 5000);
   }
@@ -107,8 +117,9 @@ test("the deal hoodie refuses Canada at checkout, in every color it sells", asyn
 test("a cart with the deal and a fast catalog color goes to the US only", async () => {
   const params = await dealSession([fastCatalogLine(), dealLine("Black", "L")]);
   assert.deepEqual(params.shipping_address_collection?.allowed_countries, ["US"]);
+  assert.doesNotMatch(payNote(params), /Canada/);
   const message = addressNote(params);
-  assert.match(message, /DAY 2 MONKEY HOODIE in Black/);
+  assert.match(message, /Day 2 Monkey Hoodie in Black/);
   assert.doesNotMatch(message, /All Angles/);
 });
 
@@ -116,6 +127,9 @@ test("the deal page's checkout still lets a cart without the deal ship to Canada
   const params = await dealSession([fastCatalogLine()]);
   assert.deepEqual(params.shipping_address_collection?.allowed_countries, ["US", "CA"]);
   assert.equal(addressNote(params), "");
+  // It can go to Canada, so its note keeps both times.
+  assert.equal(payNote(params), checkoutDeliveryNote());
+  assert.match(payNote(params), /in Canada/);
 });
 
 test("a dry-run quote with the deal reports the US only", () => {

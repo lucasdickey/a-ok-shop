@@ -72,6 +72,36 @@ export default function Footer() {
               </Link>
             </li>
             <li>
+              <Link href="/llm-shirts" className={linkClass}>
+                LLM shirts
+              </Link>
+            </li>
+            <li>
+              <Link href="/ai-agent-shirts" className={linkClass}>
+                AI agent shirts
+              </Link>
+            </li>
+            <li>
+              <Link href="/gifts-for-data-scientists" className={linkClass}>
+                Gifts for data scientists
+              </Link>
+            </li>
+            <li>
+              <Link href="/machine-learning-shirts" className={linkClass}>
+                Machine learning shirts
+              </Link>
+            </li>
+            <li>
+              <Link href="/ai-researcher-shirts" className={linkClass}>
+                AI researcher shirts
+              </Link>
+            </li>
+            <li>
+              <Link href="/software-engineer-shirts" className={linkClass}>
+                Software engineer shirts
+              </Link>
+            </li>
+            <li>
               <Link href="/team-orders" className={linkClass}>
                 Team orders
               </Link>
@@ -96,7 +126,11 @@ export default function Footer() {
         <div>
           <p className="micro mb-3">Contact</p>
           <ul className="lg:space-y-2">
-            <li>Email: info @ a-ok.ai</li>
+            <li>
+              <a href="mailto:info@a-ok.ai" className={linkClass}>
+                Email: info@a-ok.ai
+              </a>
+            </li>
             <li>
               <Link href="https://x.com/apesonkeys" target="_blank" className={linkClass}>
                 Find us on X
@@ -150,6 +184,9 @@ export default function Footer() {
       <div className="micro flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t-2 border-dashed border-dark pt-3 lg:gap-4 lg:pt-5">
         <span>*** KEEP THIS RECEIPT. ***</span>
         <nav aria-label="Footer navigation" className="order-3 flex w-full gap-6 sm:order-none sm:w-auto">
+          <Link href="/shipping" className={linkClass}>
+            Shipping
+          </Link>
           <Link href="/returns" className={linkClass}>
             Returns
           </Link>
@@ -158,6 +195,9 @@ export default function Footer() {
           </Link>
           <Link href="/terms" className={linkClass}>
             Terms
+          </Link>
+          <Link href="/press" className={linkClass}>
+            Press
           </Link>
         </nav>
         <span>

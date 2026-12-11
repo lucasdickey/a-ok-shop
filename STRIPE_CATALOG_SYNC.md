@@ -17,7 +17,7 @@ This document explains the hybrid catalog management approach for A-OK Shop.
 - Product and Price IDs
 - Active/inactive status
 - Variant information
-- Sizes: every tee and hoodie product carries `metadata.sizes = XS,S,M,L,XL,2XL`. They're printed on demand, so size isn't a separate price; the size a shopper picks is recorded on each checkout line item.
+- Sizes: every tee and hoodie product carries `metadata.sizes`, its blank's sizes: `XS,S,M,L,XL,2XL`, or the product's `supportedSizes` where the blank has fewer (`S,M,L,XL,2XL` where the blank has no XS). They're printed on demand, so size isn't a separate price; the size a shopper picks is recorded on each checkout line item.
 
 ### Stored in Local JSON
 - Rich HTML descriptions

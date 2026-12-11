@@ -229,13 +229,13 @@ test("the guide follows the shop's Christmas line, and drops it after Christmas"
 });
 
 test("delivery times are the thank-you page's, and match the slowest times on record", () => {
-  assert.ok(read("app/checkout/success/page.tsx").includes("...thankYouDeliverySteps()"));
+  assert.ok(read("app/checkout/success/page.tsx").includes("...thankYouDeliverySteps(undefined, shipsTo ?? SHIPPING_COUNTRIES)"));
   const thankYou = thankYouDeliverySteps().join(" ");
   assert.ok(thankYou.includes("within 1-2 business days"));
-  assert.ok(thankYou.includes("delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included"));
+  assert.ok(thankYou.includes("delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included"));
   const text = AGENTS_DELIVERY_LINES.join(" ");
   assert.ok(text.includes("within 1-2 business days"));
-  assert.ok(text.includes("delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included"));
+  assert.ok(text.includes("delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included"));
   assert.equal(PLACING_BUSINESS_DAYS, 2, "the placing time changed: update AGENTS_DELIVERY_LINES");
   assert.deepEqual(SLOWEST_BUSINESS_DAYS, { US: 10, CA: 9 }, "Printful's times changed: update AGENTS_DELIVERY_LINES");
 });
@@ -255,8 +255,8 @@ test("its own search title, description and share card", () => {
 });
 
 test("as the guide says, a dry run tells the agent when a piece ships to US addresses only", async () => {
-  const usOnly = getProductByHandle("a-ok-caps-lock-tee");
-  assert.ok(usOnly, "the Caps Lock Tee (all-over print, US only) is in the catalog");
+  const usOnly = getProductByHandle("a-ok-blueprint-sweatshirt");
+  assert.ok(usOnly, "the Blueprint Sweatshirt (US only in every color) is in the catalog");
   const item = usOnly.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale);
   assert.ok(item);
   const saved = process.env.STRIPE_SECRET_KEY;

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import ChristmasOrderBy from "@/app/components/ChristmasOrderBy";
 import ProductCard from "@/app/components/product/ProductCard";
+import { toCardProduct } from "@/app/lib/card-product";
 import { shareMetadata } from "@/app/lib/share";
 import { withSourceTag } from "@/app/lib/source-tag";
 import {
@@ -80,23 +81,29 @@ export default function TeamOrdersPage() {
           <p className="mb-8 mt-4 max-w-2xl leading-relaxed">
             Each comes in several colors, so people can wear the same design in a color of their own.
           </p>
-          <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-5">
+          {/*
+           * Each item takes two rows of the list's grid, the card and the text under it, so the cards in a
+           * row end level, however many lines their names wrap to, and the text under them starts level.
+           */}
+          <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 lg:grid-cols-5">
             {items.map((item, index) => (
-              <li key={item.product.id} className="flex flex-col">
+              <li key={item.product.id} className="row-span-2 grid grid-rows-subgrid gap-y-0">
                 <ProductCard
-                  product={item.product}
+                  product={toCardProduct(item.product)}
                   index={index}
-                  priority={index < 4}
+                  // No card is in a phone's first screen, so none of their photos is fetched ahead of the page.
                   color={item.color}
                   sourceTag={TEAM_ORDERS_SOURCE_TAG}
                 />
-                <p className="mt-4 text-sm leading-relaxed">{item.joke}</p>
-                {item.sizes ? <p className="mt-2 text-xs text-dark-light">{item.sizes}</p> : null}
-                {item.shippingNote ? <p className="mt-1 text-xs text-dark-light">{item.shippingNote}</p> : null}
+                <div className="mb-10 mt-4">
+                  <p className="text-sm leading-relaxed">{item.joke}</p>
+                  {item.sizes ? <p className="mt-2 text-xs text-dark-light">{item.sizes}</p> : null}
+                  {item.shippingNote ? <p className="mt-1 text-xs text-dark-light">{item.shippingNote}</p> : null}
+                </div>
               </li>
             ))}
           </ul>
-          <p className="mt-8 leading-relaxed">
+          <p className="leading-relaxed">
             Or{" "}
             <Link href={withSourceTag("/products", TEAM_ORDERS_SOURCE_TAG)} className={LINK}>
               see every design

@@ -14,6 +14,7 @@ import { formatCents } from "@/app/lib/free-shipping";
 import { ownerAlertEmail, toOrder } from "@/app/lib/paid-orders";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
 import { CLOTHING_SIZES, getClothingSizes } from "@/app/lib/sizes";
+import { cartLineFor, lineInputs } from "@/app/lib/cart-line";
 import { SITE_URL } from "@/app/lib/site";
 import {
   IN_SHOP_SOURCE_TAGS,
@@ -116,8 +117,13 @@ test("several designs, colors and sizes go in one cart and one checkout, each si
   assert.equal(priced.lineItems.length, 4);
   const sizes = priced.lineItems.map((line) => line.price_data?.product_data?.metadata?.size);
   assert.deepEqual(sizes, ["S", "L", "XL", "M"]);
-  // The product page keys a cart line by variant, size and color, so a second size is a new line.
-  assert.match(read("app/products/[handle]/ProductPageClient.tsx"), /const cartLineId = \[selectedVariantId \|\| product\.id, chosenSize, selectedColor\]/);
+  // The product page keys a cart line by variant, size and color (app/lib/cart-line.ts), so a second
+  // size is a new line.
+  assert.match(read("app/products/[handle]/ProductPageClient.tsx"), /cartLineFor\(\{[\s\S]*?color: selectedColor,\s+size: chosenSize,/);
+  const lineOf = (size: string, color: string) => cartLineFor({ product: sharded, ...lineInputs(sharded), color, size }).line.id;
+  assert.notEqual(lineOf("S", "Black"), lineOf("L", "Black"));
+  assert.notEqual(lineOf("L", "Black"), lineOf("L", "Navy"));
+  assert.equal(lineOf("L", "Black"), lineOf("L", "Black"));
 });
 
 test("each pick's sizes are exactly the ones checkout takes, color by color", () => {
@@ -161,11 +167,11 @@ test("US-only notes follow app/lib/us-only.ts, and one US-only line makes the wh
     assert.equal(item.shippingNote === null, slow.length === 0 && !isUsOnly(item.product.handle), item.product.handle);
   }
   const sharded = onSale.get("a-ok-sharded-tee")!;
-  const capsLock = onSale.get("a-ok-caps-lock-tee")!;
-  const capsVariant = capsLock.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale)!;
+  const blueprint = onSale.get("a-ok-blueprint-sweatshirt")!;
+  const usOnlyVariant = blueprint.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale)!;
   const mixed = priceStoreCart([
     { variantId: variantIn(sharded, "Black")!.id, color: "Black", size: "M", quantity: 2 },
-    { variantId: capsVariant.id, size: "M", quantity: 1 },
+    { variantId: usOnlyVariant.id, size: "M", quantity: 1 },
   ]);
   assert.ok(!("error" in mixed));
   assert.deepEqual(mixed.shippingCountries, ["US"]);
@@ -192,7 +198,7 @@ test("delivery times are the thank-you page's, as the agents page states them", 
   assert.equal(TEAM_DELIVERY_LINES, AGENTS_DELIVERY_LINES);
   const thankYou = thankYouDeliverySteps().join(" ");
   assert.ok(thankYou.includes("within 1-2 business days"));
-  assert.ok(thankYou.includes("delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included"));
+  assert.ok(thankYou.includes("delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included"));
   const text = TEAM_DELIVERY_LINES.join(" ");
   assert.ok(text.includes("within 1-2 business days"));
   assert.ok(text.includes("7-10 business days in the US and 6-9 in Canada"));
@@ -343,4 +349,17 @@ test("an order from the team page says so in the owner's email", () => {
   } as unknown as Stripe.Checkout.Session;
   const email = ownerAlertEmail(toOrder(session, []), { status: "nothing-to-ship" }, new Date());
   assert.match(email.text, /^Came from: team$/m);
+});
+
+test("the cards in a row end level, and the text under them starts level, however the names wrap", () => {
+  const page = read("app/team-orders/page.tsx");
+  // Each item takes two rows of the list's grid, the card and one block of text under it.
+  assert.match(page, /<li key=\{item\.product\.id\} className="row-span-2 grid grid-rows-subgrid gap-y-0">/);
+  const start = page.indexOf("<li key={item.product.id}");
+  assert.ok(start > 0);
+  const item = page.slice(start, page.indexOf("</li>", start));
+  // Exactly two children: the card, then the block that holds the joke, the sizes and any shipping note.
+  assert.match(item, /<ProductCard[\s\S]*?\/>\s*<div className="mb-10 mt-4">[\s\S]*\{item\.joke\}[\s\S]*\{item\.sizes\}[\s\S]*\{item\.shippingNote\}[\s\S]*<\/div>\s*$/);
+  // The card stretches to fill its row: its own box takes the full height it is given.
+  assert.match(read("app/components/product/ProductCard.tsx"), /<article className="group flex h-full min-w-0 flex-col/);
 });
