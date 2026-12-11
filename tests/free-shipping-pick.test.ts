@@ -6,7 +6,7 @@ import { getCapOffer } from "@/app/lib/cap-offer-server";
 import { isFairMade } from "@/app/lib/fair-made";
 import { FREE_SHIPPING_THRESHOLD_CENTS, showsFreeShippingPick } from "@/app/lib/free-shipping";
 import { pickFreeShippingAddOn, type FreeShippingPick } from "@/app/lib/free-shipping-pick";
-import { garmentOf, isPickable, pickGoesWithCart } from "@/app/lib/goes-with";
+import { colorsOf, garmentOf, isPickable, pickGoesWithCart } from "@/app/lib/goes-with";
 import { sizesOnSale } from "@/app/lib/sizes";
 import { isUsOnly } from "@/app/lib/us-only";
 
@@ -20,10 +20,12 @@ const product = (handle: string): SimpleProduct => {
   return found;
 };
 const cents = (p: SimpleProduct) => Math.round(parseFloat(p.priceRange.minVariantPrice.amount) * 100);
+// Every colour of it ships to Canada (some products keep one slow colour to the US: app/lib/us-only.ts).
+const allToCanada = (p: SimpleProduct) => !isUsOnly(p.handle) && colorsOf(p).every((color) => !isUsOnly(p.handle, color));
 
 // A $30 tee on sale everywhere, fair-made, as the common one-tee cart holds it.
 const tee = catalog.find(
-  (p) => garmentOf(p) === "tee" && cents(p) === 3000 && isPickable(p) && isFairMade(p, catalog) && !isUsOnly(p.handle)
+  (p) => garmentOf(p) === "tee" && cents(p) === 3000 && isPickable(p) && isFairMade(p, catalog) && allToCanada(p)
 )!;
 const cap = product(CAP_OFFER_HANDLE);
 
@@ -140,10 +142,10 @@ test("when nothing closes the gap, the nearest price below it", () => {
 });
 
 test("an item that closes the gap beats one that doesn't; a tee beats a dearer hoodie", () => {
-  const hoodie = catalog.find((p) => garmentOf(p) === "hoodie" && isFairMade(p, catalog) && isPickable(p) && !isUsOnly(p.handle));
+  const hoodie = catalog.find((p) => garmentOf(p) === "hoodie" && isFairMade(p, catalog) && isPickable(p) && allToCanada(p));
   assert.ok(hoodie);
   // $15 short: the $30 tee closes it, so it wins over the $60 hoodie, which closes it too.
-  const other = catalog.find((p) => garmentOf(p) === "tee" && cents(p) === 3000 && p.handle !== tee.handle && !isUsOnly(p.handle))!;
+  const other = catalog.find((p) => garmentOf(p) === "tee" && cents(p) === 3000 && p.handle !== tee.handle && isFairMade(p, catalog) && allToCanada(p))!;
   const pick = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3500, country: "CA", catalog: [tee, hoodie, other] });
   assert.equal(pick?.handle, other.handle);
   // $45 short: only the hoodie closes it.
