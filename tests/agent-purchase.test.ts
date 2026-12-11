@@ -672,6 +672,60 @@ test("a query parameter outside the let-through list is still refused, even one 
   );
 });
 
+test("a utm_ tag that is a guessed test flag, or carries a test value, is refused as #94 refuses it, not charged", async () => {
+  const queries = [
+    "?utm_test=1", "?utm_sandbox=1", "?utm_mock=1", "?UTM_TEST=1", "?utm_testmode=true", "?utm_live=0",
+    "?utm_source=test", "?utm_campaign=dry-run", "?utm_medium=sandbox", "?utm_content=TEST_MODE", "?utm_term=no-charge",
+    "?utm_source=hn&utm_source=test", "?utm_source=hn&utm_test=1", "?utm_source_platform=x", "?utm_foo=1", "?utm_=1",
+  ];
+  await assertRefused(
+    queries.map((query) => ({
+      label: query,
+      request: () => post(order(), credential("spt_utm_test"), query),
+      error: /Unknown query (flag|parameter)|looks like a test flag, but the shop reads none from tags/,
+    }))
+  );
+  // A tagged dry run is refused too, rather than read as a real request or a dry run.
+  await assertRefused([
+    { label: "dry run with utm_test", request: () => post(order({ dry_run: true }), undefined, "?utm_test=1"), error: /Unknown query flag "utm_test"/ },
+  ]);
+});
+
+test("a header test flag whose name holds a test word among other words is refused, not charged", async () => {
+  const headers: Array<Record<string, string>> = [
+    { "X-Stripe-Test-Mode": "true" }, { "X-Testing-Mode": "1" }, { "X-Use-Sandbox": "1" }, { "X-Dry-Run": "1" },
+    { "X-Testmode": "1" }, { "X-Sandbox-Mode": "on" }, { "X-Is-Test": "true" }, { "Stripe-Test-Mode": "true" },
+    { "X-Live": "false" }, { "X-Live-Mode": "false" }, { "X-No-Charge": "1" }, { "X-Mock-Payment": "1" },
+    { "X-Fake-Charge": "yes" }, { "X-Demo-Order": "1" }, { "X-Payment-Simulate": "1" }, { "X-Validate-Only": "1" },
+    { "X-Stage": "test" }, { "X-Env": "sandbox" }, { "X-Payment-Env": "test-mode" }, { "X-Mode": "dry_run" },
+  ];
+  await assertRefused(
+    headers.map((header) => ({
+      label: JSON.stringify(header),
+      request: () => postRaw(JSON.stringify(order()), credential("spt_header_words"), "", header),
+      error: /(Unknown header .*|looks like a test flag, but the shop reads none from headers: )send (the test flag as )?dry_run/,
+    }))
+  );
+});
+
+test("the standard utm_ tags, and headers or tags that only contain a test word inside another word, are still charged once each", async () => {
+  const cases: Array<{ label: string; query?: string; header?: Record<string, string> }> = [
+    { label: "all six utm_ tags", query: "?utm_source=hn&utm_medium=post&utm_campaign=show-hn&utm_term=shirt&utm_content=x01&utm_id=42" },
+    { label: "utm_ tag in capitals", query: "?UTM_Source=newsletter" },
+    { label: "contest is not test", query: "?utm_campaign=contest-winners" },
+    { label: "a header holding test inside a word", header: { "X-Attestation": "abc" } },
+    { label: "a value with test inside a word", header: { "X-Mode": "latest" } },
+    { label: "a browser's fetch mode", header: { "Sec-Fetch-Mode": "no-cors" } },
+    { label: "a test word in a header that is neither a mode nor a flag", header: { "X-Request-Id": "test-123" } },
+  ];
+  for (let i = 0; i < cases.length; i++) {
+    const { label, query = "", header = {} } = cases[i];
+    const response = await POST(postRaw(JSON.stringify(order({ email: `u${i}@example.com` })), credential(`spt_tag_ok_${i}`), query, header));
+    assert.equal(response.status, 200, `${label}: ${JSON.stringify(await response.clone().json())}`);
+    assert.equal(stripe.charges, i + 1, label);
+  }
+});
+
 // --- US-only colors (app/lib/us-only.ts): the agent purchase keeps the store checkout's rule ---
 
 /** A variant of this product in this color, for sale in size M. */

@@ -56,22 +56,47 @@ const TEST_WORDS = new Set([
   'validate', 'validateonly', 'validation', 'checkonly', 'nocharge', 'nopayment',
 ]);
 
-const plainWord = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+/** Test words that may be run together inside one longer word: XStripeTestmode, nocharge... */
+const TEST_WORD_PARTS = [
+  'dryrun', 'testmode', 'testrun', 'sandbox', 'livemode', 'nocharge', 'dontcharge', 'donotcharge',
+  'nopayment', 'validateonly', 'checkonly',
+];
 
-/** A header named like a test flag: X-Test-Run, X-Validate-Only, X-Noop, X-Stripe-Livemode... */
-function isTestHeaderName(name: string): boolean {
-  const plain = plainWord(name.replace(/^x-/i, ''));
-  return TEST_WORDS.has(plain) || plain.endsWith('livemode');
+/** The words of a name or value, in lower case: "X-Stripe-Test-Mode" gives x, stripe, test, mode. */
+const wordsOf = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
+/**
+ * Whether a name or value holds a test word as one of its words (X-Stripe-Test-Mode, utm_sandbox,
+ * "test_mode"), as the whole of it run together (X-ValidateOnly), or run into a longer word
+ * (X-Testmode-Flag). Words that only contain one, like "attestation" or "contest", don't count.
+ */
+function hasTestWord(text: string): boolean {
+  const words = wordsOf(text);
+  const plain = words.join('');
+  return words.some((word) => TEST_WORDS.has(word)) || TEST_WORDS.has(plain) || TEST_WORD_PARTS.some((part) => plain.includes(part));
 }
+
+/**
+ * A header named like a test flag: X-Test-Run, X-Stripe-Test-Mode, X-Use-Sandbox, X-Noop,
+ * X-Stripe-Livemode, X-Live... The shop reads no flag from a header, so any of these would be
+ * ignored next to a real payment credential.
+ */
+function isTestHeaderName(name: string): boolean {
+  const unprefixed = name.replace(/^x-/i, '');
+  return hasTestWord(unprefixed) || wordsOf(unprefixed).includes('live');
+}
+
+/** Headers named like a mode or an environment: X-Mode, X-Payment-Mode, X-Env, X-Stage... */
+const MODE_HEADER_WORDS = new Set(['mode', 'env', 'environment', 'stage']);
 
 /** Prefer: dry-run, or a mode or environment header set to a test word (X-Mode: test). */
 function hasTestLookingValue(name: string, value: string): boolean {
   const lower = name.toLowerCase();
-  if (lower === 'prefer') {
-    // Preferences are comma-separated, each "name" or "name=value", with ;-separated parameters.
-    return value.split(/[,;=]/).some((word) => TEST_WORDS.has(plainWord(word)));
-  }
-  return /(mode|env|environment)$/.test(plainWord(lower.replace(/^x-/, ''))) && TEST_WORDS.has(plainWord(value));
+  // Preferences are comma-separated, each "name" or "name=value", with ;-separated parameters.
+  if (lower === 'prefer') return hasTestWord(value);
+  const words = wordsOf(lower.replace(/^x-/, ''));
+  const named = words.some((word) => MODE_HEADER_WORDS.has(word)) || /(mode|env|environment)$/.test(words.join(''));
+  return named && hasTestWord(value);
 }
 
 /** Every key of a parsed JSON body, at any depth, with where it sits (like shipping.address.city). */
@@ -113,8 +138,18 @@ function readDryRun(
     }
   }
   for (const name of Array.from(new Set(query.keys()))) {
-    if (looksLikeTestFlag(name)) {
+    if (DRY_RUN_NAMES.includes(name)) continue;
+    const isTag = /^utm_/i.test(name);
+    if (looksLikeTestFlag(name) || (isTag && hasTestWord(name))) {
       return refuse(`Unknown query flag ${quoted(name)}: the test flag is dry_run (true or false).`);
+    }
+    // Tracking tags are let through (isHarmlessQueryParameter), so one that reads like a test
+    // (utm_campaign=test) is refused here: it would otherwise be ignored next to a real payment.
+    const testValue = isTag ? query.getAll(name).find(hasTestWord) : undefined;
+    if (testValue !== undefined) {
+      return refuse(
+        `Query tag ${quoted(`${name}=${testValue}`)} looks like a test flag, but the shop reads none from tags: the test flag is dry_run (true or false).`
+      );
     }
   }
   for (const [name, value] of Array.from(headers.entries())) {
@@ -172,13 +207,18 @@ const KNOWN_FIELDS_HINT =
 
 /**
  * Query parameters that say nothing about the order: Vercel's preview access (a preview
- * deployment's link may carry it) and utm_ tracking tags from a shared link. readDryRun has
- * already refused any of them that looks like a test flag (utm_dry_run, say).
+ * deployment's link may carry it) and the standard utm_ tracking tags from a shared link. Only
+ * these named tags, never any utm_ name, so a guessed flag like utm_test stays refused, as in
+ * #94. readDryRun has already refused a name or tag value that reads like a test
+ * (utm_dry_run, utm_campaign=test).
  */
-const HARMLESS_QUERY_PARAMETERS = new Set(['x-vercel-protection-bypass', 'x-vercel-set-bypass-cookie']);
+const HARMLESS_QUERY_PARAMETERS = new Set([
+  'x-vercel-protection-bypass', 'x-vercel-set-bypass-cookie',
+  'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id',
+]);
 
 function isHarmlessQueryParameter(name: string): boolean {
-  return HARMLESS_QUERY_PARAMETERS.has(name.toLowerCase()) || /^utm_[a-z]+$/i.test(name);
+  return HARMLESS_QUERY_PARAMETERS.has(name.toLowerCase());
 }
 
 /**
@@ -263,7 +303,7 @@ function refuseUnknownFields(body: unknown, query: URLSearchParams): { error: st
   if (inQuery.length > 0) {
     const what = inQuery.length === 1 ? 'Unknown query parameter' : 'Unknown query parameters';
     return {
-      error: `${what} ${quoteFields(inQuery)}: the only one the purchase reads is dry_run (Vercel's preview-access parameters and utm_ tags are let through). Nothing was charged.`,
+      error: `${what} ${quoteFields(inQuery)}: the only one the purchase reads is dry_run (Vercel's preview-access parameters and the tags utm_source, utm_medium, utm_campaign, utm_term, utm_content and utm_id are let through). Nothing was charged.`,
     };
   }
   return null;
