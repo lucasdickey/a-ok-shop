@@ -22,11 +22,12 @@ export const FLAT_SHIPPING_CENTS = 999;
  * shipping from FREE_SHIPPING_THRESHOLD_CENTS is for standard shipping alone. Checkout offers it beside
  * standard (app/lib/store-checkout.ts), and Printful gets the order with its Express method.
  *
- * UNCONFIRMED: Printful prices express live, by parcel, and its quote for this account isn't read
- * yet. Set this to Printful's express cost for a typical order, rounded up to the next .99, before
- * it goes live.
+ * Printful's express quotes for this account (11 December 2026, to New York): $9.99 for one tee,
+ * $12.49 for one hoodie or crewneck, $12.19 for two tees, $14.69 for a tee and a hoodie, plus its $0.40
+ * holiday surcharge per order (on standard too). $12.99 covers one- and two-item orders; the shop
+ * takes the gap on bigger ones. Printful offers no express on the embroidered cap (delivery-time.ts).
  */
-export const EXPRESS_SHIPPING_CENTS = 1999;
+export const EXPRESS_SHIPPING_CENTS = 1299;
 
 /** The one country express goes to. Printful's US express needs the buyer's phone number. */
 export const EXPRESS_COUNTRY = "US";

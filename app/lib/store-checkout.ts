@@ -207,11 +207,11 @@ export type PricedCart = {
   /** "Product in Color" for each line that ships to the US only. */
   usOnlyItems: string[];
   /**
-   * Whether checkout offers paid express beside standard shipping, and whether the cart holds an
-   * embroidered item (slower to make); null when it doesn't: an order for a European country, or a
-   * line with no Printful delivery time on record (app/lib/delivery-time.ts, expressFor).
+   * Whether checkout offers paid express beside standard shipping. Not on an order for a European
+   * country, nor for a cart with a line that has no Printful delivery time on record, or that Printful
+   * won't ship express, like the cap (app/lib/delivery-time.ts, expressFor).
    */
-  express: { embroidered: boolean } | null;
+  express: boolean;
 };
 
 /**
@@ -328,7 +328,7 @@ export function priceStoreCart(
       shippingCents: europeShippingCents(shipTo, subtotalCents),
       shippingCountries: [shipTo],
       usOnlyItems: [],
-      express: null,
+      express: false,
     };
   }
 
@@ -342,7 +342,7 @@ export function priceStoreCart(
     shippingCents,
     shippingCountries,
     usOnlyItems: Array.from(new Set(usOnlyItems)),
-    express: shippingCountries.includes(EXPRESS_COUNTRY) ? expressFor(shipping.map((line) => line.handle)) : null,
+    express: shippingCountries.includes(EXPRESS_COUNTRY) && expressFor(shipping.map((line) => line.handle)),
   };
 }
 
@@ -506,7 +506,7 @@ export async function createStoreCheckoutSession(
                 fixed_amount: { amount: EXPRESS_SHIPPING_CENTS, currency: "usd" },
                 delivery_estimate: {
                   minimum: { unit: "business_day" as const, value: EXPRESS_BUSINESS_DAYS.fastest },
-                  maximum: { unit: "business_day" as const, value: expressLongestBusinessDays(express.embroidered) },
+                  maximum: { unit: "business_day" as const, value: expressLongestBusinessDays() },
                 },
                 metadata: { [SHIPPING_SPEED_KEY]: EXPRESS_SPEED },
               },

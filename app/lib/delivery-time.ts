@@ -115,19 +115,16 @@ export function deliveryTime(
 
 /**
  * Stripe Checkout's note above the Pay button (Stripe allows up to 1200 characters). When the checkout
- * offers express (`express`), it adds that time too, for the cart's own products.
+ * offers express (`express`), it adds that time too.
  */
 export function checkoutDeliveryNote(
   placingDays: number = PLACING_BUSINESS_DAYS,
   countries: readonly string[] = SHIPPING_COUNTRIES,
-  express: { embroidered: boolean } | null = null
+  express: boolean = false
 ): string {
   const standard = `Made to order. ${deliveryTime(placingDays, countries)}`;
   if (!express) return standard;
-  return `${standard} Express, US addresses only: allow up to ${expressLongestBusinessDays(
-    express.embroidered,
-    placingDays
-  )} business days in all.`;
+  return `${standard} Express, US addresses only: allow up to ${expressLongestBusinessDays(placingDays)} business days in all.`;
 }
 
 /** The delivery line in the order confirmation email: the US time alone for a US-only order. */
@@ -165,42 +162,39 @@ export function agentDeliveryLines(placingDays: number = PLACING_BUSINESS_DAYS):
 
 /*
  * Express: a paid choice at checkout, for US addresses only (price in app/lib/shipping.ts). Printful
- * makes the order in 2-5 business days (embroidery 2-7), then ships it in 1-3, door to door 3-8
- * (the embroidered cap 3-10). Read on Printful's shipping page and its help article on US express,
- * 11 December 2026. As with standard, every stated time adds the wait before an order is placed.
+ * makes the order in 2-5 business days, then ships it in 1-3, door to door 3-8. Read on Printful's
+ * shipping page and its help article on US express, 11 December 2026. As with standard, every stated
+ * time adds the wait before an order is placed.
+ *
+ * Printful offers no express on the embroidered cap (its draft order quoted none, 11 December 2026),
+ * so no checkout whose cart holds it offers express.
  */
 
 /** Printful's express to US addresses, in business days, making included. */
-export const EXPRESS_BUSINESS_DAYS = { fastest: 3, slowest: 8, slowestEmbroidered: 10 } as const;
+export const EXPRESS_BUSINESS_DAYS = { fastest: 3, slowest: 8 } as const;
 
 /**
- * Products Printful embroiders, which take longer to make. Kept here, not read from the catalog, so
- * the browser can use it; a test checks it against the catalog's print placements.
+ * Products Printful won't ship express: the embroidered cap. Kept here, not read from the catalog, so
+ * the browser can use it; a test checks it against the catalog's embroidered products.
  */
-export const EMBROIDERED_HANDLES: ReadonlySet<string> = new Set(["a-ok-cap"]);
+export const NO_EXPRESS_HANDLES: ReadonlySet<string> = new Set(["a-ok-cap"]);
 
 /**
- * Whether express can be offered for these products (a cart's lines, or one product), and whether
- * any is embroidered; null when it can't: no lines, or a line with no Printful delivery time on
- * record (app/lib/christmas-delivery.ts), where no express time can be promised.
+ * Whether express can be offered for these products (a cart's lines, or one product): not for no
+ * lines, a line with no Printful delivery time on record (app/lib/christmas-delivery.ts), where no
+ * express time can be promised, or a line Printful won't ship express (NO_EXPRESS_HANDLES).
  */
-export function expressFor(handles: readonly (string | null | undefined)[]): { embroidered: boolean } | null {
-  if (handles.length === 0) return null;
-  if (handles.some((handle) => !handle || NO_DELIVERY_TIME.has(handle))) return null;
-  return { embroidered: handles.some((handle) => EMBROIDERED_HANDLES.has(handle as string)) };
-}
-
-/** Printful's slowest express time for an order, in business days, making included. */
-export function expressSlowestDays(embroidered: boolean): number {
-  return embroidered ? EXPRESS_BUSINESS_DAYS.slowestEmbroidered : EXPRESS_BUSINESS_DAYS.slowest;
+export function expressFor(handles: readonly (string | null | undefined)[]): boolean {
+  if (handles.length === 0) return false;
+  return handles.every((handle) => Boolean(handle) && !NO_DELIVERY_TIME.has(handle!) && !NO_EXPRESS_HANDLES.has(handle!));
 }
 
 /** The longest an express order can take from payment: the wait to place it plus Printful's slowest express time. */
-export function expressLongestBusinessDays(embroidered: boolean, placingDays: number = PLACING_BUSINESS_DAYS): number {
-  return Math.max(0, placingDays) + expressSlowestDays(embroidered);
+export function expressLongestBusinessDays(placingDays: number = PLACING_BUSINESS_DAYS): number {
+  return Math.max(0, placingDays) + EXPRESS_BUSINESS_DAYS.slowest;
 }
 
-/** "$19.99" */
+/** "$12.99" */
 function dollars(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
 }
@@ -209,36 +203,29 @@ function dollars(cents: number): string {
 export function expressCostLine(): string {
   return (
     `Express shipping, for US addresses only, is ${dollars(EXPRESS_SHIPPING_CENTS)} per order, whatever the order's ` +
-    "size, including orders that ship free with standard shipping. Checkout offers it beside standard shipping."
+    "size, including orders that ship free with standard shipping. Checkout offers it beside standard shipping, " +
+    "except on orders with the embroidered cap, which our print partner doesn't ship express."
   );
 }
 
 /**
  * The express time in plain sentences, for pages that cover every item: "With express, we place your
  * order with our print partner within 1-2 business days; from then, delivery takes about 3-8 business
- * days (3-10 for the embroidered cap). In all, allow up to 10 business days (12 for the cap)."
+ * days. In all, allow up to 10 business days."
  */
 export function expressDeliveryTime(placingDays: number = PLACING_BUSINESS_DAYS): string {
-  const { fastest, slowest, slowestEmbroidered } = EXPRESS_BUSINESS_DAYS;
-  const time = `about ${fastest}-${slowest} business days (${fastest}-${slowestEmbroidered} for the embroidered cap)`;
+  const time = `about ${EXPRESS_BUSINESS_DAYS.fastest}-${EXPRESS_BUSINESS_DAYS.slowest} business days`;
   const wait = placingWait(placingDays);
   if (!wait) return `With express, delivery takes ${time}.`;
   return (
     `With express, we place your order with our print partner ${wait}; from then, delivery takes ${time}. ` +
-    `In all, allow up to ${expressLongestBusinessDays(false, placingDays)} business days (${expressLongestBusinessDays(
-      true,
-      placingDays
-    )} for the cap).`
+    `In all, allow up to ${expressLongestBusinessDays(placingDays)} business days.`
   );
 }
 
-/**
- * One short line for a product page or the cart: "Express to US addresses: $19.99 at checkout. Allow
- * up to 10 business days in all." The time is for these products: the cap's when one is embroidered.
- */
-export function expressShortLine(embroidered: boolean, placingDays: number = PLACING_BUSINESS_DAYS): string {
+/** One short line for a product page or the cart: "Express to US addresses: $12.99 at checkout. Allow up to 10 business days in all." */
+export function expressShortLine(placingDays: number = PLACING_BUSINESS_DAYS): string {
   return `Express to US addresses: ${dollars(EXPRESS_SHIPPING_CENTS)} at checkout. Allow up to ${expressLongestBusinessDays(
-    embroidered,
     placingDays
   )} business days in all.`;
 }

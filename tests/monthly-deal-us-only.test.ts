@@ -128,7 +128,7 @@ test("the deal page's checkout still lets a cart without the deal ship to Canada
   assert.deepEqual(params.shipping_address_collection?.allowed_countries, ["US", "CA"]);
   assert.equal(addressNote(params), "");
   // It can go to Canada, so its note keeps both times, and the express time, as express is offered.
-  assert.equal(payNote(params), checkoutDeliveryNote(undefined, undefined, { embroidered: false }));
+  assert.equal(payNote(params), checkoutDeliveryNote(undefined, undefined, true));
   assert.match(payNote(params), /in Canada/);
 });
 

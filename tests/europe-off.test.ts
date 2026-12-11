@@ -83,10 +83,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * nothing else.
  *
  * Refreshed again when checkout began offering paid express to US addresses beside standard shipping
- * (app/lib/shipping.ts): each Stripe session whose items all have a Printful delivery time on record
- * now carries the express rate, the optional phone field and the express time above the Pay button.
- * Only those 170 Stripe sessions changed; the sessions of the three products with no delivery time on
- * record, and every quote, page, guide and delivery line, are as before.
+ * (app/lib/shipping.ts): each Stripe session whose items all have a Printful delivery time on record,
+ * bar the cap (Printful has no express for it), now carries the express rate, the optional phone field
+ * and the express time above the Pay button. Only those 167 Stripe sessions changed; the sessions of
+ * the cap and of the three products with no delivery time on record, and every quote, page, guide and
+ * delivery line, are as before.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);

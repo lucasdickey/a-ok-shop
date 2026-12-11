@@ -121,7 +121,7 @@ test("a cart of fast items keeps both countries", async () => {
   // express time, as checkout offers express for these items).
   assert.equal(
     stripeText(params, "submit"),
-    checkoutDeliveryNote(undefined, undefined, { embroidered: false }),
+    checkoutDeliveryNote(undefined, undefined, true),
   );
 });
 

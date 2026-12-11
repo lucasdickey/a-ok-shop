@@ -40,7 +40,7 @@ export default function CartDrawer() {
   // Lines that keep the whole order to US addresses (app/lib/us-only.ts), said before Stripe's page.
   // Checkout works this out again on the server; this is only the note.
   const usOnlyLines = cart.filter((item) => isUsOnly(cartLineHandle(item), item.color)).map((item) => item.title);
-  // Whether checkout will offer paid express for this cart, and the time to state (the cap's is longer).
+  // Whether checkout will offer paid express for this cart: not with the cap in it.
   const cartExpress = expressFor(cart.map((item) => cartLineHandle(item)));
   // True from the Checkout press until Stripe's page opens, so a second press
   // doesn't open a second checkout.
@@ -462,7 +462,7 @@ export default function CartDrawer() {
                       limit={usOnlyLines.length > 0 ? usOnlyNote(usOnlyLines) : undefined}
                     />
                     {/* Paid express, when checkout will offer it for this cart (expressFor). */}
-                    {cartExpress && <p className="mt-1 text-xs text-dark-light">{expressShortLine(cartExpress.embroidered)}</p>}
+                    {cartExpress && <p className="mt-1 text-xs text-dark-light">{expressShortLine()}</p>}
                     {/* The Christmas dates are for the US and Canada only. */}
                     <ChristmasOrderBy
                       placement="cart"

@@ -317,9 +317,9 @@ export function ProductDetails({
           alsoTo.length > 0 ? regionName(shipsUsOnly ? ['US'] : ['US', 'CA']) : undefined
         )}
       </p>
-      {/* Paid express to US addresses, as checkout offers it: not for a product with no delivery time on record. */}
+      {/* Paid express to US addresses, as checkout offers it: not for the cap, nor a product with no delivery time on record. */}
       {expressFor([product.handle]) && (
-        <p className="mt-1 text-xs text-dark-light">{expressShortLine(Boolean(expressFor([product.handle])?.embroidered))}</p>
+        <p className="mt-1 text-xs text-dark-light">{expressShortLine()}</p>
       )}
       {/* Each open European country's charge and time; nothing while every country is closed. */}
       {alsoTo.map((country) => (

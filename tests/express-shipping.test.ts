@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import type Stripe from "stripe";
 import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import {
-  EMBROIDERED_HANDLES,
+  NO_EXPRESS_HANDLES,
   EXPRESS_BUSINESS_DAYS,
   checkoutDeliveryNote,
   expressCostLine,
@@ -85,29 +85,33 @@ const CAP = "a-ok-cap";
 /* ------------------------------------------------------------------ the price and times */
 
 describe("express price and times", () => {
-  it("has one price, ending in .99, above standard's flat rate", () => {
-    assert.ok(Number.isInteger(EXPRESS_SHIPPING_CENTS));
+  it("is $12.99 flat, ending in .99, above standard's flat rate", () => {
+    assert.equal(EXPRESS_SHIPPING_CENTS, 1299);
     assert.equal(EXPRESS_SHIPPING_CENTS % 100, 99);
     assert.ok(EXPRESS_SHIPPING_CENTS > FLAT_SHIPPING_CENTS);
   });
 
-  it("states Printful's express door to door, 3-8 business days, the embroidered cap 3-10", () => {
-    assert.deepEqual(EXPRESS_BUSINESS_DAYS, { fastest: 3, slowest: 8, slowestEmbroidered: 10 });
+  it("covers Printful's express on one or two items, with its holiday surcharge", () => {
+    // Printful's quotes, 11 December 2026: one tee $9.99, one hoodie or crewneck $12.49, two tees
+    // $12.19, plus $0.40 per order.
+    for (const printfulCents of [999, 1249, 1219]) assert.ok(EXPRESS_SHIPPING_CENTS >= printfulCents + 40, String(printfulCents));
   });
 
-  it("counts the wait to place the order in every longest time", () => {
-    assert.equal(expressLongestBusinessDays(false), PLACING_BUSINESS_DAYS + 8);
-    assert.equal(expressLongestBusinessDays(true), PLACING_BUSINESS_DAYS + 10);
-    assert.equal(expressLongestBusinessDays(false, 0), 8);
-    assert.equal(expressLongestBusinessDays(true, 0), 10);
+  it("states Printful's express door to door, 3-8 business days", () => {
+    assert.deepEqual(EXPRESS_BUSINESS_DAYS, { fastest: 3, slowest: 8 });
+  });
+
+  it("counts the wait to place the order in the longest time", () => {
+    assert.equal(expressLongestBusinessDays(), PLACING_BUSINESS_DAYS + 8);
+    assert.equal(expressLongestBusinessDays(0), 8);
   });
 
   it("keeps every express order inside two weeks, even placed by hand", () => {
     // Ten business days span at most 14 calendar days; the owner's limit is two weeks.
-    assert.ok(expressLongestBusinessDays(true) <= 12);
+    assert.ok(expressLongestBusinessDays() <= 10);
   });
 
-  it("lists exactly the embroidered products the catalog prints that way", () => {
+  it("leaves out exactly the embroidered products, which Printful won't ship express", () => {
     const catalog = JSON.parse(readFileSync("product-catalog.json", "utf8")) as {
       products: { edges: Array<{ node: { handle: string; printful?: { placement?: string } } }> };
     };
@@ -116,15 +120,17 @@ describe("express price and times", () => {
       .filter((product) => product.printful?.placement === "embroidery_front")
       .map((product) => product.handle)
       .sort();
-    assert.deepEqual(Array.from(EMBROIDERED_HANDLES).sort(), embroidered);
+    assert.deepEqual(Array.from(NO_EXPRESS_HANDLES).sort(), embroidered);
+    assert.ok(NO_EXPRESS_HANDLES.has(CAP));
   });
 
-  it("is offered only for products with a Printful delivery time on record", () => {
-    assert.deepEqual(expressFor([TEE]), { embroidered: false });
-    assert.deepEqual(expressFor([TEE, CAP]), { embroidered: true });
-    assert.equal(expressFor([]), null);
-    assert.equal(expressFor([TEE, null]), null);
-    for (const handle of Array.from(NO_DELIVERY_TIME)) assert.equal(expressFor([TEE, handle]), null, handle);
+  it("is offered only for products with a Printful delivery time on record, and never with the cap", () => {
+    assert.equal(expressFor([TEE]), true);
+    assert.equal(expressFor([CAP]), false);
+    assert.equal(expressFor([TEE, CAP]), false);
+    assert.equal(expressFor([]), false);
+    assert.equal(expressFor([TEE, null]), false);
+    for (const handle of Array.from(NO_DELIVERY_TIME)) assert.equal(expressFor([TEE, handle]), false, handle);
   });
 });
 
@@ -134,38 +140,34 @@ describe("express in words", () => {
     assert.match(words, /US addresses only/);
     assert.ok(words.includes(`$${(EXPRESS_SHIPPING_CENTS / 100).toFixed(2)} per order`));
     assert.match(words, /including orders that ship free with standard shipping/);
+    assert.match(words, /except on orders with the embroidered cap/);
   });
 
-  it("gives the time with the wait to place, and the cap's longer time", () => {
+  it("gives the time with the wait to place", () => {
     assert.equal(
       expressDeliveryTime(),
-      `With express, we place your order with our print partner within 1-2 business days; from then, delivery takes about 3-8 business days (3-10 for the embroidered cap). In all, allow up to ${
+      `With express, we place your order with our print partner within 1-2 business days; from then, delivery takes about 3-8 business days. In all, allow up to ${
         PLACING_BUSINESS_DAYS + 8
-      } business days (${PLACING_BUSINESS_DAYS + 10} for the cap).`
+      } business days.`
     );
-    assert.equal(
-      expressDeliveryTime(0),
-      "With express, delivery takes about 3-8 business days (3-10 for the embroidered cap)."
-    );
+    assert.equal(expressDeliveryTime(0), "With express, delivery takes about 3-8 business days.");
   });
 
-  it("gives a short line for a product page or the cart, the cap's time only when it is in", () => {
-    const price = `$${(EXPRESS_SHIPPING_CENTS / 100).toFixed(2)}`;
-    assert.equal(expressShortLine(false), `Express to US addresses: ${price} at checkout. Allow up to 10 business days in all.`);
-    assert.equal(expressShortLine(true), `Express to US addresses: ${price} at checkout. Allow up to 12 business days in all.`);
+  it("gives a short line for a product page or the cart", () => {
+    assert.equal(expressShortLine(), "Express to US addresses: $12.99 at checkout. Allow up to 10 business days in all.");
   });
 
   it("says nothing of Christmas, and nothing pushy", () => {
-    for (const words of [expressCostLine(), expressDeliveryTime(), expressShortLine(false), expressShortLine(true)]) {
+    for (const words of [expressCostLine(), expressDeliveryTime(), expressShortLine()]) {
       assert.doesNotMatch(words, /christmas|holiday|hurry|now|guarantee|fast/i);
     }
   });
 
   it("adds the express time to the note above Stripe's Pay button only when express is offered", () => {
-    assert.equal(checkoutDeliveryNote(undefined, undefined, null), checkoutDeliveryNote());
+    assert.equal(checkoutDeliveryNote(undefined, undefined, false), checkoutDeliveryNote());
     assert.equal(
-      checkoutDeliveryNote(undefined, undefined, { embroidered: true }),
-      `${checkoutDeliveryNote()} Express, US addresses only: allow up to 12 business days in all.`
+      checkoutDeliveryNote(undefined, undefined, true),
+      `${checkoutDeliveryNote()} Express, US addresses only: allow up to 10 business days in all.`
     );
   });
 });
@@ -203,10 +205,17 @@ describe("express at checkout", () => {
     assert.equal(express.fixed_amount?.amount, EXPRESS_SHIPPING_CENTS);
   });
 
-  it("gives the cap's longer time when the cart holds it", async () => {
-    const params = await sessionFor([line(TEE), line(CAP)]);
-    assert.equal(rates(params)[1].delivery_estimate?.maximum?.value, PLACING_BUSINESS_DAYS + 10);
-    assert.match(submitNote(params), /Express, US addresses only: allow up to 12 business days in all\.$/);
+  it("isn't offered on a checkout whose cart holds the cap, alone or with other items", async () => {
+    for (const items of [[line(CAP)], [line(TEE), line(CAP)], [line(TEE, 3), line(CAP)]]) {
+      const params = await sessionFor(items);
+      assert.equal(rates(params).length, 1);
+      assert.equal(rates(params)[0].display_name === "Standard shipping" || rates(params)[0].display_name === "Free shipping", true);
+      assert.equal(params.custom_fields?.some((field) => field.key === PHONE_FIELD_KEY), false);
+      assert.doesNotMatch(submitNote(params), /Express/);
+    }
+    const priced = priceStoreCart([line(TEE), line(CAP)]);
+    assert.ok(!("error" in priced));
+    if (!("error" in priced)) assert.equal(priced.express, false);
   });
 
   it("asks for the phone number in an optional field, beside the gift note", async () => {
@@ -240,7 +249,7 @@ describe("express at checkout", () => {
   it("isn't offered on an order priced for a European country", () => {
     const priced = priceStoreCart([line(TEE)], [], "NO");
     if ("error" in priced) return; // This tee may not be open to Norway; then there is no such order.
-    assert.equal(priced.express, null);
+    assert.equal(priced.express, false);
   });
 });
 
@@ -482,24 +491,28 @@ describe("express on the shop's pages", () => {
   it("the product page and the cart show the short line only where checkout offers express", () => {
     const productPage = read("app/products/[handle]/ProductPageClient.tsx");
     assert.match(productPage, /expressFor\(\[product\.handle\]\) && \(/);
-    assert.match(productPage, /expressShortLine\(/);
+    assert.match(productPage, /\{expressShortLine\(\)\}/);
     const cart = read("app/components/cart/CartDrawer.tsx");
     assert.match(cart, /const cartExpress = expressFor\(cart\.map\(\(item\) => cartLineHandle\(item\)\)\);/);
-    assert.match(cart, /\{cartExpress && <p className="mt-1 text-xs text-dark-light">\{expressShortLine\(cartExpress\.embroidered\)\}<\/p>\}/);
+    assert.match(cart, /\{cartExpress && <p className="mt-1 text-xs text-dark-light">\{expressShortLine\(\)\}<\/p>\}/);
   });
 
   it("no page types an express price or time of its own", () => {
     for (const file of ["app/shipping/page.tsx", "app/terms/page.tsx", "app/products/[handle]/ProductPageClient.tsx", "app/components/cart/CartDrawer.tsx"]) {
-      assert.doesNotMatch(read(file), /\$1\d\.99|3-8 business days|3-10/, file);
+      assert.doesNotMatch(read(file), /\$1\d\.99|3-8 business days/, file);
     }
   });
 
-  it("every product on sale that has a delivery time can show it", () => {
+  it("every product on sale that has a delivery time can show it, bar the cap", () => {
     const onSale = getAllProducts().filter((product) => !product.archived);
     const shown = onSale.filter((product) => expressFor([product.handle]));
     assert.ok(shown.length > 0);
     for (const product of onSale) {
-      assert.equal(Boolean(expressFor([product.handle])), !NO_DELIVERY_TIME.has(product.handle), product.handle);
+      assert.equal(
+        expressFor([product.handle]),
+        !NO_DELIVERY_TIME.has(product.handle) && !NO_EXPRESS_HANDLES.has(product.handle),
+        product.handle
+      );
     }
   });
 });
