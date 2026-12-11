@@ -85,6 +85,18 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Refreshed again when the agent checkout fixes (#94) merged with main: llms.txt and index.md now
  * describe the machine-payment dry run and its refused test flags. The returns sentence is main's.
  * 2 values; nothing else.
+ *
+ * Refreshed again when checkout began offering paid express to US addresses beside standard shipping
+ * (app/lib/shipping.ts): each Stripe session whose items all have a Printful delivery time on record,
+ * bar the cap (Printful has no express for it), now carries the express rate, the optional phone field
+ * and the express time above the Pay button. Only those 167 Stripe sessions changed; the sessions of
+ * the cap and of the three products with no delivery time on record, and every quote, page, guide and
+ * delivery line, are as before.
+ *
+ * Refreshed again when express moved into the cart (a tick box that opens a checkout for US addresses
+ * only, with Stripe's required phone field): a checkout without it offers standard shipping alone, as
+ * before express. The same 167 Stripe sessions changed, each back to its fingerprint from before
+ * express exactly; nothing else.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);

@@ -126,7 +126,11 @@ export default function Footer() {
         <div>
           <p className="micro mb-3">Contact</p>
           <ul className="lg:space-y-2">
-            <li>Email: info @ a-ok.ai</li>
+            <li>
+              <a href="mailto:info@a-ok.ai" className={linkClass}>
+                Email: info@a-ok.ai
+              </a>
+            </li>
             <li>
               <Link href="https://x.com/apesonkeys" target="_blank" className={linkClass}>
                 Find us on X
@@ -180,6 +184,9 @@ export default function Footer() {
       <div className="micro flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t-2 border-dashed border-dark pt-3 lg:gap-4 lg:pt-5">
         <span>*** KEEP THIS RECEIPT. ***</span>
         <nav aria-label="Footer navigation" className="order-3 flex w-full gap-6 sm:order-none sm:w-auto">
+          <Link href="/shipping" className={linkClass}>
+            Shipping
+          </Link>
           <Link href="/returns" className={linkClass}>
             Returns
           </Link>
