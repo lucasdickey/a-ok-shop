@@ -81,9 +81,11 @@ test("the feed lists every colour and size checkout sells, of each fair-made pro
     }
   }
   assert.deepEqual(Array.from(listed).sort(), Array.from(buyable).sort());
-  // Only the Black Day 2 Monkey hoodie waits for a photo of 500 px a side; its Beige is listed.
-  assert.deepEqual(waiting, ["same-vibes-but-more|Black"]);
-  assert.ok(items.some((item) => productOf(item)?.handle === "same-vibes-but-more" && item.color === "Beige"));
+  // No colour waits for a photo of 500 px a side; both colours of the Day 2 Monkey hoodie are listed.
+  assert.deepEqual(waiting, []);
+  for (const color of ["Beige", "Black"]) {
+    assert.ok(items.some((item) => productOf(item)?.handle === "same-vibes-but-more" && item.color === color), color);
+  }
 });
 
 test("every photo is at least 500 px a side, in the item's colour, and listed once", () => {
@@ -105,16 +107,16 @@ test("every photo is at least 500 px a side, in the item's colour, and listed on
 test("a colour left out for a small photo comes back once the catalog holds a large one", () => {
   const hoodie = getAllProducts().find((product) => product.handle === "same-vibes-but-more")!;
   const blackOf = (product: typeof hoodie) => googleFeedItems([product]).filter((item) => item.color === "Black");
-  assert.equal(blackOf(hoodie).length, 0);
-  const larger = {
+  const withBlackPhoto = (width: number, height: number) => ({
     ...hoodie,
     images: {
       edges: hoodie.images.edges.map(({ node }) =>
-        node.color === "Black" ? { node: { ...node, width: 1000, height: 1000 } } : { node }
+        node.color === "Black" ? { node: { ...node, width, height } } : { node }
       ),
     },
-  };
-  const black = blackOf(larger);
+  });
+  assert.equal(blackOf(withBlackPhoto(500, 478)).length, 0);
+  const black = blackOf(withBlackPhoto(1000, 1000));
   assert.ok(black.length > 0);
   for (const item of black) assert.ok(item.imageLink.endsWith("/images/products/same-vibes-but-more-black-front.webp"));
 });

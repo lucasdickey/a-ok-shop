@@ -8,6 +8,8 @@ import {
   agentDeliveryLines,
   checkoutDeliveryNote,
   deliveryTime,
+  expressDeliveryTime,
+  expressLongestBusinessDays,
   orderEmailDeliveryLine,
   thankYouDeliverySteps,
 } from "@/app/lib/delivery-time";
@@ -368,6 +370,36 @@ describe("each delivery line takes the figure for its own order", () => {
     const mixed = await payNote([line(frontPrintVariant()), line(handPlacedVariant())]);
     assert.equal(mixed.note, checkoutDeliveryNote(PLACING_BUSINESS_DAYS, mixed.countries));
     assert.match(mixed.note ?? "", /within 1-2 business days/);
+  });
+
+  /** An express checkout for this cart: the note above Pay and the longest time Stripe shows by the rate. */
+  async function expressCheckout(items: CartItemInput[]): Promise<{ note?: string; longest?: number }> {
+    const fake = checkoutStripe();
+    const result = await createStoreCheckoutSession(fake.stripe, items, { baseUrl: "https://a-ok.ai", express: true });
+    assert.ok(!("error" in result), "error" in result ? result.error : "");
+    const params = fake.created[0];
+    assert.deepEqual(params.shipping_address_collection?.allowed_countries, ["US"]);
+    const rate = params.shipping_options?.[0]?.shipping_rate_data;
+    const submit = params.custom_text?.submit;
+    return { note: submit ? submit.message : undefined, longest: rate?.delivery_estimate?.maximum?.value };
+  }
+
+  it("express: the Pay note and Stripe's estimate take the same wait as the order, never less", async () => {
+    const before = await expressCheckout([line(frontPrintVariant())]);
+    assert.equal(before.note, checkoutDeliveryNote(PLACING_BUSINESS_DAYS, ["US"], true));
+    assert.equal(before.longest, expressLongestBusinessDays(PLACING_BUSINESS_DAYS));
+    assert.match(before.note ?? "", /within 1-2 business days/);
+
+    Object.assign(process.env, ALL_ON);
+    const after = await expressCheckout([line(frontPrintVariant())]);
+    assert.equal(after.note, `Made to order. ${expressDeliveryTime(0)}`);
+    assert.equal(after.longest, expressLongestBusinessDays(0));
+    assert.doesNotMatch(after.note ?? "", /place your order/);
+
+    // A cart with an item still placed by hand keeps the wait in both.
+    const mixed = await expressCheckout([line(frontPrintVariant()), line(handPlacedVariant())]);
+    assert.equal(mixed.note, checkoutDeliveryNote(PLACING_BUSINESS_DAYS, ["US"], true));
+    assert.equal(mixed.longest, expressLongestBusinessDays(PLACING_BUSINESS_DAYS));
   });
 
   /** Stands in for Stripe's order lookup: one paid order with these lines. */

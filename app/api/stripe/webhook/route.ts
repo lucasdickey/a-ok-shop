@@ -128,7 +128,8 @@ export async function POST(request: NextRequest) {
 async function handlePaidCheckoutSession(stripeClient: Stripe, sessionId: string, paidAt: Date) {
   // Re-fetch so we read the current state; the lines are listed separately, all of them.
   const session = await stripeClient.checkout.sessions.retrieve(sessionId, {
-    expand: ["payment_intent.latest_charge"],
+    // The shipping rate, so an express order is known as one (paid-orders.ts, pickedExpress).
+    expand: ["payment_intent.latest_charge", "shipping_cost.shipping_rate"],
   });
 
   if (session.payment_status === "unpaid") return;

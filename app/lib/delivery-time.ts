@@ -1,4 +1,4 @@
-import { PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS } from "@/app/lib/christmas-delivery";
+import { NO_DELIVERY_TIME, PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS } from "@/app/lib/christmas-delivery";
 import { europePlacingBusinessDays } from "@/app/lib/placing";
 import {
   EUROPE,
@@ -8,7 +8,13 @@ import {
   openEuropeCountries,
   type EuropeCountry,
 } from "@/app/lib/europe";
-import { SHIPPING_COUNTRIES, type ShippingCountry } from "@/app/lib/shipping";
+import {
+  EXPRESS_EXTRA_HEAVY_CENTS,
+  EXPRESS_EXTRA_TEE_CENTS,
+  EXPRESS_SHIPPING_CENTS,
+  SHIPPING_COUNTRIES,
+  type ShippingCountry,
+} from "@/app/lib/shipping";
 
 /*
  * Every delivery time the shop tells a buyer, built from two figures so they can't drift apart:
@@ -120,11 +126,16 @@ export function deliveryTime(
   );
 }
 
-/** Stripe Checkout's note above the Pay button (Stripe allows up to 1200 characters). */
+/**
+ * Stripe Checkout's note above the Pay button (Stripe allows up to 1200 characters). An express
+ * checkout (`express`), which ships to the US only, gives the express time instead.
+ */
 export function checkoutDeliveryNote(
   placingDays: number = PLACING_BUSINESS_DAYS,
-  countries: readonly string[] = SHIPPING_COUNTRIES
+  countries: readonly string[] = SHIPPING_COUNTRIES,
+  express: boolean = false
 ): string {
+  if (express) return `Made to order. ${expressDeliveryTime(placingDays)}`;
   return `Made to order. ${deliveryTime(placingDays, countries)}`;
 }
 
@@ -157,4 +168,93 @@ export function agentDeliveryLines(placingDays: number = PLACING_BUSINESS_DAYS):
     `Each piece is made for your order. We place it with our print partner ${wait}.`,
     `From then, delivery takes ${printfulTime()}, printing or embroidery included.`,
   ];
+}
+
+/* ------------------------------------------------------------------ express */
+
+/*
+ * Express: a paid choice at checkout, for US addresses only (price in app/lib/shipping.ts). Printful
+ * makes the order in 2-5 business days, then ships it in 1-3, door to door 3-8. Read on Printful's
+ * shipping page and its help article on US express, 11 December 2026. As with standard, every stated
+ * time adds the wait before an order is placed.
+ *
+ * Printful offers no express on the embroidered cap or the Operator Turnaround hoodie (its draft
+ * orders quoted none, alone or with a tee, 11 December 2026), so no cart that holds either offers it.
+ */
+
+/** Printful's express to US addresses, in business days, making included. */
+export const EXPRESS_BUSINESS_DAYS = { fastest: 3, slowest: 8 } as const;
+
+/**
+ * Products Printful won't ship express: the embroidered cap, and the Operator Turnaround hoodie, whose
+ * Stanley/Stella Chaser blank gets no express offer. Kept here, not read from the catalog, so the
+ * browser can use it; a test checks it against the catalog's embroidered products.
+ */
+export const NO_EXPRESS_HANDLES: ReadonlySet<string> = new Set(["a-ok-cap", "a-ok-operator-turnaround-hoodie"]);
+
+/**
+ * Whether express can be offered for these products (a cart's lines, or one product): not for no
+ * lines, a line with no Printful delivery time on record (app/lib/christmas-delivery.ts), where no
+ * express time can be promised, or a line Printful won't ship express (NO_EXPRESS_HANDLES).
+ */
+export function expressFor(handles: readonly (string | null | undefined)[]): boolean {
+  if (handles.length === 0) return false;
+  return handles.every((handle) => Boolean(handle) && !NO_DELIVERY_TIME.has(handle!) && !NO_EXPRESS_HANDLES.has(handle!));
+}
+
+/** The longest an express order can take from payment: the wait to place it plus Printful's slowest express time. */
+export function expressLongestBusinessDays(placingDays: number = PLACING_BUSINESS_DAYS): number {
+  return Math.max(0, placingDays) + EXPRESS_BUSINESS_DAYS.slowest;
+}
+
+/** "$12.99" */
+function dollars(cents: number): string {
+  return `$${(cents / 100).toFixed(2)}`;
+}
+
+/** The express price rule: "$12.99 for the first piece, plus $2.50 for each more tee and $6.99 for each more hoodie or sweatshirt". */
+export function expressPriceWords(): string {
+  // One template literal: the build's minifier dropped " for each more tee " when two were joined with +.
+  const [first, tee, heavy] = [EXPRESS_SHIPPING_CENTS, EXPRESS_EXTRA_TEE_CENTS, EXPRESS_EXTRA_HEAVY_CENTS].map(dollars);
+  return `${first} for the first piece, plus ${tee} for each more tee and ${heavy} for each more hoodie or sweatshirt`;
+}
+
+/** The express price, for the shipping page and the Terms. */
+export function expressCostLine(): string {
+  return (
+    `Express shipping, for US addresses only, is ${expressPriceWords()} (in an order with both, a hoodie or ` +
+    "sweatshirt counts as the first piece). It is charged even on orders that ship free with standard shipping. " +
+    "You choose it in your cart before checkout, which then asks for a phone number for the carrier. It isn't " +
+    "offered on orders with the embroidered cap or the Operator Turnaround hoodie, which our print partner doesn't ship express."
+  );
+}
+
+/**
+ * The express time in plain sentences, for pages that cover every item: "With express, we place your
+ * order with our print partner within 1-2 business days; from then, delivery takes about 3-8 business
+ * days. In all, allow up to 10 business days."
+ */
+export function expressDeliveryTime(placingDays: number = PLACING_BUSINESS_DAYS): string {
+  const time = `about ${EXPRESS_BUSINESS_DAYS.fastest}-${EXPRESS_BUSINESS_DAYS.slowest} business days`;
+  const wait = placingWait(placingDays);
+  if (!wait) return `With express, delivery takes ${time}.`;
+  return (
+    `With express, we place your order with our print partner ${wait}; from then, delivery takes ${time}. ` +
+    `In all, allow up to ${expressLongestBusinessDays(placingDays)} business days.`
+  );
+}
+
+/** One short line for a product page: "Express to US addresses: from $12.99, chosen in your cart. Allow up to 10 business days in all." */
+export function expressShortLine(placingDays: number = PLACING_BUSINESS_DAYS): string {
+  return `Express to US addresses: from ${dollars(EXPRESS_SHIPPING_CENTS)}, chosen in your cart. Allow up to ${expressLongestBusinessDays(
+    placingDays
+  )} business days in all.`;
+}
+
+/** What the cart says under its Express choice: the price rule, the time, and the phone number. */
+export function expressCartLine(placingDays: number = PLACING_BUSINESS_DAYS): string {
+  return (
+    `${expressPriceWords()}. Allow up to ${expressLongestBusinessDays(placingDays)} business days in all. ` +
+    "Checkout then takes US addresses only and asks for a phone number."
+  );
 }
