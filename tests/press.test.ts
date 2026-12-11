@@ -155,8 +155,20 @@ test("each photo link names its shirt colour from the catalog, and is a comforta
     .flatMap((section) => section.items)
     .find((item) => item.product.handle === "a-ok-march-of-the-agents-tee");
   assert.ok(march, "March of the Agents is on the page");
+  // Its photos carry the catalog's own descriptions (tests/photo-alt-text.test.ts), which the links read.
   assert.deepEqual(
     march.product.images.edges.map((_, i) => pressPhotoLabel(march.product, i)),
+    march.product.images.edges.map(({ node }) => node.altText),
+  );
+  // A photo the catalog left undescribed (its description is then the title) gets its colour and number.
+  const undescribed = {
+    ...march.product,
+    images: {
+      edges: march.product.images.edges.map(({ node }) => ({ node: { ...node, altText: march.product.title } })),
+    },
+  };
+  assert.deepEqual(
+    undescribed.images.edges.map((_, i) => pressPhotoLabel(undescribed, i)),
     ["Red ", "", "Blue ", "White "].map((colour, i) => `${colour}${march.product.title}, photo ${i + 1}`),
   );
   assert.match(page, /aria-label=\{pressPhotoLabel\(item\.product, i\)\}/);
