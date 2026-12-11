@@ -761,12 +761,14 @@ test("with Norway on, the agent guides say which pieces go there, at what charge
     assert.match(teamShippingLine(), /Norway: shipping \$15\.99 on every order\. Allow up to 12 business days\./);
 
     const jsonLd = buildProductJsonLd(getProductByHandle("a-ok-sovereign-tee")!);
-    const details = [jsonLd.offers.shippingDetails].flat();
-    assert.equal(details.length, 2);
-    assert.equal(details[1].shippingRate.value, "15.99");
+    const countryOf = (detail: { shippingDestination: { addressCountry: string }[] }) => detail.shippingDestination[0].addressCountry;
+    const details = jsonLd.offers.shippingDetails;
+    const norway = details.filter((detail) => countryOf(detail) === "NO");
+    assert.equal(norway.length, 1);
+    assert.equal(norway[0].shippingRate.value, "15.99");
     assert.deepEqual(jsonLd.offers.hasMerchantReturnPolicy.applicableCountry, ["US", "CA", "NO"]);
     const slow = buildProductJsonLd(getProductByHandle("a-ok-fuzzy-spectrum-sweatshirt")!);
-    assert.equal(Array.isArray(slow.offers.shippingDetails), false);
+    assert.ok(slow.offers.shippingDetails.every((detail) => countryOf(detail) !== "NO"));
   }, { automatic: true });
 });
 

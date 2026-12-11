@@ -251,3 +251,42 @@ export function expressCartLine(placingDays: number = PLACING_BUSINESS_DAYS): st
     "Checkout then takes US addresses only and asks for a phone number."
   );
 }
+
+/* ------------------------------------------------------- search data (schema.org) */
+
+/** A range of days in schema.org's form, as Google reads it in a product's shipping details. */
+function dayRange(minValue: number, maxValue: number) {
+  return { "@type": "QuantitativeValue", minValue, maxValue, unitCode: "DAY" } as const;
+}
+
+/** The days the shop's figures count: Monday to Friday. */
+const BUSINESS_DAYS = {
+  "@type": "OpeningHoursSpecification",
+  dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((day) => `https://schema.org/${day}`),
+} as const;
+
+/**
+ * One shipping option's delivery time for a product's search data, from the same figures as the
+ * sentences above: the handling time is the wait before the order is placed ("within 1-2 business
+ * days"), the transit time is the print partner's, printing included. So the longest total is the
+ * "allow up to" figure the pages state.
+ */
+function deliveryTimeData(transitFastest: number, transitSlowest: number, placingDays: number) {
+  const wait = Math.max(0, placingDays);
+  return {
+    "@type": "ShippingDeliveryTime",
+    businessDays: BUSINESS_DAYS,
+    handlingTime: dayRange(Math.min(1, wait), wait),
+    transitTime: dayRange(transitFastest, transitSlowest),
+  };
+}
+
+/** Standard delivery to one country, for a product's search data. */
+export function deliveryTimeJsonLd(country: DeliveryCountry, placingDays: number = PLACING_BUSINESS_DAYS) {
+  return deliveryTimeData(fastestDays(country), slowestDays(country), placingDays);
+}
+
+/** Express delivery (US addresses only), for a product's search data. */
+export function expressDeliveryTimeJsonLd(placingDays: number = PLACING_BUSINESS_DAYS) {
+  return deliveryTimeData(EXPRESS_BUSINESS_DAYS.fastest, EXPRESS_BUSINESS_DAYS.slowest, placingDays);
+}
