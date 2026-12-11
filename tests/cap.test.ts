@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { findCatalogVariant, getProductByHandle } from "@/app/lib/catalog";
@@ -16,6 +16,7 @@ import {
 } from "@/app/lib/printful";
 import { priceStoreCart, quoteStoreCheckout } from "@/app/lib/store-checkout";
 import { isUsOnly } from "@/app/lib/us-only";
+import { isClothing } from "@/app/lib/sizes";
 
 /*
  * The embroidered A-OK cap: Comfort Colors Coastal Washed Cap CCWC0 (Printful product 1686), "A-OK" in
@@ -98,6 +99,17 @@ describe("the A-OK cap in the catalog", () => {
       assert.match(image.altText, /^Drawn mockup of the \w+ A-OK Cap, not a photo$/);
       assert.ok(existsSync(path.join(root, "public", image.url)), image.url);
     }
+  });
+
+  it("says One size on its page, where a garment's size picker would be", () => {
+    const product = getProductByHandle(CAP_OFFER_HANDLE)!;
+    // The page shows the line for a product that isn't clothing and whose variants name no size.
+    assert.equal(isClothing(product.productType, product.tags), false);
+    for (const { node } of product.variants.edges) {
+      assert.ok(!node.selectedOptions?.some((o) => o.name.toLowerCase() === "size"), node.id);
+    }
+    const page = readFileSync(path.join(root, "app/products/[handle]/ProductPageClient.tsx"), "utf8");
+    assert.match(page, /\{!isClothingItem && !variants\.some\(\(v\) => optionOf\(v, 'size'\)\) && \(\s*<p[^>]*>Size \/ One size<\/p>/);
   });
 
   it("ships to the US only, in every colour", () => {
