@@ -163,7 +163,7 @@ export const GIFT_GUIDE_GROUPS: readonly GiftGuideGroup[] = [
       },
       {
         handle: "a-ok-bubble-hoodie",
-        joke: "Some people call AI a bubble. The ape blows one in red gum, huge and perfectly round, and keeps a straight face either way.",
+        joke: "Some people call AI a bubble. The ape blows one in red gum, huge and perfectly round, and looks as stunned by it as anyone.",
       },
       {
         handle: "same-vibes-but-more",
