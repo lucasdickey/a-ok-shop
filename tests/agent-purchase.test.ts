@@ -685,6 +685,23 @@ test("a utm_ tag that is a guessed test flag, or carries a test value, is refuse
       error: /Unknown query (flag|parameter)|looks like a test flag, but the shop reads none from tags/,
     }))
   );
+  // A tag value a person would read as a test, though not one of the test words as written: a
+  // test word with digits, a run-together test purchase, or a trial-link word. #94 refuses each of
+  // these (it refuses every tag), so this branch must too.
+  const values = [
+    "?utm_source=test1", "?utm_source=testing123", "?utm_source=1test", "?utm_source=demo1", "?utm_source=mock1",
+    "?utm_source=fake1", "?utm_source=trial1", "?utm_campaign=sandbox2", "?utm_source=tst", "?utm_source=qa",
+    "?utm_source=QA-team", "?utm_source=staging", "?utm_medium=dummy", "?utm_campaign=testpurchase",
+    "?utm_campaign=TestOrder", "?utm_content=mockpayment", "?utm_term=ordertest", "?utm_id=stripetest42",
+    "?utm_campaign=demo-run-3", "?utm_source=istest", "?utm_source=hn&utm_campaign=test2",
+  ];
+  await assertRefused(
+    values.map((query) => ({
+      label: query,
+      request: () => post(order(), credential("spt_utm_value"), query),
+      error: /looks like a test flag, but the shop reads none from tags/,
+    }))
+  );
   // A tagged dry run is refused too, rather than read as a real request or a dry run.
   await assertRefused([
     { label: "dry run with utm_test", request: () => post(order({ dry_run: true }), undefined, "?utm_test=1"), error: /Unknown query flag "utm_test"/ },
@@ -713,6 +730,13 @@ test("the standard utm_ tags, and headers or tags that only contain a test word 
     { label: "all six utm_ tags", query: "?utm_source=hn&utm_medium=post&utm_campaign=show-hn&utm_term=shirt&utm_content=x01&utm_id=42" },
     { label: "utm_ tag in capitals", query: "?UTM_Source=newsletter" },
     { label: "contest is not test", query: "?utm_campaign=contest-winners" },
+    { label: "a dated campaign", query: "?utm_campaign=black-friday-2026" },
+    { label: "a referrer site", query: "?utm_source=news.ycombinator.com&utm_medium=referral" },
+    { label: "an agent's own tag", query: "?utm_source=chatgpt.com" },
+    { label: "fake inside a product name", query: "?utm_content=deepfake-hoodie" },
+    { label: "a numbered post", query: "?utm_content=post2&utm_term=v3" },
+    { label: "a word that starts like a test word", query: "?utm_campaign=testimonials&utm_source=democrats" },
+    { label: "an empty tag", query: "?utm_source=" },
     { label: "a header holding test inside a word", header: { "X-Attestation": "abc" } },
     { label: "a value with test inside a word", header: { "X-Mode": "latest" } },
     { label: "a browser's fetch mode", header: { "Sec-Fetch-Mode": "no-cors" } },

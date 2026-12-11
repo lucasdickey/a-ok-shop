@@ -77,6 +77,42 @@ function hasTestWord(text: string): boolean {
 }
 
 /**
+ * Words a person tags a trial link with, though never a header: these count only in a tracking
+ * tag's value. A tag can say anything, so this list stays short.
+ */
+const TEST_TAG_WORDS = new Set(['qa', 'staging', 'tst', 'dummy']);
+
+/** Words of buying that a test word may be run into, either way round: testpurchase, ordertest. */
+const PURCHASE_WORDS = [
+  'purchase', 'purchases', 'order', 'orders', 'buy', 'pay', 'payment', 'charge', 'checkout', 'txn',
+  'transaction', 'card', 'agent', 'account', 'cart', 'shop', 'stripe', 'run', 'mode', 'flag', 'only',
+];
+
+const isTestTagWord = (word: string) => TEST_WORDS.has(word) || TEST_TAG_WORDS.has(word);
+
+/**
+ * Whether a tracking tag's value reads like a test. #94 refuses every tag; this branch lets the
+ * standard ones through, so a value is refused whenever a person would read it as a test: one
+ * #94 would take for a test flag's name (looksLikeTestFlag), one holding a test word
+ * (hasTestWord), a test word with digits (test1, testing123, demo2), one of the tag words above,
+ * or a test word run into a word of buying (testpurchase, mockorder, ordertest). Real campaign
+ * names that only hold a test word inside another word (contest, deepfake) still pass.
+ */
+function isTestTagValue(value: string): boolean {
+  if (looksLikeTestFlag(value) || hasTestWord(value)) return true;
+  // Split at digits too, so that test1 gives "test".
+  return value.toLowerCase().split(/[^a-z]+/).some(
+    (word) =>
+      isTestTagWord(word) ||
+      PURCHASE_WORDS.some(
+        (buying) =>
+          (word.endsWith(buying) && isTestTagWord(word.slice(0, -buying.length))) ||
+          (word.startsWith(buying) && isTestTagWord(word.slice(buying.length)))
+      )
+  );
+}
+
+/**
  * A header named like a test flag: X-Test-Run, X-Stripe-Test-Mode, X-Use-Sandbox, X-Noop,
  * X-Stripe-Livemode, X-Live... The shop reads no flag from a header, so any of these would be
  * ignored next to a real payment credential.
@@ -144,8 +180,9 @@ function readDryRun(
       return refuse(`Unknown query flag ${quoted(name)}: the test flag is dry_run (true or false).`);
     }
     // Tracking tags are let through (isHarmlessQueryParameter), so one that reads like a test
-    // (utm_campaign=test) is refused here: it would otherwise be ignored next to a real payment.
-    const testValue = isTag ? query.getAll(name).find(hasTestWord) : undefined;
+    // (utm_campaign=test, utm_source=test1) is refused here: it would otherwise be ignored next to
+    // a real payment.
+    const testValue = isTag ? query.getAll(name).find(isTestTagValue) : undefined;
     if (testValue !== undefined) {
       return refuse(
         `Query tag ${quoted(`${name}=${testValue}`)} looks like a test flag, but the shop reads none from tags: the test flag is dry_run (true or false).`
