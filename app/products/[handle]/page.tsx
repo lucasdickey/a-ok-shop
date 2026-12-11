@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { buildProductJsonLd, productMarkdownUrl } from "@/app/lib/agent-docs";
 import { findCatalogVariant, getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { productShareMetadata } from "@/app/lib/share";
@@ -11,6 +11,7 @@ import TopicLinks from "@/app/components/product/TopicLinks";
 import { topicLinksFor } from "@/app/lib/topic-links";
 import ProductQuestions from "@/app/components/product/ProductQuestions";
 import { productQuestions } from "@/app/lib/product-questions";
+import { offSaleProductPath } from "@/app/products/categories";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,9 @@ export default async function ProductPage({
   const product = await getProductByHandle(params.handle);
 
   if (!product) {
+    // An off-sale product's page moves for good to its category, so search engines drop the old address.
+    const offSale = getProductByHandle(params.handle, { includeArchived: true });
+    if (offSale) permanentRedirect(offSaleProductPath(offSale.productType, offSale.tags));
     notFound();
   }
 
