@@ -20,12 +20,15 @@ import { track } from '@/app/lib/analytics';
 export default function ChristmasOrderBy({
   lines,
   countries,
+  express = false,
   placement,
   className = '',
 }: {
   lines: readonly DeliveryLine[];
   /** Where the page says it ships, when fewer places than its lines. */
   countries?: readonly string[];
+  /** The cart's Express choice: the dates then go by Printful's express deadline and time. */
+  express?: boolean;
   /** Where the line is, for counting how often the gift card note is opened. */
   placement: 'product_page' | 'cart' | 'gift_guide' | 'agents_page' | 'team_orders' | 'llm_shirts' | 'agent_shirts' | 'data_scientists' | 'machine_learning_shirts' | 'ai_researcher_shirts' | 'software_engineer_shirts';
   className?: string;
@@ -38,9 +41,9 @@ export default function ChristmasOrderBy({
     return () => window.clearInterval(timer);
   }, []);
 
-  const line = now ? christmasOrderByLine(lines, now, { countries }) : null;
+  const line = now ? christmasOrderByLine(lines, now, { countries, express }) : null;
   if (!line || !now) return null;
-  const giftCard = christmasGiftCardLine(lines, now, { countries });
+  const giftCard = christmasGiftCardLine(lines, now, { countries, express });
   if (!giftCard) return <p className={`text-xs text-dark-light ${className}`}>{line}</p>;
 
   return (

@@ -61,6 +61,33 @@ export function expressShippingCents(pieces: readonly { productType?: string; qu
   return EXPRESS_SHIPPING_CENTS + extraHeavy * EXPRESS_EXTRA_HEAVY_CENTS + extraTees * EXPRESS_EXTRA_TEE_CENTS;
 }
 
+/**
+ * The hoodies and sweatshirts that can go express, so the cart can show what express costs: a cart line
+ * keeps no product type, and the catalog is too big for the browser. Every other line that can go express
+ * is a tee. Archived products are left out, since checkout refuses them. A test checks this list against
+ * the catalog's types (tests/express-cart.test.ts).
+ */
+export const EXPRESS_HEAVY_HANDLES: ReadonlySet<string> = new Set([
+  "same-vibes-but-more",
+  "a-ok-recursive-monk-tee",
+  "a-ok-for-america",
+  "a-ok-fuzzy-spectrum-sweatshirt",
+  "a-ok-blueprint-sweatshirt",
+  "a-ok-escape-key-hoodie",
+  "a-ok-drift-hoodie",
+  "a-ok-deepfake-hoodie",
+]);
+
+/** What express costs for a cart that can go express, from each line's handle: the sum checkout charges (expressShippingCents). */
+export function expressCartCents(lines: readonly { handle?: string | null; quantity: number }[]): number {
+  return expressShippingCents(
+    lines.map((line) => ({
+      productType: line.handle && EXPRESS_HEAVY_HANDLES.has(line.handle) ? "Hoodies" : TEE_TYPE,
+      quantity: line.quantity,
+    }))
+  );
+}
+
 /** The one country express goes to. Printful's US express needs the buyer's phone number. */
 export const EXPRESS_COUNTRY = "US";
 
