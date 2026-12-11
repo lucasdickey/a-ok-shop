@@ -117,11 +117,10 @@ test("a mixed cart with one slow item goes to the US only", async () => {
 test("a cart of fast items keeps both countries", async () => {
   const params = await sessionFor([otherFast, fast]);
   assert.deepEqual(params.shipping_address_collection?.allowed_countries, ["US", "CA"]);
-  // The submit line is the shop's usual delivery note, with no US-only wording added (and the
-  // express time, as checkout offers express for these items).
+  // The submit line is the shop's usual delivery note, with no US-only wording added.
   assert.equal(
     stripeText(params, "submit"),
-    checkoutDeliveryNote(undefined, undefined, true),
+    checkoutDeliveryNote(),
   );
 });
 
