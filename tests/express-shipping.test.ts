@@ -14,7 +14,7 @@ import {
   expressLongestBusinessDays,
   expressShortLine,
 } from "@/app/lib/delivery-time";
-import { NO_DELIVERY_TIME, PLACING_BUSINESS_DAYS } from "@/app/lib/christmas-delivery";
+import { NO_DELIVERY_TIME, PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS } from "@/app/lib/christmas-delivery";
 import {
   EXPRESS_EXTRA_HEAVY_CENTS,
   EXPRESS_EXTRA_TEE_CENTS,
@@ -382,6 +382,7 @@ function paidSession({
   stripePhone = null as string | null,
   country = "US",
   rateAsId = false,
+  created = 1765180800,
 } = {}): Stripe.Checkout.Session {
   const rate = express
     ? { id: "shr_1", object: "shipping_rate", display_name: "Express (US addresses only)", metadata: { [SHIPPING_SPEED_KEY]: EXPRESS_SPEED } }
@@ -389,7 +390,7 @@ function paidSession({
   return {
     id: "cs_live_a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8s9T0",
     object: "checkout.session",
-    created: 1765180800,
+    created,
     livemode: true,
     status: "complete",
     payment_status: "paid",
@@ -484,6 +485,49 @@ describe("the owner's email for an express order", () => {
     const email = ownerAlertEmail(toOrder(paidSession(), [teeLineItem()]), off, retryUntil);
     assert.doesNotMatch(email.subject, /EXPRESS/);
     assert.doesNotMatch(email.text, /EXPRESS|Express/);
+  });
+
+  it("gives the day the buyer was told it arrives by, and the day to place it for Printful's express to make it", () => {
+    // Paid Monday 8 December 2025 (03:00 in New York): place by Wednesday, arrive within 10 business days.
+    const email = ownerAlertEmail(toOrder(paidSession({ express: true, phone: "5035550123" }), [teeLineItem()]), off, retryUntil);
+    const lines = email.text.split("\n");
+    assert.equal(
+      lines[1],
+      "ARRIVE BY Monday, December 22: checkout told the buyer to allow up to 10 business days. Place it with Printful by Wednesday, December 10, as Printful's Express takes up to 8 business days from then."
+    );
+    assert.equal(
+      lines[2],
+      "IF PRINTFUL OFFERS NO EXPRESS for this order, standard takes up to 10 business days and would arrive after Monday, December 22. Pick Printful's fastest rate that still arrives by then. If none does, the buyer paid for a time Printful can't meet: decide what to tell them before placing it."
+    );
+    assert.match(email.html, /<p[^>]*>EXPRESS SHIPPING: [^<]*<br\/>ARRIVE BY Monday, December 22[^<]*<br\/>IF PRINTFUL OFFERS NO EXPRESS/);
+  });
+
+  it("counts from the day paid in the shop's time zone, skipping weekends", () => {
+    // Saturday 01:00 UTC is Friday 20:00 in New York: paid Friday 6 November 2026.
+    const created = Date.UTC(2026, 10, 7, 1) / 1000;
+    const email = ownerAlertEmail(toOrder(paidSession({ express: true, phone: "5035550123", created }), [teeLineItem()]), off, retryUntil);
+    assert.match(email.text, /ARRIVE BY Friday, November 20: .* Place it with Printful by Tuesday, November 10,/);
+  });
+
+  it("states the same longest time as the express rate Stripe shows at checkout", async () => {
+    const shown = rates(await sessionFor([line(TEE)], true))[0].delivery_estimate?.maximum?.value;
+    const email = ownerAlertEmail(toOrder(paidSession({ express: true, phone: "5035550123" }), [teeLineItem()]), off, retryUntil);
+    assert.equal(shown, expressLongestBusinessDays());
+    assert.match(email.text, new RegExp(`allow up to ${shown} business days`));
+    assert.match(email.text, new RegExp(`standard takes up to ${SLOWEST_BUSINESS_DAYS.US} business days`));
+    assert.ok(SLOWEST_BUSINESS_DAYS.US + PLACING_BUSINESS_DAYS > (shown ?? 0), "standard would be late: the warning matters");
+  });
+
+  it("heads the hand-off when Printful offers no Express rate with the day it must arrive by", async () => {
+    const printful = fakePrintful([{ id: "STANDARD", name: "Flat Rate (Estimated delivery: 4-8 business days)", rate: "4.75" }]);
+    const order = toOrder(paidSession({ express: true, phone: "5035550123" }), [teeLineItem()]);
+    const result = await sendToPrintful(order, { settings: SETTINGS, fetch: printful.fetch });
+    assert.equal(result.status, "by-hand");
+    const email = ownerAlertEmail(order, result, retryUntil);
+    assert.match(email.subject, /^EXPRESS: New A-OK order: place it by hand/);
+    assert.match(email.text, /Printful offered no Express rate for this order/);
+    assert.match(email.text, /IF PRINTFUL OFFERS NO EXPRESS for this order, standard takes up to 10 business days and would arrive after Monday, December 22\./);
+    assert.match(email.html, /IF PRINTFUL OFFERS NO EXPRESS/);
   });
 });
 

@@ -94,6 +94,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * before express. The same 167 Stripe sessions changed, each back to its fingerprint from before
  * express exactly; nothing else.
  *
+ * Refreshed again when each product's search data gave every shipping option one country and a
+ * delivery time (handling and transit days from app/lib/delivery-time.ts), with a US express option
+ * where checkout offers it (tests/product-search-data.test.ts): only the 53 search data values
+ * changed; every quote, Stripe session, guide, page and delivery line is as before.
+ *
  * Refreshed again when agents were offered only the sizes Printful can make (tests/agent-sizes.test.ts):
  * the agent guides of the 26 tees with a colour short of XS (White, or Mixture of Apes Gray) name it,
  * the 2034 Prophecy and Ape-ocalypse Drip hoodies sell S-2XL (their quotes and Stripe sessions now
