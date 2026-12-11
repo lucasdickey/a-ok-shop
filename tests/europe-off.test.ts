@@ -97,6 +97,16 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * only, with Stripe's required phone field): a checkout without it offers standard shipping alone, as
  * before express. The same 167 Stripe sessions changed, each back to its fingerprint from before
  * express exactly; nothing else.
+ *
+ * Refreshed again when each product's search data gave every shipping option one country and a
+ * delivery time (handling and transit days from app/lib/delivery-time.ts), with a US express option
+ * where checkout offers it (tests/product-search-data.test.ts): only the 53 search data values
+ * changed; every quote, Stripe session, guide, page and delivery line is as before.
+ *
+ * Refreshed when the next drop was brought up to date with main after the search data change: only the
+ * search data of its own four products (Bubble hoodie, Backprop, Distilled and Refusal tees) was taken
+ * afresh, and in each only the shipping options changed, as on every other product. 4 values; nothing
+ * else.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
