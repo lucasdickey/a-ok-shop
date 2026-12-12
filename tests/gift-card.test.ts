@@ -437,3 +437,27 @@ test("everything people read about the printable page calls it a note, never a c
   }
   assert.match(readFileSync("app/gift/[ref]/PrintButton.tsx", "utf8"), /Print this note/);
 });
+
+/*
+ * Printed, the note is the whole page: the site's header, footer, skip link and the page's own
+ * buttons stay off paper, and the note fits one US Letter or A4 page (checked by printing a
+ * three-line order to PDF on a local build: before this, Letter ran onto a second page and the
+ * skip link printed over the "To" line). The page's print rule names `.receipt-sheet header` and
+ * `.receipt-sheet footer`, so this also holds the site layout to that shape.
+ */
+test("the printed note hides the shop's header, footer, skip link and buttons, and keeps to one page", () => {
+  const page = read("app/gift/[ref]/page.tsx");
+  assert.match(page, /\.receipt-sheet header, \.receipt-sheet footer \{ display: none !important; \}/);
+  assert.match(page, /<div className="[^"]*\bprint:hidden\b[^"]*">\s*<p>[\s\S]*?<PrintButton \/>[\s\S]*?<\/div>\s*<\/div>/);
+
+  const chrome = read("app/components/layout/SiteChrome.tsx");
+  assert.match(chrome, /<div className="receipt-sheet">\s*<Navbar \/>[\s\S]*?<Footer \/>\s*<\/div>/);
+  assert.match(read("app/components/layout/Navbar.tsx"), /<header\b/);
+  assert.match(read("app/components/layout/Footer.tsx"), /<footer\b/);
+  assert.match(chrome, /href="#main"\s+className="[^"]*\bprint:hidden\b/);
+
+  // A long order takes two columns in print, and no item is split across pages.
+  assert.match(page, /const TWO_COLUMNS_FROM = 4;/);
+  assert.match(page, /card\.items\.length >= TWO_COLUMNS_FROM \? "print:grid print:grid-cols-2/);
+  assert.match(page, /<li [^>]*className="[^"]*\bprint:break-inside-avoid\b/);
+});
