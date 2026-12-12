@@ -20,6 +20,7 @@ import { printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/li
 import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import type { MPPItem } from "@/app/types/mpp";
 import { giftCardEmailLine } from "@/app/lib/gift-card";
+import { isGiftCardSession, issueGiftCode } from "@/app/lib/gift-code";
 import { orderEmailDeliveryLine } from "@/app/lib/delivery-time";
 import { cartShippingCountries } from "@/app/lib/us-only";
 import { isEuropeCountry } from "@/app/lib/europe";
@@ -131,6 +132,16 @@ async function handlePaidCheckoutSession(stripeClient: Stripe, sessionId: string
   });
 
   if (session.payment_status === "unpaid") return;
+
+  // A gift card has nothing to print or ship: the buyer gets Stripe's receipt and the card's code
+  // (app/lib/gift-code.ts), and it stops here, never reaching Printful or the owner's order email.
+  // A card already paid for gets its code whether the gift card switch is on or off.
+  if (isGiftCardSession(session)) {
+    await runOnce(`order-receipt:${session.id}`, () => ensureCustomerReceipt(stripeClient, session));
+    const answer = await issueGiftCode(stripeClient, session.id);
+    console.log(`Gift card checkout ${session.id}: ${answer ? answer.status : "not a card the shop sells"}`);
+    return;
+  }
 
   const order = toOrder(session, await listAllLineItems(stripeClient, sessionId));
   console.log(
