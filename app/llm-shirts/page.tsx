@@ -45,10 +45,10 @@ export default function LlmShirtsPage() {
       <div className="px-5 py-10 sm:px-8 lg:px-[4vw] lg:py-16">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: jsonLdText(itemListJsonLd("LLM shirts", LLM_SHIRTS_PATH, listed)) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdText(itemListJsonLd("LLM joke t-shirts", LLM_SHIRTS_PATH, listed)) }}
         />
         <header className="mb-12 max-w-3xl">
-          <p className="micro">A–OK / LLM shirts</p>
+          <p className="micro">A–OK / LLM joke t-shirts</p>
           <h1 className="display-heading mt-4 text-[clamp(56px,8vw,112px)]">
             LLM joke <span className="text-primary">t-shirts.</span>
           </h1>

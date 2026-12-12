@@ -165,7 +165,7 @@ test("its own search title, description, address and share card", () => {
 
 test("a list for search engines names every product on the page, in order", () => {
   const listed = llmShirtsSections().flatMap((section) => section.items.map((item) => item.product));
-  const list = itemListJsonLd("LLM shirts", LLM_SHIRTS_PATH, listed);
+  const list = itemListJsonLd("LLM joke t-shirts", LLM_SHIRTS_PATH, listed);
   assert.equal(list["@type"], "ItemList");
   assert.equal(list.url, `${SITE_URL}/llm-shirts`);
   assert.equal(list.numberOfItems, picks.length);
@@ -175,7 +175,7 @@ test("a list for search engines names every product on the page, in order", () =
   );
   assert.deepEqual(list.itemListElement.map((item) => item.position), picks.map((_, i) => i + 1));
   assert.doesNotMatch(jsonLdText({ name: "</script>" }), /<\//);
-  assert.match(read("app/llm-shirts/page.tsx"), /itemListJsonLd\("LLM shirts", LLM_SHIRTS_PATH, listed\)/);
+  assert.match(read("app/llm-shirts/page.tsx"), /itemListJsonLd\("LLM joke t-shirts", LLM_SHIRTS_PATH, listed\)/);
 });
 
 test("the sitemap, the footer and the shop page link it", () => {
