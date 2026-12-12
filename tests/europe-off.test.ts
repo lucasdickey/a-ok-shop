@@ -112,6 +112,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * where checkout offers it (tests/product-search-data.test.ts): only the 53 search data values
  * changed; every quote, Stripe session, guide, page and delivery line is as before.
  *
+ * Refreshed again when every checkout began to carry the shop's name, badge and colours for Stripe's
+ * payment page (app/lib/checkout-branding.ts, tests/checkout-branding.test.ts): only the 180 Stripe
+ * sessions that open changed (the archived all-over cart opens none). With the branding taken off,
+ * every output matched the fingerprints before it exactly; nothing else changed.
+ *
  * Refreshed again when agents were offered only the sizes Printful can make (tests/agent-sizes.test.ts):
  * the agent guides of the 26 tees with a colour short of XS (White, or Mixture of Apes Gray) name it,
  * the 2034 Prophecy and Ape-ocalypse Drip hoodies sell S-2XL (their quotes and Stripe sessions now

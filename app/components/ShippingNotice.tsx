@@ -45,19 +45,27 @@ export function loadVisitorCountry(): Promise<string | null> {
   return lookup;
 }
 
-/** The visitor's country (the cart's cap offer reads it too). Null while loading or when unknown. */
-export function useVisitorCountry(): string | null {
-  const [country, setCountry] = useState<string | null>(null);
+/**
+ * The visitor's country, and whether the lookup is done (`known`): the cart's suggestions wait for it
+ * rather than show one line and swap it for another (app/lib/cart-suggestion.ts).
+ */
+export function useVisitorCountryLookup(): { country: string | null; known: boolean } {
+  const [state, setState] = useState<{ country: string | null; known: boolean }>({ country: null, known: false });
   useEffect(() => {
     let active = true;
     void loadVisitorCountry().then((value) => {
-      if (active) setCountry(value);
+      if (active) setState({ country: value, known: true });
     });
     return () => {
       active = false;
     };
   }, []);
-  return country;
+  return state;
+}
+
+/** The visitor's country (the cart's cap offer reads it too). Null while loading or when unknown. */
+export function useVisitorCountry(): string | null {
+  return useVisitorCountryLookup().country;
 }
 
 export default function ShippingNotice({
