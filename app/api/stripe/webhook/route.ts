@@ -115,7 +115,9 @@ export async function POST(request: NextRequest) {
         const { payment_intent: paymentIntent } = event.data.object as Stripe.Charge | Stripe.Dispute;
         const paymentIntentId = typeof paymentIntent === "string" ? paymentIntent : paymentIntent?.id;
         if (paymentIntentId) {
-          const answer = await recheckGiftCodeOfPayment(stripeClient, paymentIntentId);
+          // The event itself counts, even before Stripe's charge shows the dispute.
+          const reported = event.type === "charge.dispute.created" ? "disputed" : "refunded";
+          const answer = await recheckGiftCodeOfPayment(stripeClient, paymentIntentId, reported);
           if (answer) console.log(`Gift card payment ${paymentIntentId} after ${event.type}: ${answer.status}`);
         }
         break;
