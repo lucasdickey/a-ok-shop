@@ -22,9 +22,9 @@ export const AGENT_SHIRTS_SOURCE_TAG = "agent-shirts";
 export const AGENT_SHIRTS_PATH = "/ai-agent-shirts";
 
 /** Search title and description (about 60 and 160 characters show in results). */
-export const AGENT_SHIRTS_TITLE = "AI Agent Shirts: Tees and Hoodies for Agent Builders · A-OK";
+export const AGENT_SHIRTS_TITLE = "AI Agent T-Shirts and Hoodies: Jokes for AI Engineers · A-OK";
 export const AGENT_SHIRTS_DESCRIPTION =
-  "Tees and hoodies about AI agents, for the people who build them: long runs, auto-compact, sandboxes, orchestrators, and some for those who feel the AGI.";
+  "T-shirts and hoodies about AI agents, for the people who build them: long runs, auto-compact, sandboxes, orchestrators, and some for those who feel the AGI.";
 
 /** A gift guide line, word for word, so the two pages explain a product the same way. */
 function giftGuideJoke(handle: string): string {

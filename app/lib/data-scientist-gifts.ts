@@ -24,9 +24,9 @@ export const DATA_SCIENTISTS_SOURCE_TAG = "data-scientists";
 export const DATA_SCIENTISTS_PATH = "/gifts-for-data-scientists";
 
 /** Search title and description (about 60 and 160 characters show in results). */
-export const DATA_SCIENTISTS_TITLE = "Gifts for Data Scientists: Tees and a Hoodie · A-OK";
+export const DATA_SCIENTISTS_TITLE = "Gifts for Data Scientists: Joke T-Shirts and a Hoodie · A-OK";
 export const DATA_SCIENTISTS_DESCRIPTION =
-  "Gift ideas for a data scientist: tees and a hoodie about drift, missing values, loss curves and embeddings, with one plain line on each joke.";
+  "Gift ideas for a data scientist: t-shirts and a hoodie with jokes about drift, missing values, loss curves and embeddings, each explained in one line.";
 
 export const DATA_SCIENTISTS_GROUPS: readonly GiftGuideGroup[] = [
   {

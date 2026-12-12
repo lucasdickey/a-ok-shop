@@ -52,10 +52,10 @@ export default function DataScientistsPage() {
         <header className="mb-12 max-w-3xl">
           <p className="micro">A–OK / Gifts for data scientists</p>
           <h1 className="display-heading mt-4 text-[clamp(56px,8vw,112px)]">
-            For a data <span className="text-primary">scientist.</span>
+            Gifts for a data <span className="text-primary">scientist.</span>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed">
-            Tees and a hoodie about the work itself: data that drifts once a model is in use, values that go
+            T-shirts and a hoodie with jokes about the work itself: data that drifts once a model is in use, values that go
             missing, a loss curve that settles in the wrong dip, a search for the nearest match. A data
             scientist reads each one at a glance.
           </p>

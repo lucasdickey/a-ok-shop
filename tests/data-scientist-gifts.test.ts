@@ -96,8 +96,8 @@ test("the search description's claims hold: tees and a hoodie, about what it nam
   const items = dataScientistsSections().flatMap((section) => section.items.map((item) => item.product));
   assert.ok(items.filter((p) => p.productType === "T-Shirts").length >= 6, "the description says tees");
   assert.equal(items.filter((p) => p.productType === "Hoodies").length, 1, "the description says a hoodie");
-  assert.match(DATA_SCIENTISTS_DESCRIPTION, /tees and a hoodie/);
-  assert.match(DATA_SCIENTISTS_TITLE, /Tees and a Hoodie/);
+  assert.match(DATA_SCIENTISTS_DESCRIPTION, /t-shirts and a hoodie/);
+  assert.match(DATA_SCIENTISTS_TITLE, /T-Shirts and a Hoodie/);
   // Each thing the description names is on the page: drift, missing values, loss curves, embeddings.
   const handles = items.map((p) => p.handle);
   for (const handle of ["a-ok-drift-tee", "a-ok-inpainting-tee", "a-ok-local-minimum-tee", "a-ok-similarity-search-tee"]) {
