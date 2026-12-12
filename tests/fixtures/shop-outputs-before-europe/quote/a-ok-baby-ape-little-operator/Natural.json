@@ -1,0 +1,27 @@
+{
+  "dry_run": true,
+  "would_create": "stripe_checkout_session",
+  "currency": "usd",
+  "line_items": [
+    {
+      "name": "Baby Ape — Little Operator - Natural / XS",
+      "quantity": 1,
+      "unit_amount_cents": 3000,
+      "variant_id": "gid://a-ok/ProductVariant/47200000000019",
+      "size": "XS",
+      "color": "Natural"
+    }
+  ],
+  "subtotal_cents": 3000,
+  "shipping_cents": 999,
+  "total_before_tax_cents": 3999,
+  "shipping_countries": [
+    "US"
+  ],
+  "us_only_items": [
+    "Baby Ape — Little Operator in Natural"
+  ],
+  "visitor_country": null,
+  "ships_to_visitor_country": null,
+  "note": "Dry run: no Stripe session was created and nothing was charged. Send the same request without dry_run to get a checkout link. This cart ships to addresses in the US; the shopper enters the address on Stripe's page. Tax and promotion codes are applied there too. We can't yet promise delivery to Canada within two weeks for Baby Ape — Little Operator in Natural, so this order ships to US addresses only."
+}

@@ -18,7 +18,8 @@ const card = readFileSync(path.join(root, "app/components/product/ProductCard.ts
 const heading = card.match(/<h3 className="([^"]*)">([\s\S]*?)<\/h3>/);
 assert.ok(heading, "ProductCard has its name-and-price <h3>");
 const [, headingClasses, headingBody] = heading;
-const name = headingBody.match(/<Link\b[^>]*className="([^"]*)"/);
+// The name links through ProductLink, a next/link that writes the plain product address.
+const name = headingBody.match(/<(?:Product)?Link\b[^>]*className="([^"]*)"/);
 const price = headingBody.match(/<span className="([^"]*)">\$\{price\.toFixed\(2\)\}<\/span>/);
 
 const classes = (list: string) => list.split(/\s+/).filter(Boolean);

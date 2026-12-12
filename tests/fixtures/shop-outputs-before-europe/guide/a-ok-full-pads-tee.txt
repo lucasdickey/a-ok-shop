@@ -1,0 +1,52 @@
+# A-OK Full Pads Tee
+
+- Price: $30.00
+- Category: Tees
+- Colors: Red, Yellow, Green, White
+- Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- Web page: https://a-ok.ai/products/a-ok-full-pads-tee
+- Ships to: the US and Canada, in every color
+
+Our Apes on Keys operator bombs a steep hill on a skateboard in a helmet, elbow pads, knee pads and wrist guards. Safety hasn't slowed anything down. Gritty zine-style print on a Bella + Canvas 3001 tee.
+
+## Photos
+
+![Red A-OK Full Pads Tee, worn by a model](https://a-ok.ai/images/products/a-ok-full-pads-tee-red.webp) (Red)
+![Yellow A-OK Full Pads Tee, worn by a model](https://a-ok.ai/images/products/a-ok-full-pads-tee-yellow.webp) (Yellow)
+![Green A-OK Full Pads Tee, worn by a model](https://a-ok.ai/images/products/a-ok-full-pads-tee-green.webp) (Green)
+![White A-OK Full Pads Tee, worn by a model](https://a-ok.ai/images/products/a-ok-full-pads-tee-white.webp) (White)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/a-ok-full-pads-tee?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/a-ok-full-pads-tee?src=agents, then `add_to_cart` with `{"handle":"a-ok-full-pads-tee","color":"Red","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/47200000000906 | Red | XS | yes |
+| gid://a-ok/ProductVariant/47200000000907 | Red | S | yes |
+| gid://a-ok/ProductVariant/47200000000908 | Red | M | yes |
+| gid://a-ok/ProductVariant/47200000000909 | Red | L | yes |
+| gid://a-ok/ProductVariant/47200000000910 | Red | XL | yes |
+| gid://a-ok/ProductVariant/47200000000911 | Red | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000912 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000913 | Yellow | S | yes |
+| gid://a-ok/ProductVariant/47200000000914 | Yellow | M | yes |
+| gid://a-ok/ProductVariant/47200000000915 | Yellow | L | yes |
+| gid://a-ok/ProductVariant/47200000000916 | Yellow | XL | yes |
+| gid://a-ok/ProductVariant/47200000000917 | Yellow | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000918 | Green | XS | yes |
+| gid://a-ok/ProductVariant/47200000000919 | Green | S | yes |
+| gid://a-ok/ProductVariant/47200000000920 | Green | M | yes |
+| gid://a-ok/ProductVariant/47200000000921 | Green | L | yes |
+| gid://a-ok/ProductVariant/47200000000922 | Green | XL | yes |
+| gid://a-ok/ProductVariant/47200000000923 | Green | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000924 | White | XS | no |
+| gid://a-ok/ProductVariant/47200000000925 | White | S | yes |
+| gid://a-ok/ProductVariant/47200000000926 | White | M | yes |
+| gid://a-ok/ProductVariant/47200000000927 | White | L | yes |
+| gid://a-ok/ProductVariant/47200000000928 | White | XL | yes |
+| gid://a-ok/ProductVariant/47200000000929 | White | 2XL | yes |

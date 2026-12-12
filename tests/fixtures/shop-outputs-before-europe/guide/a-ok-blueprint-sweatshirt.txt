@@ -1,0 +1,30 @@
+# A-OK Blueprint Sweatshirt
+
+- Price: $75.00
+- Category: Hoodies & sweatshirts
+- Colors: Team Royal
+- Sizes: S, M, L, XL, 2XL (printed to order, so every size is available)
+- Web page: https://a-ok.ai/products/a-ok-blueprint-sweatshirt
+- Ships to: the US only (we can't yet promise delivery to Canada within two weeks)
+
+The A-OK ape as an engineering drawing: pale-blue linework with dimension lines, front, side and back views, a head detail and an APES ON KEYS title block. Specifications complete, purpose unclear. The sweatshirt is a regular-fit Cotton Heritage M2480 crewneck in Team Royal that runs small, so Printful suggests one size up.
+
+## Photos
+
+![Team Royal A-OK Blueprint Sweatshirt: pale-blue linework of the A-OK ape from the front, side and rear, with a head detail and measurement guides](https://a-ok.ai/images/products/a-ok-blueprint-sweatshirt-team-royal-front.png) (Team Royal)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/a-ok-blueprint-sweatshirt?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/a-ok-blueprint-sweatshirt?src=agents, then `add_to_cart` with `{"handle":"a-ok-blueprint-sweatshirt","color":"Team Royal","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/47200000000157 | Team Royal | S | yes |
+| gid://a-ok/ProductVariant/47200000000158 | Team Royal | M | yes |
+| gid://a-ok/ProductVariant/47200000000159 | Team Royal | L | yes |
+| gid://a-ok/ProductVariant/47200000000160 | Team Royal | XL | yes |
+| gid://a-ok/ProductVariant/47200000000161 | Team Royal | 2XL | yes |
