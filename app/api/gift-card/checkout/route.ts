@@ -1,0 +1,64 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getStripeClient } from "@/app/lib/stripe-client";
+import { buildCheckoutLabels, parseAnalyticsId, visitorCountry } from "@/app/lib/checkout-labels";
+import { parseSourceTag } from "@/app/lib/source-tag";
+import { createBrandedCheckoutSession } from "@/app/lib/checkout-branding";
+import { giftCardCheckoutParams, giftCardsOn, parseGiftCardCents } from "@/app/lib/gift-code";
+
+/*
+ * Opens the Stripe checkout for one gift card (app/lib/gift-code.ts). Body: { cents, analytics_id?,
+ * source_tag? }, cents being 2500, 5000 or 10000. Answers { url } to send the shopper to.
+ * While the gift card switch is off, it answers "not found", as if it weren't there.
+ */
+
+// Where Stripe sends the shopper back to: the same choice the store's checkout makes
+// (app/api/catalog/checkout/route.ts), so a preview's checkout returns to that preview.
+function getBaseUrl(request: NextRequest): string {
+  if (process.env.SITE_URL) return process.env.SITE_URL;
+  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
+  if (process.env.VERCEL_ENV === "production" && process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  }
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  const host = request.headers.get("host") || "localhost:3000";
+  return `${host.includes("localhost") ? "http" : "https"}://${host}`;
+}
+
+const notFound = () => NextResponse.json({ error: "Not found" }, { status: 404 });
+
+export async function POST(request: NextRequest) {
+  if (!giftCardsOn()) return notFound();
+
+  const body = await request.json().catch(() => null);
+  const cents = parseGiftCardCents(body?.cents);
+  if (!cents) {
+    return NextResponse.json({ error: "Choose a $25, $50 or $100 gift card." }, { status: 400 });
+  }
+
+  const stripe = getStripeClient();
+  if (!stripe) {
+    return NextResponse.json({ error: "Payments aren't set up here." }, { status: 503 });
+  }
+
+  try {
+    const params = giftCardCheckoutParams(cents, {
+      baseUrl: getBaseUrl(request),
+      labels: buildCheckoutLabels({
+        channel: "site",
+        country: visitorCountry(request.headers),
+        analyticsId: parseAnalyticsId(body?.analytics_id),
+        sourceTag: parseSourceTag(body?.source_tag),
+      }),
+    });
+    const session = await createBrandedCheckoutSession(stripe, params);
+    return NextResponse.json({ url: session.url });
+  } catch (error) {
+    console.error("Couldn't open a gift card checkout:", error instanceof Error ? error.message : error);
+    return NextResponse.json({ error: "Couldn't open the checkout. Please try again." }, { status: 502 });
+  }
+}
+
+/** The route takes POST alone; any other ask gets "not found", whether the switch is on or off. */
+export function GET() {
+  return notFound();
+}

@@ -18,6 +18,7 @@ import ChristmasLateNote from "./ChristmasLateNote";
 import GiftGuideTracker from "./GiftGuideTracker";
 import GiftPickCard from "./GiftPickCard";
 import { toCardProduct } from "@/app/lib/card-product";
+import { GIFT_CARD_PATH, giftCardAmountsText, giftCardsOn } from "@/app/lib/gift-code";
 
 /*
  * The gift guide: for someone buying a present for a person who works in AI or follows it
@@ -68,6 +69,13 @@ export default function GiftGuidePage() {
             line. Everything is printed when you order.
           </p>
           <ChristmasOrderBy placement="gift_guide" lines={lines} className="mt-6 max-w-xl" />
+          {/* Only while the gift card switch is on (app/lib/gift-code.ts). */}
+          {giftCardsOn() && (
+            <p className="mt-4 max-w-xl text-lg leading-relaxed">
+              Short on time? An <Link href={GIFT_CARD_PATH}>A–OK gift card</Link> is a code you get as soon as you pay,
+              to print or send on. {giftCardAmountsText()}.
+            </p>
+          )}
         </header>
 
         {sections.map((section) => (
