@@ -47,6 +47,9 @@ const nextConfig = {
     }));
     return [
       ...orderRefPages,
+      // Storefront design drafts (shown in /concepts, itself unlisted): not shop pages, so search
+      // engines don't list them. robots.txt still lets them in, so they can read this header.
+      { source: '/design-concepts/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
       {
         // Apply CORS headers to .well-known manifest files for agent discovery
         source: '/.well-known/:path*',
