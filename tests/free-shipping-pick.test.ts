@@ -164,12 +164,46 @@ test("an item off the labour lists is never picked", () => {
   assert.equal(pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country: "US", catalog: [tee, ...notFair], capOffer: null }), null);
 });
 
-test("the pick skips the two goes-with picks shown above it, unless nothing else fits", () => {
-  const above = pickGoesWithCart([tee], catalog).map((match) => match.product.handle);
+test("the pick is the best match among the items that fit as well, even the cart's top goes-with item", () => {
+  // The cart shows one suggestion at a time (app/lib/cart-suggestion.ts), so nothing is skipped for showing above.
+  const ranked = pickGoesWithCart([tee], catalog, catalog.length).map((match) => match.product.handle);
   const pick = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country: "CA", catalog });
-  assert.ok(pick && !above.includes(pick.handle));
-  // With only those left, one of them still comes up rather than nothing.
-  const onlyAbove = [tee, ...above.map(product)];
-  const fallback = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country: "US", catalog: onlyAbove, capOffer: null });
-  assert.ok(fallback && above.includes(fallback.handle));
+  assert.ok(pick);
+  assert.equal(pick.matched, true, `${pick.handle} is a real match for ${tee.handle}`);
+  // Each item matched more closely is one the pick may not offer here, or a heavier or dearer one.
+  for (const handle of ranked.slice(0, ranked.indexOf(pick.handle))) {
+    const alone = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country: "CA", catalog: [tee, product(handle)] });
+    const asGood =
+      alone?.handle === handle &&
+      alone.closesGap === pick.closesGap &&
+      garmentOf(product(handle)) === garmentOf(product(pick.handle)) &&
+      alone.priceCents === pick.priceCents;
+    assert.ok(!asGood, `${handle} matches ${tee.handle} better than ${pick.handle} and fits as well`);
+  }
+  // The cart's own top goes-with item, once skipped, is the pick whenever it is a $30 tee that fits.
+  const top = product(ranked[0]);
+  const topAlone = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country: "CA", catalog: [tee, top] });
+  if (topAlone?.handle === top.handle && garmentOf(top) === "tee" && topAlone.priceCents === 3000) {
+    assert.equal(pick.handle, top.handle);
+  }
+});
+
+test("the pick varies with the cart: no one item is the pick for most carts", () => {
+  const counts = new Map<string, number>();
+  let carts = 0;
+  let matched = 0;
+  for (const item of catalog.filter((p) => isPickable(p) && garmentOf(p) === "tee" && cents(p) < FREE_SHIPPING_THRESHOLD_CENTS)) {
+    const pick = pickFreeShippingAddOn({ inCart: [item], subtotalCents: cents(item), country: "CA", catalog });
+    if (!pick) continue;
+    carts++;
+    if (pick.matched) matched++;
+    counts.set(pick.handle, (counts.get(pick.handle) ?? 0) + 1);
+  }
+  assert.ok(carts >= 20, `${carts} one-tee carts in Canada get a pick`);
+  const most = Math.max(...Array.from(counts.values()));
+  // Before the cart showed one suggestion at a time, one tee was the pick in about half of these carts.
+  assert.ok(most <= carts / 4, `one item is the pick in ${most} of ${carts} carts`);
+  assert.ok(counts.size >= carts / 3, `${counts.size} different picks for ${carts} carts`);
+  // Nearly every pick is a real match (shared theme, colour or series), not a plain add-on.
+  assert.ok(matched >= carts * 0.9, `${matched} of ${carts} picks match their cart`);
 });

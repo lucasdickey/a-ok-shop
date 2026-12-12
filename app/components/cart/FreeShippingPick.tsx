@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCart } from './CartProvider';
@@ -97,7 +97,8 @@ export default function FreeShippingPick({
     answer,
     handlesInCart,
   });
-  useEffect(() => {
+  // Before the screen paints, so the cart never shows this line beside the one it replaces.
+  useLayoutEffect(() => {
     onState?.(state);
   }, [state, onState]);
   const pick = wanted && answer ? answer : null;

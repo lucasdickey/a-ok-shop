@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useCart } from './CartProvider';
 import { useVisitorCountryLookup } from '@/app/components/ShippingNotice';
@@ -69,7 +69,8 @@ export default function CapOffer({
     subtotalCents,
     lines: cart.map((item) => ({ handle: cartLineHandle(item) })),
   });
-  useEffect(() => {
+  // Before the screen paints, so the cart never shows this line beside the one it replaces.
+  useLayoutEffect(() => {
     onState?.(state);
   }, [state, onState]);
   const shown = isOpen && state === 'shown';
