@@ -18,64 +18,90 @@ A key advantage of using Stripe's MPP implementation is that **you do not need t
 - **Dynamic Addresses**: Stripe returns a unique crypto deposit address (e.g., a USDC address on the Base or Tempo network) specifically for that PaymentIntent.
 - **Settlement**: Once the agent sends the crypto to that address, Stripe detects the transaction on-chain, confirms the PaymentIntent, and settles the funds (as USD or stablecoins) into your merchant account.
 
-## Prototype Components
+## Endpoints
 
-We have implemented a functional prototype with the following endpoints:
+Three addresses make up the flow today. All prices are in US dollars, and physical orders ship to the US and Canada only.
 
 ### 1. Agentic Product Feed
 **Endpoint**: `GET /api/mpp/products`
 
-Returns a list of products in a machine-readable format that highlights payment protocol capabilities. This allows agents to discover products and understand the payment methods required (e.g., Stripe MPP, x402).
+Returns the products in a machine-readable format, with each variant's id, price and availability, and the address to buy from (`/api/mpp/purchase`). `GET /api/mpp/catalog` returns the same products with their handles, options and images.
 
-### 2. MPP Buy Endpoint
-**Endpoint**: `POST /api/mpp/buy`
+### 2. Purchase
+**Endpoint**: `POST /api/mpp/purchase`
 
-This endpoint initiates the purchase flow.
-- **First Request**: Returns a `402 Payment Required` response with:
-    - `WWW-Authenticate: MPP challengeId="chal_..."` header.
-    - JSON body with `challengeId`, `methods` (Stripe MPP, x402), and payment details (amount, currency, recipient address).
-- **Subsequent Request**: After the agent completes the payment (e.g., on-chain), they retry the request with an `Authorization: MPP <challengeId>` header. If verified, the server returns the order confirmation and a receipt.
+The body names what to buy and where it goes:
+
+```json
+{
+  "items": [
+    { "handle": "a-ok-sovereign-tee", "variantId": "gid://a-ok/ProductVariant/47200000000932", "quantity": 1, "size": "M" }
+  ],
+  "shipping": {
+    "name": "Ada Lovelace",
+    "address": { "line1": "1 Main St", "city": "Portland", "state": "OR", "postal_code": "97201", "country": "US" }
+  },
+  "email": "buyer@example.com",
+  "agentId": "my-agent"
+}
+```
+
+- `items` is required: `handle` and `variantId` come from the catalog, `quantity` is 1 to 20, and tees and hoodies need a `size` that the garment comes in.
+- `shipping` is required when anything in the order ships; country is `US` or `CA`.
+- `email` (for the receipt) and `agentId` (to tell agents apart in our records) are optional.
+
+The flow follows the HTTP 402 pattern:
+
+- **First request**, with no `Authorization` header: the shop checks the order, prices it (shipping is $9.99, free over $50, and nothing for digital-only orders) and answers `402 Payment Required`, with a `WWW-Authenticate: Payment realm="a-ok.ai", id="...", method="stripe", intent="charge", request="..."` header. The body carries the same `id`, the `amount` in cents, `currency` and `request` (the payment request, base64url-encoded JSON). Nothing is charged or saved at this step.
+- **Second request**: the same body, with an `Authorization: Payment <credential>` header, where the credential is base64url-encoded JSON holding a Stripe Shared Payment Token (`{ "challenge": "<id from the 402>", "payload": { "spt": "spt_..." } }`), as a wallet such as Stripe's `link-cli` produces. The shop charges the token for the priced amount and answers `200` with the order and a `Payment-Receipt` header. Retrying with the same payment request and order returns the same order rather than charging again.
 
 ## Example Flow
 
-1. **Agent Discovers Product**:
+1. **Agent discovers products**:
    ```bash
    GET /api/mpp/products
    ```
 
-2. **Agent Attempts Purchase**:
+2. **Agent asks to buy** (body as above):
    ```bash
-   POST /api/mpp/buy
-   { "variantId": "variant_123", "quantity": 1 }
+   POST /api/mpp/purchase
    ```
 
-3. **Server Responds with 402**:
+3. **Server responds with 402**:
    ```json
    {
-     "status": 402,
-     "challengeId": "chal_abc123",
-     "methods": [
-       {
-         "type": "stripe-mpp",
-         "recipient": "0x...",
-         "network": "tempo"
-       }
-     ]
+     "id": "pi_mpp_1765183200000_k3j9x",
+     "request": "eyJpZCI6...",
+     "amount": 3999,
+     "currency": "USD",
+     "description": "Purchase 1 item(s) from a-ok.ai",
+     "paymentMethods": { "stripe": { "method": "stripe", "intent": "charge" } }
    }
    ```
 
-4. **Agent Performs Payment**: The agent sends the specified amount to the recipient address on the given network.
+4. **Agent gets a Shared Payment Token** for that payment request from its wallet.
 
-5. **Agent Retries with Credential**:
+5. **Agent retries with the credential**:
    ```bash
-   POST /api/mpp/buy
-   Headers: { "Authorization": "MPP chal_abc123" }
+   POST /api/mpp/purchase
+   Authorization: Payment eyJjaGFsbGVuZ2Ui...
    ```
 
-6. **Server Delivers Resource**:
+6. **Server returns the order**:
    ```json
-   { "success": true, "order": { "id": "mpp_order_456" }, "receipt": "rcpt_789" }
+   {
+     "orderId": "mpp_3f2a...",
+     "status": "completed",
+     "amount": 39.99,
+     "currency": "USD",
+     "paymentMethod": "stripe-spt",
+     "paymentId": "pi_...",
+     "items": [ { "handle": "a-ok-sovereign-tee", "variantId": "gid://a-ok/ProductVariant/47200000000932", "quantity": 1, "size": "M" } ],
+     "message": "Order completed successfully"
+   }
    ```
+
+Only Stripe Shared Payment Tokens are accepted for payment today; on-chain (x402) payment is on the roadmap below.
 
 ## Production Roadmap
 
@@ -90,8 +116,10 @@ To move this prototype to production, the following steps are required:
 
 ## Demonstration
 
-You can run the demonstration script to see the flow in action:
+You can run the demonstration script to see the first half of the flow: it finds a product, asks to buy it and prints the 402 payment request. It stops there and charges nothing, since paying needs a real Shared Payment Token from a wallet.
 ```bash
-# In a local development environment
+# In a local development environment (needs STRIPE_SECRET_KEY and STRIPE_NETWORK_ID for the 402)
 node scripts/test-mpp-flow.js
+# Or against another server
+BASE_URL=https://a-ok.ai node scripts/test-mpp-flow.js
 ```

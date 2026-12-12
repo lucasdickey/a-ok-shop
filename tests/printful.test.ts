@@ -1,0 +1,544 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import catalogData from "../product-catalog.json";
+import { findCatalogVariant } from "../app/lib/catalog";
+import {
+  HANDED_OFF_REASON,
+  PrintfulError,
+  isPrintFilePath,
+  planPrintfulOrder,
+  printFileUrl,
+  printfulExternalId,
+  printfulLockKey,
+  printfulSettings,
+  sendToPrintful,
+  verifyPrintFilePath,
+  type FulfilmentOrder,
+  type PrintfulItemFile,
+  type PrintfulSettings,
+} from "../app/lib/printful";
+
+/* ------------------------------------------------------------------ fixtures from the real catalog */
+
+type Node = { handle: string; variants: { edges: Array<{ node: { id: string; title: string; sku: string | null; price: { amount: string }; selectedOptions: Array<{ name: string; value: string }> } }> } };
+const products = (catalogData as unknown as { products: { edges: Array<{ node: Node }> } }).products.edges.map((e) => e.node);
+
+/** An order line for a catalog variant, as the webhook builds it from Stripe's metadata. */
+function line(handle: string, title: string, overrides: Partial<FulfilmentOrder["items"][number]> = {}) {
+  const product = products.find((p) => p.handle === handle);
+  assert.ok(product, `no product ${handle}`);
+  const variant = product.variants.edges.find((e) => e.node.title === title)?.node;
+  assert.ok(variant, `no variant ${handle} ${title}`);
+  const option = (name: string) => variant.selectedOptions.find((o) => o.name === name)?.value ?? "";
+  const quantity = overrides.quantity ?? 1;
+  return {
+    name: `${handle} - ${title}`,
+    quantity,
+    size: option("Size"),
+    color: option("Color"),
+    variantId: variant.id,
+    sku: variant.sku ?? "",
+    amountTotal: Math.round(Number(variant.price.amount) * 100) * quantity,
+    ...overrides,
+  };
+}
+
+const ADDRESS = { line1: "1 Main St", line2: "Apt 2", city: "Portland", state: "OR", postal_code: "97201", country: "US" };
+
+function order(items: FulfilmentOrder["items"], overrides: Partial<FulfilmentOrder> = {}): FulfilmentOrder {
+  return {
+    sessionId: "cs_live_a1BcD2eFgH3iJkL4mNoP5qRsT6uVwX7yZa8BcD9eFgH0iJkL1mNoP2qRsT3uVwX4yZ",
+    paymentIntentId: "pi_3QabcdEFGHijklMNOPqrst12",
+    livemode: true,
+    customerName: "Ada Buyer",
+    customerEmail: "ada@example.com",
+    customerPhone: "+15035550100",
+    shippingName: "Ada Buyer",
+    shippingAddress: ADDRESS,
+    items,
+    ...overrides,
+  };
+}
+
+/** A print file's link; fails the test if the file was sent from Printful's library instead. */
+function linkOf(file: PrintfulItemFile): string {
+  assert.ok("url" in file, "expected a print file link, got a library file");
+  return file.url;
+}
+
+const SETTINGS: PrintfulSettings = {
+  token: "test-printful-token",
+  redis: true,
+  autoConfirm: false,
+  sendTestOrders: false,
+  printFilesToken: "test-github-token",
+  siteUrl: "https://a-ok.ai",
+};
+
+/* ------------------------------------------------------------------ mapping */
+
+describe("mapping a paid order to a Printful order", () => {
+  it("names the Printful variant from the SKU and the colour's print file", () => {
+    const plan = planPrintfulOrder(order([line("a-ok-key-rotation-tee", "Red / M", { quantity: 2 })]), SETTINGS);
+    assert.equal(plan.kind, "order");
+    if (plan.kind !== "order") return;
+    const [item] = plan.request.items;
+    assert.equal(item.variant_id, 4142);
+    assert.equal(item.quantity, 2);
+    assert.equal(item.retail_price, "30.00");
+    assert.equal(item.files?.length, 1);
+    assert.equal(item.files?.[0].type, "front");
+    const url = new URL(linkOf(item.files![0]));
+    assert.equal(url.origin + url.pathname, "https://a-ok.ai/api/printful/print-file");
+    const path = url.searchParams.get("path")!;
+    assert.equal(path, "merch/2026-11-08-blogs-5/a-ok-key-rotation-tee-print.png");
+    assert.ok(verifyPrintFilePath(path, url.searchParams.get("sig")!, "test-github-token"));
+    assert.deepEqual(plan.request.recipient, {
+      name: "Ada Buyer",
+      address1: "1 Main St",
+      address2: "Apt 2",
+      city: "Portland",
+      state_code: "OR",
+      country_code: "US",
+      zip: "97201",
+      phone: "+15035550100",
+      email: "ada@example.com",
+    });
+    assert.equal(plan.request.shipping, "STANDARD");
+    assert.equal(plan.request.external_id, "pi_3QabcdEFGHijklMNOPqrst12");
+  });
+
+  it("uses the light-ink print file on the colours that take it", () => {
+    const product = findCatalogVariant(line("a-ok-local-minimum-tee", "Black / L").variantId)!.product;
+    const files = product.printful!.files;
+    const distinct = new Set(Object.values(files));
+    assert.equal(distinct.size, 2, "this tee has an original and a light-ink print file");
+    for (const color of ["Black", "White", "Navy"]) {
+      const plan = planPrintfulOrder(order([line("a-ok-local-minimum-tee", `${color} / L`)]), SETTINGS);
+      assert.equal(plan.kind, "order");
+      if (plan.kind !== "order") continue;
+      const path = new URL(linkOf(plan.request.items[0].files![0])).searchParams.get("path");
+      assert.equal(path, files[color]);
+    }
+  });
+
+  it("maps a Gildan hoodie in a size the blank comes in", () => {
+    const plan = planPrintfulOrder(order([line("a-ok-escape-key-hoodie", "Black / M")]), SETTINGS);
+    assert.equal(plan.kind, "order");
+    if (plan.kind === "order") assert.equal(plan.request.items[0].variant_id, 5531);
+  });
+
+  it("never sends a size the garment isn't made in (B4: Gildan hoodie in XS)", () => {
+    const plan = planPrintfulOrder(order([line("a-ok-escape-key-hoodie", "Black / XS")]), SETTINGS);
+    assert.equal(plan.kind, "by-hand");
+    if (plan.kind === "by-hand") assert.match(plan.reasons.join(" "), /isn't made on this garment|no Printful variant/);
+  });
+
+  it("sends nothing when any line can't be mapped, so a parcel is never split", () => {
+    const plan = planPrintfulOrder(
+      order([line("a-ok-key-rotation-tee", "Red / M"), line("1984-ape", "Red")]),
+      SETTINGS
+    );
+    assert.equal(plan.kind, "by-hand");
+    if (plan.kind === "by-hand") {
+      assert.equal(plan.reasons.length, 1);
+      assert.match(plan.reasons[0], /has no Printful variant/);
+    }
+  });
+
+  it("sends an all-over print only as a saved Printful template", () => {
+    const tee = line("a-ok-multithreaded-tee", "All-over / L");
+    const withoutTemplate = planPrintfulOrder(order([tee]), SETTINGS);
+    assert.equal(withoutTemplate.kind, "by-hand");
+    if (withoutTemplate.kind === "by-hand") assert.match(withoutTemplate.reasons[0], /product template/);
+
+    const design = findCatalogVariant(tee.variantId)!.product.printful!;
+    design.template = 987654;
+    try {
+      const withTemplate = planPrintfulOrder(order([tee]), SETTINGS);
+      assert.equal(withTemplate.kind, "order");
+      if (withTemplate.kind === "order") {
+        assert.equal(withTemplate.request.items[0].product_template_id, 987654);
+        assert.equal(withTemplate.request.items[0].variant_id, 33940);
+        assert.equal(withTemplate.request.items[0].files, undefined);
+      }
+    } finally {
+      delete design.template;
+    }
+  });
+
+  it("leaves the monthly deal and unknown items to the owner", () => {
+    const deal = { name: "Deal hoodie", quantity: 1, size: "M", color: "Black", variantId: "monthly-deal-2025-01-M-Black", sku: "", amountTotal: 5000 };
+    const plan = planPrintfulOrder(order([deal]), SETTINGS);
+    assert.equal(plan.kind, "by-hand");
+    if (plan.kind === "by-hand") assert.match(plan.reasons[0], /monthly deal/);
+
+    const unknown = { ...deal, name: "Ghost", variantId: "gid://a-ok/ProductVariant/999999999999999" };
+    const second = planPrintfulOrder(order([unknown]), SETTINGS);
+    assert.equal(second.kind, "by-hand");
+  });
+
+  it("refuses a line whose size, colour or SKU disagrees with the catalog variant", () => {
+    for (const bad of [
+      line("a-ok-key-rotation-tee", "Red / M", { size: "L" }),
+      line("a-ok-key-rotation-tee", "Red / M", { color: "Black" }),
+      line("a-ok-key-rotation-tee", "Red / M", { sku: "printful-9999" }),
+    ]) {
+      assert.equal(planPrintfulOrder(order([bad]), SETTINGS).kind, "by-hand");
+    }
+  });
+
+  it("ships nothing for a digital item, and leaves it out of a mixed order", () => {
+    const sticker = line("a-ok-machine-payable-sticker", "Digital");
+    assert.equal(planPrintfulOrder(order([sticker]), SETTINGS).kind, "nothing-to-ship");
+    const mixed = planPrintfulOrder(order([sticker, line("a-ok-key-rotation-tee", "Red / M")]), SETTINGS);
+    assert.equal(mixed.kind, "order");
+    if (mixed.kind === "order") assert.equal(mixed.request.items.length, 1);
+  });
+
+  it("needs a full address, with a state for the US and Canada", () => {
+    const tee = line("a-ok-key-rotation-tee", "Red / M");
+    assert.equal(planPrintfulOrder(order([tee], { shippingAddress: null }), SETTINGS).kind, "by-hand");
+    assert.equal(planPrintfulOrder(order([tee], { shippingAddress: { ...ADDRESS, state: null } }), SETTINGS).kind, "by-hand");
+    assert.equal(planPrintfulOrder(order([tee], { shippingAddress: { ...ADDRESS, country: "CA", state: "ON" } }), SETTINGS).kind, "order");
+  });
+
+  it("sends art from Printful's file library by its id, at its own size, with no link needed", () => {
+    // Baby Ape's art lives only in the owner's Printful library (little-operator-original.png).
+    for (const title of ["White / M", "Natural / XS"]) {
+      const plan = planPrintfulOrder(order([line("a-ok-baby-ape-little-operator", title)]), { ...SETTINGS, printFilesToken: undefined });
+      assert.equal(plan.kind, "order", title);
+      if (plan.kind !== "order") continue;
+      const item = plan.request.items[0];
+      assert.equal(item.variant_id, title === "White / M" ? 4012 : 14681);
+      assert.deepEqual(item.files, [
+        {
+          type: "front",
+          id: 1099781453,
+          position: { area_width: 1800, area_height: 2400, width: 1086, height: 1448, top: 150, left: 357, limit_to_print_area: true },
+        },
+      ]);
+      assert.equal(item.product_template_id, undefined);
+    }
+  });
+
+  it("refuses a library file id that isn't a whole positive number", () => {
+    const tee = line("a-ok-baby-ape-little-operator", "White / M");
+    const design = findCatalogVariant(tee.variantId)!.product.printful!;
+    const saved = design.libraryFile!;
+    design.libraryFile = { ...saved, id: 0 };
+    try {
+      const plan = planPrintfulOrder(order([tee]), SETTINGS);
+      assert.equal(plan.kind, "by-hand");
+      if (plan.kind === "by-hand") assert.match(plan.reasons[0], /library file id/);
+    } finally {
+      design.libraryFile = saved;
+    }
+  });
+
+  it("can't send a front print without a way for Printful to fetch the file", () => {
+    const plan = planPrintfulOrder(order([line("a-ok-key-rotation-tee", "Red / M")]), { ...SETTINGS, printFilesToken: undefined });
+    assert.equal(plan.kind, "by-hand");
+    if (plan.kind === "by-hand") assert.match(plan.reasons[0], /PRINT_FILES_GITHUB_TOKEN/);
+  });
+});
+
+describe("print-file links", () => {
+  it("only signs and accepts paths inside the archive's merch folder", () => {
+    assert.ok(isPrintFilePath("merch/2026-11-08-blogs-5/a-ok-key-rotation-tee-print.png"));
+    for (const bad of ["merch/../secrets.png", "merch/x/../../y.png", "README.md", "merch/run/file.json", "/merch/a/b.png", "merch/a/b/c.png"]) {
+      assert.equal(isPrintFilePath(bad), false, bad);
+    }
+  });
+
+  it("rejects a link whose path or signature was changed", () => {
+    const url = new URL(printFileUrl("merch/a/b-print.png", SETTINGS)!);
+    const sig = url.searchParams.get("sig")!;
+    assert.ok(verifyPrintFilePath("merch/a/b-print.png", sig, "test-github-token"));
+    assert.equal(verifyPrintFilePath("merch/a/c-print.png", sig, "test-github-token"), false);
+    assert.equal(verifyPrintFilePath("merch/a/b-print.png", sig, "another-token"), false);
+    assert.equal(verifyPrintFilePath("merch/a/b-print.png", "short", "test-github-token"), false);
+  });
+
+  it("uses a file host instead when one is set", () => {
+    assert.equal(
+      printFileUrl("merch/run 1/a b.png", { ...SETTINGS, fileBaseUrl: "https://files.example.com/aok/" }),
+      "https://files.example.com/aok/merch/run%201/a%20b.png"
+    );
+  });
+});
+
+describe("the Printful external id", () => {
+  it("is the Stripe payment id, within Printful's 32 characters", () => {
+    const id = printfulExternalId({ sessionId: "cs_live_x".padEnd(66, "x"), paymentIntentId: "pi_3QabcdEFGHijklMNOPqrst12" });
+    assert.equal(id, "pi_3QabcdEFGHijklMNOPqrst12");
+  });
+
+  it("falls back to a stable hash of a long Checkout Session id", () => {
+    const sessionId = "cs_live_a1BcD2eFgH3iJkL4mNoP5qRsT6uVwX7yZa8BcD9eFgH0iJkL1mNoP2qRsT3uVwX4yZ";
+    const id = printfulExternalId({ sessionId, paymentIntentId: null });
+    assert.match(id, /^[A-Za-z0-9_-]{1,32}$/);
+    assert.equal(id, printfulExternalId({ sessionId, paymentIntentId: null }));
+    assert.notEqual(id, printfulExternalId({ sessionId: `${sessionId}2`, paymentIntentId: null }));
+  });
+});
+
+/* ------------------------------------------------------------------ never twice */
+
+type Behaviour = "ok" | "timeout-after-create" | "500" | "400" | "401" | "get-503";
+
+/** A Printful that keeps orders by external id, refuses a repeat id, and can misbehave on cue. */
+class FakePrintful {
+  orders = new Map<string, { id: number; external_id: string; status: string; body: unknown }>();
+  posts: Array<{ confirm: boolean; body: { external_id: string } }> = [];
+  next: Behaviour[] = [];
+  enforceUnique = true;
+  /** Lets overlapping calls interleave between the look-up and the create. */
+  delayMs = 0;
+  private nextId = 1000;
+
+  fetch = async (url: string, init: RequestInit): Promise<Response> => {
+    const behaviour = this.next.shift() ?? "ok";
+    const { pathname, searchParams } = new URL(url);
+    const json = (status: number, body: unknown) =>
+      new Response(JSON.stringify({ code: status, ...(body as object) }), { status, headers: { "Content-Type": "application/json" } });
+    if (this.delayMs) await new Promise((r) => setTimeout(r, this.delayMs));
+
+    if (init.method === "GET" && pathname.startsWith("/orders/@")) {
+      if (behaviour === "get-503") return json(503, { result: "Service unavailable", error: { reason: "Unavailable", message: "Try later" } });
+      const found = this.orders.get(decodeURIComponent(pathname.slice("/orders/@".length)));
+      return found ? json(200, { result: found }) : json(404, { result: "Not Found", error: { reason: "NotFound", message: "Not Found" } });
+    }
+    if (init.method === "POST" && pathname === "/orders") {
+      const body = JSON.parse(String(init.body)) as { external_id: string };
+      const confirm = searchParams.get("confirm") === "true";
+      if (behaviour === "500") return json(500, { result: "Internal error", error: { reason: "Internal", message: "Something broke" } });
+      if (behaviour === "400") return json(400, { result: "Bad request", error: { reason: "BadRequest", message: "Recipient: invalid zip" } });
+      if (behaviour === "401") return json(401, { result: "Unauthorized", error: { reason: "Unauthorized", message: "Invalid token" } });
+      if (this.enforceUnique && this.orders.has(body.external_id)) {
+        return json(400, { result: "Bad request", error: { reason: "BadRequest", message: "Order with this External ID already exists" } });
+      }
+      const created = { id: this.nextId++, external_id: body.external_id, status: confirm ? "pending" : "draft", body };
+      this.orders.set(body.external_id, created);
+      this.posts.push({ confirm, body });
+      if (behaviour === "timeout-after-create") throw new Error("The operation was aborted due to timeout");
+      return json(200, { result: created });
+    }
+    return json(404, { result: "Not Found" });
+  };
+}
+
+const paid = () => order([line("a-ok-key-rotation-tee", "Red / M")]);
+
+describe("sending to Printful never orders twice", () => {
+  it("creates the order once; a retry finds it instead of creating another", async () => {
+    const printful = new FakePrintful();
+    const first = await sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch });
+    assert.equal(first.status, "sent");
+    if (first.status === "sent") assert.equal(first.alreadyThere, false);
+    for (let retry = 0; retry < 5; retry++) {
+      const again = await sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch });
+      assert.equal(again.status, "sent");
+      if (again.status === "sent") assert.equal(again.alreadyThere, true);
+    }
+    assert.equal(printful.posts.length, 1);
+    assert.equal(printful.orders.size, 1);
+  });
+
+  it("finds the order when Printful made it but the answer timed out", async () => {
+    const printful = new FakePrintful();
+    printful.next = ["ok", "timeout-after-create"]; // look-up, then the create that times out
+    const result = await sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch });
+    assert.equal(result.status, "sent");
+    assert.equal(printful.orders.size, 1);
+    await sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch });
+    assert.equal(printful.posts.length, 1);
+  });
+
+  it("makes one order when two runs overlap, even without a lock", async () => {
+    const printful = new FakePrintful();
+    printful.delayMs = 5;
+    const results = await Promise.all([
+      sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch }),
+      sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch }),
+    ]);
+    assert.deepEqual(results.map((r) => r.status), ["sent", "sent"]);
+    assert.equal(printful.orders.size, 1);
+    assert.equal(printful.posts.length, 1);
+  });
+
+  it("lets a busy lock through to the caller instead of calling it a Printful failure", async () => {
+    const printful = new FakePrintful();
+    const busy = async () => {
+      throw new Error("Another run is already working on printful:pi_3QabcdEFGHijklMNOPqrst12");
+    };
+    await assert.rejects(sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch, lock: busy }), /already working/);
+    assert.equal(printful.posts.length, 0);
+  });
+
+  it("reports a failure that may pass, and a later retry makes the one order", async () => {
+    const printful = new FakePrintful();
+    printful.next = ["ok", "500"];
+    const first = await sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch });
+    assert.equal(first.status, "failed");
+    if (first.status === "failed") assert.equal(first.retry, true);
+    assert.equal(printful.orders.size, 0);
+
+    const second = await sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch });
+    assert.equal(second.status, "sent");
+    assert.equal(printful.orders.size, 1);
+  });
+
+  it("doesn't create anything when the look-up itself fails", async () => {
+    const printful = new FakePrintful();
+    printful.next = ["get-503"];
+    const result = await sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch });
+    assert.equal(result.status, "failed");
+    if (result.status === "failed") assert.equal(result.retry, true);
+    assert.equal(printful.posts.length, 0);
+  });
+
+  it("treats a refusal as final, and a token problem as worth retrying", async () => {
+    const refused = new FakePrintful();
+    refused.next = ["ok", "400"];
+    const a = await sendToPrintful(paid(), { settings: SETTINGS, fetch: refused.fetch });
+    assert.equal(a.status, "failed");
+    if (a.status === "failed") {
+      assert.equal(a.retry, false);
+      assert.match(a.reason, /invalid zip/);
+    }
+
+    const badToken = new FakePrintful();
+    badToken.next = ["ok", "401"];
+    const b = await sendToPrintful(paid(), { settings: SETTINGS, fetch: badToken.fetch });
+    assert.equal(b.status, "failed");
+    if (b.status === "failed") assert.equal(b.retry, true);
+  });
+});
+
+describe("drafts, the switch and test orders", () => {
+  it("creates drafts unless automatic confirmation is on", async () => {
+    const drafts = new FakePrintful();
+    const draft = await sendToPrintful(paid(), { settings: SETTINGS, fetch: drafts.fetch });
+    assert.equal(drafts.posts[0].confirm, false);
+    if (draft.status === "sent") assert.equal(draft.printfulStatus, "draft");
+
+    const auto = new FakePrintful();
+    await sendToPrintful(paid(), { settings: { ...SETTINGS, autoConfirm: true }, fetch: auto.fetch });
+    assert.equal(auto.posts[0].confirm, true);
+  });
+
+  it("is off without a Printful token, and calls nothing", async () => {
+    const printful = new FakePrintful();
+    const result = await sendToPrintful(paid(), { settings: { ...SETTINGS, token: undefined }, fetch: printful.fetch });
+    assert.equal(result.status, "off");
+    assert.equal(printful.posts.length + printful.orders.size, 0);
+  });
+
+  it("is off without Redis, and calls nothing (P2)", async () => {
+    // Without Redis the webhook can't remember a "retrying" or "place it by hand" email, so every
+    // order goes to the owner to place by hand, as before Printful was connected.
+    const printful = new FakePrintful();
+    const result = await sendToPrintful(paid(), { settings: { ...SETTINGS, redis: false }, fetch: printful.fetch });
+    assert.equal(result.status, "off");
+    if (result.status === "off") assert.match(result.reason, /REDIS_URL isn't set/);
+    assert.equal(printful.posts.length + printful.orders.size, 0);
+  });
+
+  it("reads Redis from REDIS_URL, and a blank one counts as unset", () => {
+    assert.equal(printfulSettings({ PRINTFUL_API_TOKEN: "t", REDIS_URL: "redis://localhost:6379" }).redis, true);
+    assert.equal(printfulSettings({ PRINTFUL_API_TOKEN: "t", REDIS_URL: "  " }).redis, false);
+    assert.equal(printfulSettings({ PRINTFUL_API_TOKEN: "t" }).redis, false);
+  });
+
+  it("skips Stripe test-mode orders, or sends them only as drafts when asked", async () => {
+    const skipped = new FakePrintful();
+    const off = await sendToPrintful(order(paid().items, { livemode: false }), { settings: { ...SETTINGS, autoConfirm: true }, fetch: skipped.fetch });
+    assert.equal(off.status, "off");
+    assert.equal(skipped.posts.length, 0);
+
+    const allowed = new FakePrintful();
+    await sendToPrintful(order(paid().items, { livemode: false }), {
+      settings: { ...SETTINGS, autoConfirm: true, sendTestOrders: true },
+      fetch: allowed.fetch,
+    });
+    assert.equal(allowed.posts.length, 1);
+    assert.equal(allowed.posts[0].confirm, false);
+  });
+
+  it("sends the token, and the store id only when set", async () => {
+    const seen: Array<Record<string, string>> = [];
+    const printful = new FakePrintful();
+    const spy = (url: string, init: RequestInit) => {
+      seen.push(init.headers as Record<string, string>);
+      return printful.fetch(url, init);
+    };
+    await sendToPrintful(paid(), { settings: { ...SETTINGS, storeId: "12345" }, fetch: spy });
+    assert.equal(seen[0].Authorization, "Bearer test-printful-token");
+    assert.equal(seen[0]["X-PF-Store-Id"], "12345");
+  });
+
+  it("classifies Printful's answers", () => {
+    assert.equal(new PrintfulError("x", 0).retry, true);
+    assert.equal(new PrintfulError("x", 429).retry, true);
+    assert.equal(new PrintfulError("x", 503).retry, true);
+    assert.equal(new PrintfulError("x", 400).retry, false);
+    assert.equal(new PrintfulError("x", 404).retry, false);
+  });
+});
+
+describe("an order the owner was told to place by hand never reaches Printful", () => {
+  it("sends nothing once the hand-off is recorded, even with Printful back up", async () => {
+    const printful = new FakePrintful();
+    const result = await sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch, handedOff: async () => true });
+    assert.equal(result.status, "by-hand");
+    if (result.status === "by-hand") {
+      assert.deepEqual(result.reasons, [HANDED_OFF_REASON]);
+      // The reference an earlier attempt would have used, so the owner can search Printful for it.
+      assert.equal(result.externalId, printfulExternalId(paid()));
+    }
+    assert.equal(printful.posts.length + printful.orders.size, 0);
+  });
+
+  it("words the reason so it holds even if the hand-off email never went out", () => {
+    // The hand-off is recorded before its email; if the email then fails, the next run's alert is
+    // the first the owner sees, so the reason must not say they were already told.
+    assert.doesNotMatch(HANDED_OFF_REASON, /email|told|left this order to you|already/i);
+  });
+
+  it("asks under the order's lock, so a hand-off can't land between the check and the create", async () => {
+    const printful = new FakePrintful();
+    const events: string[] = [];
+    let handedOff = false;
+    const lock = async <T,>(key: string, fn: () => Promise<T>) => {
+      events.push(`lock ${key}`);
+      try {
+        return await fn();
+      } finally {
+        events.push("unlock");
+      }
+    };
+    const check = async () => {
+      events.push("check");
+      return handedOff;
+    };
+    const first = await sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch, lock, handedOff: check });
+    assert.equal(first.status, "sent");
+    assert.deepEqual(events, [`lock ${printfulLockKey(paid())}`, "check", "unlock"]);
+    assert.equal(printfulLockKey(paid()), "printful:pi_3QabcdEFGHijklMNOPqrst12");
+
+    // A later delivery after a hand-off: nothing new is made, not even a look-up.
+    handedOff = true;
+    const calls = printful.posts.length;
+    const again = await sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch, lock, handedOff: check });
+    assert.equal(again.status, "by-hand");
+    assert.equal(printful.posts.length, calls);
+  });
+
+  it("goes ahead as before when no hand-off is recorded", async () => {
+    const printful = new FakePrintful();
+    const result = await sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch, handedOff: async () => false });
+    assert.equal(result.status, "sent");
+    assert.equal(printful.orders.size, 1);
+  });
+});

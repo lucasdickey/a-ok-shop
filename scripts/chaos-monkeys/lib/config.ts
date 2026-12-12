@@ -22,9 +22,15 @@ export const MANIFEST_PATH = "app/data/chaos-monkeys.json";
 export const IMAGE_DIR = "public/chaos-monkeys";
 export const CATALOG_PATH = "product-catalog.json";
 export const PRODUCT_IMAGE_DIR = "public/images/products";
+/**
+ * Astra's and the judge's references, face first. The round badge is the canonical face; the others are the same face
+ * as line art, an illustration and 3D, which show how it survives a change of style, and give his body and hoodie.
+ */
 export const REFERENCE_IMAGES = [
   "public/images/a-ok-suprised.jpg",
   "public/images/products/hallucination-club-inference-error-edition-3.png",
+  "public/images/products/ape-ocalypse-drip-dress-for-the-unknown-1.png",
+  "public/images/products/a-ok-all-angles-tee-0.webp",
 ];
 
 export const IMAGE_SIZE = 1200;
@@ -32,6 +38,8 @@ export const MODELS = {
   claude: process.env.CHAOS_CLAUDE_MODEL ?? "opus",
   astra: process.env.CHAOS_ASTRA_MODEL ?? "gpt-6-astra",
 };
+/** How many Astra (Codex) jobs run at once, for drafts and for print photos. Fifteen draw a batch of 30 in two rounds. */
+export const ASTRA_JOBS = Math.max(1, Math.floor(Number(process.env.CHAOS_ASTRA_JOBS)) || 15);
 
 export type Engine = "hybrid" | "astra" | "code";
 export type Template = "specimen" | "form";
@@ -75,6 +83,8 @@ export type Brief = {
   parents: string[];
   /** Set by the tool (not the model) when the brief riffs on the day's Zingers story. */
   inspiration: Inspiration | null;
+  /** The draft this one redoes, as RUN-N, when the owner asked for another turn on it. */
+  redoOf?: string | null;
 };
 
 export type Inspiration = { label: string; url: string };
@@ -223,6 +233,12 @@ export async function pool<T>(items: T[], limit: number, worker: (item: T) => Pr
     for (let item = queue.shift(); item !== undefined; item = queue.shift()) await worker(item);
   });
   await Promise.all(runners);
+}
+
+/** Splits `items` into as few groups of at most `size` as possible, their sizes as even as they can be. */
+export function chunks<T>(items: T[], size: number): T[][] {
+  const count = Math.ceil(items.length / size);
+  return Array.from({ length: count }, (_, i) => items.slice(Math.round((i * items.length) / count), Math.round(((i + 1) * items.length) / count)));
 }
 
 /** Reads the sections of BRAND.md, keyed by their `##` heading. */

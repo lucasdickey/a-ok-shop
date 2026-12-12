@@ -1,5 +1,6 @@
 import Redis from 'ioredis';
-import { MPPOrder } from '@/app/types/mpp';
+import type { MPPOrder } from '@/app/types/mpp';
+import { errorForLog } from '@/app/lib/log-safe';
 
 /**
  * MPP Order Store
@@ -38,7 +39,25 @@ export async function saveOrder(order: MPPOrder): Promise<void> {
     );
     console.log('[MPP] Order saved:', order.orderId);
   } catch (error) {
-    console.error('[MPP] Error saving order:', error);
+    // Only the message and stack: a Redis error can carry the command, which holds the whole order.
+    console.error('[MPP] Error saving order:', order.orderId, errorForLog(error));
     throw error;
+  }
+}
+
+/**
+ * Read a saved MPP order. Returns null when Redis isn't configured, the order isn't
+ * there, or Redis can't be reached (the caller then relies on Stripe's own repeat check).
+ */
+export async function getOrder(orderId: string): Promise<MPPOrder | null> {
+  const redisClient = getRedisClient();
+  if (!redisClient) return null;
+
+  try {
+    const raw = await redisClient.get(`mpp:order:${orderId}`);
+    return raw ? (JSON.parse(raw) as MPPOrder) : null;
+  } catch (error) {
+    console.error('[MPP] Error reading order:', error);
+    return null;
   }
 }

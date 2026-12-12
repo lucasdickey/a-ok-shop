@@ -9,6 +9,7 @@ import {
   GARMENT_COLORS,
   MODELS,
   PLACEMENTS,
+  chunks,
   log,
   readBrand,
   readStyles,
@@ -50,6 +51,30 @@ async function askClaude(prompt: string, schema: object, cwd: string, effort: "m
 }
 
 const TEXT = { type: "string" } as const;
+
+function ideasSchema(styleIds: string[]) {
+  return {
+    type: "object",
+    properties: {
+      ideas: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            style: { enum: styleIds },
+            title: TEXT,
+            idea: TEXT,
+            garment: { enum: [...GARMENTS] },
+            garmentColor: { enum: [...GARMENT_COLORS] },
+            placement: { enum: [...PLACEMENTS] },
+          },
+          required: ["style", "title", "idea", "garment", "garmentColor", "placement"],
+        },
+      },
+    },
+    required: ["ideas"],
+  };
+}
 
 function briefsSchema(styleIds: string[]) {
   return {
@@ -116,7 +141,11 @@ function briefsSchema(styleIds: string[]) {
 }
 
 /** A draft's assigned style; the topical slot (style null) lets Claude choose. */
-type Slot = { style: Style | null; topical: boolean };
+/** A draft the owner asked to see again, with what to change. */
+export type Redo = { ref: string; brief: Brief; note: string; judgeNote: string };
+
+/** A draft's assigned style; the topical slot (style null) lets Claude choose; a redo keeps its draft's style. */
+type Slot = { style: Style | null; topical: boolean; redo?: Redo };
 
 /** Kept and rejected counts per style, from every run's feedback. A shipped draft counts as kept. */
 export type StyleScores = Map<string, { keep: number; reject: number }>;
@@ -194,10 +223,11 @@ function normalizeBrief(raw: Brief, slot: Slot, styles: Style[], publishedIds: S
     printText,
     productCopy: clip(raw.productCopy ?? "", 500),
     marketingCopy: clip(raw.marketingCopy ?? "", 220),
-    art: clip(raw.art, 1000),
+    art: clip(raw.art, 1200),
     form,
     parents: raw.parents.filter((id) => publishedIds.has(id)).slice(0, 2),
     inspiration: slot.topical && topic ? { label: `Zingers, ${topic.date}`, url: topic.url } : null,
+    redoOf: slot.redo?.ref ?? null,
   };
 }
 
@@ -222,6 +252,20 @@ ${show("reject")}
 `;
 }
 
+/** One line of the batch plan: a draft's idea and shirt, before its brief is written. */
+type Idea = { style: string; title: string; idea: string; garment: string; garmentColor: string; placement: string };
+
+/** Briefs per parallel call: one call for a whole batch of 15 took over five minutes. */
+const BRIEFS_PER_CALL = 8;
+
+const TITLE_FIELD = `the design's name, 1–3 words, UPPERCASE, at most 22 characters. It is what the archive and the product page call the design; it only appears on the shirt if it is also in printText.`;
+const GARMENT_FIELD = `the shirt this is for. Choose what suits the style (a chest hit goes on the left chest, a pattern is all-over, a tour tee is front or back). The ink colours stay in the brand palette. On a black or navy shirt the ape is outlined in bone cream so his black fur reads, so no idea that needs black melting into the fabric (a silhouette in the dark, an ape emerging from shadow) unless it is all-over.`;
+
+/**
+ * Plans the batch in one quick call (an idea, title and shirt per draft, distinct across the set), then writes the
+ * full briefs from that plan in parallel calls of BRIEFS_PER_CALL. Every call sees the same brand, rules, feedback,
+ * redos, story and theme.
+ */
 export async function writeBriefs(options: {
   count: number;
   cwd: string;
@@ -235,17 +279,43 @@ export async function writeBriefs(options: {
   taste: string | null;
   /** Styles drafted in the last few days, so this batch tries others. */
   recentStyles: Map<string, number>;
+  /** Drafts to redo first, then styles to use next, before the rest are picked at random. */
+  redos?: Redo[];
+  styles?: string[];
+  /** A theme for the whole batch: every new draft takes its idea from it. */
+  theme?: string | null;
 }): Promise<Brief[]> {
   const brand = readBrand();
   const styles = readStyles();
-  const slots = draftSlots(options.count, options.topic !== null, styles, options.styleScores, options.recentStyles);
+  const fixed: Slot[] = [
+    // A redo keeps its draft's style, unless that style has since been retired: then it is redrawn in an active one.
+    ...(options.redos ?? []).map((redo) => {
+      const original = styles.find((s) => s.id === redo.brief.style);
+      const style = original && original.weight > 0 ? original : (draftSlots(1, false, styles, options.styleScores, options.recentStyles)[0]?.style ?? null);
+      return { style, topical: false, redo };
+    }),
+    ...(options.styles ?? []).map((id) => {
+      const style = styles.find((s) => s.id === id);
+      if (!style) throw new Error(`no style "${id}" in STYLES.md`);
+      return { style, topical: false };
+    }),
+  ];
+  const slots = [...fixed, ...draftSlots(Math.max(0, options.count - fixed.length), options.topic !== null, styles, options.styleScores, options.recentStyles)];
   const styleLine = (style: Style) =>
     `"${style.id}" (${style.name}): ${style.description} ${style.engine === "hybrid" ? "Prints the title and slogan." : style.text === 0 ? "Print text: none." : `Print text: at most ${style.text} short string${style.text > 1 ? "s" : ""}.`}`;
-  const slotLines = slots.map((slot, i) =>
-    slot.style
+  const slotLines = slots.map((slot, i) => {
+    if (slot.redo) {
+      const { brief, note, judgeNote, ref } = slot.redo;
+      const original = { title: brief.title, printText: brief.printText, slogan: brief.slogan, garment: brief.garment, garmentColor: brief.garmentColor, placement: brief.placement, joke: brief.joke, art: brief.art };
+      return `- Draft ${i + 1}: REDO of ${brief.title} (${ref}), style ${slot.style ? styleLine(slot.style) : `"${brief.style}"`}
+  The original brief: ${JSON.stringify(original)}
+  The owner's note on it: "${note}"${judgeNote ? `\n  The judge's note on it: "${judgeNote}"` : ""}
+  Keep the idea and everything the note doesn't object to; change exactly what the note asks, and fix what the judge found. Keep the title. The owner's rules still apply.${slot.style && slot.style.id !== brief.style ? ` Its original style, "${brief.style}", is retired: draw it in the style above instead, and keep nothing that belonged to the old one.` : ""} A note about the face is fixed in the drawing, which now gets the canonical badge; keep the art about the idea, not the face.`;
+    }
+    return slot.style
       ? `- Draft ${i + 1}: style ${styleLine(slot.style)}`
-      : `- Draft ${i + 1}: TOPICAL (see TODAY'S STORY). Choose whichever style from the library below suits the joke best.`,
-  );
+      : `- Draft ${i + 1}: TOPICAL (see TODAY'S STORY). Choose whichever style from the library below suits the joke best.`;
+  });
   const topicBlock = options.topic
     ? `TODAY'S STORY (from Zingers, our daily AI-news comic)
 Headline: ${options.topic.headline}
@@ -264,7 +334,7 @@ ${styles.map((style) => `- ${styleLine(style)}`).join("\n")}
     : "(nothing yet: these are the first)";
   const recent = options.recentlyDrafted.length ? options.recentlyDrafted.join("\n") : "(none)";
 
-  const prompt = `You are the creative director of A-OK, an AI-culture streetwear label. Every day you brief a new set of "Chaos Monkeys": tee and hoodie graphics starring the A-OK ape. They are published on the A-OK site and are the source of the next shirts, so think like a streetwear designer, not a poster designer: one strong graphic idea per shirt, few words on the fabric, and the rest of the bit in the product and marketing copy.
+  const preamble = `You are the creative director of A-OK, an AI-culture streetwear label. Every day you brief a new set of "Chaos Monkeys": tee and hoodie graphics starring the A-OK ape. They are published on the A-OK site and are the source of the next shirts, so think like a streetwear designer, not a poster designer: one strong graphic idea per shirt, few words on the fabric, and the rest of the bit in the product and marketing copy.
 
 Each draft has an assigned style. Most are drawn whole by GPT-6-Astra from your "art" description, as flat artwork on a swatch of the garment colour. Two are house templates ("specimen" and "form"): Astra draws only the ape as a cutout from your "art" description, and the template sets the title and slogan (and, for "form", your form rows) in type.
 
@@ -283,38 +353,88 @@ ${options.taste}
 ` : ""}${feedbackBlock(options.feedback, options.feedbackNotes)}ALREADY PUBLISHED (never repeat these jokes; you may riff on one and list its number in "parents"):
 ${published}
 
-DRAFTED RECENTLY BUT NOT PUBLISHED (do not repeat):
+DRAFTED RECENTLY BUT NOT PUBLISHED (do not repeat, except the redos asked for below):
 ${recent}
 
-${topicBlock}Write exactly ${slots.length} new briefs, in this order:
+${topicBlock}${options.theme ? `THEME FOR THIS BATCH. Every new draft (a redo keeps its own idea) takes its AI or computing idea from this theme: ${options.theme}
+Spread the drafts across the theme instead of doubling up on one corner of it. Pick ideas that people who build this technology will recognise and laugh at, and that still read for everyone else. The theme gives ideas, never brands: don't name, quote, or draw any company, product, logo, or mascot it brings to mind.
+
+` : ""}`;
+  const commit = `Commit to each style: the varsity one should look like it came off a letterman jacket, the woodcut one like an almanac page. Homage the format, never another brand's name, logo, or pattern.`;
+  const styleIds = styles.map((style) => style.id);
+
+  // A quick plan of the whole batch comes first, so the briefs can be written in parallel without two drafts sharing an idea.
+  const { ideas: planned } = (await askClaude(
+    `${preamble}Plan exactly ${slots.length} new drafts, in this order:
 ${slotLines.join("\n")}
-Every draft must use a different AI or computing idea and a different visual gag. Commit to each style: the varsity one should look like it came off a letterman jacket, the woodcut one like an almanac page. Homage the format, never another brand's name, logo, or pattern. Vary garments, garment colours, and placements across the set.
+Every draft must use a different AI or computing idea and a different visual gag. ${commit} Vary garments, garment colours, and placements across the set.
+
+This is the plan for the whole batch. Each draft's full brief is written from its line afterwards, so make every idea distinct, and specific enough to brief on its own.
+
+Fields, one entry per draft, in the order above:
+- style: the draft's assigned style id (for the topical draft, your choice).
+- title: ${TITLE_FIELD} A redo keeps its title.
+- idea: one or two sentences: the AI or computing idea, the visual gag that carries it, and the words it prints, if any. For a redo, what changes.
+- garment, garmentColor, placement: ${GARMENT_FIELD}`,
+    ideasSchema(styleIds),
+    options.cwd,
+    "medium",
+  )) as { ideas: Idea[] };
+  const ideas = planned.slice(0, slots.length);
+  const planLine = (idea: Idea) => `${idea.title} [${idea.style}], ${idea.garmentColor} ${idea.garment}, ${idea.placement}. ${idea.idea}`;
+  // The topical draft is briefed in the style its plan chose.
+  const plannedSlots = ideas.map((idea, i) => ({ ...slots[i], style: slots[i].style ?? styles.find((s) => s.id === idea.style) ?? null }));
+  const groups = chunks(ideas.map((_, i) => i), BRIEFS_PER_CALL);
+  log(`planned ${ideas.length} drafts; writing their briefs in ${groups.length} parallel call${groups.length === 1 ? "" : "s"}`);
+
+  const publishedIds = new Set(options.published.map((m) => m.id));
+  const written = await Promise.all(
+    groups.map(async (group) => {
+      const numbers = `${group[0] + 1}–${group[group.length - 1] + 1}`;
+      const prompt = `${preamble}THE BATCH, already planned with one idea per draft so that no two overlap:
+${ideas.map((idea, i) => `- Draft ${i + 1}: ${planLine(idea)}`).join("\n")}
+
+Write the full briefs for drafts ${numbers}, in this order:
+${group.map((i) => `${slotLines[i]}\n  The plan: ${planLine(ideas[i])}`).join("\n")}
+Brief each draft on its planned idea, and keep its planned title, style, garment, colour, and placement: they were chosen across the whole batch. Don't borrow another draft's idea or gag. ${commit}
 
 Fields:
-- style: the draft's assigned style id (for the topical draft, your choice).
-- title: the design's name, 1–3 words, UPPERCASE, at most 22 characters. It is what the archive and the product page call the design; it only appears on the shirt if it is also in printText.
+- style: the draft's planned style id.
+- title: ${TITLE_FIELD}
 - printText: every string that appears in the print, spelled exactly as it should be printed, within the style's budget (beyond the cap's "A-OK" and the hoodie's "APES ON KEYS", which are always allowed). Often just the title, sometimes nothing. Each at most 32 characters. Ignored for "specimen" and "form", which print the title and slogan.
 - slogan: UPPERCASE, at most 45 characters, two or three beats. The line that sells the design; printed only if it is also in printText.
 - productCopy: 2–3 sentences for the product page, in the brand voice. Carry the joke the shirt doesn't spell out, and say what the shirt is (garment, colour, where the print sits). At most 450 characters.
 - marketingCopy: one launch line for social or email, at most 200 characters. No hashtags.
 - joke: one plain sentence explaining the gag, for the archive page.
 - alt: one sentence describing the finished graphic for screen readers: the ape, what he is doing, the style, and any printed words.
-- garment, garmentColor, placement: the shirt this is for. Choose what suits the style (a chest hit goes on the left chest, a pattern is all-over, a tour tee is front or back). The ink colours stay in the brand palette.
-- art: for Astra styles, describe the whole graphic: composition, how the style shows up, the ape's pose and props, and where each printText string sits. For "specimen" and "form", describe only the ape's pose, expression, and props, with no background and no text beyond the cap and hoodie.
+- garment, garmentColor, placement: ${GARMENT_FIELD}
+- art: at most 900 characters. For Astra styles, lead with the idea: what the ape is doing and the props that carry the joke, then the composition, how the style shows up, and where each printText string sits. For "specimen" and "form", describe only the ape's pose and props, with no background and no text beyond the cap and hoodie. Do not describe his face, cap, headphones or hoodie: Astra gets the badge and the face rules with every brief, and this space is for the idea.
 - colorway: for "specimen", cream, red, or ink. Otherwise "cream".
 - form: for "form", a heading (an official-sounding form name, at most 36 characters) and 3–6 rows (labels at most 18 characters, values at most 24). Otherwise null.
 - parents: [] unless the draft deliberately riffs on a published monkey.`;
 
-  const output = (await askClaude(prompt, briefsSchema(styles.map((style) => style.id)), options.cwd, "high")) as { briefs: Brief[] };
-  const publishedIds = new Set(options.published.map((m) => m.id));
-  const briefs: Brief[] = [];
-  output.briefs.slice(0, slots.length).forEach((raw, i) => {
-    try {
-      briefs.push(normalizeBrief(raw, slots[i], styles, publishedIds, options.topic));
-    } catch (error) {
-      log(`skipping brief ${i + 1}: ${(error as Error).message}`);
-    }
-  });
+      const ask = () => askClaude(prompt, briefsSchema(styleIds), options.cwd, "high") as Promise<{ briefs: Brief[] }>;
+      const output = await ask()
+        .catch((error: Error) => {
+          log(`briefs for drafts ${numbers} failed, trying once more: ${error.message.split("\n")[0]}`);
+          return ask();
+        })
+        .catch((error: Error) => {
+          log(`skipping drafts ${numbers}: ${error.message.split("\n")[0]}`);
+          return { briefs: [] };
+        });
+      const briefs: Brief[] = [];
+      output.briefs.slice(0, group.length).forEach((raw, j) => {
+        try {
+          briefs.push(normalizeBrief(raw, plannedSlots[group[j]], styles, publishedIds, options.topic));
+        } catch (error) {
+          log(`skipping brief ${group[j] + 1}: ${(error as Error).message}`);
+        }
+      });
+      return briefs;
+    }),
+  );
+  const briefs = written.flat();
   if (briefs.length === 0) throw new Error("Claude returned no usable briefs");
   return briefs;
 }
@@ -355,8 +475,23 @@ export function expectedText(draft: Draft, label: string, dateLabel: string): st
   return text;
 }
 
-/** `reference` is the badge image, copied into `runDir` so the judge can compare each ape's face against it. */
-export async function judgeDrafts(runDir: string, drafts: Draft[], dateLabel: string, reference: string, taste: string | null): Promise<Judgment[]> {
+/** Drafts per parallel judging call. */
+const JUDGED_PER_CALL = 10;
+
+/**
+ * `references` are the reference images copied into `runDir`, the badge first, so the judge can compare each ape's face
+ * against them. The drafts are judged in parallel calls of JUDGED_PER_CALL; a call that fails leaves its drafts
+ * unscored, and only if every call fails does this throw.
+ */
+export async function judgeDrafts(runDir: string, drafts: Draft[], dateLabel: string, references: string[], taste: string | null): Promise<Judgment[]> {
+  const settled = await Promise.allSettled(chunks(drafts, JUDGED_PER_CALL).map((group) => judgeGroup(runDir, group, dateLabel, references, taste)));
+  const failed = settled.flatMap((result) => (result.status === "rejected" ? [result.reason as Error] : []));
+  if (failed.length && failed.length === settled.length) throw failed[0];
+  for (const error of failed) log(`judging some drafts failed, they stay unscored: ${error.message.split("\n")[0]}`);
+  return settled.flatMap((result) => (result.status === "fulfilled" ? result.value : []));
+}
+
+async function judgeGroup(runDir: string, drafts: Draft[], dateLabel: string, references: string[], taste: string | null): Promise<Judgment[]> {
   const brand = readBrand();
   const styles = readStyles();
   const lines = drafts.map((draft) => {
@@ -371,7 +506,7 @@ export async function judgeDrafts(runDir: string, drafts: Draft[], dateLabel: st
 
   const prompt = `You check A-OK's Chaos Monkeys, tee and hoodie graphics, before a person picks which to publish. Open each image below with the Read tool (paths are relative to the current directory) and judge it strictly against its brief.
 
-First open ${reference}: the round badge is the A-OK ape's canonical face, and every draft's ape must match it.
+First open the references. ${references[0]} is the round badge: the A-OK ape's canonical face, which every draft's ape must match. ${references.slice(1).join(", ")} are the same face as line art, an illustration and 3D: they show how far a style may change the rendering while the face stays his. The owner is REALLY strict about this and rejects any drift; when in doubt, it is off-model.
 ${taste ? `
 THE OWNER'S RULES, distilled from every review. A draft that breaks one fails rulesOk and scores at most 4:
 ${taste}
@@ -384,16 +519,17 @@ ${brand.rules}
 For each draft report:
 - textSeen: every piece of text you can read in the image, exactly as written.
 - textOk: true only if each expected string is spelled exactly and there is no garbled, misspelled, or extra wording.
-- onModel: the ape's face matches the badge: the same construction and proportions, wide round eyes with white around the pupils, warm tan face and muzzle, black fur, small round O mouth, plus the A-OK cap and red headphones. A style may change the linework, never the face's construction or colours. Angry brows, a shouting mouth, a tongue, star eyes, a recoloured face, or a different-looking chimp make it false.
+- onModel: the ape's face matches the badge: black fur framing a pale tan face and muzzle, wide round eyes with white all around the pupils, high arched brows, a broad flat nose with round nostrils, and the mouth open in a stunned O (the tongue may show), plus the A-OK cap and red headphones. A style may change the linework, never the face's construction or colours. Any of these make it false: different eyes (size, spacing, pupils looking away, lines or stencil cuts across them), a different muzzle or nose, a closed mouth, a grin, snarl or bared teeth, angry brows, cute or kid-cartoon proportions, realistic chimp anatomy, a recoloured face, or simply a different-looking chimp.
 - rulesOk: no rule is broken.
 - jokeLands: the graphic makes its idea clear at thumbnail size, as a shirt read from across a room, and it commits to its style. False if it is silly or juvenile (mugging, slapstick, kids'-tee or mascot energy) rather than dry.
-- score: 1–10 overall; 7 or more means ready to print on a shirt someone would wear for years. Off-model scores at most 5. Busy scenes, fine detail that won't print, and one-off gags that suit a social post better than a shirt score lower.
+- score: 1–10 overall; 7 or more means ready to print on a shirt someone would wear for years. Off-model scores at most 4. Busy scenes, fine detail that won't print, and one-off gags that suit a social post better than a shirt score lower.
 - note: at most 140 characters, the single most important problem or strength.
 
 ${lines.join("\n\n")}`;
 
   const output = (await askClaude(prompt, JUDGE_SCHEMA, runDir, "medium")) as { results: Judgment[] };
-  return output.results.map((result) => ({ ...result, note: clip(result.note, 160) }));
+  const numbers = new Set(drafts.map((draft) => draft.n));
+  return output.results.filter((result) => numbers.has(result.draft)).map((result) => ({ ...result, note: clip(result.note, 160) }));
 }
 
 /* ------------------------------------------------------------------ merch */
@@ -406,7 +542,13 @@ export type CopyItem = {
   inches: number;
   /** Colours printed with the light-ink artwork. */
   lightInk: string[];
+  /** An all-over print: the pattern covers the whole garment instead of a print on the chest. */
+  allOver?: boolean;
   brief: Brief;
+  /** The finished artwork, relative to the copy writer's directory: the brief says what was asked for, the art what was drawn. */
+  art: string;
+  /** The owner's note on the draft, from review. */
+  note?: string;
 };
 export type ProductCopyResult = {
   key: string;
@@ -454,7 +596,12 @@ export async function writeProductCopy(
   const lines = items.map(
     (item) => `- key "${item.key}": a ${item.garment}, ${item.blank}, in ${item.colors.join(", ")}.
   Design: ${item.brief.title}. ${item.brief.joke}
-  Printed words: ${item.brief.printText.length ? item.brief.printText.map((t) => `"${t}"`).join(", ") : "none"}. The print is about ${item.inches} inches wide, centred on the chest.${item.lightInk.length ? ` On ${item.lightInk.join(", ")} the black ink prints in bone cream.` : ""}
+  Printed words: ${item.brief.printText.length ? item.brief.printText.map((t) => `"${t}"`).join(", ") : "none"}. ${
+    item.allOver
+      ? `An all-over print: the pattern covers the whole garment edge to edge, front, back and sleeves, repeating about every ${item.inches} inches; one colourway, the pattern itself.`
+      : `The print is about ${item.inches} inches wide, centred on the chest.${item.lightInk.length ? ` On ${item.lightInk.join(", ")} the black ink prints in bone cream.` : ""}`
+  }
+  Artwork: ${item.art}${item.note ? `\n  The owner's note on it: "${item.note}"` : ""}
   Draft copy from the designer: ${item.brief.productCopy} / ${item.brief.marketingCopy} / slogan: ${item.brief.slogan}`,
   );
   const prompt = `You write product pages for A-OK, an AI-culture streetwear label. Each line item below becomes a product on the shop.
@@ -472,6 +619,8 @@ Tags: ${example.tags.join(", ")}
 
 Write one product per line item:
 ${lines.join("\n")}
+
+Open each item's artwork with the Read tool before writing. The designer's draft copy describes the graphic as it was briefed, and the finished drawing can differ from it. Describe only what is actually drawn (its look, what the ape is doing, any printed words); where the draft copy disagrees with the artwork, or the owner's note says it does, the artwork wins. Garment, placement and size come from the facts above, never from the draft copy.
 
 Fields:
 - key: the line item's key, unchanged.
@@ -514,6 +663,24 @@ Report:
   return { score: output.sameArt ? output.score : Math.min(output.score, 4), note: clip(output.note, 140) };
 }
 
+const KEYING_SCHEMA = { type: "object", properties: { lost: { type: "boolean" }, note: TEXT }, required: ["lost", "note"] };
+
+/**
+ * Checks that cutting the background away left the whole drawing: `draft` as drawn, `print` the keyed art on a
+ * magenta swatch. Paths are relative to `cwd`.
+ */
+export async function judgeKeying(cwd: string, draft: string, print: string): Promise<{ lost: boolean; note: string }> {
+  const prompt = `You check a print file for A-OK, an AI-culture streetwear label. Open ${draft} (the drawing as drawn, on a flat background that stands in for the shirt) and ${print} (the print: the same drawing with that background cut away, on a bright magenta swatch that stands in for a shirt of another colour) with the Read tool.
+
+Cutting the background away also takes anything drawn in the background's own colour where it meets the background with no outline between: the ape's black fur, black trousers or gloves on a black background, a white hoodie on a white one. Wherever that happened, magenta shows inside the drawing in the print.
+
+Report:
+- lost: true if any part of the drawing that is ink in the original shows magenta in the print: the ape's fur, face, clothes or gloves, or a prop's fill. The space around the drawing and the gaps between separate elements were background and should be magenta. Ignore thin slivers along an edge.
+- note: at most 120 characters: what went missing, or that nothing did.`;
+  const output = (await askClaude(prompt, KEYING_SCHEMA, cwd, "medium")) as { lost: boolean; note: string };
+  return { lost: output.lost, note: clip(output.note, 140) };
+}
+
 export type MockupCheck = { file: string; printMatches: boolean; garmentOk: boolean; score: number; note: string };
 
 const MOCKUP_SCHEMA = {
@@ -547,7 +714,7 @@ export async function judgeMockups(cwd: string, photos: Array<{ file: string; ga
 For each photo report:
 - file: the photo's path, unchanged.
 - printMatches: the print is the same artwork: the same drawing and composition, the ape's face unchanged (round eyes, tan face and muzzle, small round O mouth, A-OK cap, red headphones), the same colours, every word spelled the same, and nothing added or missing.
-- garmentOk: one adult model wears a plain garment of the stated kind and colour, photographed realistically, with no stray text or logos.
+- garmentOk: one adult model wears the stated garment (plain apart from the print, unless it is an all-over print), photographed realistically, with no stray text or logos.
 - score: 1–10; 7 or more means ready for the shop. A print that doesn't match scores at most 4.
 - note: at most 120 characters, the single most important problem or strength.
 

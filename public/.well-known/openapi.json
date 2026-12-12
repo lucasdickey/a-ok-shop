@@ -38,7 +38,7 @@
       "post": {
         "operationId": "createCheckout",
         "summary": "Create checkout session",
-        "description": "Create a Stripe Checkout Session for purchasing products. Returns a hosted checkout URL that can be used to complete the purchase. Supports multiple items and custom success/cancel URLs. Items are priced from the catalog; shipping to the US and Canada is added at checkout (free over $50), and the shopper enters shipping and payment on the hosted page.",
+        "description": "Create a Stripe Checkout Session for purchasing products. Returns a hosted checkout URL that can be used to complete the purchase. Supports multiple items and custom success/cancel URLs. Items are priced from the catalog; shipping to the US and Canada is added at checkout (free over $50), and the shopper enters shipping and payment on the hosted page. To test an agent, send `dry_run: true`: the response is a quote (price, shipping, countries we ship to) and no Stripe session is created.",
         "requestBody": {
           "required": true,
           "content": {
@@ -51,50 +51,14 @@
         },
         "responses": {
           "200": {
-            "description": "Checkout session created successfully",
+            "description": "Checkout session created successfully, or, with dry_run, a quote",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CheckoutResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request payload",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/acp/delegate-payment": {
-      "post": {
-        "operationId": "createPaymentIntent",
-        "summary": "Create payment intent",
-        "description": "Create a Stripe Payment Intent for delegated payment processing. Returns a client secret that can be used to confirm the payment with a payment method. Supports custom amounts, currency, and metadata.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DelegatePaymentRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Payment intent created successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DelegatePaymentResponse"
+                  "anyOf": [
+                    { "$ref": "#/components/schemas/CheckoutResponse" },
+                    { "$ref": "#/components/schemas/CheckoutQuote" }
+                  ]
                 }
               }
             }
@@ -158,17 +122,17 @@
           "id": {
             "type": "string",
             "description": "Unique product identifier",
-            "example": "gid://a-ok/Product/8755818758363"
+            "example": "gid://a-ok/Product/8871269892315"
           },
           "handle": {
             "type": "string",
             "description": "URL-friendly product handle",
-            "example": "a-ok-glitch-art-face-mask-t-shirt"
+            "example": "same-vibes-but-more"
           },
           "title": {
             "type": "string",
             "description": "Product name",
-            "example": "A-OK GLITCHED VECTORS TEE"
+            "example": "A-OK Day 2 Monkey Hoodie"
           },
           "description": {
             "type": "string",
@@ -297,6 +261,19 @@
             "type": "string",
             "description": "URL to redirect to if payment is cancelled"
           },
+          "successUrl": {
+            "type": "string",
+            "description": "Same as success_url; read only when success_url is not sent"
+          },
+          "cancelUrl": {
+            "type": "string",
+            "description": "Same as cancel_url; read only when cancel_url is not sent"
+          },
+          "locale": {
+            "type": "string",
+            "description": "Language of Stripe's checkout page, as a Stripe Checkout locale code (for example \"en\", \"fr\" or \"auto\")",
+            "example": "en"
+          },
           "customer": {
             "type": "object",
             "properties": {
@@ -312,6 +289,16 @@
               "type": "string"
             },
             "description": "Custom metadata to attach to the checkout session"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "default": false,
+            "description": "Return a quote (price, shipping, countries we ship to) without creating a Stripe Checkout Session. Use it when testing an agent."
+          },
+          "ship_to": {
+            "type": "string",
+            "description": "Where the order goes, as a two-letter country code. While the shop ships to the US and Canada only, this field is ignored; /llms.txt says where it ships today. Once the shop opens a European country (the UK as GB, NL, DE or NO), naming it opens a checkout for that country alone, at its own shipping; products that can't go there are refused with the reason. Leave it out, or send US or CA, for the US and Canada.",
+            "example": "US"
           }
         }
       },
@@ -345,70 +332,35 @@
           }
         }
       },
-      "DelegatePaymentRequest": {
+      "CheckoutQuote": {
         "type": "object",
-        "required": ["amount"],
+        "description": "What checkout would charge. Nothing was created in Stripe and nothing was charged. Tax and promotion codes are applied on Stripe's page.",
         "properties": {
-          "amount": {
-            "type": "integer",
-            "description": "Amount in smallest currency unit (cents for USD)",
-            "example": 1200
-          },
-          "currency": {
-            "type": "string",
-            "default": "usd",
-            "example": "usd"
-          },
-          "payment_method": {
-            "type": "string",
-            "description": "Stripe Payment Method ID (required if confirm is true)"
-          },
-          "customer_email": {
-            "type": "string",
-            "format": "email"
-          },
-          "confirm": {
-            "type": "boolean",
-            "default": false,
-            "description": "Whether to immediately confirm the payment (requires payment_method)"
-          },
-          "metadata": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            },
-            "description": "Custom metadata to attach to the payment intent"
-          }
-        }
-      },
-      "DelegatePaymentResponse": {
-        "type": "object",
-        "properties": {
-          "protocol": {
-            "type": "string",
-            "example": "acp-draft-2024-12"
-          },
-          "payment_intent": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "description": "Stripe Payment Intent ID"
-              },
-              "client_secret": {
-                "type": "string",
-                "description": "Client secret for confirming the payment"
-              },
-              "status": {
-                "type": "string",
-                "enum": ["requires_payment_method", "requires_confirmation", "requires_action", "processing", "succeeded", "canceled"]
-              },
-              "next_action": {
-                "type": "object",
-                "description": "Next action required to complete the payment (e.g., 3D Secure)"
+          "protocol": { "type": "string", "example": "acp-draft-2024-12" },
+          "dry_run": { "type": "boolean", "enum": [true] },
+          "would_create": { "type": "string", "example": "stripe_checkout_session" },
+          "currency": { "type": "string", "example": "usd" },
+          "line_items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "quantity": { "type": "integer" },
+                "unit_amount_cents": { "type": "integer" },
+                "variant_id": { "type": "string" },
+                "size": { "type": "string" },
+                "color": { "type": "string" }
               }
             }
-          }
+          },
+          "subtotal_cents": { "type": "integer" },
+          "shipping_cents": { "type": "integer" },
+          "total_before_tax_cents": { "type": "integer" },
+          "shipping_countries": { "type": "array", "items": { "type": "string" }, "example": ["US", "CA"] },
+          "visitor_country": { "type": "string", "nullable": true, "description": "Always null on this endpoint: the caller is the agent's server, not the shopper. Shipping depends on the delivery address." },
+          "ships_to_visitor_country": { "type": "boolean", "nullable": true },
+          "note": { "type": "string" }
         }
       },
       "ErrorResponse": {

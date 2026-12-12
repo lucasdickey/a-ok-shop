@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAllProducts, getProductsByCategory } from "@/app/lib/catalog";
+import { listedForAgents } from "@/app/lib/fair-made";
+import { withSizesOnSale } from "@/app/lib/sizes";
 
 export const dynamic = 'force-dynamic';
 
@@ -8,13 +10,10 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const category = searchParams.get("category");
 
-    let products;
-
-    if (category) {
-      products = getProductsByCategory(category);
-    } else {
-      products = getAllProducts();
-    }
+    // Nothing on the site calls this list, so whoever reads it is an agent or a script: it lists only
+    // fair-made products, like every other agent list (listedForAgents in app/lib/fair-made.ts).
+    // Only the sizes checkout sells (sizes.ts, withSizesOnSale), not the catalog's raw size list.
+    const products = listedForAgents(category ? getProductsByCategory(category) : getAllProducts()).map(withSizesOnSale);
 
     return NextResponse.json({
       products,

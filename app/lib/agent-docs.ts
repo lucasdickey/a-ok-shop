@@ -1,13 +1,40 @@
 import { getAllProducts, getFeaturedProducts, getProductByHandle, getProductsByCategory, type SimpleProduct } from "@/app/lib/catalog";
 import { formatDropDate, getChaosMonkeys, getLatestDrop, type ChaosMonkey } from "@/app/lib/chaos-monkeys";
 import { absoluteUrl, SITE_URL } from "@/app/lib/site";
-import { CLOTHING_SIZES, getClothingSizes, isClothing } from "@/app/lib/sizes";
+import { EXPRESS_COUNTRY, EXPRESS_SHIPPING_CENTS, FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_COUNTRIES } from "@/app/lib/shipping";
+import { CLOTHING_SIZES, isClothing, showsOneSize, sizesInColor, sizesOnSale } from "@/app/lib/sizes";
+import { isUsOnly, usOnlyPlace } from "@/app/lib/us-only";
+import { withSourceTag } from "@/app/lib/source-tag";
+import {
+  deliveryTime,
+  deliveryTimeJsonLd,
+  europeAlsoLines,
+  expressCostLine,
+  expressDeliveryTime,
+  expressDeliveryTimeJsonLd,
+  expressFor,
+} from "@/app/lib/delivery-time";
+import { fairMakersWords, isFairMade } from "@/app/lib/fair-made";
+import { formatCents } from "@/app/lib/free-shipping";
+import {
+  EUROPE,
+  europeCountriesFor,
+  europeNames,
+  europeShippingCents,
+  europeShippingWords,
+  openEuropeCountries,
+  type EuropeCountry,
+} from "@/app/lib/europe";
 
 /*
  * Plain-text versions of the shop for AI agents: /llms.txt, the markdown pages
  * (/index.md, /products/<handle>.md, /chaos-monkeys.md) and the structured data on product
  * pages. Everything is built from the catalog and the Chaos Monkeys manifest, so it stays
  * in step with the site. Like the shop pages, it never lists agent-only items.
+ *
+ * /llms.txt offers only fair-made products (isFairMade in app/lib/fair-made.ts), as the topic
+ * pages do: the owner's rule is no merchandise from sweatshops. The others stay on sale, with
+ * their own pages, but the map that sends agents shopping doesn't list them.
  */
 
 const CATEGORIES = [
@@ -26,12 +53,22 @@ const money = (amount: number, currency: string) =>
 export const productUrl = (handle: string) => `${SITE_URL}/products/${handle}`;
 export const productMarkdownUrl = (handle: string) => `${productUrl(handle)}.md`;
 
-/** The facts a shopper picks from: price, sellable colors and sizes. */
-export function describeProduct(product: SimpleProduct) {
-  const variants = product.variants.edges.map(({ node }) => {
+function variantFacts(product: SimpleProduct) {
+  return product.variants.edges.map(({ node }) => {
     const option = (name: string) => node.selectedOptions?.find((o) => o.name.toLowerCase() === name)?.value;
     return { id: node.id, color: option("color"), size: option("size"), available: node.availableForSale };
   });
+}
+
+/** True when each color on sale comes in every one of the sizes in `sizes`. */
+function everyColorHasEvery(product: SimpleProduct, colors: readonly string[], sizes: readonly string[]): boolean {
+  const variants = variantFacts(product);
+  return colors.every((color) => sizesInColor(sizes, variants, color).length === sizes.length);
+}
+
+/** The facts a shopper picks from: price, sellable colors and sizes. */
+export function describeProduct(product: SimpleProduct) {
+  const variants = variantFacts(product);
   const colorOption = product.options?.find((o) => o.name.toLowerCase() === "color")?.values ?? [];
   const category = CATEGORIES.find((c) => getProductsByCategory(c.id).some((p) => p.id === product.id));
   return {
@@ -39,7 +76,7 @@ export function describeProduct(product: SimpleProduct) {
     currency: product.priceRange.minVariantPrice.currencyCode,
     category: category?.label ?? product.productType,
     colors: colorOption.filter((color) => variants.some((v) => v.color === color && v.available)),
-    sizes: isClothing(product.productType, product.tags) ? [...getClothingSizes(product)] : [],
+    sizes: sizesOnSale(product),
     variants,
     images: product.images.edges.map(({ node }) => ({ ...node, url: absoluteUrl(node.url) })),
   };
@@ -51,32 +88,141 @@ function productLine(product: SimpleProduct) {
   return `- [${label(product.title)}](${productMarkdownUrl(product.handle)}): ${facts.filter(Boolean).join(", ")}`;
 }
 
+/** The sizes a product sells, as checkout takes them: "sizes S, M, L, XL, 2XL", "one size", or null. */
+function sizesWords(product: SimpleProduct, colors: readonly string[], sizes: readonly string[]): string | null {
+  if (sizes.length > 0) {
+    const gaps = everyColorHasEvery(product, colors, sizes) ? "" : " (not every color in every size)";
+    return `sizes ${sizes.join(", ")}${gaps}`;
+  }
+  return showsOneSize(product, product.variants.edges.map(({ node }) => node)) ? "one size" : null;
+}
+
+/** "ships to the US only", "Natural ships to the US only", or null when every color goes to the US and Canada. */
+function usOnlyWords(handle: string, colors: readonly string[]): string | null {
+  const usOnly = colors.filter((color) => isUsOnly(handle, color));
+  if (colors.length === 0 ? isUsOnly(handle) : usOnly.length === colors.length) return `ships to ${usOnlyPlace()}`;
+  if (usOnly.length === 0) return null;
+  return `${usOnly.join(" and ")} ${usOnly.length === 1 ? "ships" : "ship"} to ${usOnlyPlace()}`;
+}
+
+/**
+ * One product in /llms.txt: its markdown page, price, colors, the sizes on sale (sizesOnSale, as
+ * checkout sells them), any color that ships to the US only, and its web page.
+ */
+function llmsProductLine(product: SimpleProduct) {
+  const { price, currency, colors, sizes } = describeProduct(product);
+  const facts = [
+    money(price, currency),
+    colors.length > 0 ? `${colors.length} color${colors.length > 1 ? "s" : ""}` : null,
+    sizesWords(product, colors, sizes),
+    usOnlyWords(product.handle, colors),
+    `web page ${productUrl(product.handle)}`,
+  ];
+  return `- [${label(product.title)}](${productMarkdownUrl(product.handle)}): ${facts.filter(Boolean).join("; ")}`;
+}
+
+/** The products /llms.txt offers: fair-made (the owner's no-sweatshop rule), with at least one variant on sale. */
+function llmsProducts(products: readonly SimpleProduct[]): SimpleProduct[] {
+  return products.filter(
+    (product) => isFairMade(product) && product.variants.edges.some(({ node }) => node.availableForSale)
+  );
+}
+
+/**
+ * Delivery, shipping and returns in /llms.txt, in the same sentences the shipping page, the gift guide
+ * and the Terms use (app/lib/delivery-time.ts), so the agents' summary never promises something else.
+ */
+function llmsDeliveryLines(): string[] {
+  return [
+    deliveryTime(),
+    `Shipping is free from ${formatCents(FREE_SHIPPING_THRESHOLD_CENTS)}, and ${formatCents(FLAT_SHIPPING_CENTS)} below that.`,
+    `${expressCostLine()} ${expressDeliveryTime()}`,
+    europeAlsoLines(),
+  ].filter((line): line is string => Boolean(line));
+}
+
 const HOW_AGENTS_CAN_SHOP = `## For AI agents
 
 - **Markdown pages.** The home page, every product page and the Chaos Monkeys page have a markdown version: add \`.md\` to the address (for example ${SITE_URL}/index.md).
 - **In the browser (WebMCP).** In a browser that supports WebMCP, every page offers tools: \`search_products\`, \`get_product\`, \`add_to_cart\`, \`view_cart\`, \`update_cart_item\`, \`begin_checkout\`, \`list_chaos_monkeys\`, \`request_print\` and \`open_page\`. Tees and hoodies need a size; ask the shopper rather than guessing. \`begin_checkout\` opens Stripe's checkout page, where the shopper enters shipping and payment.
+- **Testing an agent?** Use the dry run: \`begin_checkout\` with \`{"dry_run":true}\`, or \`"dry_run":true\` in the body of the ACP checkout. It returns the price, shipping and the countries we ship to, and opens no checkout. We ship to the US and Canada only.
 - **Product data.** [Product feed (JSON)](${SITE_URL}/api/feed/products.json), [Agentic Commerce Protocol manifest](${SITE_URL}/.well-known/acp.json), [OpenAPI description](${SITE_URL}/.well-known/openapi.json).`;
+
+/**
+ * The agents' section, with one more line while a European country is open (app/lib/europe.ts);
+ * while none is, exactly HOW_AGENTS_CAN_SHOP.
+ */
+function howAgentsCanShop(open: readonly EuropeCountry[] = openEuropeCountries()): string {
+  if (open.length === 0) return HOW_AGENTS_CAN_SHOP;
+  const example = open[0];
+  const rates = open.map((country) => `${EUROPE[country].name} ${europeShippingWords(country)}`).join("; ");
+  const section = HOW_AGENTS_CAN_SHOP.replace(
+    "We ship to the US and Canada only.",
+    `We ship to the US and Canada, and most tees and hoodies to ${europeNames(open)}.`
+  );
+  return `${section}
+- **Shipping to ${europeNames(open)}.** Each product's page says which colors go there. Add \`"ship_to":"${example}"\` (the country's two-letter code) to the ACP checkout body or to \`begin_checkout\`: that checkout takes addresses in that country only, at its own shipping (${rates}). A cart holding anything that can't go there is refused with the reason.`;
+}
+
+/** "orders ship to the US and Canada", and the open European countries (app/lib/europe.ts). */
+function ordersShipTo(open: readonly EuropeCountry[] = openEuropeCountries()): string {
+  return open.length === 0
+    ? "orders ship to the US and Canada"
+    : `orders ship to the US and Canada, and most tees and hoodies to ${europeNames(open)} too`;
+}
+
+/**
+ * The sizes line for every tee and hoodie listed: "in sizes XS, S, M, L, XL, 2XL" while each sells all
+ * of them; else the full list, and that some items start or stop at another size, as each page says.
+ */
+function clothingSizesWords(): string {
+  const all = `in sizes ${CLOTHING_SIZES.join(", ")}`;
+  const runs = getAllProducts()
+    .filter((product) => isClothing(product.productType, product.tags) && isFairMade(product))
+    .map((product) => sizesOnSale(product))
+    .filter((sizes) => sizes.length < CLOTHING_SIZES.length);
+  if (runs.length === 0) return all;
+  // When every shorter item sells one unbroken run to the largest size, from the same start, say so.
+  const start = runs[0][0];
+  const fromStart = CLOTHING_SIZES.slice(CLOTHING_SIZES.indexOf(start)).join();
+  const some = runs.every((sizes) => sizes.join() === fromStart) ? `some start at ${start}` : "some come in fewer";
+  return `${all} (${some}: each item's page lists its own sizes)`;
+}
 
 /** /llms.txt: what the shop is, and where everything is. */
 export function buildLlmsTxt(): string {
-  const sections = CATEGORIES.map((category) => {
-    const products = getProductsByCategory(category.id);
-    return products.length > 0 ? `## ${category.label}\n\n${products.map(productLine).join("\n")}` : null;
-  }).filter(Boolean);
+  const listed = CATEGORIES.map((category) => ({ category, products: llmsProducts(getProductsByCategory(category.id)) }));
+  const sections = listed
+    .filter(({ products }) => products.length > 0)
+    .map(({ category, products }) => `## ${category.label}\n\n${products.map(llmsProductLine).join("\n")}`);
+  const makers = fairMakersWords(listed.flatMap(({ products }) => products));
 
   return `# A-OK
 
-> A-OK (Apes On Keys) sells nerd streetwear "for the confidently incorrect": print-on-demand tees and hoodies, plus Chaos Monkeys, a daily series of AI-made ape posters that shoppers can ask us to print. Prices are in US dollars, checkout runs on Stripe, and orders ship to the US and Canada.
+> A-OK (Apes On Keys) sells nerd streetwear "for the confidently incorrect": print-on-demand tees and hoodies, plus Chaos Monkeys, a daily series of AI-made ape posters that shoppers can ask us to print. Prices are in US dollars, checkout runs on Stripe, and ${ordersShipTo()}.
 
-Every tee and hoodie is printed when it's ordered, in sizes ${CLOTHING_SIZES.join(", ")}, in the colors listed on its page. Because each item is made to order, returns are for defects and wrong items only, reported within 7 days of delivery.
+Every tee and hoodie is printed when it's ordered, ${clothingSizesWords()}, in the colors listed on its page. Because each item is made to order, returns are for defects and wrong items only, reported within 7 days of delivery.
 
-${HOW_AGENTS_CAN_SHOP}
+${makers ? `Every product listed here is printed or embroidered on a garment from a maker on an independent labour group's list: ${makers}.\n\n` : ""}${llmsDeliveryLines().join("\n\n")}
+
+${howAgentsCanShop()}
 
 ## Pages
 
 - [Home](${SITE_URL}/index.md): what A-OK is, featured products and the latest Chaos Monkeys
 - [Chaos Monkeys](${SITE_URL}/chaos-monkeys.md): every monkey so far, newest first
 - [Shop](${SITE_URL}/products): every product
+- [Buying for a person](${SITE_URL}/agents.md): a short guide for an agent shopping on someone's behalf, from choosing to checkout
+- [Shipping](${SITE_URL}/shipping): costs, delivery times and where we ship
+- [Press](${SITE_URL}/press): about Apes On Keys, photos and facts
+
+## Catalog feeds
+
+Each lists the products above as JSON, with only the sizes checkout sells.
+
+- [Catalog](${SITE_URL}/api/catalog): every product; add \`?category=t-shirts\`, \`hoodies\` or \`hats\` for one category
+- [Agentic Commerce Protocol catalog](${SITE_URL}/api/acp/catalog): for ACP checkout (${SITE_URL}/api/acp/checkout)
+- [Machine Payments Protocol catalog](${SITE_URL}/api/mpp/catalog): for Machine Payments Protocol purchases (${SITE_URL}/api/mpp/purchase); it also lists items sold to agents only
 
 ${sections.join("\n\n")}
 
@@ -128,7 +274,7 @@ ${latest.map(monkeyBlock).join("\n\n")}
 
 All of them: ${SITE_URL}/chaos-monkeys.md
 
-${HOW_AGENTS_CAN_SHOP}
+${howAgentsCanShop()}
 `;
 }
 
@@ -145,6 +291,49 @@ ${monkeys.map(monkeyBlock).join("\n\n")}
 `;
 }
 
+/**
+ * Where a product ships, by the US-only rule (app/lib/us-only.ts) that every checkout applies,
+ * naming the colors that go to the US only, so an agent can pick one that reaches the buyer.
+ */
+function shipsToLine(handle: string, colors: readonly string[]): string {
+  const usOnly = colors.filter((color) => isUsOnly(handle, color));
+  const why = "we can't yet promise delivery to Canada within two weeks";
+  if (colors.length === 0 ? isUsOnly(handle) : usOnly.length === colors.length) {
+    return `- Ships to: ${usOnlyPlace()}${colors.length > 1 ? ", in every color" : ""} (${why})`;
+  }
+  if (usOnly.length === 0) return `- Ships to: the US and Canada${colors.length > 1 ? ", in every color" : ""}`;
+  const names = usOnly.length === 1 ? usOnly[0] : `${usOnly.slice(0, -1).join(", ")} and ${usOnly[usOnly.length - 1]}`;
+  return `- Ships to: the US and Canada, but ${names} ${usOnly.length === 1 ? "ships" : "ship"} to ${usOnlyPlace()}, and so does any cart holding ${usOnly.length === 1 ? "it" : "one"} (${why})`;
+}
+
+/**
+ * The European countries a product goes to, while any is open (app/lib/europe.ts): one line each,
+ * naming the colors when not every one goes, the shipping charge and the delivery time. Nothing while
+ * every country is closed, or for a product that can't go to any open one.
+ */
+function europeLines(handle: string, colors: readonly string[]): string[] {
+  const open = openEuropeCountries();
+  return open.flatMap((country) => {
+    const going = colors.filter((color) => europeCountriesFor(handle, color, [country]).length > 0);
+    if (going.length === 0) return [];
+    const which =
+      going.length === colors.length
+        ? colors.length > 1
+          ? ", in every color"
+          : ""
+        : `, in ${going.length === 1 ? going[0] : `${going.slice(0, -1).join(", ")} and ${going[going.length - 1]}`} only`;
+    return [
+      `- Also ships to ${EUROPE[country].name}${which}: send \`"ship_to":"${country}"\` at checkout. Shipping ${europeShippingWords(country)}. ${deliveryTime(undefined, [country])}`,
+    ];
+  });
+}
+
+/**
+ * The visit tag for sales an agent makes from these guides: the same as the "Send your agent" page's
+ * (AGENTS_SOURCE_TAG in app/lib/agents-page.ts, which imports this file; a test keeps the two equal).
+ */
+const AGENT_SOURCE_TAG = "agents";
+
 /** /products/<handle>.md: one product. Returns null for unknown or agent-only products. */
 export function buildProductMarkdown(handle: string): string | null {
   const product = getProductByHandle(handle);
@@ -155,10 +344,19 @@ export function buildProductMarkdown(handle: string): string | null {
     `- Price: ${money(price, currency)}`,
     `- Category: ${category}`,
     colors.length > 0 ? `- Colors: ${colors.join(", ")}` : null,
-    sizes.length > 0 ? `- Sizes: ${sizes.join(", ")} (printed to order, so every size is available)` : null,
+    sizes.length > 0
+      ? `- Sizes: ${sizes.join(", ")} (${
+          everyColorHasEvery(product, colors, sizes)
+            ? "printed to order, so every size is available"
+            : "printed to order; the Variants table below shows which sizes each color comes in"
+        })`
+      : null,
     `- Web page: ${productUrl(product.handle)}`,
+    shipsToLine(product.handle, colors),
+    ...europeLines(product.handle, colors),
   ].filter(Boolean);
 
+  const taggedUrl = withSourceTag(productUrl(product.handle), AGENT_SOURCE_TAG);
   const toolExample = JSON.stringify({
     handle: product.handle,
     ...(colors[0] ? { color: colors[0] } : {}),
@@ -178,9 +376,9 @@ ${images.map((image) => `![${label(image.altText || product.title)}](${image.url
 
 ## How to buy
 
-- On the web page: pick a color${sizes.length > 0 ? " and size" : ""}, add it to the cart, then check out with Stripe.
-- In a WebMCP browser: \`add_to_cart\` with \`${toolExample}\`, then \`begin_checkout\`.
-- Through the [ACP checkout](${SITE_URL}/.well-known/openapi.json): POST ${SITE_URL}/api/acp/checkout with \`{"cart":{"items":[{"variantId":"<a variant ID below>"${sizes.length > 0 ? ',"size":"<shopper\'s size>"' : ""},"quantity":1}]}}\`, then send the shopper to the returned \`checkout_session.url\`.
+- On the web page: open ${taggedUrl} (the tag in the address tells us an agent made the sale), pick a color${sizes.length > 0 ? " and size" : ""}, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open ${taggedUrl}, then \`add_to_cart\` with \`${toolExample}\`, then \`view_cart\` and remove anything the shopper didn't choose (\`update_cart_item\` with quantity 0), then \`begin_checkout\`.
+- Through the [ACP checkout](${SITE_URL}/.well-known/openapi.json): POST ${SITE_URL}/api/acp/checkout with \`{"cart":{"items":[{"variantId":"<a variant ID below>"${sizes.length > 0 ? ',"size":"<shopper\'s size>"' : ""},"quantity":1}]},"metadata":{"source_tag":"${AGENT_SOURCE_TAG}"}}\`, then send the shopper to the returned \`checkout_session.url\`. Keep \`"metadata":{"source_tag":"${AGENT_SOURCE_TAG}"}\`: it tells us an agent made the sale. Add \`"dry_run":true\` to test without opening a checkout.
 
 ## Variants
 
@@ -194,6 +392,47 @@ ${variants.map((v) => `| ${v.id} | ${v.color ?? ""} | ${v.size ?? (sizes.length 
 export function buildProductJsonLd(product: SimpleProduct) {
   const { price, currency, colors, images } = describeProduct(product);
   const available = product.variants.edges.some(({ node }) => node.availableForSale);
+  // Canada too when any color on sale ships there (us-only.ts); the rate is the checkout's for this one item.
+  const toCanada = colors.length > 0 ? colors.some((color) => !isUsOnly(product.handle, color)) : !isUsOnly(product.handle);
+  const countries = SHIPPING_COUNTRIES.filter((country) => country === "US" || toCanada);
+  const shippingCents = Math.round(price * 100) >= FREE_SHIPPING_THRESHOLD_CENTS ? 0 : FLAT_SHIPPING_CENTS;
+  // One entry per country, as Google takes one delivery time per entry (app/lib/delivery-time.ts).
+  const homeShipping = countries.map((country) => ({
+    "@type": "OfferShippingDetails",
+    shippingRate: { "@type": "MonetaryAmount", value: (shippingCents / 100).toFixed(2), currency: "USD" },
+    shippingDestination: [{ "@type": "DefinedRegion", addressCountry: country }],
+    deliveryTime: deliveryTimeJsonLd(country),
+  }));
+  // Paid express to US addresses where checkout offers it, at its price for one piece, charged even
+  // where standard shipping is free.
+  const expressShipping = expressFor([product.handle])
+    ? [
+        {
+          "@type": "OfferShippingDetails",
+          shippingRate: {
+            "@type": "MonetaryAmount",
+            value: (EXPRESS_SHIPPING_CENTS / 100).toFixed(2),
+            currency: "USD",
+          },
+          shippingDestination: [{ "@type": "DefinedRegion", addressCountry: EXPRESS_COUNTRY }],
+          deliveryTime: expressDeliveryTimeJsonLd(),
+        },
+      ]
+    : [];
+  // Each open European country some color on sale can go to (app/lib/europe.ts), at its rate for this one item.
+  const europe = openEuropeCountries().filter((country) =>
+    colors.some((color) => europeCountriesFor(product.handle, color, [country]).length > 0)
+  );
+  const europeShipping = europe.map((country) => ({
+    "@type": "OfferShippingDetails",
+    shippingRate: {
+      "@type": "MonetaryAmount",
+      value: (europeShippingCents(country, Math.round(price * 100)) / 100).toFixed(2),
+      currency: "USD",
+    },
+    shippingDestination: [{ "@type": "DefinedRegion", addressCountry: country }],
+    deliveryTime: deliveryTimeJsonLd(country),
+  }));
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -210,6 +449,14 @@ export function buildProductJsonLd(product: SimpleProduct) {
       priceCurrency: currency,
       availability: available ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       itemCondition: "https://schema.org/NewCondition",
+      shippingDetails: [...homeShipping, ...expressShipping, ...europeShipping],
+      // Made to order, so sales are final; defects are handled case by case (see /returns).
+      hasMerchantReturnPolicy: {
+        "@type": "MerchantReturnPolicy",
+        applicableCountry: [...countries, ...europe],
+        returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+        url: `${SITE_URL}/returns`,
+      },
     },
   };
 }

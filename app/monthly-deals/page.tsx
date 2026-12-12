@@ -3,30 +3,11 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useCart, CartItem } from "@/app/components/cart/CartProvider";
-import { CLOTHING_SIZES } from "@/app/lib/sizes";
+import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE, monthlyDealVariantId } from "@/app/lib/monthly-deal";
+import { isUsOnly } from "@/app/lib/us-only";
+import { cartOfferField } from "@/app/lib/cap-offer";
+import ShippingNotice from "@/app/components/ShippingNotice";
 
-// Monthly deal product data - will be updated monthly
-const MONTHLY_DEAL = {
-  id: "monthly-deal-2025-01",
-  title: "A-OK DAY 2 MONKEY HOODIE",
-  description: "Simplified. Streamlined. Still A Little Scary. A hoodie designed to reflect the clean, evolving interfaces of modern LLMs with a focus on comfort and style. New look. Same depth. Fully backward compatible.",
-  price: 50.00,
-  originalPrice: 75.00,
-  images: [
-    "/images/monthly-deals/hoodie-lids-front-modeled.png",
-    "/images/monthly-deals/pullover-hoodie.png",
-    "/images/monthly-deals/hoodie-worn.jpg"
-  ],
-  sizes: [...CLOTHING_SIZES],
-  colors: ["Black", "Navy", "Heather Grey"],
-  features: [
-    "Cozy fleece interior",
-    "Simplified A-OK mascot on front",
-    "Classic hoodie fit",
-    "Designed for prompt engineers & digital therapists",
-    "Limited monthly release"
-  ]
-};
 
 export default function MonthlyDealsPage() {
   const [selectedSize, setSelectedSize] = useState<string>("");
@@ -42,12 +23,13 @@ export default function MonthlyDealsPage() {
     }
 
     const cartItem: CartItem = {
-      id: `${MONTHLY_DEAL.id}-${selectedSize}-${selectedColor}`,
+      id: monthlyDealVariantId(selectedSize, selectedColor),
       title: `${MONTHLY_DEAL.title} - ${selectedSize} - ${selectedColor}`,
       price: MONTHLY_DEAL.price,
       quantity: 1,
       image: MONTHLY_DEAL.images[0],
-      variantId: `${MONTHLY_DEAL.id}-${selectedSize}-${selectedColor}`,
+      variantId: monthlyDealVariantId(selectedSize, selectedColor),
+      handle: MONTHLY_DEAL_HANDLE,
       size: selectedSize,
       color: selectedColor
     };
@@ -73,7 +55,9 @@ export default function MonthlyDealsPage() {
         },
         body: JSON.stringify({
           items: cart,
-          subtotal
+          subtotal,
+          // A cap added from the cart's offer keeps its tag (app/lib/cap-offer.ts).
+          cart_offer: cartOfferField(cart),
         }),
       });
 
@@ -106,12 +90,14 @@ export default function MonthlyDealsPage() {
           MONTHLY DEALS
         </h1>
         <p className="text-lg text-gray-600 max-w-xl mx-auto mb-4">
-          Exclusive limited-time offers. New design every month.
+          One hoodie. Marked down. Same ape.
         </p>
-        {/* Inline Deal Banner */}
+        {/* Inline Deal Banner. It names no month: this page is built ahead of time, so a typed or
+            computed month goes stale, as a typed one did for over a year.
+            tests/monthly-deal-no-month.test.ts keeps it that way. */}
         <div className="bg-gradient-to-r from-red-600 to-red-700 text-white rounded-lg py-3 px-6 inline-block">
-          <span className="font-bebas-neue text-lg mr-2">LIMITED TIME:</span>
-          <span className="text-base">Save ${savings.toFixed(2)} ({savingsPercent}% off) - October 2025 Only</span>
+          <span className="font-bebas-neue text-lg mr-2">THIS MONTH&apos;S DEAL:</span>
+          <span className="text-base">Save ${savings.toFixed(2)} ({savingsPercent}% off)</span>
         </div>
       </div>
 
@@ -123,16 +109,12 @@ export default function MonthlyDealsPage() {
           <div className="relative aspect-square overflow-hidden rounded-lg bg-gray-100 border-2 border-[#1F1F1F]">
             <Image
               src={MONTHLY_DEAL.images[selectedImageIndex]}
-              alt={MONTHLY_DEAL.title}
+              alt={`${MONTHLY_DEAL.title} view ${selectedImageIndex + 1}`}
               fill
               className="object-cover"
               priority
               key={selectedImageIndex} // Force re-render when index changes
             />
-            {/* Debug info */}
-            <div className="absolute top-2 left-2 bg-black bg-opacity-50 text-white text-xs px-2 py-1 rounded">
-              Image {selectedImageIndex + 1}
-            </div>
           </div>
           
           {/* Image Thumbnails */}
@@ -184,6 +166,15 @@ export default function MonthlyDealsPage() {
               Save {savingsPercent}%
             </span>
           </div>
+          {/* The deal's blank isn't recorded, so it ships to the US only (app/lib/us-only.ts). Checkout enforces it. */}
+          <ShippingNotice
+            countries={isUsOnly(MONTHLY_DEAL_HANDLE, selectedColor) ? ['US'] : undefined}
+            limit={
+              isUsOnly(MONTHLY_DEAL_HANDLE, selectedColor)
+                ? "We can't yet promise delivery to Canada within two weeks for this one."
+                : undefined
+            }
+          />
 
           {/* Color Selection */}
           <div>

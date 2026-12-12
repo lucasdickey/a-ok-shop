@@ -2,7 +2,9 @@
 
 A custom storefront for [Apes on Keys](https://www.apesonkeys.com), built with Next.js 14, TypeScript, and Tailwind CSS. Products come from a bundled catalog (`product-catalog.json`) and checkout runs on Stripe.
 
-Catalog garments may specify `supportedSizes` when their blank differs from the default XS–2XL range. Product pages, checkout, agent descriptions and Stripe synchronization use that restriction. The Cotton Heritage M2480 sweatshirts offer S–2XL. The original Printful mockup URLs and garment models for the October 2026 sweatshirt additions are recorded in `catalog-sources/printful-sweatshirts.json`.
+Catalog garments may specify `supportedSizes` when their blank differs from the default XS–2XL range. Product pages, checkout, agent purchases, agent descriptions and Stripe synchronization use that restriction. The Cotton Heritage M2480 sweatshirts and the Gildan 18500 hoodies offer S–2XL.
+
+Paid orders can go to Printful with no one placing them by hand: each variant's SKU names its Printful blank, colour and size, and each product's `printful` field names its print files in the private print-files archive. See "What the Webhook Does" in `STRIPE_WEBHOOK_SETUP.md`. The original Printful mockup URLs and garment models for the October 2026 sweatshirt additions are recorded in `catalog-sources/printful-sweatshirts.json`.
 
 [![Next.js](https://img.shields.io/badge/Next.js-14-black.svg)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-blue.svg)](https://www.typescriptlang.org/)
@@ -31,7 +33,7 @@ Our products are designed for AI enthusiasts, tech professionals, and anyone who
 - 🔒 TypeScript for type safety
 - 💅 Responsive design with Tailwind CSS
 - 🛍️ Stripe Checkout, with prices checked against the catalog on the server
-- 👕 Every tee and hoodie printed on demand in XS–2XL
+- 👕 Every tee and hoodie printed on demand, in XS–2XL or S–2XL depending on the blank
 - 🛒 Shopping cart with local storage persistence
 - 🔍 Product filtering by category and price
 - 📱 Mobile-friendly interface
@@ -90,6 +92,7 @@ This app is deployed using [Vercel](https://vercel.com):
      - `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`: checkout, discount codes, and paid-order webhooks
      - `SITE_URL`: your production domain, used for Stripe redirects
      - `RESEND_API_KEY` and `ORDER_NOTIFICATION_EMAIL`: paid-order alerts to the owner
+     - `PRINTFUL_API_TOKEN` and `PRINT_FILES_GITHUB_TOKEN`: send paid orders to Printful (drafts until `PRINTFUL_AUTO_CONFIRM=true`)
      - See `.env.example` for the full list
 
 4. Deploy the project.
@@ -108,8 +111,9 @@ This app is deployed using [Vercel](https://vercel.com):
 
 - **Catalog:** `product-catalog.json`, read through `app/lib/catalog.ts`. Edit it to change content; see [STRIPE_CATALOG_SYNC.md](./STRIPE_CATALOG_SYNC.md) to keep Stripe products and prices in step.
 - **Pending product assets:** [Apes on Keys Graphic T-Shirt — Black](artwork/apes-on-keys-black-graphic-tee/README.md) includes print artwork, a black-shirt mockup, product-page copy, and a structured intake record. Production and pricing must be confirmed before adding it to the live catalog.
-- **Sizes:** every tee and hoodie is printed on demand in XS–2XL (`app/lib/sizes.ts`). The size a shopper picks is recorded on the Stripe line item and in the owner's order email.
+- **Sizes:** every tee and hoodie is printed on demand in XS–2XL (`app/lib/sizes.ts`), less any size its blank lacks (a product's `supportedSizes`, such as S–2XL where the blank has no XS) or that is off sale in one color (`availableForSale: false` on that variant, as for White XS on the Bella + Canvas 3001). The size a shopper picks is recorded on the Stripe line item and in the owner's order email.
 - **Checkout:** `/api/catalog/checkout` re-prices every line from the catalog and creates a Stripe Checkout session. Free shipping at $50; $9.99 below that.
+- **Share cards:** a shared product link unfolds into a 1200×630 card with the product's photo, name and price (`app/lib/share.ts`, pictures in `public/images/share/`). After adding a product or changing a price, name, first photo or the sizes on sale, run `npm run share-cards -- <handle>` and commit the picture and `app/data/share-cards.json`; until then the page shows the site-wide card and `npm test` names the card to redraw. To read the tags as X does, run `npm run build && npm start`, then `npm run check:share-cards` (or pass a preview or live address).
 
 ### Testing the Storefront
 
@@ -130,13 +134,12 @@ Winning Run, Human, Run! calls `/api/discount`:
 
 ## Agentic Commerce Protocol (ACP) Integration
 
-The storefront now exposes a draft implementation of the Agentic Commerce Protocol to support agent-to-merchant interactions over HTTP using Stripe for delegated payments and checkout orchestration. All endpoints live under `/api/acp/*` and share the existing `STRIPE_SECRET_KEY` configuration. Product metadata is served directly from the bundled `product-catalog.json` snapshot.
+The storefront now exposes a draft implementation of the Agentic Commerce Protocol to support agent-to-merchant interactions over HTTP, using Stripe's hosted checkout page for payment. All endpoints live under `/api/acp/*` and share the existing `STRIPE_SECRET_KEY` configuration. Product metadata is served directly from the bundled `product-catalog.json` snapshot.
 
 | Endpoint | Method | Description |
 | --- | --- | --- |
 | `/api/acp/catalog` | `GET` | Returns the full ACP product catalog including variants, media, pricing, and sizing metadata. |
-| `/api/acp/checkout` | `POST` | Creates a Stripe Checkout Session from ACP cart items (variant IDs and quantities) and returns the hosted checkout URL for agent delegation. |
-| `/api/acp/delegate-payment` | `POST` | Creates a Stripe Payment Intent for direct delegate payments and returns the client secret plus next actions. |
+| `/api/acp/checkout` | `POST` | Creates a Stripe Checkout Session from ACP cart items (variant ID, quantity, size and color) and returns the hosted checkout URL, where the shopper enters shipping and payment. With `"dry_run": true` it returns a quote and creates nothing. |
 | `/api/acp/webhook` | `POST` | Mirrors the existing Stripe webhook handler for ACP checkout lifecycle events. |
 
 All POST endpoints accept an optional `Idempotency-Key` header which is forwarded to Stripe to guarantee safe retries.
@@ -170,12 +173,13 @@ POST /api/acp/checkout
 {
   "cart": {
     "items": [
-      { "variantId": "variant_a-ok-glitched-vectors-tee-red", "quantity": 2 }
+      { "variantId": "gid://a-ok/ProductVariant/47200000000932", "quantity": 2, "size": "M", "color": "Red" }
     ]
   },
   "success_url": "https://example.com/success",
   "cancel_url": "https://example.com/cancel",
-  "customer": { "email": "buyer@example.com" }
+  "customer": { "email": "buyer@example.com" },
+  "locale": "en"
 }
 
 Response:
@@ -191,31 +195,9 @@ Response:
 }
 ```
 
-### Delegate Payment Payload
+The checkout also reads `successUrl` and `cancelUrl` as other names for `success_url` and `cancel_url`, and `metadata` (an object of strings). Send `"dry_run": true` to get the price, shipping and the countries we ship to without creating a session. The full request is described in [`/.well-known/openapi.json`](public/.well-known/openapi.json).
 
-```json
-POST /api/acp/delegate-payment
-{
-  "amount": 1200,
-  "currency": "usd",
-  "confirm": false,
-  "metadata": { "orderReference": "agent-123" }
-}
-
-Response:
-
-{
-  "protocol": "acp-draft-2024-12",
-  "payment_intent": {
-    "id": "pi_123",
-    "client_secret": "pi_123_secret_456",
-    "status": "requires_payment_method",
-    "next_action": null
-  }
-}
-```
-
-> **Note:** `amount` should be specified in the smallest currency unit (e.g., cents for USD). When `confirm` is set to `true`, you must provide a `paymentMethodId` from a previously tokenized card or wallet.
+Agents can also pay without a checkout page through the machine-payment purchase at `/api/mpp/purchase`; see [MPP_X402_IMPLEMENTATION.md](MPP_X402_IMPLEMENTATION.md).
 
 ## Project Structure
 

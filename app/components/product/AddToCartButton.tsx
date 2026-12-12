@@ -13,6 +13,8 @@ type AddToCartButtonProps = {
     price: number;
     image: string;
     variantId: string;
+    /** The product's handle, so the cart can tell where it ships (app/lib/us-only.ts). */
+    handle?: string;
     size?: string;
     color?: string;
   };
@@ -21,6 +23,13 @@ type AddToCartButtonProps = {
   showColorWarning?: boolean;
   /** True when the chosen options don't match any variant that can be bought. */
   unavailable?: boolean;
+  /**
+   * The size picker's state, for the bar at the bottom of a phone's screen: it shows the chosen size
+   * and lets the shopper change it there, so the bar never adds a size the shopper hasn't seen.
+   */
+  sizePicker?: { sizes: readonly string[]; value: string | null; onChange: (size: string) => void };
+  /** What the bar names: the product and its colour, the size having its own box. Default: the cart title. */
+  barLabel?: { name: string; color?: string };
 };
 
 export default function AddToCartButton({ 
@@ -29,6 +38,8 @@ export default function AddToCartButton({
   showSizeWarning = false,
   showColorWarning = false,
   unavailable = false,
+  sizePicker,
+  barLabel,
 }: AddToCartButtonProps) {
   const { addToCart } = useCart();
   const [isAdding, setIsAdding] = useState(false);
@@ -89,6 +100,7 @@ export default function AddToCartButton({
       quantity: itemQuantity,
       image: product.image,
       variantId: product.variantId,
+      handle: product.handle,
       size: product.size,
       color: product.color,
     };
@@ -161,12 +173,34 @@ export default function AddToCartButton({
           className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t-2 border-dark bg-club-yellow px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_0_#22221E] md:hidden"
         >
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold leading-tight">{product.title}</p>
-            <p className="font-mono text-sm">
+            <p className="truncate text-sm font-bold leading-tight">{barLabel?.name ?? product.title}</p>
+            {/* About 130px wide on a 375px phone: the colour gets its own line, so a quantity of 2 or more
+                never pushes it out of view, and the total stays short ("$60.00 · × 2"). */}
+            <p className="truncate font-mono text-sm">
               ${(product.price * itemQuantity).toFixed(2)}
-              {itemQuantity > 1 && <span className="text-dark-light"> · {itemQuantity} × ${product.price.toFixed(2)}</span>}
+              {itemQuantity > 1 && <span className="text-dark-light"> · × {itemQuantity}</span>}
             </p>
+            {barLabel?.color && <p className="truncate text-xs leading-tight text-dark-light">{barLabel.color}</p>}
           </div>
+          {sizePicker && (
+            <label className="shrink-0">
+              <span className="block font-mono text-[10px] uppercase leading-none">Size</span>
+              <select
+                value={sizePicker.value ?? ''}
+                onChange={(e) => sizePicker.onChange(e.target.value)}
+                className="mt-1 min-h-[40px] w-[4.5rem] rounded-none border-2 border-dark bg-club-slip px-1.5 font-mono text-base font-bold"
+              >
+                <option value="" disabled>
+                  Pick
+                </option>
+                {sizePicker.sizes.map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <button
             onClick={handlePinnedAdd}
             disabled={isAdding}

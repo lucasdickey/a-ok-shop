@@ -1,0 +1,457 @@
+import type Stripe from "stripe";
+import type { FulfilmentResult } from "@/app/lib/printful";
+import { parseSourceTag } from "@/app/lib/source-tag";
+import { giftMessageFromSession } from "@/app/lib/gift-message";
+import { EXPRESS_COUNTRY, EXPRESS_SPEED, SHIPPING_SPEED_KEY, phoneFromSession } from "@/app/lib/shipping";
+import { PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS, addBusinessDays, shopToday } from "@/app/lib/christmas-delivery";
+import { EXPRESS_BUSINESS_DAYS, expressLongestBusinessDays } from "@/app/lib/delivery-time";
+
+/*
+ * A paid order as the Stripe webhook (app/api/stripe/webhook/route.ts) sees it, and the emails
+ * the owner gets about it. Kept out of the route so it can be tested.
+ */
+
+export type OrderItem = {
+  name: string;
+  quantity: number;
+  size: string;
+  color: string;
+  variantId: string;
+  sku: string;
+  amountTotal: number;
+};
+
+export type Order = {
+  sessionId: string;
+  paymentIntentId: string | null;
+  source: string;
+  /** The post or ad whose link brought the buyer (app/lib/source-tag.ts), or "" when none. */
+  sourceTag?: string;
+  createdAt: Date;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  shippingName: string;
+  shippingAddress: Stripe.Address | null;
+  items: OrderItem[];
+  /** The buyer's gift note for the packing slip, cleaned (app/lib/gift-message.ts), or "" when none. */
+  giftMessage?: string;
+  /** The buyer paid for express shipping (app/lib/shipping.ts): Printful must ship it express. */
+  express?: boolean;
+  amountSubtotal: number;
+  amountShipping: number;
+  amountTax: number;
+  amountTotal: number;
+  livemode: boolean;
+};
+
+type LineItemLister = {
+  checkout: {
+    sessions: {
+      listLineItems: (
+        id: string,
+        params: Stripe.Checkout.SessionListLineItemsParams
+      ) => Promise<{ data: Stripe.LineItem[]; has_more: boolean }>;
+    };
+  };
+};
+
+/**
+ * Every line of a Checkout Session. Expanding `line_items` on the session gives only the first
+ * 10, so an order with more lines would lose the rest; this pages through all of them.
+ */
+export async function listAllLineItems(stripe: LineItemLister, sessionId: string): Promise<Stripe.LineItem[]> {
+  const all: Stripe.LineItem[] = [];
+  let startingAfter: string | undefined;
+  for (;;) {
+    const page = await stripe.checkout.sessions.listLineItems(sessionId, {
+      limit: 100,
+      expand: ["data.price.product"],
+      ...(startingAfter ? { starting_after: startingAfter } : {}),
+    });
+    all.push(...page.data);
+    if (!page.has_more || page.data.length === 0) return all;
+    startingAfter = page.data[page.data.length - 1].id;
+  }
+}
+
+/**
+ * Whether the buyer picked the express rate. The webhook expands the session's shipping rate, whose
+ * metadata the checkout marks (app/lib/store-checkout.ts); its name is a fallback, should the
+ * metadata ever be missing.
+ */
+export function pickedExpress(session: Pick<Stripe.Checkout.Session, "shipping_cost">): boolean {
+  const rate = session.shipping_cost?.shipping_rate;
+  if (!rate || typeof rate === "string") return false;
+  return rate.metadata?.[SHIPPING_SPEED_KEY] === EXPRESS_SPEED || /^express\b/i.test(rate.display_name ?? "");
+}
+
+export function toOrder(session: Stripe.Checkout.Session, lineItems: Stripe.LineItem[]): Order {
+  const shipping = session.collected_information?.shipping_details ?? null;
+  const paymentIntent = session.payment_intent;
+
+  const items: OrderItem[] = lineItems.map((lineItem) => {
+    const product = lineItem.price?.product;
+    const metadata =
+      product && typeof product !== "string" && !product.deleted
+        ? product.metadata
+        : {};
+    return {
+      name: lineItem.description ?? "Item",
+      quantity: lineItem.quantity ?? 1,
+      size: metadata.size ?? "",
+      color: metadata.color ?? "",
+      variantId: metadata.variantId ?? "",
+      sku: metadata.sku ?? "",
+      amountTotal: lineItem.amount_total,
+    };
+  });
+
+  return {
+    sessionId: session.id,
+    paymentIntentId:
+      typeof paymentIntent === "string" ? paymentIntent : paymentIntent?.id ?? null,
+    source: session.metadata?.source ?? "unknown",
+    sourceTag: parseSourceTag(session.metadata?.source_tag) ?? "",
+    createdAt: new Date(session.created * 1000),
+    customerName: session.customer_details?.name ?? "",
+    customerEmail: session.customer_details?.email ?? "",
+    // Stripe's own phone field, on for express checkouts; else the older optional one (app/lib/shipping.ts).
+    customerPhone: session.customer_details?.phone || phoneFromSession(session),
+    shippingName: shipping?.name ?? "",
+    shippingAddress: shipping?.address ?? null,
+    items,
+    giftMessage: giftMessageFromSession(session),
+    express: pickedExpress(session),
+    amountSubtotal: session.amount_subtotal ?? 0,
+    amountShipping: session.total_details?.amount_shipping ?? 0,
+    amountTax: session.total_details?.amount_tax ?? 0,
+    amountTotal: session.amount_total ?? 0,
+    livemode: session.livemode,
+  };
+}
+
+export function formatAmount(cents?: number | null) {
+  return `$${((cents || 0) / 100).toFixed(2)}`;
+}
+
+export function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatAddressLines(name: string, address: Stripe.Address | null): string[] {
+  if (!address) return ["(no shipping address collected)"];
+  return [
+    name,
+    address.line1,
+    address.line2,
+    [address.city, address.state, address.postal_code].filter(Boolean).join(", "),
+    address.country,
+  ].filter((line): line is string => Boolean(line));
+}
+
+function formatItemLine(item: OrderItem) {
+  const details = [
+    item.size && `Size: ${item.size}`,
+    item.color && `Color: ${item.color}`,
+    item.sku && `SKU: ${item.sku}`,
+    item.variantId && `Variant: ${item.variantId}`,
+  ].filter(Boolean);
+  return `${item.quantity} × ${item.name}${details.length ? ` (${details.join(", ")})` : ""} — ${formatAmount(item.amountTotal)}`;
+}
+
+function paymentDashboardUrl(order: Order) {
+  if (!order.paymentIntentId) return "";
+  const mode = order.livemode ? "" : "test/";
+  return `https://dashboard.stripe.com/${mode}payments/${order.paymentIntentId}`;
+}
+
+export type OwnerEmail = { subject: string; text: string; html: string };
+
+const CONFIRMED_STATUSES = new Set(["pending", "inprocess", "partial", "fulfilled"]);
+
+function formatTime(date: Date) {
+  return `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+}
+
+/** What happened with Printful, in a short subject phrase and the lines of the email's Printful section. */
+export function describeFulfilment(
+  result: FulfilmentResult,
+  retryUntil: Date,
+  now: Date = new Date()
+): { headline: string; lines: string[] } {
+  switch (result.status) {
+    case "sent": {
+      const ref = `Printful order #${result.printfulId} (reference ${result.externalId})`;
+      const earlier = `${result.alreadyThere ? " It was made by an earlier attempt." : ""}${
+        result.shippingMethod ? ` It ships by Printful's ${result.shippingMethod}.` : ""
+      }`;
+      if (result.printfulStatus === "draft") {
+        return {
+          headline: `Printful draft #${result.printfulId} to confirm`,
+          lines: [
+            `${ref} is waiting as a draft, with the print file, colour and size filled in.${earlier}`,
+            "Confirm it in Printful to have it made and shipped. Printful doesn't charge for a draft or make it until then.",
+          ],
+        };
+      }
+      if (CONFIRMED_STATUSES.has(result.printfulStatus)) {
+        return {
+          headline: `sent to Printful #${result.printfulId}`,
+          lines: [`${ref} is confirmed (status: ${result.printfulStatus}). Nothing to do.${earlier}`],
+        };
+      }
+      return {
+        headline: `Printful #${result.printfulId} needs a look`,
+        lines: [`${ref} has the status "${result.printfulStatus}". Open it in Printful and do what it asks.${earlier}`],
+      };
+    }
+    case "failed": {
+      if (result.retry && now < retryUntil) {
+        return {
+          headline: "Printful failed, retrying",
+          lines: [
+            `Sending it to Printful failed: ${result.reason}`,
+            `Don't place it by hand yet: the shop tries again automatically until ${formatTime(retryUntil)}.`,
+            `When it goes through, it shows up in Printful with reference ${result.externalId}. If it still hasn't by then, you'll get an email telling you to place it by hand.`,
+          ],
+        };
+      }
+      return {
+        headline: "place it by hand (Printful failed)",
+        lines: [
+          `Sending it to Printful failed: ${result.reason}`,
+          `Place it with Printful by hand. First search Printful for reference ${result.externalId}, in case an earlier attempt got through.`,
+        ],
+      };
+    }
+    case "by-hand":
+      return {
+        headline: "place it by hand",
+        lines: [
+          "Place it with Printful by hand. It wasn't sent automatically because:",
+          ...result.reasons.map((reason) => `- ${reason}`),
+          ...(result.externalId
+            ? [`First search Printful for reference ${result.externalId}, in case an earlier attempt got through.`]
+            : []),
+        ],
+      };
+    case "off":
+      return {
+        headline: "place it by hand",
+        lines: [`Place it with Printful by hand. Automatic Printful orders are off: ${result.reason}.`],
+      };
+    case "nothing-to-ship":
+      return { headline: "nothing to ship", lines: ["Nothing in this order ships."] };
+  }
+}
+
+/**
+ * Whether the owner's alert for this result tells them to place the order by hand (describeFulfilment's
+ * "place it by hand" cases): Printful off, a line it can't take, or a failure the shop stops retrying.
+ */
+export function tellsOwnerToPlaceByHand(result: FulfilmentResult, retryUntil: Date, now: Date): boolean {
+  if (result.status === "off" || result.status === "by-hand") return true;
+  if (result.status === "failed") return !(result.retry && now < retryUntil);
+  return false;
+}
+
+/**
+ * The buyer's gift note, set apart so it can be copied whole into Printful's packing slip note when
+ * the order is placed by hand. The same words go on the slip of an automatic Printful order.
+ */
+function giftNoteLines(message: string): string[] {
+  return [
+    "The buyer wrote a gift note for the packing slip. When placing it by hand, paste it into Printful's packing slip message:",
+    message,
+  ];
+}
+
+function giftNoteHtml(message: string): string {
+  const [intro] = giftNoteLines(message);
+  return `<h2 style="font-size: 16px;">Gift note</h2>
+      <p>${escapeHtml(intro)}</p>
+      <blockquote style="margin: 0 0 1em; padding: 8px 12px; border-left: 3px solid #111; background: #f4f4f4; white-space: pre-wrap;">${escapeHtml(message)}</blockquote>`;
+}
+
+/** An email about one order: a heading, what to do, then everything needed to place it. */
+/**
+ * What heads an express order's email, above everything else, so a hand-placed order is placed express.
+ *
+ * It also gives the day the buyer was told the order arrives by (checkout's express estimate, counted
+ * from the day they paid) and the day to place it for Printful's express to make that. An order goes
+ * to the owner by hand when Printful offers it no Express rate (app/lib/printful.ts, sendToPrintful),
+ * and placed at standard speed it could arrive after that day, so the email says so plainly.
+ */
+export function expressLines(order: Order): string[] {
+  if (!order.express) return [];
+  // Express checkouts take US addresses only since 11 December 2026; one opened before then could take
+  // a Canadian address, and express is priced for the US.
+  const country = order.shippingAddress?.country?.toUpperCase() || "";
+  const paidDay = shopToday(order.createdAt);
+  const placeBy = dayWords(addBusinessDays(paidDay, PLACING_BUSINESS_DAYS));
+  const arriveBy = dayWords(addBusinessDays(paidDay, expressLongestBusinessDays(PLACING_BUSINESS_DAYS)));
+  return [
+    `EXPRESS SHIPPING: the buyer paid ${formatAmount(order.amountShipping)} for Express. Ship it with Printful's Express method, not standard.`,
+    ...(country && country !== EXPRESS_COUNTRY
+      ? [
+          `NOT A US ADDRESS: this express order goes to ${country}, but express is priced for US addresses. Check Printful's express price there before placing it.`,
+        ]
+      : []),
+    ...(order.customerPhone ? [] : ["The buyer gave no phone number, which Printful's Express needs."]),
+    `ARRIVE BY ${arriveBy}: checkout told the buyer to allow up to ${expressLongestBusinessDays(PLACING_BUSINESS_DAYS)} business days. Place it with Printful by ${placeBy}, as Printful's Express takes up to ${EXPRESS_BUSINESS_DAYS.slowest} business days from then.`,
+    `IF PRINTFUL OFFERS NO EXPRESS for this order, standard takes up to ${SLOWEST_BUSINESS_DAYS.US} business days and would arrive after ${arriveBy}. Pick Printful's fastest rate that still arrives by then. If none does, the buyer paid for a time Printful can't meet: decide what to tell them before placing it.`,
+  ];
+}
+
+/** "Monday, December 22" for a calendar day written YYYY-MM-DD. */
+function dayWords(day: string): string {
+  return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(
+    new Date(`${day}T12:00:00Z`)
+  );
+}
+
+function orderEmail(order: Order, subject: string, heading: string, actionLines: string[]): OwnerEmail {
+  const testPrefix = `${order.livemode ? "" : "[TEST] "}${order.express ? "EXPRESS: " : ""}`;
+  const express = expressLines(order);
+  const addressLines = formatAddressLines(order.shippingName, order.shippingAddress);
+  const itemLines = order.items.map(formatItemLine);
+  const dashboardUrl = paymentDashboardUrl(order);
+  const totals = [
+    `Subtotal: ${formatAmount(order.amountSubtotal)}`,
+    `Shipping: ${formatAmount(order.amountShipping)}`,
+    `Tax: ${formatAmount(order.amountTax)}`,
+    `Total paid: ${formatAmount(order.amountTotal)}`,
+  ];
+
+  const text = [
+    ...express,
+    ...(express.length ? [""] : []),
+    heading,
+    "",
+    "PRINTFUL",
+    ...actionLines,
+    "",
+    ...(order.giftMessage ? ["GIFT NOTE", ...giftNoteLines(order.giftMessage), ""] : []),
+    `Placed: ${order.createdAt.toISOString()}`,
+    `Checkout session: ${order.sessionId}`,
+    order.sourceTag ? `Came from: ${order.sourceTag}` : "",
+    dashboardUrl && `Stripe payment: ${dashboardUrl}`,
+    "",
+    "SHIP TO",
+    ...addressLines,
+    order.customerPhone && `Phone: ${order.customerPhone}`,
+    `Email: ${order.customerEmail}`,
+    "",
+    `ITEMS (${order.items.length} line${order.items.length === 1 ? "" : "s"})`,
+    ...itemLines.map((line) => `- ${line}`),
+    "",
+    ...totals,
+  ]
+    .filter((line) => line !== "")
+    .join("\n");
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; color: #111; line-height: 1.5;">
+      ${
+        express.length
+          ? `<p style="margin: 0 0 1em; padding: 10px 14px; border: 3px solid #111; background: #ffe14d; font-weight: bold;">${express
+              .map(escapeHtml)
+              .join("<br/>")}</p>`
+          : ""
+      }
+      <h1 style="font-size: 20px;">${escapeHtml(heading)}</h1>
+      <h2 style="font-size: 16px;">Printful</h2>
+      <p>${actionLines.map(escapeHtml).join("<br/>")}</p>
+      ${order.giftMessage ? giftNoteHtml(order.giftMessage) : ""}
+      <p>Placed: ${escapeHtml(order.createdAt.toISOString())}<br/>
+      Checkout session: ${escapeHtml(order.sessionId)}<br/>
+      ${order.sourceTag ? `Came from: ${escapeHtml(order.sourceTag)}<br/>` : ""}
+      ${dashboardUrl ? `<a href="${escapeHtml(dashboardUrl)}">View payment in Stripe</a>` : ""}</p>
+      <h2 style="font-size: 16px;">Ship to</h2>
+      <p>${addressLines.map(escapeHtml).join("<br/>")}<br/>
+      ${order.customerPhone ? `Phone: ${escapeHtml(order.customerPhone)}<br/>` : ""}
+      Email: ${escapeHtml(order.customerEmail)}</p>
+      <h2 style="font-size: 16px;">Items (${order.items.length})</h2>
+      <ul>${itemLines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>
+      <p>${totals.map(escapeHtml).join("<br/>")}</p>
+    </div>
+  `;
+
+  return { subject: `${testPrefix}${subject}`, text, html };
+}
+
+function who(order: Order) {
+  return order.shippingName || order.customerName || order.customerEmail;
+}
+
+/** The owner's one email per paid order: what happened with Printful, and the whole order. */
+export function ownerAlertEmail(order: Order, result: FulfilmentResult, retryUntil: Date, now: Date = new Date()): OwnerEmail {
+  const { headline, lines } = describeFulfilment(result, retryUntil, now);
+  return orderEmail(
+    order,
+    `New A-OK order: ${headline} — ${formatAmount(order.amountTotal)} — ${who(order)}`,
+    `New paid order — ${headline}`,
+    lines
+  );
+}
+
+/** Sent when an order that failed at first reaches Printful on a retry. */
+export function printfulRecoveredEmail(order: Order, result: FulfilmentResult, retryUntil: Date): OwnerEmail {
+  const { headline, lines } = describeFulfilment(result, retryUntil);
+  return orderEmail(
+    order,
+    `A-OK order now with Printful: ${headline} — ${who(order)}`,
+    "This order reached Printful on a retry",
+    lines
+  );
+}
+
+/**
+ * Which follow-up email a run owes the owner once it is not leaving Stripe to retry, given whether
+ * an earlier email may have said "Printful failed, retrying, don't place it by hand yet"
+ * (`toldRetrying`: true or false with Redis, null when unknown without it).
+ *
+ * Once the owner has been told "retrying", every outcome but "sent" must end in the give-up email,
+ * or the order is paid, never placed, and nobody is told: Printful switched off, a line that no
+ * longer maps, or nothing left to ship are all "place it by hand" now. Without Redis (null) the
+ * shop never sends to Printful, so every run's result is "off" and its alert already says "place it
+ * by hand"; only a failure would add the give-up email.
+ */
+export function printfulFollowUp(
+  result: FulfilmentResult,
+  toldRetrying: boolean | null
+): "recovered" | "gave-up" | null {
+  if (result.status === "sent") return toldRetrying === true ? "recovered" : null;
+  if (result.status === "failed") return toldRetrying !== false ? "gave-up" : null;
+  return toldRetrying === true ? "gave-up" : null;
+}
+
+/** Sent when the shop stops retrying an order Printful never took. */
+export function printfulGaveUpEmail(order: Order, result: FulfilmentResult, retryUntil: Date): OwnerEmail {
+  const described = describeFulfilment(result, retryUntil, retryUntil).lines;
+  const lines =
+    result.status === "failed"
+      ? described
+      : [
+          "An earlier email said not to place this order by hand yet, as the shop was retrying Printful. It has stopped.",
+          // A handed-off result names the reference itself (describeFulfilment), so don't say it twice.
+          ...(result.status === "by-hand" && result.externalId
+            ? []
+            : ["First search Printful for the reference in that email, in case an earlier attempt got through."]),
+          ...(result.status === "nothing-to-ship"
+            ? ["The shop now finds nothing in this order to send to Printful. Check the items below and place by hand whatever needs making."]
+            : described),
+        ];
+  return orderEmail(
+    order,
+    `Place A-OK order by hand: Printful didn't take it — ${who(order)}`,
+    "The shop stopped trying to send this order to Printful",
+    lines
+  );
+}

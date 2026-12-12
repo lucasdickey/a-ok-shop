@@ -1,13 +1,29 @@
 import Link from "next/link";
 import Image from "next/image";
+import ProductPhoto from "@/app/components/ProductPhoto";
 import ChaosMonkeyCard from "@/app/components/ChaosMonkeyCard";
 import PrintRequestButton from "@/app/components/PrintRequestButton";
 import Asterisk from "@/app/components/Asterisk";
 import MonkeyTheorem from "@/app/components/MonkeyTheorem";
 import ProductCard from "@/app/components/product/ProductCard";
+import { toCardProduct } from "@/app/lib/card-product";
 import type { SimpleProduct } from "@/app/lib/catalog";
 import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
+import { fairMadeLine } from "@/app/lib/fair-made";
+import { clubPhotoSizes, heroPhotoSizes } from "@/app/lib/home-photos";
 import { newTileSeed, pickTileColors } from "@/app/lib/tileColors";
+import { jsonLdText } from "@/app/lib/item-list";
+import { siteJsonLd } from "@/app/lib/site-jsonld";
+import { shareMetadata, SITE_DESCRIPTION, SITE_SHARE_DESCRIPTION, SITE_SHARE_TITLE, SITE_TITLE } from "@/app/lib/share";
+
+// Search sees the plain title; a shared link keeps the brand's upside-down mark.
+export const metadata = shareMetadata({
+  path: "/",
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  shareTitle: SITE_SHARE_TITLE,
+  shareDescription: SITE_SHARE_DESCRIPTION,
+});
 
 // Dynamically import the catalog functionality
 const getFeaturedProductsData = async () => {
@@ -61,6 +77,8 @@ export default async function Home() {
 
   const tileColors = pickTileColors(productsToShow, newTileSeed());
 
+  const fairMade = fairMadeLine();
+
   const allMonkeys = getChaosMonkeys();
   const recentMonkeys = allMonkeys.slice(0, RECENT_MONKEYS);
 
@@ -75,6 +93,8 @@ export default async function Home() {
 
   return (
     <>
+      {/* The site's name and the store behind it, for search engines (app/lib/site-jsonld.ts). */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(siteJsonLd()) }} />
       {/* Hero */}
       <section className="grid grid-cols-1 bg-club-yellow lg:grid-cols-[0.82fr_1fr]">
         <div className="px-5 pb-2 pt-8 sm:px-8 lg:pb-8 lg:pl-[4vw] lg:pr-[2vw] lg:pt-12">
@@ -93,6 +113,10 @@ export default async function Home() {
               models.
             </span>
           </h1>
+          {/* Who the shop is for, in one plain line, before the jokes about it. */}
+          <p className="mb-4 text-[17px] font-semibold leading-normal lg:text-[clamp(16px,1.5vw,22px)]">
+            Tees and hoodies with jokes for people who build with AI.
+          </p>
           <p className="mb-7 text-[17px] leading-normal lg:text-[clamp(16px,1.5vw,22px)]">
             For the confidently incorrect.
             <br />
@@ -127,14 +151,13 @@ export default async function Home() {
           {heroImage && (
             <div className="relative w-full max-w-[510px] -rotate-[4deg] rounded-t-[260px] border-2 border-dark bg-club-paper px-4 pt-4 shadow-[8px_8px_0_#22221E] lg:px-5 lg:pt-5 lg:shadow-hard-lg">
               <div className="relative h-[350px] overflow-hidden rounded-t-[240px] lg:h-[470px]">
-                <Image
+                <ProductPhoto
                   src={heroImage.url}
                   alt={heroImage.altText || heroProduct.title}
                   fill
                   priority
-                  sizes="(max-width: 1024px) 90vw, 510px"
+                  sizes={heroPhotoSizes(heroImage.url)}
                   className="object-cover"
-                  unoptimized={!heroImage.url.startsWith("http")}
                 />
               </div>
             </div>
@@ -231,7 +254,7 @@ export default async function Home() {
         </div>
         <div className="grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-14">
           {productsToShow.map((product, index) => (
-            <ProductCard key={product.id} product={product} index={index} color={tileColors[index]} />
+            <ProductCard key={product.id} product={toCardProduct(product)} index={index} color={tileColors[index]} />
           ))}
         </div>
         <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-y-2 border-dashed border-dark py-6">
@@ -252,13 +275,12 @@ export default async function Home() {
               href={`/products/${clubProduct.handle}`}
               className="relative block aspect-[4/5] -rotate-3 border-2 border-dark bg-club-paper shadow-hard-lg"
             >
-              <Image
+              <ProductPhoto
                 src={clubImage.url}
                 alt={clubImage.altText || clubProduct.title}
                 fill
-                sizes="(max-width: 1024px) 90vw, 45vw"
+                sizes={clubPhotoSizes(clubImage.url)}
                 className="object-cover"
-                unoptimized={!clubImage.url.startsWith("http")}
               />
             </Link>
           )}
@@ -283,6 +305,8 @@ export default async function Home() {
             Apes On Keys makes clothes for humans who make things with machines. Bring your strange ideas. Keep the
             interesting mistakes.
           </p>
+          {/* Counted from the catalog by the fair-made rule (app/lib/fair-made.ts): never "all" while a piece fails it. */}
+          {fairMade && <p className="mb-4 max-w-[440px] text-sm">{fairMade}</p>}
           <div className="receipt-slip my-8">
             <p className="micro border-b border-dashed border-dark pb-4 text-center">A–OK / Membership receipt</p>
             <div className="receipt-line">

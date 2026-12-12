@@ -1,12 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 
+import { buildCheckoutLabels, isDryRun, visitorCountry } from "@/app/lib/checkout-labels";
 import { getCorsHeaders } from "@/app/lib/cors";
-import { createStoreCheckoutSession, parseCartItems, type CartItemInput } from "@/app/lib/store-checkout";
+import { errorForLog } from "@/app/lib/log-safe";
+import {
+  createStoreCheckoutSession,
+  parseCartItems,
+  quoteStoreCheckout,
+  type CartItemInput,
+} from "@/app/lib/store-checkout";
 import { getStripeClient } from "@/app/lib/stripe-client";
+import { parseShipTo, type EuropeCountry } from "@/app/lib/europe";
 
 // Agent checkout (ACP): the same Stripe checkout as the store's cart, so agent orders
 // are priced from the catalog, carry size and color, and pay the same shipping.
+// With `dry_run: true` it returns the price, shipping and countries we ship to, and creates
+// no Stripe session: agents testing their flow should use it.
+// `ship_to` names a European country whose setting is on (app/lib/europe.ts): the checkout then
+// takes addresses there only, at its own shipping. While none is on, it is ignored.
 
 type CheckoutRequest = {
   items: CartItemInput[];
@@ -15,7 +27,11 @@ type CheckoutRequest = {
   metadata?: Record<string, string>;
   customer_email?: string;
   locale?: Stripe.Checkout.SessionCreateParams.Locale;
+  dry_run: boolean;
+  ship_to?: EuropeCountry;
 };
+
+const MAX_AGENT_METADATA_KEYS = 40;
 
 function normaliseMetadata(value: unknown) {
   if (!value) {
@@ -27,7 +43,8 @@ function normaliseMetadata(value: unknown) {
   }
 
   const metadata: Record<string, string> = {};
-  for (const [key, raw] of Object.entries(value)) {
+  // Stripe takes 50 keys at most; leave room for ours (source, labels and the like).
+  for (const [key, raw] of Object.entries(value).slice(0, MAX_AGENT_METADATA_KEYS)) {
     if (typeof raw === "undefined" || raw === null) {
       continue;
     }
@@ -76,6 +93,8 @@ function parseRequest(payload: unknown): CheckoutRequest {
   }
 
   const email = data.customer?.email;
+  const destination = parseShipTo(data.ship_to);
+  if ("error" in destination) throw new Error(destination.error);
   return {
     items,
     success_url: webAddress(data.success_url ?? data.successUrl),
@@ -83,6 +102,8 @@ function parseRequest(payload: unknown): CheckoutRequest {
     metadata: normaliseMetadata(data.metadata),
     customer_email: typeof email === "string" && email ? email : undefined,
     locale: typeof data.locale === "string" ? (data.locale as CheckoutRequest["locale"]) : undefined,
+    dry_run: isDryRun(data.dry_run),
+    ...(destination.shipTo ? { ship_to: destination.shipTo } : {}),
   };
 }
 
@@ -90,25 +111,39 @@ export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
   const headers = getCorsHeaders(origin);
 
-  const stripe = getStripeClient();
-  if (!stripe) {
-    console.error("STRIPE_SECRET_KEY is not configured");
-    return NextResponse.json(
-      { error: "Stripe is not configured" },
-      { status: 500, headers }
-    );
-  }
-
   let payload: CheckoutRequest;
 
   try {
     const body = await request.json();
     payload = parseRequest(body);
   } catch (error) {
-    console.error("Invalid ACP checkout payload", error);
+    // A JSON parse error quotes part of the body, which can hold the buyer's email.
+    console.error("Invalid ACP checkout payload", errorForLog(error));
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Invalid JSON payload" },
       { status: 400, headers }
+    );
+  }
+
+  const country = visitorCountry(request.headers);
+  const idempotencyKey = request.headers.get("idempotency-key") || undefined;
+
+  if (payload.dry_run) {
+    // The caller here is the agent's server, not the shopper, so its country says nothing
+    // about where the order ships: leave it out of the quote.
+    const quote = quoteStoreCheckout(payload.items, { country: null, shipTo: payload.ship_to });
+    if ("error" in quote) {
+      return NextResponse.json({ error: quote.error }, { status: 400, headers });
+    }
+    return NextResponse.json({ protocol: "acp-draft-2024-12", ...quote }, { headers });
+  }
+
+  const stripe = getStripeClient();
+  if (!stripe) {
+    console.error("STRIPE_SECRET_KEY is not configured");
+    return NextResponse.json(
+      { error: "Stripe is not configured" },
+      { status: 500, headers }
     );
   }
 
@@ -126,7 +161,11 @@ export async function POST(request: NextRequest) {
         endpoint: "checkout",
         origin: origin || "unknown",
       },
-      idempotencyKey: request.headers.get("idempotency-key") || undefined,
+      // A retry with the same idempotency key must send the same request to Stripe, and
+      // an agent may retry from another region: then the label leaves the country out.
+      labels: buildCheckoutLabels({ channel: "agent_api", country: idempotencyKey ? null : country }),
+      idempotencyKey,
+      shipTo: payload.ship_to,
     });
 
     if ("error" in result) {
@@ -147,9 +186,8 @@ export async function POST(request: NextRequest) {
       { headers }
     );
   } catch (error) {
-    // Log error type and message without sensitive details
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    console.error("Error creating ACP checkout session:", errorMessage);
+    // Stripe's error text can quote the buyer's email back; errorForLog masks it.
+    console.error("Error creating ACP checkout session:", errorForLog(error));
 
     return NextResponse.json(
       { error: "Failed to create checkout session" },

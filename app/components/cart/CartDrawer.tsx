@@ -3,16 +3,104 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+import GoesWithCart from './GoesWithCart';
 import { MAX_QUANTITY_PER_ITEM, useCart } from './CartProvider';
 import { CLOTHING_SIZES } from '@/app/lib/sizes';
-import { track } from '@/app/lib/analytics';
+import { linePriceText } from '@/app/lib/cart-line';
+import { getAnalyticsId, track } from '@/app/lib/analytics';
+import { getSourceTag } from '@/app/lib/source-tag';
+import ShippingNotice, { loadVisitorCountry } from '@/app/components/ShippingNotice';
+import FreeShippingNote from './FreeShippingNote';
+import CapOffer from './CapOffer';
+import FreeShippingPick from './FreeShippingPick';
+import { cartOfferField } from '@/app/lib/cap-offer';
+import { cartSuggestion, type SuggestionState } from '@/app/lib/cart-suggestion';
+import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
+import { isUsOnly, usOnlyNote } from '@/app/lib/us-only';
+import { cartLineHandle } from '@/app/lib/monthly-deal';
+import {
+  EUROPE,
+  europeNote,
+  europeShippingWords,
+  isEuropeCountry,
+  openEuropeCountries,
+  shipsToEurope,
+  type EuropeCountry,
+} from '@/app/lib/europe';
+import { deliveryTime, expressCartLine, expressFor } from '@/app/lib/delivery-time';
+import { expressCartCents } from '@/app/lib/shipping';
+import { expressCartShippingLine, toCents } from '@/app/lib/free-shipping';
+
+/** European countries open for orders (app/lib/europe.ts): fixed when the site is built, empty while all are off. */
+const EUROPE_OPEN = openEuropeCountries();
 
 export default function CartDrawer() {
-  const { cart, isOpen, closeCart, removeFromCart, updateQuantity, updateSize, subtotal } = useCart();
+  const { cart, isOpen, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, added, dismissAdded } =
+    useCart();
   const pathname = usePathname();
   const drawerRef = useRef<HTMLDivElement>(null);
   
   const isMonthlyDeals = pathname?.startsWith('/monthly-deals');
+  // Lines that keep the whole order to US addresses (app/lib/us-only.ts), said before Stripe's page.
+  // Checkout works this out again on the server; this is only the note.
+  const usOnlyLines = cart.filter((item) => isUsOnly(cartLineHandle(item), item.color)).map((item) => item.title);
+  // Whether this cart can go express: not with the cap or the Operator Turnaround hoodie in it.
+  const cartExpress = expressFor(cart.map((item) => cartLineHandle(item)));
+  // The shopper's Express choice. Stripe's page can't offer a rate to the US alone, so it is made here,
+  // and checkout then takes US addresses only and asks for a phone number (app/lib/store-checkout.ts).
+  const [expressPicked, setExpressPicked] = useState(false);
+  // True from the Checkout press until Stripe's page opens, so a second press
+  // doesn't open a second checkout.
+  const [checkingOut, setCheckingOut] = useState(false);
+
+  // Where the order goes, once a European country is open (app/lib/europe.ts): '' is the US and
+  // Canada, as always. It starts on the visitor's own country when that one is open, until the
+  // shopper picks. The monthly deal has its own checkout and goes to the US only.
+  const offerEurope = EUROPE_OPEN.length > 0 && !isMonthlyDeals;
+  const [shipTo, setShipTo] = useState<EuropeCountry | ''>('');
+  const picked = useRef(false);
+  useEffect(() => {
+    if (EUROPE_OPEN.length === 0) return;
+    let active = true;
+    void loadVisitorCountry().then((country) => {
+      if (active && !picked.current && isEuropeCountry(country) && EUROPE_OPEN.includes(country)) setShipTo(country);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  const destination = offerEurope && shipTo ? shipTo : null;
+  // Express goes to the US only, never with a European destination or the monthly deal's own checkout.
+  const offerExpress = cartExpress && !destination && !isMonthlyDeals;
+  const express = offerExpress && expressPicked;
+  // The cart shows one suggestion at a time (app/lib/cart-suggestion.ts): the cap's line or the free-shipping
+  // pick where one fits, else one "goes with" pick. Both lines report here; neither shows with a European destination.
+  const [capOfferState, setCapOfferState] = useState<SuggestionState>('pending');
+  const [freeShippingPickState, setFreeShippingPickState] = useState<SuggestionState>('pending');
+  const suggestion = cartSuggestion({
+    capOffer: destination ? 'none' : capOfferState,
+    freeShippingPick: destination ? 'none' : freeShippingPickState,
+  });
+  // Open European countries every line can go to, for the US and Canada notice: none while all are closed.
+  const cartAlsoTo = offerEurope
+    ? EUROPE_OPEN.filter((country) => cart.every((item) => shipsToEurope(country, cartLineHandle(item), item.color)))
+    : [];
+  // Lines that can't go to the chosen European country; checkout refuses them too, on the server.
+  const notToDestination = destination
+    ? cart
+        .filter((item) => !shipsToEurope(destination, cartLineHandle(item), item.color))
+        .map((item) => item.title)
+    : [];
+
+  // Coming back from Stripe with the Back button can restore this page as it was left,
+  // button still busy: free it again.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setCheckingOut(false);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
 
   // Handle click outside to close
   useEffect(() => {
@@ -43,10 +131,17 @@ export default function CartDrawer() {
   // as the close control. Measured on open, since the header's height varies.
   const [top, setTop] = useState(0);
   useLayoutEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen && !added) return;
     const header = document.querySelector('header');
     setTop(header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 0);
-  }, [isOpen]);
+  }, [isOpen, added]);
+
+  // The note after an add that left the cart closed goes away on its own.
+  useEffect(() => {
+    if (!added) return;
+    const timer = window.setTimeout(dismissAdded, 5000);
+    return () => window.clearTimeout(timer);
+  }, [added, dismissAdded]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -108,7 +203,8 @@ export default function CartDrawer() {
   }, [isOpen]);
 
   const handleCheckout = async () => {
-    if (cart.length === 0) return;
+    if (cart.length === 0 || checkingOut) return;
+    setCheckingOut(true);
 
     const flow = isMonthlyDeals ? 'monthly_deals' : 'catalog';
     track('checkout_started', {
@@ -130,7 +226,16 @@ export default function CartDrawer() {
         },
         body: JSON.stringify({
           items: cart,
-          subtotal
+          subtotal,
+          channel: 'site',
+          analytics_id: getAnalyticsId(),
+          source_tag: getSourceTag(),
+          // Checkout tags the order only if the cart really holds the cap (app/lib/cap-offer.ts).
+          cart_offer: cartOfferField(cart),
+          ...(destination ? { ship_to: destination } : {}),
+          ...(express ? { express: true } : {}),
+          // Stripe's Back arrow returns to this page with the cart open (app/lib/cart-open.ts).
+          return_path: window.location.pathname,
         }),
       });
 
@@ -151,9 +256,10 @@ export default function CartDrawer() {
       console.error('Error creating checkout:', error);
       const reason = error instanceof Error ? error.message : '';
       track('checkout_failed', { reason: reason || 'unknown', flow });
+      setCheckingOut(false);
       alert(
         reason && reason !== 'Failed to create checkout session'
-          ? `${reason}. Please update your cart and try again.`
+          ? `${reason.replace(/\.$/, '')}. Please update your cart and try again.`
           : 'There was an error processing your order. Please try again.'
       );
     }
@@ -162,7 +268,30 @@ export default function CartDrawer() {
   // The drawer stays in the page so it can slide in and out. When closed it is
   // hidden (visibility), which also keeps it out of the tab order and screen readers;
   // on close, hiding waits until the 300ms slide-out has finished.
+  const itemCount = cart.reduce((count, item) => count + item.quantity, 0);
+
   return (
+    <>
+    {added && !isOpen && (
+      <div
+        style={{ top: top + 8 }}
+        className="fixed inset-x-3 z-[36] flex items-center gap-3 border-2 border-dark bg-club-slip px-3 py-2 shadow-hard-sm sm:left-auto sm:right-4 sm:w-[380px]"
+      >
+        <p role="status" className="min-w-0 flex-1 truncate text-sm">
+          <span className="font-semibold">Added{added.options ? ` ${added.options}` : ''}:</span> {added.title}
+        </p>
+        <button onClick={openCart} className="btn btn-primary min-h-[44px] shrink-0 px-3 text-sm">
+          View cart ({itemCount})
+        </button>
+        <button
+          onClick={dismissAdded}
+          aria-label="Close"
+          className="min-h-[44px] min-w-[32px] shrink-0 font-mono text-lg leading-none hover:text-primary"
+        >
+          ×
+        </button>
+      </div>
+    )}
     <div
       style={{ top }}
       className={`fixed inset-x-0 bottom-0 z-[35] motion-reduce:[transition:none] ${
@@ -183,21 +312,23 @@ export default function CartDrawer() {
         aria-modal="true"
         aria-labelledby="cart-title"
         tabIndex={-1}
-        className={`absolute bottom-0 right-0 top-0 flex w-full outline-none max-w-md flex-col border-l-2 border-dark bg-club-slip p-5 shadow-[-10px_0_0_#22221E] transition-transform duration-300 motion-reduce:transition-none sm:w-[420px] sm:p-6 ${
+        // One scrolling panel, with Checkout pinned at its foot: on a phone, a small scroll box inside a
+        // tall fixed footer cut lines and picks off.
+        className={`absolute bottom-0 right-0 top-0 flex w-full flex-col overflow-y-auto overscroll-contain border-l-2 border-dark bg-club-slip px-5 pt-5 shadow-[-10px_0_0_#22221E] outline-none transition-transform duration-300 motion-reduce:transition-none max-w-md sm:w-[420px] sm:px-6 sm:pt-6 ${
           isOpen ? 'translate-x-0 ease-out' : 'translate-x-[calc(100%+12px)] ease-in'
         }`}
       >
         <div className="border-b-2 border-dashed border-dark pb-4">
           <div>
             <p className="micro">A–OK / Store receipt</p>
-            <h2 id="cart-title" className="display-heading mt-1 text-5xl">
+            <h2 id="cart-title" className="display-heading mt-1 text-4xl sm:text-5xl">
               Your cart
             </h2>
           </div>
         </div>
 
         {cart.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center text-center">
+          <div className="flex flex-1 flex-col items-center justify-center pb-5 text-center">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="24"
@@ -225,7 +356,7 @@ export default function CartDrawer() {
           </div>
         ) : (
           <>
-            <div className="-mx-1 flex-1 overflow-y-auto px-1 py-2">
+            <div className="flex-1 py-2">
               {cart.map((item) => (
                 <div key={item.id} className="flex border-b border-dashed border-dark py-3 text-sm">
                   <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden border-2 border-dark bg-club-yellow">
@@ -240,7 +371,15 @@ export default function CartDrawer() {
                   <div className="ml-3 flex min-w-0 flex-1 flex-col">
                     <div className="flex justify-between gap-2 text-sm font-semibold">
                       <h3 className="truncate text-sm font-semibold">{item.title}</h3>
-                      <p className="shrink-0 font-mono text-sm">${item.price.toFixed(2)}</p>
+                      {/* The line's total; from 2 on, the single price under it. */}
+                      <p className="shrink-0 text-right font-mono text-sm">
+                        {linePriceText(item.price, item.quantity).total}
+                        {item.quantity > 1 && (
+                          <span className="block text-[11px] font-normal text-dark-light">
+                            {linePriceText(item.price, item.quantity).each}
+                          </span>
+                        )}
+                      </p>
                     </div>
                     <div className="mt-0.5 flex flex-wrap gap-x-3 font-mono text-[11px] uppercase text-dark-light">
                       {item.size && CLOTHING_SIZES.includes(item.size) && <span>Size: {item.size}</span>}
@@ -291,24 +430,121 @@ export default function CartDrawer() {
                   </div>
                 </div>
               ))}
+              {/* The monthly deal has its own checkout, so it gets no picks; the panel still fills in
+                  handles there, for the shipping note. */}
+              <GoesWithCart showPicks={!isMonthlyDeals && suggestion === 'goes-with'} />
+              <div className="mt-2">
+                {offerEurope && (
+                  <label className="mb-3 flex items-center justify-between gap-3 text-xs">
+                    <span className="micro">Ship to</span>
+                    <select
+                      value={shipTo}
+                      onChange={(event) => {
+                        picked.current = true;
+                        const value = event.target.value;
+                        setShipTo(isEuropeCountry(value) ? value : '');
+                      }}
+                      className="min-h-[40px] border-2 border-dark bg-white px-2 font-mono text-xs"
+                    >
+                      <option value="">US or Canada</option>
+                      {EUROPE_OPEN.map((country) => (
+                        <option key={country} value={country}>
+                          {EUROPE[country].label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {/* The cap ships to the US only, and the monthly deal has its own checkout, so neither gets the offer.
+                    Express is charged on every order, so with it ticked neither line suggests anything for free shipping;
+                    the pick covers the carts under the mark that the cap's line doesn't (Canada, a cart holding the cap).
+                    The cap's line wins if both ever fit, so the cart never shows two. */}
+                {!destination && <CapOffer hidden={isMonthlyDeals || express} onState={setCapOfferState} />}
+                {!destination && (
+                  <FreeShippingPick
+                    hidden={isMonthlyDeals || suggestion === 'cap-offer'}
+                    express={express}
+                    onState={setFreeShippingPickState}
+                  />
+                )}
+                {/* Norway pays its shipping on every order, so the free-shipping line is only for the rest. Express is
+                    charged on every order too, so with it ticked the cart says what express costs instead. */}
+                {express ? (
+                  <p className="mb-3 text-sm font-semibold" aria-live="polite">
+                    {expressCartShippingLine(
+                      expressCartCents(cart.map((item) => ({ handle: cartLineHandle(item), quantity: item.quantity }))),
+                      toCents(subtotal)
+                    )}
+                  </p>
+                ) : (
+                  (!destination || EUROPE[destination].freeFromCents !== null) && <FreeShippingNote />
+                )}
+                {destination ? (
+                  <div className="mt-1">
+                    <p className="micro text-[10px] text-dark-light">
+                      Ships to {EUROPE[destination].name}. Shipping {europeShippingWords(destination)}. Taxes calculated at checkout.
+                    </p>
+                    <p className="mt-1 text-xs text-dark-light">{deliveryTime(undefined, [destination])}</p>
+                    {notToDestination.length > 0 && (
+                      <p role="note" className="mt-2 border-2 border-dark bg-club-yellow px-3 py-2 text-xs">
+                        {europeNote(destination, notToDestination)}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <ShippingNotice
+                      className="mt-1"
+                      detail="Shipping and taxes calculated at checkout."
+                      countries={usOnlyLines.length > 0 ? ['US'] : undefined}
+                      alsoTo={cartAlsoTo}
+                      limit={usOnlyLines.length > 0 ? usOnlyNote(usOnlyLines) : undefined}
+                    />
+                    {/* Paid express, chosen here, where this cart can go express (expressFor). */}
+                    {offerExpress && (
+                      <label className="mt-2 flex items-start gap-2 text-xs text-dark-light">
+                        <input
+                          type="checkbox"
+                          className="mt-0.5"
+                          checked={expressPicked}
+                          onChange={(event) => setExpressPicked(event.target.checked)}
+                        />
+                        <span>
+                          <span className="font-bold text-dark">Express to a US address</span>: {expressCartLine()}
+                        </span>
+                      </label>
+                    )}
+                    {/* The Christmas dates are for the US and Canada only. */}
+                    <ChristmasOrderBy
+                      placement="cart"
+                      express={express}
+                      expressOffered={offerExpress}
+                      className="mt-1"
+                      lines={cart.map((item) => ({ handle: cartLineHandle(item), color: item.color }))}
+                    />
+                  </>
+                )}
+              </div>
             </div>
-            <div className="border-t-2 border-dashed border-dark pt-4">
+            <div className="sticky bottom-0 -mx-5 border-t-2 border-dashed border-dark bg-club-slip px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
               <div className="flex justify-between text-lg font-bold">
                 <p>SUBTOTAL</p>
                 <p className="font-mono">${subtotal.toFixed(2)}</p>
               </div>
-              <p className="micro mt-1 text-[10px] text-dark-light">
-                Shipping and taxes calculated at checkout.
-              </p>
-              <div className="mt-4">
+              <div className="mt-3">
+                {/* aria-disabled rather than disabled, so focus stays on the button while it works. */}
                 <button
                   onClick={handleCheckout}
-                  className="btn btn-primary min-h-[52px] w-full justify-between"
+                  aria-disabled={checkingOut}
+                  className="btn btn-primary min-h-[52px] w-full justify-between aria-disabled:cursor-wait aria-disabled:opacity-60"
                 >
-                  Checkout <span aria-hidden="true">↗</span>
+                  {checkingOut ? 'Opening checkout…' : 'Checkout'} <span aria-hidden="true">↗</span>
                 </button>
+                <span role="status" className="sr-only">
+                  {checkingOut ? 'Opening checkout' : ''}
+                </span>
               </div>
-              <div className="mt-3 flex justify-center text-xs">
+              <div className="mt-1 flex justify-center text-xs">
                 <button
                   onClick={closeCart}
                   className="micro min-h-[44px] px-2 underline underline-offset-4 hover:text-primary"
@@ -321,5 +557,6 @@ export default function CartDrawer() {
         )}
       </div>
     </div>
+    </>
   );
 }

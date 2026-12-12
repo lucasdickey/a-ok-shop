@@ -1,0 +1,624 @@
+import { createHash, createHmac, timingSafeEqual } from "crypto";
+import { findCatalogVariant, type PrintfulLibraryFile } from "@/app/lib/catalog";
+import { isMonthlyDealVariant } from "@/app/lib/monthly-deal";
+import { getClothingSizes, isClothing } from "@/app/lib/sizes";
+import { SITE_URL } from "@/app/lib/site";
+import { cleanGiftMessage, withoutGiftMessage } from "@/app/lib/gift-message";
+import { EXPRESS_COUNTRY } from "@/app/lib/shipping";
+
+/*
+ * Sends a paid order to Printful, so nobody has to place it by hand.
+ *
+ * Each catalog variant's SKU is "printful-<id>": the Printful catalog variant (blank, colour and
+ * size). The product's `printful` field in product-catalog.json says which print file goes on which
+ * colour; Printful fetches the file from a signed link to the private print-files archive
+ * (app/api/printful/print-file). All-over prints are sent as a Printful product template instead,
+ * and art that lives only in the owner's Printful file library as that file's id (`libraryFile`).
+ * Embroidered caps send their file as the "embroidery_front" placement, with the design's thread
+ * colours as the item's `thread_colors` option and `embroidery_type` "flat", as Printful's v1
+ * catalog (product 1686) and its hat order example give them.
+ *
+ * Express: an order the buyer paid express for (app/lib/shipping.ts) asks Printful's shipping rates for
+ * that very parcel and address, and goes with the rate Printful calls Express. Printful's order docs
+ * name no fixed method id for it, so none is guessed. With no such rate offered, no phone number
+ * (Printful's express needs one), or an address outside the US (express was priced for US
+ * addresses), the order goes to the owner by hand, saying why: never quietly as standard.
+ *
+ * Safety rules:
+ * - Never twice: the Printful order's external id comes from the Stripe payment, and the order is
+ *   looked up by that id before it is created, and again after any error.
+ * - Never lost: every outcome is returned for the owner's email; the webhook retries failures.
+ * - Never after a hand-off: once the owner has been told to place an order by hand, a later
+ *   delivery of the same payment never sends it to Printful (SendOptions.handedOff).
+ * - Drafts until PRINTFUL_AUTO_CONFIRM is "true"; off without PRINTFUL_API_TOKEN or without
+ *   REDIS_URL (the webhook needs Redis to remember what it has told the owner); Stripe test-mode
+ *   orders are skipped unless PRINTFUL_SEND_TEST_ORDERS is "true", and then only ever drafts.
+ */
+
+const PRINTFUL_API = "https://api.printful.com";
+const REQUEST_TIMEOUT_MS = 25_000;
+
+/** The parts of a paid order Printful needs. The webhook's Order has these and more. */
+export type FulfilmentOrder = {
+  sessionId: string;
+  paymentIntentId: string | null;
+  livemode: boolean;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  shippingName: string;
+  shippingAddress: {
+    line1?: string | null;
+    line2?: string | null;
+    city?: string | null;
+    state?: string | null;
+    postal_code?: string | null;
+    country?: string | null;
+  } | null;
+  items: Array<{
+    name: string;
+    quantity: number;
+    size: string;
+    color: string;
+    variantId: string;
+    sku: string;
+    /** What the customer paid for this line, in cents, after any discount. */
+    amountTotal: number;
+  }>;
+  /** The buyer's gift note (app/lib/gift-message.ts), printed on the packing slip. "" or absent: none. */
+  giftMessage?: string;
+  /** The buyer paid for express shipping: Printful must ship it express. */
+  express?: boolean;
+};
+
+export type PrintfulSettings = {
+  /** Printful private token. Without it, nothing is sent. */
+  token?: string;
+  /**
+   * REDIS_URL is set. Without it nothing is sent either: the webhook can't remember that it told
+   * the owner "retrying" or "place it by hand", so a later run could leave an order unplaced with
+   * nobody told, or send Printful an order the owner was told to place by hand.
+   */
+  redis: boolean;
+  /** Only for an account-level token: which Printful store to use. */
+  storeId?: string;
+  /** "true": orders are confirmed (and charged) at once. Otherwise they wait as drafts. */
+  autoConfirm: boolean;
+  /** "true": Stripe test-mode orders are sent too, always as drafts. */
+  sendTestOrders: boolean;
+  /** Where Printful fetches print files: a copy of the archive at this address… */
+  fileBaseUrl?: string;
+  /** …or the private archive itself, through the shop's signed link (needs a read-only GitHub token). */
+  printFilesToken?: string;
+  siteUrl: string;
+};
+
+export function printfulSettings(env: Record<string, string | undefined> = process.env): PrintfulSettings {
+  const text = (value: string | undefined) => value?.trim() || undefined;
+  return {
+    token: text(env.PRINTFUL_API_TOKEN),
+    redis: Boolean(text(env.REDIS_URL)),
+    storeId: text(env.PRINTFUL_STORE_ID),
+    autoConfirm: env.PRINTFUL_AUTO_CONFIRM?.trim() === "true",
+    sendTestOrders: env.PRINTFUL_SEND_TEST_ORDERS?.trim() === "true",
+    fileBaseUrl: text(env.PRINTFUL_FILE_BASE_URL),
+    printFilesToken: text(env.PRINT_FILES_GITHUB_TOKEN),
+    siteUrl: SITE_URL,
+  };
+}
+
+/* ------------------------------------------------------------------ external id */
+
+const EXTERNAL_ID = /^[A-Za-z0-9_-]{1,32}$/;
+
+/**
+ * The Printful order's external id: the same for every retry of one paid order, so Printful never
+ * gets it twice. Printful allows up to 32 letters, digits, dashes and underscores, which fits a
+ * Stripe payment id (pi_…). A Checkout Session id is longer, so one without a payment (a 100%
+ * discount) uses a hash of it.
+ */
+export function printfulExternalId(order: Pick<FulfilmentOrder, "sessionId" | "paymentIntentId">): string {
+  if (order.paymentIntentId && EXTERNAL_ID.test(order.paymentIntentId)) return order.paymentIntentId;
+  if (EXTERNAL_ID.test(order.sessionId)) return order.sessionId;
+  return `cs_${createHash("sha256").update(order.sessionId).digest("hex").slice(0, 29)}`;
+}
+
+/** The lock every run holds while it looks up or creates this order in Printful, or records its hand-off. */
+export function printfulLockKey(order: Pick<FulfilmentOrder, "sessionId" | "paymentIntentId">): string {
+  return `printful:${printfulExternalId(order)}`;
+}
+
+/* ------------------------------------------------------------------ print-file links */
+
+/** A print file's path in the archive: merch/<run>/<file>.png or .jpg, nothing else. */
+export function isPrintFilePath(path: string): boolean {
+  const parts = path.split("/");
+  return (
+    parts.length === 3 &&
+    parts[0] === "merch" &&
+    parts.slice(1).every((part) => /^[A-Za-z0-9._-]+$/.test(part) && part !== "." && part !== "..") &&
+    /\.(png|jpe?g)$/i.test(parts[2])
+  );
+}
+
+function linkKey(secret: string): Buffer {
+  return createHash("sha256").update(`a-ok print-file link\n${secret}`).digest();
+}
+
+/** Signature that lets Printful (and only someone with the link) fetch one print file. */
+export function signPrintFilePath(path: string, secret: string): string {
+  return createHmac("sha256", linkKey(secret)).update(path).digest("base64url");
+}
+
+export function verifyPrintFilePath(path: string, signature: string, secret: string): boolean {
+  const expected = Buffer.from(signPrintFilePath(path, secret));
+  const given = Buffer.from(signature);
+  return expected.length === given.length && timingSafeEqual(expected, given);
+}
+
+/** The address Printful fetches a print file from, or null when no file source is set up. */
+export function printFileUrl(path: string, settings: PrintfulSettings): string | null {
+  if (settings.fileBaseUrl) {
+    return `${settings.fileBaseUrl.replace(/\/+$/, "")}/${path.split("/").map(encodeURIComponent).join("/")}`;
+  }
+  if (settings.printFilesToken) {
+    const query = new URLSearchParams({ path, sig: signPrintFilePath(path, settings.printFilesToken) });
+    return `${settings.siteUrl}/api/printful/print-file?${query.toString()}`;
+  }
+  return null;
+}
+
+/* ------------------------------------------------------------------ embroidery */
+
+/**
+ * Printful's standard embroidery threads, by the hex code its API takes for each (1839 Red is
+ * #CC3333). The list is Printful's own, as its order API quotes it when an embroidered item's
+ * `thread_colors` option is missing or wrong. A design may use up to six of them.
+ */
+export const PRINTFUL_THREAD_COLORS: readonly string[] = [
+  "#FFFFFF", "#000000", "#96A1A8", "#A67843", "#FFCC00", "#E25C27", "#CC3366", "#CC3333",
+  "#660000", "#333366", "#005397", "#3399FF", "#6B5294", "#01784E", "#7BA35A",
+];
+
+const MAX_THREAD_COLORS = 6;
+
+/** The design's thread colours as Printful names them, or null when any is missing or not on its list. */
+export function printfulThreadColors(colors: readonly string[] | undefined): string[] | null {
+  const wanted = (colors ?? []).map((color) => color.trim().toUpperCase());
+  if (wanted.length === 0 || wanted.length > MAX_THREAD_COLORS) return null;
+  return wanted.every((color) => PRINTFUL_THREAD_COLORS.includes(color)) ? Array.from(new Set(wanted)) : null;
+}
+
+/* ------------------------------------------------------------------ order mapping */
+
+export type PrintfulItem = {
+  variant_id: number;
+  quantity: number;
+  name?: string;
+  retail_price?: string;
+  files?: PrintfulItemFile[];
+  /** Item options, such as an embroidery's thread colours and type. */
+  options?: Array<{ id: string; value: string | string[] }>;
+  product_template_id?: number;
+};
+
+/** A print file as Printful's order takes it: fetched from a link, or already in the owner's file library. */
+export type PrintfulItemFile =
+  | { type: string; url: string }
+  | { type: string; id: number; position: PrintfulLibraryFile["position"] & { limit_to_print_area: true } };
+
+export type PrintfulOrderRequest = {
+  external_id: string;
+  /** "STANDARD", or the id of the rate Printful offers as Express for this order (expressRate). */
+  shipping: string;
+  recipient: {
+    name: string;
+    address1: string;
+    address2?: string;
+    city: string;
+    state_code?: string;
+    country_code: string;
+    zip: string;
+    phone?: string;
+    email?: string;
+  };
+  items: PrintfulItem[];
+  /**
+   * The buyer's gift note, as the packing slip's message. Printful's v1 docs describe it as the packing
+   * slip message from the store settings, which an order can override; they give no length limit.
+   * Only the message is sent, so the slip's email, phone and logo should stay as the store has them
+   * (the docs suggest this, but don't say it outright). Printful also takes a separate `gift`
+   * object (subject and message) that prints on the slip; it isn't used.
+   */
+  packing_slip?: { message: string };
+};
+
+export type PrintfulPlan =
+  /** `express`: ship by Printful's Express rate, looked up when the order is sent. */
+  | { kind: "order"; request: PrintfulOrderRequest; express: boolean }
+  | { kind: "nothing-to-ship" }
+  | { kind: "by-hand"; reasons: string[] };
+
+/** Countries where Printful needs a state or province code. */
+const NEEDS_STATE = new Set(["US", "CA", "AU"]);
+
+function option(options: Array<{ name: string; value: string }> | undefined, name: string): string | undefined {
+  return options?.find((o) => o.name.toLowerCase() === name)?.value;
+}
+
+/** One order line as a Printful item, null for a line with nothing to ship, or the reason it can't be sent. */
+function mapLine(
+  line: FulfilmentOrder["items"][number],
+  settings: PrintfulSettings
+): { item: PrintfulItem } | null | { reason: string } {
+  const label = line.name || "An item";
+  if (isMonthlyDealVariant(line.variantId)) {
+    return { reason: `${label}: the monthly deal isn't linked to a Printful product` };
+  }
+  const found = findCatalogVariant(line.variantId);
+  if (!found) return { reason: `${label}: not found in the shop's catalog` };
+  const { product, variant } = found;
+
+  if ((product.tags ?? []).some((tag) => tag.toLowerCase() === "digital")) return null;
+
+  const sku = variant.sku ?? "";
+  const printfulVariant = /^printful-(\d+)$/.exec(sku)?.[1];
+  if (!printfulVariant) return { reason: `${label}: has no Printful variant in the catalog` };
+  if (line.sku && line.sku !== sku) {
+    return { reason: `${label}: the order's SKU ${line.sku} no longer matches the catalog's ${sku}` };
+  }
+
+  // The variant must be exactly what the customer picked, or Printful prints the wrong thing.
+  const variantSize = option(variant.selectedOptions, "size");
+  const variantColor = option(variant.selectedOptions, "color");
+  if (isClothing(product.productType, product.tags)) {
+    if (!line.size || !getClothingSizes(product).includes(line.size)) {
+      return { reason: `${label}: size ${line.size || "(none)"} isn't made on this garment` };
+    }
+    if (variantSize !== line.size) {
+      return { reason: `${label}: the catalog variant is size ${variantSize ?? "(none)"}, the order says ${line.size}` };
+    }
+  }
+  if (line.color && variantColor && line.color !== variantColor) {
+    return { reason: `${label}: the catalog variant is ${variantColor}, the order says ${line.color}` };
+  }
+
+  const design = product.printful;
+  if (!design) return { reason: `${label}: no print file on record for ${product.handle}` };
+
+  const item: PrintfulItem = {
+    variant_id: Number(printfulVariant),
+    quantity: line.quantity,
+    name: line.name,
+    retail_price: (line.amountTotal / Math.max(line.quantity, 1) / 100).toFixed(2),
+  };
+
+  if (design.template) return { item: { ...item, product_template_id: design.template } };
+  if (design.placement === "all-over") {
+    return { reason: `${label}: an all-over print needs its design saved in Printful as a product template` };
+  }
+  if (design.placement !== "front" && design.placement !== "embroidery_front") {
+    return { reason: `${label}: the shop doesn't know how to send a ${String(design.placement)} design to Printful` };
+  }
+
+  // Embroidery: Printful stitches the file in the thread colours the order names, so an order with none,
+  // or one off its standard list, goes by hand rather than as something Printful would guess at.
+  let options: PrintfulItem["options"];
+  if (design.placement === "embroidery_front") {
+    const threads = printfulThreadColors(design.threadColors);
+    if (!threads) return { reason: `${label}: its embroidery has no thread colours from Printful's standard list on record` };
+    options = [
+      { id: "embroidery_type", value: "flat" },
+      { id: "thread_colors", value: threads },
+    ];
+  }
+
+  if (design.libraryFile) {
+    const { id, position } = design.libraryFile;
+    if (!Number.isSafeInteger(id) || id <= 0) return { reason: `${label}: the Printful library file id ${id} isn't valid` };
+    return { item: { ...item, files: [{ type: "front", id, position: { ...position, limit_to_print_area: true } }] } };
+  }
+
+  const color = variantColor ?? line.color;
+  const path = design.files[color];
+  if (!path) return { reason: `${label}: no print file on record for ${color}` };
+  if (!isPrintFilePath(path)) return { reason: `${label}: the print file path ${path} isn't in the archive's merch folder` };
+  const url = printFileUrl(path, settings);
+  if (!url) return { reason: "Print files can't be reached: set PRINT_FILES_GITHUB_TOKEN (or PRINTFUL_FILE_BASE_URL)" };
+  return { item: { ...item, files: [{ type: design.placement, url }], ...(options ? { options } : {}) } };
+}
+
+/**
+ * The Printful order for a paid order, or why it has to be placed by hand. All or nothing: if any
+ * line can't be sent, none is, so a parcel is never split between Printful and a hand order.
+ */
+export function planPrintfulOrder(order: FulfilmentOrder, settings: PrintfulSettings): PrintfulPlan {
+  const reasons: string[] = [];
+  const items: PrintfulItem[] = [];
+  for (const line of order.items) {
+    const mapped = mapLine(line, settings);
+    if (mapped === null) continue;
+    if ("reason" in mapped) reasons.push(mapped.reason);
+    else items.push(mapped.item);
+  }
+  if (!reasons.length && !items.length) return { kind: "nothing-to-ship" };
+
+  const address = order.shippingAddress;
+  const country = address?.country?.toUpperCase() ?? "";
+  const name = order.shippingName || order.customerName;
+  if (!address?.line1 || !address.city || !address.postal_code || !country || !name) {
+    reasons.push("The order has no complete shipping address");
+  } else if (NEEDS_STATE.has(country) && !address.state) {
+    reasons.push("The shipping address has no state or province");
+  }
+  if (order.express && country && country !== EXPRESS_COUNTRY) {
+    reasons.push(
+      `The buyer paid for Express, which is priced for US addresses, but the address is in ${country}. Check in Printful whether it offers Express there and at what cost before placing it`
+    );
+  }
+  if (order.express && !order.customerPhone) {
+    reasons.push("The buyer paid for Express but gave no phone number, which Printful's Express needs");
+  }
+  if (reasons.length) return { kind: "by-hand", reasons: Array.from(new Set(reasons)) };
+  // Cleaned again here, so nothing but plain text of the right length ever reaches the slip.
+  const giftMessage = cleanGiftMessage(order.giftMessage);
+
+  return {
+    kind: "order",
+    express: Boolean(order.express),
+    request: {
+      external_id: printfulExternalId(order),
+      shipping: "STANDARD",
+      recipient: {
+        name,
+        address1: address!.line1!,
+        ...(address!.line2 ? { address2: address!.line2 } : {}),
+        city: address!.city!,
+        ...(address!.state ? { state_code: address!.state } : {}),
+        country_code: country,
+        zip: address!.postal_code!,
+        ...(order.customerPhone ? { phone: order.customerPhone } : {}),
+        ...(order.customerEmail ? { email: order.customerEmail } : {}),
+      },
+      items,
+      ...(giftMessage ? { packing_slip: { message: giftMessage } } : {}),
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ Printful API */
+
+export class PrintfulError extends Error {
+  /** HTTP status, or 0 when Printful didn't answer (the request may still have gone through). */
+  readonly status: number;
+  /** Worth trying again later (Printful busy or down, or a token problem the owner can fix). */
+  readonly retry: boolean;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "PrintfulError";
+    this.status = status;
+    this.retry = status === 0 || status === 401 || status === 403 || status === 408 || status === 409 || status === 429 || status >= 500;
+  }
+}
+
+export type PrintfulOrder = { id: number; external_id: string | null; status: string };
+
+type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
+
+async function printfulRequest(
+  settings: PrintfulSettings,
+  fetchImpl: FetchLike,
+  method: "GET" | "POST",
+  path: string,
+  body?: unknown
+): Promise<{ status: number; result: unknown }> {
+  const headers: Record<string, string> = { Authorization: `Bearer ${settings.token}` };
+  if (settings.storeId) headers["X-PF-Store-Id"] = settings.storeId;
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+
+  let response: Response;
+  try {
+    response = await fetchImpl(`${PRINTFUL_API}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch (error) {
+    throw new PrintfulError(`Printful didn't answer ${method} ${path.split("?")[0]}: ${(error as Error).message}`, 0);
+  }
+
+  const text = await response.text().catch(() => "");
+  let json: { result?: unknown; error?: { message?: string } } | null = null;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    // Not JSON: keep the text for the error message.
+  }
+  if (!response.ok) {
+    const detail = json?.error?.message || (typeof json?.result === "string" ? json.result : "") || text.slice(0, 200);
+    throw new PrintfulError(`Printful ${method} ${path.split("?")[0]}: ${response.status} ${detail}`.trim(), response.status);
+  }
+  return { status: response.status, result: json?.result };
+}
+
+/** The Printful order with this external id, or null if there is none. */
+export async function findPrintfulOrder(
+  externalId: string,
+  settings: PrintfulSettings,
+  fetchImpl: FetchLike = fetch
+): Promise<PrintfulOrder | null> {
+  try {
+    const { result } = await printfulRequest(settings, fetchImpl, "GET", `/orders/@${encodeURIComponent(externalId)}`);
+    return result as PrintfulOrder;
+  } catch (error) {
+    if (error instanceof PrintfulError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+async function createPrintfulOrder(
+  request: PrintfulOrderRequest,
+  confirm: boolean,
+  settings: PrintfulSettings,
+  fetchImpl: FetchLike
+): Promise<PrintfulOrder> {
+  const { result } = await printfulRequest(settings, fetchImpl, "POST", `/orders?confirm=${confirm}`, request);
+  return result as PrintfulOrder;
+}
+
+/** One of Printful's shipping rates for a parcel (POST /shipping/rates). */
+export type PrintfulRate = { id: string; name?: string; rate?: string; currency?: string };
+
+/** The rate Printful offers as Express among these, or null: its id "EXPRESS", else the first named Express. */
+export function pickExpressRate(rates: readonly PrintfulRate[]): PrintfulRate | null {
+  const valid = rates.filter((rate) => rate && typeof rate.id === "string" && rate.id);
+  return (
+    valid.find((rate) => rate.id.toUpperCase() === "EXPRESS") ??
+    valid.find((rate) => /express/i.test(rate.name ?? "") || /express/i.test(rate.id)) ??
+    null
+  );
+}
+
+/** Printful's shipping rates for this order's parcel and address. */
+async function printfulRates(
+  request: PrintfulOrderRequest,
+  settings: PrintfulSettings,
+  fetchImpl: FetchLike
+): Promise<PrintfulRate[]> {
+  const { address1, city, country_code, state_code, zip, phone } = request.recipient;
+  const { result } = await printfulRequest(settings, fetchImpl, "POST", "/shipping/rates", {
+    recipient: { address1, city, country_code, ...(state_code ? { state_code } : {}), zip, ...(phone ? { phone } : {}) },
+    items: request.items.map((item) => ({ variant_id: item.variant_id, quantity: item.quantity })),
+    currency: "USD",
+  });
+  return Array.isArray(result) ? (result as PrintfulRate[]) : [];
+}
+
+/** "Express rate ($12.34)" */
+function rateWords(rate: PrintfulRate): string {
+  const name = (rate.name ?? "").trim() || rate.id;
+  const price = rate.rate ? ` (${rate.currency && rate.currency !== "USD" ? `${rate.currency} ` : "$"}${rate.rate})` : "";
+  return `${name}${price}`;
+}
+
+/* ------------------------------------------------------------------ sending */
+
+export type FulfilmentResult =
+  /** Not sent: Printful isn't set up, or a Stripe test order. */
+  | { status: "off"; reason: string }
+  | { status: "nothing-to-ship" }
+  /**
+   * Not sent: something in the order can't be mapped, or an earlier run handed it to the owner.
+   * The owner places it by hand. `externalId` is set when an earlier attempt may have reached
+   * Printful, so the owner should search Printful for it first.
+   */
+  | { status: "by-hand"; reasons: string[]; externalId?: string }
+  /** Printful has the order (made now, or by an earlier attempt). */
+  | {
+      status: "sent";
+      externalId: string;
+      printfulId: number;
+      printfulStatus: string;
+      alreadyThere: boolean;
+      /** For an express order made now: Printful's rate, by name and price, as "Express rate ($12.34)". */
+      shippingMethod?: string;
+    }
+  /** Printful refused or failed. `retry`: it may work later. */
+  | { status: "failed"; externalId: string; reason: string; retry: boolean };
+
+export type SendOptions = {
+  settings?: PrintfulSettings;
+  fetch?: FetchLike;
+  /**
+   * Runs the look-up-then-create step under a lock on `key`, so overlapping runs can't both create.
+   * Anything it throws other than a PrintfulError (such as "lock busy") is passed to the caller.
+   */
+  lock?: <T>(key: string, fn: () => Promise<T>) => Promise<T>;
+  /**
+   * Whether the owner has already been told to place this order by hand. Asked under the lock,
+   * before any Printful call; if so, nothing is sent and the result is "by-hand". The webhook
+   * records the hand-off under the same lock, so a run can't slip an order in between.
+   */
+  handedOff?: () => Promise<boolean>;
+};
+
+/**
+ * Why an order an earlier run handed to the owner isn't sent to Printful. Worded so it holds even if
+ * that run's email never went out (the hand-off is recorded before the email is sent).
+ */
+export const HANDED_OFF_REASON =
+  "An earlier attempt for this payment stopped sending it to Printful automatically, so the shop won't send it now";
+
+/**
+ * Sends a paid order to Printful once. Safe to call again for the same order (as Stripe retries
+ * do): it finds the order it made before instead of making another. Never throws a Printful
+ * failure; it returns it.
+ */
+export async function sendToPrintful(order: FulfilmentOrder, options: SendOptions = {}): Promise<FulfilmentResult> {
+  const settings = options.settings ?? printfulSettings();
+  const fetchImpl = options.fetch ?? fetch;
+  const lock = options.lock ?? (<T,>(_key: string, fn: () => Promise<T>) => fn());
+
+  if (!settings.token) return { status: "off", reason: "PRINTFUL_API_TOKEN isn't set" };
+  if (!settings.redis) {
+    return { status: "off", reason: "REDIS_URL isn't set, and the shop needs Redis to keep track of each order it sends" };
+  }
+  if (!order.livemode && !settings.sendTestOrders) {
+    return { status: "off", reason: "this is a Stripe test-mode order (PRINTFUL_SEND_TEST_ORDERS isn't on)" };
+  }
+
+  const plan = planPrintfulOrder(order, settings);
+  if (plan.kind === "nothing-to-ship") return { status: "nothing-to-ship" };
+  if (plan.kind === "by-hand") return { status: "by-hand", reasons: plan.reasons };
+
+  const externalId = plan.request.external_id;
+  let request = plan.request;
+  let shippingMethod: string | undefined;
+  // Test-mode orders are never confirmed, so they can't cost money.
+  const confirm = settings.autoConfirm && order.livemode;
+  const sent = (found: PrintfulOrder, alreadyThere: boolean): FulfilmentResult => ({
+    status: "sent",
+    externalId,
+    printfulId: found.id,
+    printfulStatus: found.status,
+    alreadyThere,
+    ...(shippingMethod && !alreadyThere ? { shippingMethod } : {}),
+  });
+
+  try {
+    return await lock(printfulLockKey(order), async (): Promise<FulfilmentResult> => {
+      if (await options.handedOff?.()) return { status: "by-hand", reasons: [HANDED_OFF_REASON], externalId };
+      const existing = await findPrintfulOrder(externalId, settings, fetchImpl);
+      if (existing) return sent(existing, true);
+      if (plan.express) {
+        const rates = await printfulRates(plan.request, settings, fetchImpl);
+        const express = pickExpressRate(rates);
+        if (!express) {
+          const offered = rates.map(rateWords).join(", ") || "none";
+          return {
+            status: "by-hand",
+            reasons: [`The buyer paid for Express, but Printful offered no Express rate for this order (it offered: ${offered})`],
+          };
+        }
+        request = { ...plan.request, shipping: express.id };
+        shippingMethod = rateWords(express);
+      }
+      try {
+        return sent(await createPrintfulOrder(request, confirm, settings, fetchImpl), false);
+      } catch (error) {
+        // A timeout can hide a success, and a repeat is refused by its external id:
+        // either way, the order may be there now.
+        const again = await findPrintfulOrder(externalId, settings, fetchImpl).catch(() => null);
+        if (again) return sent(again, true);
+        throw error;
+      }
+    });
+  } catch (error) {
+    if (!(error instanceof PrintfulError)) throw error;
+    // Printful's error text can quote the order back: keep the buyer's gift note out of it, as it is logged.
+    const reason = withoutGiftMessage(error.message, request.packing_slip?.message);
+    return { status: "failed", externalId, reason, retry: error.retry };
+  }
+}

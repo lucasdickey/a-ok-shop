@@ -14,12 +14,16 @@ export type Product = {
   stripeProductId?: string; // Stripe product ID for this product
   featured?: boolean; // Whether this product is featured on homepage
   featuredOrder?: number; // Display order for featured products
+  /** Taken off the shop: hidden from every listing, feed and product page, and no longer for sale. Kept for past orders. */
+  archived?: boolean;
   /** Search and social-preview copy for the product page, from the product's copy file. */
   seo?: { title?: string; description?: string; socialTitle?: string; socialDescription?: string };
   /** Swatch color per Color option value, measured from the product's photos. */
   swatches?: Record<string, string>;
   /** Sizes supported by the specific garment blank, when different from the shop default. */
   supportedSizes?: string[];
+  /** How Printful prints this product, for orders sent to it automatically (app/lib/printful.ts). Server-only. */
+  printful?: PrintfulDesign;
   priceRange: {
     minVariantPrice: {
       amount: string;
@@ -99,6 +103,47 @@ export type Product = {
   publishedAt?: string;
 };
 
+/**
+ * What Printful needs to print a product, besides the blank's variant (each variant's SKU is
+ * "printful-<Printful catalog variant id>"). Written by the design tool when it sells a product.
+ */
+export type PrintfulDesign = {
+  /**
+   * "front": one chest print file per colour. "all-over": printed edge to edge, which needs `template`.
+   * "embroidery_front": stitched on the front of a cap, one file per colour, in `threadColors`.
+   */
+  placement: "front" | "all-over" | "embroidery_front";
+  /** Shop colour → the print file's path in the private print-files archive (lucasdickey/a-ok-print-files). */
+  files: Record<string, string>;
+  /** A Printful product template id: the design saved in Printful. Used instead of `files` when set. */
+  template?: number;
+  /**
+   * Embroidery only: the thread colours, as the hex codes Printful's API names its standard threads by
+   * (thread 1839 Red is #CC3333). See PRINTFUL_THREAD_COLORS in app/lib/printful.ts.
+   */
+  threadColors?: string[];
+  /**
+   * Front art that lives only in the owner's Printful file library, used for every colour in place
+   * of `files` (which is then empty). Printful takes a library file by its id; the position keeps
+   * it at its own size, since a file sent without one is stretched to fill the print area.
+   */
+  libraryFile?: PrintfulLibraryFile;
+};
+
+/** A file in the owner's Printful file library, and where it prints (Printful's item file `position`). */
+export type PrintfulLibraryFile = {
+  /** The file's id in Printful's file library. */
+  id: number;
+  /**
+   * In Printful's position units: the front print area is area_width × area_height, and the file
+   * sits width × height at top/left inside it. 150 units an inch, Printful's own frame for a tee
+   * front (1800 × 2400 = 12 × 16 in).
+   */
+  position: { area_width: number; area_height: number; width: number; height: number; top: number; left: number };
+};
+
+export type CatalogVariant = Product["variants"]["edges"][number]["node"];
+
 // Simplified product type for API responses derived from the static catalog
 export type SimpleProduct = {
   id: string;
@@ -111,6 +156,7 @@ export type SimpleProduct = {
   stripeProductId?: string;
   featured?: boolean;
   featuredOrder?: number;
+  archived?: boolean;
   seo?: { title?: string; description?: string; socialTitle?: string; socialDescription?: string };
   /** Swatch color per Color option value, measured from the product's photos. */
   swatches?: Record<string, string>;
@@ -127,6 +173,9 @@ export type SimpleProduct = {
         id: string;
         url: string;
         altText: string;
+        /** The photo's own size in px, so its `sizes` hint can tell one wider than its box. */
+        width?: number;
+        height?: number;
         color?: string;
         presentation?: "chest-detail";
       };
@@ -205,7 +254,7 @@ function isAgentOnly(product: { tags?: string[] }): boolean {
   );
 }
 
-// Every product, agent-only ones included, sorted newest first.
+// Every product, agent-only and archived ones included, sorted newest first.
 function loadMappedProducts(): SimpleProduct[] {
   const products = [...loadProducts()].sort(
     (a, b) => getNumericProductId(b.id) - getNumericProductId(a.id)
@@ -222,6 +271,7 @@ function loadMappedProducts(): SimpleProduct[] {
     stripeProductId: product.stripeProductId,
     featured: product.featured,
     featuredOrder: product.featuredOrder,
+    archived: product.archived,
     seo: product.seo,
     swatches: product.swatches,
     supportedSizes: product.supportedSizes,
@@ -237,6 +287,8 @@ function loadMappedProducts(): SimpleProduct[] {
           id: edge.node.id,
           url: edge.node.url,
           altText: edge.node.altText || product.title,
+          width: edge.node.width,
+          height: edge.node.height,
           color: edge.node.color,
           presentation: edge.node.presentation,
         },
@@ -269,19 +321,24 @@ function loadMappedProducts(): SimpleProduct[] {
   }));
 }
 
-/**
- * Products for the human storefront (sorted newest first).
- * Agent-only SKUs are excluded — see {@link AGENT_ONLY_TAG}.
- */
-export function getAllProducts(): SimpleProduct[] {
-  return loadMappedProducts().filter((product) => !isAgentOnly(product));
+// Products still on sale: everything but the archived ones.
+function loadLiveProducts(): SimpleProduct[] {
+  return loadMappedProducts().filter((product) => !product.archived);
 }
 
 /**
- * Products for machine buyers (MPP / ACP feeds), including agent-only SKUs.
+ * Products for the human storefront (sorted newest first).
+ * Agent-only SKUs are excluded — see {@link AGENT_ONLY_TAG} — and so are archived ones.
+ */
+export function getAllProducts(): SimpleProduct[] {
+  return loadLiveProducts().filter((product) => !isAgentOnly(product));
+}
+
+/**
+ * Products for machine buyers (MPP / ACP feeds), including agent-only SKUs but not archived ones.
  */
 export function getAgentProducts(): SimpleProduct[] {
-  return loadMappedProducts();
+  return loadLiveProducts();
 }
 
 // Words that place a product in each shop category.
@@ -321,10 +378,25 @@ export function getProductsByCategory(category: string): SimpleProduct[] {
  *
  * Resolves agent-only SKUs too: this backs the MPP purchase route, which has to
  * be able to price and sell the machine-payable sticker even though the
- * storefront never lists it.
+ * storefront never lists it. Archived products resolve only with
+ * `includeArchived`, for orders placed before they came off the shop.
  */
-export function getProductByHandle(handle: string): SimpleProduct | null {
-  return loadMappedProducts().find((product) => product.handle === handle) || null;
+export function getProductByHandle(handle: string, options: { includeArchived?: boolean } = {}): SimpleProduct | null {
+  const products = options.includeArchived ? loadMappedProducts() : loadLiveProducts();
+  return products.find((product) => product.handle === handle) || null;
+}
+
+/**
+ * The product and variant a paid order line refers to, archived and agent-only products included,
+ * with the server-only fields (such as `printful`) that `SimpleProduct` leaves out.
+ */
+export function findCatalogVariant(variantId: string): { product: Product; variant: CatalogVariant } | null {
+  if (!variantId) return null;
+  for (const product of loadProducts()) {
+    const variant = product.variants.edges.find((edge) => isSameId(edge.node.id, variantId))?.node;
+    if (variant) return { product, variant };
+  }
+  return null;
 }
 
 // Get featured products (sorted by featuredOrder)
@@ -333,9 +405,25 @@ const FEATURED_WINDOW_DAYS = 31;
 // If fewer than this many are that new, the most recent older ones fill in.
 const MIN_FEATURED = 4;
 
+/**
+ * The graphic a product carries, read from its title: "A-OK Multithreaded Tee" and "A-OK Multithreaded Hoodie"
+ * are the same design on two garments.
+ */
+export function designOf(product: { title: string }): string {
+  return product.title
+    .toLowerCase()
+    .replace(/\s+(all-over(\s+print)?\s+)?(t-shirt|tee|shirt|hoodie|sweatshirt|crewneck|crew neck|sweater)$/, "")
+    .trim();
+}
+
 export function getFeaturedProducts(now: Date = new Date()): SimpleProduct[] {
   const created = (product: SimpleProduct) => Date.parse(product.createdAt) || 0;
-  const newestFirst = [...getAllProducts()].sort((a, b) => created(b) - created(a));
+  // One garment per graphic: a design sold as a tee and a hoodie shows once here (the hand-featured one, else the
+  // newest); the other stays in the shop's full list.
+  const byPriority = [...getAllProducts()].sort((a, b) => (a.featuredOrder ?? 999) - (b.featuredOrder ?? 999) || created(b) - created(a));
+  const seen = new Set<string>();
+  const distinct = byPriority.filter((product) => !seen.has(designOf(product)) && Boolean(seen.add(designOf(product))));
+  const newestFirst = distinct.sort((a, b) => created(b) - created(a));
   const cutoff = now.getTime() - FEATURED_WINDOW_DAYS * 24 * 60 * 60 * 1000;
   const recent = newestFirst.filter((product) => created(product) >= cutoff);
   const picked = recent.length >= MIN_FEATURED ? recent : newestFirst.slice(0, MIN_FEATURED);

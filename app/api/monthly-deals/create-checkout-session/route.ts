@@ -1,6 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
-import type Stripe from "stripe";
 import { getStripeClient } from "@/app/lib/stripe-client";
+import { cartOfferTag } from "@/app/lib/cap-offer";
+import { findCatalogVariant } from "@/app/lib/catalog";
+import { buildCheckoutLabels, parseAnalyticsId, visitorCountry } from "@/app/lib/checkout-labels";
+import { createStoreCheckoutSession, parseCartItems } from "@/app/lib/store-checkout";
+import { MONTHLY_DEAL } from "@/app/lib/monthly-deal";
+import { priceMonthlyDealLines } from "@/app/lib/monthly-deal-checkout";
+import { parseSourceTag } from "@/app/lib/source-tag";
+
+/*
+ * Checkout from the monthly deals page. Prices come from the server, never from the
+ * browser: the deal hoodie is priced from app/lib/monthly-deal.ts, and anything else in
+ * the cart is priced from the catalog, the same way the main store checkout does it.
+ */
+
+function getBaseUrl(request: NextRequest): string {
+  if (process.env.SITE_URL) return process.env.SITE_URL;
+  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
+  if (
+    process.env.VERCEL_ENV === "production" &&
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ) {
+    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  }
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+
+  const host = request.headers.get("host") || "localhost:3000";
+  const protocol = host.includes("localhost") ? "http" : "https";
+  return `${protocol}://${host}`;
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -12,88 +40,51 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { items, subtotal } = await request.json();
-
-    if (!items || items.length === 0) {
+    // Only ids, sizes, colors and quantities are read from the browser. Any title,
+    // price or subtotal it sends is ignored.
+    const body = await request.json().catch(() => null);
+    const items = parseCartItems(body?.items);
+    if (!items) {
       return NextResponse.json(
-        { error: "No items in cart" },
+        { error: "Your cart is empty or has an invalid item" },
         { status: 400 }
       );
     }
 
-    // Check if Stripe Tax is enabled (requires tax registration in Stripe Dashboard)
-    const automaticTaxEnabled = process.env.STRIPE_AUTOMATIC_TAX_ENABLED === 'true';
+    // The deal is priced, and its shipping countries set, on the server (monthly-deal-checkout.ts).
+    const deal = priceMonthlyDealLines(items);
+    if ("error" in deal) {
+      return NextResponse.json({ error: deal.error }, { status: 400 });
+    }
+    const { catalogItems, dealLines } = deal;
 
-    // Convert cart items to Stripe line items
-    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = items.map((item: any) => ({
-      price_data: {
-        currency: "usd",
-        product_data: {
-          name: item.title,
-          images: item.image && item.image.startsWith('http') ? [item.image] : [],
-          metadata: {
-            size: item.size || "",
-            color: item.color || "",
-            variantId: item.variantId || ""
-          }
-        },
-        unit_amount: Math.round(item.price * 100), // Convert to cents
-      },
-      quantity: item.quantity,
-    }));
-
-    // Add shipping if subtotal is under $50
-    if (subtotal < 50) {
-      lineItems.push({
-        price_data: {
-          currency: "usd",
-          product_data: {
-            name: "Shipping",
-          },
-          unit_amount: 999, // $9.99 in cents
-        },
-        quantity: 1,
-      });
+    const baseUrl = getBaseUrl(request);
+    const analyticsId = parseAnalyticsId(body?.analytics_id);
+    const result = await createStoreCheckoutSession(stripe, catalogItems, {
+      baseUrl,
+      successUrl: `${baseUrl}/monthly-deals/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancelUrl: `${baseUrl}/monthly-deals`,
+      metadata: { source: "monthly-deals", month: MONTHLY_DEAL.month },
+      labels: buildCheckoutLabels({
+        channel: "monthly_deal",
+        country: visitorCountry(request.headers),
+        analyticsId,
+        sourceTag: parseSourceTag(body?.source_tag),
+        // A cap added from the cart's offer, tagged only if the cart really holds it.
+        cartOffer: cartOfferTag(
+          body?.cart_offer,
+          items.map((item) => findCatalogVariant(item.variantId)?.product.handle)
+        ),
+      }),
+      reuseKey: analyticsId ?? undefined,
+      serverPricedLines: dealLines,
+      giftMessage: true,
+    });
+    if ("error" in result) {
+      return NextResponse.json({ error: result.error }, { status: 400 });
     }
 
-    // Get the base URL from the request headers or environment variables
-    const host = request.headers.get('host') || 'localhost:3000';
-    const protocol = host.includes('localhost') ? 'http' : 'https';
-    const baseUrl = process.env.SITE_URL ||
-                   process.env.NEXT_PUBLIC_SITE_URL ||
-                   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` :
-                   `${protocol}://${host}`);
-
-    console.log("Creating checkout session with base URL:", baseUrl);
-
-    const session = await stripe.checkout.sessions.create({
-      line_items: lineItems,
-      mode: "payment",
-      success_url: `${baseUrl}/monthly-deals/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${baseUrl}/monthly-deals`,
-      shipping_address_collection: {
-        allowed_countries: ["US", "CA"],
-      },
-      customer_creation: "always",
-      metadata: {
-        source: "monthly-deals",
-        month: "2025-01",
-      },
-      // Only enable automatic tax if configured in Stripe Dashboard
-      ...(automaticTaxEnabled && {
-        automatic_tax: {
-          enabled: true,
-        },
-      }),
-      // Custom branding (if configured in Stripe Dashboard)
-      custom_text: {
-        submit: {
-          message: "Items ship within 3-5 business days after payment confirmation."
-        }
-      }
-    });
-
-    return NextResponse.json({ url: session.url });
+    return NextResponse.json({ url: result.session.url });
   } catch (error) {
     console.error("Error creating checkout session:", error);
     return NextResponse.json(

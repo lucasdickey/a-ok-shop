@@ -5,7 +5,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { MERCH_DIR } from "./config.ts";
+import { MERCH_DIR, run } from "./config.ts";
 
 export type GarmentKind = "tee" | "hoodie";
 export const GARMENT_KINDS: GarmentKind[] = ["tee", "hoodie"];
@@ -60,6 +60,53 @@ export const BLANKS: Record<GarmentKind, Blank> = {
   },
 };
 
+/**
+ * All-over prints: Printful's direct-to-fabric garments, printed edge to edge on every panel, in one colourway (the
+ * pattern). The print file is a seamless tile that Printful's design maker repeats across the panels, plus the same
+ * tile pre-repeated into a large fabric swatch for placing panel by panel.
+ */
+export type AllOverBlank = { kind: GarmentKind; printful: number; name: string; productType: "T-Shirts" | "Hoodies"; price: number; panels: string[] };
+
+export const ALL_OVER_BLANKS: Record<GarmentKind, AllOverBlank> = {
+  tee: { kind: "tee", printful: 1414, name: "All-Over Print Men's Cotton Crew Neck T-Shirt", productType: "T-Shirts", price: 45, panels: ["front", "back", "left sleeve", "right sleeve"] },
+  hoodie: {
+    kind: "hoodie",
+    printful: 1419,
+    name: "All-Over Print Unisex Cotton Hoodie",
+    productType: "Hoodies",
+    price: 90,
+    panels: ["front", "back", "left sleeve", "right sleeve", "hood", "pocket"],
+  },
+};
+
+/** The single colour option an all-over product has. */
+export const ALL_OVER_COLOR = "All-over";
+
+/** The repeat: an 18-inch tile of 4 × 4 cells at Printful's 150 DPI for direct-to-fabric, and a 36 × 40 in swatch. */
+export const TILE = { inches: 18, cells: 4, dpi: 150, fabric: { width: 36, height: 40 } };
+
+export type AllOverPhoto = { view: "front" | "back"; image: string | null; web: string | null; score: number | null; note: string };
+
+export type AllOverProduct = {
+  garment: GarmentKind;
+  /** The seamless tile and the pre-repeated swatch, relative to the merch folder. */
+  tile: string;
+  fabric: string;
+  /** The pattern's ground colour, for the swatch. */
+  ground: string;
+  photos: AllOverPhoto[];
+  copy: ProductCopy | null;
+  sold: { handle: string; stripeProductId: string | null; sha: string | null; at: string } | null;
+};
+
+/** Printful variant ids for an all-over blank, by size (it comes in one base colour). */
+export async function printfulAllOver(blank: AllOverBlank): Promise<(size: string) => number | null> {
+  const response = await fetch(`https://api.printful.com/products/${blank.printful}`, { signal: AbortSignal.timeout(30_000) });
+  if (!response.ok) throw new Error(`Printful catalog: HTTP ${response.status}`);
+  const { result } = (await response.json()) as { result: { variants: Array<{ id: number; size: string }> } };
+  return (size) => result.variants.find((v) => v.size === size)?.id ?? null;
+}
+
 /** A different model for each colour, so a product's photos don't look like one shoot repeated. */
 export const MODELS: Record<ShopColor, string> = {
   Red: "a woman in her late twenties with short natural curls",
@@ -81,9 +128,9 @@ export function prefersLightInk(weakOriginal: number, weakLight: number): boolea
 }
 
 /**
- * Whether a fabric is close enough to a house poster's ground to stand in for it. Removing the ground also removes
- * anything drawn in the same colour (the ink poster's ground is the ape's black fur), so such a print only comes out
- * right on fabric of about that colour.
+ * Whether a fabric is close enough to a print's ground to stand in for it. Removing the ground also removes anything
+ * drawn in the same colour where the two meet (the ink poster's ground is the ape's black fur; a draft on black can
+ * lose his fur the same way), so such a print only comes out right on fabric of about that colour.
  */
 export function matchesGround(swatch: string, ground: string): boolean {
   return [1, 3, 5].every((i) => Math.abs(parseInt(swatch.slice(i, i + 2), 16) - parseInt(ground.slice(i, i + 2), 16)) <= 48);
@@ -144,10 +191,14 @@ export type MerchProduct = {
   printFile: string;
   printFileLight?: string | null;
   lightInk?: ShopColor[];
-  /** The colours this product comes in: every shop colour the print reads on. */
+  /** The colours this product comes in: every shop colour the print reads on, less any the owner dropped. */
   colors?: ShopColor[];
+  /** Colours the owner dropped (`chaos print --drop`), kept out on every rerun. */
+  dropped?: ShopColor[];
   inches: number;
   dpi: number;
+  /** Whether the print files were made from art enlarged by Real-ESRGAN (lib/upscale.ts). */
+  upscaled?: boolean;
   mockups: Mockup[];
   copy: ProductCopy | null;
   sold: { handle: string; stripeProductId: string | null; sha: string | null; at: string } | null;
@@ -164,7 +215,11 @@ export type Merch = {
   /** The art re-inked for dark garments, and the check that it is still the same art. */
   artLight?: string | null;
   artLightCheck?: { score: number; note: string } | null;
+  /** Whether cutting the ground away lost part of the drawing (`ground` is the draft's), for the art with hash `art`. */
+  keyCheck?: { lost: boolean; note: string; ground: string; art: string } | null;
   products: MerchProduct[];
+  /** All-over versions, for drafts whose placement is all-over. */
+  allOver?: AllOverProduct[];
 };
 
 export const merchDir = (id: string): string => path.join(MERCH_DIR, id);
@@ -182,12 +237,23 @@ export function saveMerch(merch: Merch): void {
 
 /** How to order it from Printful by hand: the blank, the print size, and which print file goes with which colours. */
 export function printfulNotes(merch: Merch, name: (file: string) => string = (file) => file): string {
-  const lines = [`# ${merch.title}: Printful`, "", `From Chaos Monkeys ${merch.run}, draft ${merch.n}. Front print, centred, 1 in below the top of the print area.`, ""];
+  const lines = [`# ${merch.title}: Printful`, "", `From Chaos Monkeys ${merch.run}, draft ${merch.n}.`, ""];
+  for (const p of merch.allOver ?? []) {
+    const blank = ALL_OVER_BLANKS[p.garment];
+    lines.push(
+      `## ${p.copy?.title ?? `All-over ${p.garment}`}`,
+      "",
+      `- Blank: ${blank.name} (Printful product ${blank.printful}), one colourway.`,
+      `- Print: all-over, on every panel (${blank.panels.join(", ")}). In Printful's design maker, upload \`${name(p.tile)}\` (a seamless ${TILE.inches} in repeat at ${TILE.dpi} DPI) and repeat it as a pattern across each panel at ${TILE.inches} in per repeat. Or place \`${name(p.fabric)}\` (${TILE.fabric.width} × ${TILE.fabric.height} in at ${TILE.dpi} DPI, already repeated) on each panel.`,
+      "- Each catalog variant's SKU is `printful-<variant id>`.",
+      "",
+    );
+  }
   for (const p of merch.products) {
     const blank = BLANKS[p.garment];
     const dark = new Set(p.lightInk ?? []);
     const offered = p.colors ?? [...SHOP_COLORS];
-    lines.push(`## ${p.copy?.title ?? p.garment}`, "", `- Blank: ${blank.name} (Printful product ${blank.printful})`, `- Print: ${p.inches} in wide, ${p.dpi} DPI of real detail, on a ${blank.area.width} × ${blank.area.height} in file at ${PRINT_DPI} DPI`);
+    lines.push(`## ${p.copy?.title ?? p.garment}`, "", `- Blank: ${blank.name} (Printful product ${blank.printful})`, "- Front print, centred, 1 in below the top of the print area.", `- Print: ${p.inches} in wide, ${p.dpi} DPI${p.upscaled ? " (art enlarged 4× by Real-ESRGAN)" : " of real detail"}, on a ${blank.area.width} × ${blank.area.height} in file at ${PRINT_DPI} DPI`);
     const original = offered.filter((c) => !dark.has(c));
     if (original.length) lines.push(`- \`${name(p.printFile)}\`: ${original.map((c) => `${c} (${blank.colors[c]})`).join(", ")}`);
     const light = offered.filter((c) => dark.has(c));
@@ -211,6 +277,13 @@ export type CatalogVariant = {
   availableForSale: boolean;
   selectedOptions: Array<{ name: string; value: string }>;
 };
+/** Products in the shop's catalog that Stripe is missing, or whose variants lack prices. Agent-only items are skipped. */
+export function missingFromStripe(catalog: Catalog): CatalogNode[] {
+  return catalog.products.edges
+    .map((e) => e.node)
+    .filter((n) => !n.tags.includes("agent-only") && (!n.stripeProductId || n.variants.edges.some((e) => !e.node.stripePriceId)));
+}
+
 export type CatalogNode = {
   id: string;
   handle: string;
@@ -226,6 +299,10 @@ export type CatalogNode = {
   priceRange: { minVariantPrice: Money; maxVariantPrice: Money };
   compareAtPriceRange: { minVariantPrice: Money; maxVariantPrice: Money };
   images: { edges: Array<Edge<{ id: string; url: string; altText: string; width: number; height: number; color: string }>> };
+  /** Sizes the blank comes in, when fewer than the shop's (the Gildan 18500 has no XS). */
+  supportedSizes?: string[];
+  /** Where Printful's print files are in the archive, so the shop can send orders to Printful (app/lib/printful.ts). */
+  printful?: { placement: "front" | "all-over"; files: Record<string, string>; template?: number };
   variants: { edges: Array<Edge<CatalogVariant>> };
   options: Array<{ id: string; name: string; values: string[] }>;
   collections: { edges: [] };
@@ -252,20 +329,24 @@ export function idAllocator(catalog: Catalog): (kind: string) => string {
   };
 }
 
-/** The catalog entry for one product: seven colours, the shop's sizes, a model photo per colour. */
+/** The catalog entry for one product: its colours, the shop's sizes the blank comes in, a model photo per colour. */
 export function catalogNode(options: {
   newId: (kind: string) => string;
-  blank: Blank;
+  blank: { productType: string; price: number };
   copy: ProductCopy;
-  images: Array<{ color: ShopColor; url: string; width: number; height: number }>;
-  swatch: Record<ShopColor, string>;
-  variant: (color: ShopColor, size: string) => number | null;
+  images: Array<{ color: string; url: string; width: number; height: number; alt?: string }>;
+  swatch: Record<string, string>;
+  variant: (color: string, size: string) => number | null;
   now: string;
+  printful?: CatalogNode["printful"];
 }): CatalogNode {
   const { blank, copy, now } = options;
   const money = (amount: number): Money => ({ amount: amount.toFixed(1), currencyCode: "USD" });
   const zero = { minVariantPrice: money(0), maxVariantPrice: money(0) };
-  const colors = options.images.map((image) => image.color);
+  const colors = [...new Set(options.images.map((image) => image.color))];
+  // Only sizes Printful makes in every colour: a size it can't print would be sold and never made.
+  const sizes = SIZES.filter((size) => colors.every((color) => options.variant(color, size) !== null));
+  if (!sizes.length) throw new Error(`Printful makes no size of ${copy.title} in every colour (${colors.join(", ")})`);
   return {
     id: options.newId("Product"),
     handle: copy.handle,
@@ -277,6 +358,8 @@ export function catalogNode(options: {
     tags: copy.tags,
     seo: copy.seo,
     swatches: Object.fromEntries(colors.map((color) => [color, options.swatch[color]])),
+    ...(sizes.length < SIZES.length ? { supportedSizes: sizes } : {}),
+    ...(options.printful ? { printful: options.printful } : {}),
     priceRange: { minVariantPrice: money(blank.price), maxVariantPrice: money(blank.price) },
     compareAtPriceRange: zero,
     images: {
@@ -284,7 +367,7 @@ export function catalogNode(options: {
         node: {
           id: options.newId("ProductImage"),
           url: image.url,
-          altText: `${image.color} ${copy.title}, worn by a model`,
+          altText: image.alt ?? `${image.color} ${copy.title}, worn by a model`,
           width: image.width,
           height: image.height,
           color: image.color,
@@ -293,14 +376,14 @@ export function catalogNode(options: {
     },
     variants: {
       edges: colors.flatMap((color) =>
-        SIZES.map((size) => {
+        sizes.map((size) => {
           const printful = options.variant(color, size);
           return {
             node: {
               id: options.newId("ProductVariant"),
               title: `${color} / ${size}`,
-              // The Printful variant to order; empty where the blank doesn't come in that size.
-              sku: printful ? `printful-${printful}` : "",
+              // The Printful variant to order.
+              sku: `printful-${printful}`,
               price: money(blank.price),
               compareAtPrice: null,
               availableForSale: true,
@@ -315,7 +398,7 @@ export function catalogNode(options: {
     },
     options: [
       { id: options.newId("ProductOption"), name: "Color", values: colors },
-      { id: options.newId("ProductOption"), name: "Size", values: SIZES },
+      { id: options.newId("ProductOption"), name: "Size", values: sizes },
     ],
     collections: { edges: [] },
     onlineStoreUrl: "",
@@ -328,7 +411,64 @@ export function catalogNode(options: {
 
 /* ------------------------------------------------------------------ Stripe */
 
+/**
+ * Whether a Stripe key writes to live or test mode, from its prefix (sk_live_, rk_live_, sk_test_, rk_test_). The key
+ * "cli" sends requests through the logged-in Stripe CLI in live mode instead (its stored keys work only through it).
+ */
+export function stripeMode(key: string): "live" | "test" | "unknown" {
+  return key === "cli" || /^(sk|rk)_live_/.test(key) ? "live" : /^(sk|rk)_test_/.test(key) ? "test" : "unknown";
+}
+
+/** One request through `stripe get|post … --live`, for the "cli" key. */
+async function viaCli(method: "get" | "post", endpoint: string, params: Array<[string, string]> = [], idempotencyKey?: string): Promise<{ status: number; body: { id?: string; error?: { message?: string; code?: string } } }> {
+  const args = [method, `/v1/${endpoint}`, "--live", ...(method === "post" ? ["--confirm"] : []), ...(idempotencyKey ? ["-i", idempotencyKey] : []), ...params.flatMap(([k, v]) => ["-d", `${k}=${v}`])];
+  const result = await run("stripe", args, { timeoutMs: 60_000 });
+  const text = result.stdout.slice(result.stdout.indexOf("{"));
+  let body: { id?: string; error?: { message?: string; code?: string } };
+  try {
+    body = JSON.parse(text);
+  } catch {
+    throw new Error(`stripe ${method} ${endpoint}: ${(result.stderr || result.stdout).trim().slice(0, 300)}`);
+  }
+  return { status: body.error ? (body.error.code === "resource_missing" ? 404 : 400) : 200, body };
+}
+
+/** Whether `id` exists for this key. Live and test mode are separate, so an id made with the other mode's key doesn't. */
+async function stripeHas(key: string, endpoint: string, id: string): Promise<boolean> {
+  if (key === "cli") {
+    const { status, body } = await viaCli("get", `${endpoint}/${id}`);
+    if (status === 404) return false;
+    if (status !== 200) throw new Error(`Stripe ${endpoint}/${id}: ${body.error?.message}`);
+    return true;
+  }
+  const response = await fetch(`https://api.stripe.com/v1/${endpoint}/${id}`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(30_000) });
+  if (response.status === 404) return false;
+  const body = (await response.json()) as { error?: { message?: string } };
+  if (!response.ok) throw new Error(`Stripe ${endpoint}/${id}: ${body.error?.message ?? `HTTP ${response.status}`}`);
+  return true;
+}
+
+/**
+ * Clears the Stripe ids of catalog products this key can't see (made with the other mode's key, as when a test key sat
+ * in .env.local), so `addToStripe` makes them again in this key's mode. Returns the products it cleared.
+ */
+export async function dropForeignStripeIds(key: string, catalog: Catalog): Promise<CatalogNode[]> {
+  const cleared: CatalogNode[] = [];
+  for (const { node } of catalog.products.edges) {
+    if (!node.stripeProductId || (await stripeHas(key, "products", node.stripeProductId))) continue;
+    delete node.stripeProductId;
+    for (const { node: variant } of node.variants.edges) delete variant.stripePriceId;
+    cleared.push(node);
+  }
+  return cleared;
+}
+
 async function stripePost(key: string, endpoint: string, params: Array<[string, string]>, idempotencyKey: string): Promise<{ id: string }> {
+  if (key === "cli") {
+    const { status, body } = await viaCli("post", endpoint, params, idempotencyKey);
+    if (status !== 200 || !body.id) throw new Error(`Stripe ${endpoint}: ${body.error?.message ?? "no id returned"}`);
+    return { id: body.id };
+  }
   const response = await fetch(`https://api.stripe.com/v1/${endpoint}`, {
     method: "POST",
     headers: {
@@ -350,7 +490,8 @@ async function stripePost(key: string, endpoint: string, params: Array<[string, 
  * writes their ids into `node`. Checkout prices from the catalog either way; these keep Stripe's catalog complete.
  */
 export async function addToStripe(key: string, node: CatalogNode, siteUrl: string, printFileFor: (color: string) => string): Promise<void> {
-  const product = await stripePost(
+  // A product already in Stripe only gets the prices it is missing.
+  const product = node.stripeProductId ? { id: node.stripeProductId } : await stripePost(
     key,
     "products",
     [
@@ -365,7 +506,7 @@ export async function addToStripe(key: string, node: CatalogNode, siteUrl: strin
     `${node.id}-product`,
   );
   node.stripeProductId = product.id;
-  for (const { node: variant } of node.variants.edges) {
+  for (const { node: variant } of node.variants.edges.filter((e) => !e.node.stripePriceId)) {
     const price = await stripePost(
       key,
       "prices",

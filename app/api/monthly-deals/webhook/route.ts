@@ -5,3 +5,5 @@
 import { POST as unifiedWebhookHandler } from "../../stripe/webhook/route";
 
 export { unifiedWebhookHandler as POST };
+export const runtime = "nodejs";
+export const maxDuration = 60;

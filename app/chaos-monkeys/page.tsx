@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { shareMetadata } from "@/app/lib/share";
 import Link from "next/link";
 import ImageGrid from "@/app/components/ImageGrid";
 import ChaosMonkeyCard from "@/app/components/ChaosMonkeyCard";
@@ -11,15 +12,12 @@ const DESCRIPTION =
 
 const latest = getChaosMonkeys()[0];
 
-export const metadata: Metadata = {
+export const metadata: Metadata = shareMetadata({
+  path: "/chaos-monkeys",
   title: "Chaos Monkeys · A-OK",
   description: DESCRIPTION,
-  openGraph: {
-    title: "Chaos Monkeys · A-OK",
-    description: DESCRIPTION,
-    images: latest ? [{ url: latest.image, width: latest.width, height: latest.height, alt: latest.alt }] : [],
-  },
-};
+  image: latest ? { url: latest.image, width: latest.width, height: latest.height, alt: latest.alt } : undefined,
+});
 
 /** Groups monkeys by drop date, keeping the newest date first. */
 function groupByDate(monkeys: ChaosMonkey[]): Array<[string, ChaosMonkey[]]> {
