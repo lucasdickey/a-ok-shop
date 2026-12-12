@@ -21,7 +21,7 @@ Photorealistic product mockup, clean sharp textile details, full garment from co
 
 The tee ships on a Bella + Canvas 3001, but this photo (like the White and Natural ones, and the Baby Ape tee's two flat photos) showed a Gildan "Heavy Cotton" neck label, and its yellow was the guessed #F4CC32 above, a deeper gold than the 3001's.
 
-- The neck label is painted out in all five flat photos, leaving a plain collar: the fill follows the collar's curve from the plain fabric on either side. No maker's label is shown.
+- The neck label is painted out in all five flat photos, leaving a plain collar: the fill follows the curves of the collar and the back neck stitching from the plain fabric on either side. No maker's label is shown.
 - This photo's yellow fabric is moved to the Bella + Canvas 3001 Yellow, Printful colour code #ffd667 (the swatch the other 3001 Yellow tees use), keeping its shading; the print is untouched. Its swatch in the catalog is now #ffd667.
-- The photo stays 1122 × 1402 (now 97 KB, WebP quality 90). The print measures about 10.8 in wide against the 20 in chest of the size M tee shown, in line with the 11 in print file.
+- The photo stays 1122 × 1402 (now 96 KB, WebP quality 90). The print measures about 10.8 in wide against the 20 in chest of the size M tee shown, in line with the 11 in print file.
 - The phone copies and the share card were made again from the new photos.
