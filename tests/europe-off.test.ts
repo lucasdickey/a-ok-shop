@@ -35,6 +35,10 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Refreshed again when twelve photo descriptions of five of those products moved out of capitals
  * too: only those five products' agent guides changed. 5 values; with the old wording put back, none.
  *
+ * Refreshed again, later, when 43 photo descriptions on 16 products came to name the design, the
+ * garment and the photo's colour, for image search (tests/photo-alt-text.test.ts): only those 16
+ * products' agent guides, which list each photo with its description, changed. 16 values; nothing else.
+ *
  * Refreshed again when eight products' descriptions dropped lines that broke the brand rules (company
  * and product names, banana jokes, hype): only those eight products' agent guides and search data
  * changed. 16 values; nothing else.
@@ -67,10 +71,19 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Canada) opened to Canada: its White quote and Stripe session now allow Canada, and its agent guide
  * and search data name only Natural (10-12) as US only. 4 values; nothing else.
  *
+ * Refreshed again when two artwork photo descriptions were corrected to say only what the drawings
+ * show (Mixture of Apes: caps and glasses, no headphones; Recursive Monk: no count of apes): only
+ * those two products' agent guides changed. 2 values; with the old wording put back, none.
+ *
  * Refreshed again when llms.txt began to list only fair-made products (isFairMade, app/lib/fair-made.ts),
  * as the topic pages do: it dropped the five on sale whose garment maker is on no labour list (the two
  * Cotton Heritage sweatshirts, Hallucinated Keystrokes, Ape-ocalypse Drip and 2034 Prophecy). Only
  * llms.txt changed. 1 value; nothing else.
+ *
+ * Refreshed again when llms.txt began to give each product's sizes on sale, US-only colors and web
+ * page, the garment makers, the delivery, shipping and express lines the shipping page states, and
+ * links to the catalog feeds and the press page (tests/llms-txt.test.ts). Only llms.txt changed.
+ * 1 value; nothing else.
  *
  * Refreshed again when the delivery wording stopped saying every piece is printed, since the cap is
  * embroidered: "Made to order" above Stripe's Pay button and in the order email, "made for your order"
@@ -98,6 +111,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * delivery time (handling and transit days from app/lib/delivery-time.ts), with a US express option
  * where checkout offers it (tests/product-search-data.test.ts): only the 53 search data values
  * changed; every quote, Stripe session, guide, page and delivery line is as before.
+ *
+ * Refreshed again when every checkout began to carry the shop's name, badge and colours for Stripe's
+ * payment page (app/lib/checkout-branding.ts, tests/checkout-branding.test.ts): only the 180 Stripe
+ * sessions that open changed (the archived all-over cart opens none). With the branding taken off,
+ * every output matched the fingerprints before it exactly; nothing else changed.
  *
  * Refreshed again when sets came in (app/lib/sets.ts): two fair-made tees, or a tee and the cap, cost
  * 10% less each. The two sample carts that hold two tees (twoTees and usOnlyMix) now price both at

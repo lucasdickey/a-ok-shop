@@ -2,6 +2,7 @@ import { createHash } from "crypto";
 import type Stripe from "stripe";
 import { findCatalogVariant, getAllProducts, isSameId, type SimpleProduct } from "@/app/lib/catalog";
 import type { CheckoutLabels } from "@/app/lib/checkout-labels";
+import { createBrandedCheckoutSession } from "@/app/lib/checkout-branding";
 import {
   EXPRESS_COUNTRY,
   EXPRESS_SPEED,
@@ -632,10 +633,9 @@ export async function createStoreCheckoutSession(
     }
   }
 
-  const session = await stripe.checkout.sessions.create(
-    params,
-    options.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : undefined
-  );
+  // The shop's name, badge and colours on Stripe's page, added after the fingerprint so how the page
+  // looks doesn't change which open checkout a cart reuses. Opens without them if Stripe refuses them.
+  const session = await createBrandedCheckoutSession(stripe, params, options.idempotencyKey);
 
   return { session, reused: false };
 }

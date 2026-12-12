@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useCart, type CartItem } from './CartProvider';
 import { useVisitorCountry } from '@/app/components/ShippingNotice';
 import { track } from '@/app/lib/analytics';
+import { goesWithInCart } from '@/app/lib/cart-suggestion';
 import {
   cartSizePreferences,
   describeReason,
@@ -44,11 +45,15 @@ function loadPicks(variantIds: string[]): Promise<Loaded> {
 }
 
 /**
- * Under the cart's lines: one or two products that go with what is in it (app/lib/goes-with.ts),
- * each with a size picker and an Add button. Says why in a few words; no timers, no pressure.
+ * Under the cart's lines: the product that goes best with what is in it (app/lib/goes-with.ts), with a
+ * size picker and an Add button. Says why in a few words; no timers, no pressure. The cart shows it only
+ * when no free-shipping line does, one suggestion at a time (app/lib/cart-suggestion.ts).
  */
 export default function GoesWithCart({ showPicks = true }: {
-  /** False where picks don't belong (the monthly deal page): it then only fills in handles for the shipping note. */
+  /**
+   * False where picks don't belong (the monthly deal page) or another suggestion shows: it then only
+   * fills in handles for the shipping note.
+   */
   showPicks?: boolean;
 } = {}) {
   const { cart, isOpen, addToCart, closeCart, fillHandles } = useCart();
@@ -76,10 +81,12 @@ export default function GoesWithCart({ showPicks = true }: {
   // Picks for an earlier cart stay up until the new ones arrive, minus anything now in the cart, and
   // minus US-only colours for a visitor not known to be in the US (the cap, for one).
   const inCart = new Set(cart.map((item) => item.variantId));
-  const picks = (result?.picks ?? [])
-    .filter((pick) => !pick.variants?.some((variant) => inCart.has(variant.id)))
-    .map((pick) => pickForCountry(pick, country))
-    .filter((pick): pick is GoesWithCard => pick !== null);
+  const picks = goesWithInCart(
+    (result?.picks ?? [])
+      .filter((pick) => !pick.variants?.some((variant) => inCart.has(variant.id)))
+      .map((pick) => pickForCountry(pick, country))
+      .filter((pick): pick is GoesWithCard => pick !== null)
+  );
   if (!showPicks || cart.length === 0 || picks.length === 0) return null;
 
   const from = result?.from.join(',') ?? '';
