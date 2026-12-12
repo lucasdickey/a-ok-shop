@@ -20,7 +20,7 @@ import { printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/li
 import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import type { MPPItem } from "@/app/types/mpp";
 import { giftCardEmailLine } from "@/app/lib/gift-card";
-import { isGiftCardSession, issueGiftCode } from "@/app/lib/gift-code";
+import { isGiftCardSession, issueGiftCode, recheckGiftCodeOfPayment } from "@/app/lib/gift-code";
 import { orderEmailDeliveryLine } from "@/app/lib/delivery-time";
 import { cartShippingCountries } from "@/app/lib/us-only";
 import { isEuropeCountry } from "@/app/lib/europe";
@@ -104,6 +104,19 @@ export async function POST(request: NextRequest) {
         // Handle MPP agent payments
         if (paymentIntent.metadata?.source === "mpp-agent") {
           await handleMPPPaymentSucceeded(stripeClient, paymentIntent, paidAt);
+        }
+        break;
+      }
+
+      // A gift card refunded or disputed: its unused code is turned off (app/lib/gift-code.ts).
+      // Anything else refunded or disputed is left as it is: no order, email or Printful change.
+      case "charge.refunded":
+      case "charge.dispute.created": {
+        const { payment_intent: paymentIntent } = event.data.object as Stripe.Charge | Stripe.Dispute;
+        const paymentIntentId = typeof paymentIntent === "string" ? paymentIntent : paymentIntent?.id;
+        if (paymentIntentId) {
+          const answer = await recheckGiftCodeOfPayment(stripeClient, paymentIntentId);
+          if (answer) console.log(`Gift card payment ${paymentIntentId} after ${event.type}: ${answer.status}`);
         }
         break;
       }

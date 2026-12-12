@@ -89,7 +89,15 @@ export default async function GiftCardThanksPage({ searchParams }: { searchParam
     );
   }
   if (answer.status === "refunded") {
-    return <Notice title="Refunded.">This gift card was refunded, so it has no code.</Notice>;
+    return <Notice title="Refunded.">This gift card was refunded, so it has no code that works.</Notice>;
+  }
+  if (answer.status === "disputed") {
+    return (
+      <Notice title="Payment disputed.">
+        This gift card&apos;s payment is disputed with the card&apos;s bank, so it has no code that works. If that&apos;s a
+        mistake, write to info@a-ok.ai with your Stripe receipt.
+      </Notice>
+    );
   }
   if (answer.status === "off") {
     return (
