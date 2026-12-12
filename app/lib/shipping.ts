@@ -43,6 +43,18 @@ export const EXPRESS_EXTRA_HEAVY_CENTS = 699;
 /** The catalog's productType for a tee; every other garment is priced as a hoodie or sweatshirt. */
 const TEE_TYPE = "T-Shirts";
 
+/*
+ * The catalog's productTypes that express prices as a tee: a long-sleeve tee is a tee to the buyer, as
+ * the price rule's words say. Printful's express for the Bella + Canvas 3501 long sleeve wasn't quoted
+ * with the others above; its first piece is covered even at the hoodie quote.
+ */
+const TEE_TYPES: ReadonlySet<string> = new Set([TEE_TYPE, "Long Sleeve T-Shirts"]);
+
+/** Whether express prices a product of this catalog type as a tee. */
+export function isExpressTee(productType: string | undefined): boolean {
+  return productType !== undefined && TEE_TYPES.has(productType);
+}
+
 /**
  * What express costs for an order: its pieces, each with the product's catalog type and how many.
  * A hoodie or sweatshirt counts as the first piece where there is one. Zero for no pieces.
@@ -52,7 +64,7 @@ export function expressShippingCents(pieces: readonly { productType?: string; qu
   let heavy = 0;
   for (const piece of pieces) {
     const count = Number.isFinite(piece.quantity) ? Math.max(0, Math.floor(piece.quantity)) : 0;
-    if (piece.productType === TEE_TYPE) tees += count;
+    if (isExpressTee(piece.productType)) tees += count;
     else heavy += count;
   }
   if (tees + heavy === 0) return 0;

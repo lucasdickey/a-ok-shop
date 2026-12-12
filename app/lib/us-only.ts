@@ -44,6 +44,12 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
   // Read 2026-12-10 at 2XL: Sage 10-12; its Gray (Asphalt), Yellow and Red 5-8, so they ship to Canada.
   "mixture-of-apes-finetuned-personalities-tee": { colors: ["Green"], why: "Bella + Canvas 3001 Sage: 10-12 business days to Canada" },
 
+  // The long-sleeve tees (Bella + Canvas 3501), read 2026-12-10 at S and 2XL: Black, Navy and Athletic Heather
+  // (Heather Grey) 5-8 business days to Canada; Red 15-18; White S 5-8 but 2XL 9-11, so White is US only in every size.
+  "a-ok-long-context-long-sleeve-tee": { colors: ["White"], why: "Bella + Canvas 3501 White: 9-11 business days to Canada at 2XL" },
+  "a-ok-long-running-long-sleeve-tee": { colors: ["Red"], why: "Bella + Canvas 3501 Red: 15-18 business days to Canada" },
+  "a-ok-deepfake-long-sleeve-tee": { colors: ["White", "Red"], why: "Bella + Canvas 3501 White 9-11 (2XL) and Red 15-18 business days to Canada" },
+
   // Blank not identified, so the Canada time is unknown.
   "a-ok-the-typewriter": { colors: "all", why: "Hallucinated Keystrokes: blank unknown" },
   "1984-ape": { colors: "all", why: "2034 Prophecy: blank unknown" },

@@ -101,9 +101,13 @@ describe("goes-with picks on a product page", () => {
     const tee = pickGoesWith(byHandle("a-ok-drift-tee"), catalog);
     assert.equal(tee[0].product.handle, "a-ok-drift-hoodie");
     assert.equal(describeReason(tee[0].reason), "Same design, as a hoodie");
+    // Deepfake is sold as a tee, a hoodie and a long-sleeve tee; one design shows once, and on a tie the newest garment.
     const hoodie = pickGoesWith(byHandle("a-ok-deepfake-hoodie"), catalog);
-    assert.equal(hoodie[0].product.handle, "a-ok-deepfake-tee");
-    assert.equal(describeReason(hoodie[0].reason), "Same design, as a tee");
+    assert.equal(hoodie[0].product.handle, "a-ok-deepfake-long-sleeve-tee");
+    assert.equal(describeReason(hoodie[0].reason), "Same design, as a long-sleeve tee");
+    const longSleeve = pickGoesWith(byHandle("a-ok-long-context-long-sleeve-tee"), catalog);
+    assert.equal(longSleeve[0].product.handle, "a-ok-long-context-tee");
+    assert.equal(describeReason(longSleeve[0].reason), "Same design, as a tee");
   });
 
   it("groups designs by shared themes from their tags and titles", () => {
@@ -172,7 +176,7 @@ describe("goes-with picks in the cart", () => {
 
   it("suggests the other garment of a design in the cart", () => {
     const picks = pickGoesWithCart([byHandle("a-ok-deepfake-tee")], catalog);
-    assert.equal(picks[0].product.handle, "a-ok-deepfake-hoodie");
+    assert.equal(picks[0].product.handle, "a-ok-deepfake-long-sleeve-tee");
   });
 
   it("is empty for an empty cart, and deterministic", () => {

@@ -97,7 +97,12 @@ export const shareCardPath = (handle: string) => `/images/share/${handle}.jpg`;
 /** Size of every drawn card: the 1.91:1 picture X, Facebook and LinkedIn show in full. */
 export const SHARE_CARD_SIZE = { width: 1200, height: 630 } as const;
 
-const KINDS: Record<string, string> = { "T-Shirts": "Tee", Hoodies: "Hoodie", Sweatshirts: "Sweatshirt" };
+const KINDS: Record<string, string> = {
+  "T-Shirts": "Tee",
+  "Long Sleeve T-Shirts": "Long Sleeve Tee",
+  Hoodies: "Hoodie",
+  Sweatshirts: "Sweatshirt",
+};
 
 /** "$30", or "$12.50" when there are cents. */
 export function formatPrice(amount: string | number, currency = "USD"): string {

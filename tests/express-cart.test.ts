@@ -7,6 +7,7 @@ import {
   FREE_SHIPPING_THRESHOLD_CENTS,
   expressCartCents,
   expressShippingCents,
+  isExpressTee,
 } from "@/app/lib/shipping";
 import { expressCartShippingLine } from "@/app/lib/free-shipping";
 import {
@@ -26,9 +27,11 @@ const onSale = new Map([...getAllProducts(), ...getAgentProducts()].map((product
 const expressProducts = Array.from(onSale.values()).filter((product) => expressFor([product.handle]));
 
 test("the cart's list of express hoodies and sweatshirts is every product checkout prices as one", () => {
-  const heavy = expressProducts.filter((product) => product.productType !== "T-Shirts").map((product) => product.handle);
+  const heavy = expressProducts.filter((product) => !isExpressTee(product.productType)).map((product) => product.handle);
   assert.deepEqual(Array.from(EXPRESS_HEAVY_HANDLES).sort(), heavy.sort());
   assert.ok(expressProducts.some((product) => product.productType === "T-Shirts"), "a tee can go express");
+  // A long-sleeve tee is priced as a tee, as the rule's words ("each more tee") say.
+  assert.ok(isExpressTee("Long Sleeve T-Shirts"));
 });
 
 test("the cart's express figure is what checkout charges, for every product alone and every pair", () => {
