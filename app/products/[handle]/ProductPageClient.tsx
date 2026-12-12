@@ -8,8 +8,8 @@ import ShippingNotice from '@/app/components/ShippingNotice';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyColors, usOnlyPlace } from '@/app/lib/us-only';
 import { europeCountriesFor, openEuropeCountries } from '@/app/lib/europe';
-import { europeShortLine } from '@/app/lib/delivery-time';
-import { sizesInColor } from '@/app/lib/sizes';
+import { europeShortLine, expressFor, expressShortLine } from '@/app/lib/delivery-time';
+import { showsOneSize, sizesInColor } from '@/app/lib/sizes';
 import GoesWith from '@/app/components/product/GoesWith';
 import SizeChart from '@/app/components/product/SizeChart';
 import type { GoesWithCard } from '@/app/lib/goes-with-card';
@@ -317,6 +317,10 @@ export function ProductDetails({
           alsoTo.length > 0 ? regionName(shipsUsOnly ? ['US'] : ['US', 'CA']) : undefined
         )}
       </p>
+      {/* Paid express to US addresses, as checkout offers it: not for the cap, nor a product with no delivery time on record. */}
+      {expressFor([product.handle]) && (
+        <p className="mt-1 text-xs text-dark-light">{expressShortLine()}</p>
+      )}
       {/* Each open European country's charge and time; nothing while every country is closed. */}
       {alsoTo.map((country) => (
         <p key={country} className="mt-1 text-xs text-dark-light">
@@ -326,6 +330,7 @@ export function ProductDetails({
       <ChristmasOrderBy
         placement="product_page"
         className="mt-1"
+        expressOffered={expressFor([product.handle])}
         lines={[{ handle: product.handle, color: selectedColor }]}
         countries={shipsUsOnly ? ['US'] : undefined}
       />
@@ -348,6 +353,10 @@ export function ProductDetails({
           onSizeSelect={handleSizeSelect}
           value={chosenSize}
         />
+      )}
+      {/* A product that takes no size, like the cap, says so where the size picker would be; a download doesn't. */}
+      {showsOneSize(product, variants) && (
+        <p className="micro mt-6">Size / One size</p>
       )}
       {isClothingItem && hasSizeOptions && sizeChart?.sizeUp && (
         <p className="mt-2 border-l-4 border-primary pl-2 text-sm font-semibold">{sizeChart.sizeUp}</p>

@@ -173,7 +173,7 @@ function MonthlyDealsSuccessContent() {
           <div className="text-left space-y-2 text-yellow-700">
             <p>✓ Your order has been confirmed and payment processed</p>
             <p>✓ You&apos;ll receive an email confirmation shortly</p>
-            <p>✓ Your item is printed to order. {deliveryTime(undefined, sessionData.shipsTo)}</p>
+            <p>✓ Your item is made to order. {deliveryTime(undefined, sessionData.shipsTo)}</p>
             <p>✓ You&apos;ll receive tracking information once shipped</p>
           </div>
         </div>

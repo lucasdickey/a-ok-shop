@@ -206,7 +206,9 @@ export function isEuropeCountry(code: unknown): code is EuropeCountry {
  *
  * Left out, so they never ship to Europe: the six all-over prints (11-19 business days), the Fuzzy
  * Spectrum sweatshirt (Khaki, 16-23), the Operator Turnaround hoodie (6-15 at 2XL; L and XL read
- * 5-8, S and M unread), the five older products whose garment nobody has identified, the monthly
+ * 5-8, S and M unread), the three older products whose garment nobody has identified, the Mixture of
+ * Apes tee (its Gray and Green, Printful's Asphalt and Sage, have no Europe time read), the Baby Ape
+ * tee (on the Bella + Canvas 3001 since 10 December 2026, not yet added here), the monthly
  * deal hoodie (garment unrecorded), the sticker and the embroidered cap (sold in the US only, not
  * read for Europe). A product added to the shop later ships to Europe
  * only once it is added here: tests/europe.test.ts checks every entry's Printful variants against

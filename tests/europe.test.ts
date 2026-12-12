@@ -178,7 +178,8 @@ test("what is too slow, or unknown, never goes to Europe", () => {
     "a-ok-paperclip-maximizer-hoodie", "a-ok-multithreaded-hoodie",
     // Fuzzy Spectrum (Khaki, 16-23) and Operator Turnaround (2XL 6-15; S and M unread).
     "a-ok-fuzzy-spectrum-sweatshirt", "a-ok-operator-turnaround-hoodie",
-    // The five older products whose garment nobody has identified.
+    // The three older products whose garment nobody has identified, Mixture of Apes (Asphalt and
+    // Sage have no Europe time read) and Baby Ape (on the 3001, not yet added for Europe).
     "a-ok-the-typewriter", "mixture-of-apes-finetuned-personalities-tee", "1984-ape",
     "ape-ocalypse-drip-dress-for-the-unknown", "a-ok-baby-ape-little-operator",
     // The monthly deal (garment unrecorded) and the sticker.
@@ -391,7 +392,7 @@ for (const c of CASES) {
       assert.equal(deliveryTime(0, [c.country]), `Delivery takes ${c.printful}.`);
       assert.deepEqual(thankYouDeliverySteps(undefined, [c.country]), [
         "We place your order with our print partner within 1-2 business days",
-        `From then, delivery takes ${c.printful}, printing included`,
+        `From then, delivery takes ${c.printful}, printing or embroidery included`,
       ]);
       assert.ok(checkoutDeliveryNote(undefined, [c.country]).length <= 1200);
     });
@@ -760,12 +761,14 @@ test("with Norway on, the agent guides say which pieces go there, at what charge
     assert.match(teamShippingLine(), /Norway: shipping \$15\.99 on every order\. Allow up to 12 business days\./);
 
     const jsonLd = buildProductJsonLd(getProductByHandle("a-ok-sovereign-tee")!);
-    const details = [jsonLd.offers.shippingDetails].flat();
-    assert.equal(details.length, 2);
-    assert.equal(details[1].shippingRate.value, "15.99");
+    const countryOf = (detail: { shippingDestination: { addressCountry: string }[] }) => detail.shippingDestination[0].addressCountry;
+    const details = jsonLd.offers.shippingDetails;
+    const norway = details.filter((detail) => countryOf(detail) === "NO");
+    assert.equal(norway.length, 1);
+    assert.equal(norway[0].shippingRate.value, "15.99");
     assert.deepEqual(jsonLd.offers.hasMerchantReturnPolicy.applicableCountry, ["US", "CA", "NO"]);
     const slow = buildProductJsonLd(getProductByHandle("a-ok-fuzzy-spectrum-sweatshirt")!);
-    assert.equal(Array.isArray(slow.offers.shippingDetails), false);
+    assert.ok(slow.offers.shippingDetails.every((detail) => countryOf(detail) !== "NO"));
   }, { automatic: true });
 });
 

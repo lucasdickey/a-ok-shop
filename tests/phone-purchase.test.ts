@@ -42,19 +42,17 @@ const clothing = () => getAllProducts().filter((product) => isClothing(product.p
 
 // --- 1. Size chart -------------------------------------------------------------------------------
 
-test("every garment the shop sells gets a chart; only the five with no garment on record go without", () => {
+test("every garment the shop sells gets a chart; only the three with no garment on record go without", () => {
   const without = clothing()
     .filter((product) => !chartOf(product.handle).chart)
     .map((product) => product.handle)
     .sort();
-  // Hallucinated Keystrokes, Mixture of Apes, 2034 Prophecy, Ape-ocalypse and Baby Ape: no record names
-  // their blank (app/lib/us-only.ts says the same). The monthly deal isn't a catalog product.
+  // Hallucinated Keystrokes, 2034 Prophecy and Ape-ocalypse: no record names their blank
+  // (app/lib/us-only.ts says the same). The monthly deal isn't a catalog product.
   assert.deepEqual(without, [
     "1984-ape",
-    "a-ok-baby-ape-little-operator",
     "a-ok-the-typewriter",
     "ape-ocalypse-drip-dress-for-the-unknown",
-    "mixture-of-apes-finetuned-personalities-tee",
   ]);
 });
 
@@ -70,6 +68,7 @@ test("each product is matched to the garment its record names, older ones throug
     ["a-ok-operator-turnaround-hoodie", "chaser"],
     ["a-ok-caps-lock-tee", "aopTee"], // printed edge to edge; archived, read from its kept record
     ["a-ok-paperclip-maximizer-hoodie", "aopHoodie"],
+    ["a-ok-cap", "ccCap"], // a hat whose copy names Comfort Colors; one size, so no chart
   ];
   for (const [handle, garment] of cases) {
     const product = getProductByHandle(handle, { includeArchived: true });

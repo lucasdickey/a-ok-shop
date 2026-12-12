@@ -122,6 +122,24 @@ export type PrintfulDesign = {
    * (thread 1839 Red is #CC3333). See PRINTFUL_THREAD_COLORS in app/lib/printful.ts.
    */
   threadColors?: string[];
+  /**
+   * Front art that lives only in the owner's Printful file library, used for every colour in place
+   * of `files` (which is then empty). Printful takes a library file by its id; the position keeps
+   * it at its own size, since a file sent without one is stretched to fill the print area.
+   */
+  libraryFile?: PrintfulLibraryFile;
+};
+
+/** A file in the owner's Printful file library, and where it prints (Printful's item file `position`). */
+export type PrintfulLibraryFile = {
+  /** The file's id in Printful's file library. */
+  id: number;
+  /**
+   * In Printful's position units: the front print area is area_width × area_height, and the file
+   * sits width × height at top/left inside it. 150 units an inch, Printful's own frame for a tee
+   * front (1800 × 2400 = 12 × 16 in).
+   */
+  position: { area_width: number; area_height: number; width: number; height: number; top: number; left: number };
 };
 
 export type CatalogVariant = Product["variants"]["edges"][number]["node"];

@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useCart } from './CartProvider';
-import { useVisitorCountry } from '@/app/components/ShippingNotice';
+import { useVisitorCountryLookup } from '@/app/components/ShippingNotice';
 import { track } from '@/app/lib/analytics';
-import { CAP_OFFER_TAG, showsCapOffer, type CapOfferProduct } from '@/app/lib/cap-offer';
+import { CAP_OFFER_TAG, type CapOfferProduct } from '@/app/lib/cap-offer';
+import { capOfferState, type SuggestionState } from '@/app/lib/cart-suggestion';
 import { formatCents, toCents } from '@/app/lib/free-shipping';
 import { cartLineHandle } from '@/app/lib/monthly-deal';
 
@@ -28,19 +29,29 @@ function loadCapOffer(): Promise<CapOfferProduct | null> {
 /**
  * Above the cart's subtotal, for a US cart under the free-shipping mark that the cap would take
  * past it (app/lib/cap-offer.ts): one plain line offering the cap, with a colour and an Add button.
- * No timers, no pressure; nothing for Canada or for a cart that already ships free.
+ * No timers, no pressure; nothing for Canada or for a cart that already ships free. `onState` tells the
+ * cart whether it shows, so the cart shows one suggestion at a time (app/lib/cart-suggestion.ts).
  */
-export default function CapOffer({ hidden = false }: { hidden?: boolean }) {
+export default function CapOffer({
+  hidden = false,
+  onState,
+}: {
+  hidden?: boolean;
+  onState?: (state: SuggestionState) => void;
+}) {
   const { cart, subtotal, isOpen, addToCart } = useCart();
-  const country = useVisitorCountry();
+  const { country, known: countryKnown } = useVisitorCountryLookup();
   const [cap, setCap] = useState<CapOfferProduct | null>(null);
+  const [capLoaded, setCapLoaded] = useState(false);
   const [color, setColor] = useState('');
 
   useEffect(() => {
     if (!isOpen || cap) return;
     let active = true;
     void loadCapOffer().then((offer) => {
-      if (active) setCap(offer);
+      if (!active) return;
+      setCap(offer);
+      setCapLoaded(true);
     });
     return () => {
       active = false;
@@ -48,16 +59,21 @@ export default function CapOffer({ hidden = false }: { hidden?: boolean }) {
   }, [isOpen, cap]);
 
   const subtotalCents = toCents(subtotal);
-  const shown =
-    !hidden &&
-    isOpen &&
-    cap !== null &&
-    showsCapOffer({
-      country,
-      subtotalCents,
-      lines: cart.map((item) => ({ handle: cartLineHandle(item) })),
-      capPriceCents: cap.priceCents,
-    });
+  // Worked out while the drawer is shut too, so it opens on the right suggestion.
+  const state = capOfferState({
+    hidden,
+    countryKnown,
+    country,
+    capPriceCents: cap?.priceCents ?? null,
+    capLoaded,
+    subtotalCents,
+    lines: cart.map((item) => ({ handle: cartLineHandle(item) })),
+  });
+  // Before the screen paints, so the cart never shows this line beside the one it replaces.
+  useLayoutEffect(() => {
+    onState?.(state);
+  }, [state, onState]);
+  const shown = isOpen && state === 'shown';
 
   // One "shown" per open drawer and subtotal.
   const shownKey = useRef('');

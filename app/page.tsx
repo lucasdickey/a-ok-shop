@@ -9,8 +9,11 @@ import ProductCard from "@/app/components/product/ProductCard";
 import { toCardProduct } from "@/app/lib/card-product";
 import type { SimpleProduct } from "@/app/lib/catalog";
 import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
+import { fairMadeLine } from "@/app/lib/fair-made";
 import { clubPhotoSizes, heroPhotoSizes } from "@/app/lib/home-photos";
 import { newTileSeed, pickTileColors } from "@/app/lib/tileColors";
+import { jsonLdText } from "@/app/lib/item-list";
+import { siteJsonLd } from "@/app/lib/site-jsonld";
 import { shareMetadata, SITE_DESCRIPTION, SITE_SHARE_DESCRIPTION, SITE_SHARE_TITLE, SITE_TITLE } from "@/app/lib/share";
 
 // Search sees the plain title; a shared link keeps the brand's upside-down mark.
@@ -74,6 +77,8 @@ export default async function Home() {
 
   const tileColors = pickTileColors(productsToShow, newTileSeed());
 
+  const fairMade = fairMadeLine();
+
   const allMonkeys = getChaosMonkeys();
   const recentMonkeys = allMonkeys.slice(0, RECENT_MONKEYS);
 
@@ -88,6 +93,8 @@ export default async function Home() {
 
   return (
     <>
+      {/* The site's name and the store behind it, for search engines (app/lib/site-jsonld.ts). */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(siteJsonLd()) }} />
       {/* Hero */}
       <section className="grid grid-cols-1 bg-club-yellow lg:grid-cols-[0.82fr_1fr]">
         <div className="px-5 pb-2 pt-8 sm:px-8 lg:pb-8 lg:pl-[4vw] lg:pr-[2vw] lg:pt-12">
@@ -106,6 +113,10 @@ export default async function Home() {
               models.
             </span>
           </h1>
+          {/* Who the shop is for, in one plain line, before the jokes about it. */}
+          <p className="mb-4 text-[17px] font-semibold leading-normal lg:text-[clamp(16px,1.5vw,22px)]">
+            Tees and hoodies with jokes for people who build with AI.
+          </p>
           <p className="mb-7 text-[17px] leading-normal lg:text-[clamp(16px,1.5vw,22px)]">
             For the confidently incorrect.
             <br />
@@ -294,6 +305,8 @@ export default async function Home() {
             Apes On Keys makes clothes for humans who make things with machines. Bring your strange ideas. Keep the
             interesting mistakes.
           </p>
+          {/* Counted from the catalog by the fair-made rule (app/lib/fair-made.ts): never "all" while a piece fails it. */}
+          {fairMade && <p className="mb-4 max-w-[440px] text-sm">{fairMade}</p>}
           <div className="receipt-slip my-8">
             <p className="micro border-b border-dashed border-dark pb-4 text-center">A–OK / Membership receipt</p>
             <div className="receipt-line">

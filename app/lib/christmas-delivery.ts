@@ -1,6 +1,6 @@
 import { MONTHLY_DEAL_HANDLE } from "@/app/lib/monthly-deal";
 import { PLACING_BUSINESS_DAYS } from "@/app/lib/placing";
-import { SHIPPING_COUNTRIES, regionName, type ShippingCountry } from "@/app/lib/shipping";
+import { EXPRESS_COUNTRY, SHIPPING_COUNTRIES, regionName, type ShippingCountry } from "@/app/lib/shipping";
 import { cartShippingCountries } from "@/app/lib/us-only";
 
 /*
@@ -41,34 +41,42 @@ export { PLACING_BUSINESS_DAYS };
  */
 export const SLOWEST_BUSINESS_DAYS: Readonly<Record<ShippingCountry, number>> = { US: 10, CA: 9 };
 
+/**
+ * Printful's slowest express time, in business days with making included, where the shop offers express
+ * (the US alone): the same figure as EXPRESS_BUSINESS_DAYS.slowest in app/lib/delivery-time.ts, which
+ * imports this file, so it is repeated here and a test keeps the two equal.
+ */
+export const EXPRESS_SLOWEST_BUSINESS_DAYS: Readonly<Partial<Record<ShippingCountry, number>>> = { US: 8 };
+
 export type ChristmasRule = {
   /** The last day a parcel may arrive, YYYY-MM-DD. */
   deliverBy: string;
   /** Printful's own last order day for Christmas, per country, YYYY-MM-DD. A country without one gets no date. */
   printfulDeadline: Partial<Record<ShippingCountry, string>>;
+  /** Printful's own last order day for Christmas with express, per country, YYYY-MM-DD. Without one, express gets no date. */
+  printfulExpressDeadline?: Partial<Record<ShippingCountry, string>>;
 };
 
 /**
  * One rule per year. 2026: Printful's "Holiday order deadlines 2026" page, Christmas, apparel made
- * and shipped in the US, standard shipping: 9 December (read 8 December 2026). Its Canada date
- * wasn't readable, so Canada gets no date: add it here once read from Printful's page.
+ * and shipped in the US, standard shipping: 9 December (read 8 December 2026); express: 15 December
+ * (read 11 December 2026). Its Canada date wasn't readable, so Canada gets no date: add it here once
+ * read from Printful's page.
  */
 export const CHRISTMAS_RULES: Readonly<Record<number, ChristmasRule>> = {
-  2026: { deliverBy: "2026-12-24", printfulDeadline: { US: "2026-12-09" } },
+  2026: { deliverBy: "2026-12-24", printfulDeadline: { US: "2026-12-09" }, printfulExpressDeadline: { US: "2026-12-15" } },
 };
 
 /**
  * Products with no Printful delivery time on record, so no date is given for them anywhere:
- * the five older products whose blank nobody has identified, the monthly-deal hoodie (blank
+ * the three older products whose blank nobody has identified, the monthly-deal hoodie (blank
  * unrecorded) and the sticker (no Printful product named). Any other garment's slowest time is
  * in SLOWEST_BUSINESS_DAYS. A cart line with no handle yet counts as unknown too.
  */
 export const NO_DELIVERY_TIME: ReadonlySet<string> = new Set([
   "a-ok-the-typewriter",
-  "mixture-of-apes-finetuned-personalities-tee",
   "1984-ape",
   "ape-ocalypse-drip-dress-for-the-unknown",
-  "a-ok-baby-ape-little-operator",
   MONTHLY_DEAL_HANDLE,
   "a-ok-machine-payable-sticker",
 ]);
@@ -117,16 +125,26 @@ export function shopToday(now: Date): string {
   }).format(now);
 }
 
-/** The last day to order for Christmas delivery to this country in that year's rule, or null when there is none. */
+/** Printful's slowest time to this country, with express where it has one on record, else standard's. */
+function slowestFor(country: ShippingCountry, express: boolean): number {
+  return (express ? EXPRESS_SLOWEST_BUSINESS_DAYS[country] : undefined) ?? SLOWEST_BUSINESS_DAYS[country];
+}
+
+/**
+ * The last day to order for Christmas delivery to this country in that year's rule, or null when there
+ * is none. With `express`, by Printful's express deadline and slowest express time: null where either is
+ * missing.
+ */
 export function christmasOrderBy(
   country: ShippingCountry,
   rule: ChristmasRule | undefined,
-  placingDays: number = PLACING_BUSINESS_DAYS
+  placingDays: number = PLACING_BUSINESS_DAYS,
+  express: boolean = false
 ): string | null {
   if (!rule) return null;
-  const deadline = rule.printfulDeadline[country];
-  if (!deadline) return null;
-  const bySum = latestStart(rule.deliverBy, placingDays + SLOWEST_BUSINESS_DAYS[country]);
+  const deadline = express ? rule.printfulExpressDeadline?.[country] : rule.printfulDeadline[country];
+  if (!deadline || (express && EXPRESS_SLOWEST_BUSINESS_DAYS[country] === undefined)) return null;
+  const bySum = latestStart(rule.deliverBy, placingDays + slowestFor(country, express));
   const byDeadline = latestStart(deadline, placingDays);
   return bySum < byDeadline ? bySum : byDeadline;
 }
@@ -154,12 +172,13 @@ export function christmasRule(year: number, rules: Readonly<Record<number, Chris
 export function christmasLateFrom(
   country: ShippingCountry,
   rule: ChristmasRule,
-  placingDays: number = PLACING_BUSINESS_DAYS
+  placingDays: number = PLACING_BUSINESS_DAYS,
+  express: boolean = false
 ): string {
-  const own = christmasOrderBy(country, rule, placingDays);
+  const own = christmasOrderBy(country, rule, placingDays, express);
   if (own) return nextDay(own);
-  const worstCase = latestStart(rule.deliverBy, placingDays + SLOWEST_BUSINESS_DAYS[country]);
-  const known = SHIPPING_COUNTRIES.map((other) => christmasOrderBy(other, rule, placingDays)).filter(
+  const worstCase = latestStart(rule.deliverBy, placingDays + slowestFor(country, express));
+  const known = SHIPPING_COUNTRIES.map((other) => christmasOrderBy(other, rule, placingDays, express)).filter(
     (day): day is string => day !== null
   );
   return nextDay([worstCase, ...known].sort()[0]);
@@ -244,13 +263,18 @@ export type ChristmasLineOptions = {
   countries?: readonly string[];
   rules?: Readonly<Record<number, ChristmasRule>>;
   placingDays?: number;
+  /**
+   * The cart's Express choice: the sentences then go by Printful's express deadline and time, for the
+   * one country express goes to, and say so ("With express, order by ..."; "Even with express, ...").
+   */
+  express?: boolean;
 };
 
 /** The "order by" and "may not arrive" sentences for these lines today, each or both null; null for no lines or countries. */
 function christmasSentences(
   lines: readonly DeliveryLine[],
   now: Date,
-  { countries: limit, rules = CHRISTMAS_RULES, placingDays = PLACING_BUSINESS_DAYS }: ChristmasLineOptions
+  { countries: limit, rules = CHRISTMAS_RULES, placingDays = PLACING_BUSINESS_DAYS, express = false }: ChristmasLineOptions
 ): { orderBy: string | null; late: string | null } | null {
   if (lines.length === 0) return null;
   const unknownTime = lines.some((line) => !line.handle || NO_DELIVERY_TIME.has(line.handle));
@@ -259,20 +283,35 @@ function christmasSentences(
   const year = Number(today.slice(0, 4));
   const rule = christmasRule(year, rules);
   const countries = SHIPPING_COUNTRIES.filter(
-    (country) => cartShippingCountries(lines).includes(country) && (!limit || limit.includes(country))
+    (country) =>
+      cartShippingCountries(lines).includes(country) &&
+      (!limit || limit.includes(country)) &&
+      (!express || country === EXPRESS_COUNTRY)
   );
   if (countries.length === 0) return null;
 
   const christmas = `${year}-12-25`;
-  const late = countries.filter((country) => christmasLateFrom(country, rule, placingDays) <= today && today <= christmas);
+  const late = countries.filter(
+    (country) => christmasLateFrom(country, rule, placingDays, express) <= today && today <= christmas
+  );
   const dates = unknownTime
     ? []
     : countries
-        .map((country) => ({ country, day: christmasOrderBy(country, rule, placingDays) }))
+        .map((country) => ({ country, day: christmasOrderBy(country, rule, placingDays, express) }))
         .filter((entry): entry is { country: ShippingCountry; day: string } => entry.day !== null && today <= entry.day);
 
+  if (express) return { orderBy: expressOrderBySentence(dates), late: late.length > 0 ? EXPRESS_LATE_SENTENCE : null };
   return { orderBy: orderBySentence(dates), late: lateSentence(late, countries) };
 }
+
+/** With Express ticked, express goes to one country, so one date at most: "With express, order by 15 December for delivery by Christmas in the US." */
+function expressOrderBySentence(dates: readonly { country: ShippingCountry; day: string }[]): string | null {
+  if (dates.length === 0) return null;
+  return `With express, order by ${dayName(dates[0].day)} for delivery by Christmas in ${regionName([dates[0].country])}.`;
+}
+
+/** The late sentence with Express ticked: no date and no promise, and plain that it counts express. */
+const EXPRESS_LATE_SENTENCE = "Even with express, ordered now this may not arrive by Christmas.";
 
 function orderBySentence(dates: readonly { country: ShippingCountry; day: string }[]): string | null {
   if (dates.length === 0) return null;
@@ -289,4 +328,61 @@ function lateSentence(late: readonly ShippingCountry[], countries: readonly Ship
   if (late.length === 0) return null;
   if (late.length === countries.length) return "Ordered now, this may not arrive by Christmas.";
   return `Ordered now, this may not arrive by Christmas in ${regionName(late)}.`;
+}
+
+/*
+ * Express, after its promised date has passed: Printful's own last express day for Christmas may still
+ * be ahead. While an order placed today can still reach Printful by that day after the wait to place it,
+ * the shop says so, and says plainly that arrival by Christmas isn't certain: Printful's slowest express
+ * time, counted from its deadline, ends after 24 December, which is why christmasOrderBy gives no
+ * express date any more. No promise and no countdown, and gone from the next day.
+ *
+ * 2026: Printful's express deadline is Tuesday 15 December (end of day Pacific). Less the 2 business
+ * days' wait to place an order, that is Sunday 13 December. Days are counted in the shop's time zone
+ * (US Eastern, as every Christmas date here), so the line goes at midnight Eastern between 13 and
+ * 14 December (2026-12-14T05:00:00Z), the same instant for every visitor. An order from that Sunday
+ * evening is placed by the end of Tuesday, three hours before Printful's Pacific deadline closes.
+ */
+
+/** The last day an express order can be placed and still reach Printful by its Christmas express deadline, or null with none. */
+export function christmasExpressReachBy(
+  country: ShippingCountry,
+  rule: ChristmasRule,
+  placingDays: number = PLACING_BUSINESS_DAYS
+): string | null {
+  const deadline = rule.printfulExpressDeadline?.[country];
+  return deadline ? latestStart(deadline, placingDays) : null;
+}
+
+export type ChristmasExpressReachOptions = {
+  /** Whether the page or cart offers express for these lines (expressFor, or the cart's own offer). */
+  expressOffered: boolean;
+  /** Where the page already says it ships, when fewer places than its lines. */
+  countries?: readonly string[];
+  rules?: Readonly<Record<number, ChristmasRule>>;
+  placingDays?: number;
+};
+
+/**
+ * "With express, an order placed by 13 December reaches our print partner by its last express day for
+ * Christmas, though arrival by Christmas isn't certain." Only where express is offered and the lines can
+ * ship to the US, only after express's own promised date (until then, that line names the date), and
+ * only through the last day to reach Printful in time. Otherwise null.
+ */
+export function christmasExpressReachLine(
+  lines: readonly DeliveryLine[],
+  now: Date,
+  { expressOffered, countries: limit, rules = CHRISTMAS_RULES, placingDays = PLACING_BUSINESS_DAYS }: ChristmasExpressReachOptions
+): string | null {
+  if (!expressOffered || lines.length === 0) return null;
+  if (lines.some((line) => !line.handle || NO_DELIVERY_TIME.has(line.handle))) return null;
+  if (!cartShippingCountries(lines).includes(EXPRESS_COUNTRY) || (limit && !limit.includes(EXPRESS_COUNTRY))) return null;
+
+  const today = shopToday(now);
+  const rule = christmasRule(Number(today.slice(0, 4)), rules);
+  const reachBy = christmasExpressReachBy(EXPRESS_COUNTRY, rule, placingDays);
+  if (!reachBy || today > reachBy) return null;
+  const promised = christmasOrderBy(EXPRESS_COUNTRY, rule, placingDays, true);
+  if (promised && today <= promised) return null;
+  return `With express, an order placed by ${dayName(reachBy)} reaches our print partner by its last express day for Christmas, though arrival by Christmas isn't certain.`;
 }

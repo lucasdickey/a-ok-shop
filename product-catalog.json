@@ -370,7 +370,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/43555130441947",
                   "url": "/images/products/a-ok-the-typewriter-0.png",
-                  "altText": null,
+                  "altText": "Black Hallucinated Keystrokes Tee, front",
                   "width": 950,
                   "height": 1146,
                   "color": "Black"
@@ -1184,7 +1184,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/43756753027291",
                   "url": "/images/products/1984-ape-0.png",
-                  "altText": null,
+                  "altText": "Red A-OK 2034 Prophecy Hoodie, front",
                   "width": 1044,
                   "height": 1036,
                   "color": "Red"
@@ -1357,7 +1357,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45417430581467",
                   "url": "/images/products/same-vibes-but-more-0.png",
-                  "altText": null,
+                  "altText": "Beige A-OK Day 2 Monkey Hoodie, worn outdoors with a backpack",
                   "width": 1452,
                   "height": 2048,
                   "color": "Beige"
@@ -1367,7 +1367,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45417461252315",
                   "url": "/images/products/same-vibes-but-more-1.png",
-                  "altText": null,
+                  "altText": "Beige A-OK Day 2 Monkey Hoodie, front",
                   "width": 500,
                   "height": 478,
                   "color": "Beige"
@@ -1377,7 +1377,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45566076911835",
                   "url": "/images/products/same-vibes-but-more-2.jpg",
-                  "altText": null,
+                  "altText": "Beige A-OK Day 2 Monkey Hoodie, worn by a person giving a thumbs-up",
                   "width": 720,
                   "height": 480,
                   "color": "Beige"
@@ -1389,7 +1389,7 @@
                   "url": "/images/products/same-vibes-but-more-black-front.webp",
                   "altText": "Black A-OK Day 2 Monkey Hoodie, front",
                   "width": 500,
-                  "height": 478,
+                  "height": 500,
                   "color": "Black"
                 }
               }
@@ -1780,7 +1780,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45504028836059",
                   "url": "/images/products/a-ok-recursive-monk-tee-0.png",
-                  "altText": null,
+                  "altText": "Black A-OK Recursive Monk Hoodie, front",
                   "width": 1138,
                   "height": 1078,
                   "color": "Black"
@@ -1790,7 +1790,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45504015761627",
                   "url": "/images/products/a-ok-recursive-monk-tee-1.png",
-                  "altText": null,
+                  "altText": "A-OK Recursive Monk Hoodie artwork: rows of meditating apes in A-OK caps and headphones, eyes closed and hands folded",
                   "width": 474,
                   "height": 474
                 }
@@ -2037,7 +2037,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45509666177243",
                   "url": "/images/products/a-ok-march-of-the-agents-tee-0.png",
-                  "altText": null,
+                  "altText": "Red A-OK March of the Agents Tee, front",
                   "width": 1074,
                   "height": 1076,
                   "color": "Red"
@@ -2047,7 +2047,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45509669388507",
                   "url": "/images/products/a-ok-march-of-the-agents-tee-1.png",
-                  "altText": null,
+                  "altText": "A-OK March of the Agents Tee artwork: apes in A-OK caps and headphones marching with drums",
                   "width": 1150,
                   "height": 1150
                 }
@@ -2056,7 +2056,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45509666144475",
                   "url": "/images/products/a-ok-march-of-the-agents-tee-2.png",
-                  "altText": null,
+                  "altText": "Blue A-OK March of the Agents Tee, front",
                   "width": 1096,
                   "height": 1082,
                   "color": "Blue"
@@ -2066,7 +2066,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45509666210011",
                   "url": "/images/products/a-ok-march-of-the-agents-tee-3.png",
-                  "altText": null,
+                  "altText": "White A-OK March of the Agents Tee, front",
                   "width": 1094,
                   "height": 1084,
                   "color": "White"
@@ -2588,7 +2588,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45613221544155",
                   "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-0.png",
-                  "altText": null,
+                  "altText": "Beige Ape-ocalypse Drip — Dress for the Unknown hoodie, front",
                   "width": 759,
                   "height": 745,
                   "color": "Beige"
@@ -2598,7 +2598,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45613406322907",
                   "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-1.png",
-                  "altText": null,
+                  "altText": "Ape-ocalypse Drip — Dress for the Unknown hoodie artwork: the A-OK ape in a green Apes on Keys hoodie and sneakers",
                   "width": 2011,
                   "height": 2011
                 }
@@ -2607,7 +2607,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45613221576923",
                   "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-2.png",
-                  "altText": null,
+                  "altText": "Beige Ape-ocalypse Drip — Dress for the Unknown hoodie, back, printed APES ON KEYS",
                   "width": 769,
                   "height": 755,
                   "color": "Beige"
@@ -2617,7 +2617,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45613406290139",
                   "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-3.png",
-                  "altText": null,
+                  "altText": "Ape-ocalypse Drip — Dress for the Unknown hoodie back print: APES ON KEYS in tall black letters",
                   "width": 1160,
                   "height": 1160
                 }
@@ -2626,7 +2626,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45694373495003",
                   "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-4.png",
-                  "altText": null,
+                  "altText": "Beige Ape-ocalypse Drip — Dress for the Unknown hoodie, back, worn outdoors",
                   "width": 505,
                   "height": 686,
                   "color": "Beige"
@@ -2823,6 +2823,18 @@
                 "Red",
                 "Green"
               ]
+            },
+            {
+              "id": "gid://a-ok/ProductOption/89400000000901",
+              "name": "Size",
+              "values": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "2XL"
+              ]
             }
           ],
           "priceRange": {
@@ -2851,7 +2863,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45613359366363",
                   "url": "/images/products/mixture-of-apes-finetuned-personalities-tee-0.png",
-                  "altText": null,
+                  "altText": "Yellow Mixture of Apes — Finetuned Personalities Tee, front",
                   "width": 1254,
                   "height": 1034,
                   "color": "Yellow"
@@ -2861,7 +2873,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45613359333595",
                   "url": "/images/products/mixture-of-apes-finetuned-personalities-tee-1.png",
-                  "altText": null,
+                  "altText": "Red Mixture of Apes — Finetuned Personalities Tee, front",
                   "width": 1266,
                   "height": 1130,
                   "color": "Red"
@@ -2871,7 +2883,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45613356155099",
                   "url": "/images/products/mixture-of-apes-finetuned-personalities-tee-2.png",
-                  "altText": null,
+                  "altText": "Gray Mixture of Apes — Finetuned Personalities Tee, front",
                   "width": 1292,
                   "height": 996,
                   "color": "Gray"
@@ -2881,7 +2893,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45613377093851",
                   "url": "/images/products/mixture-of-apes-finetuned-personalities-tee-3.png",
-                  "altText": null,
+                  "altText": "Green Mixture of Apes — Finetuned Personalities Tee, front",
                   "width": 1292,
                   "height": 1002,
                   "color": "Green"
@@ -2891,7 +2903,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45613400654043",
                   "url": "/images/products/mixture-of-apes-finetuned-personalities-tee-4.png",
-                  "altText": null,
+                  "altText": "Mixture of Apes — Finetuned Personalities Tee artwork: a row of apes in A-OK caps, some in glasses and some laughing, each with its own look",
                   "width": 2366,
                   "height": 2366
                 }
@@ -2903,8 +2915,8 @@
               {
                 "node": {
                   "id": "gid://a-ok/ProductVariant/46793035055323",
-                  "title": "Yellow",
-                  "sku": "",
+                  "title": "Yellow / XS",
+                  "sku": "printful-9560",
                   "price": {
                     "amount": "40.0",
                     "currencyCode": "USD"
@@ -2915,6 +2927,10 @@
                     {
                       "name": "Color",
                       "value": "Yellow"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
                     }
                   ],
                   "stripePriceId": "price_1SSriNKcMygrnU2DZwM5BCQL"
@@ -2922,9 +2938,153 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductVariant/46793035088091",
-                  "title": "Gray",
+                  "id": "gid://a-ok/ProductVariant/47200000002001",
+                  "title": "Yellow / S",
+                  "sku": "printful-4181",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Yellow"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DZwM5BCQL"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002002",
+                  "title": "Yellow / M",
+                  "sku": "printful-4182",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Yellow"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DZwM5BCQL"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002003",
+                  "title": "Yellow / L",
+                  "sku": "printful-4183",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Yellow"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DZwM5BCQL"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002004",
+                  "title": "Yellow / XL",
+                  "sku": "printful-4184",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Yellow"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DZwM5BCQL"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002005",
+                  "title": "Yellow / 2XL",
+                  "sku": "printful-4185",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Yellow"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DZwM5BCQL"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002021",
+                  "title": "Gray / XS",
                   "sku": "",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": false,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DdpMrpsAR"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/46793035088091",
+                  "title": "Gray / S",
+                  "sku": "printful-4031",
                   "price": {
                     "amount": "40.0",
                     "currencyCode": "USD"
@@ -2935,6 +3095,106 @@
                     {
                       "name": "Color",
                       "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DdpMrpsAR"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002007",
+                  "title": "Gray / M",
+                  "sku": "printful-4032",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DdpMrpsAR"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002008",
+                  "title": "Gray / L",
+                  "sku": "printful-4033",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DdpMrpsAR"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002009",
+                  "title": "Gray / XL",
+                  "sku": "printful-4034",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DdpMrpsAR"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002010",
+                  "title": "Gray / 2XL",
+                  "sku": "printful-4035",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
                     }
                   ],
                   "stripePriceId": "price_1SSriNKcMygrnU2DdpMrpsAR"
@@ -2943,8 +3203,8 @@
               {
                 "node": {
                   "id": "gid://a-ok/ProductVariant/46793035120859",
-                  "title": "Red",
-                  "sku": "",
+                  "title": "Red / XS",
+                  "sku": "printful-9552",
                   "price": {
                     "amount": "40.0",
                     "currencyCode": "USD"
@@ -2955,6 +3215,130 @@
                     {
                       "name": "Color",
                       "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2D8WIh3YOk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002011",
+                  "title": "Red / S",
+                  "sku": "printful-4141",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2D8WIh3YOk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002012",
+                  "title": "Red / M",
+                  "sku": "printful-4142",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2D8WIh3YOk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002013",
+                  "title": "Red / L",
+                  "sku": "printful-4143",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2D8WIh3YOk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002014",
+                  "title": "Red / XL",
+                  "sku": "printful-4144",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2D8WIh3YOk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002015",
+                  "title": "Red / 2XL",
+                  "sku": "printful-4145",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
                     }
                   ],
                   "stripePriceId": "price_1SSriNKcMygrnU2D8WIh3YOk"
@@ -2963,8 +3347,8 @@
               {
                 "node": {
                   "id": "gid://a-ok/ProductVariant/46793035317467",
-                  "title": "Green",
-                  "sku": null,
+                  "title": "Green / XS",
+                  "sku": "printful-22049",
                   "price": {
                     "amount": "40.0",
                     "currencyCode": "USD"
@@ -2975,6 +3359,130 @@
                     {
                       "name": "Color",
                       "value": "Green"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriOKcMygrnU2DvM6cXg4k"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002016",
+                  "title": "Green / S",
+                  "sku": "printful-22050",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Green"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriOKcMygrnU2DvM6cXg4k"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002017",
+                  "title": "Green / M",
+                  "sku": "printful-22051",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Green"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriOKcMygrnU2DvM6cXg4k"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002018",
+                  "title": "Green / L",
+                  "sku": "printful-22052",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Green"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriOKcMygrnU2DvM6cXg4k"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002019",
+                  "title": "Green / XL",
+                  "sku": "printful-22053",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Green"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriOKcMygrnU2DvM6cXg4k"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000002020",
+                  "title": "Green / 2XL",
+                  "sku": "printful-22054",
+                  "price": {
+                    "amount": "40.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Green"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
                     }
                   ],
                   "stripePriceId": "price_1SSriOKcMygrnU2DvM6cXg4k"
@@ -2996,10 +3504,19 @@
           },
           "stripeProductId": "prod_TPh6J2wOzgyHXV",
           "swatches": {
-            "Yellow": "#ded882",
-            "Gray": "#737478",
-            "Red": "#ab1234",
-            "Green": "#90a294"
+            "Yellow": "#ffd667",
+            "Gray": "#52514f",
+            "Red": "#d0071e",
+            "Green": "#9eab96"
+          },
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Yellow": "merch/legacy-mixture-of-apes-finetuned-personalities-tee/mixture-of-apes-finetuned-personalities-tee-print.png",
+              "Gray": "merch/legacy-mixture-of-apes-finetuned-personalities-tee/mixture-of-apes-finetuned-personalities-tee-print.png",
+              "Red": "merch/legacy-mixture-of-apes-finetuned-personalities-tee/mixture-of-apes-finetuned-personalities-tee-print.png",
+              "Green": "merch/legacy-mixture-of-apes-finetuned-personalities-tee/mixture-of-apes-finetuned-personalities-tee-print.png"
+            }
           }
         }
       },
@@ -3064,7 +3581,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45981809869019",
                   "url": "/images/products/hallucination-club-inference-error-edition-0.png",
-                  "altText": null,
+                  "altText": "Green Hallucination Club v0.0 — Inference Error Edition tee, front",
                   "width": 1130,
                   "height": 846,
                   "color": "Green"
@@ -3074,7 +3591,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45981809836251",
                   "url": "/images/products/hallucination-club-inference-error-edition-1.png",
-                  "altText": null,
+                  "altText": "Red Hallucination Club v0.0 — Inference Error Edition tee, front",
                   "width": 1142,
                   "height": 882,
                   "color": "Red"
@@ -3094,7 +3611,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45981741678811",
                   "url": "/images/products/hallucination-club-inference-error-edition-3.png",
-                  "altText": null,
+                  "altText": "Hallucination Club v0.0 — Inference Error Edition tee artwork: the A-OK ape in an Apes on Keys hoodie above HALLUCINATION CLUB",
                   "width": 775,
                   "height": 897
                 }
@@ -3840,7 +4357,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/aok-america-2",
                   "url": "/images/products/a-ok-for-america-biz-rendered.png",
-                  "altText": "A-OK For America - Business rendered ape executive on dark hoodie",
+                  "altText": "Dark Chocolate A-OK For America hoodie: the ape executive in a suit, striped tie, glasses and red headphones",
                   "width": 1210,
                   "height": 1386,
                   "color": "Dark Chocolate"
@@ -3860,7 +4377,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/aok-america-1",
                   "url": "/images/products/AOK-for-america-large.png",
-                  "altText": "A-OK For America - The corporate ape executive",
+                  "altText": "A-OK For America hoodie artwork: the ape executive in a suit, striped tie, glasses and red headphones",
                   "width": 1024,
                   "height": 1536
                 }
@@ -4403,7 +4920,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000010",
                   "url": "/images/products/a-ok-all-angles-tee-0.webp",
-                  "altText": "Front, side and back views of the A-OK ape wearing a red hoodie, cap, headphones and sneakers.",
+                  "altText": "A-OK All Angles Tee artwork: front, side and back views of the A-OK ape in a red hoodie, cap, headphones and sneakers",
                   "width": 1400,
                   "height": 933
                 }
@@ -4946,7 +5463,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000020",
                   "url": "/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp",
-                  "altText": "Black A-OK T-shirt with an exploded-view diagram of a red-hoodie ape, surrounded by cream component labels and mechanical parts.",
+                  "altText": "Black A-OK Transformer Unit — Exploded View Tee: a diagram of a red-hoodie ape taken apart, with cream component labels and mechanical parts",
                   "width": 1122,
                   "height": 1402,
                   "color": "Black"
@@ -4956,7 +5473,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000021",
                   "url": "/images/products/a-ok-transformer-unit-exploded-view-tee-1.webp",
-                  "altText": "Person wearing the black Transformer Unit tee.",
+                  "altText": "Person wearing the black A-OK Transformer Unit — Exploded View Tee",
                   "width": 1122,
                   "height": 1402,
                   "color": "Black"
@@ -4966,7 +5483,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000022",
                   "url": "/images/products/a-ok-transformer-unit-exploded-view-tee-2.webp",
-                  "altText": "A-OK Transformer Unit technical poster showing a red-hoodie ape separated into 18 labeled assemblies, from its cap to a keychain eyelet.",
+                  "altText": "A-OK Transformer Unit — Exploded View Tee artwork: a red-hoodie ape separated into 18 labeled assemblies, from its cap to a keychain eyelet",
                   "width": 1000,
                   "height": 1500
                 }
@@ -5210,7 +5727,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000030",
                   "url": "/images/products/a-ok-baby-ape-little-operator-0.webp",
-                  "altText": "White T-shirt with a centered red, black, and cream baby ape graphic wearing an A-OK cap, headphones, a hoodie with a microchip emblem, and a backpack.",
+                  "altText": "White Baby Ape — Little Operator tee: a red, black and cream baby ape in an A-OK cap, headphones, a microchip hoodie and a backpack",
                   "width": 1120,
                   "height": 1400,
                   "color": "White"
@@ -5220,7 +5737,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000031",
                   "url": "/images/products/a-ok-baby-ape-little-operator-1.webp",
-                  "altText": "Off-white T-shirt with a centered red, black, and cream baby ape graphic wearing an A-OK cap, headphones, a hoodie with a microchip emblem, and a backpack.",
+                  "altText": "Natural (off-white) Baby Ape — Little Operator tee: a red, black and cream baby ape in an A-OK cap, headphones, a microchip hoodie and a backpack",
                   "width": 1120,
                   "height": 1400,
                   "color": "Natural"
@@ -5230,7 +5747,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000032",
                   "url": "/images/products/a-ok-baby-ape-little-operator-2.webp",
-                  "altText": "Person wearing the white Little Operator tee in a studio.",
+                  "altText": "Person wearing the white Baby Ape — Little Operator tee in a studio",
                   "width": 1120,
                   "height": 1400,
                   "color": "White"
@@ -5240,7 +5757,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000033",
                   "url": "/images/products/a-ok-baby-ape-little-operator-3.webp",
-                  "altText": "Person wearing the natural Little Operator tee in a studio.",
+                  "altText": "Person wearing the natural Baby Ape — Little Operator tee in a studio",
                   "width": 1120,
                   "height": 1400,
                   "color": "Natural"
@@ -5250,7 +5767,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000034",
                   "url": "/images/products/a-ok-baby-ape-little-operator-4.webp",
-                  "altText": "Person wearing the white Little Operator tee outdoors.",
+                  "altText": "Person wearing the white Baby Ape — Little Operator tee outdoors",
                   "width": 1120,
                   "height": 1400,
                   "color": "White"
@@ -5260,7 +5777,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000035",
                   "url": "/images/products/a-ok-baby-ape-little-operator-5.webp",
-                  "altText": "Person wearing the natural Little Operator tee outdoors.",
+                  "altText": "Person wearing the natural Baby Ape — Little Operator tee outdoors",
                   "width": 1120,
                   "height": 1400,
                   "color": "Natural"
@@ -5274,13 +5791,13 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000013",
                   "title": "White / XS",
-                  "sku": "",
+                  "sku": "printful-9526",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -5298,7 +5815,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000014",
                   "title": "White / S",
-                  "sku": "",
+                  "sku": "printful-4011",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5322,7 +5839,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000015",
                   "title": "White / M",
-                  "sku": "",
+                  "sku": "printful-4012",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5346,7 +5863,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000016",
                   "title": "White / L",
-                  "sku": "",
+                  "sku": "printful-4013",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5370,7 +5887,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000017",
                   "title": "White / XL",
-                  "sku": "",
+                  "sku": "printful-4014",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5394,7 +5911,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000018",
                   "title": "White / 2XL",
-                  "sku": "",
+                  "sku": "printful-4015",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5418,7 +5935,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000019",
                   "title": "Natural / XS",
-                  "sku": "",
+                  "sku": "printful-14681",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5442,7 +5959,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000020",
                   "title": "Natural / S",
-                  "sku": "",
+                  "sku": "printful-14682",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5466,7 +5983,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000021",
                   "title": "Natural / M",
-                  "sku": "",
+                  "sku": "printful-14683",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5490,7 +6007,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000022",
                   "title": "Natural / L",
-                  "sku": "",
+                  "sku": "printful-14684",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5514,7 +6031,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000023",
                   "title": "Natural / XL",
-                  "sku": "",
+                  "sku": "printful-14685",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5538,7 +6055,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000024",
                   "title": "Natural / 2XL",
-                  "sku": "",
+                  "sku": "printful-14686",
                   "price": {
                     "amount": "30.0",
                     "currencyCode": "USD"
@@ -5578,7 +6095,22 @@
             "White": "#efede9",
             "Natural": "#e8ddce"
           },
-          "stripeProductId": "prod_VRYtNNiEWzoD8h"
+          "stripeProductId": "prod_VRYtNNiEWzoD8h",
+          "printful": {
+            "placement": "front",
+            "files": {},
+            "libraryFile": {
+              "id": 1099781453,
+              "position": {
+                "area_width": 1800,
+                "area_height": 2400,
+                "width": 1086,
+                "height": 1448,
+                "top": 150,
+                "left": 357
+              }
+            }
+          }
         }
       },
       {
@@ -5643,7 +6175,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000042",
                   "url": "/images/products/hallucination-club-2026-edition-2.webp",
-                  "altText": "Navy Hallucination Club 2026 Edition tee with the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING, printed in white",
+                  "altText": "Navy Hallucination Club v1.0 — 2026 Edition tee: the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING, printed in white",
                   "width": 1400,
                   "height": 1048,
                   "color": "Navy"
@@ -5653,7 +6185,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000041",
                   "url": "/images/products/hallucination-club-2026-edition-1.webp",
-                  "altText": "Green Hallucination Club 2026 Edition tee with the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING",
+                  "altText": "Green Hallucination Club v1.0 — 2026 Edition tee: the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING",
                   "width": 1400,
                   "height": 1048,
                   "color": "Green"
@@ -5663,7 +6195,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000040",
                   "url": "/images/products/hallucination-club-2026-edition-0.webp",
-                  "altText": "Oat Hallucination Club 2026 Edition tee with the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING",
+                  "altText": "Oat Hallucination Club v1.0 — 2026 Edition tee: the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING",
                   "width": 1400,
                   "height": 1048,
                   "color": "Oat"
@@ -5673,7 +6205,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000043",
                   "url": "/images/products/hallucination-club-2026-edition-3.webp",
-                  "altText": "Hallucination Club 2026 Edition artwork: the A-OK ape in cap, headphones and an Apes on Keys hoodie above a receipt-style list ending in a barcode",
+                  "altText": "Hallucination Club v1.0 — 2026 Edition tee artwork: the A-OK ape in cap, headphones and an Apes on Keys hoodie above a receipt-style list ending in a barcode",
                   "width": 1167,
                   "height": 1400
                 }
@@ -8265,7 +8797,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000070",
                   "url": "/images/products/a-ok-operator-turnaround-hoodie-khaki-green-front.png",
-                  "altText": "Khaki Green pullover hoodie with a large red-hoodie A-OK ape on the chest and smaller side, rear and head-detail views stacked beside it.",
+                  "altText": "Khaki Green A-OK Operator Turnaround Hoodie: a large red-hoodie A-OK ape on the chest, with smaller side, rear and head-detail views stacked beside it",
                   "width": 800,
                   "height": 800,
                   "color": "Khaki Green"
@@ -8491,7 +9023,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000080",
                   "url": "/images/products/a-ok-fuzzy-spectrum-sweatshirt-khaki-front.png",
-                  "altText": "Khaki crewneck sweatshirt with black FUZZY and red SPECTRUM lettering above a seated, thoughtful A-OK ape, a red halftone field and APES GENERAL INTELLIGENCE below.",
+                  "altText": "Khaki A-OK Fuzzy Spectrum Sweatshirt: black FUZZY and red SPECTRUM lettering above a seated, thoughtful A-OK ape, with APES GENERAL INTELLIGENCE below",
                   "width": 800,
                   "height": 800,
                   "color": "Khaki"
@@ -8693,7 +9225,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000090",
                   "url": "/images/products/a-ok-blueprint-sweatshirt-team-royal-front.png",
-                  "altText": "Team Royal crewneck sweatshirt with pale-blue blueprint linework showing the A-OK ape from the front, side and rear, with a head detail and measurement guides.",
+                  "altText": "Team Royal A-OK Blueprint Sweatshirt: pale-blue linework of the A-OK ape from the front, side and rear, with a head detail and measurement guides",
                   "width": 800,
                   "height": 800,
                   "color": "Team Royal"
@@ -31772,7 +32304,7 @@
               "Red": "merch/2026-11-10-ipo-7/a-ok-long-running-tee-print.png",
               "Green": "merch/2026-11-10-ipo-7/a-ok-long-running-tee-print.png",
               "Black": "merch/2026-11-10-ipo-7/a-ok-long-running-tee-print-light-ink.png",
-              "White": "merch/2026-11-10-ipo-7/a-ok-long-running-tee-print.png",
+              "White": "merch/2026-11-10-ipo-7/a-ok-long-running-print-outlined.png",
               "Navy": "merch/2026-11-10-ipo-7/a-ok-long-running-tee-print-light-ink.png"
             }
           }
