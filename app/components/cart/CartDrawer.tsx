@@ -12,7 +12,9 @@ import { getSourceTag } from '@/app/lib/source-tag';
 import ShippingNotice, { loadVisitorCountry } from '@/app/components/ShippingNotice';
 import FreeShippingNote from './FreeShippingNote';
 import CapOffer from './CapOffer';
+import FreeShippingPick from './FreeShippingPick';
 import { cartOfferField } from '@/app/lib/cap-offer';
+import { cartSuggestion, type SuggestionState } from '@/app/lib/cart-suggestion';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyNote } from '@/app/lib/us-only';
 import { cartLineHandle } from '@/app/lib/monthly-deal';
@@ -71,6 +73,14 @@ export default function CartDrawer() {
   // Express goes to the US only, never with a European destination or the monthly deal's own checkout.
   const offerExpress = cartExpress && !destination && !isMonthlyDeals;
   const express = offerExpress && expressPicked;
+  // The cart shows one suggestion at a time (app/lib/cart-suggestion.ts): the cap's line or the free-shipping
+  // pick where one fits, else one "goes with" pick. Both lines report here; neither shows with a European destination.
+  const [capOfferState, setCapOfferState] = useState<SuggestionState>('pending');
+  const [freeShippingPickState, setFreeShippingPickState] = useState<SuggestionState>('pending');
+  const suggestion = cartSuggestion({
+    capOffer: destination ? 'none' : capOfferState,
+    freeShippingPick: destination ? 'none' : freeShippingPickState,
+  });
   // Open European countries every line can go to, for the US and Canada notice: none while all are closed.
   const cartAlsoTo = offerEurope
     ? EUROPE_OPEN.filter((country) => cart.every((item) => shipsToEurope(country, cartLineHandle(item), item.color)))
@@ -422,7 +432,7 @@ export default function CartDrawer() {
               ))}
               {/* The monthly deal has its own checkout, so it gets no picks; the panel still fills in
                   handles there, for the shipping note. */}
-              <GoesWithCart showPicks={!isMonthlyDeals} />
+              <GoesWithCart showPicks={!isMonthlyDeals && suggestion === 'goes-with'} />
               <div className="mt-2">
                 {offerEurope && (
                   <label className="mb-3 flex items-center justify-between gap-3 text-xs">
@@ -445,8 +455,18 @@ export default function CartDrawer() {
                     </select>
                   </label>
                 )}
-                {/* The cap ships to the US only, and the monthly deal has its own checkout, so neither gets the offer. */}
-                {!destination && <CapOffer hidden={isMonthlyDeals} />}
+                {/* The cap ships to the US only, and the monthly deal has its own checkout, so neither gets the offer.
+                    Express is charged on every order, so with it ticked neither line suggests anything for free shipping;
+                    the pick covers the carts under the mark that the cap's line doesn't (Canada, a cart holding the cap).
+                    The cap's line wins if both ever fit, so the cart never shows two. */}
+                {!destination && <CapOffer hidden={isMonthlyDeals || express} onState={setCapOfferState} />}
+                {!destination && (
+                  <FreeShippingPick
+                    hidden={isMonthlyDeals || suggestion === 'cap-offer'}
+                    express={express}
+                    onState={setFreeShippingPickState}
+                  />
+                )}
                 {/* Norway pays its shipping on every order, so the free-shipping line is only for the rest. Express is
                     charged on every order too, so with it ticked the cart says what express costs instead. */}
                 {express ? (

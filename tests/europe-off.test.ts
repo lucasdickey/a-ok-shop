@@ -71,6 +71,10 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Canada) opened to Canada: its White quote and Stripe session now allow Canada, and its agent guide
  * and search data name only Natural (10-12) as US only. 4 values; nothing else.
  *
+ * Refreshed again when two artwork photo descriptions were corrected to say only what the drawings
+ * show (Mixture of Apes: caps and glasses, no headphones; Recursive Monk: no count of apes): only
+ * those two products' agent guides changed. 2 values; with the old wording put back, none.
+ *
  * Refreshed again when llms.txt began to list only fair-made products (isFairMade, app/lib/fair-made.ts),
  * as the topic pages do: it dropped the five on sale whose garment maker is on no labour list (the two
  * Cotton Heritage sweatshirts, Hallucinated Keystrokes, Ape-ocalypse Drip and 2034 Prophecy). Only
@@ -111,6 +115,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * delivery time (handling and transit days from app/lib/delivery-time.ts), with a US express option
  * where checkout offers it (tests/product-search-data.test.ts): only the 53 search data values
  * changed; every quote, Stripe session, guide, page and delivery line is as before.
+ *
+ * Refreshed again when every checkout began to carry the shop's name, badge and colours for Stripe's
+ * payment page (app/lib/checkout-branding.ts, tests/checkout-branding.test.ts): only the 180 Stripe
+ * sessions that open changed (the archived all-over cart opens none). With the branding taken off,
+ * every output matched the fingerprints before it exactly; nothing else changed.
  *
  * Refreshed when the next drop was brought up to date with main after the search data change: only the
  * search data of its own four products (Bubble hoodie, Backprop, Distilled and Refusal tees) was taken
