@@ -71,6 +71,10 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * Canada) opened to Canada: its White quote and Stripe session now allow Canada, and its agent guide
  * and search data name only Natural (10-12) as US only. 4 values; nothing else.
  *
+ * Refreshed again when two artwork photo descriptions were corrected to say only what the drawings
+ * show (Mixture of Apes: caps and glasses, no headphones; Recursive Monk: no count of apes): only
+ * those two products' agent guides changed. 2 values; with the old wording put back, none.
+ *
  * Refreshed again when llms.txt began to list only fair-made products (isFairMade, app/lib/fair-made.ts),
  * as the topic pages do: it dropped the five on sale whose garment maker is on no labour list (the two
  * Cotton Heritage sweatshirts, Hallucinated Keystrokes, Ape-ocalypse Drip and 2034 Prophecy). Only
