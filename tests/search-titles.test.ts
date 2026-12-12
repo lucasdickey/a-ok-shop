@@ -64,7 +64,7 @@ test("the shop page's title says what is sold", () => {
 });
 
 test("the gift guide speaks the words gift buyers search for", () => {
-  assert.equal(GIFT_GUIDE_TITLE, "Gifts for AI and ML Engineers: Tees and Hoodies · A-OK");
+  assert.equal(GIFT_GUIDE_TITLE, "Gifts for AI and ML Engineers: Joke T-Shirts, Hoodies · A-OK");
   assert.ok(GIFT_GUIDE_TITLE.length <= 60);
   assert.match(GIFT_GUIDE_DESCRIPTION, /^Gift ideas for someone who works in AI: /);
   assert.ok(GIFT_GUIDE_DESCRIPTION.length <= 160);
@@ -81,8 +81,8 @@ test("the gift guide speaks the words gift buyers search for", () => {
   );
   assert.match(page, /<li>\{deliveryTime\(\)\}<\/li>/);
   assert.match(page, /<Link href="\/team-orders">Team orders<\/Link> ship to one address\./);
-  // The heading people see stays as it was.
-  assert.match(page, /For someone\s+<br \/>\s+<span className="text-primary">in AI\.<\/span>/);
+  // The heading people see says "gifts", the word gift buyers search for.
+  assert.match(page, /Gifts for someone\s+<br \/>\s+<span className="text-primary">in AI\.<\/span>/);
 });
 
 test("the Infinite Monkeys Tee's search title names the theorem people search for", () => {

@@ -1,0 +1,33 @@
+# A-OK Transformer Unit — Exploded View Tee
+
+- Price: $30.00
+- Category: Tees
+- Colors: Black
+- Sizes: XS, S, M, L, XL, 2XL (printed to order, so every size is available)
+- Web page: https://a-ok.ai/products/a-ok-transformer-unit-exploded-view-tee
+- Ships to: the US and Canada
+
+The Apes on Keys operator, taken apart for inspection. A red hoodie, an inference core, and 18 numbered explanations for what might be going on in there. A technical diagram with a very human amount of uncertainty.
+
+## Photos
+
+![Black A-OK Transformer Unit — Exploded View Tee: a diagram of a red-hoodie ape taken apart, with cream component labels and mechanical parts](https://a-ok.ai/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp) (Black)
+![Person wearing the black A-OK Transformer Unit — Exploded View Tee](https://a-ok.ai/images/products/a-ok-transformer-unit-exploded-view-tee-1.webp) (Black)
+![A-OK Transformer Unit — Exploded View Tee artwork: a red-hoodie ape separated into 18 labeled assemblies, from its cap to a keychain eyelet](https://a-ok.ai/images/products/a-ok-transformer-unit-exploded-view-tee-2.webp)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/a-ok-transformer-unit-exploded-view-tee?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/a-ok-transformer-unit-exploded-view-tee?src=agents, then `add_to_cart` with `{"handle":"a-ok-transformer-unit-exploded-view-tee","color":"Black","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/47200000000025 | Black | XS | yes |
+| gid://a-ok/ProductVariant/47200000000026 | Black | S | yes |
+| gid://a-ok/ProductVariant/47200000000027 | Black | M | yes |
+| gid://a-ok/ProductVariant/47200000000028 | Black | L | yes |
+| gid://a-ok/ProductVariant/47200000000029 | Black | XL | yes |
+| gid://a-ok/ProductVariant/47200000000030 | Black | 2XL | yes |

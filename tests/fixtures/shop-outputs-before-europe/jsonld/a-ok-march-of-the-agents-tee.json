@@ -1,0 +1,154 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": "A-OK March of the Agents Tee",
+  "description": "Post-Training Discipline in Streetwear Form – by Apes on Keys (A-OK) Trained. Tuned. Ready to march. This militant ensemble of A-OK apes is locked into a perfect feedback loop, executing instructions with max compliance and zero questions. Led by the alpha orchestrator, they drum to the beat of synthetic alignment—because in the age of AI, even your inner monologue has a task queue. Whether you’re launching agentic workflows or just vibing to your own fine-tuned protocols, this tee is for the moment every agent falls in step and every response comes back well-formed. Classic fit, modern cut—good for code sprints or synthetic parades Front-print features stylized marching apes with headphones, drums, and max confidence Color palette pulled from the latent space: cardinal red, shell white, execution black Great for DevRel agents, startup hype squads, and recursive thinkers with rhythm Drum graphics subtly nod to orchestration protocols (and Mardi Gras if you squint) March to the beat of your orchestrator. Or train your own damn agents. Either way, it’s all A-OK.",
+  "url": "https://a-ok.ai/products/a-ok-march-of-the-agents-tee",
+  "image": [
+    "https://a-ok.ai/images/products/a-ok-march-of-the-agents-tee-0.png",
+    "https://a-ok.ai/images/products/a-ok-march-of-the-agents-tee-1.png",
+    "https://a-ok.ai/images/products/a-ok-march-of-the-agents-tee-2.png",
+    "https://a-ok.ai/images/products/a-ok-march-of-the-agents-tee-3.png"
+  ],
+  "brand": {
+    "@type": "Brand",
+    "name": "A-OK"
+  },
+  "color": "Red, White, Blue",
+  "offers": {
+    "@type": "Offer",
+    "url": "https://a-ok.ai/products/a-ok-march-of-the-agents-tee",
+    "price": "40.00",
+    "priceCurrency": "USD",
+    "availability": "https://schema.org/InStock",
+    "itemCondition": "https://schema.org/NewCondition",
+    "shippingDetails": [
+      {
+        "@type": "OfferShippingDetails",
+        "shippingRate": {
+          "@type": "MonetaryAmount",
+          "value": "9.99",
+          "currency": "USD"
+        },
+        "shippingDestination": [
+          {
+            "@type": "DefinedRegion",
+            "addressCountry": "US"
+          }
+        ],
+        "deliveryTime": {
+          "@type": "ShippingDeliveryTime",
+          "businessDays": {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "https://schema.org/Monday",
+              "https://schema.org/Tuesday",
+              "https://schema.org/Wednesday",
+              "https://schema.org/Thursday",
+              "https://schema.org/Friday"
+            ]
+          },
+          "handlingTime": {
+            "@type": "QuantitativeValue",
+            "minValue": 1,
+            "maxValue": 2,
+            "unitCode": "DAY"
+          },
+          "transitTime": {
+            "@type": "QuantitativeValue",
+            "minValue": 7,
+            "maxValue": 10,
+            "unitCode": "DAY"
+          }
+        }
+      },
+      {
+        "@type": "OfferShippingDetails",
+        "shippingRate": {
+          "@type": "MonetaryAmount",
+          "value": "9.99",
+          "currency": "USD"
+        },
+        "shippingDestination": [
+          {
+            "@type": "DefinedRegion",
+            "addressCountry": "CA"
+          }
+        ],
+        "deliveryTime": {
+          "@type": "ShippingDeliveryTime",
+          "businessDays": {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "https://schema.org/Monday",
+              "https://schema.org/Tuesday",
+              "https://schema.org/Wednesday",
+              "https://schema.org/Thursday",
+              "https://schema.org/Friday"
+            ]
+          },
+          "handlingTime": {
+            "@type": "QuantitativeValue",
+            "minValue": 1,
+            "maxValue": 2,
+            "unitCode": "DAY"
+          },
+          "transitTime": {
+            "@type": "QuantitativeValue",
+            "minValue": 6,
+            "maxValue": 9,
+            "unitCode": "DAY"
+          }
+        }
+      },
+      {
+        "@type": "OfferShippingDetails",
+        "shippingRate": {
+          "@type": "MonetaryAmount",
+          "value": "12.99",
+          "currency": "USD"
+        },
+        "shippingDestination": [
+          {
+            "@type": "DefinedRegion",
+            "addressCountry": "US"
+          }
+        ],
+        "deliveryTime": {
+          "@type": "ShippingDeliveryTime",
+          "businessDays": {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "https://schema.org/Monday",
+              "https://schema.org/Tuesday",
+              "https://schema.org/Wednesday",
+              "https://schema.org/Thursday",
+              "https://schema.org/Friday"
+            ]
+          },
+          "handlingTime": {
+            "@type": "QuantitativeValue",
+            "minValue": 1,
+            "maxValue": 2,
+            "unitCode": "DAY"
+          },
+          "transitTime": {
+            "@type": "QuantitativeValue",
+            "minValue": 3,
+            "maxValue": 8,
+            "unitCode": "DAY"
+          }
+        }
+      }
+    ],
+    "hasMerchantReturnPolicy": {
+      "@type": "MerchantReturnPolicy",
+      "applicableCountry": [
+        "US",
+        "CA"
+      ],
+      "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted",
+      "url": "https://a-ok.ai/returns"
+    }
+  }
+}

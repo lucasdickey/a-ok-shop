@@ -45,15 +45,15 @@ export default function LlmShirtsPage() {
       <div className="px-5 py-10 sm:px-8 lg:px-[4vw] lg:py-16">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: jsonLdText(itemListJsonLd("LLM shirts", LLM_SHIRTS_PATH, listed)) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdText(itemListJsonLd("LLM joke t-shirts", LLM_SHIRTS_PATH, listed)) }}
         />
         <header className="mb-12 max-w-3xl">
-          <p className="micro">A–OK / LLM shirts</p>
+          <p className="micro">A–OK / LLM joke t-shirts</p>
           <h1 className="display-heading mt-4 text-[clamp(56px,8vw,112px)]">
-            LLM <span className="text-primary">shirts.</span>
+            LLM joke <span className="text-primary">t-shirts.</span>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed">
-            Shirts about large language models, for people who talk to one all day. Each takes a real idea (a
+            T-shirts and a hoodie about large language models, for people who talk to one all day. Each takes a real idea (a
             context window, a temperature setting, a hallucination) and has the ape live through it.
           </p>
           <p className="mt-4 max-w-xl text-lg leading-relaxed">
