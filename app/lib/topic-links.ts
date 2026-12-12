@@ -20,6 +20,10 @@ import { TOPIC_PAGES, topicPageSections } from "@/app/lib/topic-pages";
  * Its label says only what the agent does there: it can open a checkout, and the person pays.
  *
  * The links carry no visit tag: they lead from a product to a list, not to checkout.
+ *
+ * Each link names its page in the words of the page's own heading ("LLM joke t-shirts", "Software
+ * engineer t-shirts"), then the group: a search engine reads a link's words as what the page it
+ * leads to is about.
  */
 
 export type TopicLink = { href: string; label: string };
@@ -36,10 +40,15 @@ function groupOf(sections: readonly GiftGuideSection[], handle: string): GiftGui
 export function topicLinksFor(handle: string, products: readonly SimpleProduct[] = getAllProducts()): TopicLink[] {
   const links: TopicLink[] = [];
   const pages = [
-    { path: AGENT_SHIRTS_PATH, name: "AI agent shirts", sections: agentShirtsSections(products) },
-    { path: LLM_SHIRTS_PATH, name: "LLM shirts", sections: llmShirtsSections(products) },
+    { path: AGENT_SHIRTS_PATH, name: "AI agent t-shirts", sections: agentShirtsSections(products) },
+    { path: LLM_SHIRTS_PATH, name: "LLM joke t-shirts", sections: llmShirtsSections(products) },
     { path: DATA_SCIENTISTS_PATH, name: "Gifts for data scientists", sections: dataScientistsSections(products) },
-    ...TOPIC_PAGES.map((page) => ({ path: page.path, name: page.name, sections: topicPageSections(page, products) })),
+    ...TOPIC_PAGES.map((page) => ({
+      path: page.path,
+      // The heading without its full stop: "Machine learning t-shirts".
+      name: `${page.heading.lead} ${page.heading.accent.replace(/\.$/, "")}`,
+      sections: topicPageSections(page, products),
+    })),
     { path: GIFT_GUIDE_PATH, name: "Gift guide", sections: giftGuideSections(products) },
   ];
   for (const page of pages) {

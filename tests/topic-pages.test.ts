@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type Stripe from "stripe";
-import sitemap from "@/app/sitemap";
+import sitemap, { TOPIC_PAGES_REWORDED } from "@/app/sitemap";
 import { AGENT_SHIRTS_GROUPS } from "@/app/lib/agent-shirts";
 import { getAllProducts } from "@/app/lib/catalog";
 import { buildCheckoutLabels } from "@/app/lib/checkout-labels";
@@ -333,5 +333,18 @@ test("the shared page draws the shop's own delivery wording, its cards, and both
   for (const part of text) {
     assert.doesNotMatch(part, /!/, part);
     assert.doesNotMatch(part, /\b(best|ultimate|funny|hilarious|must-have|perfect|hurry|limited time|order now|selling fast)\b/i, part);
+  }
+});
+
+test("the sitemap dates the gift guide and the six topic pages by their last rewording, not the build", () => {
+  const addresses = ["/gift-guide", "/llm-shirts", "/ai-agent-shirts", "/gifts-for-data-scientists", ...TOPIC_PAGES.map((page) => page.path)];
+  assert.equal(addresses.length, 7);
+  assert.match(TOPIC_PAGES_REWORDED, /^\d{4}-\d{2}-\d{2}$/);
+  // Not before the 12 December 2026 rewording (pull request #233).
+  assert.ok(TOPIC_PAGES_REWORDED >= "2026-12-12", TOPIC_PAGES_REWORDED);
+  const entries = sitemap();
+  for (const address of addresses) {
+    const entry = entries.find((e) => e.url === `${SITE_URL}${address}`);
+    assert.equal(entry?.lastModified, TOPIC_PAGES_REWORDED, address);
   }
 });
