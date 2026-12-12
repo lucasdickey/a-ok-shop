@@ -116,6 +116,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * payment page (app/lib/checkout-branding.ts, tests/checkout-branding.test.ts): only the 180 Stripe
  * sessions that open changed (the archived all-over cart opens none). With the branding taken off,
  * every output matched the fingerprints before it exactly; nothing else changed.
+ *
+ * Refreshed again when sets came in (app/lib/sets.ts): two fair-made tees, or a tee and the cap, cost
+ * 10% less each. The two sample carts that hold two tees (twoTees and usOnlyMix) now price both at
+ * the set price: their quotes, Stripe sessions and four route answers each changed. 12 values; nothing
+ * else, no single product, and nothing on the agent payment route.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);

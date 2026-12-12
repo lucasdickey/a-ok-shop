@@ -5,6 +5,9 @@ import { isPickable } from "@/app/lib/goes-with";
 import { getClothingSizes, isClothing } from "@/app/lib/sizes";
 import { priceStoreCart, type CartItemInput } from "@/app/lib/store-checkout";
 import { isUsOnly } from "@/app/lib/us-only";
+import { findCatalogVariant } from "@/app/lib/catalog";
+import { setSaving } from "@/app/lib/sets";
+import { setKindsByHandle } from "@/app/lib/sets-server";
 import {
   FLAT_SHIPPING_CENTS,
   FREE_SHIPPING_THRESHOLD_CENTS,
@@ -64,11 +67,14 @@ for (const [where, predicate] of [
 ] as const) {
   test(`checkout charges what the note says, for ${where}`, () => {
     const { item, cents } = lineFor(predicate);
+    // The cart's subtotal, which the note reads, is after sets (app/components/cart/CartProvider.tsx).
+    const kind = setKindsByHandle()[findCatalogVariant(item.variantId)?.product.handle ?? ""];
     for (let quantity = 1; quantity <= Math.ceil(FREE_SHIPPING_THRESHOLD_CENTS / cents) + 1; quantity++) {
       const priced = priceStoreCart([{ ...item, quantity }]);
       assert.ok(!("error" in priced), `checkout refused the cart: ${"error" in priced ? priced.error : ""}`);
-      const note = freeShippingProgress(cents * quantity);
-      assert.equal(priced.subtotalCents, cents * quantity);
+      const cartCents = cents * quantity - setSaving([{ kind, unitCents: cents, quantity }]).cents;
+      const note = freeShippingProgress(cartCents);
+      assert.equal(priced.subtotalCents, cartCents);
       assert.equal(priced.shippingCents, note.qualifies ? 0 : FLAT_SHIPPING_CENTS, `${quantity} x ${formatCents(cents)}`);
     }
   });

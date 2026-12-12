@@ -114,9 +114,15 @@ test("several designs, colors and sizes go in one cart and one checkout, each si
     { variantId: variantIn(hoodie, "Black")!.id, color: "Black", size: "M", quantity: 5 },
   ]);
   assert.ok(!("error" in priced), "error" in priced ? priced.error : "");
-  assert.equal(priced.lineItems.length, 4);
+  // Nine tees make four sets (app/lib/sets.ts), 10% off each; the ninth, an XL, keeps its full price on
+  // a line of its own, for the same item. No line mixes two sizes.
+  assert.equal(priced.lineItems.length, 5);
   const sizes = priced.lineItems.map((line) => line.price_data?.product_data?.metadata?.size);
-  assert.deepEqual(sizes, ["S", "L", "XL", "M"]);
+  assert.deepEqual(sizes, ["S", "L", "XL", "XL", "M"]);
+  assert.deepEqual(
+    priced.lineItems.map((line) => [line.price_data?.unit_amount, line.quantity]),
+    [[2700, 3], [2700, 4], [2700, 1], [3000, 1], [6000, 5]]
+  );
   // The product page keys a cart line by variant, size and color (app/lib/cart-line.ts), so a second
   // size is a new line.
   assert.match(read("app/products/[handle]/ProductPageClient.tsx"), /cartLineFor\(\{[\s\S]*?color: selectedColor,\s+size: chosenSize,/);

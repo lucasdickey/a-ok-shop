@@ -20,6 +20,8 @@ import { EXPRESS_BUSINESS_DAYS, checkoutDeliveryNote, expressFor, expressLongest
 import { europeNote, europeShippingCents, shipsToEurope, type EuropeCountry } from "@/app/lib/europe";
 import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 import { giftMessageField } from "@/app/lib/gift-message";
+import { itemsInSets, setUnitCents, SET_PERCENT_OFF } from "@/app/lib/sets";
+import { setKindOf } from "@/app/lib/sets-server";
 
 /*
  * Turns a cart into a Stripe Checkout Session. Shared by the store's own checkout
@@ -216,6 +218,9 @@ export type PricedCart = {
   shippingCountries: ShippingCountry[] | [EuropeCountry];
   /** "Product in Color" for each line that ships to the US only. */
   usOnlyItems: string[];
+  /** Items priced as part of a set (app/lib/sets.ts), and what that took off the subtotal, in cents. */
+  setItems: number;
+  setSavingCents: number;
   /**
    * Whether checkout offers paid express beside standard shipping. Not on an order for a European
    * country, nor for a cart with a line that has no Printful delivery time on record, or that Printful
@@ -258,6 +263,10 @@ export function checkoutImages(
  * Prices the cart from the server-side catalog (never from the client), with shipping.
  * Returns an error message for the shopper if an item can't be sold. `imageBaseUrl`, the shop's own
  * address, lets each line carry its photo to Stripe's page.
+ *
+ * Items that make a set (two fair-made tees, or a tee and the cap: app/lib/sets.ts) are priced 10%
+ * less each. A cart line only partly in a set becomes two lines, one at the set price and one at the
+ * full price, both for the same variant, size and colour, so the order still names whole items.
  */
 export function priceStoreCart(
   items: CartItemInput[],
@@ -271,6 +280,7 @@ export function priceStoreCart(
   // Where each line can ship comes from the product and color resolved here, never from the client.
   const shipping: Array<{ handle: string; color?: string; title: string }> = [];
   const usOnlyItems: string[] = [];
+  const resolvedLines: Array<Resolved & { unitAmount: number; quantity: number }> = [];
   // Each line's garment type and count, for the express price.
   const pieces: Array<{ productType?: string; quantity: number }> = [];
 
@@ -284,22 +294,34 @@ export function priceStoreCart(
       return { error: "An item in your cart is no longer available" };
     }
 
-    const { product, variant } = resolved;
-    const size = resolved.size || "";
-    const unitAmount = Math.round(parseFloat(variant.price.amount) * 100);
+    const unitAmount = Math.round(parseFloat(resolved.variant.price.amount) * 100);
     if (!Number.isFinite(unitAmount) || unitAmount <= 0) {
       return { error: "An item in your cart has an invalid price" };
     }
-    subtotalCents += unitAmount * item.quantity;
+    resolvedLines.push({ ...resolved, unitAmount, quantity: item.quantity });
+  }
 
+  // Which items make sets, from the products resolved here (never the client's word).
+  const inSets = itemsInSets(
+    resolvedLines.map((line) => ({
+      kind: setKindOf(line.product, products),
+      unitCents: line.unitAmount,
+      quantity: line.quantity,
+    }))
+  );
+  let setItems = 0;
+  let setSavingCents = 0;
+
+  resolvedLines.forEach(({ product, variant, size: resolvedSize, unitAmount, quantity }, index) => {
+    const size = resolvedSize || "";
     const variantColor = getOption(variant, "color");
     shipping.push({ handle: product.handle, color: variantColor, title: product.title });
-    pieces.push({ productType: product.productType, quantity: item.quantity });
+    pieces.push({ productType: product.productType, quantity });
     if (isUsOnly(product.handle, variantColor)) {
       usOnlyItems.push(variantColor ? `${product.title} in ${variantColor}` : product.title);
     }
 
-    lineItems.push({
+    const line = (unit: number, count: number): Stripe.Checkout.SessionCreateParams.LineItem => ({
       price_data: {
         currency: "usd",
         product_data: {
@@ -314,11 +336,25 @@ export function priceStoreCart(
             sku: variant.sku || "",
           },
         },
-        unit_amount: unitAmount,
+        unit_amount: unit,
       },
-      quantity: item.quantity,
+      quantity: count,
     });
-  }
+
+    // The items in a set first, at the set price; the rest, if any, at the full price.
+    const inSet = inSets[index];
+    if (inSet > 0) {
+      const setUnit = setUnitCents(unitAmount);
+      lineItems.push(line(setUnit, inSet));
+      subtotalCents += setUnit * inSet;
+      setItems += inSet;
+      setSavingCents += (unitAmount - setUnit) * inSet;
+    }
+    if (quantity > inSet) {
+      lineItems.push(line(unitAmount, quantity - inSet));
+      subtotalCents += unitAmount * (quantity - inSet);
+    }
+  });
 
   for (const line of serverPricedLines) {
     lineItems.push(line.lineItem);
@@ -344,6 +380,8 @@ export function priceStoreCart(
       shippingCents: europeShippingCents(shipTo, subtotalCents),
       shippingCountries: [shipTo],
       usOnlyItems: [],
+      setItems,
+      setSavingCents,
       express: false,
       expressCents: 0,
     };
@@ -360,6 +398,8 @@ export function priceStoreCart(
     shippingCents,
     shippingCountries,
     usOnlyItems: Array.from(new Set(usOnlyItems)),
+    setItems,
+    setSavingCents,
     express,
     expressCents: express ? expressShippingCents(pieces) : 0,
   };
@@ -387,6 +427,8 @@ export type CheckoutQuote = {
   shipping_countries: string[];
   /** The lines that keep this cart to the US, when there are any. */
   us_only_items?: string[];
+  /** What sets took off the subtotal (app/lib/sets.ts), when the cart holds one; the line prices include it. */
+  set_saving_cents?: number;
   /** The browser's country, from its IP address. Null when unknown, and for the agent API, where it would be the agent's server. */
   visitor_country: string | null;
   /** Null when the visitor's country is unknown. Shipping depends on the delivery address, not on this. */
@@ -423,12 +465,16 @@ export function quoteStoreCheckout(
     total_before_tax_cents: priced.subtotalCents + priced.shippingCents,
     shipping_countries: [...priced.shippingCountries],
     ...(priced.usOnlyItems.length > 0 ? { us_only_items: priced.usOnlyItems } : {}),
+    ...(priced.setSavingCents > 0 ? { set_saving_cents: priced.setSavingCents } : {}),
     visitor_country: options.country,
     ships_to_visitor_country: shipsTo(options.country, priced.shippingCountries),
     note: [
       "Dry run: no Stripe session was created and nothing was charged. Send the same request without dry_run to get a checkout link.",
       `This cart ships to addresses in ${regionName(priced.shippingCountries)}; the shopper enters the address on Stripe's page. Tax and promotion codes are applied there too.`,
       ...(priced.usOnlyItems.length > 0 ? [usOnlyNote(priced.usOnlyItems)] : []),
+      ...(priced.setItems > 0
+        ? [`${priced.setItems} items are priced as sets (two tees, or a tee and the cap): ${SET_PERCENT_OFF}% off each, already in the line prices.`]
+        : []),
     ].join(" "),
   };
 }
@@ -552,6 +598,8 @@ export async function createStoreCheckoutSession(
       source: "a-ok-shop-catalog",
       ...options.metadata,
       ...options.labels,
+      // How many items were priced as sets (app/lib/sets.ts), so set sales can be counted in Stripe.
+      ...(priced.setItems > 0 && { set_items: String(priced.setItems) }),
     },
     // Only enable automatic tax if configured in Stripe Dashboard
     ...(automaticTaxEnabled && {

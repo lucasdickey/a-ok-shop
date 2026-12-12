@@ -7,6 +7,8 @@ import GoesWithCart from './GoesWithCart';
 import { MAX_QUANTITY_PER_ITEM, useCart } from './CartProvider';
 import { CLOTHING_SIZES } from '@/app/lib/sizes';
 import { linePriceText } from '@/app/lib/cart-line';
+import { cartSetLine } from '@/app/lib/sets';
+import { formatCents } from '@/app/lib/free-shipping';
 import { getAnalyticsId, track } from '@/app/lib/analytics';
 import { getSourceTag } from '@/app/lib/source-tag';
 import ShippingNotice, { loadVisitorCountry } from '@/app/components/ShippingNotice';
@@ -35,7 +37,7 @@ import { expressCartShippingLine, toCents } from '@/app/lib/free-shipping';
 const EUROPE_OPEN = openEuropeCountries();
 
 export default function CartDrawer() {
-  const { cart, isOpen, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, added, dismissAdded } =
+  const { cart, isOpen, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded } =
     useCart();
   const pathname = usePathname();
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -527,6 +529,13 @@ export default function CartDrawer() {
               </div>
             </div>
             <div className="sticky bottom-0 -mx-5 border-t-2 border-dashed border-dark bg-club-slip px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
+              {/* Sets (app/lib/sets.ts): what two tees, or a tee and the cap, take off. The subtotal below includes it. */}
+              {setSaving.cents > 0 && (
+                <div className="mb-1 flex justify-between text-sm">
+                  <p>{cartSetLine(setSaving.items)}</p>
+                  <p className="font-mono">−{formatCents(setSaving.cents)}</p>
+                </div>
+              )}
               <div className="flex justify-between text-lg font-bold">
                 <p>SUBTOTAL</p>
                 <p className="font-mono">${subtotal.toFixed(2)}</p>
