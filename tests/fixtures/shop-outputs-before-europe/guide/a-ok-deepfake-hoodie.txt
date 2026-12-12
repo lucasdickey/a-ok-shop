@@ -1,0 +1,59 @@
+# A-OK Deepfake Hoodie
+
+- Price: $60.00
+- Category: Hoodies & sweatshirts
+- Colors: Red, Green, Black, White, Navy
+- Sizes: S, M, L, XL, 2XL (printed to order, so every size is available)
+- Web page: https://a-ok.ai/products/a-ok-deepfake-hoodie
+- Ships to: the US and Canada, in every color
+
+The Apes on Keys operator holds up a mask of his own face on a stick: a deepfake made by the original. Flawless. Undetectable. Also him. Distressed poster-style print on a Gildan 18500 hoodie.
+
+## Photos
+
+![Red A-OK Deepfake Hoodie, worn by a model](https://a-ok.ai/images/products/a-ok-deepfake-hoodie-red.webp) (Red)
+![Green A-OK Deepfake Hoodie, worn by a model](https://a-ok.ai/images/products/a-ok-deepfake-hoodie-green.webp) (Green)
+![Black A-OK Deepfake Hoodie, worn by a model](https://a-ok.ai/images/products/a-ok-deepfake-hoodie-black.webp) (Black)
+![White A-OK Deepfake Hoodie, worn by a model](https://a-ok.ai/images/products/a-ok-deepfake-hoodie-white.webp) (White)
+![Navy A-OK Deepfake Hoodie, worn by a model](https://a-ok.ai/images/products/a-ok-deepfake-hoodie-navy.webp) (Navy)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/a-ok-deepfake-hoodie?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/a-ok-deepfake-hoodie?src=agents, then `add_to_cart` with `{"handle":"a-ok-deepfake-hoodie","color":"Red","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/47200000000552 | Red | XS | no |
+| gid://a-ok/ProductVariant/47200000000553 | Red | S | yes |
+| gid://a-ok/ProductVariant/47200000000554 | Red | M | yes |
+| gid://a-ok/ProductVariant/47200000000555 | Red | L | yes |
+| gid://a-ok/ProductVariant/47200000000556 | Red | XL | yes |
+| gid://a-ok/ProductVariant/47200000000557 | Red | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000558 | Green | XS | no |
+| gid://a-ok/ProductVariant/47200000000559 | Green | S | yes |
+| gid://a-ok/ProductVariant/47200000000560 | Green | M | yes |
+| gid://a-ok/ProductVariant/47200000000561 | Green | L | yes |
+| gid://a-ok/ProductVariant/47200000000562 | Green | XL | yes |
+| gid://a-ok/ProductVariant/47200000000563 | Green | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000564 | Black | XS | no |
+| gid://a-ok/ProductVariant/47200000000565 | Black | S | yes |
+| gid://a-ok/ProductVariant/47200000000566 | Black | M | yes |
+| gid://a-ok/ProductVariant/47200000000567 | Black | L | yes |
+| gid://a-ok/ProductVariant/47200000000568 | Black | XL | yes |
+| gid://a-ok/ProductVariant/47200000000569 | Black | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000570 | White | XS | no |
+| gid://a-ok/ProductVariant/47200000000571 | White | S | yes |
+| gid://a-ok/ProductVariant/47200000000572 | White | M | yes |
+| gid://a-ok/ProductVariant/47200000000573 | White | L | yes |
+| gid://a-ok/ProductVariant/47200000000574 | White | XL | yes |
+| gid://a-ok/ProductVariant/47200000000575 | White | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000576 | Navy | XS | no |
+| gid://a-ok/ProductVariant/47200000000577 | Navy | S | yes |
+| gid://a-ok/ProductVariant/47200000000578 | Navy | M | yes |
+| gid://a-ok/ProductVariant/47200000000579 | Navy | L | yes |
+| gid://a-ok/ProductVariant/47200000000580 | Navy | XL | yes |
+| gid://a-ok/ProductVariant/47200000000581 | Navy | 2XL | yes |

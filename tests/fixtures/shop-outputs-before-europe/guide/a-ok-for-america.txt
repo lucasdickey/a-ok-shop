@@ -1,0 +1,49 @@
+# A-OK For America
+
+- Price: $60.00
+- Category: Hoodies & sweatshirts
+- Colors: Dark Chocolate, Black
+- Sizes: S, M, L, XL, 2XL (printed to order, so every size is available)
+- Web page: https://a-ok.ai/products/a-ok-for-america
+- Ships to: the US and Canada, but Dark Chocolate ships to the US only, and so does any cart holding it (we can't yet promise delivery to Canada within two weeks)
+
+The corporate ape who took "business intelligence" way too literally.
+
+Meet the A-OK Executive Ape — the only primate on payroll who understands KPIs, GPUs, and the existential weight of quarterly guidance. He clocks in wearing a power suit, noise-cancelling cans, and an expression that says he's one dashboard refresh away from rewriting the entire org chart.
+
+This design blends mid-century poster flair with the A-OK signature palette of algorithmic red, cloud black, and byte white. It's sharp. It's satirical. It's the natural evolution of "dress for the job you want," assuming the job you want is running inference on the fate of civilization.
+
+On his lapel: the official A-OK pin — from an apparel brand willing to admit that our most competent executives might, in fact, be apes wearing headphones.
+
+Perfect for founders, forecasters, fine-tuners, and anyone trying to look composed while the simulation runs at 10× speed. Built for boardrooms, hackathons, investor updates, and those quiet moments when you wonder if the algorithm is actually managing you.
+
+Corporate. Feral. Optimized for uncertainty.
+
+## Photos
+
+![Dark Chocolate A-OK For America hoodie: the ape executive in a suit, striped tie, glasses and red headphones](https://a-ok.ai/images/products/a-ok-for-america-biz-rendered.png) (Dark Chocolate)
+![Black A-OK For America hoodie, front](https://a-ok.ai/images/products/a-ok-for-america-black-front.webp) (Black)
+![A-OK For America hoodie artwork: the ape executive in a suit, striped tie, glasses and red headphones](https://a-ok.ai/images/products/AOK-for-america-large.png)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/a-ok-for-america?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/a-ok-for-america?src=agents, then `add_to_cart` with `{"handle":"a-ok-for-america","color":"Dark Chocolate","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/aok-america-XS-Black | Black | XS | no |
+| gid://a-ok/ProductVariant/aok-america-XS-DarkChocolate | Dark Chocolate | XS | no |
+| gid://a-ok/ProductVariant/aok-america-S-Black | Black | S | yes |
+| gid://a-ok/ProductVariant/aok-america-S-DarkChocolate | Dark Chocolate | S | yes |
+| gid://a-ok/ProductVariant/aok-america-M-Black | Black | M | yes |
+| gid://a-ok/ProductVariant/aok-america-M-DarkChocolate | Dark Chocolate | M | yes |
+| gid://a-ok/ProductVariant/aok-america-L-Black | Black | L | yes |
+| gid://a-ok/ProductVariant/aok-america-L-DarkChocolate | Dark Chocolate | L | yes |
+| gid://a-ok/ProductVariant/aok-america-XL-Black | Black | XL | yes |
+| gid://a-ok/ProductVariant/aok-america-XL-DarkChocolate | Dark Chocolate | XL | yes |
+| gid://a-ok/ProductVariant/47200000000982 | Dark Chocolate | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000983 | Black | 2XL | yes |

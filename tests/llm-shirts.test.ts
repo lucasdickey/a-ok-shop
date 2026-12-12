@@ -132,6 +132,8 @@ test("the copy stays dry: no exclamation marks, hype, urgency, or company and mo
 test("its own search title, description, address and share card", () => {
   assert.ok(LLM_SHIRTS_TITLE.length <= 60, `title is ${LLM_SHIRTS_TITLE.length} characters`);
   assert.ok(LLM_SHIRTS_DESCRIPTION.length <= 160, `description is ${LLM_SHIRTS_DESCRIPTION.length} characters`);
+  // Search results say up front that nothing waits in a warehouse.
+  assert.match(LLM_SHIRTS_DESCRIPTION, /Printed when you order\.$/);
   const metadata = shareMetadata({
     path: LLM_SHIRTS_PATH,
     title: LLM_SHIRTS_TITLE,
@@ -163,7 +165,7 @@ test("its own search title, description, address and share card", () => {
 
 test("a list for search engines names every product on the page, in order", () => {
   const listed = llmShirtsSections().flatMap((section) => section.items.map((item) => item.product));
-  const list = itemListJsonLd("LLM shirts", LLM_SHIRTS_PATH, listed);
+  const list = itemListJsonLd("LLM joke t-shirts", LLM_SHIRTS_PATH, listed);
   assert.equal(list["@type"], "ItemList");
   assert.equal(list.url, `${SITE_URL}/llm-shirts`);
   assert.equal(list.numberOfItems, picks.length);
@@ -173,7 +175,7 @@ test("a list for search engines names every product on the page, in order", () =
   );
   assert.deepEqual(list.itemListElement.map((item) => item.position), picks.map((_, i) => i + 1));
   assert.doesNotMatch(jsonLdText({ name: "</script>" }), /<\//);
-  assert.match(read("app/llm-shirts/page.tsx"), /itemListJsonLd\("LLM shirts", LLM_SHIRTS_PATH, listed\)/);
+  assert.match(read("app/llm-shirts/page.tsx"), /itemListJsonLd\("LLM joke t-shirts", LLM_SHIRTS_PATH, listed\)/);
 });
 
 test("the sitemap, the footer and the shop page link it", () => {

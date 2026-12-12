@@ -1,0 +1,46 @@
+# A-OK March of the Agents Tee
+
+- Price: $40.00
+- Category: Tees
+- Colors: Red, White, Blue
+- Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- Web page: https://a-ok.ai/products/a-ok-march-of-the-agents-tee
+- Ships to: the US and Canada, in every color
+
+Post-Training Discipline in Streetwear Form – by Apes on Keys (A-OK) Trained. Tuned. Ready to march. This militant ensemble of A-OK apes is locked into a perfect feedback loop, executing instructions with max compliance and zero questions. Led by the alpha orchestrator, they drum to the beat of synthetic alignment—because in the age of AI, even your inner monologue has a task queue. Whether you’re launching agentic workflows or just vibing to your own fine-tuned protocols, this tee is for the moment every agent falls in step and every response comes back well-formed. Classic fit, modern cut—good for code sprints or synthetic parades Front-print features stylized marching apes with headphones, drums, and max confidence Color palette pulled from the latent space: cardinal red, shell white, execution black Great for DevRel agents, startup hype squads, and recursive thinkers with rhythm Drum graphics subtly nod to orchestration protocols (and Mardi Gras if you squint) March to the beat of your orchestrator. Or train your own damn agents. Either way, it’s all A-OK.
+
+## Photos
+
+![Red A-OK March of the Agents Tee, front](https://a-ok.ai/images/products/a-ok-march-of-the-agents-tee-0.png) (Red)
+![A-OK March of the Agents Tee artwork: apes in A-OK caps and headphones marching with drums](https://a-ok.ai/images/products/a-ok-march-of-the-agents-tee-1.png)
+![Blue A-OK March of the Agents Tee, front](https://a-ok.ai/images/products/a-ok-march-of-the-agents-tee-2.png) (Blue)
+![White A-OK March of the Agents Tee, front](https://a-ok.ai/images/products/a-ok-march-of-the-agents-tee-3.png) (White)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/a-ok-march-of-the-agents-tee?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/a-ok-march-of-the-agents-tee?src=agents, then `add_to_cart` with `{"handle":"a-ok-march-of-the-agents-tee","color":"Red","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/47200000000963 | Red | XS | yes |
+| gid://a-ok/ProductVariant/47200000000964 | Red | S | yes |
+| gid://a-ok/ProductVariant/46776419877083 | Red | M | yes |
+| gid://a-ok/ProductVariant/47200000000965 | Red | L | yes |
+| gid://a-ok/ProductVariant/47200000000966 | Red | XL | yes |
+| gid://a-ok/ProductVariant/47200000000967 | Red | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000968 | White | XS | no |
+| gid://a-ok/ProductVariant/47200000000969 | White | S | yes |
+| gid://a-ok/ProductVariant/46776419909851 | White | M | yes |
+| gid://a-ok/ProductVariant/47200000000970 | White | L | yes |
+| gid://a-ok/ProductVariant/47200000000971 | White | XL | yes |
+| gid://a-ok/ProductVariant/47200000000972 | White | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000973 | Blue | XS | yes |
+| gid://a-ok/ProductVariant/47200000000974 | Blue | S | yes |
+| gid://a-ok/ProductVariant/46776419942619 | Blue | M | yes |
+| gid://a-ok/ProductVariant/47200000000975 | Blue | L | yes |
+| gid://a-ok/ProductVariant/47200000000976 | Blue | XL | yes |
+| gid://a-ok/ProductVariant/47200000000977 | Blue | 2XL | yes |

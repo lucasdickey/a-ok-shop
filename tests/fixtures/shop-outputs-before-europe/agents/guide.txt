@@ -1,0 +1,52 @@
+# Buying from A-OK for a person
+
+You're helping someone buy from A-OK (Apes On Keys): nerd streetwear about AI, made when it's ordered. Prices are in US dollars, and we ship to the US and Canada only.
+
+The person chooses and pays. You find, explain and open the checkout.
+
+## 1. Find a few options
+
+- Every product with its price: https://a-ok.ai/llms.txt
+- One product's colors, sizes, photos and variant IDs: add `.md` to its address, for example https://a-ok.ai/products/a-ok-cap.md
+- All of it as JSON: https://a-ok.ai/api/feed/products.json
+
+Show the person three or four designs, each with a photo link and the price. Each product's description explains its joke.
+
+## 2. Ask, don't guess
+
+Ask for the color and the size. Each product page lists the sizes it comes in. Some pieces ship to US addresses only: the dry run below says so, and lists where the order can ship.
+
+## 3. Check the total
+
+POST https://a-ok.ai/api/acp/checkout with a JSON body like this one. Take the variant ID from the product page's table, from the row of the chosen color and size, and use this body rather than the shorter example on the product pages, so the source tag goes with it:
+
+```json
+{"cart":{"items":[{"variantId":"<variant ID>","color":"<color>","size":"<size>","quantity":1}]},"metadata":{"source_tag":"agents"},"dry_run":true}
+```
+
+The dry run returns the price, shipping and the countries this order can ship to (`shipping_countries`), and opens nothing. If a size or color isn't available, it says so.
+
+## 4. Open the checkout
+
+Send the same body without `dry_run`. Keep `"metadata": {"source_tag": "agents"}`: it tells us the order came through this guide. Give the person the `checkout_session.url` it returns. They enter their address and payment on Stripe's checkout page; you never need their card details, so don't ask for them.
+
+## In a browser instead
+
+Open https://a-ok.ai/products?src=agents (the tag in the address counts the order the same way). If the browser offers WebMCP tools, use `add_to_cart`, then `view_cart`, then `begin_checkout`; otherwise use the page's own buttons, and open the cart before checkout. The cart can still hold things from an earlier visit, so check it holds only what the person chose, and remove anything else (`update_cart_item` with quantity 0, or the cart's remove button). Checkout opens Stripe's page. Hand it to the person there: they check the order and type their address and card themselves.
+
+## If you can only read pages
+
+If you can't send the request above or use a browser, do steps 1 and 2, then give the person the product's web page with the tag, for example https://a-ok.ai/products/a-ok-cap?src=agents, and the color and size they chose. They check out there. Don't make up a checkout link: only the request in step 4 opens one.
+
+## Tell the person before they pay
+
+- Each piece is made for your order. We place it with our print partner within 1-2 business days.
+- From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included.
+- We ship to the US and Canada only, and a few pieces to US addresses only: their pages say so. Shipping is free from $50.00, and $9.99 below that.
+- Christmas: Ordered now, this may not arrive by Christmas.
+- Because each piece is made to order, there are no returns or exchanges; if it arrives damaged, misprinted or wrong, the buyer emails a photo of it for a refund (https://a-ok.ai/returns).
+
+## More
+
+- [OpenAPI description](https://a-ok.ai/.well-known/openapi.json) and [Agentic Commerce Protocol manifest](https://a-ok.ai/.well-known/acp.json)
+- The page for people: https://a-ok.ai/agents
