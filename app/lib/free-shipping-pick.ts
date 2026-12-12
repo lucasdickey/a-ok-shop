@@ -19,8 +19,8 @@ import { sizesOnSale } from "@/app/lib/sizes";
  * (sizesOnSale), each variant at the item's one price. Of those, an item that closes the gap comes first;
  * then the lighter garment (a tee before a hoodie); then the lower price; then the closer match to the cart
  * (app/lib/goes-with.ts); then the newer product. When nothing closes the gap, the nearest price below it.
- * The two "goes with your cart" picks above it are skipped where another item fits, so the cart never
- * shows one product twice.
+ * The cart's two "goes with your cart" picks are skipped where another item fits. The cart now shows one
+ * suggestion at a time (app/lib/cart-suggestion.ts), so those picks no longer show beside this one.
  */
 
 /** The pick as the cart shows and adds it. */

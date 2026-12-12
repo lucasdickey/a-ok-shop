@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCart } from './CartProvider';
-import { useVisitorCountry } from '@/app/components/ShippingNotice';
+import { useVisitorCountryLookup } from '@/app/components/ShippingNotice';
 import { track } from '@/app/lib/analytics';
+import { freeShippingPickState, type SuggestionState } from '@/app/lib/cart-suggestion';
 import { formatCents, freeShippingProgress, showsFreeShippingPick, toCents } from '@/app/lib/free-shipping';
 import type { FreeShippingPick as Pick } from '@/app/lib/free-shipping-pick';
 import {
@@ -45,11 +46,20 @@ function loadPick(query: string): Promise<Pick | null> {
  * Above the cart's subtotal, under the free-shipping mark: one item that takes the cart past it
  * (app/lib/free-shipping-pick.ts), with its price, a size where it takes one, and an Add button. For the
  * carts the cap's own line doesn't cover (Canada, a cart that already holds the cap). No timers, no
- * pressure, and nothing while express is ticked, as express is charged on every order.
+ * pressure, and nothing while express is ticked, as express is charged on every order. `onState` tells the
+ * cart whether it shows, so the cart shows one suggestion at a time (app/lib/cart-suggestion.ts).
  */
-export default function FreeShippingPick({ hidden = false, express = false }: { hidden?: boolean; express?: boolean }) {
+export default function FreeShippingPick({
+  hidden = false,
+  express = false,
+  onState,
+}: {
+  hidden?: boolean;
+  express?: boolean;
+  onState?: (state: SuggestionState) => void;
+}) {
   const { cart, subtotal, isOpen, addToCart, closeCart } = useCart();
-  const country = useVisitorCountry();
+  const { country, known: countryKnown } = useVisitorCountryLookup();
   const subtotalCents = toCents(subtotal);
   const wanted =
     !hidden && isOpen && showsFreeShippingPick({ express, country, subtotalCents, lineCount: cart.length });
@@ -74,9 +84,24 @@ export default function FreeShippingPick({ hidden = false, express = false }: { 
   }, [wanted, query, result?.query]);
 
   // Only the answer for this very cart: an older one could promise free shipping it no longer gives.
-  const pick = wanted && result?.query === query ? result.pick : null;
+  const answer = result?.query === query ? result.pick : undefined;
   const handlesInCart = new Set(cart.map((item) => cartLineHandle(item)));
-  const shown = pick !== null && !handlesInCart.has(pick.handle);
+  // Worked out while the drawer is shut too, so it opens on the right suggestion.
+  const state = freeShippingPickState({
+    hidden,
+    express,
+    countryKnown,
+    country,
+    subtotalCents,
+    lineCount: cart.length,
+    answer,
+    handlesInCart,
+  });
+  useEffect(() => {
+    onState?.(state);
+  }, [state, onState]);
+  const pick = wanted && answer ? answer : null;
+  const shown = pick !== null && state === 'shown';
 
   // One "shown" per open drawer and pick.
   const shownKey = useRef('');
