@@ -32,6 +32,32 @@ import { GET as visitorCountry } from "@/app/api/visitor-country/route";
  * a failing key names the output that changed.
  */
 
+/*
+ * The day the date-bound outputs are taken at. The agents' home page lists products added in the 31 days
+ * before today, so with the real clock its fingerprint would change as products age, with no code change.
+ */
+const FINGERPRINT_DAY = new Date("2026-12-09T12:00:00Z");
+
+/** Runs `build` as if the clock read `at` (new Date() and Date.now()), then puts the real clock back. */
+function atClock<T>(at: Date, build: () => T): T {
+  const RealDate = globalThis.Date;
+  const fixed = at.getTime();
+  class FixedDate extends RealDate {
+    constructor(...args: [] | [string | number | Date]) {
+      super(args.length === 0 ? fixed : args[0]);
+    }
+    static now(): number {
+      return fixed;
+    }
+  }
+  globalThis.Date = FixedDate as DateConstructor;
+  try {
+    return build();
+  } finally {
+    globalThis.Date = RealDate;
+  }
+}
+
 type Option = { name: string; value: string };
 const optionOf = (node: { selectedOptions?: Option[] | null }, name: string) =>
   node.selectedOptions?.find((option) => option.name.toLowerCase() === name)?.value;
@@ -187,8 +213,8 @@ export async function shopOutputs(): Promise<Record<string, string>> {
   });
 
   out["agents:llms.txt"] = fingerprint(buildLlmsTxt());
-  out["agents:index.md"] = fingerprint(buildHomeMarkdown());
-  out["agents:guide"] = fingerprint(buildAgentsGuide(new Date("2026-12-09T12:00:00Z")));
+  out["agents:index.md"] = fingerprint(atClock(FINGERPRINT_DAY, buildHomeMarkdown));
+  out["agents:guide"] = fingerprint(buildAgentsGuide(FINGERPRINT_DAY));
   out["agents:shipping-line"] = fingerprint(agentsShippingLine());
   out["team:shipping-line"] = fingerprint(teamShippingLine());
 
