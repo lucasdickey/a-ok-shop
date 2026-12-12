@@ -78,6 +78,7 @@ export async function POST(request: NextRequest) {
       }),
       reuseKey: analyticsId ?? undefined,
       serverPricedLines: dealLines,
+      collectPromotionsConsent: true,
       giftMessage: true,
     });
     if ("error" in result) {

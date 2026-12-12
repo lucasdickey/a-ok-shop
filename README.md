@@ -93,6 +93,7 @@ This app is deployed using [Vercel](https://vercel.com):
      - `SITE_URL`: your production domain, used for Stripe redirects
      - `RESEND_API_KEY` and `ORDER_NOTIFICATION_EMAIL`: paid-order alerts to the owner
      - `PRINTFUL_API_TOKEN` and `PRINT_FILES_GITHUB_TOKEN`: send paid orders to Printful (drafts until `PRINTFUL_AUTO_CONFIRM=true`)
+     - `REDIS_URL`, `NEWSLETTER_SECRET` and `NEWSLETTER_ADMIN_TOKEN`: the mailing list (sign-ups, unsubscribe links, owner export)
      - See `.env.example` for the full list
 
 4. Deploy the project.

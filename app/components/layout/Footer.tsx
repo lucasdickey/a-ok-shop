@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { FaYoutube, FaSpotify, FaGithub, FaSoundcloud } from 'react-icons/fa';
+import NewsletterSignup from "@/app/components/NewsletterSignup";
 
 // Links are 44px tall below desktop so they are easy to tap.
 const linkClass =
@@ -46,6 +47,10 @@ export default function Footer() {
             a-ok.ai
           </span>
         </Link>
+      </div>
+
+      <div className="border-t-2 border-dashed border-dark py-8">
+        <NewsletterSignup source="footer" className="relative max-w-xl" />
       </div>
 
       <div className="grid grid-cols-1 gap-8 border-t-2 border-dashed border-dark py-8 text-sm sm:grid-cols-2 lg:grid-cols-4">

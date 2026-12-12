@@ -19,6 +19,7 @@ import { cartShippingCountries, isUsOnly, usOnlyNote } from "@/app/lib/us-only";
 import { EXPRESS_BUSINESS_DAYS, checkoutDeliveryNote, expressFor, expressLongestBusinessDays } from "@/app/lib/delivery-time";
 import { europeNote, europeShippingCents, shipsToEurope, type EuropeCountry } from "@/app/lib/europe";
 import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
+import { errorForLog } from "@/app/lib/log-safe";
 import { giftMessageField } from "@/app/lib/gift-message";
 
 /*
@@ -38,6 +39,8 @@ import { giftMessageField } from "@/app/lib/gift-message";
  */
 
 const MAX_QUANTITY_PER_ITEM = 20;
+/** Stripe's own "keep me updated" box; Stripe decides where it shows (see `collectPromotionsConsent`). */
+const PROMOTIONS_CONSENT: Stripe.Checkout.SessionCreateParams.ConsentCollection = { promotions: "auto" };
 export { SHIPPING_COUNTRIES };
 
 export type CartItemInput = {
@@ -179,6 +182,12 @@ export type CheckoutOptions = {
    * which isn't in the catalog). They count toward the free-shipping threshold.
    */
   serverPricedLines?: ServerPricedLine[];
+  /**
+   * Show Stripe's own "keep me updated" box for marketing email (US shops and shoppers only;
+   * Stripe decides where it appears and whether it starts ticked). The webhook records an opt-in.
+   * For the shop's own checkout pages, not for AI agents.
+   */
+  collectPromotionsConsent?: boolean;
   /** A European country this order goes to alone (app/lib/europe.ts). Leave out for the US and Canada. */
   shipTo?: EuropeCountry;
   /**
@@ -571,10 +580,15 @@ export async function createStoreCheckoutSession(
     },
   };
 
+  // The opt-in box is part of what the session is, so it is part of the reuse fingerprint.
+  const consentParams: Stripe.Checkout.SessionCreateParams | null = options.collectPromotionsConsent
+    ? { ...params, consent_collection: PROMOTIONS_CONSENT }
+    : null;
+
   if (options.reuseKey) {
     // Where the Back arrow leads depends on the page the shopper left from; the same cart from another
-    // page is still the same checkout, so it doesn't count toward reuse.
-    const cartFingerprint = fingerprint(options.reuseKey, { ...params, cancel_url: undefined });
+    // page is still the same checkout, so it doesn't count toward reuse. The opt-in box does count.
+    const cartFingerprint = fingerprint(options.reuseKey, { ...(consentParams ?? params), cancel_url: undefined });
     params.metadata = { ...params.metadata, cart_fingerprint: cartFingerprint };
     try {
       const open = await findOpenSession(stripe, cartFingerprint);
@@ -587,7 +601,28 @@ export async function createStoreCheckoutSession(
 
   // The shop's name, badge and colours on Stripe's page, added after the fingerprint so how the page
   // looks doesn't change which open checkout a cart reuses. Opens without them if Stripe refuses them.
+  if (consentParams) {
+    try {
+      const session = await createBrandedCheckoutSession(
+        stripe,
+        // Spread again so the fingerprint label added above is on this session too.
+        { ...params, consent_collection: PROMOTIONS_CONSENT },
+        options.idempotencyKey ? `${options.idempotencyKey}:consent` : undefined
+      );
+      return { session, reused: false };
+    } catch (error) {
+      // If Stripe won't offer the box on this account, sell without it rather than fail checkout.
+      if (!isConsentParamError(error)) throw error;
+      console.error("Checkout: Stripe refused the marketing consent box; continuing without it:", errorForLog(error));
+    }
+  }
+
   const session = await createBrandedCheckoutSession(stripe, params, options.idempotencyKey);
 
   return { session, reused: false };
+}
+
+function isConsentParamError(error: unknown): boolean {
+  const param = (error as { param?: unknown } | null)?.param;
+  return typeof param === "string" && param.startsWith("consent_collection");
 }

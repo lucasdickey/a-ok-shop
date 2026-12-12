@@ -8,6 +8,7 @@ import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import OrderPicks from "@/app/components/OrderPicks";
+import NewsletterSignup from "@/app/components/NewsletterSignup";
 
 /** The longest the page waits for the order's countries before it shows the steps for every country. */
 const COUNTRIES_WAIT_MS = 4000;
@@ -131,6 +132,8 @@ function CheckoutSuccessContent() {
             <span aria-hidden="true">✓</span>
           </div>
         </div>
+
+        <NewsletterSignup source="checkout_success" className="relative mt-10 border-2 border-dark bg-club-paper p-5" />
 
         <div className="mt-10 flex flex-col justify-center gap-4 sm:flex-row">
           <Link href="/" className="btn btn-primary justify-between gap-6">

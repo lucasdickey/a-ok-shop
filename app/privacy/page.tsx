@@ -28,6 +28,15 @@ export default function PrivacyPolicy() {
             <li><strong>Shipping Information:</strong> Delivery address</li>
             <li><strong>Payment Information:</strong> Processed securely by Stripe (we never store your card details)</li>
             <li><strong>Order History:</strong> Products purchased, order dates, and amounts</li>
+            <li>
+              <strong>Mailing List (only if you sign up):</strong> Your email address, when you signed up, the
+              page you signed up on, and the wording you agreed to. To limit abuse, a scrambled form of your IP
+              address is kept for up to an hour, never the address itself. US shoppers may also see a box at
+              Stripe checkout about getting our emails; Stripe decides whether it starts ticked. If it is ticked
+              when you pay for an order shipping to the US, we record the same details. If you unsubscribe, we
+              keep your email address marked as unsubscribed so we never email you marketing again by mistake.
+              Signing up again on our site, or a ticked box at a later Stripe checkout, doesn&apos;t undo that.
+            </li>
           </ul>
         </section>
 
@@ -37,6 +46,10 @@ export default function PrivacyPolicy() {
           <ul className="list-disc pl-6 mb-4 space-y-2">
             <li>Process and fulfill your orders</li>
             <li>Send order confirmations and shipping updates</li>
+            <li>
+              Email new designs and offers to people who signed up for our mailing list, through an email
+              service that sends on our behalf. Every one of these emails has an unsubscribe link.
+            </li>
             <li>Respond to customer service inquiries</li>
             <li>Improve our products and services</li>
             <li>Comply with legal obligations</li>
