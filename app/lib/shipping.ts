@@ -76,6 +76,7 @@ export const EXPRESS_HEAVY_HANDLES: ReadonlySet<string> = new Set([
   "a-ok-escape-key-hoodie",
   "a-ok-drift-hoodie",
   "a-ok-deepfake-hoodie",
+  "a-ok-bubble-hoodie",
 ]);
 
 /** What express costs for a cart that can go express, from each line's handle: the sum checkout charges (expressShippingCents). */

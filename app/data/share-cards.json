@@ -50,6 +50,16 @@
       "photo": "/images/products/a-ok-baby-ape-little-operator-0.webp",
       "sizes": "XS–2XL"
     },
+    "a-ok-backprop-tee": {
+      "file": "/images/share/a-ok-backprop-tee.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Backprop",
+      "line": "",
+      "price": "$30",
+      "photo": "/images/products/a-ok-backprop-tee-white.webp",
+      "sizes": "XS–2XL"
+    },
     "a-ok-blueprint-sweatshirt": {
       "file": "/images/share/a-ok-blueprint-sweatshirt.jpg",
       "width": 1200,
@@ -58,6 +68,16 @@
       "line": "",
       "price": "$75",
       "photo": "/images/products/a-ok-blueprint-sweatshirt-team-royal-front.png",
+      "sizes": "S–2XL"
+    },
+    "a-ok-bubble-hoodie": {
+      "file": "/images/share/a-ok-bubble-hoodie.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Bubble",
+      "line": "",
+      "price": "$60",
+      "photo": "/images/products/a-ok-bubble-hoodie-bone.webp",
       "sizes": "S–2XL"
     },
     "a-ok-cap": {
@@ -118,6 +138,16 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-deepfake-tee-red.webp",
+      "sizes": "XS–2XL"
+    },
+    "a-ok-distilled-tee": {
+      "file": "/images/share/a-ok-distilled-tee.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Distilled",
+      "line": "",
+      "price": "$30",
+      "photo": "/images/products/a-ok-distilled-tee-red.webp",
       "sizes": "XS–2XL"
     },
     "a-ok-drag-and-drop-tee": {
@@ -399,6 +429,16 @@
       "price": "$75",
       "photo": "/images/products/a-ok-recursive-monk-tee-0.png",
       "sizes": "S–2XL"
+    },
+    "a-ok-refusal-tee": {
+      "file": "/images/share/a-ok-refusal-tee.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Refusal",
+      "line": "",
+      "price": "$30",
+      "photo": "/images/products/a-ok-refusal-tee-green.webp",
+      "sizes": "XS–2XL"
     },
     "a-ok-resharded-tee": {
       "file": "/images/share/a-ok-resharded-tee.jpg",

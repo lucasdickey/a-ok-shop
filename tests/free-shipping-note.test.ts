@@ -52,7 +52,9 @@ function lineFor(predicate: (handle: string, color?: string) => boolean): { item
       if (!predicate(product.handle, color)) continue;
       const cents = Math.round(parseFloat(variant.price.amount) * 100);
       if (!(cents > 0 && cents < FREE_SHIPPING_THRESHOLD_CENTS)) continue;
-      return { item: { variantId: variant.id, quantity: 1, size: sizes[0], color }, cents };
+      // The variant's own size, so an off-sale size in this colour (such as White XS) is never sent.
+      const size = variant.selectedOptions?.find((option) => option.name.toLowerCase() === "size")?.value ?? sizes[0];
+      return { item: { variantId: variant.id, quantity: 1, size, color }, cents };
     }
   }
   throw new Error("no catalog line under $50 matches");
