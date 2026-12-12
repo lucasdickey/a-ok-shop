@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import ProductPhoto from '@/app/components/ProductPhoto';
 import { cardPhotoSizes } from '@/app/lib/product-photo';
 import type { CardProduct } from '@/app/lib/card-product';
@@ -41,11 +42,21 @@ export default function ProductCard({
   const imageUrl = photo?.url || '/images/product-placeholder.jpg';
   const imageAlt = photo?.altText || title;
   const isChestDetail = photo?.presentation === 'chest-detail';
-  // Open the product page on the color the tile shows.
-  const shown = photo?.color
-    ? `/products/${handle}?color=${encodeURIComponent(photo.color)}`
-    : `/products/${handle}`;
-  const href = sourceTag ? withSourceTag(shown, sourceTag) : shown;
+  // The links' address is the product's own, so search engines find one steady address per
+  // product: the tile's color is picked at random on each visit, and a color in the address
+  // gave them a new one every time (14 product pages were never fetched by Google).
+  const plain = `/products/${handle}`;
+  const href = sourceTag ? withSourceTag(plain, sourceTag) : plain;
+  // A plain click still opens the product page on the color the tile shows.
+  const shown = photo?.color ? `${plain}?color=${encodeURIComponent(photo.color)}` : plain;
+  const clickHref = sourceTag ? withSourceTag(shown, sourceTag) : shown;
+  const router = useRouter();
+  const openShownColor = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    // A new tab or window (modifier keys, middle click) opens the address as written.
+    if (clickHref === href || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    router.push(clickHref);
+  };
 
   const itemNumber = String(index + 1).padStart(2, '0');
   const categoryLabel = productCardLabel(productType, tags);
@@ -56,6 +67,7 @@ export default function ProductCard({
     <article className="group flex h-full min-w-0 flex-col border-2 border-b-0 border-dark bg-club-paper [filter:drop-shadow(6px_0_0_#22221E)]">
       <Link
         href={href}
+        onClick={openShownColor}
         // The title link below is the one keyboard and screen reader stop for this card.
         tabIndex={-1}
         aria-hidden="true"
@@ -93,7 +105,7 @@ export default function ProductCard({
             width and grows into the line, so only its longest word decides whether the price fits.
             A word longer than the whole card breaks rather than run past its edge. */}
         <h3 className="mt-1.5 flex flex-col gap-1 text-[15px] font-bold leading-tight sm:mt-2 sm:flex-row sm:flex-wrap sm:gap-x-3 sm:gap-y-1 sm:text-[17px]">
-          <Link href={href} className="max-w-full no-underline [overflow-wrap:break-word] hover:underline sm:flex-1">
+          <Link href={href} onClick={openShownColor} className="max-w-full no-underline [overflow-wrap:break-word] hover:underline sm:flex-1">
             {title}
           </Link>
           <span className="shrink-0">${price.toFixed(2)}</span>
