@@ -8,7 +8,7 @@ import type { Product } from "../app/lib/catalog";
 import { priceStoreCart } from "../app/lib/store-checkout";
 import { toOrder } from "../app/lib/paid-orders";
 import { planPrintfulOrder, verifyPrintFilePath, type PrintfulSettings } from "../app/lib/printful";
-import { checkPrintFile, compareWithRecord, PRINT_AREAS, readProductRecords } from "../scripts/print-file-check";
+import { BACK_PRINT_AREAS, checkPrintFile, compareWithRecord, PRINT_AREAS, readProductRecords } from "../scripts/print-file-check";
 
 /*
  * Every product the shop expects Printful to make with nobody placing the order, checked the way a
@@ -36,11 +36,19 @@ const option = (variant: Variant, name: string) => variant.selectedOptions.find(
 const BY_HAND: Record<string, string> = {
   "a-ok-the-typewriter": "no Printful variant or print-ready art",
   "1984-ape": "no Printful variant or print-ready art",
-  "ape-ocalypse-drip-dress-for-the-unknown": "no Printful variant or print-ready art",
   "a-ok-operator-turnaround-hoodie": "no Printful variant or print-ready art",
   "a-ok-fuzzy-spectrum-sweatshirt": "no Printful variant or print-ready art",
   // The six all-over prints, which need a saved Printful template, are archived (off sale) since 10 December 2026.
 };
+
+/**
+ * Colours of a product that otherwise goes to Printful by itself, still placed by hand, and why: the
+ * colour's variants carry no Printful SKU, so its orders come to the owner (all or nothing per order).
+ */
+const BY_HAND_COLORS: Record<string, Record<string, string>> = {
+  "ape-ocalypse-drip-dress-for-the-unknown": { Gray: "no Printful grey on record for the Gildan 18500" },
+};
+const byHandColor = (product: Product, color: string) => color in (BY_HAND_COLORS[product.handle] ?? {});
 
 const SENT_AS_FILE = ["front", "embroidery_front"];
 
@@ -103,6 +111,13 @@ describe("automatic Printful orders, from checkout to Printful's order", () => {
     for (const handle of Object.keys(BY_HAND)) {
       assert.ok(onSale.some((p) => p.handle === handle), `${handle} is no longer on sale: take it off BY_HAND`);
     }
+    for (const [handle, colors] of Object.entries(BY_HAND_COLORS)) {
+      const product = automatic.find((p) => p.handle === handle);
+      assert.ok(product, `${handle} isn't an automatic product on sale: take it off BY_HAND_COLORS`);
+      for (const color of Object.keys(colors)) {
+        assert.ok(picks(product).some((p) => p.color === color), `${handle} ${color} is no longer for sale: take it off BY_HAND_COLORS`);
+      }
+    }
   });
 
   for (const product of automatic) {
@@ -113,7 +128,7 @@ describe("automatic Printful orders, from checkout to Printful's order", () => {
       const placement = design.placement as string;
       assert.ok(SENT_AS_FILE.includes(placement), `${product.handle}: a ${placement} design needs a saved Printful template`);
       const threads = ((design as { threadColors?: string[] }).threadColors ?? []).map((c) => c.toUpperCase());
-      const all = picks(product);
+      const all = picks(product).filter((p) => !byHandColor(product, p.color));
       assert.ok(all.length > 0, `${product.handle}: nothing for sale`);
 
       for (const { variant, size, color } of all) {
@@ -151,7 +166,8 @@ describe("automatic Printful orders, from checkout to Printful's order", () => {
             assert.equal(item.retail_price, (paid.unitCents / 100).toFixed(2), `${label}: retail price`);
             assert.equal(item.product_template_id, undefined);
 
-            assert.equal(item.files?.length, 1, `${label}: one print file`);
+            const back: Record<string, string> | undefined = design.backFiles;
+            assert.equal(item.files?.length, back ? 2 : 1, `${label}: ${back ? "a front and a back print file" : "one print file"}`);
             const file = item.files![0];
             assert.equal(file.type, placement, `${label}: placement`);
             const options = (item as { options?: Array<{ id: string; value: unknown }> }).options;
@@ -178,6 +194,17 @@ describe("automatic Printful orders, from checkout to Printful's order", () => {
             const path = link.searchParams.get("path") ?? "";
             assert.equal(path, design.files[color], `${label}: print file is the colour's`);
             assert.ok(verifyPrintFilePath(path, link.searchParams.get("sig") ?? "", SETTINGS.printFilesToken!), `${label}: link signature`);
+            if (back) {
+              // A design printed on the back too: that colour's back file, as Printful's "back" placement.
+              const backFile = item.files![1];
+              assert.equal(backFile.type, "back", `${label}: back placement`);
+              assert.ok("url" in backFile, `${label}: back file sent as a link`);
+              const backLink = new URL(backFile.url);
+              assert.equal(`${backLink.origin}${backLink.pathname}`, "https://a-ok.ai/api/printful/print-file", `${label}: back link`);
+              const backPath = backLink.searchParams.get("path") ?? "";
+              assert.equal(backPath, back[color], `${label}: back print file is the colour's`);
+              assert.ok(verifyPrintFilePath(backPath, backLink.searchParams.get("sig") ?? "", SETTINGS.printFilesToken!), `${label}: back link signature`);
+            }
           }
         }
       }
@@ -191,6 +218,14 @@ describe("automatic Printful orders, from checkout to Printful's order", () => {
         if ("error" in paid) continue;
         const plan = planPrintfulOrder(paid.order, SETTINGS);
         assert.equal(plan.kind, "by-hand", `${product.handle} ${color} ${size} would now go by itself: take it off BY_HAND`);
+      }
+    }
+    for (const product of automatic.filter((p) => p.handle in BY_HAND_COLORS)) {
+      for (const { variant, size, color } of picks(product).filter((p) => byHandColor(product, p.color))) {
+        const paid = paidOrder(product, variant.id, size, color, "US");
+        if ("error" in paid) assert.fail(`${product.handle} ${color} ${size}: checkout refused it: ${paid.error}`);
+        const plan = planPrintfulOrder(paid.order, SETTINGS);
+        assert.equal(plan.kind, "by-hand", `${product.handle} ${color} ${size} would now go by itself: take it off BY_HAND_COLORS`);
       }
     }
   });
@@ -208,9 +243,21 @@ describe("print files the automatic orders point at", { skip: printFilesDir ? fa
     }
   }
 
+  // Back print files, for designs printed on the back too.
+  const backFiles = new Map<string, Set<string>>();
+  for (const product of automatic) {
+    for (const path of Object.values(product.printful?.backFiles ?? {})) {
+      if (!backFiles.has(path)) backFiles.set(path, new Set());
+      backFiles.get(path)!.add(product.productType);
+    }
+  }
+
   it("knows the print area of every product type sent", () => {
     for (const types of Array.from(files.values())) {
       for (const type of Array.from(types)) assert.ok(PRINT_AREAS[type], `no print area on record for ${type}`);
+    }
+    for (const types of Array.from(backFiles.values())) {
+      for (const type of Array.from(types)) assert.ok(BACK_PRINT_AREAS[type], `no back print area on record for ${type}`);
     }
   });
 
@@ -220,7 +267,9 @@ describe("print files the automatic orders point at", { skip: printFilesDir ? fa
 
   for (const product of automatic) {
     it(`${product.handle}: Printful ids and print files match the archive's record`, () => {
-      const problems = compareWithRecord(product, productRecords());
+      // A colour still placed by hand has no Printful variant to compare.
+      const sent = { ...product, variants: { edges: product.variants.edges.filter((e) => !byHandColor(product, option(e.node, "color"))) } };
+      const problems = compareWithRecord(sent, productRecords());
       assert.deepEqual(problems, [], problems.join("\n"));
     });
   }
@@ -231,6 +280,17 @@ describe("print files the automatic orders point at", { skip: printFilesDir ? fa
         const full = join(printFilesDir!, path);
         assert.ok(existsSync(full), `${path} is not in the archive`);
         const report = checkPrintFile(full, type);
+        assert.deepEqual(report.problems, [], `${path}: ${report.problems.join("; ")}`);
+      });
+    }
+  }
+
+  for (const [path, types] of Array.from(backFiles.entries())) {
+    for (const type of Array.from(types)) {
+      it(`${path} prints on the back of ${type}`, () => {
+        const full = join(printFilesDir!, path);
+        assert.ok(existsSync(full), `${path} is not in the archive`);
+        const report = checkPrintFile(full, type, "back");
         assert.deepEqual(report.problems, [], `${path}: ${report.problems.join("; ")}`);
       });
     }

@@ -136,20 +136,19 @@ test("the agent-readable guide offers every fair-made product and no other", () 
   }
 });
 
-// The five on sale today whose garment maker we can't show is on a labour list (two are on unlisted
-// garments, three on garments no record names), named so a slip in the rule shows too.
+// The four on sale today whose garment maker we can't show is on a labour list (two are on unlisted
+// garments, two on garments no record names), named so a slip in the rule shows too.
 const OFF_THE_LISTS = [
   "a-ok-the-typewriter", // Hallucinated Keystrokes Tee
   "a-ok-blueprint-sweatshirt",
   "a-ok-fuzzy-spectrum-sweatshirt",
-  "ape-ocalypse-drip-dress-for-the-unknown",
   "1984-ape", // A-OK 2034 Prophecy Hoodie
 ];
 
 test("the product feed, the ACP and MPP catalogs and the in-browser agent's search list fair-made products only", async () => {
   const fairHandles = all.filter((product) => isFairMade(product)).map((product) => product.handle).sort();
   const notFairHandles = all.filter((product) => !isFairMade(product)).map((product) => product.handle).sort();
-  assert.deepEqual(notFairHandles, [...OFF_THE_LISTS].sort(), "the products off the lists are the five this test names");
+  assert.deepEqual(notFairHandles, [...OFF_THE_LISTS].sort(), "the products off the lists are the four this test names");
 
   const handleOf = new Map(getAgentProducts().map((product) => [product.id, product.handle]));
   const request = (path: string) => new NextRequest(`${SITE_URL}${path}`);
@@ -174,7 +173,7 @@ test("the product feed, the ACP and MPP catalogs and the in-browser agent's sear
   }
 });
 
-test("an agent that already names one of the five gets it, marked as off the lists, and can still buy it", async () => {
+test("an agent that already names one of the four gets it, marked as off the lists, and can still buy it", async () => {
   const { unlisted } = (await (await storefront()).json()) as { unlisted: Array<{ handle: string; listed: boolean; url: string }> };
   assert.deepEqual(unlisted.map((p) => p.handle).sort(), [...OFF_THE_LISTS].sort());
   for (const product of unlisted) {
@@ -182,7 +181,7 @@ test("an agent that already names one of the five gets it, marked as off the lis
     assert.equal(product.url, `/products/${product.handle}`);
   }
 
-  // The five stay on sale: a checkout quote for one, from an agent holding its variant, prices it.
+  // The four stay on sale: a checkout quote for one, from an agent holding its variant, prices it.
   for (const handle of OFF_THE_LISTS) {
     const product = byHandle.get(handle)!;
     const variant = product.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale)!;
@@ -215,7 +214,7 @@ test("the old product list (/api/catalog) lists fair-made products only, by cate
 test("an agent-only garment must pass the maker check; only an agent-only item that is no garment skips it", () => {
   const agentOnly = <P extends { tags: string[] }>(product: P): P => ({ ...product, tags: [...product.tags, AGENT_ONLY_TAG] });
 
-  // Each of the five, marked agent-only, still stays off the agent lists.
+  // Each of the four, marked agent-only, still stays off the agent lists.
   for (const handle of OFF_THE_LISTS) {
     const product = agentOnly(byHandle.get(handle)!);
     assert.deepEqual(listedForAgents([product]), [], `agent-only ${handle} slipped past the maker check`);

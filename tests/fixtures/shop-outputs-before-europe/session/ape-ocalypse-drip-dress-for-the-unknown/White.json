@@ -4,15 +4,15 @@
       "price_data": {
         "currency": "usd",
         "product_data": {
-          "name": "Ape-ocalypse Drip — Dress for the Unknown - White / XS",
+          "name": "Ape-ocalypse Drip — Dress for the Unknown - White / S",
           "images": [
             "https://a-ok.ai/images/products/ape-ocalypse-drip-dress-for-the-unknown-white-front.webp"
           ],
           "metadata": {
-            "size": "XS",
+            "size": "S",
             "color": "White",
             "variantId": "gid://a-ok/ProductVariant/46793011724507",
-            "sku": ""
+            "sku": "printful-5522"
           }
         },
         "unit_amount": 7500
@@ -25,7 +25,8 @@
   "cancel_url": "https://a-ok.ai/products",
   "shipping_address_collection": {
     "allowed_countries": [
-      "US"
+      "US",
+      "CA"
     ]
   },
   "shipping_options": [
@@ -46,11 +47,8 @@
     "source": "a-ok-shop-catalog"
   },
   "custom_text": {
-    "shipping_address": {
-      "message": "We can't yet promise delivery to Canada within two weeks for Ape-ocalypse Drip — Dress for the Unknown in White, so this order ships to US addresses only."
-    },
     "submit": {
-      "message": "Made to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US. In all, allow up to 12 business days in the US."
+      "message": "Made to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US and 6-9 in Canada. In all, allow up to 12 business days in the US and 11 in Canada."
     }
   },
   "branding_settings": {

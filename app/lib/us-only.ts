@@ -43,11 +43,13 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
   "a-ok-drift-hoodie": { colors: ["Yellow"], why: "Gildan 18500 Gold: 10-12 business days to Canada" },
   // Read 2026-12-10 at 2XL: Sage 10-12; its Gray (Asphalt), Yellow and Red 5-8, so they ship to Canada.
   "mixture-of-apes-finetuned-personalities-tee": { colors: ["Green"], why: "Bella + Canvas 3001 Sage: 10-12 business days to Canada" },
+  // On the Gildan 18500 since its Printful link (Beige as Sand, White, Navy); White and Navy read 6-9 to
+  // Canada at S and 2XL. Gray has no Printful grey linked, so its Canada time is unknown.
+  "ape-ocalypse-drip-dress-for-the-unknown": { colors: ["Beige", "Gray"], why: "Gildan 18500 Sand: 10-12 business days to Canada; Gray: blank not linked" },
 
   // Blank not identified, so the Canada time is unknown.
   "a-ok-the-typewriter": { colors: "all", why: "Hallucinated Keystrokes: blank unknown" },
   "1984-ape": { colors: "all", why: "2034 Prophecy: blank unknown" },
-  "ape-ocalypse-drip-dress-for-the-unknown": { colors: "all", why: "Ape-ocalypse: blank unknown" },
   // The monthly deal (app/lib/monthly-deal.ts), not a catalog product: its key is MONTHLY_DEAL_HANDLE.
   // No record names its blank. If it is the Gildan 18500 like the catalog's Day 2 Monkey hoodie,
   // Black and Navy reach Canada in 6-9 business days, but "Heather Grey" is not a Gildan color:

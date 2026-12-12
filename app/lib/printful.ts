@@ -14,6 +14,8 @@ import { EXPRESS_COUNTRY } from "@/app/lib/shipping";
  * colour; Printful fetches the file from a signed link to the private print-files archive
  * (app/api/printful/print-file). All-over prints are sent as a Printful product template instead,
  * and art that lives only in the owner's Printful file library as that file's id (`libraryFile`).
+ * A design printed on the back as well (`backFiles`) sends that colour's back file as the "back"
+ * placement beside the front one.
  * Embroidered caps send their file as the "embroidery_front" placement, with the design's thread
  * colours as the item's `thread_colors` option and `embroidery_type` "flat", as Printful's v1
  * catalog (product 1686) and its hat order example give them.
@@ -313,6 +315,13 @@ function mapLine(
     ];
   }
 
+  if (design.backFiles && design.placement !== "front") {
+    return { reason: `${label}: a back print goes only with a front print` };
+  }
+  if (design.backFiles && design.libraryFile) {
+    return { reason: `${label}: a back print isn't sent with a Printful library file` };
+  }
+
   if (design.libraryFile) {
     const { id, position } = design.libraryFile;
     if (!Number.isSafeInteger(id) || id <= 0) return { reason: `${label}: the Printful library file id ${id} isn't valid` };
@@ -325,7 +334,18 @@ function mapLine(
   if (!isPrintFilePath(path)) return { reason: `${label}: the print file path ${path} isn't in the archive's merch folder` };
   const url = printFileUrl(path, settings);
   if (!url) return { reason: "Print files can't be reached: set PRINT_FILES_GITHUB_TOKEN (or PRINTFUL_FILE_BASE_URL)" };
-  return { item: { ...item, files: [{ type: design.placement, url }], ...(options ? { options } : {}) } };
+  const files: PrintfulItemFile[] = [{ type: design.placement, url }];
+
+  // A design printed on the back too: that colour's back file, or the whole line goes by hand.
+  if (design.backFiles) {
+    const backPath = design.backFiles[color];
+    if (!backPath) return { reason: `${label}: no back print file on record for ${color}` };
+    if (!isPrintFilePath(backPath)) return { reason: `${label}: the back print file path ${backPath} isn't in the archive's merch folder` };
+    const backUrl = printFileUrl(backPath, settings);
+    if (!backUrl) return { reason: "Print files can't be reached: set PRINT_FILES_GITHUB_TOKEN (or PRINTFUL_FILE_BASE_URL)" };
+    files.push({ type: "back", url: backUrl });
+  }
+  return { item: { ...item, files, ...(options ? { options } : {}) } };
 }
 
 /**

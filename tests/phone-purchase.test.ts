@@ -42,18 +42,14 @@ const clothing = () => getAllProducts().filter((product) => isClothing(product.p
 
 // --- 1. Size chart -------------------------------------------------------------------------------
 
-test("every garment the shop sells gets a chart; only the three with no garment on record go without", () => {
+test("every garment the shop sells gets a chart; only the two with no garment on record go without", () => {
   const without = clothing()
     .filter((product) => !chartOf(product.handle).chart)
     .map((product) => product.handle)
     .sort();
-  // Hallucinated Keystrokes, 2034 Prophecy and Ape-ocalypse: no record names their blank
+  // Hallucinated Keystrokes and 2034 Prophecy: no record names their blank
   // (app/lib/us-only.ts says the same). The monthly deal isn't a catalog product.
-  assert.deepEqual(without, [
-    "1984-ape",
-    "a-ok-the-typewriter",
-    "ape-ocalypse-drip-dress-for-the-unknown",
-  ]);
+  assert.deepEqual(without, ["1984-ape", "a-ok-the-typewriter"]);
 });
 
 test("each product is matched to the garment its record names, older ones through their Printful variants", () => {

@@ -4,8 +4,9 @@ import { inflateSync } from "zlib";
 
 /*
  * Reads a print file from the print-files archive (lucasdickey/a-ok-print-files) and says whether
- * Printful can print it as the shop sends it: one front file, no position, so Printful fits the
- * whole canvas into the garment's print area (app/lib/printful.ts). Also compares a catalog
+ * Printful can print it as the shop sends it: a front file (and, for a design printed on the back
+ * too, a back file), no position, so Printful fits the whole canvas into the garment's print area
+ * (app/lib/printful.ts). Also compares a catalog
  * product's Printful ids and print files with the archive's own record of that product
  * (<folder>/<name>-product.json), so a swapped size, a colour given another colour's id, or the
  * wrong art fails. Used by tests/automatic-orders.test.ts. Needs no packages: a PNG is read with
@@ -19,7 +20,7 @@ export type ProductRecord = {
    * Shop colour → its print file, a name in the record's own folder, or, for art that lives only in
    * Printful's file library, that file's Printful id.
    */
-  colors?: Array<{ color: string; printFile?: string; printfulFile?: number }>;
+  colors?: Array<{ color: string; printFile?: string; printfulFile?: number; backPrintFile?: string }>;
   /** "Color / Size" (or "Size / Color"; "Color" alone for a one-size item) → Printful catalog variant id. */
   variants?: Record<string, string | number>;
 };
@@ -53,7 +54,7 @@ export function readProductRecords(archiveDir: string): Map<string, Array<{ fold
 /** The parts of a catalog product this comparison reads (app/lib/catalog.ts Product). */
 export type CatalogProductIds = {
   handle: string;
-  printful?: { files: Record<string, string>; libraryFile?: { id: number } };
+  printful?: { files: Record<string, string>; libraryFile?: { id: number }; backFiles?: Record<string, string> };
   variants: {
     edges: Array<{
       node: { sku?: string | null; availableForSale: boolean; selectedOptions: Array<{ name: string; value: string }> };
@@ -107,6 +108,12 @@ export function compareWithRecord(
     else if (`${folder}/${entry.printFile}` !== file) problems.push(`${product.handle} ${color}: catalog sends print file ${file}, the archive record says ${folder}/${entry.printFile}`);
   }
 
+  for (const [color, file] of Object.entries(product.printful?.backFiles ?? {})) {
+    const entry = (record.colors ?? []).find((c) => c.color === color);
+    if (!entry?.backPrintFile) problems.push(`${product.handle} ${color}: the archive record has no back print file for this colour (catalog sends ${file})`);
+    else if (`${folder}/${entry.backPrintFile}` !== file) problems.push(`${product.handle} ${color}: catalog sends back print file ${file}, the archive record says ${folder}/${entry.backPrintFile}`);
+  }
+
   const library = product.printful?.libraryFile;
   if (library) {
     const colors = new Set(product.variants.edges.filter((e) => e.node.availableForSale).map((e) => option(e.node.selectedOptions, "color")));
@@ -141,6 +148,15 @@ export const PRINT_AREAS: Record<string, { blank: string; inches: [number, numbe
     blank: "Cotton Heritage M2480",
     inches: [12, 16],
     source: "Printful's product page, read 8 Dec 2026",
+  },
+};
+
+/** Back print areas, in inches, by catalog product type, for designs printed on the back too. */
+export const BACK_PRINT_AREAS: Record<string, { blank: string; inches: [number, number]; source: string }> = {
+  Hoodies: {
+    blank: "Gildan 18500",
+    inches: [12, 16],
+    source: "Printful's product page, read 9 Dec 2026",
   },
 };
 
@@ -249,14 +265,14 @@ export type PrintFileReport = {
   problems: string[];
 };
 
-/** Checks one print file against the print area of the product type it is printed on. */
-export function checkPrintFile(path: string, productType: string): PrintFileReport {
-  const area = PRINT_AREAS[productType];
+/** Checks one print file against the print area (front, or back) of the product type it is printed on. */
+export function checkPrintFile(path: string, productType: string, placement: "front" | "back" = "front"): PrintFileReport {
+  const area = (placement === "back" ? BACK_PRINT_AREAS : PRINT_AREAS)[productType];
   const file = readFileSync(path);
   const facts = pngFacts(file);
   const problems: string[] = [];
   if (!area) {
-    problems.push(`no print area on record for product type "${productType}": add it to PRINT_AREAS`);
+    problems.push(`no ${placement} print area on record for product type "${productType}": add it to ${placement === "back" ? "BACK_PRINT_AREAS" : "PRINT_AREAS"}`);
     return { facts, dpiOnGarment: 0, corners: [], artInches: [0, 0], problems };
   }
 

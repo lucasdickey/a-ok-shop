@@ -3,9 +3,9 @@
 - Price: $75.00
 - Category: Hoodies & sweatshirts
 - Colors: Beige, White, Gray, Navy
-- Sizes: XS, S, M, L, XL, 2XL (printed to order, so every size is available)
+- Sizes: S, M, L, XL, 2XL (printed to order, so every size is available)
 - Web page: https://a-ok.ai/products/ape-ocalypse-drip-dress-for-the-unknown
-- Ships to: the US only, in every color (we can't yet promise delivery to Canada within two weeks)
+- Ships to: the US and Canada, but Beige and Gray ship to the US only, and so does any cart holding one (we can't yet promise delivery to Canada within two weeks)
 
 The infinite typewriters got an upgrade. Meet the A-OK ape mid-keystroke — stunned by the accelerating absurdity of intelligence evolution, and still, somehow, well dressed. Inspired by the satirical E/ACC Monkey Theorem (an evolving riff on infinite monkeys, LLMs, and AGI prophecy), this hoodie wraps meta-commentary in mid-century collage aesthetics, glitch-era parody, and streetwear. Front features the astonished ape in full A-OK uniform — hoodie, headphones, and an existential crisis. Back shouts APES ON KEYS in heavyweight block lettering because subtlety is for narrow models. Midweight cotton-blend fleece built for dawn training runs, late-night keymashing, or stylishly surviving synthetic overlords. Printed graphic includes pseudo-scholarly footnotes, because we believe in looking informed even if we hallucinate the citations. The theorem evolves. So do we. If AGI is inevitable, you may as well be dressed for it.
 
@@ -33,7 +33,27 @@ The infinite typewriters got an upgrade. Meet the A-OK ape mid-keystroke — stu
 
 | Variant ID | Color | Size | Available |
 | --- | --- | --- | --- |
-| gid://a-ok/ProductVariant/46793011691739 | Beige | any | yes |
-| gid://a-ok/ProductVariant/46793011724507 | White | any | yes |
-| gid://a-ok/ProductVariant/46793011757275 | Gray | any | yes |
-| gid://a-ok/ProductVariant/46793011790043 | Navy | any | yes |
+| gid://a-ok/ProductVariant/47200000004001 | Beige | XS | no |
+| gid://a-ok/ProductVariant/46793011691739 | Beige | S | yes |
+| gid://a-ok/ProductVariant/47200000004002 | Beige | M | yes |
+| gid://a-ok/ProductVariant/47200000004003 | Beige | L | yes |
+| gid://a-ok/ProductVariant/47200000004004 | Beige | XL | yes |
+| gid://a-ok/ProductVariant/47200000004005 | Beige | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000004006 | White | XS | no |
+| gid://a-ok/ProductVariant/46793011724507 | White | S | yes |
+| gid://a-ok/ProductVariant/47200000004007 | White | M | yes |
+| gid://a-ok/ProductVariant/47200000004008 | White | L | yes |
+| gid://a-ok/ProductVariant/47200000004009 | White | XL | yes |
+| gid://a-ok/ProductVariant/47200000004010 | White | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000004011 | Gray | XS | no |
+| gid://a-ok/ProductVariant/46793011757275 | Gray | S | yes |
+| gid://a-ok/ProductVariant/47200000004012 | Gray | M | yes |
+| gid://a-ok/ProductVariant/47200000004013 | Gray | L | yes |
+| gid://a-ok/ProductVariant/47200000004014 | Gray | XL | yes |
+| gid://a-ok/ProductVariant/47200000004015 | Gray | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000004016 | Navy | XS | no |
+| gid://a-ok/ProductVariant/46793011790043 | Navy | S | yes |
+| gid://a-ok/ProductVariant/47200000004017 | Navy | M | yes |
+| gid://a-ok/ProductVariant/47200000004018 | Navy | L | yes |
+| gid://a-ok/ProductVariant/47200000004019 | Navy | XL | yes |
+| gid://a-ok/ProductVariant/47200000004020 | Navy | 2XL | yes |

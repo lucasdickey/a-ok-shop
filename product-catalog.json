@@ -2560,6 +2560,17 @@
                 "Gray",
                 "Navy"
               ]
+            },
+            {
+              "id": "gid://a-ok/ProductOption/89400000004001",
+              "name": "Size",
+              "values": [
+                "S",
+                "M",
+                "L",
+                "XL",
+                "2XL"
+              ]
             }
           ],
           "priceRange": {
@@ -2698,9 +2709,33 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductVariant/46793011691739",
-                  "title": "Beige",
+                  "id": "gid://a-ok/ProductVariant/47200000004001",
+                  "title": "Beige / XS",
                   "sku": "",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": false,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Beige"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriMKcMygrnU2DaGnP5CF9"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/46793011691739",
+                  "title": "Beige / S",
+                  "sku": "printful-12997",
                   "price": {
                     "amount": "75.0",
                     "currencyCode": "USD"
@@ -2711,6 +2746,10 @@
                     {
                       "name": "Color",
                       "value": "Beige"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
                     }
                   ],
                   "stripePriceId": "price_1SSriMKcMygrnU2DaGnP5CF9"
@@ -2718,9 +2757,129 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductVariant/46793011724507",
-                  "title": "White",
+                  "id": "gid://a-ok/ProductVariant/47200000004002",
+                  "title": "Beige / M",
+                  "sku": "printful-12998",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Beige"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriMKcMygrnU2DaGnP5CF9"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000004003",
+                  "title": "Beige / L",
+                  "sku": "printful-12999",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Beige"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriMKcMygrnU2DaGnP5CF9"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000004004",
+                  "title": "Beige / XL",
+                  "sku": "printful-13000",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Beige"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriMKcMygrnU2DaGnP5CF9"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000004005",
+                  "title": "Beige / 2XL",
+                  "sku": "printful-13001",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Beige"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriMKcMygrnU2DaGnP5CF9"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000004006",
+                  "title": "White / XS",
                   "sku": "",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": false,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriMKcMygrnU2DM8PsTTGk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/46793011724507",
+                  "title": "White / S",
+                  "sku": "printful-5522",
                   "price": {
                     "amount": "75.0",
                     "currencyCode": "USD"
@@ -2731,6 +2890,10 @@
                     {
                       "name": "Color",
                       "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
                     }
                   ],
                   "stripePriceId": "price_1SSriMKcMygrnU2DM8PsTTGk"
@@ -2738,8 +2901,128 @@
               },
               {
                 "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000004007",
+                  "title": "White / M",
+                  "sku": "printful-5523",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriMKcMygrnU2DM8PsTTGk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000004008",
+                  "title": "White / L",
+                  "sku": "printful-5524",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriMKcMygrnU2DM8PsTTGk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000004009",
+                  "title": "White / XL",
+                  "sku": "printful-5525",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriMKcMygrnU2DM8PsTTGk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000004010",
+                  "title": "White / 2XL",
+                  "sku": "printful-5526",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriMKcMygrnU2DM8PsTTGk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000004011",
+                  "title": "Gray / XS",
+                  "sku": "",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": false,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriMKcMygrnU2DFmQCvVDk"
+                }
+              },
+              {
+                "node": {
                   "id": "gid://a-ok/ProductVariant/46793011757275",
-                  "title": "Gray",
+                  "title": "Gray / S",
                   "sku": "",
                   "price": {
                     "amount": "75.0",
@@ -2751,6 +3034,10 @@
                     {
                       "name": "Color",
                       "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
                     }
                   ],
                   "stripePriceId": "price_1SSriMKcMygrnU2DFmQCvVDk"
@@ -2758,8 +3045,8 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductVariant/46793011790043",
-                  "title": "Navy",
+                  "id": "gid://a-ok/ProductVariant/47200000004012",
+                  "title": "Gray / M",
                   "sku": "",
                   "price": {
                     "amount": "75.0",
@@ -2770,7 +3057,227 @@
                   "selectedOptions": [
                     {
                       "name": "Color",
+                      "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriMKcMygrnU2DFmQCvVDk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000004013",
+                  "title": "Gray / L",
+                  "sku": "",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriMKcMygrnU2DFmQCvVDk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000004014",
+                  "title": "Gray / XL",
+                  "sku": "",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriMKcMygrnU2DFmQCvVDk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000004015",
+                  "title": "Gray / 2XL",
+                  "sku": "",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Gray"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriMKcMygrnU2DFmQCvVDk"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000004016",
+                  "title": "Navy / XS",
+                  "sku": "",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": false,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
                       "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DZ4hQYUR8"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/46793011790043",
+                  "title": "Navy / S",
+                  "sku": "printful-5594",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DZ4hQYUR8"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000004017",
+                  "title": "Navy / M",
+                  "sku": "printful-5595",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DZ4hQYUR8"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000004018",
+                  "title": "Navy / L",
+                  "sku": "printful-5596",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DZ4hQYUR8"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000004019",
+                  "title": "Navy / XL",
+                  "sku": "printful-5597",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriNKcMygrnU2DZ4hQYUR8"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000004020",
+                  "title": "Navy / 2XL",
+                  "sku": "printful-5598",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
                     }
                   ],
                   "stripePriceId": "price_1SSriNKcMygrnU2DZ4hQYUR8"
@@ -2792,13 +3299,33 @@
           },
           "stripeProductId": "prod_TPh6N8EHkrD8nx",
           "swatches": {
-            "Beige": "#c4b2a4",
+            "Beige": "#e7d3b3",
             "White": "#efefef",
             "Gray": "#9c9c9e",
             "Navy": "#17263c"
           },
           "featured": true,
-          "featuredOrder": 7
+          "featuredOrder": 7,
+          "supportedSizes": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL"
+          ],
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Beige": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-print.png",
+              "White": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-print.png",
+              "Navy": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-print.png"
+            },
+            "backFiles": {
+              "Beige": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-back-print.png",
+              "White": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-back-print.png",
+              "Navy": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-back-print.png"
+            }
+          }
         }
       },
       {
