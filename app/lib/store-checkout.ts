@@ -17,6 +17,7 @@ import {
 } from "@/app/lib/shipping";
 import { cartShippingCountries, isUsOnly, usOnlyNote } from "@/app/lib/us-only";
 import { EXPRESS_BUSINESS_DAYS, checkoutDeliveryNote, expressFor, expressLongestBusinessDays } from "@/app/lib/delivery-time";
+import { checkoutPlacingDays } from "@/app/lib/placing-days";
 import { europeNote, europeShippingCents, shipsToEurope, type EuropeCountry } from "@/app/lib/europe";
 import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 import { giftMessageField } from "@/app/lib/gift-message";
@@ -472,6 +473,12 @@ async function findOpenSession(
   );
 }
 
+/** The catalog variant id a checkout line carries in its product metadata, or "" when it has none. */
+function lineVariantId(line: Stripe.Checkout.SessionCreateParams.LineItem): string {
+  const id = line.price_data?.product_data?.metadata?.variantId;
+  return typeof id === "string" ? id : "";
+}
+
 /**
  * Prices the cart from the server-side catalog (never from the client) and creates the
  * Stripe Checkout Session, or hands back the visitor's open one for the same cart (see
@@ -493,6 +500,11 @@ export async function createStoreCheckoutSession(
     return { error: "Express isn't offered for this order. Untick Express in your cart to check out with standard shipping." };
   }
   const expressOrder = options.express === true;
+  // The business days to allow for placing this order with Printful: 0 only when every item can reach
+  // Printful with nobody placing it, and never for express, which Printful may not offer when the order
+  // is sent (checkoutPlacingDays, app/lib/placing-days.ts). The delivery note and the express estimate
+  // both count it, so neither promises fewer days than the order takes.
+  const placingDays = checkoutPlacingDays(lineItems.map(lineVariantId), expressOrder);
   const customFields = [...(options.giftMessage ? [giftMessageField()] : [])];
   const addressNote = expressOrder
     ? `Express ships to US addresses only.${
@@ -525,7 +537,7 @@ export async function createStoreCheckoutSession(
               fixed_amount: { amount: expressCents, currency: "usd" },
               delivery_estimate: {
                 minimum: { unit: "business_day" as const, value: EXPRESS_BUSINESS_DAYS.fastest },
-                maximum: { unit: "business_day" as const, value: expressLongestBusinessDays() },
+                maximum: { unit: "business_day" as const, value: expressLongestBusinessDays(placingDays) },
               },
               metadata: { [SHIPPING_SPEED_KEY]: EXPRESS_SPEED },
             },
@@ -565,8 +577,9 @@ export async function createStoreCheckoutSession(
       ...(addressNote && { shipping_address: { message: addressNote } }),
       submit: {
         // A US-only cart reads the US time alone: nothing about Canada, where it can't go; a
-        // European order reads its own country's time; an express order, the express time.
-        message: checkoutDeliveryNote(undefined, shippingCountries, expressOrder),
+        // European order reads its own country's time; an express order, the express time. The wait
+        // to place the order drops out only when this cart can reach Printful with nobody placing it.
+        message: checkoutDeliveryNote(placingDays, shippingCountries, expressOrder),
       },
     },
   };

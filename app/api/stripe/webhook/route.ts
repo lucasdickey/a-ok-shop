@@ -21,6 +21,8 @@ import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import type { MPPItem } from "@/app/types/mpp";
 import { giftCardEmailLine } from "@/app/lib/gift-card";
 import { orderEmailDeliveryLine } from "@/app/lib/delivery-time";
+import { orderPlacingDays } from "@/app/lib/placing-days";
+import { PLACING_BUSINESS_DAYS } from "@/app/lib/placing";
 import { cartShippingCountries } from "@/app/lib/us-only";
 import { isEuropeCountry } from "@/app/lib/europe";
 
@@ -323,7 +325,7 @@ function generateOrderEmailText(orderData: any, storeName: string) {
     lines.push("", "Items:", ...items.map((item) => `- ${item}`));
   }
 
-  lines.push("", orderEmailDeliveryLine(undefined, orderData.shipsTo));
+  lines.push("", orderEmailDeliveryLine(orderData.placingDays, orderData.shipsTo));
 
   return lines.join("\n");
 }
@@ -342,7 +344,7 @@ function generateOrderEmailHTML(orderData: any, storeName: string) {
       ${orderData.amountTax > 0 ? `<p><strong>Tax:</strong> ${formatAmount(orderData.amountTax)}</p>` : ""}
       ${orderData.amountShipping > 0 ? `<p><strong>Shipping:</strong> ${formatAmount(orderData.amountShipping)}</p>` : ""}
       ${itemList}
-      <p>${orderEmailDeliveryLine(undefined, orderData.shipsTo)}</p>
+      <p>${orderEmailDeliveryLine(orderData.placingDays, orderData.shipsTo)}</p>
     </div>
   `;
 }
@@ -457,6 +459,7 @@ async function handleMPPPaymentSucceeded(stripeClient: Stripe, paymentIntent: St
   // Once per order, so webhook retries don't email the customer again. A failed send is logged
   // and doesn't hold up the order; the next retry, if there is one, tries it again.
   if (customerEmail) {
+    const items = parseMPPItems(paymentIntent.metadata?.items);
     const confirmation = {
       paymentIntentId: paymentIntent.id,
       source: 'mpp-agent',
@@ -464,10 +467,12 @@ async function handleMPPPaymentSucceeded(stripeClient: Stripe, paymentIntent: St
       amountTotal: paymentIntent.amount,
       amountTax: 0,
       amountShipping: 0,
-      items: parseMPPItems(paymentIntent.metadata?.items),
+      items,
       // A cart with a US-only item (app/lib/us-only.ts) could only ship to the US: its email names the US time alone.
       // An order to a European country (app/lib/europe.ts) names that country's time.
-      shipsTo: mppShippingCountries(parseMPPItems(paymentIntent.metadata?.items), paymentIntent.shipping?.address?.country),
+      shipsTo: mppShippingCountries(items, paymentIntent.shipping?.address?.country),
+      // The wait to place the order drops out only when every item can reach Printful with nobody placing it.
+      placingDays: mppPlacingDays(paymentIntent),
     };
     await runOnce(`mpp-confirmation:${paymentIntent.id}`, () => sendConfirmationEmail(confirmation)).catch((error) =>
       console.error('[MPP] Confirmation email not sent:', errorForLog(error))
@@ -496,6 +501,19 @@ function mppShippingCountries(items: MPPItem[], country?: string | null): string
   if (isEuropeCountry(country)) return [country];
   const known = items.filter((item) => item && typeof item === "object" && typeof item.handle === "string");
   return cartShippingCountries(known.map((item) => ({ handle: item.handle, color: mppCatalogItem(item).color })));
+}
+
+/**
+ * The placing wait for an agent order, judged on the very order that fulfilment will plan (toMPPOrder):
+ * the agent's own size, which can differ from its variant's, and the real shipping address, which the
+ * planner sends to the owner when it is incomplete. An order that can't be read counts as placed by hand.
+ */
+function mppPlacingDays(paymentIntent: Stripe.PaymentIntent): number {
+  try {
+    return orderPlacingDays(toMPPOrder(paymentIntent, ""));
+  } catch {
+    return PLACING_BUSINESS_DAYS;
+  }
 }
 
 /** Shapes an MPP payment like a Checkout order, so the owner alert has the address, sizes and totals. */
