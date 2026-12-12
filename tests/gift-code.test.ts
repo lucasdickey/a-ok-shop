@@ -10,6 +10,7 @@ import {
   GIFT_CARD_SOURCE,
   GIFT_CARD_TERMS,
   PROMOTION_CODE_KEY,
+  TURNED_OFF_KEY,
   giftCardAmountsText,
   giftCardCheckoutParams,
   giftCardCouponId,
@@ -20,6 +21,7 @@ import {
   issueGiftCode,
   newGiftCode,
   parseGiftCardCents,
+  recheckGiftCodeOfPayment,
 } from "@/app/lib/gift-code";
 import * as checkoutRoute from "@/app/api/gift-card/checkout/route";
 
@@ -54,6 +56,8 @@ type State = {
   running: Set<string>;
   /** When set, the next promotion code create fails with it. */
   failCreate?: Error;
+  /** When set, runs as a promotion code is made, before Stripe answers (a refund landing then). */
+  whileCreating?: () => void;
   calls: string[];
 };
 
@@ -79,7 +83,12 @@ function fakeResources(state: State) {
         const session = state.sessions.get(id);
         if (!session) throw stripeError("resource_missing");
         const payment = typeof session.payment_intent === "string" ? state.payments.get(session.payment_intent) : null;
-        return { ...session, payment_intent: payment ?? session.payment_intent };
+        // A copy, as over the network: a later change at Stripe isn't seen without reading again.
+        return { ...session, payment_intent: payment ? structuredClone(payment) : session.payment_intent };
+      },
+      list: async (params: { payment_intent?: string }) => {
+        state.calls.push("sessions.list");
+        return { data: Array.from(state.sessions.values()).filter((session) => session.payment_intent === params.payment_intent) };
       },
       listLineItems: async () => {
         state.calls.push("sessions.listLineItems");
@@ -90,7 +99,11 @@ function fakeResources(state: State) {
       },
     },
     paymentIntents: {
-      retrieve: async (id: string) => state.payments.get(id),
+      retrieve: async (id: string) => {
+        state.calls.push("paymentIntents.retrieve");
+        const payment = state.payments.get(id);
+        return payment && structuredClone(payment);
+      },
       update: async (id: string, params: { metadata?: Record<string, string>; receipt_email?: string }) => {
         state.calls.push(`paymentIntents.update:${Object.keys(params).join(",")}`);
         await tick();
@@ -126,6 +139,8 @@ function fakeResources(state: State) {
         await tick();
         if (key) state.running.delete(key);
         if (key && state.idempotent.has(key)) return state.idempotent.get(key)!;
+        state.whileCreating?.();
+        state.whileCreating = undefined;
         if (state.failCreate) {
           const failure = state.failCreate;
           state.failCreate = undefined;
@@ -156,6 +171,15 @@ function fakeResources(state: State) {
         if (!promo) throw stripeError("resource_missing");
         return promo;
       },
+      update: async (id: string, params: Stripe.PromotionCodeUpdateParams) => {
+        state.calls.push(`promotionCodes.update:${id}`);
+        await tick();
+        const promo = state.promos.find((item) => item.id === id);
+        if (!promo) throw stripeError("resource_missing");
+        if (params.active !== undefined) promo.active = params.active;
+        if (params.metadata) promo.metadata = { ...promo.metadata, ...(params.metadata as Record<string, string>) };
+        return promo;
+      },
     },
   };
 }
@@ -172,7 +196,7 @@ function addPaidCheckout(state: State, cents: 2500 | 5000 | 10000 = 5000, change
     id: PAYMENT_ID,
     object: "payment_intent",
     metadata: { ...params.payment_intent_data!.metadata },
-    latest_charge: { id: "ch_1", object: "charge", refunded: false, amount_refunded: 0, receipt_email: null },
+    latest_charge: { id: "ch_1", object: "charge", refunded: false, amount_refunded: 0, disputed: false, receipt_email: null },
   });
   state.sessions.set(SESSION_ID, {
     id: SESSION_ID,
@@ -190,6 +214,17 @@ function addPaidCheckout(state: State, cents: 2500 | 5000 | 10000 = 5000, change
 }
 
 const promoCreates = (state: State) => state.calls.filter((call) => call === "promotionCodes.create").length;
+const promoUpdates = (state: State) => state.calls.filter((call) => call.startsWith("promotionCodes.update")).length;
+
+/** Stripe's record of the card's charge after a refund (all of it, or the part given) or a dispute. */
+function refund(state: State, cents = 5000) {
+  const charge = state.payments.get(PAYMENT_ID)!.latest_charge;
+  charge.amount_refunded = cents;
+  charge.refunded = cents >= 5000;
+}
+function dispute(state: State) {
+  state.payments.get(PAYMENT_ID)!.latest_charge.disputed = true;
+}
 
 // ---------------------------------------------------------------------------------------------
 
@@ -449,6 +484,117 @@ describe("one code per paid checkout", () => {
   });
 });
 
+describe("a gift card refunded or disputed", () => {
+  it("a refund after the code was made turns it off, notes why, and the page says refunded", async () => {
+    const state = newState();
+    addPaidCheckout(state);
+    const stripe = fakeStripe(state);
+    assert.equal((await issueGiftCode(stripe, SESSION_ID))?.status, "ready");
+    refund(state);
+    assert.deepEqual(await issueGiftCode(stripe, SESSION_ID), { status: "refunded" });
+    assert.equal(state.promos[0].active, false);
+    assert.equal(state.promos[0].metadata?.[TURNED_OFF_KEY], "refunded");
+    // Asked again, nothing more changes.
+    assert.deepEqual(await issueGiftCode(stripe, SESSION_ID), { status: "refunded" });
+    assert.equal(promoUpdates(state), 1);
+    assert.equal(state.promos.length, 1);
+  });
+
+  it("a code the owner turns back on afterwards (a dispute won) is left on", async () => {
+    const state = newState();
+    addPaidCheckout(state);
+    const stripe = fakeStripe(state);
+    await issueGiftCode(stripe, SESSION_ID);
+    dispute(state);
+    assert.deepEqual(await issueGiftCode(stripe, SESSION_ID), { status: "disputed" });
+    // Stripe still marks the charge disputed once the shop wins; the owner turns the code back on.
+    state.promos[0].active = true;
+    assert.deepEqual(await issueGiftCode(stripe, SESSION_ID), { status: "ready", code: CODE, cents: 5000 });
+    assert.deepEqual(await recheckGiftCodeOfPayment(stripe, PAYMENT_ID), { status: "ready", code: CODE, cents: 5000 });
+    assert.equal(state.promos[0].active, true);
+    assert.equal(promoUpdates(state), 1);
+  });
+
+  it("a part refund counts as a refund", async () => {
+    const state = newState();
+    addPaidCheckout(state);
+    const stripe = fakeStripe(state);
+    await issueGiftCode(stripe, SESSION_ID);
+    refund(state, 1000);
+    assert.deepEqual(await issueGiftCode(stripe, SESSION_ID), { status: "refunded" });
+    assert.equal(state.promos[0].active, false);
+  });
+
+  it("a dispute turns the code off, and one before the code was made means none is made", async () => {
+    const after = newState();
+    addPaidCheckout(after);
+    await issueGiftCode(fakeStripe(after), SESSION_ID);
+    dispute(after);
+    assert.deepEqual(await issueGiftCode(fakeStripe(after), SESSION_ID), { status: "disputed" });
+    assert.equal(after.promos[0].active, false);
+    assert.equal(after.promos[0].metadata?.[TURNED_OFF_KEY], "disputed");
+
+    const before = newState();
+    addPaidCheckout(before);
+    dispute(before);
+    assert.deepEqual(await issueGiftCode(fakeStripe(before), SESSION_ID), { status: "disputed" });
+    assert.equal(promoCreates(before), 0);
+  });
+
+  it("a code already used is left alone, and still shows as used", async () => {
+    const state = newState();
+    addPaidCheckout(state);
+    const stripe = fakeStripe(state);
+    await issueGiftCode(stripe, SESSION_ID);
+    redeem(state.promos[0]);
+    refund(state);
+    assert.deepEqual(await issueGiftCode(stripe, SESSION_ID), { status: "used", code: CODE, cents: 5000 });
+    assert.equal(promoUpdates(state), 0);
+    assert.equal(state.promos[0].metadata?.[TURNED_OFF_KEY], undefined);
+  });
+
+  it("a code whose id never reached the payment is found by its letters and turned off", async () => {
+    const state = newState();
+    addPaidCheckout(state);
+    const stripe = fakeStripe(state);
+    await issueGiftCode(stripe, SESSION_ID);
+    delete state.payments.get(PAYMENT_ID)!.metadata[PROMOTION_CODE_KEY];
+    refund(state);
+    assert.deepEqual(await issueGiftCode(stripe, SESSION_ID), { status: "refunded" });
+    assert.equal(state.promos[0].active, false);
+    assert.equal(promoCreates(state), 1);
+  });
+
+  it("a refund that lands while the code is being made still turns it off", async () => {
+    const state = newState();
+    addPaidCheckout(state);
+    // The payment was read unrefunded; the refund, and its webhook finding no code yet, happen here.
+    state.whileCreating = () => refund(state);
+    assert.deepEqual(await issueGiftCode(fakeStripe(state), SESSION_ID), { status: "refunded" });
+    assert.equal(state.promos.length, 1);
+    assert.equal(state.promos[0].active, false);
+    assert.equal(state.promos[0].metadata?.[TURNED_OFF_KEY], "refunded");
+  });
+
+  it("by payment: a refunded gift card's code is turned off; any other payment is left as it is", async () => {
+    const state = newState();
+    addPaidCheckout(state);
+    const stripe = fakeStripe(state);
+    await issueGiftCode(stripe, SESSION_ID);
+    refund(state);
+    assert.deepEqual(await recheckGiftCodeOfPayment(stripe, PAYMENT_ID), { status: "refunded" });
+    assert.equal(state.promos[0].active, false);
+
+    // A tee order's checkout, and a payment with no checkout at all (an agent's order).
+    const other = newState();
+    addPaidCheckout(other, 5000, { metadata: { source: "a-ok-shop-catalog" } });
+    refund(other);
+    assert.equal(await recheckGiftCodeOfPayment(fakeStripe(other), PAYMENT_ID), null);
+    assert.equal(await recheckGiftCodeOfPayment(fakeStripe(other), "pi_agent_order"), null);
+    assert.deepEqual(other.calls, ["sessions.list", "sessions.list"], "nothing read or changed past the lookup");
+  });
+});
+
 describe("the gift card's checkout route", () => {
   const savedEnv = { ...process.env };
   const created: Stripe.Checkout.SessionCreateParams[] = [];
@@ -570,13 +716,13 @@ describe("the payment webhook", () => {
     globalThis.fetch = savedFetch;
   });
 
-  async function deliver(type: string, eventId: string) {
+  async function deliver(type: string, eventId: string, object: unknown = state.sessions.get(SESSION_ID)) {
     const payload = JSON.stringify({
       id: eventId,
       object: "event",
       type,
       created: Math.floor(Date.now() / 1000),
-      data: { object: state.sessions.get(SESSION_ID) },
+      data: { object },
     });
     const signature = Stripe.webhooks.generateTestHeaderString({ payload, secret: WEBHOOK_SECRET });
     const { POST } = await import("../app/api/stripe/webhook/route");
@@ -615,6 +761,41 @@ describe("the payment webhook", () => {
     assert.equal(state.promos.length, 0);
     assert.deepEqual(fetched, []);
   });
+
+  // As Stripe sends them: the refunded charge, and the dispute, each naming the payment.
+  const refundedCharge = () => ({ id: "ch_1", object: "charge", refunded: true, amount_refunded: 5000, payment_intent: PAYMENT_ID });
+  const newDispute = () => ({ id: "dp_1", object: "dispute", charge: "ch_1", payment_intent: PAYMENT_ID, status: "needs_response" });
+
+  it("turns a card's code off when Stripe reports a refund, once, and sends nothing", async () => {
+    addPaidCheckout(state, 5000);
+    await deliver("checkout.session.completed", "evt_gift_4");
+    refund(state);
+    assert.equal((await deliver("charge.refunded", "evt_refund_1", refundedCharge())).status, 200);
+    assert.equal(state.promos[0].active, false);
+    assert.equal(state.promos[0].metadata?.[TURNED_OFF_KEY], "refunded");
+    assert.equal((await deliver("charge.refunded", "evt_refund_1", refundedCharge())).status, 200);
+    assert.equal(promoUpdates(state), 1, "a repeat changes nothing");
+    assert.deepEqual(fetched, [], "no Printful order, no owner email");
+  });
+
+  it("turns a card's code off when Stripe reports a dispute", async () => {
+    addPaidCheckout(state, 5000);
+    await deliver("checkout.session.completed", "evt_gift_5");
+    dispute(state);
+    assert.equal((await deliver("charge.dispute.created", "evt_dispute_1", newDispute())).status, 200);
+    assert.equal(state.promos[0].active, false);
+    assert.equal(state.promos[0].metadata?.[TURNED_OFF_KEY], "disputed");
+    assert.deepEqual(fetched, []);
+  });
+
+  it("a refund or dispute of a tee order changes nothing", async () => {
+    addPaidCheckout(state, 5000, { metadata: { source: "a-ok-shop-catalog" } });
+    refund(state);
+    assert.equal((await deliver("charge.refunded", "evt_refund_2", refundedCharge())).status, 200);
+    assert.equal((await deliver("charge.dispute.created", "evt_dispute_2", newDispute())).status, 200);
+    assert.deepEqual(state.calls, ["sessions.list", "sessions.list"]);
+    assert.deepEqual(fetched, []);
+  });
 });
 
 // The pages are TSX, which the test loader can't run, so they are read. Checked on a local build
@@ -651,6 +832,9 @@ test("the thank-you page shows a paid card's code whatever the switch, and asks 
   assert.ok(body.indexOf("issueGiftCode(") > body.indexOf("giftCardLookupAllowed("));
   // Anything issueGiftCode doesn't know as a card the shop sold is not found.
   assert.match(body, /if \(!answer\) notFound\(\);/);
+  // A refunded or disputed card says so, and shows no code.
+  assert.match(body, /answer\.status === "refunded"/);
+  assert.match(body, /answer\.status === "disputed"/);
   assert.match(thanks, /export const dynamic = "force-dynamic";/);
   assert.match(thanks, /robots: \{ index: false, follow: false \}/);
   assert.match(thanks, /referrer: "no-referrer"/);

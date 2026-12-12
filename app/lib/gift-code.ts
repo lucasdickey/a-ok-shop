@@ -30,6 +30,13 @@ import type Stripe from "stripe";
  *   least the card's value, so the whole value is always spent and no balance is ever left over:
  *   several states require a small leftover balance to be paid out or reissued.
  * - Codes already sold keep working at checkout whether the switch is on or off.
+ * - A card whose payment is refunded (in full or in part) or disputed gets no code, and a code it
+ *   already has is turned off, unless it has been used: the shop isn't paid twice back for one card.
+ *   The webhook does this when Stripe reports the refund or dispute (recheckGiftCodeOfPayment), and
+ *   so does every visit to the thank-you page, by the same issueGiftCode. The code then carries
+ *   turned_off: "refunded" or "disputed" in Stripe, and the thank-you page says which. That is done
+ *   once for each reason: a code the owner turns back on in Stripe afterwards (a dispute won, say)
+ *   stays on, and the page shows it again.
  */
 
 /** The switch, read by its literal name. Anything but "true" (any case) is off, and so is no value. */
@@ -170,8 +177,22 @@ export type GiftCode = {
   cents: GiftCardCents;
 };
 
+/** Why a card's money went back, or may: the card then has no code that works. */
+export type MoneyBack = "refunded" | "disputed";
+
 /** What the thank-you page can show for a checkout, or null when it isn't a gift card at all. */
-export type GiftCodeAnswer = GiftCode | { status: "unpaid" } | { status: "refunded" };
+export type GiftCodeAnswer = GiftCode | { status: "unpaid" } | { status: "refunded" } | { status: "disputed" };
+
+/** On a code turned off by the shop: why, as a MoneyBack. */
+export const TURNED_OFF_KEY = "turned_off";
+
+/** From Stripe's own record of the charge: refunded (any part of it), disputed, or neither. */
+function moneyBack(charge: Stripe.PaymentIntent["latest_charge"]): MoneyBack | null {
+  if (!charge || typeof charge === "string") return null;
+  if (charge.refunded || charge.amount_refunded > 0) return "refunded";
+  if (charge.disputed) return "disputed";
+  return null;
+}
 
 /** The shared coupon behind every card of one amount. */
 export function giftCardCouponId(cents: GiftCardCents): string {
@@ -267,19 +288,17 @@ export async function issueGiftCode(stripe: Stripe, sessionId: string): Promise<
       : session.payment_intent;
   if (!payment) return { status: "unpaid" };
 
-  // Made before: show the same one, as it stands now.
+  // Made before: the same one, as it stands now. Or made by a run that stopped before noting it on
+  // the payment: found by its letters, even once used or turned off, when Stripe would no longer
+  // refuse a second live code with them.
   const madeId = payment.metadata?.[PROMOTION_CODE_KEY];
-  if (madeId) return describe(await stripe.promotionCodes.retrieve(madeId), cents);
+  let promotion = madeId ? await stripe.promotionCodes.retrieve(madeId) : await findPromotionCode(stripe, code, session.id);
 
-  // A payment refunded before its code was made gets none.
-  const charge = payment.latest_charge;
-  if (charge && typeof charge !== "string" && (charge.refunded || charge.amount_refunded > 0)) {
-    return { status: "refunded" };
-  }
+  // Refunded or disputed: no code is made, and one made before is turned off unless used.
+  const back = moneyBack(payment.latest_charge);
+  if (back) return promotion ? turnOffUnlessUsed(stripe, promotion, cents, back) : { status: back };
+  if (madeId && promotion) return describe(promotion, cents);
 
-  // Made by a run that stopped before noting it on the payment: found by its letters, even once
-  // used or turned off, when Stripe would no longer refuse a second live code with them.
-  let promotion = await findPromotionCode(stripe, code, session.id);
   if (!promotion) {
     const coupon = await giftCardCoupon(stripe, cents);
     try {
@@ -305,5 +324,45 @@ export async function issueGiftCode(stripe: Stripe, sessionId: string): Promise<
 
   await stripe.paymentIntents.update(payment.id, { metadata: { [PROMOTION_CODE_KEY]: promotion.id } });
   console.log(`Gift code made for checkout ${session.id}: ${giftCardDollars(cents)}`);
+
+  // A refund or dispute that came after the payment was read above, while the code was being made,
+  // may have found no code to turn off. Read the charge again now the code exists: any later one
+  // finds it, by the id just noted or by its letters.
+  const late = moneyBack((await stripe.paymentIntents.retrieve(payment.id, { expand: ["latest_charge"] })).latest_charge);
+  if (late) return turnOffUnlessUsed(stripe, promotion, cents, late);
   return describe(promotion, cents);
+}
+
+/**
+ * Turns off the code of a card whose money went back, and notes why on it, unless it was used: an
+ * order it paid for has gone already. Once for each reason: Stripe keeps a charge marked refunded or
+ * disputed for good, so a code the owner turned back on after that is left on. Returns what the
+ * thank-you page shows.
+ */
+async function turnOffUnlessUsed(
+  stripe: Stripe,
+  promotion: Stripe.PromotionCode,
+  cents: GiftCardCents,
+  reason: MoneyBack
+): Promise<GiftCodeAnswer> {
+  const now = describe(promotion, cents);
+  if (now.status === "used") return now;
+  if (promotion.metadata?.[TURNED_OFF_KEY] !== reason) {
+    await stripe.promotionCodes.update(promotion.id, { active: false, metadata: { [TURNED_OFF_KEY]: reason } });
+    console.log(`Gift code ${promotion.id} turned off: payment ${reason}`);
+    return { status: reason };
+  }
+  return promotion.active ? now : { status: reason };
+}
+
+/**
+ * For Stripe's refund and dispute events: the gift card checkout that took this payment, if any, is
+ * looked at again by issueGiftCode, which turns its unused code off. Null, having changed nothing,
+ * for a payment that isn't a gift card's (a tee order, an agent's order).
+ */
+export async function recheckGiftCodeOfPayment(stripe: Stripe, paymentIntentId: string): Promise<GiftCodeAnswer | null> {
+  const { data } = await stripe.checkout.sessions.list({ payment_intent: paymentIntentId, limit: 1 });
+  const session = data[0];
+  if (!session || !isGiftCardSession(session)) return null;
+  return issueGiftCode(stripe, session.id);
 }
