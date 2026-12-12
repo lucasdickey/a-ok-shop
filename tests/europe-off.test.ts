@@ -116,6 +116,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * payment page (app/lib/checkout-branding.ts, tests/checkout-branding.test.ts): only the 180 Stripe
  * sessions that open changed (the archived all-over cart opens none). With the branding taken off,
  * every output matched the fingerprints before it exactly; nothing else changed.
+ *
+ * Refreshed again when the agent pages began to name the ChatGPT shopping feed (/api/feed/chatgpt.jsonl,
+ * tests/chatgpt-feed.test.ts) and the Hallucination Club v0.0 tee's plain description got back the
+ * spaces between its sentences: only llms.txt, the home page's markdown, the agents guide, and that
+ * product's agent guide and search data changed. 5 values; no quote, Stripe session or price.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
