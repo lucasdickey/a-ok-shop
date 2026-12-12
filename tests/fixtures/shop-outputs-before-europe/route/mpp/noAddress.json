@@ -1,0 +1,5 @@
+[
+  400,
+  "This order ships, so it needs a shipping address. `shipping` must be { name, address: { line1, line2?, city, state, postal_code, country } } with country US or CA",
+  null
+]

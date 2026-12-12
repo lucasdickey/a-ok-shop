@@ -1,0 +1,52 @@
+# A-OK Drift Hoodie
+
+- Price: $60.00
+- Category: Hoodies & sweatshirts
+- Colors: Red, Yellow, Green, White
+- Sizes: S, M, L, XL, 2XL (printed to order, so every size is available)
+- Web page: https://a-ok.ai/products/a-ok-drift-hoodie
+- Ships to: the US and Canada, but Yellow ships to the US only, and so does any cart holding it (we can't yet promise delivery to Canada within two weeks)
+
+Our Apes on Keys operator sits cross-legged on a keyboard adrift on black waves, eyes wide: same weights, new world. A 10-inch chest print on a Gildan 18500 Heavy Blend Hoodie in Red, Yellow, Green or White.
+
+## Photos
+
+![Red A-OK Drift Hoodie, worn by a model](https://a-ok.ai/images/products/a-ok-drift-hoodie-red.webp) (Red)
+![Yellow A-OK Drift Hoodie, worn by a model](https://a-ok.ai/images/products/a-ok-drift-hoodie-yellow.webp) (Yellow)
+![Green A-OK Drift Hoodie, worn by a model](https://a-ok.ai/images/products/a-ok-drift-hoodie-green.webp) (Green)
+![White A-OK Drift Hoodie, worn by a model](https://a-ok.ai/images/products/a-ok-drift-hoodie-white.webp) (White)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/a-ok-drift-hoodie?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/a-ok-drift-hoodie?src=agents, then `add_to_cart` with `{"handle":"a-ok-drift-hoodie","color":"Red","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/47200000000426 | Red | XS | no |
+| gid://a-ok/ProductVariant/47200000000427 | Red | S | yes |
+| gid://a-ok/ProductVariant/47200000000428 | Red | M | yes |
+| gid://a-ok/ProductVariant/47200000000429 | Red | L | yes |
+| gid://a-ok/ProductVariant/47200000000430 | Red | XL | yes |
+| gid://a-ok/ProductVariant/47200000000431 | Red | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000432 | Yellow | XS | no |
+| gid://a-ok/ProductVariant/47200000000433 | Yellow | S | yes |
+| gid://a-ok/ProductVariant/47200000000434 | Yellow | M | yes |
+| gid://a-ok/ProductVariant/47200000000435 | Yellow | L | yes |
+| gid://a-ok/ProductVariant/47200000000436 | Yellow | XL | yes |
+| gid://a-ok/ProductVariant/47200000000437 | Yellow | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000438 | Green | XS | no |
+| gid://a-ok/ProductVariant/47200000000439 | Green | S | yes |
+| gid://a-ok/ProductVariant/47200000000440 | Green | M | yes |
+| gid://a-ok/ProductVariant/47200000000441 | Green | L | yes |
+| gid://a-ok/ProductVariant/47200000000442 | Green | XL | yes |
+| gid://a-ok/ProductVariant/47200000000443 | Green | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000444 | White | XS | no |
+| gid://a-ok/ProductVariant/47200000000445 | White | S | yes |
+| gid://a-ok/ProductVariant/47200000000446 | White | M | yes |
+| gid://a-ok/ProductVariant/47200000000447 | White | L | yes |
+| gid://a-ok/ProductVariant/47200000000448 | White | XL | yes |
+| gid://a-ok/ProductVariant/47200000000449 | White | 2XL | yes |
