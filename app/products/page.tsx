@@ -3,14 +3,20 @@ import { getAllProducts, getProductsByCategory, type SimpleProduct } from "@/app
 import { newTileSeed } from "@/app/lib/tileColors";
 import ProductBrowser from "./ProductBrowser";
 import { toCardProduct } from "@/app/lib/card-product";
-import { CATEGORY_FILTERS } from "./categories";
+import { CATEGORY_FILTERS, categorySearchPage } from "./categories";
 import { shareMetadata } from "@/app/lib/share";
 
-export const metadata = shareMetadata({
-  path: "/products",
-  title: "AI T-Shirts and Hoodies · A-OK",
-  description: "Tees and hoodies about tokens, context windows and the interesting mistakes in between. Printed when you order.",
-});
+// The shop page's search title. A category with its own (the hoodies list) gets that, at its own address.
+export function generateMetadata({ searchParams }: { searchParams: { [key: string]: string | string[] | undefined } }) {
+  const category = typeof searchParams.category === "string" ? searchParams.category : "";
+  return shareMetadata(
+    categorySearchPage(category) ?? {
+      path: "/products",
+      title: "AI T-Shirts and Hoodies · A-OK",
+      description: "Tees and hoodies about tokens, context windows and the interesting mistakes in between. Printed when you order.",
+    }
+  );
+}
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0; // Disable caching for this page

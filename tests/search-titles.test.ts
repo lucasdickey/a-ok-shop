@@ -16,6 +16,8 @@ import {
   shareMetadata,
 } from "@/app/lib/share";
 import { SITE_URL } from "@/app/lib/site";
+import { isFairMade } from "@/app/lib/fair-made";
+import { CATEGORY_FILTERS, categorySearchPage } from "@/app/products/categories";
 
 // What search engines read: titles and descriptions that say what the shop sells, in plain words,
 // and every page in the sitemap with its own title and address.
@@ -129,4 +131,56 @@ test("the sitemap lists the pages meant for search, and none kept out of it", ()
     assert.ok(!urls.includes(`${SITE_URL}${page}`), page);
   }
   assert.equal(new Set(urls).size, urls.length, "an address appears twice");
+});
+
+// Search Console's first days (9-10 December 2026): people look for the shop as "a ok", "aok shop" and
+// "a-okay", and the home page sat on page 2-3 for its own name.
+test("the home page's title, description and first plain line spell out the A-OK shop's name", () => {
+  assert.match(SITE_TITLE, /^A-OK Shop by Apes On Keys/);
+  assert.match(SITE_DESCRIPTION, /^The A-OK shop by Apes On Keys: /);
+  const home = read("app/page.tsx");
+  assert.match(home, /A-OK is the Apes On Keys shop\. Tees and hoodies with jokes for people who build with AI\./);
+  assert.ok(home.indexOf("A-OK is the Apes On Keys shop.") < home.indexOf("For the confidently incorrect."));
+});
+
+test("the hoodies list has its own search title, address and intro line; other categories stay the shop page", () => {
+  const hoodies = categorySearchPage("hoodies");
+  assert.ok(hoodies);
+  assert.equal(hoodies.path, "/products?category=hoodies");
+  assert.equal(hoodies.title, "Hoodies and Sweatshirts for People in AI · A-OK");
+  assert.ok(hoodies.title.length <= 60, `title is ${hoodies.title.length} characters`);
+  assert.ok(hoodies.description.length <= 160, `description is ${hoodies.description.length} characters`);
+  assert.doesNotMatch(`${hoodies.title} ${hoodies.description}`, /!|best\b|ultimate|funny/i);
+  assert.deepEqual(categorySearchPage("Hoodies"), hoodies, "an address in capitals gets the same page");
+  for (const other of ["", "t-shirts", "hats", "unknown"]) assert.equal(categorySearchPage(other), null, other);
+
+  const metadata = shareMetadata(hoodies);
+  assert.equal((metadata.alternates as { canonical: string }).canonical, `${SITE_URL}/products?category=hoodies`);
+  const filter = CATEGORY_FILTERS.find((item) => item.category === "hoodies");
+  assert.equal(filter?.search?.intro, "Hoodies and sweatshirts for people who work in AI.");
+  assert.match(read("app/products/page.tsx"), /categorySearchPage\(category\) \?\? \{\s+path: "\/products",/);
+  assert.match(read("app/products/ProductBrowser.tsx"), /\{filter\?\.search && <p [^>]*>\{filter\.search\.intro\}<\/p>\}/);
+
+  const urls = sitemap().map((entry) => entry.url);
+  assert.ok(urls.includes(`${SITE_URL}/products?category=hoodies`));
+  assert.ok(!urls.some((url) => url.includes("category=t-shirts") || url.includes("category=hats")));
+});
+
+test("the three tees that reach page 1 say what they are, for whom, and who makes the shirt", () => {
+  const tees = {
+    "a-ok-world-model-tee": "World Model T-Shirt for People Who Build AI | A-OK",
+    "a-ok-long-context-tee": "Long Context T-Shirt for People Who Work With LLMs | A-OK",
+    "a-ok-long-running-tee": "Long-Running Agent T-Shirt for AI Engineers | A-OK",
+  };
+  for (const [handle, title] of Object.entries(tees)) {
+    const product = getProductByHandle(handle);
+    assert.ok(product, handle);
+    assert.equal(product.seo?.title, title);
+    const description = product.seo?.description ?? "";
+    assert.ok(description.length <= 155, `${handle} description is ${description.length} characters`);
+    assert.match(description, /fair-made Bella \+ Canvas 3001/i, handle);
+    // "Fair-made" only where the shop's own maker check passes.
+    assert.ok(isFairMade(product), `${handle} is fair-made`);
+    assert.doesNotMatch(`${title} ${description}`, /!|best\b|ultimate|funny/i);
+  }
 });
