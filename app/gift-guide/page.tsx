@@ -50,12 +50,12 @@ export default function GiftGuidePage() {
         <header className="mb-12 max-w-3xl">
           <p className="micro">A–OK / Gifts for AI and ML engineers</p>
           <h1 className="display-heading mt-4 text-[clamp(56px,8vw,112px)]">
-            For someone
+            Gifts for someone
             <br />
             <span className="text-primary">in AI.</span>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed">
-            Tees and hoodies with jokes about how AI gets made: training, agents, very long documents, the
+            T-shirts and hoodies with jokes about how AI gets made: training, agents, very long documents, the
             occasional confident mistake. People who work in AI get them at a glance. You don&apos;t need to.
           </p>
           <p className="mt-4 max-w-xl text-lg leading-relaxed">

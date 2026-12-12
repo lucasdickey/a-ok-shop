@@ -18,9 +18,9 @@ export const LLM_SHIRTS_SOURCE_TAG = "llm-shirts";
 export const LLM_SHIRTS_PATH = "/llm-shirts";
 
 /** Search title and description (about 60 and 160 characters show in results). */
-export const LLM_SHIRTS_TITLE = "LLM Shirts: Tees About Large Language Models · A-OK";
+export const LLM_SHIRTS_TITLE = "LLM T-Shirts: Jokes About Large Language Models · A-OK";
 export const LLM_SHIRTS_DESCRIPTION =
-  "Tees and a hoodie about how large language models work and fail: tokens, context windows, temperature, hallucinations, fine-tuning. Printed when you order.";
+  "LLM joke t-shirts and a hoodie on how large language models work and fail: tokens, context windows, temperature, hallucinations, fine-tuning.";
 
 /** A gift guide line, word for word, so the two pages explain a product the same way. */
 function giftGuideJoke(handle: string): string {

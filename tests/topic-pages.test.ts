@@ -65,9 +65,9 @@ const NAMED: Record<TopicPageId, Record<string, string>> = {
 
 /** The search words each page is for, as its title starts. */
 const SEARCH_WORDS: Record<TopicPageId, string> = {
-  "machine-learning-shirts": "Machine Learning Shirts",
-  "ai-researcher-shirts": "AI Researcher Shirts",
-  "software-engineer-shirts": "Software Engineer Shirts",
+  "machine-learning-shirts": "Machine Learning",
+  "ai-researcher-shirts": "AI Researcher",
+  "software-engineer-shirts": "Software Engineer",
 };
 
 /** Every line another topic page already gives a product. */
@@ -127,8 +127,8 @@ for (const page of TOPIC_PAGES) {
 
   test(`${page.name}: the search title and description's claims hold`, () => {
     const items = products();
-    // "Tees and a Hoodie" in the title: several tees, exactly one hoodie, nothing else.
-    assert.match(page.title, /Tees and a Hoodie/);
+    // "T-Shirts and a Hoodie" in the title: several tees, exactly one hoodie, nothing else.
+    assert.match(page.title, /T-Shirts and a Hoodie/);
     assert.ok(items.filter((p) => p.productType === "T-Shirts").length >= 6, "the title says tees");
     assert.equal(items.filter((p) => p.productType === "Hoodies").length, 1, "the title says a hoodie");
     assert.equal(items.length, items.filter((p) => p.productType === "T-Shirts" || p.productType === "Hoodies").length);

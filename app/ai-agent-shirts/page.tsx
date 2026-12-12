@@ -50,10 +50,10 @@ export default function AgentShirtsPage() {
         <header className="mb-12 max-w-3xl">
           <p className="micro">A–OK / AI agent shirts</p>
           <h1 className="display-heading mt-4 text-[clamp(56px,8vw,112px)]">
-            AI agent <span className="text-primary">shirts.</span>
+            AI agent <span className="text-primary">t-shirts.</span>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed">
-            Shirts about AI agents, for the people who build them and sit with them while they run. Each takes a
+            T-shirts and hoodies about AI agents, for the people who build them and sit with them while they run. Each takes a
             real part of the job (a run that goes on for days, a context that gets squeezed, an orchestrator
             handing out tasks) and puts it on a shirt, most often with the ape living through it.
           </p>
