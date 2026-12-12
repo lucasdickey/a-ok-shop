@@ -1,0 +1,60 @@
+# A-OK FLOPS Tee
+
+- Price: $30.00
+- Category: Tees
+- Colors: Red, Yellow, Green, Black, White
+- Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- White comes in S, M, L, XL, 2XL only (XS not available in White right now)
+- Web page: https://a-ok.ai/products/a-ok-flops-tee
+- Ships to: the US and Canada, in every color
+
+Our Apes on Keys ape bails mid-air off a skateboard built from a graphics card, beside cut-out FLOPS lettering. Black, cream and red skate-zine art centered on a Bella + Canvas 3001 tee.
+
+## Photos
+
+![Red A-OK FLOPS Tee, worn by a model](https://a-ok.ai/images/products/a-ok-flops-tee-red.webp) (Red)
+![Yellow A-OK FLOPS Tee, worn by a model](https://a-ok.ai/images/products/a-ok-flops-tee-yellow.webp) (Yellow)
+![Green A-OK FLOPS Tee, worn by a model](https://a-ok.ai/images/products/a-ok-flops-tee-green.webp) (Green)
+![Black A-OK FLOPS Tee, worn by a model](https://a-ok.ai/images/products/a-ok-flops-tee-black.webp) (Black)
+![White A-OK FLOPS Tee, worn by a model](https://a-ok.ai/images/products/a-ok-flops-tee-white.webp) (White)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/a-ok-flops-tee?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/a-ok-flops-tee?src=agents, then `add_to_cart` with `{"handle":"a-ok-flops-tee","color":"Red","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/47200000000492 | Red | XS | yes |
+| gid://a-ok/ProductVariant/47200000000493 | Red | S | yes |
+| gid://a-ok/ProductVariant/47200000000494 | Red | M | yes |
+| gid://a-ok/ProductVariant/47200000000495 | Red | L | yes |
+| gid://a-ok/ProductVariant/47200000000496 | Red | XL | yes |
+| gid://a-ok/ProductVariant/47200000000497 | Red | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000498 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000499 | Yellow | S | yes |
+| gid://a-ok/ProductVariant/47200000000500 | Yellow | M | yes |
+| gid://a-ok/ProductVariant/47200000000501 | Yellow | L | yes |
+| gid://a-ok/ProductVariant/47200000000502 | Yellow | XL | yes |
+| gid://a-ok/ProductVariant/47200000000503 | Yellow | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000504 | Green | XS | yes |
+| gid://a-ok/ProductVariant/47200000000505 | Green | S | yes |
+| gid://a-ok/ProductVariant/47200000000506 | Green | M | yes |
+| gid://a-ok/ProductVariant/47200000000507 | Green | L | yes |
+| gid://a-ok/ProductVariant/47200000000508 | Green | XL | yes |
+| gid://a-ok/ProductVariant/47200000000509 | Green | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000510 | Black | XS | yes |
+| gid://a-ok/ProductVariant/47200000000511 | Black | S | yes |
+| gid://a-ok/ProductVariant/47200000000512 | Black | M | yes |
+| gid://a-ok/ProductVariant/47200000000513 | Black | L | yes |
+| gid://a-ok/ProductVariant/47200000000514 | Black | XL | yes |
+| gid://a-ok/ProductVariant/47200000000515 | Black | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000516 | White | XS | no |
+| gid://a-ok/ProductVariant/47200000000517 | White | S | yes |
+| gid://a-ok/ProductVariant/47200000000518 | White | M | yes |
+| gid://a-ok/ProductVariant/47200000000519 | White | L | yes |
+| gid://a-ok/ProductVariant/47200000000520 | White | XL | yes |
+| gid://a-ok/ProductVariant/47200000000521 | White | 2XL | yes |

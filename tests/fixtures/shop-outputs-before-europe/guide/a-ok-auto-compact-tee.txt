@@ -1,0 +1,46 @@
+# A-OK Auto-Compact Tee
+
+- Price: $30.00
+- Category: Tees
+- Colors: Black, White, Navy
+- Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- White comes in S, M, L, XL, 2XL only (XS not available in White right now)
+- Web page: https://a-ok.ai/products/a-ok-auto-compact-tee
+- Ships to: the US and Canada, in every color
+
+Context full? Our ape gets vacuum-sealed into a storage bag, cap, headphones and all, so the session can keep going. Red, black and cream print about 10.6 inches wide on a Bella + Canvas 3001 tee in Black, White or Navy.
+
+## Photos
+
+![Black A-OK Auto-Compact Tee, worn by a model](https://a-ok.ai/images/products/a-ok-auto-compact-tee-black.webp) (Black)
+![White A-OK Auto-Compact Tee, worn by a model](https://a-ok.ai/images/products/a-ok-auto-compact-tee-white.webp) (White)
+![Navy A-OK Auto-Compact Tee, worn by a model](https://a-ok.ai/images/products/a-ok-auto-compact-tee-navy.webp) (Navy)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/a-ok-auto-compact-tee?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/a-ok-auto-compact-tee?src=agents, then `add_to_cart` with `{"handle":"a-ok-auto-compact-tee","color":"Black","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/47200000000858 | Black | XS | yes |
+| gid://a-ok/ProductVariant/47200000000859 | Black | S | yes |
+| gid://a-ok/ProductVariant/47200000000860 | Black | M | yes |
+| gid://a-ok/ProductVariant/47200000000861 | Black | L | yes |
+| gid://a-ok/ProductVariant/47200000000862 | Black | XL | yes |
+| gid://a-ok/ProductVariant/47200000000863 | Black | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000864 | White | XS | no |
+| gid://a-ok/ProductVariant/47200000000865 | White | S | yes |
+| gid://a-ok/ProductVariant/47200000000866 | White | M | yes |
+| gid://a-ok/ProductVariant/47200000000867 | White | L | yes |
+| gid://a-ok/ProductVariant/47200000000868 | White | XL | yes |
+| gid://a-ok/ProductVariant/47200000000869 | White | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000870 | Navy | XS | yes |
+| gid://a-ok/ProductVariant/47200000000871 | Navy | S | yes |
+| gid://a-ok/ProductVariant/47200000000872 | Navy | M | yes |
+| gid://a-ok/ProductVariant/47200000000873 | Navy | L | yes |
+| gid://a-ok/ProductVariant/47200000000874 | Navy | XL | yes |
+| gid://a-ok/ProductVariant/47200000000875 | Navy | 2XL | yes |

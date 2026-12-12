@@ -1,0 +1,60 @@
+# A-OK Deepfake Tee
+
+- Price: $30.00
+- Category: Tees
+- Colors: Red, Yellow, Black, White, Navy
+- Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- White comes in S, M, L, XL, 2XL only (XS not available in White right now)
+- Web page: https://a-ok.ai/products/a-ok-deepfake-tee
+- Ships to: the US and Canada, in every color
+
+The Apes on Keys operator holds up a mask of his own face on a stick: a deepfake made by the original. Flawless. Undetectable. Also him. Distressed poster-style print on a Bella + Canvas 3001 tee.
+
+## Photos
+
+![Red A-OK Deepfake Tee, worn by a model](https://a-ok.ai/images/products/a-ok-deepfake-tee-red.webp) (Red)
+![Yellow A-OK Deepfake Tee, worn by a model](https://a-ok.ai/images/products/a-ok-deepfake-tee-yellow.webp) (Yellow)
+![Black A-OK Deepfake Tee, worn by a model](https://a-ok.ai/images/products/a-ok-deepfake-tee-black.webp) (Black)
+![White A-OK Deepfake Tee, worn by a model](https://a-ok.ai/images/products/a-ok-deepfake-tee-white.webp) (White)
+![Navy A-OK Deepfake Tee, worn by a model](https://a-ok.ai/images/products/a-ok-deepfake-tee-navy.webp) (Navy)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/a-ok-deepfake-tee?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/a-ok-deepfake-tee?src=agents, then `add_to_cart` with `{"handle":"a-ok-deepfake-tee","color":"Red","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/47200000000522 | Red | XS | yes |
+| gid://a-ok/ProductVariant/47200000000523 | Red | S | yes |
+| gid://a-ok/ProductVariant/47200000000524 | Red | M | yes |
+| gid://a-ok/ProductVariant/47200000000525 | Red | L | yes |
+| gid://a-ok/ProductVariant/47200000000526 | Red | XL | yes |
+| gid://a-ok/ProductVariant/47200000000527 | Red | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000528 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000529 | Yellow | S | yes |
+| gid://a-ok/ProductVariant/47200000000530 | Yellow | M | yes |
+| gid://a-ok/ProductVariant/47200000000531 | Yellow | L | yes |
+| gid://a-ok/ProductVariant/47200000000532 | Yellow | XL | yes |
+| gid://a-ok/ProductVariant/47200000000533 | Yellow | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000534 | Black | XS | yes |
+| gid://a-ok/ProductVariant/47200000000535 | Black | S | yes |
+| gid://a-ok/ProductVariant/47200000000536 | Black | M | yes |
+| gid://a-ok/ProductVariant/47200000000537 | Black | L | yes |
+| gid://a-ok/ProductVariant/47200000000538 | Black | XL | yes |
+| gid://a-ok/ProductVariant/47200000000539 | Black | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000540 | White | XS | no |
+| gid://a-ok/ProductVariant/47200000000541 | White | S | yes |
+| gid://a-ok/ProductVariant/47200000000542 | White | M | yes |
+| gid://a-ok/ProductVariant/47200000000543 | White | L | yes |
+| gid://a-ok/ProductVariant/47200000000544 | White | XL | yes |
+| gid://a-ok/ProductVariant/47200000000545 | White | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000546 | Navy | XS | yes |
+| gid://a-ok/ProductVariant/47200000000547 | Navy | S | yes |
+| gid://a-ok/ProductVariant/47200000000548 | Navy | M | yes |
+| gid://a-ok/ProductVariant/47200000000549 | Navy | L | yes |
+| gid://a-ok/ProductVariant/47200000000550 | Navy | XL | yes |
+| gid://a-ok/ProductVariant/47200000000551 | Navy | 2XL | yes |
