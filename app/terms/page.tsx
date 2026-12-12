@@ -1,6 +1,6 @@
 import { shareMetadata } from '@/app/lib/share';
 import React from 'react';
-import { expressCostLine, expressDeliveryTime } from '@/app/lib/delivery-time';
+import { deliveryTime, expressCostLine, expressDeliveryTime } from '@/app/lib/delivery-time';
 
 export const metadata = shareMetadata({
   path: '/terms',
@@ -81,12 +81,20 @@ export default function TermsOfService() {
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">5. Shipping and Delivery</h2>
           <p className="mb-4">
-            We currently ship to the United States and Canada. Delivery times vary by location:
+            We currently ship to the United States and Canada. Every item is printed or
+            embroidered when you order it, and the delivery times below include that.
           </p>
-          <ul className="list-disc pl-6 mb-4 space-y-2">
-            <li><strong>US:</strong> 3-7 business days (standard shipping)</li>
-            <li><strong>Canada:</strong> 7-14 business days</li>
-          </ul>
+          {/* The same sentence as the checkout note and order email, from app/lib/delivery-time.ts.
+              If its figures change, move the last-updated line at the end of these terms too. */}
+          <p className="mb-4">{deliveryTime()}</p>
+          <p className="mb-4">
+            A few items and colors ship to the US only, because they can&apos;t reach Canada in
+            that time, or we don&apos;t yet know that they can. Their product pages say so.
+          </p>
+          <p className="mb-4">
+            The delivery times are our print partner&apos;s estimates. All of these times are
+            estimates, not guarantees.
+          </p>
           <p className="mb-4">
             Shipping costs are calculated at checkout based on your location and selected shipping
             method. We are not responsible for delays caused by shipping carriers, customs, or
@@ -226,7 +234,7 @@ export default function TermsOfService() {
 
         <div className="mt-12 border-t-2 border-dashed border-dark pt-8">
           <p className="text-sm text-gray-500">
-            These terms of service were last updated on November 6, 2025.
+            These terms of service were last updated on December 11, 2026.
           </p>
           <p className="text-sm text-gray-500 mt-2">
             By using A-OK, you acknowledge that you have read, understood, and agree to be bound
