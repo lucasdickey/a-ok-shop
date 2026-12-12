@@ -116,6 +116,13 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * payment page (app/lib/checkout-branding.ts, tests/checkout-branding.test.ts): only the 180 Stripe
  * sessions that open changed (the archived all-over cart opens none). With the branding taken off,
  * every output matched the fingerprints before it exactly; nothing else changed.
+ *
+ * Refreshed again when the owner chose the return rule (no returns or exchanges; a refund for an item
+ * that arrives damaged, misprinted or wrong, on a photo): only llms.txt and the agents guide, which state
+ * that rule, changed. 2 values; with the old returns sentence put back, none.
+ *
+ * Refreshed once more when the 7-day limit for the photo came out (the owner's rule sets no time limit):
+ * the same 2 values, llms.txt and the agents guide; nothing else.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);

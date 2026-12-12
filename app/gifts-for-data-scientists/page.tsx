@@ -104,7 +104,7 @@ export default function DataScientistsPage() {
           <ul className="mt-4 space-y-3 text-sm leading-relaxed">
             <li>{deliveryTime()}</li>
             <li>
-              Each piece is printed for your order, so sales are final (
+              Each piece is printed for your order, so there are no returns or exchanges, only a refund if it arrives damaged, misprinted or wrong (
               <Link href="/returns">returns</Link>). Each product page lists its sizes.
             </li>
             <li>

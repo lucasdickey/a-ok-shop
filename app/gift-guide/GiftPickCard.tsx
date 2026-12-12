@@ -10,8 +10,8 @@ import { rememberSourceTagIfNone, withSourceTag } from '@/app/lib/source-tag';
 
 /*
  * A gift guide card with its own Add: pick a colour (where there is more than one) and a size, and add
- * without leaving the guide. The size starts empty, never a preset M: sales are final, and a gift
- * buyer should choose it. The line is built as the product page builds it (app/lib/cart-line.ts), so
+ * without leaving the guide. The size starts empty, never a preset M: there are no returns or
+ * exchanges, and a gift buyer should choose it. The line is built as the product page builds it (app/lib/cart-line.ts), so
  * the cart merges an add from either. The product page, with the size chart, is one tap away.
  */
 export default function GiftPickCard({

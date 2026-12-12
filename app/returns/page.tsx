@@ -1,6 +1,5 @@
 import React from 'react';
 import { shareMetadata } from '@/app/lib/share';
-import { REPORT_PROBLEM_DAYS } from '@/app/lib/returns';
 
 export const metadata = shareMetadata({
   path: '/returns',
@@ -16,7 +15,7 @@ export default function ReturnPolicy() {
 
       <div className="prose prose-lg max-w-none">
         <p className="text-gray-600 mb-6">
-          <strong>Effective Date:</strong> November 6, 2025
+          <strong>Effective Date:</strong> December 10, 2026
         </p>
 
         <p className="mb-6">
@@ -27,15 +26,15 @@ export default function ReturnPolicy() {
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">Just-In-Time Manufacturing</h2>
           <div className="mb-6 border-2 border-l-8 border-dark border-l-primary bg-club-yellow p-6">
-            <p className="text-lg font-semibold mb-2">All Sales Are Final</p>
+            <p className="text-lg font-semibold mb-2">No Returns or Exchanges</p>
             <p className="mb-4">
               Because we use <strong>just-in-time manufacturing</strong>, each product is made
-              specifically for you when you order. Once production begins, we cannot accept returns
-              or cancellations.
+              specifically for you when you order. We hold no stock, so a returned item would have
+              nowhere to go. We don&apos;t accept returns or exchanges.
             </p>
-            <p className="text-sm text-gray-700">
-              <em>This policy may change in the future as we build inventory, but for now all sales
-              are final to support our sustainable, on-demand production model.</em>
+            <p className="mb-0">
+              The one exception: if your item arrives damaged or misprinted, or isn&apos;t the item you
+              ordered, we&apos;ll refund it (see below).
             </p>
           </div>
         </section>
@@ -52,34 +51,15 @@ export default function ReturnPolicy() {
         </section>
 
         <section className="mb-8">
-          <h2 className="text-2xl font-semibold mb-4">Defective or Damaged Items</h2>
+          <h2 className="text-2xl font-semibold mb-4">Damaged, Misprinted or Wrong Items</h2>
           <p className="mb-4">
-            If you receive a defective or damaged item, please contact us immediately:
+            If your item arrives damaged or misprinted, or isn&apos;t the item you ordered, we&apos;ll refund it:
           </p>
           <ul className="list-disc pl-6 mb-4 space-y-2">
-            <li>Email photos of the defect/damage to returns@a-ok.ai</li>
+            <li>Email a photo of the item to returns@a-ok.ai</li>
             <li>Include your order number in the subject line</li>
-            <li>We&apos;ll provide a prepaid return label and issue a full refund or replacement</li>
+            <li>Keep the item: there is nothing to send back</li>
           </ul>
-          <p className="mb-4">
-            Please report defects within <strong>{REPORT_PROBLEM_DAYS} days</strong> of receiving your order.
-          </p>
-        </section>
-
-        <section className="mb-8">
-          <h2 className="text-2xl font-semibold mb-4">Wrong Item Received</h2>
-          <p className="mb-4">
-            If we shipped the wrong item:
-          </p>
-          <ul className="list-disc pl-6 mb-4 space-y-2">
-            <li>Contact us immediately with photos of the item you received</li>
-            <li>We&apos;ll send a prepaid return label at no cost to you</li>
-            <li>We&apos;ll manufacture and ship the correct item</li>
-            <li>Or provide a full refund if you prefer</li>
-          </ul>
-          <p className="text-sm text-gray-600">
-            Report incorrect items within <strong>{REPORT_PROBLEM_DAYS} days</strong> of delivery.
-          </p>
         </section>
 
         <section className="mb-8">
@@ -88,10 +68,10 @@ export default function ReturnPolicy() {
             If you purchased through an AI assistant (like ChatGPT):
           </p>
           <ul className="list-disc pl-6 mb-4 space-y-2">
-            <li>The same policy applies - all sales are final</li>
-            <li>Exceptions for defective or incorrect items still apply</li>
+            <li>The same policy applies: no returns or exchanges</li>
+            <li>A damaged, misprinted or wrong item is refunded the same way, on a photo of it</li>
             <li>Reference your order number in all communications</li>
-            <li>Contact returns@a-ok.ai for defects or errors</li>
+            <li>Email the photo to returns@a-ok.ai</li>
           </ul>
         </section>
 
@@ -127,10 +107,10 @@ export default function ReturnPolicy() {
 
         <div className="mt-12 border-t-2 border-dashed border-dark pt-8">
           <p className="text-sm text-gray-500">
-            This return policy was last updated on November 6, 2025.
+            This return policy was last updated on December 10, 2026.
           </p>
           <p className="text-sm text-gray-500 mt-2">
-            We reserve the right to refuse returns that don&apos;t meet our return policy requirements.
+            We reserve the right to refuse a refund request that doesn&apos;t meet this policy.
           </p>
         </div>
       </div>
