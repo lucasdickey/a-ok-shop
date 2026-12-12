@@ -116,6 +116,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * payment page (app/lib/checkout-branding.ts, tests/checkout-branding.test.ts): only the 180 Stripe
  * sessions that open changed (the archived all-over cart opens none). With the branding taken off,
  * every output matched the fingerprints before it exactly; nothing else changed.
+ *
+ * Refreshed again when the 15 products Google had not yet indexed got new descriptions of their own
+ * (design, joke, garment, fit and colours), and three look-alike character-sheet pages got distinct
+ * page text: only those 15 products' agent guides and search data changed. 30 values; no quote,
+ * Stripe session, page or delivery line.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
