@@ -43,7 +43,12 @@ const CATEGORIES = [
   { id: "hats", label: "Hats" },
 ] as const;
 
-export const MARKDOWN_HEADERS = { "Content-Type": "text/markdown; charset=utf-8" };
+/**
+ * Headers for the plain-text copies for AI agents (llms.txt and the .md pages). Agents still read
+ * them, but search engines don't list them: a shopper who lands on one can't buy, and Bing ranked a
+ * product's .md copy above its real page. Links in them are still followed to the real pages.
+ */
+export const MARKDOWN_HEADERS = { "Content-Type": "text/markdown; charset=utf-8", "X-Robots-Tag": "noindex" };
 
 /** Keeps catalog text from breaking markdown link labels. */
 const label = (text: string) => text.replace(/([[\]\\])/g, "\\$1");
