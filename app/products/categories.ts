@@ -1,12 +1,40 @@
 import { isClothing } from "@/app/lib/sizes";
 
+/**
+ * A category's own page in search: its title and description, and the line under its heading. A category
+ * without one shares the shop page's title and address (/products), so search sees no copies of it.
+ */
+export type CategorySearch = { title: string; description: string; intro: string };
+
+type CategoryFilter = { label: string; category: string; title: string; search?: CategorySearch };
+
 /** Category chips on the shop page. `title` finishes the heading: "Shop <title>." */
-export const CATEGORY_FILTERS = [
+export const CATEGORY_FILTERS: readonly CategoryFilter[] = [
   { label: "All pieces", category: "", title: "all products" },
   { label: "Tees", category: "t-shirts", title: "tees" },
-  { label: "Hoodies & sweatshirts", category: "hoodies", title: "hoodies & sweatshirts" },
+  {
+    label: "Hoodies & sweatshirts",
+    category: "hoodies",
+    title: "hoodies & sweatshirts",
+    search: {
+      title: "Hoodies and Sweatshirts for People in AI · A-OK",
+      description:
+        "Hoodies and sweatshirts for people who work in AI, with dry jokes about deepfakes, model drift, agents and alignment. Printed when you order.",
+      intro: "Hoodies and sweatshirts for people who work in AI.",
+    },
+  },
   { label: "Hats", category: "hats", title: "hats" },
 ];
+
+/**
+ * The search title, description and own address of the shop page for one category
+ * (/products?category=hoodies), or null when the category has none and the page is the shop's.
+ */
+export function categorySearchPage(category: string): { path: string; title: string; description: string } | null {
+  const filter = CATEGORY_FILTERS.find((item) => item.category && item.category === category.toLowerCase());
+  if (!filter?.search) return null;
+  return { path: `/products?category=${filter.category}`, title: filter.search.title, description: filter.search.description };
+}
 
 const CARD_LABELS = { hoodie: "Hoodies", sweatshirt: "Sweatshirts", hat: "Hats", "t-shirt": "Tees" } as const;
 
