@@ -63,7 +63,11 @@ for (const [label, value] of [
       const now = await quietly(() => shopOutputs());
       assert.deepEqual(Object.keys(now).sort(), Object.keys(before).sort());
       const changed = Object.keys(before).filter((key) => now[key] !== before[key]);
-      assert.deepEqual(changed, [], `changed: ${changed.join(", ")}`);
+      assert.deepEqual(
+        changed,
+        [],
+        `changed: ${changed.join(", ")}. To see the exact words, run tests/support/write-snapshot.ts and read git diff (README in the saved folder).`
+      );
     });
   });
 }

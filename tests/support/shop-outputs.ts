@@ -1,5 +1,5 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, sep } from "node:path";
+import { dirname, join } from "node:path";
 import type Stripe from "stripe";
 import { NextRequest } from "next/server";
 import { getAllProducts, getProductByHandle, type SimpleProduct } from "@/app/lib/catalog";
@@ -248,11 +248,15 @@ export const SAVED_OUTPUTS_DIR = "tests/fixtures/shop-outputs-before-europe";
 
 const fileOf = (name: string, text: string) => `${name.split(":").join("/")}${text.startsWith("T") ? ".txt" : ".json"}`;
 
-function savedFiles(dir: string): string[] {
-  return readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && /\.(txt|json)$/.test(entry.name))
-    .map((entry) => relative(dir, join(entry.parentPath, entry.name)).split(sep).join("/"))
-    .sort();
+/** Every saved output file under `dir`, as a path with "/" between folders, sorted. */
+function savedFiles(dir: string, folder = ""): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(join(dir, folder), { withFileTypes: true })) {
+    const path = folder ? `${folder}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) files.push(...savedFiles(dir, path));
+    else if (entry.isFile() && /\.(txt|json)$/.test(entry.name)) files.push(path);
+  }
+  return files.sort();
 }
 
 /** The saved outputs, by name, in the same form as `shopOutputs` gives them. */
