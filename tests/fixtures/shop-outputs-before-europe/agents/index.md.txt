@@ -1,0 +1,44 @@
+# A-OK: Good taste.
+
+For the confidently incorrect. The creatively misaligned.
+
+Apes On Keys makes clothes for humans who make things with machines. Bring your strange ideas. Keep the interesting mistakes.
+
+Web page: https://a-ok.ai/
+
+## Featured
+
+- [A-OK Deepfake Long Sleeve Tee](https://a-ok.ai/products/a-ok-deepfake-long-sleeve-tee.md): $40.00, 5 colors
+- [A-OK Long-Running Long Sleeve Tee](https://a-ok.ai/products/a-ok-long-running-long-sleeve-tee.md): $40.00, 3 colors
+- [A-OK Long Context Long Sleeve Tee](https://a-ok.ai/products/a-ok-long-context-long-sleeve-tee.md): $40.00, 4 colors
+- [A-OK Cap](https://a-ok.ai/products/a-ok-cap.md): $32.00, 3 colors
+- [A-OK Sovereign Tee](https://a-ok.ai/products/a-ok-sovereign-tee.md): $30.00, 3 colors
+- [A-OK Full Pads Tee](https://a-ok.ai/products/a-ok-full-pads-tee.md): $30.00, 4 colors
+- [A-OK Auto-Compact Tee](https://a-ok.ai/products/a-ok-auto-compact-tee.md): $30.00, 3 colors
+- [A-OK Embodied Tee](https://a-ok.ai/products/a-ok-embodied-tee.md): $30.00, 2 colors
+- [A-OK Key Rotation Tee](https://a-ok.ai/products/a-ok-key-rotation-tee.md): $30.00, 5 colors
+
+All products: https://a-ok.ai/llms.txt
+
+## Latest Chaos Monkeys (Oct 20, 2026)
+
+A new batch of AI-made apes every day. Shoppers can ask us to print one as a tee.
+
+### #0014: INFERENCE ENGINE
+
+Oct 20, 2026. "FOUR CYLINDERS. ONE CONCLUSION."
+
+The ape's inference engine is literally a four-cylinder engine in his chest, belted up to his head.
+
+![Technical manual cutaway of the A-OK ape at a keyboard with a window in his chest revealing a small engine with red pistons and a belt running to his head, with numbered callouts 1 to 4; no words.](https://a-ok.ai/chaos-monkeys/0014.webp)
+
+Page: https://a-ok.ai/chaos-monkeys#n0014
+
+All of them: https://a-ok.ai/chaos-monkeys.md
+
+## For AI agents
+
+- **Markdown pages.** The home page, every product page and the Chaos Monkeys page have a markdown version: add `.md` to the address (for example https://a-ok.ai/index.md).
+- **In the browser (WebMCP).** In a browser that supports WebMCP, every page offers tools: `search_products`, `get_product`, `add_to_cart`, `view_cart`, `update_cart_item`, `begin_checkout`, `list_chaos_monkeys`, `request_print` and `open_page`. Tees and hoodies need a size; ask the shopper rather than guessing. `begin_checkout` opens Stripe's checkout page, where the shopper enters shipping and payment.
+- **Testing an agent?** Use the dry run: `begin_checkout` with `{"dry_run":true}`, or `"dry_run":true` in the body of the ACP checkout. It returns the price, shipping and the countries we ship to, and opens no checkout. We ship to the US and Canada only.
+- **Product data.** [Product feed (JSON)](https://a-ok.ai/api/feed/products.json), [Agentic Commerce Protocol manifest](https://a-ok.ai/.well-known/acp.json), [OpenAPI description](https://a-ok.ai/.well-known/openapi.json).

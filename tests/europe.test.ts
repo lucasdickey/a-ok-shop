@@ -32,7 +32,7 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
 import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
 import { POST as mppPurchase } from "@/app/api/mpp/purchase/route";
 import { GET as visitorCountry } from "@/app/api/visitor-country/route";
-import { shopOutputs } from "./support/shop-outputs";
+import { readSavedOutputs, shopOutputs } from "./support/shop-outputs";
 
 /*
  * With a European country's setting on (app/lib/europe.ts), only its allowed products and colors can
@@ -411,7 +411,7 @@ test("two weeks: the UK, the Netherlands and Germany fit today; Norway only once
 // The US and Canada stay exactly as they were, with countries on
 
 test("with all four countries on, every US and Canada quote and Stripe session is exactly as before", async () => {
-  const before: Record<string, string> = JSON.parse(readFileSync("tests/fixtures/shop-outputs-before-europe.json", "utf8"));
+  const before = readSavedOutputs();
   await withOpen(EUROPE_COUNTRIES, async () => {
     const now = await quietly(() => shopOutputs());
     const homeKeys = Object.keys(before).filter(

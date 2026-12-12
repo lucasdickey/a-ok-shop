@@ -34,7 +34,16 @@ This redirects to the unified webhook. Can be deleted once Stripe is updated.
    - ✅ `checkout.session.async_payment_succeeded` (delayed payment methods)
    - ✅ `checkout.session.async_payment_failed`
    - ✅ `payment_intent.succeeded` (agent payments)
+   - ✅ `charge.refunded` (turns off a refunded gift card's unused code)
+   - ✅ `charge.dispute.created` (turns off a disputed gift card's unused code)
 5. Click "Add endpoint"
+
+Already have an endpoint? Add `charge.refunded` and `charge.dispute.created` to it: open the
+endpoint in the Stripe Dashboard, choose **Edit destination** (or **Update details**), add the two
+events, and save. Do it on each destination that points at this endpoint. Without them a refunded
+or disputed gift card's code keeps working at checkout until someone next opens its thank-you page.
+The shop turns a code off once for each reason; if you turn it back on in Stripe (say, after
+winning a dispute), it stays on.
 
 ### 2. Get Webhook Signing Secrets
 
