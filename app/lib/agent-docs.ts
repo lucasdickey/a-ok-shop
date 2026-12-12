@@ -71,17 +71,24 @@ function everyColorHasEvery(product: SimpleProduct, colors: readonly string[], s
   return colors.every((color) => sizesInColor(sizes, variants, color).length === sizes.length);
 }
 
-/** The facts a shopper picks from: price, sellable colors and sizes. */
+/**
+ * The facts a shopper picks from: price, sellable colors and sizes. `sizes` are those sold in any
+ * color and `sizesByColor` each color's own, by the rule of the product page and every checkout
+ * (sizes.ts, sizesInColor), so these pages never offer a size checkout refuses.
+ */
 export function describeProduct(product: SimpleProduct) {
   const variants = variantFacts(product);
   const colorOption = product.options?.find((o) => o.name.toLowerCase() === "color")?.values ?? [];
   const category = CATEGORIES.find((c) => getProductsByCategory(c.id).some((p) => p.id === product.id));
+  const colors = colorOption.filter((color) => variants.some((v) => v.color === color && v.available));
+  const sizes = sizesOnSale(product);
   return {
     price: Number(product.priceRange.minVariantPrice.amount),
     currency: product.priceRange.minVariantPrice.currencyCode,
     category: category?.label ?? product.productType,
-    colors: colorOption.filter((color) => variants.some((v) => v.color === color && v.available)),
-    sizes: sizesOnSale(product),
+    colors,
+    sizes,
+    sizesByColor: Object.fromEntries(colors.map((color) => [color, sizesInColor(sizes, variants, color)])) as Record<string, string[]>,
     variants,
     images: product.images.edges.map(({ node }) => ({ ...node, url: absoluteUrl(node.url) })),
   };
@@ -343,7 +350,9 @@ const AGENT_SOURCE_TAG = "agents";
 export function buildProductMarkdown(handle: string): string | null {
   const product = getProductByHandle(handle);
   if (!product || !getAllProducts().some((p) => p.id === product.id)) return null;
-  const { price, currency, category, colors, sizes, variants, images } = describeProduct(product);
+  const { price, currency, category, colors, sizes, sizesByColor, variants, images } = describeProduct(product);
+  // Colors that lack a size the product is otherwise sold in (White XS while Printful is out of it).
+  const shortColors = colors.filter((color) => sizesByColor[color].length < sizes.length);
 
   const facts = [
     `- Price: ${money(price, currency)}`,
@@ -356,6 +365,10 @@ export function buildProductMarkdown(handle: string): string | null {
             : "printed to order; the Variants table below shows which sizes each color comes in"
         })`
       : null,
+    ...shortColors.map((color) => {
+      const missing = sizes.filter((size) => !sizesByColor[color].includes(size));
+      return `- ${color} comes in ${sizesByColor[color].join(", ")} only (${missing.join(", ")} not available in ${color} right now)`;
+    }),
     `- Web page: ${productUrl(product.handle)}`,
     shipsToLine(product.handle, colors),
     ...europeLines(product.handle, colors),
@@ -389,7 +402,7 @@ ${images.map((image) => `![${label(image.altText || product.title)}](${image.url
 
 | Variant ID | Color | Size | Available |
 | --- | --- | --- | --- |
-${variants.map((v) => `| ${v.id} | ${v.color ?? ""} | ${v.size ?? (sizes.length > 0 ? "any" : "")} | ${v.available ? "yes" : "no"} |`).join("\n")}
+${variants.map((v) => `| ${v.id} | ${v.color ?? ""} | ${v.size ?? (sizes.length > 0 ? "any size listed above" : "")} | ${v.available ? "yes" : "no"} |`).join("\n")}
 `;
 }
 

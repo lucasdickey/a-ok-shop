@@ -42,7 +42,8 @@ export type SizedVariant = { color?: string | null; size?: string | null; availa
  *
  * `variants` may list every variant (with `available`) or only those on sale. A color whose
  * variants carry no size keeps every size. With no color, a size counts if any color has it.
- * The product page, the cart's picks and every checkout use this, so they agree.
+ * The product page, the cart's picks, every checkout, the in-browser agent tools (through
+ * /api/storefront) and the agent-readable pages (agent-docs.ts) use this, so they agree.
  */
 export function sizesInColor(
   sizes: readonly string[],
@@ -53,6 +54,28 @@ export function sizesInColor(
   const inColor = variants.filter((v) => !wanted || !v.color || v.color.toLowerCase() === wanted);
   if (!inColor.some((v) => v.size)) return [...sizes];
   return sizes.filter((size) => inColor.some((v) => v.size === size && v.available !== false));
+}
+
+/**
+ * Checks the size an agent asked for (any case) against what a product is sold in: `sizes` in any
+ * color, `inColor` in the chosen one (both from sizesInColor). Returns the size as the shop writes
+ * it, or why it can't be had with the sizes the agent can pick instead. Used by the in-browser agent
+ * tools (components/WebMcpTools.tsx), so they offer what checkout accepts.
+ */
+export function chooseSize(
+  requested: unknown,
+  sizes: readonly string[],
+  inColor: readonly string[],
+  color?: string | null
+): { size: string } | { error: string; sizes: string[] } {
+  const offered = [...inColor];
+  const wanted = requested === undefined || requested === null ? "" : String(requested).trim().toLowerCase();
+  if (!wanted) return { error: "Choose a size.", sizes: offered };
+  const size = inColor.find((s) => s.toLowerCase() === wanted);
+  if (size) return { size };
+  const elsewhere = sizes.find((s) => s.toLowerCase() === wanted);
+  if (elsewhere && color) return { error: `${elsewhere} isn't available in ${color} right now.`, sizes: offered };
+  return { error: `"${String(requested)}" isn't a size we print for this product.`, sizes: offered };
 }
 
 /** What sizesOnSale reads of a product: its type and tags, its blank's sizes and its variants. */
