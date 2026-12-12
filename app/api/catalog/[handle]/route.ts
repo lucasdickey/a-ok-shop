@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getProductByHandle } from "@/app/lib/catalog";
+import { withSizesOnSale } from "@/app/lib/sizes";
 
 export async function GET(
   request: NextRequest,
@@ -15,7 +16,8 @@ export async function GET(
       );
     }
 
-    return NextResponse.json({ product });
+    // Only the sizes checkout sells (sizes.ts, withSizesOnSale), not the catalog's raw size list.
+    return NextResponse.json({ product: withSizesOnSale(product) });
   } catch (error) {
     console.error("Error fetching product:", error);
     return NextResponse.json(

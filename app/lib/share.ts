@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import shareCards from "../data/share-cards.json";
 import type { SimpleProduct } from "./catalog";
 import { absoluteUrl, SITE_URL } from "./site";
+import { SITE_DISPLAY_NAME } from "./site-jsonld";
 import { sizesOnSale, type SizedProduct } from "./sizes";
 
 /*
@@ -14,7 +15,11 @@ import { sizesOnSale, type SizedProduct } from "./sizes";
  * The product photos themselves are tall, and X crops a large card's picture to a wide strip.
  */
 
-export const SITE_NAME = "a-ok.ai";
+/**
+ * The site name on every share card (og:site_name). The same name the home page's data gives Google
+ * (site-jsonld.ts), so search and share previews call the shop one thing.
+ */
+export const SITE_NAME = SITE_DISPLAY_NAME;
 /**
  * The home page's search title and description, and the fallback for any page without its own. In
  * plain words that say what the shop sells, as people search for it: the upside-down mark means

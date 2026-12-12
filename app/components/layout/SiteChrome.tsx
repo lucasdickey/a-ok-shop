@@ -26,9 +26,10 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
   // with wider blue margins at the sides than the top as the screen grows.
   return (
     <div className="px-3 pb-6 pt-2.5 sm:px-6 sm:pb-10 sm:pt-4 md:px-8 lg:px-10 xl:px-16 2xl:px-20">
+      {/* Hidden in print: Chromium otherwise prints it over the page (seen on the gift note). */}
       <a
         href="#main"
-        className="fixed left-2.5 top-[-100px] z-[100] border-2 border-dark bg-club-paper p-3 text-sm font-semibold focus:top-2.5"
+        className="fixed left-2.5 top-[-100px] z-[100] border-2 border-dark bg-club-paper p-3 text-sm font-semibold focus:top-2.5 print:hidden"
       >
         Skip to content
       </a>
