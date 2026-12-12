@@ -130,6 +130,7 @@ The person chooses and pays. You find, explain and open the checkout.
 - Every product with its price: ${SITE_URL}/llms.txt
 - One product's colors, sizes, photos and variant IDs: add \`.md\` to its address, for example ${productMarkdownUrl(example.handle)}
 - All of it as JSON: ${SITE_URL}/api/feed/products.json
+- One line per color and size on sale, in OpenAI's product feed format: ${SITE_URL}/api/feed/chatgpt.jsonl
 
 Show the person three or four designs, each with a photo link and the price. Each product's description explains its joke.
 

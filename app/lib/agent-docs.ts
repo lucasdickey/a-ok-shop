@@ -151,7 +151,7 @@ const HOW_AGENTS_CAN_SHOP = `## For AI agents
 - **Markdown pages.** The home page, every product page and the Chaos Monkeys page have a markdown version: add \`.md\` to the address (for example ${SITE_URL}/index.md).
 - **In the browser (WebMCP).** In a browser that supports WebMCP, every page offers tools: \`search_products\`, \`get_product\`, \`add_to_cart\`, \`view_cart\`, \`update_cart_item\`, \`begin_checkout\`, \`list_chaos_monkeys\`, \`request_print\` and \`open_page\`. Tees and hoodies need a size; ask the shopper rather than guessing. \`begin_checkout\` opens Stripe's checkout page, where the shopper enters shipping and payment.
 - **Testing an agent?** Use the dry run: \`begin_checkout\` with \`{"dry_run":true}\`, or \`"dry_run":true\` in the body of the ACP checkout. It returns the price, shipping and the countries we ship to, and opens no checkout. We ship to the US and Canada only.
-- **Product data.** [Product feed (JSON)](${SITE_URL}/api/feed/products.json), [Agentic Commerce Protocol manifest](${SITE_URL}/.well-known/acp.json), [OpenAPI description](${SITE_URL}/.well-known/openapi.json).`;
+- **Product data.** [Product feed (JSON)](${SITE_URL}/api/feed/products.json), [ChatGPT shopping feed (JSONL)](${SITE_URL}/api/feed/chatgpt.jsonl), [Agentic Commerce Protocol manifest](${SITE_URL}/.well-known/acp.json), [OpenAPI description](${SITE_URL}/.well-known/openapi.json).`;
 
 /**
  * The agents' section, with one more line while a European country is open (app/lib/europe.ts);
@@ -228,6 +228,7 @@ Each lists the products above as JSON, with only the sizes checkout sells.
 - [Catalog](${SITE_URL}/api/catalog): every product; add \`?category=t-shirts\`, \`hoodies\` or \`hats\` for one category
 - [Agentic Commerce Protocol catalog](${SITE_URL}/api/acp/catalog): for ACP checkout (${SITE_URL}/api/acp/checkout)
 - [Machine Payments Protocol catalog](${SITE_URL}/api/mpp/catalog): for Machine Payments Protocol purchases (${SITE_URL}/api/mpp/purchase); it also lists items sold to agents only
+- [ChatGPT shopping feed](${SITE_URL}/api/feed/chatgpt.jsonl): OpenAI's product feed format as JSON Lines, one line per color and size on sale, for US shoppers
 
 ${sections.join("\n\n")}
 
