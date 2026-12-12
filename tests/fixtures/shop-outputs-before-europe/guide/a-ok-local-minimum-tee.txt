@@ -1,0 +1,73 @@
+# A-OK Local Minimum Tee
+
+- Price: $30.00
+- Category: Tees
+- Colors: Red, Yellow, Blue, Green, Black, White, Navy
+- Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- Web page: https://a-ok.ai/products/a-ok-local-minimum-tee
+- Ships to: the US and Canada, in every color
+
+The ape found one comfortable dip in the loss curve and stopped looking, while a deeper bowl sits right next door. LOCAL MINIMUM, centered on the chest of a Bella + Canvas 3001 Unisex Staple T-Shirt.
+
+## Photos
+
+![Red A-OK Local Minimum Tee, worn by a model](https://a-ok.ai/images/products/a-ok-local-minimum-tee-red.webp) (Red)
+![Yellow A-OK Local Minimum Tee, worn by a model](https://a-ok.ai/images/products/a-ok-local-minimum-tee-yellow.webp) (Yellow)
+![Blue A-OK Local Minimum Tee, worn by a model](https://a-ok.ai/images/products/a-ok-local-minimum-tee-blue.webp) (Blue)
+![Green A-OK Local Minimum Tee, worn by a model](https://a-ok.ai/images/products/a-ok-local-minimum-tee-green.webp) (Green)
+![Black A-OK Local Minimum Tee, worn by a model](https://a-ok.ai/images/products/a-ok-local-minimum-tee-black.webp) (Black)
+![White A-OK Local Minimum Tee, worn by a model](https://a-ok.ai/images/products/a-ok-local-minimum-tee-white.webp) (White)
+![Navy A-OK Local Minimum Tee, worn by a model](https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy.webp) (Navy)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/a-ok-local-minimum-tee?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/a-ok-local-minimum-tee?src=agents, then `add_to_cart` with `{"handle":"a-ok-local-minimum-tee","color":"Red","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/47200000000065 | Red | XS | yes |
+| gid://a-ok/ProductVariant/47200000000066 | Red | S | yes |
+| gid://a-ok/ProductVariant/47200000000067 | Red | M | yes |
+| gid://a-ok/ProductVariant/47200000000068 | Red | L | yes |
+| gid://a-ok/ProductVariant/47200000000069 | Red | XL | yes |
+| gid://a-ok/ProductVariant/47200000000070 | Red | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000071 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000072 | Yellow | S | yes |
+| gid://a-ok/ProductVariant/47200000000073 | Yellow | M | yes |
+| gid://a-ok/ProductVariant/47200000000074 | Yellow | L | yes |
+| gid://a-ok/ProductVariant/47200000000075 | Yellow | XL | yes |
+| gid://a-ok/ProductVariant/47200000000076 | Yellow | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000077 | Blue | XS | yes |
+| gid://a-ok/ProductVariant/47200000000078 | Blue | S | yes |
+| gid://a-ok/ProductVariant/47200000000079 | Blue | M | yes |
+| gid://a-ok/ProductVariant/47200000000080 | Blue | L | yes |
+| gid://a-ok/ProductVariant/47200000000081 | Blue | XL | yes |
+| gid://a-ok/ProductVariant/47200000000082 | Blue | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000083 | Green | XS | yes |
+| gid://a-ok/ProductVariant/47200000000084 | Green | S | yes |
+| gid://a-ok/ProductVariant/47200000000085 | Green | M | yes |
+| gid://a-ok/ProductVariant/47200000000086 | Green | L | yes |
+| gid://a-ok/ProductVariant/47200000000087 | Green | XL | yes |
+| gid://a-ok/ProductVariant/47200000000088 | Green | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000089 | Black | XS | yes |
+| gid://a-ok/ProductVariant/47200000000090 | Black | S | yes |
+| gid://a-ok/ProductVariant/47200000000091 | Black | M | yes |
+| gid://a-ok/ProductVariant/47200000000092 | Black | L | yes |
+| gid://a-ok/ProductVariant/47200000000093 | Black | XL | yes |
+| gid://a-ok/ProductVariant/47200000000094 | Black | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000095 | White | XS | no |
+| gid://a-ok/ProductVariant/47200000000096 | White | S | yes |
+| gid://a-ok/ProductVariant/47200000000097 | White | M | yes |
+| gid://a-ok/ProductVariant/47200000000098 | White | L | yes |
+| gid://a-ok/ProductVariant/47200000000099 | White | XL | yes |
+| gid://a-ok/ProductVariant/47200000000100 | White | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000101 | Navy | XS | yes |
+| gid://a-ok/ProductVariant/47200000000102 | Navy | S | yes |
+| gid://a-ok/ProductVariant/47200000000103 | Navy | M | yes |
+| gid://a-ok/ProductVariant/47200000000104 | Navy | L | yes |
+| gid://a-ok/ProductVariant/47200000000105 | Navy | XL | yes |
+| gid://a-ok/ProductVariant/47200000000106 | Navy | 2XL | yes |
