@@ -19,8 +19,8 @@ import { sizesOnSale } from "@/app/lib/sizes";
  * (sizesOnSale), each variant at the item's one price. Of those, an item that closes the gap comes first;
  * then the lighter garment (a tee before a hoodie); then the lower price; then the closer match to the cart
  * (app/lib/goes-with.ts); then the newer product. When nothing closes the gap, the nearest price below it.
- * The cart's two "goes with your cart" picks are skipped where another item fits. The cart now shows one
- * suggestion at a time (app/lib/cart-suggestion.ts), so those picks no longer show beside this one.
+ * The cart shows one suggestion at a time (app/lib/cart-suggestion.ts), so the "goes with your cart" picks
+ * never show beside this one, and the best match among the items that fit comes first.
  */
 
 /** The pick as the cart shows and adds it. */
@@ -104,10 +104,9 @@ export function pickFreeShippingAddOn(input: {
   const catalog = [...(input.catalog ?? getAllProducts())];
   const gapCents = FREE_SHIPPING_THRESHOLD_CENTS - subtotalCents;
 
-  // How well each product goes with the cart, best first; the first two are the cart's own picks.
+  // How well each product goes with the cart, best first.
   const matches = pickGoesWithCart([...inCart], catalog, catalog.length);
   const matchRank = new Map(matches.map((match, index) => [match.product.handle, index]));
-  const shownAbove = new Set(pickGoesWithCart([...inCart], catalog).map((match) => match.product.handle));
 
   const order = new Map(catalog.map((product, index) => [product.handle, index]));
   const candidates: Array<{ pick: FreeShippingPick; product: SimpleProduct }> = [];
@@ -131,6 +130,5 @@ export function pickFreeShippingAddOn(input: {
       (order.get(a.pick.handle) ?? 0) - (order.get(b.pick.handle) ?? 0)
   );
 
-  const fresh = candidates.find(({ pick }) => !shownAbove.has(pick.handle));
-  return (fresh ?? candidates[0])?.pick ?? null;
+  return candidates[0]?.pick ?? null;
 }
