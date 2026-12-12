@@ -515,6 +515,46 @@ describe("a gift card refunded or disputed", () => {
     assert.equal(promoUpdates(state), 1);
   });
 
+  it("a dispute after a part refund turns off again a code the owner turned back on", async () => {
+    const state = newState();
+    addPaidCheckout(state);
+    const stripe = fakeStripe(state);
+    await issueGiftCode(stripe, SESSION_ID);
+    refund(state, 1000);
+    assert.deepEqual(await issueGiftCode(stripe, SESSION_ID), { status: "refunded" });
+    assert.equal(state.promos[0].metadata?.[TURNED_OFF_KEY], "refunded");
+    // The owner turns the code back on after the part refund; it stays on.
+    state.promos[0].active = true;
+    assert.deepEqual(await issueGiftCode(stripe, SESSION_ID), { status: "ready", code: CODE, cents: 5000 });
+    // Then the buyer disputes the payment: a new reason, so it goes off once more.
+    dispute(state);
+    assert.deepEqual(await recheckGiftCodeOfPayment(stripe, PAYMENT_ID), { status: "disputed" });
+    assert.equal(state.promos[0].active, false);
+    assert.equal(state.promos[0].metadata?.[TURNED_OFF_KEY], "disputed,refunded");
+    assert.deepEqual(await issueGiftCode(stripe, SESSION_ID), { status: "disputed" });
+    assert.equal(promoUpdates(state), 2);
+    // The owner wins the dispute and turns it on again: both reasons are noted, so it stays on.
+    state.promos[0].active = true;
+    assert.deepEqual(await issueGiftCode(stripe, SESSION_ID), { status: "ready", code: CODE, cents: 5000 });
+    assert.equal(promoUpdates(state), 2);
+  });
+
+  it("a refund after a dispute turns off again a code the owner turned back on", async () => {
+    const state = newState();
+    addPaidCheckout(state);
+    const stripe = fakeStripe(state);
+    await issueGiftCode(stripe, SESSION_ID);
+    dispute(state);
+    assert.deepEqual(await issueGiftCode(stripe, SESSION_ID), { status: "disputed" });
+    state.promos[0].active = true;
+    refund(state, 1000);
+    // The page names the dispute first, as the graver of the two.
+    assert.deepEqual(await issueGiftCode(stripe, SESSION_ID), { status: "disputed" });
+    assert.equal(state.promos[0].active, false);
+    assert.equal(state.promos[0].metadata?.[TURNED_OFF_KEY], "disputed,refunded");
+    assert.equal(promoUpdates(state), 2);
+  });
+
   it("a part refund counts as a refund", async () => {
     const state = newState();
     addPaidCheckout(state);
@@ -786,6 +826,35 @@ describe("the payment webhook", () => {
     assert.equal(state.promos[0].active, false);
     assert.equal(state.promos[0].metadata?.[TURNED_OFF_KEY], "disputed");
     assert.deepEqual(fetched, []);
+  });
+
+  it("a dispute after a part refund turns off once more a code the owner turned back on", async () => {
+    addPaidCheckout(state, 5000);
+    await deliver("checkout.session.completed", "evt_gift_6");
+    refund(state, 1000);
+    await deliver("charge.refunded", "evt_refund_3", refundedCharge());
+    assert.equal(state.promos[0].metadata?.[TURNED_OFF_KEY], "refunded");
+    state.promos[0].active = true;
+    dispute(state);
+    assert.equal((await deliver("charge.dispute.created", "evt_dispute_3", newDispute())).status, 200);
+    assert.equal(state.promos[0].active, false);
+    assert.equal(state.promos[0].metadata?.[TURNED_OFF_KEY], "disputed,refunded");
+    assert.deepEqual(fetched, []);
+  });
+
+  it("counts a dispute from its event, before Stripe's charge shows it", async () => {
+    addPaidCheckout(state, 5000);
+    await deliver("checkout.session.completed", "evt_gift_7");
+    // The charge isn't marked disputed yet when the event arrives.
+    assert.equal((await deliver("charge.dispute.created", "evt_dispute_4", newDispute())).status, 200);
+    assert.equal(state.promos[0].active, false);
+    assert.equal(state.promos[0].metadata?.[TURNED_OFF_KEY], "disputed");
+  });
+
+  it("makes no code for a card whose dispute's event comes first", async () => {
+    addPaidCheckout(state, 5000);
+    assert.equal((await deliver("charge.dispute.created", "evt_dispute_5", newDispute())).status, 200);
+    assert.equal(state.promos.length, 0);
   });
 
   it("a refund or dispute of a tee order changes nothing", async () => {
