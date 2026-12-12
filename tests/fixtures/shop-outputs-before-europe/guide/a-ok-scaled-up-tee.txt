@@ -1,0 +1,59 @@
+# A-OK Scaled Up Tee
+
+- Price: $30.00
+- Category: Tees
+- Colors: Red, Blue, Green, Black, Navy
+- Sizes: XS, S, M, L, XL, 2XL (printed to order, so every size is available)
+- Web page: https://a-ok.ai/products/a-ok-scaled-up-tee
+- Ships to: the US and Canada, in every color
+
+A three-frame pixel-art power-up: the ape triples in size and the cap stays exactly the same. SCALED UP, printed about 7.6 inches wide on the chest of a Bella + Canvas 3001 Unisex Staple T-Shirt.
+
+## Photos
+
+![Red A-OK Scaled Up Tee, worn by a model](https://a-ok.ai/images/products/a-ok-scaled-up-tee-red.webp) (Red)
+![Blue A-OK Scaled Up Tee, worn by a model](https://a-ok.ai/images/products/a-ok-scaled-up-tee-blue.webp) (Blue)
+![Green A-OK Scaled Up Tee, worn by a model](https://a-ok.ai/images/products/a-ok-scaled-up-tee-green.webp) (Green)
+![Black A-OK Scaled Up Tee, worn by a model](https://a-ok.ai/images/products/a-ok-scaled-up-tee-black.webp) (Black)
+![Navy A-OK Scaled Up Tee, worn by a model](https://a-ok.ai/images/products/a-ok-scaled-up-tee-navy.webp) (Navy)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/a-ok-scaled-up-tee?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/a-ok-scaled-up-tee?src=agents, then `add_to_cart` with `{"handle":"a-ok-scaled-up-tee","color":"Red","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/47200000000162 | Red | XS | yes |
+| gid://a-ok/ProductVariant/47200000000163 | Red | S | yes |
+| gid://a-ok/ProductVariant/47200000000164 | Red | M | yes |
+| gid://a-ok/ProductVariant/47200000000165 | Red | L | yes |
+| gid://a-ok/ProductVariant/47200000000166 | Red | XL | yes |
+| gid://a-ok/ProductVariant/47200000000167 | Red | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000168 | Blue | XS | yes |
+| gid://a-ok/ProductVariant/47200000000169 | Blue | S | yes |
+| gid://a-ok/ProductVariant/47200000000170 | Blue | M | yes |
+| gid://a-ok/ProductVariant/47200000000171 | Blue | L | yes |
+| gid://a-ok/ProductVariant/47200000000172 | Blue | XL | yes |
+| gid://a-ok/ProductVariant/47200000000173 | Blue | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000174 | Green | XS | yes |
+| gid://a-ok/ProductVariant/47200000000175 | Green | S | yes |
+| gid://a-ok/ProductVariant/47200000000176 | Green | M | yes |
+| gid://a-ok/ProductVariant/47200000000177 | Green | L | yes |
+| gid://a-ok/ProductVariant/47200000000178 | Green | XL | yes |
+| gid://a-ok/ProductVariant/47200000000179 | Green | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000180 | Black | XS | yes |
+| gid://a-ok/ProductVariant/47200000000181 | Black | S | yes |
+| gid://a-ok/ProductVariant/47200000000182 | Black | M | yes |
+| gid://a-ok/ProductVariant/47200000000183 | Black | L | yes |
+| gid://a-ok/ProductVariant/47200000000184 | Black | XL | yes |
+| gid://a-ok/ProductVariant/47200000000185 | Black | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000186 | Navy | XS | yes |
+| gid://a-ok/ProductVariant/47200000000187 | Navy | S | yes |
+| gid://a-ok/ProductVariant/47200000000188 | Navy | M | yes |
+| gid://a-ok/ProductVariant/47200000000189 | Navy | L | yes |
+| gid://a-ok/ProductVariant/47200000000190 | Navy | XL | yes |
+| gid://a-ok/ProductVariant/47200000000191 | Navy | 2XL | yes |
