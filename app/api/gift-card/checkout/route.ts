@@ -4,12 +4,23 @@ import { buildCheckoutLabels, parseAnalyticsId, visitorCountry } from "@/app/lib
 import { parseSourceTag } from "@/app/lib/source-tag";
 import { createBrandedCheckoutSession } from "@/app/lib/checkout-branding";
 import { giftCardCheckoutParams, giftCardsOn, parseGiftCardCents } from "@/app/lib/gift-code";
+import { visitorAddress } from "@/app/lib/gift-card-limit";
+import { takeRateLimit } from "@/app/lib/kv";
 
 /*
  * Opens the Stripe checkout for one gift card (app/lib/gift-code.ts). Body: { cents, analytics_id?,
  * source_tag? }, cents being 2500, 5000 or 10000. Answers { url } to send the shopper to.
  * While the gift card switch is off, it answers "not found", as if it weren't there.
  */
+
+// Checkouts one visitor may open in ten minutes: plenty for a buyer, while each one is a call on the
+// shop's Stripe account, whose limit real orders share. Counted in Redis, or per server in memory.
+const CHECKOUTS_PER_ADDRESS = 10;
+const WINDOW_SECONDS = 10 * 60;
+
+function checkoutAllowed(request: NextRequest): Promise<boolean> {
+  return takeRateLimit(`giftcard-checkout:ip:${visitorAddress(request.headers)}`, CHECKOUTS_PER_ADDRESS, WINDOW_SECONDS);
+}
 
 // Where Stripe sends the shopper back to: the same choice the store's checkout makes
 // (app/api/catalog/checkout/route.ts), so a preview's checkout returns to that preview.
@@ -28,6 +39,9 @@ const notFound = () => NextResponse.json({ error: "Not found" }, { status: 404 }
 
 export async function POST(request: NextRequest) {
   if (!giftCardsOn()) return notFound();
+  if (!(await checkoutAllowed(request))) {
+    return NextResponse.json({ error: "Too many checkouts opened from here lately. Please wait a few minutes." }, { status: 429 });
+  }
 
   const body = await request.json().catch(() => null);
   const cents = parseGiftCardCents(body?.cents);
@@ -58,7 +72,13 @@ export async function POST(request: NextRequest) {
   }
 }
 
-/** The route takes POST alone; any other ask gets "not found", whether the switch is on or off. */
-export function GET() {
-  return notFound();
-}
+/**
+ * The route takes POST alone; every other ask gets "not found", whether the switch is on or off.
+ * Named one by one, as Next would otherwise answer OPTIONS itself, and PUT and the like with "not
+ * allowed", showing the route is there while the switch is off. HEAD follows GET.
+ */
+export const GET = notFound;
+export const PUT = notFound;
+export const PATCH = notFound;
+export const DELETE = notFound;
+export const OPTIONS = notFound;

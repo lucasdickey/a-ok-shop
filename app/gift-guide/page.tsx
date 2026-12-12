@@ -72,8 +72,8 @@ export default function GiftGuidePage() {
           {/* Only while the gift card switch is on (app/lib/gift-code.ts). */}
           {giftCardsOn() && (
             <p className="mt-4 max-w-xl text-lg leading-relaxed">
-              Short on time? An <Link href={GIFT_CARD_PATH}>A–OK gift card</Link> is a code you get as soon as you pay,
-              to print or send on. {giftCardAmountsText()}.
+              An <Link href={GIFT_CARD_PATH}>A–OK gift card</Link> needs no shipping: it is a code you get as soon as you
+              pay, to print or send on. {giftCardAmountsText()}.
             </p>
           )}
         </header>

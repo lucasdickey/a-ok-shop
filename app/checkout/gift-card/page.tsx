@@ -8,7 +8,6 @@ import { giftCardLookupAllowed } from "@/app/lib/gift-card-limit";
 import {
   GIFT_CARD_PATH,
   giftCardDollars,
-  giftCardsOn,
   giftCodeGroups,
   isCheckoutSessionId,
   issueGiftCode,
@@ -21,7 +20,9 @@ import PrintButton from "@/app/gift/[ref]/PrintButton";
  * The page Stripe sends a gift card buyer to: the code, on a card to print, in the gift note's
  * style (app/gift/[ref]/page.tsx). The code is made here or by the payment webhook, whichever
  * comes first, and only once Stripe shows the checkout paid (app/lib/gift-code.ts, issueGiftCode).
- * Reloading shows the same code. "Not found" while the gift card switch is off.
+ * Reloading shows the same code. It doesn't read the gift card switch: with the switch off nobody can
+ * open a checkout, so only a buyer who paid before it went off reaches a code here, and they keep
+ * it. Any other address answers "not found", switch on or off.
  *
  * The address holds the checkout's id and the page shows a code worth money, so: no index, no
  * referrer, no picture in a link preview, the code kept out of analytics (ph-no-capture), and
@@ -57,7 +58,6 @@ const PRINT_CSS = `
 type SearchParams = { session_id?: string | string[] };
 
 export default async function GiftCardThanksPage({ searchParams }: { searchParams: SearchParams }) {
-  if (!giftCardsOn()) notFound();
   const sessionId = searchParams.session_id;
   if (!isCheckoutSessionId(sessionId)) notFound();
   const stripe = getStripeClient();
@@ -92,7 +92,11 @@ export default async function GiftCardThanksPage({ searchParams }: { searchParam
     return <Notice title="Refunded.">This gift card was refunded, so it has no code.</Notice>;
   }
   if (answer.status === "off") {
-    return <Notice title="Turned off.">This gift card&apos;s code has been turned off. Write to info@a-ok.ai if that&apos;s a surprise.</Notice>;
+    return (
+      <Notice title="Turned off.">
+        This gift card&apos;s code has been turned off. Write to info@a-ok.ai with your Stripe receipt and we&apos;ll look into it.
+      </Notice>
+    );
   }
   return <GiftCodeCard card={answer} />;
 }

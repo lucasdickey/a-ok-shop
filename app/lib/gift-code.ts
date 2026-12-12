@@ -10,17 +10,21 @@ import type Stripe from "stripe";
  * the buyer of an order prints to say a present is on its way. In the code this card is a "gift
  * code" to keep the two apart; shoppers only ever see "gift card" for this and "gift note" for that.
  *
- * - Switched off unless SELL_GIFT_CARDS is "true". Off, the buying page, its checkout route, the
- *   thank-you page and the gift guide's link all answer "not found" or don't show. Selling stored
+ * - Switched off unless SELL_GIFT_CARDS is "true". Off, the buying page, its checkout route and
+ *   the gift guide's link answer "not found" or don't show, so no card can be bought. Selling stored
  *   value needs terms the owner approves, so it stays off until they turn it on with the terms.
+ *   The thank-you page still shows a card someone has paid for, so a buyer who paid as the switch
+ *   went off isn't left without their code; to anything else it answers "not found".
  * - The checkout holds one line and nothing to ship, takes cards only (wallets like Apple Pay are
- *   cards; pay-later and bank methods aren't, and some refuse gift cards), and takes no discount code.
+ *   cards; pay-later and bank methods aren't, and some refuse gift cards), takes no discount code,
+ *   and can be paid for an hour, not Stripe's usual day, so turning the switch off ends sales soon.
  * - The code is chosen when the checkout opens and kept in its metadata. It becomes a Stripe
  *   promotion code only once Stripe says the checkout is paid, checked here on the server, never
  *   from the browser. Both the thank-you page and the payment webhook ask for it (issueGiftCode):
  *   whichever comes first makes it, and every later ask finds the same one. The promotion code's id
- *   is kept on the payment, and a second create with the same code is refused by Stripe, so one
- *   payment never gets two codes, whatever reloads, retries or races happen.
+ *   is kept on the payment; before making one, Stripe is asked for a code with these letters made
+ *   for this checkout, used or not; and Stripe refuses a second live code with the same letters. So
+ *   one payment never gets two codes, whatever reloads, retries or races happen.
  * - Each code is single use, never expires, and takes an amount off: one shared coupon per amount
  *   (like the game's reward, app/api/discount). It works only on an order whose items come to at
  *   least the card's value, so the whole value is always spent and no balance is ever left over:
@@ -95,12 +99,19 @@ export function giftCodeGroups(code: string): string[] {
 /** Stripe's labels for a checkout, as app/lib/checkout-labels.ts builds them (strings only). */
 type Labels = Record<string, string | undefined>;
 
-/** The Checkout Session for one gift card. `code` is for tests; a real checkout draws a new one. */
+/** How long a gift card checkout can be paid for: an hour (Stripe allows 30 minutes to a day). */
+export const GIFT_CARD_CHECKOUT_SECONDS = 60 * 60;
+
+/**
+ * The Checkout Session for one gift card. `code` and `now` (milliseconds) are for tests; a real
+ * checkout draws a new code and uses the clock.
+ */
 export function giftCardCheckoutParams(
   cents: GiftCardCents,
-  options: { baseUrl: string; labels?: Labels; code?: string }
+  options: { baseUrl: string; labels?: Labels; code?: string; now?: number }
 ): Stripe.Checkout.SessionCreateParams {
   const name = `A-OK gift card, ${giftCardDollars(cents)}`;
+  const dollars = giftCardDollars(cents);
   const labels = Object.fromEntries(
     Object.entries(options.labels ?? {}).filter((entry): entry is [string, string] => typeof entry[1] === "string")
   );
@@ -114,7 +125,7 @@ export function giftCardCheckoutParams(
           unit_amount: cents,
           product_data: {
             name,
-            description: `One code worth ${giftCardDollars(cents)} off an order at a-ok.ai, shown as soon as you pay. No expiry.`,
+            description: `One code worth ${dollars} off an order of ${dollars} or more at a-ok.ai, shown as soon as you pay. No expiry.`,
           },
         },
       },
@@ -122,6 +133,7 @@ export function giftCardCheckoutParams(
     payment_method_types: ["card"],
     allow_promotion_codes: false,
     submit_type: "pay",
+    expires_at: Math.floor((options.now ?? Date.now()) / 1000) + GIFT_CARD_CHECKOUT_SECONDS,
     success_url: `${options.baseUrl}${GIFT_CARD_THANKS_PATH}?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${options.baseUrl}${GIFT_CARD_PATH}`,
     client_reference_id: labels.posthog_distinct_id,
@@ -170,9 +182,11 @@ const stripeCode = (error: unknown) => (error as { code?: string } | null)?.code
 
 async function giftCardCoupon(stripe: Stripe, cents: GiftCardCents): Promise<string> {
   const id = giftCardCouponId(cents);
+  // Which products it is limited to, if any, comes only when asked for.
+  const expand = ["applies_to"];
   let coupon: Stripe.Coupon | null = null;
   try {
-    coupon = await stripe.coupons.retrieve(id);
+    coupon = await stripe.coupons.retrieve(id, { expand });
   } catch (error) {
     if (stripeCode(error) !== "resource_missing") throw error;
   }
@@ -189,25 +203,36 @@ async function giftCardCoupon(stripe: Stripe, cents: GiftCardCents): Promise<str
     } catch (error) {
       // Made a moment ago by another request for the same amount.
       if (stripeCode(error) !== "resource_already_exists") throw error;
-      coupon = await stripe.coupons.retrieve(id);
+      coupon = await stripe.coupons.retrieve(id, { expand });
     }
   }
   // A coupon edited or replaced by hand would sell the wrong value: stop, and let the logs say why.
   if (coupon.amount_off !== cents || coupon.currency !== "usd" || coupon.percent_off || !coupon.valid) {
     throw new Error(`Coupon ${id} isn't ${giftCardDollars(cents)} off in US dollars; no gift code made`);
   }
+  // Nor may it carry a limit the card's terms don't have: a code stops working when its coupon does.
+  if (coupon.redeem_by || coupon.max_redemptions || coupon.applies_to?.products?.length) {
+    throw new Error(`Coupon ${id} has an end date, a use limit or a product limit; no gift code made`);
+  }
   return coupon.id;
 }
 
-/** The promotion code this checkout made, found by its code, or null. */
+/** The promotion code this checkout made, found by its code whether live, used or off, or null. */
 async function findPromotionCode(stripe: Stripe, code: string, sessionId: string): Promise<Stripe.PromotionCode | null> {
   const { data } = await stripe.promotionCodes.list({ code, limit: 10 });
   return data.find((promotion) => promotion.metadata?.checkout_session === sessionId) ?? null;
 }
 
 function describe(promotion: Stripe.PromotionCode, cents: GiftCardCents): GiftCode {
+  // Stripe turns a code off once it has had its one use, so a used code is told apart first.
   const used = promotion.max_redemptions !== null && promotion.times_redeemed >= promotion.max_redemptions;
-  return { status: !promotion.active ? "off" : used ? "used" : "ready", code: promotion.code, cents };
+  return { status: used ? "used" : promotion.active ? "ready" : "off", code: promotion.code, cents };
+}
+
+/** Stripe's short name for what went wrong, never its message, which may quote the code. */
+function stripeProblem(error: unknown): string {
+  const { code, type } = (error ?? {}) as { code?: unknown; type?: unknown };
+  return typeof code === "string" && code ? code : typeof type === "string" && type ? type : "an error";
 }
 
 /**
@@ -252,26 +277,30 @@ export async function issueGiftCode(stripe: Stripe, sessionId: string): Promise<
     return { status: "refunded" };
   }
 
-  const coupon = await giftCardCoupon(stripe, cents);
-  let promotion: Stripe.PromotionCode;
-  try {
-    promotion = await stripe.promotionCodes.create(
-      {
-        promotion: { type: "coupon", coupon },
-        code,
-        max_redemptions: 1,
-        // Only on an order whose items come to the card's value or more, so none of it is ever left over.
-        restrictions: { minimum_amount: cents, minimum_amount_currency: "usd" },
-        metadata: { source: GIFT_CARD_SOURCE, checkout_session: session.id, payment_intent: payment.id },
-      },
-      // The same request twice within a day returns the first one's answer.
-      { idempotencyKey: `gift-card-code-${session.id}` }
-    );
-  } catch (error) {
-    // Stripe refuses a second live code with the same letters: this checkout's code was made already.
-    const found = await findPromotionCode(stripe, code, session.id);
-    if (!found) throw error;
-    promotion = found;
+  // Made by a run that stopped before noting it on the payment: found by its letters, even once
+  // used or turned off, when Stripe would no longer refuse a second live code with them.
+  let promotion = await findPromotionCode(stripe, code, session.id);
+  if (!promotion) {
+    const coupon = await giftCardCoupon(stripe, cents);
+    try {
+      promotion = await stripe.promotionCodes.create(
+        {
+          promotion: { type: "coupon", coupon },
+          code,
+          max_redemptions: 1,
+          // Only on an order whose items come to the card's value or more, so none of it is ever left over.
+          restrictions: { minimum_amount: cents, minimum_amount_currency: "usd" },
+          metadata: { source: GIFT_CARD_SOURCE, checkout_session: session.id, payment_intent: payment.id },
+        },
+        // Two asks at once with one key make one code. Stripe keeps a key's answer for a day, errors
+        // too, so the key changes each hour: an error it kept holds a code up for an hour at most.
+        { idempotencyKey: `gift-card-code-${session.id}-${Math.floor(Date.now() / 3_600_000)}` }
+      );
+    } catch (error) {
+      // Stripe refuses a second live code with the same letters: this checkout's code was made already.
+      promotion = await findPromotionCode(stripe, code, session.id);
+      if (!promotion) throw new Error(`No gift code made for checkout ${session.id} (Stripe: ${stripeProblem(error)})`);
+    }
   }
 
   await stripe.paymentIntents.update(payment.id, { metadata: { [PROMOTION_CODE_KEY]: promotion.id } });

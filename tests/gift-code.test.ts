@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, it, test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import Stripe from "stripe";
 import { NextRequest } from "next/server";
 import { getStripeClient } from "@/app/lib/stripe-client";
 import {
   GIFT_CARD_AMOUNTS_CENTS,
+  GIFT_CARD_CHECKOUT_SECONDS,
   GIFT_CARD_SOURCE,
   GIFT_CARD_TERMS,
   PROMOTION_CODE_KEY,
@@ -20,7 +21,11 @@ import {
   newGiftCode,
   parseGiftCardCents,
 } from "@/app/lib/gift-code";
-import { GET as checkoutGet, POST as checkoutPost } from "@/app/api/gift-card/checkout/route";
+import * as checkoutRoute from "@/app/api/gift-card/checkout/route";
+
+const checkoutPost = checkoutRoute.POST;
+/** Every way to ask the checkout route other than POST. */
+const otherAsks = () => [checkoutRoute.GET, checkoutRoute.PUT, checkoutRoute.PATCH, checkoutRoute.DELETE, checkoutRoute.OPTIONS].map((ask) => ask().status);
 
 /*
  * The A–OK gift card (app/lib/gift-code.ts): off unless SELL_GIFT_CARDS is "true"; its own Stripe
@@ -35,8 +40,9 @@ const CODE = "GIFT23456789ABCD";
 
 // ---------------------------------------------------------------------------------------------
 // A stand-in for the few Stripe calls the gift card makes. It behaves as Stripe does where it
-// matters here: a repeat of a create with the same idempotency key returns the first answer, and
-// a second live promotion code with the same letters is refused.
+// matters here: a repeat of a create with the same idempotency key returns the first answer, or
+// is refused while the first is still running; a second live promotion code with the same
+// letters is refused; and a code is turned off once it has had its one use (redeem).
 
 type Promo = Stripe.PromotionCode & { idempotencyKey?: string };
 type State = {
@@ -45,13 +51,22 @@ type State = {
   coupons: Map<string, Record<string, unknown>>;
   promos: Promo[];
   idempotent: Map<string, Promo>;
+  running: Set<string>;
+  /** When set, the next promotion code create fails with it. */
+  failCreate?: Error;
   calls: string[];
 };
 
-const stripeError = (code: string, message = code) => Object.assign(new Error(message), { code, type: "StripeInvalidRequestError" });
+const stripeError = (code: string, message = code, type = "StripeInvalidRequestError") => Object.assign(new Error(message), { code, type });
 
 function newState(): State {
-  return { sessions: new Map(), payments: new Map(), coupons: new Map(), promos: [], idempotent: new Map(), calls: [] };
+  return { sessions: new Map(), payments: new Map(), coupons: new Map(), promos: [], idempotent: new Map(), running: new Set(), calls: [] };
+}
+
+/** An order spends the code, as at Stripe: one use, and it turns off. */
+function redeem(promo: Promo) {
+  promo.times_redeemed = 1;
+  promo.active = false;
 }
 
 function fakeResources(state: State) {
@@ -95,7 +110,7 @@ function fakeResources(state: State) {
         state.calls.push("coupons.create");
         await tick();
         if (state.coupons.has(params.id!)) throw stripeError("resource_already_exists");
-        const coupon = { id: params.id, amount_off: params.amount_off, currency: params.currency, percent_off: null, valid: true, duration: params.duration, redeem_by: null };
+        const coupon = { id: params.id, amount_off: params.amount_off, currency: params.currency, percent_off: null, valid: true, duration: params.duration, redeem_by: null, max_redemptions: null };
         state.coupons.set(params.id!, coupon);
         return coupon;
       },
@@ -103,11 +118,21 @@ function fakeResources(state: State) {
     promotionCodes: {
       create: async (params: Stripe.PromotionCodeCreateParams, options?: { idempotencyKey?: string }) => {
         state.calls.push("promotionCodes.create");
-        await tick();
         const key = options?.idempotencyKey;
+        if (key && state.running.has(key)) {
+          throw stripeError("idempotency_key_in_use", "Another request with this key is running.", "StripeIdempotencyError");
+        }
+        if (key) state.running.add(key);
+        await tick();
+        if (key) state.running.delete(key);
         if (key && state.idempotent.has(key)) return state.idempotent.get(key)!;
+        if (state.failCreate) {
+          const failure = state.failCreate;
+          state.failCreate = undefined;
+          throw failure;
+        }
         if (state.promos.some((promo) => promo.active && promo.code.toLowerCase() === params.code!.toLowerCase())) {
-          throw stripeError("", "An active promotion code with `code` already exists.");
+          throw stripeError("", `An active promotion code with code ${params.code} already exists.`);
         }
         const promo = {
           id: `promo_${state.promos.length + 1}`,
@@ -171,8 +196,10 @@ const promoCreates = (state: State) => state.calls.filter((call) => call === "pr
 test("the switch is off unless SELL_GIFT_CARDS is \"true\"", () => {
   for (const value of [undefined, "", "false", "0", "1", "yes", "on", "truee"]) assert.equal(giftCardsOn(value), false, String(value));
   for (const value of ["true", "TRUE", " True "]) assert.equal(giftCardsOn(value), true, value);
-  // Off by default: nothing in the repository turns it on.
-  for (const file of ["vercel.json", "next.config.js", "package.json"]) assert.doesNotMatch(read(file), /SELL_GIFT_CARDS/, file);
+  // Off by default: nothing in the repository turns it on, including the settings files Next loads.
+  const settings = ["vercel.json", "next.config.js", "package.json", ".env", ".env.production", ".env.example"].filter((file) => existsSync(file));
+  assert.ok(settings.length >= 3);
+  for (const file of settings) assert.doesNotMatch(read(file), /SELL_GIFT_CARDS/, file);
 });
 
 test("cards are sold at $25, $50 and $100 only", () => {
@@ -197,10 +224,12 @@ test("a code is GIFT and 12 letters or digits, with none that misread off paper"
 });
 
 test("the checkout holds one card, nothing to ship, cards only, and no discount code", () => {
+  const now = Date.UTC(2026, 11, 12, 15, 0, 0);
   const params = giftCardCheckoutParams(5000, {
     baseUrl: "https://a-ok.ai",
     labels: { channel: "site", source_tag: "team-check", posthog_distinct_id: "visitor-123", cart_offer: undefined },
     code: CODE,
+    now,
   });
   assert.equal(params.mode, "payment");
   assert.equal(params.line_items?.length, 1);
@@ -209,6 +238,12 @@ test("the checkout holds one card, nothing to ship, cards only, and no discount 
   assert.equal(line.price_data?.currency, "usd");
   assert.equal(line.price_data?.unit_amount, 5000);
   assert.equal(line.price_data?.product_data?.name, "A-OK gift card, $50");
+  assert.match(String(line.price_data?.product_data?.description), /off an order of \$50 or more/, "the minimum order, on Stripe's page too");
+  // Payable for an hour, so turning the switch off ends sales within the hour.
+  assert.equal(GIFT_CARD_CHECKOUT_SECONDS, 3600);
+  assert.equal(params.expires_at, now / 1000 + 3600);
+  const unset = giftCardCheckoutParams(2500, { baseUrl: "https://a-ok.ai" }).expires_at!;
+  assert.ok(Math.abs(unset - (Date.now() / 1000 + 3600)) < 60, "uses the clock when no time is given");
   assert.deepEqual(params.payment_method_types, ["card"]);
   assert.equal(params.allow_promotion_codes, false);
   assert.equal(params.discounts, undefined);
@@ -285,10 +320,16 @@ describe("one code per paid checkout", () => {
     const state = newState();
     addPaidCheckout(state);
     const stripe = fakeStripe(state);
-    const answers = await Promise.all([issueGiftCode(stripe, SESSION_ID), issueGiftCode(stripe, SESSION_ID), issueGiftCode(stripe, SESSION_ID)]);
-    for (const answer of answers) assert.deepEqual(answer, { status: "ready", code: CODE, cents: 5000 });
+    const answers = await Promise.allSettled([issueGiftCode(stripe, SESSION_ID), issueGiftCode(stripe, SESSION_ID), issueGiftCode(stripe, SESSION_ID)]);
+    // Stripe refuses a repeat while the first is still running: that ask fails, and its page says
+    // to reload, or Stripe sends the webhook again. Every ask that answers gets the one code.
+    const ready = answers.filter((answer) => answer.status === "fulfilled");
+    assert.ok(ready.length >= 1);
+    for (const answer of ready) assert.deepEqual(answer.value, { status: "ready", code: CODE, cents: 5000 });
     assert.equal(state.promos.length, 1);
     assert.equal(state.coupons.size, 1);
+    assert.deepEqual(await issueGiftCode(stripe, SESSION_ID), { status: "ready", code: CODE, cents: 5000 }, "a reload");
+    assert.equal(state.promos.length, 1);
   });
 
   it("a code made by a run that stopped before noting it is found again, days later, not made twice", async () => {
@@ -302,6 +343,33 @@ describe("one code per paid checkout", () => {
     assert.deepEqual(await issueGiftCode(stripe, SESSION_ID), { status: "ready", code: CODE, cents: 5000 });
     assert.equal(state.promos.length, 1);
     assert.equal(state.payments.get(PAYMENT_ID)!.metadata[PROMOTION_CODE_KEY], state.promos[0].id);
+  });
+
+  it("...and once that code is used, a reload shows it used and makes no live one in its place", async () => {
+    const state = newState();
+    addPaidCheckout(state);
+    const stripe = fakeStripe(state);
+    await issueGiftCode(stripe, SESSION_ID);
+    delete state.payments.get(PAYMENT_ID)!.metadata[PROMOTION_CODE_KEY];
+    state.idempotent.clear();
+    // Spent and so turned off: Stripe would now take a second live code with the same letters.
+    redeem(state.promos[0]);
+    assert.deepEqual(await issueGiftCode(stripe, SESSION_ID), { status: "used", code: CODE, cents: 5000 });
+    assert.equal(promoCreates(state), 1);
+    assert.equal(state.promos.length, 1);
+  });
+
+  it("an error from Stripe while making a code never carries the code into the logs", async () => {
+    const state = newState();
+    addPaidCheckout(state);
+    state.failCreate = stripeError("parameter_invalid_string", `Invalid code: ${CODE}`);
+    const failure = await issueGiftCode(fakeStripe(state), SESSION_ID).then(
+      () => assert.fail("should have thrown"),
+      (error: Error) => error
+    );
+    assert.match(failure.message, /No gift code made for checkout cs_test_\w+ \(Stripe: parameter_invalid_string\)/);
+    assert.ok(!failure.message.includes(CODE));
+    assert.equal(state.promos.length, 0);
   });
 
   it("a checkout not yet paid gets no code", async () => {
@@ -346,23 +414,38 @@ describe("one code per paid checkout", () => {
     }
   });
 
-  it("says when a code has been used, or turned off in Stripe", async () => {
+  it("says when a code has been used, or turned off in Stripe without being used", async () => {
     const state = newState();
     addPaidCheckout(state, 2500);
     const stripe = fakeStripe(state);
     await issueGiftCode(stripe, SESSION_ID);
-    state.promos[0].times_redeemed = 1;
+    // Stripe turns a code off once used: that still reads as used, not as turned off.
+    redeem(state.promos[0]);
     assert.deepEqual(await issueGiftCode(stripe, SESSION_ID), { status: "used", code: CODE, cents: 2500 });
-    state.promos[0].active = false;
+    state.promos[0].times_redeemed = 0;
     assert.equal((await issueGiftCode(stripe, SESSION_ID))?.status, "off");
   });
 
-  it("refuses to sell the wrong value if a card's coupon was edited by hand", async () => {
+  it("refuses to sell the wrong value, or a code with limits, if a card's coupon was edited by hand", async () => {
+    const good = { id: giftCardCouponId(5000), amount_off: 5000, currency: "usd", percent_off: null, valid: true, redeem_by: null, max_redemptions: null };
+    const cases: Array<[Record<string, unknown>, RegExp]> = [
+      [{ amount_off: 500 }, /isn't \$50 off/],
+      [{ redeem_by: 1798761600 }, /an end date, a use limit or a product limit/],
+      [{ max_redemptions: 100 }, /an end date, a use limit or a product limit/],
+      [{ applies_to: { products: ["prod_1"] } }, /an end date, a use limit or a product limit/],
+    ];
+    for (const [changes, message] of cases) {
+      const state = newState();
+      addPaidCheckout(state, 5000);
+      state.coupons.set(giftCardCouponId(5000), { ...good, ...changes });
+      await assert.rejects(issueGiftCode(fakeStripe(state), SESSION_ID), message, JSON.stringify(changes));
+      assert.equal(promoCreates(state), 0);
+    }
+    // The coupon as the shop makes it passes.
     const state = newState();
     addPaidCheckout(state, 5000);
-    state.coupons.set(giftCardCouponId(5000), { id: giftCardCouponId(5000), amount_off: 500, currency: "usd", percent_off: null, valid: true });
-    await assert.rejects(issueGiftCode(fakeStripe(state), SESSION_ID), /isn't \$50 off/);
-    assert.equal(promoCreates(state), 0);
+    state.coupons.set(giftCardCouponId(5000), { ...good, applies_to: { products: [] } });
+    assert.equal((await issueGiftCode(fakeStripe(state), SESSION_ID))?.status, "ready");
   });
 });
 
@@ -391,24 +474,36 @@ describe("the gift card's checkout route", () => {
     process.env = { ...savedEnv };
   });
 
-  const ask = (body: unknown) =>
+  const ask = (body: unknown, address = "203.0.113.7") =>
     checkoutPost(
       new NextRequest("https://a-ok.ai/api/gift-card/checkout", {
         method: "POST",
         body: JSON.stringify(body),
-        headers: { "content-type": "application/json", host: "a-ok.ai", "x-vercel-ip-country": "US" },
+        headers: { "content-type": "application/json", host: "a-ok.ai", "x-vercel-ip-country": "US", "x-real-ip": address },
       })
     );
 
-  it("answers not found, and opens nothing, while the switch is off", async () => {
+  it("answers not found, to every kind of ask, and opens nothing, while the switch is off", async () => {
     for (const setting of [undefined, "false", "1"]) {
       if (setting === undefined) delete process.env.SELL_GIFT_CARDS;
       else process.env.SELL_GIFT_CARDS = setting;
       const response = await ask({ cents: 5000 });
       assert.equal(response.status, 404, String(setting));
-      assert.equal(checkoutGet().status, 404);
+      assert.deepEqual(otherAsks(), [404, 404, 404, 404, 404], "GET, PUT, PATCH, DELETE and OPTIONS");
     }
     assert.equal(created.length, 0);
+  });
+
+  it("lets one visitor open ten checkouts in ten minutes, then asks them to wait", async () => {
+    process.env.SELL_GIFT_CARDS = "true";
+    const address = "198.51.100.42";
+    for (let i = 0; i < 10; i++) assert.equal((await ask({ cents: 2500 }, address)).status, 200, `checkout ${i + 1}`);
+    const refused = await ask({ cents: 2500 }, address);
+    assert.equal(refused.status, 429);
+    assert.match((await refused.json()).error, /wait a few minutes/);
+    assert.equal(created.length, 10);
+    // Someone else isn't held up.
+    assert.equal((await ask({ cents: 2500 }, "198.51.100.43")).status, 200);
   });
 
   it("opens the card's checkout while the switch is on, labelled like the cart's", async () => {
@@ -424,8 +519,9 @@ describe("the gift card's checkout route", () => {
     assert.equal(params.metadata?.posthog_distinct_id, "visitor-abcdef12");
     assert.equal(params.success_url, "https://a-ok.ai/checkout/gift-card?session_id={CHECKOUT_SESSION_ID}");
     assert.ok(params.branding_settings, "the shop's own name and colours on Stripe's page");
-    // GET still answers nothing.
-    assert.equal(checkoutGet().status, 404);
+    assert.ok(params.expires_at, "payable for an hour");
+    // POST alone: every other ask still answers nothing.
+    assert.deepEqual(otherAsks(), [404, 404, 404, 404, 404]);
   });
 
   it("refuses an amount the shop doesn't sell", async () => {
@@ -521,32 +617,45 @@ describe("the payment webhook", () => {
   });
 });
 
-// The pages are TSX, which the test loader can't run, so they are read: each stops at the switch
-// before anything else. Checked on a local build too (see the pull request).
-test("while the switch is off, the pages answer not found and the gift guide shows no link", () => {
+// The pages are TSX, which the test loader can't run, so they are read. Checked on a local build
+// too (see the pull request).
+test("while the switch is off, the buying page answers not found and the gift guide shows no link", () => {
   const buyPage = read("app/gift-card/page.tsx");
   assert.match(buyPage, /export default function GiftCardPage\(\) \{\n  if \(!giftCardsOn\(\)\) notFound\(\);/);
   assert.match(buyPage, /export async function generateMetadata\(\): Promise<Metadata> \{\n  if \(!giftCardsOn\(\)\) return \{\};/);
 
+  const guide = read("app/gift-guide/page.tsx");
+  const start = guide.indexOf("{giftCardsOn() && (");
+  assert.ok(start > 0);
+  // The block ends at the first line holding only ")}".
+  const close = /\n[ \t]*\)\}[ \t]*\n/.exec(guide.slice(start));
+  assert.ok(close);
+  const end = start + close.index + close[0].length;
+  const shown = guide.slice(start, end);
+  assert.match(shown, /href=\{GIFT_CARD_PATH\}/, "the link is inside the block the switch shows");
+  // Outside that block the card's path is only imported: no other link, however written.
+  const rest = guide.slice(0, start) + guide.slice(end);
+  assert.equal(rest.match(/GIFT_CARD_PATH/g)?.length, 1, "imported once");
+  assert.doesNotMatch(rest, /\/gift-card/i);
+});
+
+test("the thank-you page shows a paid card's code whatever the switch, and asks Stripe nothing until the address checks out", () => {
   const thanks = read("app/checkout/gift-card/page.tsx");
   const body = thanks.slice(thanks.indexOf("export default async function GiftCardThanksPage"));
-  assert.match(body, /^export default async function GiftCardThanksPage\([^)]*\) \{\n  if \(!giftCardsOn\(\)\) notFound\(\);/);
-  // Nothing is asked of Stripe, and no lookup counted, before the switch and the id are checked.
-  const switchAt = body.indexOf("if (!giftCardsOn()) notFound();");
+  // It doesn't read the switch: off, nobody can open a checkout, and one paid before keeps its code.
+  assert.doesNotMatch(thanks, /giftCardsOn/);
+  // Not found for any address that isn't a Checkout Session's, before Stripe is asked or a lookup counted.
+  assert.match(body, /^export default async function GiftCardThanksPage\([^)]*\) \{\n  const sessionId = searchParams\.session_id;\n  if \(!isCheckoutSessionId\(sessionId\)\) notFound\(\);/);
   const idAt = body.indexOf("if (!isCheckoutSessionId(sessionId)) notFound();");
-  assert.ok(switchAt >= 0 && idAt > switchAt);
   assert.ok(body.indexOf("giftCardLookupAllowed(") > idAt);
   assert.ok(body.indexOf("issueGiftCode(") > body.indexOf("giftCardLookupAllowed("));
+  // Anything issueGiftCode doesn't know as a card the shop sold is not found.
+  assert.match(body, /if \(!answer\) notFound\(\);/);
   assert.match(thanks, /export const dynamic = "force-dynamic";/);
   assert.match(thanks, /robots: \{ index: false, follow: false \}/);
   assert.match(thanks, /referrer: "no-referrer"/);
+  assert.match(read("next.config.js"), /'\/checkout\/gift-card'/, "and the address goes no further as a referrer");
   assert.match(thanks, /className=\{`ph-no-capture /, "the code stays out of analytics");
-
-  const guide = read("app/gift-guide/page.tsx");
-  const link = guide.indexOf("href={GIFT_CARD_PATH}");
-  assert.ok(link > 0);
-  assert.equal(guide.match(/GIFT_CARD_PATH/g)?.length, 2, "imported once and linked once");
-  assert.match(guide.slice(guide.lastIndexOf("{giftCardsOn() && (", link), link), /^\{giftCardsOn\(\) && \(\s*<p/);
 });
 
 test("the gift card's words follow the brand: plain, no hype, and the terms shown before paying", () => {

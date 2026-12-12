@@ -41,7 +41,8 @@ const nextConfig = {
     // app/lib/analytics.ts), which this keeps from happening on the shop's own pages. The gift card
     // page sends no referrer at all (app/gift/[ref]/share.ts).
     // The mailing list's unsubscribe page, whose address holds a subscriber's private token (?t=), the same.
-    const orderRefPages = ['/checkout/success', '/monthly-deals/success', '/newsletter/unsubscribe'].map((source) => ({
+    // The gift card's thank-you page too, which also sets no referrer at all itself (app/checkout/gift-card).
+    const orderRefPages = ['/checkout/success', '/checkout/gift-card', '/monthly-deals/success', '/newsletter/unsubscribe'].map((source) => ({
       source,
       headers: [{ key: 'Referrer-Policy', value: 'strict-origin' }],
     }));
