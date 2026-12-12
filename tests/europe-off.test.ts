@@ -121,6 +121,11 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
  * (design, joke, garment, fit and colours), and three look-alike character-sheet pages got distinct
  * page text: only those 15 products' agent guides and search data changed. 30 values; no quote,
  * Stripe session, page or delivery line.
+ *
+ * Refreshed again when older page text stopped promising garment facts no record backs (fabric,
+ * softness, warmth, "classic" fit): of the five products corrected, only 2034 Prophecy and Day 2
+ * Monkey carry it in their plain description, so only their agent guides and search data changed.
+ * 4 values; nothing else.
  */
 
 const SETTINGS = EUROPE_COUNTRIES.map((country) => EUROPE[country].setting);
