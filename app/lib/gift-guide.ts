@@ -28,9 +28,9 @@ export const GIFT_GUIDE_PATH = "/gift-guide";
  * Search title and description (about 60 and 160 characters show in results), in the words people
  * search for: gifts for AI and machine learning engineers.
  */
-export const GIFT_GUIDE_TITLE = "Gifts for AI and ML Engineers: Tees and Hoodies · A-OK";
+export const GIFT_GUIDE_TITLE = "Gifts for AI and ML Engineers: Joke T-Shirts, Hoodies · A-OK";
 export const GIFT_GUIDE_DESCRIPTION =
-  "Gift ideas for someone who works in AI: tees and hoodies for ML engineers, researchers and agent builders, each joke explained in one plain line.";
+  "Gift ideas for someone who works in AI: t-shirts and hoodies with jokes for machine learning engineers, researchers and agent builders, each explained.";
 
 export type GiftGuidePick = {
   handle: string;

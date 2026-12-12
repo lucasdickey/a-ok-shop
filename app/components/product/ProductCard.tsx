@@ -1,12 +1,11 @@
 'use client';
 
-import Link from 'next/link';
 import ProductPhoto from '@/app/components/ProductPhoto';
 import { cardPhotoSizes } from '@/app/lib/product-photo';
 import type { CardProduct } from '@/app/lib/card-product';
 import { productCardLabel } from '@/app/products/categories';
 import PixelFade from '@/app/components/PixelFade';
-import { withSourceTag } from '@/app/lib/source-tag';
+import ProductLink from '@/app/components/product/ProductLink';
 
 type ProductCardProps = {
   /** Only what the card shows: pass toCardProduct(product) from a server page (app/lib/card-product.ts). */
@@ -41,11 +40,10 @@ export default function ProductCard({
   const imageUrl = photo?.url || '/images/product-placeholder.jpg';
   const imageAlt = photo?.altText || title;
   const isChestDetail = photo?.presentation === 'chest-detail';
-  // Open the product page on the color the tile shows.
-  const shown = photo?.color
-    ? `/products/${handle}?color=${encodeURIComponent(photo.color)}`
-    : `/products/${handle}`;
-  const href = sourceTag ? withSourceTag(shown, sourceTag) : shown;
+  // The links write the product's own address, so search engines find one steady address per
+  // product (the tile's color is picked at random on each visit); a plain click still opens the
+  // color the tile shows (ProductLink).
+  const link = { handle, color: photo?.color, sourceTag };
 
   const itemNumber = String(index + 1).padStart(2, '0');
   const categoryLabel = productCardLabel(productType, tags);
@@ -54,8 +52,8 @@ export default function ProductCard({
     // No bottom border: the label ends in a torn receipt edge. The hard shadow sits to the right
     // only, so it doesn't double the teeth into a dark band.
     <article className="group flex h-full min-w-0 flex-col border-2 border-b-0 border-dark bg-club-paper [filter:drop-shadow(6px_0_0_#22221E)]">
-      <Link
-        href={href}
+      <ProductLink
+        {...link}
         // The title link below is the one keyboard and screen reader stop for this card.
         tabIndex={-1}
         aria-hidden="true"
@@ -81,7 +79,7 @@ export default function ProductCard({
         <span className="absolute bottom-3 right-3 hidden border border-dark bg-club-paper px-3 py-2 text-xs shadow-hard-sm sm:block">
           Choose options <span aria-hidden="true">↗</span>
         </span>
-      </Link>
+      </ProductLink>
       {/* Brighter receipt-slip paper with a faint 8-bit halftone sets the label apart from the page. */}
       {/* The text wears a soft halo in the paper color, so dots never crowd the letters. */}
       <div className="receipt-tear isolate flex flex-1 flex-col bg-club-slip p-3 [text-shadow:0_0_2px_#FFFBED,0_0_4px_#FFFBED,0_0_6px_#FFFBED] sm:p-4">
@@ -93,9 +91,9 @@ export default function ProductCard({
             width and grows into the line, so only its longest word decides whether the price fits.
             A word longer than the whole card breaks rather than run past its edge. */}
         <h3 className="mt-1.5 flex flex-col gap-1 text-[15px] font-bold leading-tight sm:mt-2 sm:flex-row sm:flex-wrap sm:gap-x-3 sm:gap-y-1 sm:text-[17px]">
-          <Link href={href} className="max-w-full no-underline [overflow-wrap:break-word] hover:underline sm:flex-1">
+          <ProductLink {...link} className="max-w-full no-underline [overflow-wrap:break-word] hover:underline sm:flex-1">
             {title}
-          </Link>
+          </ProductLink>
           <span className="shrink-0">${price.toFixed(2)}</span>
         </h3>
       </div>
