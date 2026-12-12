@@ -183,7 +183,11 @@ export default function Footer() {
 
       <div className="micro flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t-2 border-dashed border-dark pt-3 lg:gap-4 lg:pt-5">
         <span>*** KEEP THIS RECEIPT. ***</span>
-        <nav aria-label="Footer navigation" className="order-3 flex w-full gap-6 sm:order-none sm:w-auto">
+        {/* On a phone the five links get their own line and may wrap: at 320px wide they don't fit on one. */}
+        <nav
+          aria-label="Footer navigation"
+          className="order-3 flex w-full flex-wrap gap-x-4 gap-y-2 sm:order-none sm:w-auto sm:gap-x-6"
+        >
           <Link href="/shipping" className={linkClass}>
             Shipping
           </Link>

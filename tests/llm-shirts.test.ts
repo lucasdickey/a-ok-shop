@@ -132,6 +132,8 @@ test("the copy stays dry: no exclamation marks, hype, urgency, or company and mo
 test("its own search title, description, address and share card", () => {
   assert.ok(LLM_SHIRTS_TITLE.length <= 60, `title is ${LLM_SHIRTS_TITLE.length} characters`);
   assert.ok(LLM_SHIRTS_DESCRIPTION.length <= 160, `description is ${LLM_SHIRTS_DESCRIPTION.length} characters`);
+  // Search results say up front that nothing waits in a warehouse.
+  assert.match(LLM_SHIRTS_DESCRIPTION, /Printed when you order\.$/);
   const metadata = shareMetadata({
     path: LLM_SHIRTS_PATH,
     title: LLM_SHIRTS_TITLE,
