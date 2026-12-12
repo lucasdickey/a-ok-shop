@@ -80,7 +80,7 @@ test("the search description's claims hold: tees and hoodies about agents, for p
   const items = agentShirtsSections().flatMap((section) => section.items.map((item) => item.product));
   assert.ok(items.filter((p) => p.productType === "T-Shirts").length >= 6, "the description says tees");
   assert.ok(items.filter((p) => p.productType === "Hoodies").length >= 2, "the description says hoodies");
-  assert.match(AGENT_SHIRTS_DESCRIPTION, /^Tees and hoodies about AI agents/);
+  assert.match(AGENT_SHIRTS_DESCRIPTION, /^T-shirts and hoodies about AI agents/);
   // Each thing the description names is on the page: long runs, auto-compact, sandboxes, orchestrators, the AGI group.
   const handles = items.map((p) => p.handle);
   for (const handle of ["a-ok-long-running-tee", "a-ok-auto-compact-tee", "a-ok-virtual-machine-tee", "a-ok-march-of-the-agents-tee"]) {
@@ -147,8 +147,8 @@ test("the copy stays dry: no exclamation marks, hype, urgency, or company and mo
     assert.doesNotMatch(text, /\b(OpenAI|ChatGPT|GPT|Claude|Anthropic|Gemini|Google|Llama|Meta|Mistral|Copilot)\b/, text);
   }
   // Search words appear where people read them, not stuffed: "AI Agent Shirts" once in the title.
-  assert.equal(AGENT_SHIRTS_TITLE.match(/AI Agent Shirts/g)?.length, 1);
-  assert.ok(AGENT_SHIRTS_TITLE.startsWith("AI Agent Shirts"));
+  assert.equal(AGENT_SHIRTS_TITLE.match(/AI Agent T-Shirts/g)?.length, 1);
+  assert.ok(AGENT_SHIRTS_TITLE.startsWith("AI Agent T-Shirts"));
 });
 
 test("its own search title, description, address and share card", () => {
@@ -185,7 +185,7 @@ test("its own search title, description, address and share card", () => {
 
 test("a list for search engines names every product on the page, in order", () => {
   const listed = agentShirtsSections().flatMap((section) => section.items.map((item) => item.product));
-  const list = itemListJsonLd("AI agent shirts", AGENT_SHIRTS_PATH, listed);
+  const list = itemListJsonLd("AI agent t-shirts", AGENT_SHIRTS_PATH, listed);
   assert.equal(list["@type"], "ItemList");
   assert.equal(list.url, `${SITE_URL}/ai-agent-shirts`);
   assert.equal(list.numberOfItems, picks.length);
@@ -195,7 +195,7 @@ test("a list for search engines names every product on the page, in order", () =
   );
   assert.deepEqual(list.itemListElement.map((item) => item.position), picks.map((_, i) => i + 1));
   assert.doesNotMatch(jsonLdText({ name: "</script>" }), /<\//);
-  assert.match(read("app/ai-agent-shirts/page.tsx"), /itemListJsonLd\("AI agent shirts", AGENT_SHIRTS_PATH, listed\)/);
+  assert.match(read("app/ai-agent-shirts/page.tsx"), /itemListJsonLd\("AI agent t-shirts", AGENT_SHIRTS_PATH, listed\)/);
 });
 
 test("the sitemap and the footer link it, beside LLM shirts", () => {

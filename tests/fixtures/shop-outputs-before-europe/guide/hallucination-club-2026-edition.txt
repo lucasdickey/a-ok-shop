@@ -1,0 +1,46 @@
+# Hallucination Club v1.0 — 2026 Edition
+
+- Price: $30.00
+- Category: Tees
+- Colors: Navy, Green, Oat
+- Sizes: XS, S, M, L, XL, 2XL (printed to order, so every size is available)
+- Web page: https://a-ok.ai/products/hallucination-club-2026-edition
+- Ships to: the US and Canada, but Oat ships to the US only, and so does any cart holding it (we can't yet promise delivery to Canada within two weeks)
+
+The models got agents, tools, memory, browsers, reasoning, and computer access. They did not get certainty. An updated Hallucination Club graphic for the agentic era, featuring the A-OK ape and our new Club Receipt treatment. Same hallucinations. New ideas.
+
+## Photos
+
+![Navy Hallucination Club v1.0 — 2026 Edition tee: the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING, printed in white](https://a-ok.ai/images/products/hallucination-club-2026-edition-2.webp) (Navy)
+![Green Hallucination Club v1.0 — 2026 Edition tee: the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING](https://a-ok.ai/images/products/hallucination-club-2026-edition-1.webp) (Green)
+![Oat Hallucination Club v1.0 — 2026 Edition tee: the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING](https://a-ok.ai/images/products/hallucination-club-2026-edition-0.webp) (Oat)
+![Hallucination Club v1.0 — 2026 Edition tee artwork: the A-OK ape in cap, headphones and an Apes on Keys hoodie above a receipt-style list ending in a barcode](https://a-ok.ai/images/products/hallucination-club-2026-edition-3.webp)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/hallucination-club-2026-edition?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/hallucination-club-2026-edition?src=agents, then `add_to_cart` with `{"handle":"hallucination-club-2026-edition","color":"Navy","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/47200000000043 | Navy | XS | yes |
+| gid://a-ok/ProductVariant/47200000000044 | Navy | S | yes |
+| gid://a-ok/ProductVariant/47200000000045 | Navy | M | yes |
+| gid://a-ok/ProductVariant/47200000000046 | Navy | L | yes |
+| gid://a-ok/ProductVariant/47200000000047 | Navy | XL | yes |
+| gid://a-ok/ProductVariant/47200000000048 | Navy | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000007 | Green | XS | yes |
+| gid://a-ok/ProductVariant/47200000000008 | Green | S | yes |
+| gid://a-ok/ProductVariant/47200000000009 | Green | M | yes |
+| gid://a-ok/ProductVariant/47200000000010 | Green | L | yes |
+| gid://a-ok/ProductVariant/47200000000011 | Green | XL | yes |
+| gid://a-ok/ProductVariant/47200000000012 | Green | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000001 | Oat | XS | yes |
+| gid://a-ok/ProductVariant/47200000000002 | Oat | S | yes |
+| gid://a-ok/ProductVariant/47200000000003 | Oat | M | yes |
+| gid://a-ok/ProductVariant/47200000000004 | Oat | L | yes |
+| gid://a-ok/ProductVariant/47200000000005 | Oat | XL | yes |
+| gid://a-ok/ProductVariant/47200000000006 | Oat | 2XL | yes |
