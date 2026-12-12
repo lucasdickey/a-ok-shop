@@ -18,6 +18,7 @@ import { productShippingLine } from '@/app/lib/free-shipping';
 import { regionName } from '@/app/lib/shipping';
 import { cartLineFor, optionOf } from '@/app/lib/cart-line';
 import { choiceStorage, saveChoice, savedChoice } from '@/app/lib/product-choice';
+import { withDetailsHeading } from '@/app/lib/description-heading';
 
 type ProductImage = {
   url: string;
@@ -409,9 +410,9 @@ export function ProductDetails({
         </h3>
         <div
           dangerouslySetInnerHTML={{
-            __html:
-              product.descriptionHtml ||
-              (product.description
+            __html: product.descriptionHtml
+              ? withDetailsHeading(product.descriptionHtml, product.title)
+              : (product.description
                 ? product.description
                     .replace(/\n/g, '<br />')
                     .replace(/\r/g, '')
