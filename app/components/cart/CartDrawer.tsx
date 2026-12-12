@@ -12,6 +12,7 @@ import { getSourceTag } from '@/app/lib/source-tag';
 import ShippingNotice, { loadVisitorCountry } from '@/app/components/ShippingNotice';
 import FreeShippingNote from './FreeShippingNote';
 import CapOffer from './CapOffer';
+import FreeShippingPick from './FreeShippingPick';
 import { cartOfferField } from '@/app/lib/cap-offer';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyNote } from '@/app/lib/us-only';
@@ -445,8 +446,11 @@ export default function CartDrawer() {
                     </select>
                   </label>
                 )}
-                {/* The cap ships to the US only, and the monthly deal has its own checkout, so neither gets the offer. */}
-                {!destination && <CapOffer hidden={isMonthlyDeals} />}
+                {/* The cap ships to the US only, and the monthly deal has its own checkout, so neither gets the offer.
+                    Express is charged on every order, so with it ticked neither line suggests anything for free shipping;
+                    the pick covers the carts under the mark that the cap's line doesn't (Canada, a cart holding the cap). */}
+                {!destination && <CapOffer hidden={isMonthlyDeals || express} />}
+                {!destination && <FreeShippingPick hidden={isMonthlyDeals} express={express} />}
                 {/* Norway pays its shipping on every order, so the free-shipping line is only for the rest. Express is
                     charged on every order too, so with it ticked the cart says what express costs instead. */}
                 {express ? (
