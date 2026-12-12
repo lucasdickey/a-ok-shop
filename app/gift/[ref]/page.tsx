@@ -44,6 +44,8 @@ export async function generateMetadata({ params }: { params: { ref: string } }):
 
 /** From this many lines, the printed list takes two columns so the note stays on one page. */
 const TWO_COLUMNS_FROM = 4;
+/** From this many lines, the printed list takes three columns, with smaller pictures and names. */
+const THREE_COLUMNS_FROM = 7;
 
 // When printing, only the card shows, on one page: no site header, footer, buttons or page colour.
 // No ">" or quotes in here: React escapes them in a style tag, and the page would then differ
@@ -64,11 +66,14 @@ export default async function GiftCardPage({ params }: { params: { ref: string }
   const card = await lookUpCard(params.ref);
   if (card === "busy") return <TooManyLookups />;
   if (!card) notFound();
+  // Print only: how many columns the list takes on paper. The screen view is the same for every order.
+  const printColumns = card.items.length >= THREE_COLUMNS_FROM ? 3 : card.items.length >= TWO_COLUMNS_FROM ? 2 : 1;
+  const compact = printColumns === 3;
 
   return (
     <div className="gift-page px-5 py-12 sm:px-8 lg:py-16">
       <style>{PRINT_CSS}</style>
-      <div className="mx-auto max-w-xl">
+      <div className="mx-auto max-w-xl print:max-w-none">
         <div className="mb-8 space-y-4 print:hidden">
           <p>
             Print this and hand it over on the day. It shows what&apos;s coming, with no prices.
@@ -84,7 +89,7 @@ export default async function GiftCardPage({ params }: { params: { ref: string }
         <article className="gift-card receipt-slip px-6 py-8 sm:px-10 print:py-6">
           <p className="micro border-b border-dashed border-dark pb-4 text-center">A–OK / Apes On Keys</p>
 
-          <h1 className="display-heading mt-8 text-center text-[clamp(44px,10vw,72px)] print:mt-5 print:text-[52px]">
+          <h1 className={`display-heading mt-8 text-center text-[clamp(44px,10vw,72px)] print:mt-5 ${compact ? "print:text-[40px]" : "print:text-[52px]"}`}>
             A gift is
             <br />
             <span className="text-primary">on its way.</span>
@@ -92,22 +97,27 @@ export default async function GiftCardPage({ params }: { params: { ref: string }
           {/* True in every state (in the making, shipped or delivered): the shop doesn't reliably know which. */}
           <p className="mt-5 text-center print:mt-3">It&apos;s made to order, one at a time. This is what&apos;s coming:</p>
 
-          {/* In print the list tightens, and an order of four or more lines takes two columns, so the
-              note fits one Letter or A4 page; each item stays whole on its page. */}
+          {/* In print the list tightens: an order of four or more lines takes two columns, and one of
+              seven or more takes three, with smaller pictures and names, so the note fits one Letter
+              or A4 page; each item, and the buyer's message, stays whole on its page. */}
           <ul
             className={`mt-8 space-y-5 border-t-2 border-dashed border-dark pt-6 print:mt-5 print:space-y-3 print:pt-4 ${
-              card.items.length >= TWO_COLUMNS_FROM ? "print:grid print:grid-cols-2 print:gap-4 print:space-y-0" : ""
+              printColumns === 3
+                ? "print:grid print:grid-cols-3 print:gap-3 print:space-y-0"
+                : printColumns === 2
+                  ? "print:grid print:grid-cols-2 print:gap-4 print:space-y-0"
+                  : ""
             }`}
           >
             {card.items.map((item, index) => (
-              <li key={`${item.name}-${item.color ?? ""}-${index}`} className="flex items-center gap-5 print:break-inside-avoid print:gap-4">
-                <div className="relative h-24 w-24 shrink-0 overflow-hidden border border-dark bg-white print:h-20 print:w-20">
+              <li key={`${item.name}-${item.color ?? ""}-${index}`} className={`flex items-center gap-5 print:break-inside-avoid ${compact ? "print:gap-3" : "print:gap-4"}`}>
+                <div className={`relative h-24 w-24 shrink-0 overflow-hidden border border-dark bg-white ${compact ? "print:h-14 print:w-14" : "print:h-20 print:w-20"}`}>
                   {item.image && (
                     <Image src={item.image} alt="" fill className="object-contain" sizes="96px" />
                   )}
                 </div>
                 <div>
-                  <p className="font-display text-2xl font-bold uppercase leading-tight print:text-xl">{item.name}</p>
+                  <p className={`font-display text-2xl font-bold uppercase leading-tight ${compact ? "print:text-sm" : "print:text-xl"}`}>{item.name}</p>
                   <p className="micro mt-1">
                     {[item.color, item.quantity > 1 ? `× ${item.quantity}` : ""].filter(Boolean).join(" · ")}
                   </p>
@@ -118,7 +128,7 @@ export default async function GiftCardPage({ params }: { params: { ref: string }
 
           {/* The buyer's own note from checkout, as plain text (React escapes it); ph-no-capture keeps it out of analytics. */}
           {card.message && (
-            <p className="ph-no-capture mt-10 whitespace-pre-line break-words border-t-2 border-dashed border-dark pt-6 text-center text-lg print:mt-6 print:pt-4">
+            <p className="ph-no-capture mt-10 whitespace-pre-line break-words border-t-2 border-dashed border-dark pt-6 text-center text-lg print:mt-6 print:break-inside-avoid print:pt-4">
               {card.message}
             </p>
           )}

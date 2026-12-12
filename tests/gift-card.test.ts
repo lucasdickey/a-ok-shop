@@ -456,8 +456,17 @@ test("the printed note hides the shop's header, footer, skip link and buttons, a
   assert.match(read("app/components/layout/Footer.tsx"), /<footer\b/);
   assert.match(chrome, /href="#main"\s+className="[^"]*\bprint:hidden\b/);
 
-  // A long order takes two columns in print, and no item is split across pages.
+  // In print the note uses the page's full width. A long order takes two columns, a longer one three
+  // with smaller pictures and names, and neither an item nor the buyer's message is split across pages.
+  assert.match(page, /<div className="mx-auto max-w-xl print:max-w-none">/);
   assert.match(page, /const TWO_COLUMNS_FROM = 4;/);
-  assert.match(page, /card\.items\.length >= TWO_COLUMNS_FROM \? "print:grid print:grid-cols-2/);
-  assert.match(page, /<li [^>]*className="[^"]*\bprint:break-inside-avoid\b/);
+  assert.match(page, /const THREE_COLUMNS_FROM = 7;/);
+  assert.match(
+    page,
+    /card\.items\.length >= THREE_COLUMNS_FROM \? 3 : card\.items\.length >= TWO_COLUMNS_FROM \? 2 : 1;/
+  );
+  assert.match(page, /printColumns === 3\s*\? "print:grid print:grid-cols-3/);
+  assert.match(page, /printColumns === 2\s*\? "print:grid print:grid-cols-2/);
+  assert.match(page, /<li [^>]*className=\{?[`"][^`"]*\bprint:break-inside-avoid\b/);
+  assert.match(page, /<p className="ph-no-capture [^"]*\bprint:break-inside-avoid\b[^"]*">\s*\{card\.message\}/);
 });
