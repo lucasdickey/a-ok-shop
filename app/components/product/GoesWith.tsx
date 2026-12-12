@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import ProductPhoto from '@/app/components/ProductPhoto';
+import ProductLink from '@/app/components/product/ProductLink';
 import { track } from '@/app/lib/analytics';
 import { describeReason, pickColor, pickImage, type GoesWithCard } from '@/app/lib/goes-with-card';
 
@@ -34,7 +34,6 @@ export default function GoesWith({
         {picks.map((pick, index) => {
           const color = pickColor(pick, [selectedColor]);
           const image = pickImage(pick, color);
-          const href = color ? `/products/${pick.handle}?color=${encodeURIComponent(color)}` : `/products/${pick.handle}`;
           const opened = () =>
             track('goes_with_pick', {
               placement: 'product_page',
@@ -47,8 +46,9 @@ export default function GoesWith({
           return (
             <li key={pick.handle} className="min-w-0">
               <article className="group flex h-full flex-col border-2 border-dark bg-club-paper shadow-hard-sm">
-                <Link
-                  href={href}
+                <ProductLink
+                  handle={pick.handle}
+                  color={color}
                   onClick={opened}
                   // The title link is the one keyboard and screen reader stop for this card.
                   tabIndex={-1}
@@ -66,13 +66,13 @@ export default function GoesWith({
                       className="object-cover transition-transform duration-300 group-hover:scale-[1.035] motion-reduce:transition-none"
                     />
                   )}
-                </Link>
+                </ProductLink>
                 <div className="flex flex-1 flex-col bg-club-slip p-3">
                   <p className="micro text-[10px] text-primary">{describeReason(pick.reason)}</p>
                   <h3 className="mt-1 flex flex-col gap-1 text-sm font-bold leading-tight sm:flex-row sm:justify-between sm:gap-3">
-                    <Link href={href} onClick={opened} className="no-underline hover:underline">
+                    <ProductLink handle={pick.handle} color={color} onClick={opened} className="no-underline hover:underline">
                       {pick.title}
-                    </Link>
+                    </ProductLink>
                     <span className="shrink-0 font-mono font-normal">${pick.price.toFixed(2)}</span>
                   </h3>
                 </div>
