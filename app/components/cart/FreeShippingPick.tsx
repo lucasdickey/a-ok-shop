@@ -1,0 +1,202 @@
+'use client';
+
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useCart } from './CartProvider';
+import { useVisitorCountryLookup } from '@/app/components/ShippingNotice';
+import { track } from '@/app/lib/analytics';
+import { freeShippingPickState, type SuggestionState } from '@/app/lib/cart-suggestion';
+import { formatCents, freeShippingProgress, showsFreeShippingPick, toCents } from '@/app/lib/free-shipping';
+import type { FreeShippingPick as Pick } from '@/app/lib/free-shipping-pick';
+import {
+  cartSizePreferences,
+  describeReason,
+  pickCartLine,
+  pickColor,
+  pickImage,
+  pickPageHref,
+  presetPickSize,
+} from '@/app/lib/goes-with-card';
+import { cartLineHandle } from '@/app/lib/monthly-deal';
+import { sizesInColor } from '@/app/lib/sizes';
+import { isUsOnly, usOnlyPlace } from '@/app/lib/us-only';
+
+// One request per cart, country and subtotal per visit. A failed request is forgotten, so the next open tries again.
+const loaded = new Map<string, Promise<Pick | null>>();
+function loadPick(query: string): Promise<Pick | null> {
+  let pick = loaded.get(query);
+  if (!pick) {
+    pick = fetch(`/api/free-shipping-pick?${query}`)
+      .then((response) => {
+        if (!response.ok) throw new Error(`free-shipping-pick: ${response.status}`);
+        return response.json() as Promise<{ pick?: Pick | null }>;
+      })
+      .then((body) => body.pick ?? null)
+      .catch(() => {
+        loaded.delete(query);
+        return null;
+      });
+    loaded.set(query, pick);
+  }
+  return pick;
+}
+
+/**
+ * Above the cart's subtotal, under the free-shipping mark: one item that takes the cart past it
+ * (app/lib/free-shipping-pick.ts), with its price, a size where it takes one, and an Add button. For the
+ * carts the cap's own line doesn't cover (Canada, a cart that already holds the cap). No timers, no
+ * pressure, and nothing while express is ticked, as express is charged on every order. `onState` tells the
+ * cart whether it shows, so the cart shows one suggestion at a time (app/lib/cart-suggestion.ts).
+ */
+export default function FreeShippingPick({
+  hidden = false,
+  express = false,
+  onState,
+}: {
+  hidden?: boolean;
+  express?: boolean;
+  onState?: (state: SuggestionState) => void;
+}) {
+  const { cart, subtotal, isOpen, addToCart, closeCart } = useCart();
+  const { country, known: countryKnown } = useVisitorCountryLookup();
+  const subtotalCents = toCents(subtotal);
+  const wanted =
+    !hidden && isOpen && showsFreeShippingPick({ express, country, subtotalCents, lineCount: cart.length });
+
+  const variantIds = Array.from(new Set(cart.map((item) => item.variantId).filter(Boolean))).sort();
+  const query = new URLSearchParams([
+    ...variantIds.map((id) => ['variant', id]),
+    ['country', country ?? ''],
+    ['subtotal', String(subtotalCents)],
+  ]).toString();
+  const [result, setResult] = useState<{ query: string; pick: Pick | null } | null>(null);
+
+  useEffect(() => {
+    if (!wanted || result?.query === query) return;
+    let active = true;
+    void loadPick(query).then((pick) => {
+      if (active) setResult({ query, pick });
+    });
+    return () => {
+      active = false;
+    };
+  }, [wanted, query, result?.query]);
+
+  // Only the answer for this very cart: an older one could promise free shipping it no longer gives.
+  const answer = result?.query === query ? result.pick : undefined;
+  const handlesInCart = new Set(cart.map((item) => cartLineHandle(item)));
+  // Worked out while the drawer is shut too, so it opens on the right suggestion.
+  const state = freeShippingPickState({
+    hidden,
+    express,
+    countryKnown,
+    country,
+    subtotalCents,
+    lineCount: cart.length,
+    answer,
+    handlesInCart,
+  });
+  // Before the screen paints, so the cart never shows this line beside the one it replaces.
+  useLayoutEffect(() => {
+    onState?.(state);
+  }, [state, onState]);
+  const pick = wanted && answer ? answer : null;
+  const shown = pick !== null && state === 'shown';
+
+  // One "shown" per open drawer and pick.
+  const shownKey = useRef('');
+  useEffect(() => {
+    if (!shown || !pick) {
+      if (!isOpen) shownKey.current = '';
+      return;
+    }
+    const key = `${pick.handle}:${subtotalCents}`;
+    if (key === shownKey.current) return;
+    shownKey.current = key;
+    track('free_shipping_pick_shown', { subtotal, pick: pick.handle, closes: pick.closesGap });
+  }, [shown, pick, isOpen, subtotalCents, subtotal]);
+
+  const [chosenSize, setChosenSize] = useState('');
+  if (!shown || !pick) return null;
+
+  const color = pickColor(pick, cart.map((item) => item.color));
+  const image = pickImage(pick, color);
+  const needsSize = pick.sizes.length > 0;
+  // Only the sizes on sale in this colour (pick.sizes is already the product's sizesOnSale).
+  const sizes = sizesInColor(pick.sizes, pick.variants ?? [], color);
+  const size = (chosenSize && sizes.includes(chosenSize) ? chosenSize : '') || presetPickSize(sizes, cartSizePreferences(cart));
+  const matchesColor = (variant: { color?: string }) => !color || !variant.color || variant.color === color;
+  const variant =
+    (size && pick.variants?.find((v) => matchesColor(v) && v.size === size)) ||
+    (!needsSize ? pick.variants?.find(matchesColor) : undefined);
+  const canAdd = Boolean(variant);
+
+  const price = formatCents(pick.priceCents);
+  const left = freeShippingProgress(subtotalCents + pick.priceCents).remainingCents;
+
+  const add = () => {
+    if (!variant) return;
+    const lineSize = needsSize ? size : undefined;
+    track('free_shipping_pick_added', {
+      subtotal,
+      pick: pick.handle,
+      closes: pick.closesGap,
+      ...(lineSize ? { size: lineSize } : {}),
+      ...(color ? { color } : {}),
+    });
+    addToCart(pickCartLine(pick, variant.id, { size: lineSize, color, imageUrl: image?.url }));
+  };
+
+  return (
+    <div className="mb-3 flex items-start gap-3 border-2 border-dark bg-club-paper p-2 text-sm">
+      <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden border-2 border-dark bg-club-yellow">
+        {image && <Image src={image.url} alt="" fill className="object-cover" sizes="48px" />}
+      </div>
+      <div className="min-w-0 flex-1">
+        {pick.matched && <p className="micro text-[10px] text-primary">{describeReason(pick.reason)}</p>}
+        <p>
+          Add the{' '}
+          <Link href={pickPageHref(pick, color)} onClick={closeCart} className="font-semibold underline-offset-4 hover:underline">
+            {pick.title}
+          </Link>{' '}
+          (<span className="font-mono">{price}</span>)
+          {left === 0 ? ' and this order ships free.' : ` and you are ${formatCents(left)} from free shipping.`}
+        </p>
+        <div className="mt-1.5 flex items-center gap-2">
+          {needsSize && (
+            <label className="font-mono text-[11px] uppercase">
+              <span className="sr-only">Size for the {pick.title}</span>
+              <select
+                value={size}
+                onChange={(e) => setChosenSize(e.target.value)}
+                className="min-h-[40px] border-2 border-dark bg-club-slip px-1 text-xs"
+              >
+                <option value="" disabled>
+                  Size
+                </option>
+                {sizes.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {color && <span className="truncate font-mono text-[11px] uppercase text-dark-light">{color}</span>}
+          <button
+            type="button"
+            onClick={add}
+            disabled={!canAdd}
+            aria-label={`Add the ${pick.title}${color ? ` in ${color}` : ''} to cart`}
+            className="ml-auto min-h-[40px] shrink-0 border-2 border-dark bg-club-yellow px-3 font-mono text-[11px] uppercase hover:bg-club-slip disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Add
+          </button>
+        </div>
+        {/* A pick that would narrow where the cart ships says so before it is added (app/lib/us-only.ts). */}
+        {isUsOnly(pick.handle, color) && <p className="mt-1 text-[11px] text-dark-light">Ships to {usOnlyPlace()}.</p>}
+      </div>
+    </div>
+  );
+}

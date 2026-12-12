@@ -1790,7 +1790,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45504015761627",
                   "url": "/images/products/a-ok-recursive-monk-tee-1.png",
-                  "altText": "A-OK Recursive Monk Hoodie artwork: three meditating apes in A-OK caps and headphones",
+                  "altText": "A-OK Recursive Monk Hoodie artwork: rows of meditating apes in A-OK caps and headphones, eyes closed and hands folded",
                   "width": 474,
                   "height": 474
                 }
@@ -2903,7 +2903,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45613400654043",
                   "url": "/images/products/mixture-of-apes-finetuned-personalities-tee-4.png",
-                  "altText": "Mixture of Apes — Finetuned Personalities Tee artwork: a row of apes in A-OK caps and headphones, each with its own look",
+                  "altText": "Mixture of Apes — Finetuned Personalities Tee artwork: a row of apes in A-OK caps, some in glasses and some laughing, each with its own look",
                   "width": 2366,
                   "height": 2366
                 }
