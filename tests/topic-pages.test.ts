@@ -186,7 +186,9 @@ for (const page of TOPIC_PAGES) {
     assert.ok(page.description.length <= 160, `description is ${page.description.length} characters`);
     assert.equal(page.path, `/${page.id}`);
     // Linked in a sentence by its own words, acronyms kept: "AI researcher shirts", not "aI researcher shirts".
-    assert.equal(page.linkLabel.toLowerCase(), page.name.toLowerCase());
+    // The "More by topic" row says "shirts", as it does for the older LLM and AI agent pages; the page's
+    // own name says "t-shirts", as its heading does. Otherwise the words are the same.
+    assert.equal(page.linkLabel.toLowerCase(), page.name.toLowerCase().replace(/ t-shirts$/, " shirts"));
     assert.match(page.linkLabel, /^(AI |[a-z])/);
     assert.equal(page.sourceTag, page.id);
     const metadata = topicPageMetadata(page);
@@ -314,6 +316,43 @@ test("the pages don't repeat each other or an existing page's address", () => {
   // A product is on at most one of these pages, so each page has picks of its own.
   const handles = TOPIC_PAGES.flatMap((page) => page.groups.flatMap((group) => group.picks.map((pick) => pick.handle)));
   assert.equal(new Set(handles).size, handles.length);
+});
+
+// The small top line ("A–OK / …", where a breadcrumb sits) and the product list's name for search
+// engines say what the page itself says: the heading's words on the shirt pages ("Machine learning
+// t-shirts", not "shirts"), the search title's on the two gift pages, whose headings speak to the giver.
+test("each topic page's top line and list name for search engines say the page's own words", () => {
+  const plain = (jsx: string) => jsx.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim().replace(/\.$/, "");
+  const names: string[] = [];
+
+  for (const page of TOPIC_PAGES) {
+    assert.equal(page.name, `${page.heading.lead} ${page.heading.accent.replace(/\.$/, "")}`);
+    names.push(page.name);
+  }
+  assert.match(read(COMPONENT), /<p className="micro">A–OK \/ \{page\.name\}<\/p>/);
+  assert.deepEqual(names, ["Machine learning t-shirts", "AI researcher t-shirts", "Software engineer t-shirts"]);
+
+  const ownPages = [
+    { file: "app/llm-shirts/page.tsx", name: "LLM joke t-shirts", title: null },
+    { file: "app/ai-agent-shirts/page.tsx", name: "AI agent t-shirts", title: null },
+    { file: "app/gift-guide/page.tsx", name: "Gifts for AI and ML engineers", title: GIFT_GUIDE_TITLE },
+    { file: "app/gifts-for-data-scientists/page.tsx", name: "Gifts for data scientists", title: DATA_SCIENTISTS_TITLE },
+  ];
+  for (const { file, name, title } of ownPages) {
+    const source = read(file);
+    assert.equal(source.split(`<p className="micro">A–OK / ${name}</p>`).length - 1, 1, `${file}: top line`);
+    assert.equal(source.split(`itemListJsonLd("${name}", `).length - 1, 1, `${file}: list name`);
+    if (title === null) {
+      const heading = source.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
+      assert.ok(heading, `${file}: heading`);
+      assert.equal(plain(heading[1]), name, `${file}: heading`);
+    } else {
+      assert.ok(title.toLowerCase().startsWith(`${name.toLowerCase()}:`), `${file}: ${title}`);
+    }
+    names.push(name);
+  }
+
+  for (const name of names) assert.doesNotMatch(name, /(^|[^-])shirts/i, `${name}: say t-shirts, as the heading does`);
 });
 
 test("the shared page draws the shop's own delivery wording, its cards, and both lists for search engines", () => {

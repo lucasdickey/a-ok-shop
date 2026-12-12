@@ -185,7 +185,7 @@ test("its own search title, description, address and share card", () => {
 
 test("a list for search engines names every product on the page, in order", () => {
   const listed = agentShirtsSections().flatMap((section) => section.items.map((item) => item.product));
-  const list = itemListJsonLd("AI agent shirts", AGENT_SHIRTS_PATH, listed);
+  const list = itemListJsonLd("AI agent t-shirts", AGENT_SHIRTS_PATH, listed);
   assert.equal(list["@type"], "ItemList");
   assert.equal(list.url, `${SITE_URL}/ai-agent-shirts`);
   assert.equal(list.numberOfItems, picks.length);
@@ -195,7 +195,7 @@ test("a list for search engines names every product on the page, in order", () =
   );
   assert.deepEqual(list.itemListElement.map((item) => item.position), picks.map((_, i) => i + 1));
   assert.doesNotMatch(jsonLdText({ name: "</script>" }), /<\//);
-  assert.match(read("app/ai-agent-shirts/page.tsx"), /itemListJsonLd\("AI agent shirts", AGENT_SHIRTS_PATH, listed\)/);
+  assert.match(read("app/ai-agent-shirts/page.tsx"), /itemListJsonLd\("AI agent t-shirts", AGENT_SHIRTS_PATH, listed\)/);
 });
 
 test("the sitemap and the footer link it, beside LLM shirts", () => {

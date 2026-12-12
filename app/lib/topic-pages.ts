@@ -30,9 +30,9 @@ export type TopicPage = {
   id: TopicPageId;
   /** The page's address, in the words people search for. */
   path: `/${TopicPageId}`;
-  /** What the page is called in its list for search engines, its top line, the footer and topic links. */
+  /** What the page is called in its list for search engines and its top line: the heading's words, "Machine learning t-shirts". */
   name: string;
-  /** The name in a sentence, as other pages link it: "machine learning shirts", "AI researcher shirts". */
+  /** The page in a sentence, as the "More by topic" row links it, beside the older pages' "LLM shirts": "machine learning shirts". */
   linkLabel: string;
   /** Search title and description (about 60 and 160 characters show in results). */
   title: string;
@@ -59,7 +59,7 @@ export type TopicPage = {
 export const MACHINE_LEARNING_SHIRTS: TopicPage = {
   id: "machine-learning-shirts",
   path: "/machine-learning-shirts",
-  name: "Machine learning shirts",
+  name: "Machine learning t-shirts",
   linkLabel: "machine learning shirts",
   title: "Machine Learning Joke T-Shirts and a Hoodie · A-OK",
   description:
@@ -150,7 +150,7 @@ export const MACHINE_LEARNING_SHIRTS: TopicPage = {
 export const AI_RESEARCHER_SHIRTS: TopicPage = {
   id: "ai-researcher-shirts",
   path: "/ai-researcher-shirts",
-  name: "AI researcher shirts",
+  name: "AI researcher t-shirts",
   linkLabel: "AI researcher shirts",
   title: "AI Researcher T-Shirts and a Hoodie · A-OK",
   description:
@@ -226,7 +226,7 @@ export const AI_RESEARCHER_SHIRTS: TopicPage = {
 export const SOFTWARE_ENGINEER_SHIRTS: TopicPage = {
   id: "software-engineer-shirts",
   path: "/software-engineer-shirts",
-  name: "Software engineer shirts",
+  name: "Software engineer t-shirts",
   linkLabel: "software engineer shirts",
   title: "Software Engineer Joke T-Shirts and a Hoodie · A-OK",
   description:
