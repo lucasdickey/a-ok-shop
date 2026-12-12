@@ -131,6 +131,10 @@ export const GIFT_GUIDE_GROUPS: readonly GiftGuideGroup[] = [
         joke: "Guardrails, taken literally: an ape in full pads still takes a steep hill at full speed.",
       },
       {
+        handle: "a-ok-refusal-tee",
+        joke: "Safety training teaches a model to turn some requests down. In 8-bit, refusal is a power-up: the ape stands in a shield while question marks bounce off.",
+      },
+      {
         handle: "a-ok-singularity-tee",
         joke: "The singularity is the point where AI outruns us. Here it is a black hole pulling in the ape's hoodie strings.",
       },
@@ -156,6 +160,10 @@ export const GIFT_GUIDE_GROUPS: readonly GiftGuideGroup[] = [
       {
         handle: "a-ok-deepfake-hoodie",
         joke: "AI can fake a face. The ape holds up a flawless mask of his own.",
+      },
+      {
+        handle: "a-ok-bubble-hoodie",
+        joke: "Some people call AI a bubble. The ape blows one in red gum, huge and perfectly round, and looks as stunned by it as anyone.",
       },
       {
         handle: "same-vibes-but-more",

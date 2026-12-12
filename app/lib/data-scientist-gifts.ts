@@ -62,6 +62,10 @@ export const DATA_SCIENTISTS_GROUPS: readonly GiftGuideGroup[] = [
         joke: "Training hunts for the lowest error it can reach. This ape settled into the first dip on the curve, with a deeper one right beside him.",
       },
       {
+        handle: "a-ok-backprop-tee",
+        joke: "Backprop is how a network learns from its errors, sent backward layer by layer. The ape walks off with a potted cutting strapped on: propagation, carried on his back.",
+      },
+      {
         handle: "a-ok-neural-net-tee",
         joke: "One fully connected layer of a neural network: red nodes, black wires. The ape has slung a hammock from it and put his feet up.",
       },
