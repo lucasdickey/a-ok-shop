@@ -50,10 +50,11 @@ test("the sitemap gives each list page the date its own content gives it", () =>
   assert.deepEqual(sitemap(), entries);
 });
 
-test("today's dates: the AI researcher page from its 13 December list change, the others from the 12 December rewording", () => {
+test("today's dates: the AI researcher and software engineer pages from their 13 December list changes, the others from the 12 December rewording", () => {
   const dates = Object.fromEntries(sitemap().map((entry) => [entry.url, entry.lastModified]));
+  const changed13 = ["/ai-researcher-shirts", "/software-engineer-shirts"];
   for (const address of ADDRESSES) {
-    assert.equal(dates[`${SITE_URL}${address}`], address === "/ai-researcher-shirts" ? "2026-12-13" : TOPIC_PAGES_REWORDED, address);
+    assert.equal(dates[`${SITE_URL}${address}`], changed13.includes(address) ? "2026-12-13" : TOPIC_PAGES_REWORDED, address);
   }
 });
 
