@@ -128,6 +128,11 @@ export type PrintfulDesign = {
    * it at its own size, since a file sent without one is stretched to fill the print area.
    */
   libraryFile?: PrintfulLibraryFile;
+  /**
+   * Front prints only: shop colour → a second print file, for the back, in the print-files archive.
+   * Sent as Printful's "back" placement beside the front file, fitted to the back print area.
+   */
+  backFiles?: Record<string, string>;
 };
 
 /** A file in the owner's Printful file library, and where it prints (Printful's item file `position`). */
