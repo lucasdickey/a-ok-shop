@@ -16,12 +16,15 @@ export default function TestDiscountPage() {
           <h2 className="text-xl font-semibold mb-4">Test Instructions</h2>
           <div className="space-y-3 text-gray-700">
             <p>
-              • <strong>Without Stripe:</strong> Will generate mock codes
-              (AOKXXXXXX)
+              • <strong>Codes need a won round:</strong> /api/discount gives a
+              code only for the run ticket a round of the game starts with, so
+              this offer, which asks without playing, shows that refusal. Win
+              the game (3 credits on localhost) to see a code.
             </p>
             <p>
-              • <strong>With Stripe:</strong> Will create real single-use 25%
-              promotion codes in Stripe, redeemable at checkout
+              • <strong>Without Stripe:</strong> A won round gets a mock code
+              (AOKXXXXXX); <strong>with Stripe</strong>, a real single-use 25%
+              promotion code, redeemable at checkout
             </p>
             <p>
               • <strong>Error Testing:</strong> Try disconnecting internet to
