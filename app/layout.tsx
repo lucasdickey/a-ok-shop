@@ -67,9 +67,8 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+        {/* Fonts come from next/font above, served from this site. No Google Fonts stylesheet here:
+            it blocked the first paint on phones (about 0.7 s) and loaded Space Grotesk a second time. */}
         {WEBMCP_TRIAL_TOKENS.map((token) => (
           <meta key={token} httpEquiv="origin-trial" content={token} />
         ))}
