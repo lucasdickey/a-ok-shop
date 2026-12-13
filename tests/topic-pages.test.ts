@@ -53,7 +53,7 @@ const NAMED: Record<TopicPageId, Record<string, string>> = {
     "long context": "a-ok-long-context-tee",
     "world models": "a-ok-world-model-tee",
     scaling: "a-ok-scaled-up-tee",
-    "inside a model": "a-ok-operator-turnaround-hoodie",
+    "inside a model": "a-ok-knowledge-graph-tee",
   },
   "software-engineer-shirts": {
     serverless: "a-ok-serverless-tee",

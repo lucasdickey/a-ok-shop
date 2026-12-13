@@ -8964,7 +8964,8 @@
           "createdAt": "2026-10-06T23:00:00Z",
           "updatedAt": "2026-10-06T23:00:00Z",
           "publishedAt": "2026-10-06T23:00:00Z",
-          "stripeProductId": "prod_VRYtg9bdLV9CH6"
+          "stripeProductId": "prod_VRYtg9bdLV9CH6",
+          "archived": true
         }
       },
       {

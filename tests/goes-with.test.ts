@@ -107,7 +107,10 @@ describe("goes-with picks on a product page", () => {
   });
 
   it("groups designs by shared themes from their tags and titles", () => {
-    assert.ok(handles(pickGoesWith(byHandle("a-ok-baby-ape-little-operator"), catalog)).includes("a-ok-operator-turnaround-hoodie"));
+    // The Operator Turnaround hoodie, once the Baby Ape's theme pick, is off sale until its art is redrawn: nothing picks it.
+    for (const product of catalog) {
+      assert.ok(!handles(pickGoesWith(product, catalog)).includes("a-ok-operator-turnaround-hoodie"), product.handle);
+    }
     const agents = pickGoesWith(byHandle("a-ok-virtual-machine-tee"), catalog);
     assert.equal(agents[0].product.handle, "a-ok-long-running-tee");
     assert.equal(describeReason(agents[0].reason), "Also AI agents");
