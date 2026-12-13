@@ -4,9 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/generate-image-list.js && npm run --silent check:phone-photos",
+    "prebuild": "node scripts/generate-image-list.js && npm run --silent check:plain-links && npm run --silent check:phone-photos",
     "build": "next build",
-    "vercel-build": "node scripts/generate-image-list.js && npm run --silent check:phone-photos && next build",
+    "vercel-build": "node scripts/generate-image-list.js && npm run --silent check:plain-links && npm run --silent check:phone-photos && next build",
     "start": "next start",
     "lint": "next lint",
     "check:automatic-orders": "PRINT_FILES_DIR=${PRINT_FILES_DIR:-../a-ok-print-files} node --import ./scripts/test/register.mjs --test tests/automatic-orders.test.ts",
@@ -14,6 +14,7 @@
     "check:share-cards": "node --import ./scripts/test/register.mjs scripts/check-share-cards.ts",
     "phone-photos": "node --import ./scripts/test/register.mjs scripts/make-phone-photos.ts",
     "check:phone-photos": "node --import ./scripts/test/register.mjs scripts/make-phone-photos.ts --check",
+    "check:plain-links": "node --import ./scripts/test/register.mjs --test tests/card-links-plain.test.ts",
     "test": "node --import ./scripts/test/register.mjs --experimental-test-module-mocks --test tests/*.test.ts && node verification/run.mjs"
   },
   "dependencies": {

@@ -20,6 +20,7 @@ import { printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/li
 import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import type { MPPItem } from "@/app/types/mpp";
 import { giftCardEmailLine } from "@/app/lib/gift-card";
+import { isGiftCardSession, issueGiftCode, recheckGiftCodeOfPayment } from "@/app/lib/gift-code";
 import { orderEmailDeliveryLine } from "@/app/lib/delivery-time";
 import { cartShippingCountries } from "@/app/lib/us-only";
 import { isEuropeCountry } from "@/app/lib/europe";
@@ -107,6 +108,21 @@ export async function POST(request: NextRequest) {
         break;
       }
 
+      // A gift card refunded or disputed: its unused code is turned off (app/lib/gift-code.ts).
+      // Anything else refunded or disputed is left as it is: no order, email or Printful change.
+      case "charge.refunded":
+      case "charge.dispute.created": {
+        const { payment_intent: paymentIntent } = event.data.object as Stripe.Charge | Stripe.Dispute;
+        const paymentIntentId = typeof paymentIntent === "string" ? paymentIntent : paymentIntent?.id;
+        if (paymentIntentId) {
+          // The event itself counts, even before Stripe's charge shows the dispute.
+          const reported = event.type === "charge.dispute.created" ? "disputed" : "refunded";
+          const answer = await recheckGiftCodeOfPayment(stripeClient, paymentIntentId, reported);
+          if (answer) console.log(`Gift card payment ${paymentIntentId} after ${event.type}: ${answer.status}`);
+        }
+        break;
+      }
+
       default:
         console.log(`Unhandled event type: ${event.type}`);
     }
@@ -131,6 +147,16 @@ async function handlePaidCheckoutSession(stripeClient: Stripe, sessionId: string
   });
 
   if (session.payment_status === "unpaid") return;
+
+  // A gift card has nothing to print or ship: the buyer gets Stripe's receipt and the card's code
+  // (app/lib/gift-code.ts), and it stops here, never reaching Printful or the owner's order email.
+  // A card already paid for gets its code whether the gift card switch is on or off.
+  if (isGiftCardSession(session)) {
+    await runOnce(`order-receipt:${session.id}`, () => ensureCustomerReceipt(stripeClient, session));
+    const answer = await issueGiftCode(stripeClient, session.id);
+    console.log(`Gift card checkout ${session.id}: ${answer ? answer.status : "not a card the shop sells"}`);
+    return;
+  }
 
   const order = toOrder(session, await listAllLineItems(stripeClient, sessionId));
   console.log(

@@ -1,0 +1,27 @@
+{
+  "dry_run": true,
+  "would_create": "stripe_checkout_session",
+  "currency": "usd",
+  "line_items": [
+    {
+      "name": "Mixture of Apes — Finetuned Personalities Tee - Green / XS",
+      "quantity": 1,
+      "unit_amount_cents": 4000,
+      "variant_id": "gid://a-ok/ProductVariant/46793035317467",
+      "size": "XS",
+      "color": "Green"
+    }
+  ],
+  "subtotal_cents": 4000,
+  "shipping_cents": 999,
+  "total_before_tax_cents": 4999,
+  "shipping_countries": [
+    "US"
+  ],
+  "us_only_items": [
+    "Mixture of Apes — Finetuned Personalities Tee in Green"
+  ],
+  "visitor_country": null,
+  "ships_to_visitor_country": null,
+  "note": "Dry run: no Stripe session was created and nothing was charged. Send the same request without dry_run to get a checkout link. This cart ships to addresses in the US; the shopper enters the address on Stripe's page. Tax and promotion codes are applied there too. We can't yet promise delivery to Canada within two weeks for Mixture of Apes — Finetuned Personalities Tee in Green, so this order ships to US addresses only."
+}

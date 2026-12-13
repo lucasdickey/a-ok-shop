@@ -113,9 +113,9 @@ export default async function Home() {
               models.
             </span>
           </h1>
-          {/* Who the shop is for, in one plain line, before the jokes about it. */}
+          {/* The shop's name, as people search for it, and who it is for, in one plain line before the jokes. */}
           <p className="mb-4 text-[17px] font-semibold leading-normal lg:text-[clamp(16px,1.5vw,22px)]">
-            Tees and hoodies with jokes for people who build with AI.
+            A-OK is the Apes On Keys shop. Tees and hoodies with jokes for people who build with AI.
           </p>
           <p className="mb-7 text-[17px] leading-normal lg:text-[clamp(16px,1.5vw,22px)]">
             For the confidently incorrect.

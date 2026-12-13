@@ -1790,7 +1790,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45504015761627",
                   "url": "/images/products/a-ok-recursive-monk-tee-1.png",
-                  "altText": "A-OK Recursive Monk Hoodie artwork: three meditating apes in A-OK caps and headphones",
+                  "altText": "A-OK Recursive Monk Hoodie artwork: rows of meditating apes in A-OK caps and headphones, eyes closed and hands folded",
                   "width": 474,
                   "height": 474
                 }
@@ -2903,7 +2903,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/45613400654043",
                   "url": "/images/products/mixture-of-apes-finetuned-personalities-tee-4.png",
-                  "altText": "Mixture of Apes — Finetuned Personalities Tee artwork: a row of apes in A-OK caps and headphones, each with its own look",
+                  "altText": "Mixture of Apes — Finetuned Personalities Tee artwork: a row of apes in A-OK caps, some in glasses and some laughing, each with its own look",
                   "width": 2366,
                   "height": 2366
                 }
@@ -13650,8 +13650,8 @@
             "AI satire"
           ],
           "seo": {
-            "title": "A-OK World Model Tee | Pixel Ape AI Streetwear",
-            "description": "A pixel ape walks onto ground drawn one tile ahead. No map. No level. Just the next tile. The A-OK World Model Tee, in five colors."
+            "title": "World Model T-Shirt for People Who Build AI | A-OK",
+            "description": "A pixel ape steps onto ground a world model draws one tile ahead. A dry AI tee on a fair-made Bella + Canvas 3001, printed when you order."
           },
           "swatches": {
             "Red": "#d0071e",
@@ -16367,8 +16367,8 @@
             "scroll"
           ],
           "seo": {
-            "title": "A-OK Long Context Tee | Reads It All, Remembers the Ends",
-            "description": "An ape reads both ends of a long scroll while the blank middle sags to the floor. AI-satire tee on a Bella + Canvas 3001 in Black, White or Navy."
+            "title": "Long Context T-Shirt for People Who Work With LLMs | A-OK",
+            "description": "An ape reads both ends of a long scroll; the blank middle hits the floor. Lost in the middle, on a fair-made Bella + Canvas 3001, printed when you order."
           },
           "swatches": {
             "Black": "#0c0c0c",
@@ -31456,8 +31456,8 @@
             "AI satire"
           ],
           "seo": {
-            "title": "A-OK Long-Running Tee | Pixel Ape Endless Runner",
-            "description": "Pixel-sprite ape 72 hours into an agent session, stamina bar still full. Bella + Canvas 3001 tee in Red, Green, Black, White and Navy."
+            "title": "Long-Running Agent T-Shirt for AI Engineers | A-OK",
+            "description": "A pixel ape 72 hours into an agent run, stamina bar still full, no finish line. For people who build AI agents. Fair-made Bella + Canvas 3001 tee."
           },
           "swatches": {
             "Red": "#d0071e",
