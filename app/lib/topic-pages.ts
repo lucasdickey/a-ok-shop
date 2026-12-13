@@ -266,6 +266,10 @@ export const SOFTWARE_ENGINEER_SHIRTS: TopicPage = {
           handle: "a-ok-runtime-tee",
           joke: "Runtime is where a program runs, and how long it lasts. The ape stands very still, a red wind-up key in his back.",
         },
+        {
+          handle: "a-ok-sovereign-tee",
+          joke: "Sovereign AI means a country runs its own models on servers inside its own borders. The ape sits crowned on a throne made of one server rack.",
+        },
       ],
     },
     {

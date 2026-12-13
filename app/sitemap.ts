@@ -48,7 +48,8 @@ export const LIST_CHANGED: Readonly<Record<string, { day: string; fingerprint: s
   "/machine-learning-shirts": { day: "2026-12-12", fingerprint: "416d46bf5444" },
   // The Operator Turnaround hoodie went off sale; the Deepfake Hoodie and Voice Mode tee came in (#246).
   "/ai-researcher-shirts": { day: "2026-12-13", fingerprint: "578dabf48db1" },
-  "/software-engineer-shirts": { day: "2026-12-12", fingerprint: "2034b709c341" },
+  // The Sovereign Tee joined "Where the code runs".
+  "/software-engineer-shirts": { day: "2026-12-13", fingerprint: "fd8789fe569f" },
 };
 
 /** A short fingerprint of what a page's sections show, from the page's own words and the products' handles. */
