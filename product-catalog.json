@@ -2547,6 +2547,13 @@
           "descriptionHtml": "<p class=\"p1\">The infinite typewriters got an upgrade. Meet the A-OK ape mid-keystroke — stunned by the accelerating absurdity of intelligence evolution, and still, somehow, well dressed. Inspired by the satirical E/ACC Monkey Theorem (an evolving riff on infinite monkeys, LLMs, and AGI prophecy), this hoodie wraps meta-commentary in mid-century collage aesthetics, glitch-era parody, and streetwear.</p>\n<ul>\n<li>\n<p class=\"p1\">Front features the astonished ape in full A-OK uniform — hoodie, headphones, and an existential crisis.</p>\n</li>\n<li>\n<p class=\"p1\">Back shouts <span class=\"s1\"><b>APES ON KEYS</b></span> in heavyweight block lettering because subtlety is for narrow models.</p>\n</li>\n<li>\n<p class=\"p1\">Midweight cotton-blend fleece built for dawn training runs, late-night keymashing, or stylishly surviving synthetic overlords.</p>\n</li>\n<li>\n<p class=\"p1\">Printed graphic includes pseudo-scholarly footnotes, because we believe in looking informed even if we hallucinate the citations.</p>\n</li>\n</ul>\n<p class=\"p1\"><strong><i>The theorem evolves. So do we.</i></strong></p>\n<p class=\"p1\"><i>If AGI is inevitable, you may as well be dressed for it.</i></p>",
           "productType": "Hoodies",
           "vendor": "A-OK Shop",
+          "supportedSizes": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL"
+          ],
           "tags": [
             "Hoodies"
           ],
