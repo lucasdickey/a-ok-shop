@@ -86,7 +86,7 @@ Each lists the products above as JSON, with only the sizes checkout sells.
 - [A-OK Escape Key Hoodie](https://a-ok.ai/products/a-ok-escape-key-hoodie.md): $60.00; 2 colors; sizes S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-escape-key-hoodie
 - [A-OK Recursive Monk Hoodie](https://a-ok.ai/products/a-ok-recursive-monk-tee.md): $75.00; 1 color; sizes S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-recursive-monk-tee
 - [A-OK Day 2 Monkey Hoodie](https://a-ok.ai/products/same-vibes-but-more.md): $75.00; 2 colors; sizes S, M, L, XL, 2XL; Beige ships to the US only; web page https://a-ok.ai/products/same-vibes-but-more
-- [A-OK For America](https://a-ok.ai/products/a-ok-for-america.md): $60.00; 2 colors; sizes S, M, L, XL, 2XL; Dark Chocolate ships to the US only; web page https://a-ok.ai/products/a-ok-for-america
+- [A-OK For America Hoodie](https://a-ok.ai/products/a-ok-for-america.md): $60.00; 2 colors; sizes S, M, L, XL, 2XL; Dark Chocolate ships to the US only; web page https://a-ok.ai/products/a-ok-for-america
 
 ## Hats
 
