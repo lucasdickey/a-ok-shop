@@ -6,8 +6,6 @@ import { createBrandedCheckoutSession } from "@/app/lib/checkout-branding";
 import {
   EXPRESS_COUNTRY,
   EXPRESS_SPEED,
-  FLAT_SHIPPING_CENTS,
-  FREE_SHIPPING_THRESHOLD_CENTS,
   SHIPPING_COUNTRIES,
   SHIPPING_SPEED_KEY,
   expressShippingCents,
@@ -15,6 +13,7 @@ import {
   shipsTo,
   type ShippingCountry,
 } from "@/app/lib/shipping";
+import { standardShippingCents } from "@/app/lib/free-shipping";
 import { cartShippingCountries, isUsOnly, usOnlyNote } from "@/app/lib/us-only";
 import { EXPRESS_BUSINESS_DAYS, checkoutDeliveryNote, expressFor, expressLongestBusinessDays } from "@/app/lib/delivery-time";
 import { europeNote, europeShippingCents, shipsToEurope, type EuropeCountry } from "@/app/lib/europe";
@@ -387,8 +386,8 @@ export function priceStoreCart(
     };
   }
 
-  const shippingCents =
-    subtotalCents < FREE_SHIPPING_THRESHOLD_CENTS ? FLAT_SHIPPING_CENTS : 0;
+  // The same rule the cart shows its total from (app/lib/free-shipping.ts).
+  const shippingCents = standardShippingCents(subtotalCents);
 
   const shippingCountries = cartShippingCountries(shipping);
   const express = shippingCountries.includes(EXPRESS_COUNTRY) && expressFor(shipping.map((line) => line.handle));

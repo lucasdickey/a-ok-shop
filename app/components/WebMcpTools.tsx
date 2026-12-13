@@ -7,6 +7,7 @@ import { getPrintRequests, setPrintRequest } from "@/app/components/PrintRequest
 import { getAnalyticsId } from "@/app/lib/analytics";
 import { cartOfferField } from "@/app/lib/cap-offer";
 import { isDryRun } from "@/app/lib/checkout-labels";
+import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, cartTotal, formatCents, toCents } from "@/app/lib/free-shipping";
 import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
 import { getSourceTag } from "@/app/lib/source-tag";
 import { isUsOnly } from "@/app/lib/us-only";
@@ -94,16 +95,21 @@ function cartView({ cart, subtotal, setSaving }: Pick<ReturnType<typeof useCart>
     unit_price: item.price,
     line_total: Math.round(item.price * item.quantity * 100) / 100,
   }));
+  // begin_checkout has no express, so the total is with standard shipping, as checkout charges it (app/lib/free-shipping.ts).
+  const totals = cartTotal(toCents(subtotal));
+  const shippingNote = `The total is what checkout charges with standard shipping to the US or Canada: ${formatCents(FLAT_SHIPPING_CENTS)}, free on orders from ${formatCents(FREE_SHIPPING_THRESHOLD_CENTS)}. A promotion code, if the shopper has one, is entered on Stripe's page.`;
   return {
     items,
     item_count: cart.reduce((n, item) => n + item.quantity, 0),
     ...(setSaving.cents > 0 && { set_saving: setSaving.cents / 100 }),
-    subtotal: Math.round(subtotal * 100) / 100,
+    subtotal: totals.subtotalCents / 100,
+    shipping: totals.shippingCents / 100,
+    total: totals.totalCents / 100,
     currency: "USD",
     note:
       setSaving.cents > 0
-        ? `${setSaving.items} items are priced as sets (two tees, or a tee and the cap): 10% off each, taken off the subtotal. Shipping and taxes are calculated at checkout.`
-        : "Shipping and taxes are calculated at checkout.",
+        ? `${setSaving.items} items are priced as sets (two tees, or a tee and the cap): 10% off each, taken off the subtotal. ${shippingNote}`
+        : shippingNote,
   };
 }
 
@@ -278,7 +284,7 @@ export default function WebMcpTools() {
       {
         name: "view_cart",
         title: "View cart",
-        description: "What's in the shopper's cart: each line with its line_id, color, size, quantity and price, plus the subtotal.",
+        description: "What's in the shopper's cart: each line with its line_id, color, size, quantity and price, plus the subtotal, shipping and total.",
         inputSchema: { type: "object", properties: {} },
         annotations: { readOnlyHint: true },
         execute: async () => cartView(live.current.cartApi),

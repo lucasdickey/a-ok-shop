@@ -24,7 +24,8 @@ const placementOf = (product: SimpleProduct) =>
 
 /** The chart the product page shows, worked out as app/products/[handle]/page.tsx does. */
 function chartOf(handle: string) {
-  const product = getProductByHandle(handle);
+  // Kept records too: a garment's chart doesn't change while a product is off sale.
+  const product = getProductByHandle(handle, { includeArchived: true });
   assert.ok(product, handle);
   const sold = sizesInColor(
     getClothingSizes(product),
@@ -126,8 +127,9 @@ test("Blueprint, Fuzzy Spectrum and Operator Turnaround say to order one size up
     .filter((product) => chartOf(product.handle).chart?.sizeUp)
     .map((product) => product.handle)
     .sort();
-  assert.deepEqual(sizeUp, ["a-ok-blueprint-sweatshirt", "a-ok-fuzzy-spectrum-sweatshirt", "a-ok-operator-turnaround-hoodie"]);
-  for (const handle of sizeUp) assert.match(chartOf(handle).chart!.sizeUp!, /order(ing)? one size up/);
+  // The Operator Turnaround hoodie is off sale until its art is redrawn; its kept record still says so.
+  assert.deepEqual(sizeUp, ["a-ok-blueprint-sweatshirt", "a-ok-fuzzy-spectrum-sweatshirt"]);
+  for (const handle of [...sizeUp, "a-ok-operator-turnaround-hoodie"]) assert.match(chartOf(handle).chart!.sizeUp!, /order(ing)? one size up/);
 });
 
 test("the product page shows the fit note and the chart beside the size picker", () => {

@@ -3,7 +3,7 @@
 - Price: $75.00
 - Category: Hoodies & sweatshirts
 - Colors: Red, Black, White
-- Sizes: XS, S, M, L, XL, 2XL (printed to order, so every size is available)
+- Sizes: S, M, L, XL, 2XL (printed to order, so every size is available)
 - Web page: https://a-ok.ai/products/1984-ape
 - Ships to: the US only, in every color (we can't yet promise delivery to Canada within two weeks)
 

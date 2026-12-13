@@ -8,7 +8,6 @@ import { MAX_QUANTITY_PER_ITEM, useCart } from './CartProvider';
 import { CLOTHING_SIZES } from '@/app/lib/sizes';
 import { linePriceText } from '@/app/lib/cart-line';
 import { cartSetLine } from '@/app/lib/sets';
-import { formatCents } from '@/app/lib/free-shipping';
 import { getAnalyticsId, track } from '@/app/lib/analytics';
 import { getSourceTag } from '@/app/lib/source-tag';
 import ShippingNotice, { loadVisitorCountry } from '@/app/components/ShippingNotice';
@@ -31,7 +30,7 @@ import {
 } from '@/app/lib/europe';
 import { deliveryTime, expressCartLine, expressFor } from '@/app/lib/delivery-time';
 import { expressCartCents } from '@/app/lib/shipping';
-import { expressCartShippingLine, toCents } from '@/app/lib/free-shipping';
+import { cartTotal, expressCartShippingLine, formatCents, toCents } from '@/app/lib/free-shipping';
 
 /** European countries open for orders (app/lib/europe.ts): fixed when the site is built, empty while all are off. */
 const EUROPE_OPEN = openEuropeCountries();
@@ -75,6 +74,14 @@ export default function CartDrawer() {
   // Express goes to the US only, never with a European destination or the monthly deal's own checkout.
   const offerExpress = cartExpress && !destination && !isMonthlyDeals;
   const express = offerExpress && expressPicked;
+  // What the order costs, as checkout will charge it (app/lib/free-shipping.ts): standard shipping, or express
+  // when ticked. A promotion code is entered on Stripe's page, after this.
+  const totals = cartTotal(
+    toCents(subtotal),
+    express
+      ? expressCartCents(cart.map((item) => ({ handle: cartLineHandle(item), quantity: item.quantity })))
+      : undefined
+  );
   // The cart shows one suggestion at a time (app/lib/cart-suggestion.ts): the cap's line or the free-shipping
   // pick where one fits, else one "goes with" pick. Both lines report here; neither shows with a European destination.
   const [capOfferState, setCapOfferState] = useState<SuggestionState>('pending');
@@ -473,10 +480,7 @@ export default function CartDrawer() {
                     charged on every order too, so with it ticked the cart says what express costs instead. */}
                 {express ? (
                   <p className="mb-3 text-sm font-semibold" aria-live="polite">
-                    {expressCartShippingLine(
-                      expressCartCents(cart.map((item) => ({ handle: cartLineHandle(item), quantity: item.quantity }))),
-                      toCents(subtotal)
-                    )}
+                    {expressCartShippingLine(totals.shippingCents, totals.subtotalCents)}
                   </p>
                 ) : (
                   (!destination || EUROPE[destination].freeFromCents !== null) && <FreeShippingNote />
@@ -497,7 +501,6 @@ export default function CartDrawer() {
                   <>
                     <ShippingNotice
                       className="mt-1"
-                      detail="Shipping and taxes calculated at checkout."
                       countries={usOnlyLines.length > 0 ? ['US'] : undefined}
                       alsoTo={cartAlsoTo}
                       limit={usOnlyLines.length > 0 ? usOnlyNote(usOnlyLines) : undefined}
@@ -536,10 +539,28 @@ export default function CartDrawer() {
                   <p className="font-mono">−{formatCents(setSaving.cents)}</p>
                 </div>
               )}
-              <div className="flex justify-between text-lg font-bold">
-                <p>SUBTOTAL</p>
-                <p className="font-mono">${subtotal.toFixed(2)}</p>
-              </div>
+              {destination ? (
+                <div className="flex justify-between text-lg font-bold">
+                  <p>SUBTOTAL</p>
+                  <p className="font-mono">${subtotal.toFixed(2)}</p>
+                </div>
+              ) : (
+                // The US and Canada: the shipping checkout will charge, and the total, so Stripe's page holds no surprise.
+                <dl>
+                  <div className="flex justify-between text-sm">
+                    <dt>Subtotal</dt>
+                    <dd className="font-mono">{formatCents(totals.subtotalCents)}</dd>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <dt>{express ? 'Express shipping' : 'Shipping'}</dt>
+                    <dd className="font-mono">{totals.shippingCents === 0 ? 'Free' : formatCents(totals.shippingCents)}</dd>
+                  </div>
+                  <div className="mt-1 flex justify-between text-lg font-bold">
+                    <dt>TOTAL</dt>
+                    <dd className="font-mono">{formatCents(totals.totalCents)}</dd>
+                  </div>
+                </dl>
+              )}
               <div className="mt-3">
                 {/* aria-disabled rather than disabled, so focus stays on the button while it works. */}
                 <button

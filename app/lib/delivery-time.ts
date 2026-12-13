@@ -218,7 +218,9 @@ export function expressCostLine(): string {
     `Express shipping, for US addresses only, is ${expressPriceWords()} (in an order with both, a hoodie or ` +
     "sweatshirt counts as the first piece). It is charged even on orders that ship free with standard shipping. " +
     "You choose it in your cart before checkout, which then asks for a phone number for the carrier. It isn't " +
-    "offered on orders with the embroidered cap or the Operator Turnaround hoodie, which our print partner doesn't ship express."
+    // The Operator Turnaround hoodie, also never shipped express, is off sale until its art is redrawn: when it is
+    // back, say "the embroidered cap or the Operator Turnaround hoodie" again.
+    "offered on orders with the embroidered cap, which our print partner doesn't ship express."
   );
 }
 
