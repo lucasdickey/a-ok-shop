@@ -67,7 +67,7 @@ test("it is in no list a shopper, a search engine or an agent reads", async () =
 
   // The topic pages, gift guide and the other pages built from picks.
   for (const page of TOPIC_PAGES) {
-    assert.ok(!has(topicPageSections(page).flatMap((section) => section.items.map((item) => item.handle))), page.name);
+    assert.ok(!has(topicPageSections(page).flatMap((section) => section.items.map((item) => item.product.handle))), page.name);
     assert.ok(!has(page.groups.flatMap((group) => group.picks.map((pick) => pick.handle))), `${page.name}'s picks`);
   }
   for (const groups of [GIFT_GUIDE_GROUPS, AGENT_SHIRTS_GROUPS, DATA_SCIENTISTS_GROUPS, LLM_SHIRTS_GROUPS]) {
