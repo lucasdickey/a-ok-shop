@@ -62,9 +62,10 @@ export function listFingerprint(sections: readonly GiftGuideSection[]): string {
   return createHash("sha256").update(JSON.stringify(shown)).digest("hex").slice(0, 12);
 }
 
-/** A stored date or timestamp as its day (UTC), "2026-12-09". */
-function dayOf(date: string): string {
-  return new Date(date).toISOString().slice(0, 10);
+/** A stored date or timestamp as its day (UTC), "2026-12-09"; null for one that doesn't read as a date. */
+function dayOf(date: string): string | null {
+  const time = Date.parse(date);
+  return Number.isNaN(time) ? null : new Date(time).toISOString().slice(0, 10);
 }
 
 /**
@@ -74,7 +75,10 @@ function dayOf(date: string): string {
 export function listPageLastModified(path: string, sections: readonly GiftGuideSection[]): string {
   const days = [TOPIC_PAGES_REWORDED, LIST_CHANGED[path]?.day ?? TOPIC_PAGES_REWORDED];
   for (const section of sections) {
-    for (const { product } of section.items) days.push(dayOf(product.updatedAt || product.createdAt));
+    for (const { product } of section.items) {
+      const day = dayOf(product.updatedAt || product.createdAt);
+      if (day) days.push(day);
+    }
   }
   return days.reduce((newest, day) => (day > newest ? day : newest));
 }

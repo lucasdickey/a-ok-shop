@@ -71,6 +71,10 @@ test("a page's date follows its newest product, and a product on no list moves n
   const created = topicPageSections(AI_RESEARCHER_SHIRTS, withDates(listed, { updatedAt: "", createdAt: "2027-02-01T00:00:00Z" }));
   assert.equal(listPageLastModified(AI_RESEARCHER_SHIRTS.path, created), "2027-02-01");
 
+  // A date that doesn't read as one is passed over, never a failed sitemap.
+  const unreadable = topicPageSections(AI_RESEARCHER_SHIRTS, withDates(listed, { updatedAt: "soon" }));
+  assert.equal(listPageLastModified(AI_RESEARCHER_SHIRTS.path, unreadable), LIST_CHANGED[AI_RESEARCHER_SHIRTS.path].day);
+
   const unlisted = getAllProducts().find((product) => !LIST_PAGES.some((page) => page.sections().some((s) => s.items.some((i) => i.product.handle === product.handle))));
   assert.ok(unlisted, "a product on no list page");
   const newer = withDates(unlisted.handle, { updatedAt: "2027-03-01T00:00:00Z" });
