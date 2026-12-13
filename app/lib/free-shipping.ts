@@ -52,6 +52,28 @@ export function showsFreeShippingPick(input: {
   return Number.isFinite(input.subtotalCents) && input.subtotalCents > 0 && !freeShippingProgress(input.subtotalCents).qualifies;
 }
 
+/**
+ * Standard shipping to the US or Canada for a subtotal, in cents: free from the threshold, else the flat
+ * rate, decided on the subtotal before any promotion code. Checkout charges exactly this (priceStoreCart in
+ * app/lib/store-checkout.ts), and the cart shows it.
+ */
+export function standardShippingCents(subtotalCents: number): number {
+  return subtotalCents < FREE_SHIPPING_THRESHOLD_CENTS ? FLAT_SHIPPING_CENTS : 0;
+}
+
+export type CartTotal = { subtotalCents: number; shippingCents: number; totalCents: number };
+
+/**
+ * What an order to the US or Canada costs, as checkout charges it before any promotion code: the subtotal plus
+ * standard shipping, or plus express when the shopper ticked it (`expressCents`, from expressCartCents in
+ * app/lib/shipping.ts). The cart's total and the agent tool's cart answer both read this.
+ */
+export function cartTotal(subtotalCents: number, expressCents?: number): CartTotal {
+  const subtotal = Number.isFinite(subtotalCents) ? Math.max(0, Math.round(subtotalCents)) : 0;
+  const shippingCents = expressCents === undefined ? standardShippingCents(subtotal) : expressCents;
+  return { subtotalCents: subtotal, shippingCents, totalCents: subtotal + shippingCents };
+}
+
 /** "$20.00" */
 export function formatCents(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
