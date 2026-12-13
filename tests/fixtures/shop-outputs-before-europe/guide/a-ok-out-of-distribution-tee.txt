@@ -1,0 +1,52 @@
+# A-OK Out of Distribution Tee
+
+- Price: $30.00
+- Category: Tees
+- Colors: Red, Yellow, Black, White
+- Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- Web page: https://a-ok.ai/products/a-ok-out-of-distribution-tee
+- Ships to: the US and Canada, in every color
+
+The ape as a chunky 8-bit sprite, one step past the edge of the level and out over the unrendered grid. No printed words. A Bella + Canvas 3001 tee in Red, Yellow, Black and White.
+
+## Photos
+
+![Red A-OK Out of Distribution Tee, worn by a model](https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-red.webp) (Red)
+![Yellow A-OK Out of Distribution Tee, worn by a model](https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-yellow.webp) (Yellow)
+![Black A-OK Out of Distribution Tee, worn by a model](https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-black.webp) (Black)
+![White A-OK Out of Distribution Tee, worn by a model](https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-white.webp) (White)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/a-ok-out-of-distribution-tee?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/a-ok-out-of-distribution-tee?src=agents, then `add_to_cart` with `{"handle":"a-ok-out-of-distribution-tee","color":"Red","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/47200000000228 | Red | XS | yes |
+| gid://a-ok/ProductVariant/47200000000229 | Red | S | yes |
+| gid://a-ok/ProductVariant/47200000000230 | Red | M | yes |
+| gid://a-ok/ProductVariant/47200000000231 | Red | L | yes |
+| gid://a-ok/ProductVariant/47200000000232 | Red | XL | yes |
+| gid://a-ok/ProductVariant/47200000000233 | Red | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000234 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000235 | Yellow | S | yes |
+| gid://a-ok/ProductVariant/47200000000236 | Yellow | M | yes |
+| gid://a-ok/ProductVariant/47200000000237 | Yellow | L | yes |
+| gid://a-ok/ProductVariant/47200000000238 | Yellow | XL | yes |
+| gid://a-ok/ProductVariant/47200000000239 | Yellow | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000240 | Black | XS | yes |
+| gid://a-ok/ProductVariant/47200000000241 | Black | S | yes |
+| gid://a-ok/ProductVariant/47200000000242 | Black | M | yes |
+| gid://a-ok/ProductVariant/47200000000243 | Black | L | yes |
+| gid://a-ok/ProductVariant/47200000000244 | Black | XL | yes |
+| gid://a-ok/ProductVariant/47200000000245 | Black | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000246 | White | XS | no |
+| gid://a-ok/ProductVariant/47200000000247 | White | S | yes |
+| gid://a-ok/ProductVariant/47200000000248 | White | M | yes |
+| gid://a-ok/ProductVariant/47200000000249 | White | L | yes |
+| gid://a-ok/ProductVariant/47200000000250 | White | XL | yes |
+| gid://a-ok/ProductVariant/47200000000251 | White | 2XL | yes |

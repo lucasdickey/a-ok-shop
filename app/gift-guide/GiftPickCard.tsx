@@ -1,12 +1,12 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import type { CardProduct } from '@/app/lib/card-product';
 import ProductCard from '@/app/components/product/ProductCard';
+import ProductLink from '@/app/components/product/ProductLink';
 import { useCart } from '@/app/components/cart/CartProvider';
 import { cartLineFor, lineInputs, quickAddOptions } from '@/app/lib/cart-line';
-import { rememberSourceTagIfNone, withSourceTag } from '@/app/lib/source-tag';
+import { rememberSourceTagIfNone } from '@/app/lib/source-tag';
 
 /*
  * A gift guide card with its own Add: pick a colour (where there is more than one) and a size, and add
@@ -43,10 +43,6 @@ export default function GiftPickCard({
   const sizes = options.sizesIn(color);
   const chosenSize = sizes.includes(size) ? size : '';
   const id = `gift-${product.handle}`;
-  const productHref = withSourceTag(
-    color ? `/products/${product.handle}?color=${encodeURIComponent(color)}` : `/products/${product.handle}`,
-    sourceTag
-  );
 
   const add = () => {
     if (!chosenSize) {
@@ -145,9 +141,9 @@ export default function GiftPickCard({
       <p id={`${id}-status`} role="status" className="mt-1 min-h-[1.25rem] text-sm font-semibold text-primary">
         {shownMessage}
       </p>
-      <Link href={productHref} className="text-link text-sm">
+      <ProductLink handle={product.handle} color={color} sourceTag={sourceTag} className="text-link text-sm">
         {options.colors.length === 1 && color ? `In ${color}. ` : ''}Size chart and details
-      </Link>
+      </ProductLink>
     </div>
   );
 }

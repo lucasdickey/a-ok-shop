@@ -1,4 +1,4 @@
-import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS } from "@/app/lib/shipping";
+import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_COUNTRIES, normaliseCountry } from "@/app/lib/shipping";
 
 /*
  * The cart's free-shipping note (app/components/cart/FreeShippingNote.tsx): how far a cart is
@@ -32,6 +32,24 @@ export function freeShippingProgress(subtotalCents: number): FreeShippingProgres
     remainingCents,
     percent: Math.min(100, Math.floor((subtotal * 100) / FREE_SHIPPING_THRESHOLD_CENTS)),
   };
+}
+
+/**
+ * Whether the cart suggests one item that takes it to free shipping (app/components/cart/FreeShippingPick.tsx,
+ * picked by app/lib/free-shipping-pick.ts): a cart with something in it, still under the mark, for a visitor
+ * known to be in a country the mark holds for (the US or Canada), on standard shipping. Express is charged on
+ * every order, so with it ticked the cart says nothing about free shipping and suggests nothing for it.
+ */
+export function showsFreeShippingPick(input: {
+  express: boolean;
+  country: string | null | undefined;
+  subtotalCents: number;
+  lineCount: number;
+}): boolean {
+  const country = normaliseCountry(input.country);
+  if (input.express || input.lineCount <= 0 || !country) return false;
+  if (!(SHIPPING_COUNTRIES as readonly string[]).includes(country)) return false;
+  return Number.isFinite(input.subtotalCents) && input.subtotalCents > 0 && !freeShippingProgress(input.subtotalCents).qualifies;
 }
 
 /** "$20.00" */

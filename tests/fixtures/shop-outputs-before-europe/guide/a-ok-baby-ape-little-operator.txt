@@ -1,0 +1,42 @@
+# Baby Ape — Little Operator
+
+- Price: $30.00
+- Category: Tees
+- Colors: White, Natural
+- Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- Web page: https://a-ok.ai/products/a-ok-baby-ape-little-operator
+- Ships to: the US and Canada, but Natural ships to the US only, and so does any cart holding it (we can't yet promise delivery to Canada within two weeks)
+
+Small model. Big plans. The A-OK baby ape arrives in a red hoodie, signature cap, and oversized headphones. Backpack full of potential. Confidence well ahead of the training data.
+
+## Photos
+
+![White Baby Ape — Little Operator tee: a red, black and cream baby ape in an A-OK cap, headphones, a microchip hoodie and a backpack](https://a-ok.ai/images/products/a-ok-baby-ape-little-operator-0.webp) (White)
+![Natural (off-white) Baby Ape — Little Operator tee: a red, black and cream baby ape in an A-OK cap, headphones, a microchip hoodie and a backpack](https://a-ok.ai/images/products/a-ok-baby-ape-little-operator-1.webp) (Natural)
+![Person wearing the white Baby Ape — Little Operator tee in a studio](https://a-ok.ai/images/products/a-ok-baby-ape-little-operator-2.webp) (White)
+![Person wearing the natural Baby Ape — Little Operator tee in a studio](https://a-ok.ai/images/products/a-ok-baby-ape-little-operator-3.webp) (Natural)
+![Person wearing the white Baby Ape — Little Operator tee outdoors](https://a-ok.ai/images/products/a-ok-baby-ape-little-operator-4.webp) (White)
+![Person wearing the natural Baby Ape — Little Operator tee outdoors](https://a-ok.ai/images/products/a-ok-baby-ape-little-operator-5.webp) (Natural)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/a-ok-baby-ape-little-operator?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/a-ok-baby-ape-little-operator?src=agents, then `add_to_cart` with `{"handle":"a-ok-baby-ape-little-operator","color":"White","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/47200000000013 | White | XS | no |
+| gid://a-ok/ProductVariant/47200000000014 | White | S | yes |
+| gid://a-ok/ProductVariant/47200000000015 | White | M | yes |
+| gid://a-ok/ProductVariant/47200000000016 | White | L | yes |
+| gid://a-ok/ProductVariant/47200000000017 | White | XL | yes |
+| gid://a-ok/ProductVariant/47200000000018 | White | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000019 | Natural | XS | yes |
+| gid://a-ok/ProductVariant/47200000000020 | Natural | S | yes |
+| gid://a-ok/ProductVariant/47200000000021 | Natural | M | yes |
+| gid://a-ok/ProductVariant/47200000000022 | Natural | L | yes |
+| gid://a-ok/ProductVariant/47200000000023 | Natural | XL | yes |
+| gid://a-ok/ProductVariant/47200000000024 | Natural | 2XL | yes |

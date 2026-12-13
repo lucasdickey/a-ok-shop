@@ -3,6 +3,8 @@ import type { FulfilmentResult } from "@/app/lib/printful";
 import { parseSourceTag } from "@/app/lib/source-tag";
 import { giftMessageFromSession } from "@/app/lib/gift-message";
 import { EXPRESS_COUNTRY, EXPRESS_SPEED, SHIPPING_SPEED_KEY, phoneFromSession } from "@/app/lib/shipping";
+import { PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS, addBusinessDays, shopToday } from "@/app/lib/christmas-delivery";
+import { EXPRESS_BUSINESS_DAYS, expressLongestBusinessDays } from "@/app/lib/delivery-time";
 
 /*
  * A paid order as the Stripe webhook (app/api/stripe/webhook/route.ts) sees it, and the emails
@@ -280,12 +282,20 @@ function giftNoteHtml(message: string): string {
 /** An email about one order: a heading, what to do, then everything needed to place it. */
 /**
  * What heads an express order's email, above everything else, so a hand-placed order is placed express.
+ *
+ * It also gives the day the buyer was told the order arrives by (checkout's express estimate, counted
+ * from the day they paid) and the day to place it for Printful's express to make that. An order goes
+ * to the owner by hand when Printful offers it no Express rate (app/lib/printful.ts, sendToPrintful),
+ * and placed at standard speed it could arrive after that day, so the email says so plainly.
  */
 export function expressLines(order: Order): string[] {
   if (!order.express) return [];
   // Express checkouts take US addresses only since 11 December 2026; one opened before then could take
   // a Canadian address, and express is priced for the US.
   const country = order.shippingAddress?.country?.toUpperCase() || "";
+  const paidDay = shopToday(order.createdAt);
+  const placeBy = dayWords(addBusinessDays(paidDay, PLACING_BUSINESS_DAYS));
+  const arriveBy = dayWords(addBusinessDays(paidDay, expressLongestBusinessDays(PLACING_BUSINESS_DAYS)));
   return [
     `EXPRESS SHIPPING: the buyer paid ${formatAmount(order.amountShipping)} for Express. Ship it with Printful's Express method, not standard.`,
     ...(country && country !== EXPRESS_COUNTRY
@@ -294,7 +304,16 @@ export function expressLines(order: Order): string[] {
         ]
       : []),
     ...(order.customerPhone ? [] : ["The buyer gave no phone number, which Printful's Express needs."]),
+    `ARRIVE BY ${arriveBy}: checkout told the buyer to allow up to ${expressLongestBusinessDays(PLACING_BUSINESS_DAYS)} business days. Place it with Printful by ${placeBy}, as Printful's Express takes up to ${EXPRESS_BUSINESS_DAYS.slowest} business days from then.`,
+    `IF PRINTFUL OFFERS NO EXPRESS for this order, standard takes up to ${SLOWEST_BUSINESS_DAYS.US} business days and would arrive after ${arriveBy}. Pick Printful's fastest rate that still arrives by then. If none does, the buyer paid for a time Printful can't meet: decide what to tell them before placing it.`,
   ];
+}
+
+/** "Monday, December 22" for a calendar day written YYYY-MM-DD. */
+function dayWords(day: string): string {
+  return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(
+    new Date(`${day}T12:00:00Z`)
+  );
 }
 
 function orderEmail(order: Order, subject: string, heading: string, actionLines: string[]): OwnerEmail {

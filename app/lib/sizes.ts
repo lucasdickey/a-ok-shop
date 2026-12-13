@@ -78,3 +78,35 @@ export function sizesOnSale(product: SizedProduct): string[] {
   });
   return sizesInColor(getClothingSizes(product), variants);
 }
+
+/** What withSizesOnSale reads and returns: a sized product with its options and each variant's sale flag. */
+type ProductWithOptions = SizedProduct & { options?: readonly { name: string; values: readonly string[] }[] };
+
+/**
+ * A product as the agent catalog feeds hand it out (/api/acp/catalog, /api/mpp/catalog and
+ * /api/catalog): its Size option holds only sizesOnSale, and a variant whose size the blank lacks
+ * (getClothingSizes) reads as off sale, as checkout refuses both. The catalog's own size list can
+ * name more, such as XS on the Operator Turnaround hoodie, whose Chaser blank has no XS, or on the
+ * Virtual Machine tee, sold only in White, where XS is off sale. A product that takes no size is
+ * returned as it is.
+ */
+export function withSizesOnSale<P extends ProductWithOptions>(product: P): P {
+  if (!isClothing(product.productType, product.tags ?? [])) return product;
+  const onSale = sizesOnSale(product);
+  const blank = getClothingSizes(product);
+  const isSize = (name: string) => name.toLowerCase() === "size";
+  return {
+    ...product,
+    options: product.options?.map((option) =>
+      isSize(option.name) ? { ...option, values: option.values.filter((value) => onSale.includes(value)) } : option
+    ),
+    variants: {
+      ...product.variants,
+      edges: product.variants.edges.map((edge) => {
+        const size = edge.node.selectedOptions?.find((o) => isSize(o.name))?.value;
+        if (!size || blank.includes(size) || !edge.node.availableForSale) return edge;
+        return { ...edge, node: { ...edge.node, availableForSale: false } };
+      }),
+    },
+  };
+}

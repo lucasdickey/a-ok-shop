@@ -32,7 +32,7 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
 import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
 import { POST as mppPurchase } from "@/app/api/mpp/purchase/route";
 import { GET as visitorCountry } from "@/app/api/visitor-country/route";
-import { shopOutputs } from "./support/shop-outputs";
+import { readSavedOutputs, shopOutputs } from "./support/shop-outputs";
 
 /*
  * With a European country's setting on (app/lib/europe.ts), only its allowed products and colors can
@@ -411,7 +411,7 @@ test("two weeks: the UK, the Netherlands and Germany fit today; Norway only once
 // The US and Canada stay exactly as they were, with countries on
 
 test("with all four countries on, every US and Canada quote and Stripe session is exactly as before", async () => {
-  const before: Record<string, string> = JSON.parse(readFileSync("tests/fixtures/shop-outputs-before-europe.json", "utf8"));
+  const before = readSavedOutputs();
   await withOpen(EUROPE_COUNTRIES, async () => {
     const now = await quietly(() => shopOutputs());
     const homeKeys = Object.keys(before).filter(
@@ -761,12 +761,14 @@ test("with Norway on, the agent guides say which pieces go there, at what charge
     assert.match(teamShippingLine(), /Norway: shipping \$15\.99 on every order\. Allow up to 12 business days\./);
 
     const jsonLd = buildProductJsonLd(getProductByHandle("a-ok-sovereign-tee")!);
-    const details = [jsonLd.offers.shippingDetails].flat();
-    assert.equal(details.length, 2);
-    assert.equal(details[1].shippingRate.value, "15.99");
+    const countryOf = (detail: { shippingDestination: { addressCountry: string }[] }) => detail.shippingDestination[0].addressCountry;
+    const details = jsonLd.offers.shippingDetails;
+    const norway = details.filter((detail) => countryOf(detail) === "NO");
+    assert.equal(norway.length, 1);
+    assert.equal(norway[0].shippingRate.value, "15.99");
     assert.deepEqual(jsonLd.offers.hasMerchantReturnPolicy.applicableCountry, ["US", "CA", "NO"]);
     const slow = buildProductJsonLd(getProductByHandle("a-ok-fuzzy-spectrum-sweatshirt")!);
-    assert.equal(Array.isArray(slow.offers.shippingDetails), false);
+    assert.ok(slow.offers.shippingDetails.every((detail) => countryOf(detail) !== "NO"));
   }, { automatic: true });
 });
 

@@ -1,0 +1,27 @@
+{
+  "dry_run": true,
+  "would_create": "stripe_checkout_session",
+  "currency": "usd",
+  "line_items": [
+    {
+      "name": "Ape-ocalypse Drip — Dress for the Unknown - Beige / XS",
+      "quantity": 1,
+      "unit_amount_cents": 7500,
+      "variant_id": "gid://a-ok/ProductVariant/46793011691739",
+      "size": "XS",
+      "color": "Beige"
+    }
+  ],
+  "subtotal_cents": 7500,
+  "shipping_cents": 0,
+  "total_before_tax_cents": 7500,
+  "shipping_countries": [
+    "US"
+  ],
+  "us_only_items": [
+    "Ape-ocalypse Drip — Dress for the Unknown in Beige"
+  ],
+  "visitor_country": null,
+  "ships_to_visitor_country": null,
+  "note": "Dry run: no Stripe session was created and nothing was charged. Send the same request without dry_run to get a checkout link. This cart ships to addresses in the US; the shopper enters the address on Stripe's page. Tax and promotion codes are applied there too. We can't yet promise delivery to Canada within two weeks for Ape-ocalypse Drip — Dress for the Unknown in Beige, so this order ships to US addresses only."
+}
