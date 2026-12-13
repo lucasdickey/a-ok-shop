@@ -173,17 +173,25 @@ export function agentDeliveryLines(placingDays: number = PLACING_BUSINESS_DAYS):
  *
  * Printful offers no express on the embroidered cap or the Operator Turnaround hoodie (its draft
  * orders quoted none, alone or with a tee, 11 December 2026), so no cart that holds either offers it.
+ * Nor does the Fuzzy Spectrum sweatshirt: it has no usable print file, so the owner places it by hand
+ * once its original art is found, and the express total (placing wait plus Printful's express) can't
+ * be promised for it.
  */
 
 /** Printful's express to US addresses, in business days, making included. */
 export const EXPRESS_BUSINESS_DAYS = { fastest: 3, slowest: 8 } as const;
 
 /**
- * Products Printful won't ship express: the embroidered cap, and the Operator Turnaround hoodie, whose
- * Stanley/Stella Chaser blank gets no express offer. Kept here, not read from the catalog, so the
- * browser can use it; a test checks it against the catalog's embroidered products.
+ * Products that never go express: two that Printful won't ship express (the embroidered cap, and the
+ * Operator Turnaround hoodie, whose Stanley/Stella Chaser blank gets no express offer), and the Fuzzy
+ * Spectrum sweatshirt, which has no usable print file to place in time. Kept here, not read from the
+ * catalog, so the browser can use it; a test checks it against the catalog's embroidered products.
  */
-export const NO_EXPRESS_HANDLES: ReadonlySet<string> = new Set(["a-ok-cap", "a-ok-operator-turnaround-hoodie"]);
+export const NO_EXPRESS_HANDLES: ReadonlySet<string> = new Set([
+  "a-ok-cap",
+  "a-ok-operator-turnaround-hoodie",
+  "a-ok-fuzzy-spectrum-sweatshirt",
+]);
 
 /**
  * Whether express can be offered for these products (a cart's lines, or one product): not for no
@@ -220,7 +228,8 @@ export function expressCostLine(): string {
     "You choose it in your cart before checkout, which then asks for a phone number for the carrier. It isn't " +
     // The Operator Turnaround hoodie, also never shipped express, is off sale until its art is redrawn: when it is
     // back, say "the embroidered cap or the Operator Turnaround hoodie" again.
-    "offered on orders with the embroidered cap, which our print partner doesn't ship express."
+    "offered on orders with the embroidered cap, which our print partner doesn't ship express, or with the " +
+    "Fuzzy Spectrum sweatshirt, which we can't place with our print partner in time for express."
   );
 }
 
