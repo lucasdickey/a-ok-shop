@@ -32,8 +32,9 @@ export const metadata: Metadata = {
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
   icons: {
-    icon: [{ url: "/images/a-ok-o-face.png" }],
-    apple: [{ url: "/images/a-ok-o-face.png" }],
+    // Small copies of /images/a-ok-o-face.png, so each page skips the 263 KB original.
+    icon: [{ url: "/images/a-ok-o-face-64.png", sizes: "64x64", type: "image/png" }],
+    apple: [{ url: "/images/a-ok-o-face-180.png", sizes: "180x180", type: "image/png" }],
   },
   // The site-wide card, for pages without their own. Pages set their own address (app/lib/share.ts).
   openGraph: {
