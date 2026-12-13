@@ -4,12 +4,12 @@
       "price_data": {
         "currency": "usd",
         "product_data": {
-          "name": "A-OK 2034 Prophecy Hoodie - White / XS",
+          "name": "A-OK 2034 Prophecy Hoodie - White / S",
           "images": [
             "https://a-ok.ai/images/products/1984-ape-white-front.webp"
           ],
           "metadata": {
-            "size": "XS",
+            "size": "S",
             "color": "White",
             "variantId": "gid://a-ok/ProductVariant/46776422203611",
             "sku": ""
