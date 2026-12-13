@@ -55,12 +55,15 @@ test("the rule follows the shop's maker record: listed makers in, the rest out",
   for (const handle of [
     "a-ok-long-running-tee",
     "a-ok-escape-key-hoodie",
-    "a-ok-operator-turnaround-hoodie",
     "a-ok-baby-ape-little-operator",
     "a-ok-cap",
   ]) {
     assert.equal(isFairMade(byHandle.get(handle)!), true, handle);
   }
+  // The Stanley/Stella Chaser hoodie, Operator Turnaround, is off sale until its art is redrawn: read from its kept record.
+  const chaser = getProductByHandle("a-ok-operator-turnaround-hoodie", { includeArchived: true });
+  assert.ok(chaser?.archived, "the Operator Turnaround hoodie is archived");
+  assert.equal(isFairMade(chaser), true, "the Chaser's maker is listed");
   // On no list: all-over prints (archived since 10 December 2026, so read from their kept records; still out
   // if they come back), the Cotton Heritage sweatshirts, and older products whose garment no record names.
   for (const handle of ["a-ok-paperclip-maximizer-hoodie", "a-ok-caps-lock-tee", "a-ok-multithreaded-tee", "a-ok-multithreaded-hoodie"]) {
