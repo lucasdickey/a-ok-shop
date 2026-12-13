@@ -142,6 +142,11 @@ export const PRINT_AREAS: Record<string, { blank: string; inches: [number, numbe
     inches: [12, 16],
     source: "Printful's product page, read 8 Dec 2026",
   },
+  "Long Sleeve T-Shirts": {
+    blank: "Bella + Canvas 3501",
+    inches: [12, 16],
+    source: "Printful's product page, File guidelines tab, read 10 Dec 2026",
+  },
 };
 
 /** Printful's lowest resolution for a print file. */

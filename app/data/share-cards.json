@@ -110,6 +110,16 @@
       "photo": "/images/products/a-ok-deepfake-hoodie-red.webp",
       "sizes": "S–2XL"
     },
+    "a-ok-deepfake-long-sleeve-tee": {
+      "file": "/images/share/a-ok-deepfake-long-sleeve-tee.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Deepfake",
+      "line": "",
+      "price": "$40",
+      "photo": "/images/products/a-ok-deepfake-long-sleeve-tee-black.webp",
+      "sizes": "S–2XL"
+    },
     "a-ok-deepfake-tee": {
       "file": "/images/share/a-ok-deepfake-tee.jpg",
       "width": 1200,
@@ -280,6 +290,16 @@
       "photo": "/images/products/a-ok-local-minimum-tee-red.webp",
       "sizes": "XS–2XL"
     },
+    "a-ok-long-context-long-sleeve-tee": {
+      "file": "/images/share/a-ok-long-context-long-sleeve-tee.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Long Context",
+      "line": "",
+      "price": "$40",
+      "photo": "/images/products/a-ok-long-context-long-sleeve-tee-black.webp",
+      "sizes": "S–2XL"
+    },
     "a-ok-long-context-tee": {
       "file": "/images/share/a-ok-long-context-tee.jpg",
       "width": 1200,
@@ -289,6 +309,16 @@
       "price": "$30",
       "photo": "/images/products/a-ok-long-context-tee-black.webp",
       "sizes": "XS–2XL"
+    },
+    "a-ok-long-running-long-sleeve-tee": {
+      "file": "/images/share/a-ok-long-running-long-sleeve-tee.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Long-Running",
+      "line": "",
+      "price": "$40",
+      "photo": "/images/products/a-ok-long-running-long-sleeve-tee-black.webp",
+      "sizes": "S–2XL"
     },
     "a-ok-long-running-tee": {
       "file": "/images/share/a-ok-long-running-tee.jpg",

@@ -59,6 +59,7 @@ export function garmentOf(product: { productType: string }): string {
   const type = product.productType.toLowerCase();
   if (type.includes("sweatshirt") || type.includes("crewneck")) return "sweatshirt";
   if (type.includes("hoodie")) return "hoodie";
+  if (type.includes("long sleeve")) return "long-sleeve tee";
   if (type.includes("shirt") || type.includes("tee")) return "tee";
   return type;
 }
@@ -160,6 +161,9 @@ function scorePair(
     reason = { kind: "other-garment", garment: garmentOf(candidate) };
   } else if (theme >= MIN_THEME_SCORE) {
     reason = tagText ? { kind: "theme", tag: tagText } : { kind: "theme" };
+    // A design sold on two garments has the same tags on both: show the shopper's own kind of garment
+    // (a tee on a tee's page). Too small to reorder two different designs, bar an exact tie.
+    if (garmentOf(base) === garmentOf(candidate)) theme += 0.001;
   } else if (shared.length > 0) {
     reason = { kind: "colour", colour: shared[0] };
   } else if (familyOf(base) === familyOf(candidate)) {

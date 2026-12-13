@@ -38,6 +38,9 @@ Each lists the products above as JSON, with only the sizes checkout sells.
 
 ## Tees
 
+- [A-OK Deepfake Long Sleeve Tee](https://a-ok.ai/products/a-ok-deepfake-long-sleeve-tee.md): $40.00; 5 colors; sizes S, M, L, XL, 2XL; White and Red ship to the US only; web page https://a-ok.ai/products/a-ok-deepfake-long-sleeve-tee
+- [A-OK Long-Running Long Sleeve Tee](https://a-ok.ai/products/a-ok-long-running-long-sleeve-tee.md): $40.00; 3 colors; sizes S, M, L, XL, 2XL; Red ships to the US only; web page https://a-ok.ai/products/a-ok-long-running-long-sleeve-tee
+- [A-OK Long Context Long Sleeve Tee](https://a-ok.ai/products/a-ok-long-context-long-sleeve-tee.md): $40.00; 4 colors; sizes S, M, L, XL, 2XL; White ships to the US only; web page https://a-ok.ai/products/a-ok-long-context-long-sleeve-tee
 - [A-OK Sovereign Tee](https://a-ok.ai/products/a-ok-sovereign-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-sovereign-tee
 - [A-OK Full Pads Tee](https://a-ok.ai/products/a-ok-full-pads-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-full-pads-tee
 - [A-OK Long-Running Tee](https://a-ok.ai/products/a-ok-long-running-tee.md): $30.00; 5 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-long-running-tee

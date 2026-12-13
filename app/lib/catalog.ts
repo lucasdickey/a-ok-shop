@@ -407,12 +407,12 @@ const MIN_FEATURED = 4;
 
 /**
  * The graphic a product carries, read from its title: "A-OK Multithreaded Tee" and "A-OK Multithreaded Hoodie"
- * are the same design on two garments.
+ * are the same design on two garments, and so are "A-OK Deepfake Tee" and "A-OK Deepfake Long Sleeve Tee".
  */
 export function designOf(product: { title: string }): string {
   return product.title
     .toLowerCase()
-    .replace(/\s+(all-over(\s+print)?\s+)?(t-shirt|tee|shirt|hoodie|sweatshirt|crewneck|crew neck|sweater)$/, "")
+    .replace(/\s+(all-over(\s+print)?\s+|long[- ]sleeve\s+)?(t-shirt|tee|shirt|hoodie|sweatshirt|crewneck|crew neck|sweater)$/, "")
     .trim();
 }
 
