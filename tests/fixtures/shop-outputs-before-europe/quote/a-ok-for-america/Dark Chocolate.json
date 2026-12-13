@@ -4,7 +4,7 @@
   "currency": "usd",
   "line_items": [
     {
-      "name": "A-OK For America - Dark Chocolate / S",
+      "name": "A-OK For America Hoodie - Dark Chocolate / S",
       "quantity": 1,
       "unit_amount_cents": 6000,
       "variant_id": "gid://a-ok/ProductVariant/aok-america-S-DarkChocolate",
@@ -19,9 +19,9 @@
     "US"
   ],
   "us_only_items": [
-    "A-OK For America in Dark Chocolate"
+    "A-OK For America Hoodie in Dark Chocolate"
   ],
   "visitor_country": null,
   "ships_to_visitor_country": null,
-  "note": "Dry run: no Stripe session was created and nothing was charged. Send the same request without dry_run to get a checkout link. This cart ships to addresses in the US; the shopper enters the address on Stripe's page. Tax and promotion codes are applied there too. We can't yet promise delivery to Canada within two weeks for A-OK For America in Dark Chocolate, so this order ships to US addresses only."
+  "note": "Dry run: no Stripe session was created and nothing was charged. Send the same request without dry_run to get a checkout link. This cart ships to addresses in the US; the shopper enters the address on Stripe's page. Tax and promotion codes are applied there too. We can't yet promise delivery to Canada within two weeks for A-OK For America Hoodie in Dark Chocolate, so this order ships to US addresses only."
 }

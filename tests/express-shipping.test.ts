@@ -201,7 +201,11 @@ describe("express price and times", () => {
     // Fuzzy Spectrum has no usable print file: the owner places it by hand, so no express time holds for it.
     const placedByHand = ["a-ok-fuzzy-spectrum-sweatshirt"];
     assert.deepEqual(Array.from(NO_EXPRESS_HANDLES).sort(), [...embroidered, ...noExpressBlanks, ...placedByHand].sort());
-    for (const handle of placedByHand) assert.equal(getProductByHandle(handle)?.printful ?? null, null, `${handle} has no print file`);
+    for (const handle of placedByHand) {
+      const record = catalog.products.edges.find(({ node }) => node.handle === handle)?.node;
+      assert.ok(record, `${handle} is in the catalog`);
+      assert.equal(record.printful ?? null, null, `${handle} has no print file`);
+    }
     assert.ok(NO_EXPRESS_HANDLES.has(CAP));
     assert.ok(embroidered.includes(CAP));
     // The Chaser hoodie is off sale until its art is redrawn; its record stays, and so does its no-express rule.
