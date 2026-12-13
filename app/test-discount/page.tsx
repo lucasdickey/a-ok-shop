@@ -1,6 +1,10 @@
+import { notFound } from "next/navigation";
 import SpecialOffer from "../components/SpecialOffer";
 
+// A developer's tool: its button makes a real 25% Stripe code without playing the game.
+// Only `next dev` opens it; the live shop, previews and `next start` answer "not found".
 export default function TestDiscountPage() {
+  if (process.env.NODE_ENV !== "development") notFound();
   return (
     <div className="min-h-screen bg-gray-50 p-8">
       <div className="max-w-4xl mx-auto">
