@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { buildProductJsonLd, productMarkdownUrl } from "@/app/lib/agent-docs";
 import { findCatalogVariant, getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { offSaleProductPath } from "@/app/products/categories";
+import { keepSourceTag } from "@/app/lib/source-tag";
 import { productShareMetadata } from "@/app/lib/share";
 import { pickGoesWith, toGoesWithCard } from "@/app/lib/goes-with";
 import { CLOTHING_SIZES, getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
@@ -42,7 +43,8 @@ export default async function ProductPage({
   if (!product) {
     // An off-sale product's page moves for good to its category, so search engines drop the old address.
     const offSale = getProductByHandle(params.handle, { includeArchived: true });
-    if (offSale) permanentRedirect(offSaleProductPath(offSale.productType, offSale.tags));
+    // A post's or ad's tag (?src=x01) goes along, so an old post's link still credits it.
+    if (offSale) permanentRedirect(keepSourceTag(offSaleProductPath(offSale.productType, offSale.tags), searchParams));
     notFound();
   }
 

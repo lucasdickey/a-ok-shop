@@ -5,6 +5,7 @@ import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
 import { thankYouDeliverySteps, type DeliveryCountry } from "@/app/lib/delivery-time";
 import { fetchOrderDelivery } from "@/app/lib/order-ships-to";
 import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
+import { forgetLastingSourceTag } from "@/app/lib/source-tag";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import OrderPicks from "@/app/components/OrderPicks";
@@ -51,6 +52,8 @@ function CheckoutSuccessContent() {
     }
     // Clear the cart after successful checkout
     localStorage.removeItem('cart');
+    // The post or ad that brought this order has its credit; a later order on this device starts afresh.
+    forgetLastingSourceTag();
     let cancelled = false;
     // Where this order could ship (app/lib/order-ships-to.ts), so a US-only order reads the US time
     // alone. The spinner waits for it a little; an answer that comes later updates the steps, and with
