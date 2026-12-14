@@ -22,12 +22,13 @@ import { isUsOnly } from "@/app/lib/us-only";
  * guide's note), free shipping and the flat rate (app/lib/shipping.ts), and the delivery times the
  * thank-you page states (AGENTS_DELIVERY_LINES, kept in step with it by a test).
  *
- * Product links carry the visit tag TEAM_ORDERS_SOURCE_TAG, one of the shop's own tags
+ * A click on a product link keeps the visit tag TEAM_ORDERS_SOURCE_TAG (the link's address stays
+ * plain), one of the shop's own tags
  * (IN_SHOP_SOURCE_TAGS in app/lib/source-tag.ts), so an order that started here shows
  * "Came from: team" in the owner's order email, and never takes a post's or ad's credit.
  */
 
-/** The visit tag on the page's product links. */
+/** The visit tag a click on the page's product links keeps. */
 export const TEAM_ORDERS_SOURCE_TAG = "team";
 
 /** The page's address. */

@@ -6,11 +6,11 @@ import type { TopicPage } from '@/app/lib/topic-pages';
 import { rememberSourceTagIfNone } from '@/app/lib/source-tag';
 
 /*
- * Counts a view of a topic page (its viewedEvent, from app/lib/topic-pages.ts), and keeps the page's
- * visit tag when a product link on it is clicked, as the gift guide and the LLM shirts page do: moving
- * to a product page doesn't reload the site, so the address's tag isn't read on its own. A tag the
- * visit already has, from a post or ad, is kept. The tag and event are passed in, so the catalog stays
- * out of the browser.
+ * Counts a view of a topic page (its viewedEvent, from app/lib/topic-pages.ts), and keeps the
+ * page's visit tag when a product link on it is clicked, as the gift guide and the LLM shirts page
+ * do: moving to a product page doesn't reload the site, and the link carries no tag (search engines
+ * would file the product under it). A tag the visit already has, from a post or ad, is kept. The
+ * tag and event are passed in, so the catalog stays out of the browser.
  */
 export default function TopicPageTracker({
   sourceTag,
@@ -33,7 +33,7 @@ export default function TopicPageTracker({
       onClickCapture={(clicked) => {
         const link = (clicked.target as Element).closest('a[href]');
         const href = link?.getAttribute('href') ?? '';
-        if (href.startsWith('/products/') && href.includes(`src=${sourceTag}`)) {
+        if (href.startsWith('/products/')) {
           rememberSourceTagIfNone(sourceTag);
         }
       }}

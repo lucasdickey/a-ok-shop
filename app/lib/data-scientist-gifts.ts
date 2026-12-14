@@ -13,11 +13,12 @@ import { sectionsFromGroups, type GiftGuideGroup, type GiftGuideSection } from "
  * (MAKERS in app/lib/product-questions.ts): the Bella + Canvas 3001 tee and the Gildan 18500
  * hoodie. The lines are this page's own, not the gift guide's.
  *
- * Product links carry the visit tag DATA_SCIENTISTS_SOURCE_TAG (app/lib/source-tag.ts), so an
+ * A click on a product link keeps the visit tag DATA_SCIENTISTS_SOURCE_TAG (app/lib/source-tag.ts) for the
+ * visit (the link's address stays plain), so an
  * order that started here shows "Came from: data-scientists" in the owner's order email.
  */
 
-/** The visit tag on the page's product links. */
+/** The visit tag a click on the page's product links keeps. */
 export const DATA_SCIENTISTS_SOURCE_TAG = "data-scientists";
 
 /** The page's address, in the words people search for. */

@@ -16,8 +16,6 @@ type ProductCardProps = {
   priority?: boolean;
   /** Garment color to show, from pickTileColors; the first photo shows when unset. */
   color?: string;
-  /** A visit tag for the card's links (?src=, app/lib/source-tag.ts), such as the gift guide's. */
-  sourceTag?: string;
   /** Cards a row on phones: the shop's grid shows two, so its phones ask for a smaller photo. */
   phoneColumns?: 1 | 2;
 };
@@ -30,7 +28,6 @@ export default function ProductCard({
   index = 0,
   priority = false,
   color,
-  sourceTag,
   phoneColumns = 1,
 }: ProductCardProps) {
   const { handle, title, priceRange, images, productType, tags } = product;
@@ -42,8 +39,8 @@ export default function ProductCard({
   const isChestDetail = photo?.presentation === 'chest-detail';
   // The links write the product's own address, so search engines find one steady address per
   // product (the tile's color is picked at random on each visit); a plain click still opens the
-  // color the tile shows (ProductLink).
-  const link = { handle, color: photo?.color, sourceTag };
+  // color the tile shows (ProductLink). A page's visit tag is kept by its tracker, not in the address.
+  const link = { handle, color: photo?.color };
 
   const itemNumber = String(index + 1).padStart(2, '0');
   const categoryLabel = productCardLabel(productType, tags);

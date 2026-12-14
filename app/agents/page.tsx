@@ -12,7 +12,6 @@ import {
   agentsShippingLine,
 } from "@/app/lib/agents-page";
 import { AGENTS_SHARE_IMAGE, shareMetadata } from "@/app/lib/share";
-import { withSourceTag } from "@/app/lib/source-tag";
 import AgentsPageTracker from "./AgentsPageTracker";
 import CopyPrompt from "./CopyPrompt";
 
@@ -133,7 +132,7 @@ export default function AgentsPage() {
           </p>
           <p className="mt-3">
             Rather shop yourself?{" "}
-            <Link href={withSourceTag("/products", AGENTS_SOURCE_TAG)} className={LINK}>
+            <Link href="/products" className={LINK}>
               Everything is here
             </Link>
             .
