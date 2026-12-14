@@ -241,6 +241,50 @@ describe("mapping a paid order to a Printful order", () => {
     }
   });
 
+  it("sends a design printed on the back too with its back file, as Printful's back placement", () => {
+    const plan = planPrintfulOrder(order([line("ape-ocalypse-drip-dress-for-the-unknown", "Navy / L")]), SETTINGS);
+    assert.equal(plan.kind, "order");
+    if (plan.kind !== "order") return;
+    const item = plan.request.items[0];
+    assert.equal(item.variant_id, 5596);
+    assert.deepEqual(item.files?.map((f) => f.type), ["front", "back"]);
+    const paths = item.files!.map((f) => new URL(linkOf(f)).searchParams.get("path"));
+    // Navy takes the light-ink files: black ink is hard to see on it.
+    assert.deepEqual(paths, [
+      "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-print-light-ink.png",
+      "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-back-print-light-ink.png",
+    ]);
+    // A light colour keeps the black-ink files.
+    const white = planPrintfulOrder(order([line("ape-ocalypse-drip-dress-for-the-unknown", "White / L")]), SETTINGS);
+    assert.equal(white.kind, "order");
+    if (white.kind !== "order") return;
+    assert.deepEqual(
+      white.request.items[0].files!.map((f) => new URL(linkOf(f)).searchParams.get("path")),
+      [
+        "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-print.png",
+        "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-back-print.png",
+      ]
+    );
+  });
+
+  it("leaves a back-printed design to the owner when its colour has no back file, or no Printful variant", () => {
+    const hoodie = line("ape-ocalypse-drip-dress-for-the-unknown", "White / M");
+    const design = findCatalogVariant(hoodie.variantId)!.product.printful!;
+    const saved = design.backFiles!;
+    design.backFiles = { ...saved, White: "" };
+    try {
+      const plan = planPrintfulOrder(order([hoodie]), SETTINGS);
+      assert.equal(plan.kind, "by-hand");
+      if (plan.kind === "by-hand") assert.match(plan.reasons[0], /no back print file on record for White/);
+    } finally {
+      design.backFiles = saved;
+    }
+    // Gray has no Printful grey on record, so its variants carry no Printful SKU.
+    const gray = planPrintfulOrder(order([line("ape-ocalypse-drip-dress-for-the-unknown", "Gray / M")]), SETTINGS);
+    assert.equal(gray.kind, "by-hand");
+    if (gray.kind === "by-hand") assert.match(gray.reasons[0], /no Printful variant/);
+  });
+
   it("can't send a front print without a way for Printful to fetch the file", () => {
     const plan = planPrintfulOrder(order([line("a-ok-key-rotation-tee", "Red / M")]), { ...SETTINGS, printFilesToken: undefined });
     assert.equal(plan.kind, "by-hand");

@@ -192,8 +192,9 @@ test("no product held back by the no-sweatshop rule appears; every fair-made pro
   assert.ok(!listed.has(undefined), "every row belongs to a shop product");
   const all = getAllProducts();
   const heldBack = all.filter((product) => !isFairMade(product));
-  // Five until 14 December 2026, when three moved onto fair-made blanks and one was taken off sale (tests/fair-made.test.ts, OFF_THE_LISTS).
-  assert.equal(heldBack.length, 1, "the one product off the labour lists");
+  // Five until 14 December 2026, when three moved onto fair-made blanks and one was taken off sale, and the
+  // Ape-ocalypse hoodie went onto the Gildan 18500: none is off the labour lists today (tests/fair-made.test.ts, OFF_THE_LISTS).
+  assert.equal(heldBack.length, 0, "no product off the labour lists today");
   for (const product of heldBack) assert.ok(!listed.has(product.handle), `${product.handle} is held back`);
   for (const product of listedForAgents(all)) assert.ok(listed.has(product.handle), `${product.handle} is fair-made and on sale`);
 });

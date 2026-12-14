@@ -18,7 +18,7 @@ export default function TermsOfService() {
 
       <div className="prose prose-lg max-w-none">
         <p className="text-gray-600 mb-6">
-          <strong>Effective Date:</strong> December 10, 2026
+          <strong>Effective Date:</strong> December 13, 2026
         </p>
 
         <p className="mb-6">
@@ -84,10 +84,20 @@ export default function TermsOfService() {
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">5. Shipping and Delivery</h2>
           <p className="mb-4">
-            We currently ship to {SHIPPING_REGION}. Some colors ship to US addresses only; the
-            product page says so before you buy.
+            We currently ship to {SHIPPING_REGION}. Every item is printed or
+            embroidered when you order it, and the delivery times below include that.
           </p>
-          <p className="mb-4">Every item is made to order. {deliveryTime()}</p>
+          {/* The same sentence as the checkout note and order email, from app/lib/delivery-time.ts.
+              If its figures change, move the last-updated line at the end of these terms too. */}
+          <p className="mb-4">{deliveryTime()}</p>
+          <p className="mb-4">
+            A few items and colors ship to the US only, because they can&apos;t reach Canada in
+            that time, or we don&apos;t yet know that they can. Their product pages say so.
+          </p>
+          <p className="mb-4">
+            The delivery times are our print partner&apos;s estimates. All of these times are
+            estimates, not guarantees.
+          </p>
           <p className="mb-4">
             Standard shipping in {SHIPPING_REGION} is a flat {formatCents(FLAT_SHIPPING_CENTS)} per order, and
             free on orders of {formatCents(FREE_SHIPPING_THRESHOLD_CENTS)} or more, counted on the
@@ -234,7 +244,7 @@ export default function TermsOfService() {
 
         <div className="mt-12 border-t-2 border-dashed border-dark pt-8">
           <p className="text-sm text-gray-500">
-            These terms of service were last updated on December 10, 2026.
+            These terms of service were last updated on December 13, 2026.
           </p>
           <p className="text-sm text-gray-500 mt-2">
             By using A-OK, you acknowledge that you have read, understood, and agree to be bound
