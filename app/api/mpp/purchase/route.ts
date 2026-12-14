@@ -517,17 +517,9 @@ export async function POST(request: NextRequest) {
       // Each garment blank has its own sizes (some sweatshirts start at S), as in the store checkout.
       if (isClothing(product.productType, product.tags)) {
         const sizes = getClothingSizes(product);
-        if (!item.size) {
-          return NextResponse.json({ error: `Choose a size for ${product.title}: ${sizes.join(', ')}` }, { status: 400 });
-        }
-        if (!sizes.includes(item.size)) {
-          return NextResponse.json(
-            { error: `${product.title} comes in ${sizes.join(', ')}; ${item.size.slice(0, 10)} isn't one of them` },
-            { status: 400 }
-          );
-        }
         // The size is sent apart from the variant, so check it is sold in this variant's color
         // (White XS is off sale while Printful is out of it): app/lib/sizes.ts, sizesInColor.
+        // Every message below names only those sizes, so none offers one that is then refused.
         const optionOf = (node: any, name: string): string | undefined =>
           node.selectedOptions?.find((option: { name: string; value: string }) => option.name.toLowerCase() === name)?.value;
         const color = optionOf(variant, 'color');
@@ -540,8 +532,17 @@ export async function POST(request: NextRequest) {
           })),
           color
         );
+        const where = color ? ` in ${color}` : '';
+        if (!item.size) {
+          return NextResponse.json({ error: `Choose a size for ${product.title}${where}: ${inColor.join(', ')}` }, { status: 400 });
+        }
+        if (!sizes.includes(item.size)) {
+          return NextResponse.json(
+            { error: `${product.title}${where} comes in ${inColor.join(', ')}; ${item.size.slice(0, 10)} isn't one of them` },
+            { status: 400 }
+          );
+        }
         if (!inColor.includes(item.size)) {
-          const where = color ? ` in ${color}` : '';
           return NextResponse.json(
             { error: `${product.title}${where} comes in ${inColor.join(', ')}` },
             { status: 400 }

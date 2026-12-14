@@ -1,5 +1,5 @@
 import { AGENT_ONLY_TAG, designOf, isSameId, type SimpleProduct } from "./catalog";
-import { getClothingSizes, isClothing } from "./sizes";
+import { sizesOnSale } from "./sizes";
 import type { GoesWithCard, GoesWithReason, GoesWithReasonKind } from "./goes-with-card";
 
 export { describeReason, type GoesWithCard, type GoesWithReason, type GoesWithReasonKind } from "./goes-with-card";
@@ -280,7 +280,8 @@ export function toGoesWithCard(
     reason,
     images,
     colors,
-    sizes: isClothing(product.productType, product.tags) ? [...getClothingSizes(product)] : [],
+    // Sizes on sale in any color; the cart narrows them to the pick's color (sizesInColor).
+    sizes: sizesOnSale(product),
     ...(withVariants
       ? {
           variants: product.variants.edges
