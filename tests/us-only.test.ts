@@ -183,9 +183,11 @@ test("products closed in every color ship to the US only", async () => {
 
 test("2034 Prophecy and Keystrokes ship where their blank's colours do, since #261 named their blanks", () => {
   // Gildan 18500 Red, Black and White, and Bella + Canvas 3001 Black: 6-9 business days to Canada.
-  // Keystrokes' Beige (Printful's Soft Cream) and Brown: Canada time not read, so the US only.
+  // Keystrokes' Beige (Printful's Soft Cream) in S to 2XL: 4-7 business days to Canada, read 14 December 2026.
+  // Its XS is slower, so it ships to the US only (tests/us-only-sizes.test.ts).
+  // Its Brown isn't stocked in Canada and takes 9-11, so the US only.
   const reach = { "1984-ape": { Red: ["US", "CA"], Black: ["US", "CA"], White: ["US", "CA"] },
-    "a-ok-the-typewriter": { Black: ["US", "CA"], Beige: ["US"], Brown: ["US"] } } as const;
+    "a-ok-the-typewriter": { Black: ["US", "CA"], Beige: ["US", "CA"], Brown: ["US"] } } as const;
   for (const [handle, colors] of Object.entries(reach)) {
     assert.doesNotMatch(US_ONLY[handle]?.why ?? "", /blank unknown/, handle);
     for (const [color, countries] of Object.entries(colors)) {
@@ -198,7 +200,27 @@ test("2034 Prophecy and Keystrokes ship where their blank's colours do, since #2
     }
   }
   assert.deepEqual(usOnlyColors("1984-ape", ["Red", "Black", "White"]), []);
-  assert.deepEqual(usOnlyColors("a-ok-the-typewriter", ["Black", "Beige", "Brown"]), ["Beige", "Brown"]);
+  assert.deepEqual(usOnlyColors("a-ok-the-typewriter", ["Black", "Beige", "Brown"]), ["Brown"]);
+});
+
+test("the Bella + Canvas 3001 Soft Cream ships to Canada and the Brown doesn't, whichever product sells them", () => {
+  // Printful's Canada times, read 14 December 2026 for product 71: Soft Cream in S to 2XL is stocked in Canada, 4-7
+  // business days in all; its XS (9554) isn't, 9-11, so it ships to the US only (tests/us-only-sizes.test.ts). Brown
+  // isn't stocked there in any size, 9-11. Only Keystrokes sells either today, so the shared-variant test below can't see them.
+  const read: Record<string, boolean> = { 9554: true, 4151: false, 4152: false, 4153: false, 4154: false, 4155: false,
+    9533: true, 4046: true, 4047: true, 4048: true, 4049: true, 4050: true };
+  const found = new Set<string>();
+  for (const product of getAllProducts()) {
+    if (!product.availableForSale) continue;
+    for (const { node } of product.variants.edges) {
+      const printful = /^printful-(\d+)$/.exec(node.sku ?? "")?.[1];
+      if (!node.availableForSale || !printful || !(printful in read)) continue;
+      found.add(printful);
+      const size = node.selectedOptions?.find((option) => option.name.toLowerCase() === "size")?.value;
+      assert.equal(isUsOnly(product.handle, colorOf(node), size), read[printful], `${product.handle} ${colorOf(node)} ${size} (Printful ${printful})`);
+    }
+  }
+  assert.ok(found.size >= 10, `${found.size} of these Printful variants are on sale`);
 });
 
 test("one Printful variant ships to the same places whichever product sells it", () => {

@@ -340,7 +340,7 @@ export function ProductDetails({
         placement="product_page"
         className="mt-1"
         expressOffered={expressFor([product.handle])}
-        lines={[{ handle: product.handle, color: selectedColor }]}
+        lines={[{ handle: product.handle, color: selectedColor, size: chosenSize }]}
         countries={shipsUsOnly ? ['US'] : undefined}
       />
 

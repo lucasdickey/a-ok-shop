@@ -50,12 +50,13 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
   "mixture-of-apes-finetuned-personalities-tee": { colors: ["Green"], why: "Bella + Canvas 3001 Sage: 10-12 business days to Canada" },
 
   // On the 3001 since 14 December 2026 (#261). Its Black ships to Canada like every other 3001 Black (6-9).
-  // Printful's Brown isn't stocked in Canada, like the 18000 Royal and 18500 Sand (10-12 there); Soft Cream (the
-  // shop's Beige) is, but its Canada time, like that of Natural and Heather Dust (10-12), hasn't been read.
-  // Read 14 December 2026, stock by region on Printful's catalogue for product 71.
+  // Soft Cream (the shop's Beige) in S to 2XL (Printful variants 4151-4155) is stocked in Canada and reaches it in
+  // 4-7 business days, making included, so it ships to Canada too. Its XS (9554) isn't stocked there and takes
+  // 9-11, so it ships to the US only, by US_ONLY_SIZES below. Brown (4046-4050) isn't stocked there and
+  // takes 9-11; its XS (9533) is off sale, 9-11 even to the US. Both read 14 December 2026 on Printful's catalogue for product 71.
   "a-ok-the-typewriter": {
-    colors: ["Beige", "Brown"],
-    why: "Bella + Canvas 3001 Soft Cream and Brown: Canada time not read; Brown not stocked in Canada",
+    colors: ["Brown"],
+    why: "Bella + Canvas 3001 Brown, not stocked in Canada: 9-11 business days to Canada",
   },
   // The 2034 Prophecy hoodie is on the Gildan 18500 in Red, Black and White since 14 December 2026 (#261): all
   // three reach Canada in 6-9 business days (read 2026-12-08 for the 18500), so it isn't here.
