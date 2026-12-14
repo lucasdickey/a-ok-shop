@@ -17,11 +17,13 @@
  * the owner's decision.
  *
  * Two weeks first: a country opens only if an order can reach it within two weeks at worst, counting
- * the days an order waits to be placed with Printful (PLACING_BUSINESS_DAYS, app/lib/placing.ts) and
- * Printful's slowest time there. While orders are placed by hand (2 business days), Norway (7-10
+ * the days an order waits to be placed with Printful (europePlacingBusinessDays, app/lib/placing.ts)
+ * and Printful's slowest time there. While orders are placed by hand (2 business days), Norway (7-10
  * business days from Printful, 12 in all, about 16 calendar days) stays closed even with its setting
- * "true", and the server log says so once per run (the build log included). It opens by itself once
- * PLACING_BUSINESS_DAYS is 0. The UK, the Netherlands and Germany fit, at 10 business days exactly.
+ * "true", and the server log says so once per run (the build log included). It opens by itself at
+ * the first deploy after automatic Printful orders are fully on for every product and color in
+ * EUROPE_COLORS (europePlacingDays, app/lib/placing-days.ts): the wait is then 0, with no code change.
+ * The UK, the Netherlands and Germany fit, at 10 business days exactly.
  *
  * The settings start NEXT_PUBLIC_ so the browser (the cart's "Ship to" choice, the product page's
  * shipping line, the agent tools) reads the same value as checkout. Next.js reads them when it
@@ -30,7 +32,7 @@
  * Kept free of catalog imports so the browser can read it.
  */
 
-import { PLACING_BUSINESS_DAYS } from "@/app/lib/placing";
+import { europePlacingBusinessDays } from "@/app/lib/placing";
 
 export const EUROPE_COUNTRIES = ["GB", "NL", "DE", "NO"] as const;
 
@@ -141,7 +143,7 @@ export function setPlacingDaysForTests(days: number | undefined): void {
 }
 
 function placingDaysNow(): number {
-  return placingDaysForTests ?? PLACING_BUSINESS_DAYS;
+  return placingDaysForTests ?? europePlacingBusinessDays();
 }
 
 /**
@@ -169,8 +171,8 @@ export function heldEuropeWarning(held: readonly EuropeCountry[], placingDays: n
   return (
     `[europe] ${settings} ${held.length === 1 ? "is" : "are"} "true", but ${europeNames(held)} ${held.length === 1 ? "stays" : "stay"} closed: ` +
     `orders wait up to ${placingDays} business days to be placed with Printful, then take up to ${times}, ` +
-    `over two weeks (${TWO_WEEKS_BUSINESS_DAYS} business days). ${held.length === 1 ? "It opens" : "They open"} once PLACING_BUSINESS_DAYS ` +
-    `(app/lib/placing.ts) is 0, when every paid order reaches Printful on its own.`
+    `over two weeks (${TWO_WEEKS_BUSINESS_DAYS} business days). ${held.length === 1 ? "It opens" : "They open"} at the first deploy after ` +
+    `automatic Printful orders are fully on for every piece that ships to Europe (app/lib/placing-days.ts).`
   );
 }
 
@@ -201,12 +203,13 @@ export function isEuropeCountry(code: unknown): code is EuropeCountry {
  * Printful makes in Europe and delivers there within two weeks (5-8 business days to the Netherlands
  * and Germany, 4-8 to the UK, 7-10 to Norway, read 9 December 2026 at size 2XL). That is every
  * Bella + Canvas 3001 tee and Gildan 18500 hoodie color the shop sells, the Natural, Oat, Gold
- * (Yellow), Sand (Beige) and Dark Chocolate colors that are too slow for Canada included, and the
- * Blueprint sweatshirt (Cotton Heritage M2480, Team Royal).
+ * (Yellow), Sand (Beige) and Dark Chocolate colors that are too slow for Canada included.
  *
  * Left out, so they never ship to Europe: the six all-over prints (11-19 business days), the Fuzzy
- * Spectrum sweatshirt (Khaki, 16-23), the Operator Turnaround hoodie (6-15 at 2XL; L and XL read
- * 5-8, S and M unread), the three older products whose garment nobody has identified, the Mixture of
+ * Spectrum sweatshirt (Khaki, 16-23), the Blueprint sweatshirt (read on the Cotton Heritage M2480; on the
+ * Gildan 18000 since 14 December 2026, not read for Europe), the Operator Turnaround hoodie (6-15 at 2XL; L and XL read
+ * 5-8, S and M unread), the three older products (Hallucinated Keystrokes and 2034 Prophecy, on the 3001 and
+ * 18500 since 14 December 2026, and Ape-ocalypse), not read for Europe, the Mixture of
  * Apes tee (its Gray and Green, Printful's Asphalt and Sage, have no Europe time read), the Baby Ape
  * tee (on the Bella + Canvas 3001 since 10 December 2026, not yet added here), the monthly
  * deal hoodie (garment unrecorded), the sticker and the embroidered cap (sold in the US only, not
@@ -227,7 +230,6 @@ export const EUROPE_COLORS: Readonly<Record<string, readonly string[]>> = {
   "hallucination-club-2026-edition": ["Navy", "Green", "Oat"],
   "a-ok-local-minimum-tee": ["Red", "Yellow", "Blue", "Green", "Black", "White", "Navy"],
   "a-ok-insert-token-tee": ["Red", "Blue", "Green", "Black", "Navy"],
-  "a-ok-blueprint-sweatshirt": ["Team Royal"],
   "a-ok-scaled-up-tee": ["Red", "Blue", "Green", "Black", "Navy"],
   "a-ok-temperature-zero-tee": ["Black"],
   "a-ok-out-of-distribution-tee": ["Red", "Yellow", "Black", "White"],
@@ -262,6 +264,12 @@ export const EUROPE_COLORS: Readonly<Record<string, readonly string[]>> = {
   "a-ok-long-running-tee": ["Red", "Green", "Black", "White", "Navy"],
   "a-ok-full-pads-tee": ["Red", "Yellow", "Green", "White"],
   "a-ok-sovereign-tee": ["Red", "Yellow", "White"],
+  // The next drop: Bella + Canvas 3001 and Gildan 18500 variants already read for Europe. Backprop's
+  // Bone (3001 Heather Natural) wasn't read, so it stays out.
+  "a-ok-refusal-tee": ["Green", "Red", "Black", "Navy"],
+  "a-ok-distilled-tee": ["Red", "Green", "White"],
+  "a-ok-backprop-tee": ["White"],
+  "a-ok-bubble-hoodie": ["Bone", "White"],
 };
 
 /**

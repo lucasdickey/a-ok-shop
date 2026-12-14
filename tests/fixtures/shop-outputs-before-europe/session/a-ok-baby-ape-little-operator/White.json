@@ -1,0 +1,63 @@
+{
+  "line_items": [
+    {
+      "price_data": {
+        "currency": "usd",
+        "product_data": {
+          "name": "Baby Ape — Little Operator - White / S",
+          "images": [
+            "https://a-ok.ai/images/products/a-ok-baby-ape-little-operator-0.webp"
+          ],
+          "metadata": {
+            "size": "S",
+            "color": "White",
+            "variantId": "gid://a-ok/ProductVariant/47200000000014",
+            "sku": "printful-4011"
+          }
+        },
+        "unit_amount": 3000
+      },
+      "quantity": 1
+    }
+  ],
+  "mode": "payment",
+  "success_url": "https://a-ok.ai/checkout/success?session_id={CHECKOUT_SESSION_ID}",
+  "cancel_url": "https://a-ok.ai/products",
+  "shipping_address_collection": {
+    "allowed_countries": [
+      "US",
+      "CA"
+    ]
+  },
+  "shipping_options": [
+    {
+      "shipping_rate_data": {
+        "type": "fixed_amount",
+        "display_name": "Standard shipping",
+        "fixed_amount": {
+          "amount": 999,
+          "currency": "usd"
+        }
+      }
+    }
+  ],
+  "allow_promotion_codes": true,
+  "customer_creation": "always",
+  "metadata": {
+    "source": "a-ok-shop-catalog"
+  },
+  "custom_text": {
+    "submit": {
+      "message": "Made to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US and 6-9 in Canada. In all, allow up to 12 business days in the US and 11 in Canada."
+    }
+  },
+  "branding_settings": {
+    "display_name": "A-OK",
+    "icon": {
+      "type": "url",
+      "url": "https://a-ok.ai/images/a-ok-checkout-icon.png"
+    },
+    "background_color": "#F7F3DF",
+    "button_color": "#C52224"
+  }
+}

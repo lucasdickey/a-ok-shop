@@ -18,6 +18,7 @@ import { productShippingLine } from '@/app/lib/free-shipping';
 import { regionName } from '@/app/lib/shipping';
 import { cartLineFor, optionOf } from '@/app/lib/cart-line';
 import { choiceStorage, saveChoice, savedChoice } from '@/app/lib/product-choice';
+import { withDetailsHeading } from '@/app/lib/description-heading';
 
 type ProductImage = {
   url: string;
@@ -193,6 +194,7 @@ export function ProductDetails({
   selectedColor,
   onColorChange,
   sizeChart,
+  setLine = null,
   restoreChoice = false,
 }: {
   product: any;
@@ -217,6 +219,8 @@ export function ProductDetails({
   onColorChange: (color: string) => void;
   /** Printful's measurements for this garment, when it is known (app/lib/size-charts.ts). */
   sizeChart?: SizeChartData | null;
+  /** The line on sets (app/lib/sets.ts), for a product that goes in one; null otherwise. */
+  setLine?: string | null;
 }) {
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
 
@@ -321,6 +325,8 @@ export function ProductDetails({
       {expressFor([product.handle]) && (
         <p className="mt-1 text-xs text-dark-light">{expressShortLine()}</p>
       )}
+      {/* Sets (app/lib/sets.ts): this item with a second tee, or a tee with the cap, 10% off both. */}
+      {setLine && <p className="mt-1 text-xs text-dark-light">{setLine}</p>}
       {/* Each open European country's charge and time; nothing while every country is closed. */}
       {alsoTo.map((country) => (
         <p key={country} className="mt-1 text-xs text-dark-light">
@@ -409,9 +415,9 @@ export function ProductDetails({
         </h3>
         <div
           dangerouslySetInnerHTML={{
-            __html:
-              product.descriptionHtml ||
-              (product.description
+            __html: product.descriptionHtml
+              ? withDetailsHeading(product.descriptionHtml, product.title)
+              : (product.description
                 ? product.description
                     .replace(/\n/g, '<br />')
                     .replace(/\r/g, '')
@@ -456,6 +462,7 @@ export function ProductPageContent({
   requestedColor,
   goesWith = [],
   sizeChart = null,
+  setLine = null,
 }: {
   product: any;
   images: ProductImage[];
@@ -474,6 +481,8 @@ export function ProductPageContent({
   goesWith?: GoesWithCard[];
   /** Printful's measurements for this garment, when it is known (app/lib/size-charts.ts). */
   sizeChart?: SizeChartData | null;
+  /** The line on sets (app/lib/sets.ts), for a product that goes in one; null otherwise. */
+  setLine?: string | null;
 }) {
   const firstPhotoColor = images[0]?.color;
   const initialColor =
@@ -580,6 +589,7 @@ export function ProductPageContent({
           selectedColor={selectedColor}
           onColorChange={showColor}
           sizeChart={sizeChart}
+          setLine={setLine}
           restoreChoice={!(requestedColor && colorOptions?.includes(requestedColor))}
         />
       </div>

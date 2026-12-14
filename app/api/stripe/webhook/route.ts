@@ -18,9 +18,14 @@ import {
 } from "@/app/lib/paid-orders";
 import { printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
 import { errorForLog, maskEmails } from "@/app/lib/log-safe";
+import { describeErrorForLog, normalizeEmail, STRIPE_CONSENT_TEXT, STRIPE_CONSENT_VERSION } from "@/app/lib/newsletter";
+import { newsletterStorageAvailable, recordConsent } from "@/app/lib/newsletter-store";
 import type { MPPItem } from "@/app/types/mpp";
 import { giftCardEmailLine } from "@/app/lib/gift-card";
+import { isGiftCardSession, issueGiftCode, recheckGiftCodeOfPayment } from "@/app/lib/gift-code";
 import { orderEmailDeliveryLine } from "@/app/lib/delivery-time";
+import { orderPlacingDays } from "@/app/lib/placing-days";
+import { PLACING_BUSINESS_DAYS } from "@/app/lib/placing";
 import { cartShippingCountries } from "@/app/lib/us-only";
 import { isEuropeCountry } from "@/app/lib/europe";
 
@@ -107,6 +112,21 @@ export async function POST(request: NextRequest) {
         break;
       }
 
+      // A gift card refunded or disputed: its unused code is turned off (app/lib/gift-code.ts).
+      // Anything else refunded or disputed is left as it is: no order, email or Printful change.
+      case "charge.refunded":
+      case "charge.dispute.created": {
+        const { payment_intent: paymentIntent } = event.data.object as Stripe.Charge | Stripe.Dispute;
+        const paymentIntentId = typeof paymentIntent === "string" ? paymentIntent : paymentIntent?.id;
+        if (paymentIntentId) {
+          // The event itself counts, even before Stripe's charge shows the dispute.
+          const reported = event.type === "charge.dispute.created" ? "disputed" : "refunded";
+          const answer = await recheckGiftCodeOfPayment(stripeClient, paymentIntentId, reported);
+          if (answer) console.log(`Gift card payment ${paymentIntentId} after ${event.type}: ${answer.status}`);
+        }
+        break;
+      }
+
       default:
         console.log(`Unhandled event type: ${event.type}`);
     }
@@ -132,6 +152,16 @@ async function handlePaidCheckoutSession(stripeClient: Stripe, sessionId: string
 
   if (session.payment_status === "unpaid") return;
 
+  // A gift card has nothing to print or ship: the buyer gets Stripe's receipt and the card's code
+  // (app/lib/gift-code.ts), and it stops here, never reaching Printful or the owner's order email.
+  // A card already paid for gets its code whether the gift card switch is on or off.
+  if (isGiftCardSession(session)) {
+    await runOnce(`order-receipt:${session.id}`, () => ensureCustomerReceipt(stripeClient, session));
+    const answer = await issueGiftCode(stripeClient, session.id);
+    console.log(`Gift card checkout ${session.id}: ${answer ? answer.status : "not a card the shop sells"}`);
+    return;
+  }
+
   const order = toOrder(session, await listAllLineItems(stripeClient, sessionId));
   console.log(
     `Paid order ${order.sessionId} (${order.source}): ${order.items.length} line item(s), ${formatAmount(order.amountTotal)}`
@@ -142,6 +172,45 @@ async function handlePaidCheckoutSession(stripeClient: Stripe, sessionId: string
     ensureCustomerReceipt(stripeClient, session)
   );
   await fulfilPaidOrder(order, paidAt);
+
+  // Last, so it can never hold up the receipt, the owner's alert or the Printful order.
+  await recordCheckoutOptIn(session);
+}
+
+const OPT_IN_SOURCES = new Set(["a-ok-shop-catalog", "monthly-deals"]);
+
+/**
+ * The buyer ticked Stripe Checkout's "keep me updated" box (consent_collection.promotions):
+ * add them to the mailing list. Only an explicit opt-in counts. A failure is logged, not retried,
+ * so it never makes Stripe resend the order.
+ */
+async function recordCheckoutOptIn(session: Stripe.Checkout.Session) {
+  if (session.consent?.promotions !== "opt_in" || !newsletterStorageAvailable()) return;
+  // Only this shop's own checkouts (the box is never asked for elsewhere).
+  if (!OPT_IN_SOURCES.has(session.metadata?.source ?? "")) return;
+  // Stripe offers the box only to US shoppers and may show it already ticked, which is fine under US
+  // rules but not Canada's, so only orders shipping to the US count.
+  const country =
+    session.collected_information?.shipping_details?.address?.country ?? session.customer_details?.address?.country;
+  if (country !== "US") return;
+  const email = normalizeEmail(session.customer_details?.email);
+  if (!email) return;
+  try {
+    await runOnce(`newsletter-optin:${session.id}`, async () => {
+      await recordConsent({
+        email,
+        source: "stripe_checkout",
+        page: "stripe-checkout",
+        consentText: STRIPE_CONSENT_TEXT,
+        consentVersion: STRIPE_CONSENT_VERSION,
+        // When the checkout opened: the earliest the box could have been ticked.
+        consentedAt: new Date(session.created * 1000),
+        evidence: session.id,
+      });
+    });
+  } catch (error) {
+    console.error(`Newsletter: could not record checkout opt-in for ${session.id}:`, describeErrorForLog(error));
+  }
 }
 
 /**
@@ -323,7 +392,7 @@ function generateOrderEmailText(orderData: any, storeName: string) {
     lines.push("", "Items:", ...items.map((item) => `- ${item}`));
   }
 
-  lines.push("", orderEmailDeliveryLine(undefined, orderData.shipsTo));
+  lines.push("", orderEmailDeliveryLine(orderData.placingDays, orderData.shipsTo));
 
   return lines.join("\n");
 }
@@ -342,7 +411,7 @@ function generateOrderEmailHTML(orderData: any, storeName: string) {
       ${orderData.amountTax > 0 ? `<p><strong>Tax:</strong> ${formatAmount(orderData.amountTax)}</p>` : ""}
       ${orderData.amountShipping > 0 ? `<p><strong>Shipping:</strong> ${formatAmount(orderData.amountShipping)}</p>` : ""}
       ${itemList}
-      <p>${orderEmailDeliveryLine(undefined, orderData.shipsTo)}</p>
+      <p>${orderEmailDeliveryLine(orderData.placingDays, orderData.shipsTo)}</p>
     </div>
   `;
 }
@@ -457,6 +526,7 @@ async function handleMPPPaymentSucceeded(stripeClient: Stripe, paymentIntent: St
   // Once per order, so webhook retries don't email the customer again. A failed send is logged
   // and doesn't hold up the order; the next retry, if there is one, tries it again.
   if (customerEmail) {
+    const items = parseMPPItems(paymentIntent.metadata?.items);
     const confirmation = {
       paymentIntentId: paymentIntent.id,
       source: 'mpp-agent',
@@ -464,10 +534,12 @@ async function handleMPPPaymentSucceeded(stripeClient: Stripe, paymentIntent: St
       amountTotal: paymentIntent.amount,
       amountTax: 0,
       amountShipping: 0,
-      items: parseMPPItems(paymentIntent.metadata?.items),
+      items,
       // A cart with a US-only item (app/lib/us-only.ts) could only ship to the US: its email names the US time alone.
       // An order to a European country (app/lib/europe.ts) names that country's time.
-      shipsTo: mppShippingCountries(parseMPPItems(paymentIntent.metadata?.items), paymentIntent.shipping?.address?.country),
+      shipsTo: mppShippingCountries(items, paymentIntent.shipping?.address?.country),
+      // The wait to place the order drops out only when every item can reach Printful with nobody placing it.
+      placingDays: mppPlacingDays(paymentIntent),
     };
     await runOnce(`mpp-confirmation:${paymentIntent.id}`, () => sendConfirmationEmail(confirmation)).catch((error) =>
       console.error('[MPP] Confirmation email not sent:', errorForLog(error))
@@ -496,6 +568,19 @@ function mppShippingCountries(items: MPPItem[], country?: string | null): string
   if (isEuropeCountry(country)) return [country];
   const known = items.filter((item) => item && typeof item === "object" && typeof item.handle === "string");
   return cartShippingCountries(known.map((item) => ({ handle: item.handle, color: mppCatalogItem(item).color })));
+}
+
+/**
+ * The placing wait for an agent order, judged on the very order that fulfilment will plan (toMPPOrder):
+ * the agent's own size, which can differ from its variant's, and the real shipping address, which the
+ * planner sends to the owner when it is incomplete. An order that can't be read counts as placed by hand.
+ */
+function mppPlacingDays(paymentIntent: Stripe.PaymentIntent): number {
+  try {
+    return orderPlacingDays(toMPPOrder(paymentIntent, ""));
+  } catch {
+    return PLACING_BUSINESS_DAYS;
+  }
 }
 
 /** Shapes an MPP payment like a Checkout order, so the owner alert has the address, sizes and totals. */

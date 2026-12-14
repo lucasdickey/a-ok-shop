@@ -1,0 +1,8 @@
+{
+  "country": "NO",
+  "ships_to_country": false,
+  "shipping_countries": [
+    "US",
+    "CA"
+  ]
+}

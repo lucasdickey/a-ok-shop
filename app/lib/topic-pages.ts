@@ -30,9 +30,9 @@ export type TopicPage = {
   id: TopicPageId;
   /** The page's address, in the words people search for. */
   path: `/${TopicPageId}`;
-  /** What the page is called in its list for search engines, its top line, the footer and topic links. */
+  /** What the page is called in its list for search engines and its top line: the heading's words, "Machine learning t-shirts". */
   name: string;
-  /** The name in a sentence, as other pages link it: "machine learning shirts", "AI researcher shirts". */
+  /** The page in a sentence, as the "More by topic" row links it, beside the older pages' "LLM shirts": "machine learning shirts". */
   linkLabel: string;
   /** Search title and description (about 60 and 160 characters show in results). */
   title: string;
@@ -59,14 +59,14 @@ export type TopicPage = {
 export const MACHINE_LEARNING_SHIRTS: TopicPage = {
   id: "machine-learning-shirts",
   path: "/machine-learning-shirts",
-  name: "Machine learning shirts",
+  name: "Machine learning t-shirts",
   linkLabel: "machine learning shirts",
-  title: "Machine Learning Shirts: Tees and a Hoodie · A-OK",
+  title: "Machine Learning Joke T-Shirts and a Hoodie · A-OK",
   description:
-    "Machine learning shirts with jokes from inside the work: neural nets, loss curves, fine-tuning, FLOPS and drift. Tees and a hoodie, each joke explained.",
-  heading: { lead: "Machine learning", accent: "shirts." },
+    "Gifts for people who train models: machine learning t-shirts and a hoodie with jokes about neural nets, loss curves, fine-tuning, FLOPS and drift.",
+  heading: { lead: "Machine learning", accent: "t-shirts." },
   intro:
-    "Shirts for people who train models, or wait on one. Each takes a real idea from the work (a layer, a loss curve, data the model never saw) and has the ape live through it.",
+    "T-shirts and a hoodie for people who train models, or wait on one. Each takes a real idea from the work (a layer, a loss curve, data the model never saw) and has the ape live through it.",
   audience: "people who train and ship models",
   jokeQuestion: "Do you have to work in machine learning to get them?",
   sourceTag: "machine-learning-shirts",
@@ -106,6 +106,10 @@ export const MACHINE_LEARNING_SHIRTS: TopicPage = {
         {
           handle: "a-ok-local-minimum-tee",
           joke: "Gradient descent rolls downhill toward the lowest error it can find. The ape stopped in the first comfortable dip; a deeper bowl sits next door.",
+        },
+        {
+          handle: "a-ok-backprop-tee",
+          joke: "Backpropagation passes each error back through the network so every layer can adjust. To a gardener, propagation means rooting a cutting. The ape carries his on his back.",
         },
         {
           handle: "a-ok-fine-tuning-tee",
@@ -150,14 +154,14 @@ export const MACHINE_LEARNING_SHIRTS: TopicPage = {
 export const AI_RESEARCHER_SHIRTS: TopicPage = {
   id: "ai-researcher-shirts",
   path: "/ai-researcher-shirts",
-  name: "AI researcher shirts",
+  name: "AI researcher t-shirts",
   linkLabel: "AI researcher shirts",
-  title: "AI Researcher Shirts: Tees and a Hoodie · A-OK",
+  title: "AI Researcher T-Shirts and a Hoodie · A-OK",
   description:
-    "Shirts for AI researchers: a transformer taken apart, long context, world models, scaling, and how little anyone sees inside a model. Each joke explained.",
-  heading: { lead: "AI researcher", accent: "shirts." },
+    "T-shirts and a hoodie for AI researchers: a transformer taken apart, long context, world models, scaling, and how little anyone sees inside a model.",
+  heading: { lead: "AI researcher", accent: "t-shirts." },
   intro:
-    "For people who read the papers, and some who write them. Diagrams of how models are built, and jokes about how little anyone can see inside one.",
+    "T-shirts and a hoodie for people who read the papers, and some who write them. Diagrams of how models are built, and jokes about how little anyone can see inside one.",
   audience: "people who read the papers",
   jokeQuestion: "Do you have to work in AI research to get them?",
   sourceTag: "ai-researcher-shirts",
@@ -195,6 +199,10 @@ export const AI_RESEARCHER_SHIRTS: TopicPage = {
           handle: "a-ok-scaled-up-tee",
           joke: "A good part of recent progress came from making models bigger. A three-frame power-up: the ape triples in size, and the cap stays the same.",
         },
+        {
+          handle: "a-ok-distilled-tee",
+          joke: "Distillation trains a small model to match a large one's answers. A copper still boils the ape down to pocket size and bottles him, cap, headphones and stunned look intact.",
+        },
       ],
     },
     {
@@ -206,13 +214,16 @@ export const AI_RESEARCHER_SHIRTS: TopicPage = {
           handle: "a-ok-all-angles-tee",
           joke: "An evaluation tests a model from a few angles. Here: front, side and back of the ape in one graphic, and the confidence to call that a complete assessment.",
         },
+        // The Operator Turnaround hoodie is off sale until its art is redrawn; restore its pick here when it is back:
+        // { handle: "a-ok-operator-turnaround-hoodie", joke: "A turnaround sheet shows a character from every side. The ape, documented front, side and back, and his reasoning still nowhere in view." },
         {
-          handle: "a-ok-operator-turnaround-hoodie",
-          joke: "A turnaround sheet shows a character from every side. The ape, documented front, side and back, and his reasoning still nowhere in view.",
+          handle: "a-ok-deepfake-hoodie",
+          joke: "Some evaluations ask whether anyone can tell a model's output from the real thing. The ape holds up a mask of his own face on a stick, and the two are hard to tell apart.",
         },
         {
-          handle: "a-ok-embodied-tee",
-          joke: "What is actually driving the machine? In the glass dome where a robot's head should be, the ape sits working the levers.",
+          // In place of the Embodied tee, so that fewer than half of this page's picks are also the gift guide's.
+          handle: "a-ok-voice-mode-tee",
+          joke: "Interpretability opens a model up to see what is making the sound. In this service cutaway of the ape, the open mouth turns out to be the front of a red loudspeaker.",
         },
         {
           handle: "a-ok-knowledge-graph-tee",
@@ -226,14 +237,14 @@ export const AI_RESEARCHER_SHIRTS: TopicPage = {
 export const SOFTWARE_ENGINEER_SHIRTS: TopicPage = {
   id: "software-engineer-shirts",
   path: "/software-engineer-shirts",
-  name: "Software engineer shirts",
+  name: "Software engineer t-shirts",
   linkLabel: "software engineer shirts",
-  title: "Software Engineer Shirts: Tees and a Hoodie · A-OK",
+  title: "Software Engineer Joke T-Shirts and a Hoodie · A-OK",
   description:
-    "Software engineer shirts about the servers, keys and versions under AI: serverless, pinned dependencies, key rotation, runtimes. Each joke explained.",
-  heading: { lead: "Software engineer", accent: "shirts." },
+    "Software engineer t-shirts about the servers, keys and versions under AI: serverless, pinned dependencies, key rotation, runtimes. Each joke explained.",
+  heading: { lead: "Software engineer", accent: "t-shirts." },
   intro:
-    "For the people who keep the software under AI running: the servers that answer each request, the keys, the pinned versions, the keyboard. An engineer reads each one at a glance.",
+    "T-shirts and a hoodie for the people who keep the software under AI running: the servers that answer each request, the keys, the pinned versions, the keyboard. An engineer reads each one at a glance.",
   audience: "people who build and run software",
   jokeQuestion: "Do you have to be an engineer to get them?",
   sourceTag: "software-engineer-shirts",
@@ -262,6 +273,10 @@ export const SOFTWARE_ENGINEER_SHIRTS: TopicPage = {
         {
           handle: "a-ok-runtime-tee",
           joke: "Runtime is where a program runs, and how long it lasts. The ape stands very still, a red wind-up key in his back.",
+        },
+        {
+          handle: "a-ok-sovereign-tee",
+          joke: "Sovereign AI means a country runs its own models on servers inside its own borders. The ape sits crowned on a throne made of one server rack.",
         },
       ],
     },

@@ -1,0 +1,27 @@
+{
+  "dry_run": true,
+  "would_create": "stripe_checkout_session",
+  "currency": "usd",
+  "line_items": [
+    {
+      "name": "Hallucination Club v1.0 — 2026 Edition - Oat / XS",
+      "quantity": 1,
+      "unit_amount_cents": 3000,
+      "variant_id": "gid://a-ok/ProductVariant/47200000000001",
+      "size": "XS",
+      "color": "Oat"
+    }
+  ],
+  "subtotal_cents": 3000,
+  "shipping_cents": 999,
+  "total_before_tax_cents": 3999,
+  "shipping_countries": [
+    "US"
+  ],
+  "us_only_items": [
+    "Hallucination Club v1.0 — 2026 Edition in Oat"
+  ],
+  "visitor_country": null,
+  "ships_to_visitor_country": null,
+  "note": "Dry run: no Stripe session was created and nothing was charged. Send the same request without dry_run to get a checkout link. This cart ships to addresses in the US; the shopper enters the address on Stripe's page. Tax and promotion codes are applied there too. We can't yet promise delivery to Canada within two weeks for Hallucination Club v1.0 — 2026 Edition in Oat, so this order ships to US addresses only."
+}

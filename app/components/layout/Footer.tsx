@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { FaYoutube, FaSpotify, FaGithub, FaSoundcloud } from 'react-icons/fa';
+import NewsletterSignup from "@/app/components/NewsletterSignup";
 
 // Links are 44px tall below desktop so they are easy to tap.
 const linkClass =
@@ -46,6 +47,10 @@ export default function Footer() {
             a-ok.ai
           </span>
         </Link>
+      </div>
+
+      <div className="border-t-2 border-dashed border-dark py-8">
+        <NewsletterSignup source="footer" className="relative max-w-xl" />
       </div>
 
       <div className="grid grid-cols-1 gap-8 border-t-2 border-dashed border-dark py-8 text-sm sm:grid-cols-2 lg:grid-cols-4">
@@ -183,7 +188,11 @@ export default function Footer() {
 
       <div className="micro flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t-2 border-dashed border-dark pt-3 lg:gap-4 lg:pt-5">
         <span>*** KEEP THIS RECEIPT. ***</span>
-        <nav aria-label="Footer navigation" className="order-3 flex w-full gap-6 sm:order-none sm:w-auto">
+        {/* On a phone the five links get their own line and may wrap: at 320px wide they don't fit on one. */}
+        <nav
+          aria-label="Footer navigation"
+          className="order-3 flex w-full flex-wrap gap-x-4 gap-y-2 sm:order-none sm:w-auto sm:gap-x-6"
+        >
           <Link href="/shipping" className={linkClass}>
             Shipping
           </Link>
@@ -201,7 +210,7 @@ export default function Footer() {
           </Link>
         </nav>
         <span>
-          &copy; {new Date().getFullYear()} A-OK Store ·{" "}
+          &copy; {new Date().getFullYear()} One-Off Dev, Inc ·{" "}
           <a
             href="#main"
             className={linkClass}

@@ -32,7 +32,7 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
 import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
 import { POST as mppPurchase } from "@/app/api/mpp/purchase/route";
 import { GET as visitorCountry } from "@/app/api/visitor-country/route";
-import { shopOutputs } from "./support/shop-outputs";
+import { readSavedOutputs, shopOutputs } from "./support/shop-outputs";
 
 /*
  * With a European country's setting on (app/lib/europe.ts), only its allowed products and colors can
@@ -151,8 +151,8 @@ const READ_FOR_EUROPE = new Set([
   // Gildan 18500 hoodie: White, Black, Red, Irish Green, Dark Chocolate, Navy, Sand, Gold.
   ...range(5522, 5526), ...range(5530, 5534), ...range(5538, 5542), ...range(5546, 5550), ...range(5554, 5558),
   ...range(5594, 5598), ...range(12997, 13001), ...range(22118, 22122),
-  // Cotton Heritage M2480, Team Royal (the Blueprint sweatshirt).
-  ...range(13869, 13873),
+  // The Cotton Heritage M2480 in Team Royal (13869-13873) was read too; no product sells it since the
+  // Blueprint sweatshirt moved to the Gildan 18000 (14 December 2026), whose Royal was not read.
 ]);
 
 test("every product and color on the Europe list is on sale, and every size of it is a garment read for Europe", () => {
@@ -176,9 +176,10 @@ test("what is too slow, or unknown, never goes to Europe", () => {
     // All-over prints: 11-19 business days.
     "a-ok-data-augmentation-tee", "a-ok-infinite-monkeys-tee", "a-ok-multithreaded-tee", "a-ok-caps-lock-tee",
     "a-ok-paperclip-maximizer-hoodie", "a-ok-multithreaded-hoodie",
-    // Fuzzy Spectrum (Khaki, 16-23) and Operator Turnaround (2XL 6-15; S and M unread).
-    "a-ok-fuzzy-spectrum-sweatshirt", "a-ok-operator-turnaround-hoodie",
-    // The three older products whose garment nobody has identified, Mixture of Apes (Asphalt and
+    // Fuzzy Spectrum (Khaki, 16-23), Operator Turnaround (2XL 6-15; S and M unread) and Blueprint
+    // (Gildan 18000 Royal, not read for Europe).
+    "a-ok-fuzzy-spectrum-sweatshirt", "a-ok-operator-turnaround-hoodie", "a-ok-blueprint-sweatshirt",
+    // The three older products (not read for Europe on their blanks), Mixture of Apes (Asphalt and
     // Sage have no Europe time read) and Baby Ape (on the 3001, not yet added for Europe).
     "a-ok-the-typewriter", "mixture-of-apes-finetuned-personalities-tee", "1984-ape",
     "ape-ocalypse-drip-dress-for-the-unknown", "a-ok-baby-ape-little-operator",
@@ -193,7 +194,7 @@ test("what is too slow, or unknown, never goes to Europe", () => {
   }
   // Every product that ships to the US only in every color is one of them.
   for (const [handle, rule] of Object.entries(US_ONLY)) {
-    if (rule.colors === "all" && handle !== "a-ok-blueprint-sweatshirt") assert.ok(never.includes(handle), handle);
+    if (rule.colors === "all") assert.ok(never.includes(handle), handle);
   }
   // The colors too slow for Canada, but made in Europe, do go.
   for (const [handle, color] of [
@@ -202,7 +203,6 @@ test("what is too slow, or unknown, never goes to Europe", () => {
     ["same-vibes-but-more", "Beige"],
     ["a-ok-for-america", "Dark Chocolate"],
     ["a-ok-drift-hoodie", "Yellow"],
-    ["a-ok-blueprint-sweatshirt", "Team Royal"],
   ]) {
     for (const country of EUROPE_COUNTRIES) assert.ok(shipsToEurope(country, handle, color), `${handle} ${color} to ${country}`);
   }
@@ -245,7 +245,7 @@ test("Norway stays closed while orders are placed by hand, even with its setting
   assert.deepEqual(heldEuropeCountries({ NO: "false" }), []);
   assert.equal(
     heldEuropeWarning(["NO"], 2),
-    '[europe] NEXT_PUBLIC_SHIP_TO_NORWAY is "true", but Norway stays closed: orders wait up to 2 business days to be placed with Printful, then take up to 10 business days in Norway, over two weeks (10 business days). It opens once PLACING_BUSINESS_DAYS (app/lib/placing.ts) is 0, when every paid order reaches Printful on its own.'
+    '[europe] NEXT_PUBLIC_SHIP_TO_NORWAY is "true", but Norway stays closed: orders wait up to 2 business days to be placed with Printful, then take up to 10 business days in Norway, over two weeks (10 business days). It opens at the first deploy after automatic Printful orders are fully on for every piece that ships to Europe (app/lib/placing-days.ts).'
   );
 
   // On every path: with only Norway's setting on, the shop is the US and Canada shop it always was.
@@ -363,10 +363,12 @@ for (const c of CASES) {
       await withOpen([c.country], async () => {
         const ok = quoteStoreCheckout([line("a-ok-all-angles-tee", "Natural")], { country: null, shipTo: c.country });
         assert.ok(!("error" in ok), "Natural, too slow for Canada, is made in Europe");
-        // The all-over prints were here until 10 December 2026, when they were archived (taken off sale).
+        // The all-over prints were here until 10 December 2026, when they were archived (taken off sale), and the
+        // Operator Turnaround hoodie (Khaki Green) until 13 December 2026, archived until its art is redrawn, and the
+        // Fuzzy Spectrum sweatshirt (Khaki) until 14 December 2026, archived until its original art and a fair-made
+        // blank are in: the Blueprint sweatshirt, not read for Europe, takes its place.
         for (const [handle, color] of [
-          ["a-ok-fuzzy-spectrum-sweatshirt", "Khaki"],
-          ["a-ok-operator-turnaround-hoodie", "Khaki Green"],
+          ["a-ok-blueprint-sweatshirt", "Team Royal"],
           ["1984-ape", "Black"],
         ]) {
           const quote = quoteStoreCheckout([line("a-ok-sovereign-tee", "Red"), line(handle, color, "L")], { country: null, shipTo: c.country });
@@ -411,7 +413,7 @@ test("two weeks: the UK, the Netherlands and Germany fit today; Norway only once
 // The US and Canada stay exactly as they were, with countries on
 
 test("with all four countries on, every US and Canada quote and Stripe session is exactly as before", async () => {
-  const before: Record<string, string> = JSON.parse(readFileSync("tests/fixtures/shop-outputs-before-europe.json", "utf8"));
+  const before = readSavedOutputs();
   await withOpen(EUROPE_COUNTRIES, async () => {
     const now = await quietly(() => shopOutputs());
     const homeKeys = Object.keys(before).filter(
@@ -457,11 +459,11 @@ test("the store and agent checkouts open a Norway-only checkout when asked, and 
       assert.equal(closed.status, 400);
       assert.match((await closed.json()).error, /We can't ship to Germany yet/);
       const slow = await catalogCheckout(
-        post("https://a-ok.ai/api/catalog/checkout", { items: [line("a-ok-fuzzy-spectrum-sweatshirt", "Khaki")], dry_run: true, ship_to: "NO" })
+        post("https://a-ok.ai/api/catalog/checkout", { items: [line("a-ok-blueprint-sweatshirt", "Team Royal")], dry_run: true, ship_to: "NO" })
       );
       assert.equal(slow.status, 400);
       const reason = (await slow.json()).error as string;
-      assert.match(reason, /Fuzzy Spectrum.*can't go there/i);
+      assert.match(reason, /Blueprint.*can't go there/i);
       // Most of what Europe turns away can't go to Canada either, so the note doesn't point there.
       assert.match(reason, /Remove it, or choose another place to ship to\.$/);
     }),
@@ -518,9 +520,9 @@ test("the agent payment route charges an open country's shipping, and refuses wh
         const natural = await buy({ items: [mppLine("a-ok-all-angles-tee", "Natural")], shipping: address("NO") });
         assert.equal(natural.status, 402);
 
-        const slow = await buy({ items: [mppLine("a-ok-fuzzy-spectrum-sweatshirt", "Khaki")], shipping: address("NO") });
+        const slow = await buy({ items: [mppLine("a-ok-blueprint-sweatshirt", "Team Royal")], shipping: address("NO") });
         assert.equal(slow.status, 400);
-        assert.match(slow.body.error, /delivery to Norway within two weeks for A-OK Fuzzy Spectrum Sweatshirt in Khaki/);
+        assert.match(slow.body.error, /delivery to Norway within two weeks for A-OK Blueprint Sweatshirt in Team Royal/);
 
         const closed = await buy({ items: [mppLine("a-ok-sovereign-tee", "Red")], shipping: address("DE") });
         assert.equal(closed.status, 400);
@@ -736,7 +738,7 @@ test("with Norway on, the agent guides say which pieces go there, at what charge
     const tee = buildProductMarkdown("a-ok-sovereign-tee") ?? "";
     assert.match(tee, /- Also ships to Norway, in every color: send `"ship_to":"NO"` at checkout\. Shipping \$15\.99 on every order\./);
     assert.match(tee, /allow up to 12 business days in Norway/);
-    const slowGuide = buildProductMarkdown("a-ok-fuzzy-spectrum-sweatshirt") ?? "";
+    const slowGuide = buildProductMarkdown("a-ok-blueprint-sweatshirt") ?? "";
     assert.ok(slowGuide.length > 0);
     assert.doesNotMatch(slowGuide, /Norway/);
 
@@ -753,20 +755,22 @@ test("with Norway on, the agent guides say which pieces go there, at what charge
     assert.doesNotMatch(line, /US addresses only/);
 
     // "US only" means "not Canada": once a country is open, a page never says it beside "Also ships to".
-    const blueprint = buildProductMarkdown("a-ok-blueprint-sweatshirt") ?? "";
-    assert.match(blueprint, /- Ships to: the US, not Canada \(/);
-    assert.match(blueprint, /- Also ships to Norway/);
-    assert.doesNotMatch(blueprint, /US only/);
-    assert.equal(giftGuideShippingNote(getProductByHandle("a-ok-blueprint-sweatshirt")!), "Ships to the US, not Canada.");
+    const forAmerica = buildProductMarkdown("a-ok-for-america") ?? "";
+    assert.match(forAmerica, /but Dark Chocolate ships to the US, not Canada,/);
+    assert.match(forAmerica, /- Also ships to Norway/);
+    assert.doesNotMatch(forAmerica, /US only/);
+    assert.equal(giftGuideShippingNote(getProductByHandle("a-ok-for-america")!), "Dark Chocolate ships to the US, not Canada.");
     assert.match(teamShippingLine(), /Norway: shipping \$15\.99 on every order\. Allow up to 12 business days\./);
 
     const jsonLd = buildProductJsonLd(getProductByHandle("a-ok-sovereign-tee")!);
-    const details = [jsonLd.offers.shippingDetails].flat();
-    assert.equal(details.length, 2);
-    assert.equal(details[1].shippingRate.value, "15.99");
+    const countryOf = (detail: { shippingDestination: { addressCountry: string }[] }) => detail.shippingDestination[0].addressCountry;
+    const details = jsonLd.offers.shippingDetails;
+    const norway = details.filter((detail) => countryOf(detail) === "NO");
+    assert.equal(norway.length, 1);
+    assert.equal(norway[0].shippingRate.value, "15.99");
     assert.deepEqual(jsonLd.offers.hasMerchantReturnPolicy.applicableCountry, ["US", "CA", "NO"]);
-    const slow = buildProductJsonLd(getProductByHandle("a-ok-fuzzy-spectrum-sweatshirt")!);
-    assert.equal(Array.isArray(slow.offers.shippingDetails), false);
+    const slow = buildProductJsonLd(getProductByHandle("a-ok-blueprint-sweatshirt")!);
+    assert.ok(slow.offers.shippingDetails.every((detail) => countryOf(detail) !== "NO"));
   }, { automatic: true });
 });
 

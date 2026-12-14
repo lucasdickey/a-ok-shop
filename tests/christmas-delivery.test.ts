@@ -114,10 +114,26 @@ test("2026 as it stands: the date shows through 7 December, then plainly that it
 test("says nothing for items with no delivery time on record", () => {
   const early = new Date("2026-12-01T15:00:00Z");
   assert.equal(christmasOrderByLine([], early), null);
-  assert.equal(christmasOrderByLine([{ handle: "a-ok-the-typewriter", color: "Black" }], early), null);
+  assert.equal(christmasOrderByLine([{ handle: "ape-ocalypse-drip-dress-for-the-unknown", color: "Navy" }], early), null);
   assert.equal(christmasOrderByLine([{ handle: "a-ok-machine-payable-sticker" }], early), null);
   assert.equal(christmasOrderByLine([TEE, { handle: MONTHLY_DEAL_HANDLE, color: "Black" }], early), null);
   assert.equal(christmasOrderByLine([TEE, { color: "Black" }], early), null); // cart line not yet matched to a product
+});
+
+test("the 2034 Prophecy hoodie and the Keystrokes tee get the same date as any tee, now their blanks are known", () => {
+  // Until #261 named their blanks (Gildan 18500, Bella + Canvas 3001) they had no Printful time, so no date.
+  const early = new Date("2026-12-01T15:00:00Z");
+  const dated = christmasOrderByLine([TEE], early);
+  assert.equal(dated, "Order by 7 December for delivery by Christmas in the US.");
+  for (const line of [
+    { handle: "1984-ape", color: "Red" },
+    { handle: "a-ok-the-typewriter", color: "Black" },
+    { handle: "a-ok-the-typewriter", color: "Brown" },
+  ]) {
+    assert.equal(NO_DELIVERY_TIME.has(line.handle), false, line.handle);
+    assert.equal(christmasOrderByLine([line], early), dated, `${line.handle} ${line.color}`);
+    assert.equal(christmasOrderByLine([TEE, line], early), dated, `${line.handle} ${line.color} with a tee`);
+  }
 });
 
 // A made-up rule with a Canada deadline, to check the wording for both countries.
@@ -228,12 +244,12 @@ test("a year with no rule: no date, and the plain line once the worst case has p
 });
 
 test("items with no delivery time get no date, but do get the plain line", () => {
-  const unknown = [{ handle: "a-ok-the-typewriter", color: "Black" }];
+  const unknown = [{ handle: "ape-ocalypse-drip-dress-for-the-unknown", color: "Navy" }];
   assert.equal(christmasOrderByLine(unknown, new Date("2026-12-01T17:00:00Z")), null);
   assert.equal(christmasOrderByLine(unknown, new Date("2026-12-08T17:00:00Z")), LATE);
   assert.equal(christmasOrderByLine([{ handle: MONTHLY_DEAL_HANDLE, color: "Black" }], new Date("2026-12-15T17:00:00Z")), LATE);
   assert.equal(christmasOrderByLine([TEE, { color: "Black" }], new Date("2026-12-15T17:00:00Z")), LATE);
-  // That tee ships to the US only, so a cart with it has only the US to speak of: no country named.
+  // That hoodie ships to the US only, so a cart with it has only the US to speak of: no country named.
   assert.equal(christmasOrderByLine([TEE, ...unknown], new Date("2026-12-08T17:00:00Z"), { rules: BOTH }), LATE);
   // The sticker ships to Canada too. With Canada's date still open, the cart gives no date (the
   // sticker has no time on record) and names the US alone.

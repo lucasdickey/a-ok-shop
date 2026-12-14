@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type Stripe from "stripe";
-import sitemap from "@/app/sitemap";
+import sitemap, { TOPIC_PAGES_REWORDED } from "@/app/sitemap";
 import { AGENT_SHIRTS_GROUPS } from "@/app/lib/agent-shirts";
 import { getAllProducts } from "@/app/lib/catalog";
 import { buildCheckoutLabels } from "@/app/lib/checkout-labels";
@@ -53,7 +53,7 @@ const NAMED: Record<TopicPageId, Record<string, string>> = {
     "long context": "a-ok-long-context-tee",
     "world models": "a-ok-world-model-tee",
     scaling: "a-ok-scaled-up-tee",
-    "inside a model": "a-ok-operator-turnaround-hoodie",
+    "inside a model": "a-ok-knowledge-graph-tee",
   },
   "software-engineer-shirts": {
     serverless: "a-ok-serverless-tee",
@@ -65,9 +65,9 @@ const NAMED: Record<TopicPageId, Record<string, string>> = {
 
 /** The search words each page is for, as its title starts. */
 const SEARCH_WORDS: Record<TopicPageId, string> = {
-  "machine-learning-shirts": "Machine Learning Shirts",
-  "ai-researcher-shirts": "AI Researcher Shirts",
-  "software-engineer-shirts": "Software Engineer Shirts",
+  "machine-learning-shirts": "Machine Learning",
+  "ai-researcher-shirts": "AI Researcher",
+  "software-engineer-shirts": "Software Engineer",
 };
 
 /** Every line another topic page already gives a product. */
@@ -127,8 +127,8 @@ for (const page of TOPIC_PAGES) {
 
   test(`${page.name}: the search title and description's claims hold`, () => {
     const items = products();
-    // "Tees and a Hoodie" in the title: several tees, exactly one hoodie, nothing else.
-    assert.match(page.title, /Tees and a Hoodie/);
+    // "T-Shirts and a Hoodie" in the title: several tees, exactly one hoodie, nothing else.
+    assert.match(page.title, /T-Shirts and a Hoodie/);
     assert.ok(items.filter((p) => p.productType === "T-Shirts").length >= 6, "the title says tees");
     assert.equal(items.filter((p) => p.productType === "Hoodies").length, 1, "the title says a hoodie");
     assert.equal(items.length, items.filter((p) => p.productType === "T-Shirts" || p.productType === "Hoodies").length);
@@ -186,7 +186,9 @@ for (const page of TOPIC_PAGES) {
     assert.ok(page.description.length <= 160, `description is ${page.description.length} characters`);
     assert.equal(page.path, `/${page.id}`);
     // Linked in a sentence by its own words, acronyms kept: "AI researcher shirts", not "aI researcher shirts".
-    assert.equal(page.linkLabel.toLowerCase(), page.name.toLowerCase());
+    // The "More by topic" row says "shirts", as it does for the older LLM and AI agent pages; the page's
+    // own name says "t-shirts", as its heading does. Otherwise the words are the same.
+    assert.equal(page.linkLabel.toLowerCase(), page.name.toLowerCase().replace(/ t-shirts$/, " shirts"));
     assert.match(page.linkLabel, /^(AI |[a-z])/);
     assert.equal(page.sourceTag, page.id);
     const metadata = topicPageMetadata(page);
@@ -316,6 +318,43 @@ test("the pages don't repeat each other or an existing page's address", () => {
   assert.equal(new Set(handles).size, handles.length);
 });
 
+// The small top line ("A–OK / …", where a breadcrumb sits) and the product list's name for search
+// engines say what the page itself says: the heading's words on the shirt pages ("Machine learning
+// t-shirts", not "shirts"), the search title's on the two gift pages, whose headings speak to the giver.
+test("each topic page's top line and list name for search engines say the page's own words", () => {
+  const plain = (jsx: string) => jsx.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim().replace(/\.$/, "");
+  const names: string[] = [];
+
+  for (const page of TOPIC_PAGES) {
+    assert.equal(page.name, `${page.heading.lead} ${page.heading.accent.replace(/\.$/, "")}`);
+    names.push(page.name);
+  }
+  assert.match(read(COMPONENT), /<p className="micro">A–OK \/ \{page\.name\}<\/p>/);
+  assert.deepEqual(names, ["Machine learning t-shirts", "AI researcher t-shirts", "Software engineer t-shirts"]);
+
+  const ownPages = [
+    { file: "app/llm-shirts/page.tsx", name: "LLM joke t-shirts", title: null },
+    { file: "app/ai-agent-shirts/page.tsx", name: "AI agent t-shirts", title: null },
+    { file: "app/gift-guide/page.tsx", name: "Gifts for AI and ML engineers", title: GIFT_GUIDE_TITLE },
+    { file: "app/gifts-for-data-scientists/page.tsx", name: "Gifts for data scientists", title: DATA_SCIENTISTS_TITLE },
+  ];
+  for (const { file, name, title } of ownPages) {
+    const source = read(file);
+    assert.equal(source.split(`<p className="micro">A–OK / ${name}</p>`).length - 1, 1, `${file}: top line`);
+    assert.equal(source.split(`itemListJsonLd("${name}", `).length - 1, 1, `${file}: list name`);
+    if (title === null) {
+      const heading = source.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
+      assert.ok(heading, `${file}: heading`);
+      assert.equal(plain(heading[1]), name, `${file}: heading`);
+    } else {
+      assert.ok(title.toLowerCase().startsWith(`${name.toLowerCase()}:`), `${file}: ${title}`);
+    }
+    names.push(name);
+  }
+
+  for (const name of names) assert.doesNotMatch(name, /(^|[^-])shirts/i, `${name}: say t-shirts, as the heading does`);
+});
+
 test("the shared page draws the shop's own delivery wording, its cards, and both lists for search engines", () => {
   const component = read(COMPONENT);
   assert.match(component, /<li>\{deliveryTime\(\)\}<\/li>/);
@@ -333,5 +372,20 @@ test("the shared page draws the shop's own delivery wording, its cards, and both
   for (const part of text) {
     assert.doesNotMatch(part, /!/, part);
     assert.doesNotMatch(part, /\b(best|ultimate|funny|hilarious|must-have|perfect|hurry|limited time|order now|selling fast)\b/i, part);
+  }
+});
+
+test("the sitemap dates the gift guide and the six topic pages no earlier than their last rewording, not the build", () => {
+  const addresses = ["/gift-guide", "/llm-shirts", "/ai-agent-shirts", "/gifts-for-data-scientists", ...TOPIC_PAGES.map((page) => page.path)];
+  assert.equal(addresses.length, 7);
+  assert.match(TOPIC_PAGES_REWORDED, /^\d{4}-\d{2}-\d{2}$/);
+  // Not before the 12 December 2026 rewording (pull request #233).
+  assert.ok(TOPIC_PAGES_REWORDED >= "2026-12-12", TOPIC_PAGES_REWORDED);
+  const entries = sitemap();
+  for (const address of addresses) {
+    const entry = entries.find((e) => e.url === `${SITE_URL}${address}`);
+    // A newer list or product can move it later (tests/sitemap-page-dates.test.ts), never earlier.
+    assert.match(String(entry?.lastModified), /^\d{4}-\d{2}-\d{2}$/, address);
+    assert.ok(String(entry?.lastModified) >= TOPIC_PAGES_REWORDED, address);
   }
 });

@@ -1,0 +1,53 @@
+# Mixture of Apes — Finetuned Personalities Tee
+
+- Price: $40.00
+- Category: Tees
+- Colors: Yellow, Gray, Red, Green
+- Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- Web page: https://a-ok.ai/products/mixture-of-apes-finetuned-personalities-tee
+- Ships to: the US and Canada, but Green ships to the US only, and so does any cart holding it (we can't yet promise delivery to Canada within two weeks)
+
+A lineup of A-OK apes, each a different expert: one for logic, one for company policy, one mid-hallucination, one predicting the next token and one simply thrilled to be there. A mixture of experts, staffed by apes, that never settles on one answer. Printed on a Bella + Canvas 3001 tee in Yellow, Gray, Red or Green, cut unisex with a regular fit.
+
+## Photos
+
+![Yellow Mixture of Apes — Finetuned Personalities Tee, front](https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-0.png) (Yellow)
+![Red Mixture of Apes — Finetuned Personalities Tee, front](https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-1.png) (Red)
+![Gray Mixture of Apes — Finetuned Personalities Tee, front](https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-2.png) (Gray)
+![Green Mixture of Apes — Finetuned Personalities Tee, front](https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-3.png) (Green)
+![Mixture of Apes — Finetuned Personalities Tee artwork: a row of apes in A-OK caps, some in glasses and some laughing, each with its own look](https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-4.png)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/mixture-of-apes-finetuned-personalities-tee?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/mixture-of-apes-finetuned-personalities-tee?src=agents, then `add_to_cart` with `{"handle":"mixture-of-apes-finetuned-personalities-tee","color":"Yellow","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/46793035055323 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000002001 | Yellow | S | yes |
+| gid://a-ok/ProductVariant/47200000002002 | Yellow | M | yes |
+| gid://a-ok/ProductVariant/47200000002003 | Yellow | L | yes |
+| gid://a-ok/ProductVariant/47200000002004 | Yellow | XL | yes |
+| gid://a-ok/ProductVariant/47200000002005 | Yellow | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000002021 | Gray | XS | no |
+| gid://a-ok/ProductVariant/46793035088091 | Gray | S | yes |
+| gid://a-ok/ProductVariant/47200000002007 | Gray | M | yes |
+| gid://a-ok/ProductVariant/47200000002008 | Gray | L | yes |
+| gid://a-ok/ProductVariant/47200000002009 | Gray | XL | yes |
+| gid://a-ok/ProductVariant/47200000002010 | Gray | 2XL | yes |
+| gid://a-ok/ProductVariant/46793035120859 | Red | XS | yes |
+| gid://a-ok/ProductVariant/47200000002011 | Red | S | yes |
+| gid://a-ok/ProductVariant/47200000002012 | Red | M | yes |
+| gid://a-ok/ProductVariant/47200000002013 | Red | L | yes |
+| gid://a-ok/ProductVariant/47200000002014 | Red | XL | yes |
+| gid://a-ok/ProductVariant/47200000002015 | Red | 2XL | yes |
+| gid://a-ok/ProductVariant/46793035317467 | Green | XS | yes |
+| gid://a-ok/ProductVariant/47200000002016 | Green | S | yes |
+| gid://a-ok/ProductVariant/47200000002017 | Green | M | yes |
+| gid://a-ok/ProductVariant/47200000002018 | Green | L | yes |
+| gid://a-ok/ProductVariant/47200000002019 | Green | XL | yes |
+| gid://a-ok/ProductVariant/47200000002020 | Green | 2XL | yes |

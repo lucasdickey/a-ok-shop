@@ -165,7 +165,9 @@ test("the color comes from the variant the server resolves, not from what the br
 });
 
 test("products closed in every color ship to the US only", async () => {
-  for (const handle of ["a-ok-blueprint-sweatshirt", "a-ok-operator-turnaround-hoodie", "a-ok-the-typewriter"]) {
+  // The Fuzzy Spectrum sweatshirt was here until 14 December 2026, when it was archived (taken off sale).
+  // Hallucinated Keystrokes was here until #261 named its blank: see the next test.
+  for (const handle of ["a-ok-blueprint-sweatshirt"]) {
     const product = getProductByHandle(handle);
     assert.ok(product);
     const variant = product.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale);
@@ -176,6 +178,67 @@ test("products closed in every color ship to the US only", async () => {
     );
     assert.ok(!("error" in quote), handle);
     assert.deepEqual(quote.shipping_countries, ["US"], handle);
+  }
+});
+
+test("2034 Prophecy and Keystrokes ship where their blank's colours do, since #261 named their blanks", () => {
+  // Gildan 18500 Red, Black and White, and Bella + Canvas 3001 Black: 6-9 business days to Canada.
+  // Keystrokes' Beige (Printful's Soft Cream): 4-7 business days to Canada, read 14 December 2026.
+  // Its Brown isn't stocked in Canada and takes 9-11, so the US only.
+  const reach = { "1984-ape": { Red: ["US", "CA"], Black: ["US", "CA"], White: ["US", "CA"] },
+    "a-ok-the-typewriter": { Black: ["US", "CA"], Beige: ["US", "CA"], Brown: ["US"] } } as const;
+  for (const [handle, colors] of Object.entries(reach)) {
+    assert.doesNotMatch(US_ONLY[handle]?.why ?? "", /blank unknown/, handle);
+    for (const [color, countries] of Object.entries(colors)) {
+      assert.equal(isUsOnly(handle, color), countries.length === 1, `${handle} ${color}`);
+      for (const size of ["S", "M", "2XL"]) {
+        const quote = quoteStoreCheckout([line(handle, color, size)], { country: null });
+        assert.ok(!("error" in quote), `${handle} ${color} ${size}`);
+        assert.deepEqual(quote.shipping_countries, [...countries], `${handle} ${color} ${size}`);
+      }
+    }
+  }
+  assert.deepEqual(usOnlyColors("1984-ape", ["Red", "Black", "White"]), []);
+  assert.deepEqual(usOnlyColors("a-ok-the-typewriter", ["Black", "Beige", "Brown"]), ["Brown"]);
+});
+
+test("the Bella + Canvas 3001 Soft Cream ships to Canada and the Brown doesn't, whichever product sells them", () => {
+  // Printful's Canada times, read 14 December 2026 for product 71: Soft Cream is stocked in Canada, 4-7 business
+  // days in all; Brown isn't, 9-11. Only Keystrokes sells either today, so the shared-variant test below can't see them.
+  const read: Record<string, boolean> = { 9554: false, 4151: false, 4152: false, 4153: false, 4154: false, 4155: false,
+    9533: true, 4046: true, 4047: true, 4048: true, 4049: true, 4050: true };
+  const found = new Set<string>();
+  for (const product of getAllProducts()) {
+    if (!product.availableForSale) continue;
+    for (const { node } of product.variants.edges) {
+      const printful = /^printful-(\d+)$/.exec(node.sku ?? "")?.[1];
+      if (!node.availableForSale || !printful || !(printful in read)) continue;
+      found.add(printful);
+      assert.equal(isUsOnly(product.handle, colorOf(node)), read[printful], `${product.handle} ${colorOf(node)} (Printful ${printful})`);
+    }
+  }
+  assert.ok(found.size >= 10, `${found.size} of these Printful variants are on sale`);
+});
+
+test("one Printful variant ships to the same places whichever product sells it", () => {
+  // The Canada time belongs to the blank's colour (its Printful variant), not to the design printed on it.
+  const byVariant = new Map<string, Array<{ handle: string; color: string; usOnly: boolean }>>();
+  for (const product of getAllProducts()) {
+    if (!product.availableForSale) continue;
+    for (const { node } of product.variants.edges) {
+      const printful = /^printful-(\d+)$/.exec(node.sku ?? "")?.[1];
+      const color = colorOf(node);
+      if (!node.availableForSale || !printful || !color) continue;
+      const seen = byVariant.get(printful) ?? [];
+      seen.push({ handle: product.handle, color, usOnly: isUsOnly(product.handle, color) });
+      byVariant.set(printful, seen);
+    }
+  }
+  const shared = Array.from(byVariant.values()).filter((sellers) => new Set(sellers.map((seller) => seller.handle)).size > 1);
+  assert.ok(shared.length > 50, `${shared.length} Printful variants are sold by more than one product`);
+  for (const sellers of shared) {
+    const answers = new Set(sellers.map((seller) => seller.usOnly));
+    assert.equal(answers.size, 1, `US only for some sellers of one Printful variant: ${JSON.stringify(sellers)}`);
   }
 });
 

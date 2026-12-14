@@ -2,6 +2,7 @@ import { productMarkdownUrl, productUrl } from "@/app/lib/agent-docs";
 import { getAllProducts } from "@/app/lib/catalog";
 import { christmasOrderByLine } from "@/app/lib/christmas-delivery";
 import { agentDeliveryLines } from "@/app/lib/delivery-time";
+import { placingBusinessDays } from "@/app/lib/placing-days";
 import { formatCents } from "@/app/lib/free-shipping";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
 import { europeAlsoSentence, europeNames, openEuropeCountries } from "@/app/lib/europe";
@@ -62,7 +63,7 @@ export const AGENT_PROMPT = [
  * When an order arrives, from the same figures as the thank-you page, the checkout note and the
  * order email (app/lib/delivery-time.ts).
  */
-export const AGENTS_DELIVERY_LINES: readonly string[] = agentDeliveryLines();
+export const AGENTS_DELIVERY_LINES: readonly string[] = agentDeliveryLines(placingBusinessDays());
 
 /**
  * Shipping costs and places, from the shop's shipping settings. While a European country is open
@@ -116,7 +117,7 @@ export function buildAgentsGuide(now: Date): string {
     ...AGENTS_DELIVERY_LINES,
     agentsShippingLine(),
     ...(christmas ? [`Christmas: ${christmas}`] : []),
-    `Because each piece is made to order, sales are final; defects and wrong items are put right if reported within 7 days of delivery (${SITE_URL}/returns).`,
+    `Because each piece is made to order, there are no returns or exchanges; if it arrives damaged, misprinted or wrong, the buyer emails a photo of it for a refund (${SITE_URL}/returns).`,
   ];
 
   return `# Buying from A-OK for a person
@@ -130,6 +131,7 @@ The person chooses and pays. You find, explain and open the checkout.
 - Every product with its price: ${SITE_URL}/llms.txt
 - One product's colors, sizes, photos and variant IDs: add \`.md\` to its address, for example ${productMarkdownUrl(example.handle)}
 - All of it as JSON: ${SITE_URL}/api/feed/products.json
+- One line per color and size on sale, in OpenAI's product feed format: ${SITE_URL}/api/feed/chatgpt.jsonl
 
 Show the person three or four designs, each with a photo link and the price. Each product's description explains its joke.
 

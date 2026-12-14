@@ -104,15 +104,15 @@ test("no delivery time: no days, weeks or dates for arrival anywhere on the page
     assert.doesNotMatch(text, /deliveryTime|europeAlsoLines|business days|weeks|arrives? by|in time for|guarantee/i);
     assert.doesNotMatch(text, /delivery-time/);
   }
-  // The one number of days is the Return Policy's window for reporting a problem, read from its record.
-  assert.match(page, /within \{REPORT_PROBLEM_DAYS\} days/);
+  // The return rule sets no time limit for reporting a problem, so the page names none.
+  assert.doesNotMatch(page, /REPORT_PROBLEM_DAYS|within \d+ days/);
 });
 
 test("plain facts are the site's own: made to order by Printful, the shipping region, the Return Policy", () => {
   assert.match(page, /printed or embroidered by Printful, the shop&apos;s print partner, when it is ordered/);
   assert.match(page, /The shop ships to \{SHIPPING_REGION\}\./);
-  assert.match(page, /sales are final/);
-  assert.match(read("app/returns/page.tsx"), /All Sales Are Final/);
+  assert.match(page, /there are no returns or exchanges, only a refund if it arrives\s+damaged, misprinted or wrong/);
+  assert.match(read("app/returns/page.tsx"), /No Returns or Exchanges/);
   assert.match(page, /<Link href="\/returns">Return Policy<\/Link>/);
 });
 
@@ -155,8 +155,20 @@ test("each photo link names its shirt colour from the catalog, and is a comforta
     .flatMap((section) => section.items)
     .find((item) => item.product.handle === "a-ok-march-of-the-agents-tee");
   assert.ok(march, "March of the Agents is on the page");
+  // Its photos carry the catalog's own descriptions (tests/photo-alt-text.test.ts), which the links read.
   assert.deepEqual(
     march.product.images.edges.map((_, i) => pressPhotoLabel(march.product, i)),
+    march.product.images.edges.map(({ node }) => node.altText),
+  );
+  // A photo the catalog left undescribed (its description is then the title) gets its colour and number.
+  const undescribed = {
+    ...march.product,
+    images: {
+      edges: march.product.images.edges.map(({ node }) => ({ node: { ...node, altText: march.product.title } })),
+    },
+  };
+  assert.deepEqual(
+    undescribed.images.edges.map((_, i) => pressPhotoLabel(undescribed, i)),
     ["Red ", "", "Blue ", "White "].map((colour, i) => `${colour}${march.product.title}, photo ${i + 1}`),
   );
   assert.match(page, /aria-label=\{pressPhotoLabel\(item\.product, i\)\}/);

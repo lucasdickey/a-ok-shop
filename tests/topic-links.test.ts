@@ -50,8 +50,9 @@ test("the examples read right", () => {
     "/gift-guide#group-builds-agents",
     "/agents",
   ]);
-  // On the gift guide only.
-  assert.deepEqual(hrefs("a-ok-deepfake-hoodie"), ["/gift-guide#group-always-cold", "/agents"]);
+  // On the gift guide, and on the AI researcher shirts page since 13 December 2026, in place of the
+  // Operator Turnaround hoodie while it is off sale.
+  assert.deepEqual(hrefs("a-ok-deepfake-hoodie"), ["/ai-researcher-shirts#group-looking-inside", "/gift-guide#group-always-cold", "/agents"]);
   // On the AI agent shirts page too since 10 December 2026, in place of an all-over print, and on the
   // software engineer shirts page since its start.
   assert.deepEqual(hrefs("a-ok-escape-key-hoodie"), [
@@ -73,6 +74,9 @@ test("the examples read right", () => {
     "/agents",
   ]);
   assert.deepEqual(hrefs("a-ok-pinned-tee"), ["/software-engineer-shirts#group-keeping-it-running", "/agents"]);
+  // Each page is named in its own heading's words, for shoppers and search engines alike.
+  assert.equal(topicLinksFor("a-ok-pinned-tee")[0]?.label, "Software engineer t-shirts: Keeping it running");
+  assert.equal(topicLinksFor("a-ok-sharded-tee")[1]?.label, "LLM joke t-shirts: How it gets made");
   assert.deepEqual(hrefs("a-ok-knowledge-graph-tee"), [
     "/gifts-for-data-scientists#group-what-is-close",
     "/ai-researcher-shirts#group-looking-inside",
@@ -80,7 +84,7 @@ test("the examples read right", () => {
   ]);
   const labels = topicLinksFor("a-ok-long-running-tee").map((link) => link.label);
   assert.deepEqual(labels, [
-    "AI agent shirts: While the agent works",
+    "AI agent t-shirts: While the agent works",
     "Gift guide: For an AI engineer who builds agents",
     "Shop with your AI agent: it can open checkout, you pay",
   ]);

@@ -1,0 +1,26 @@
+{
+  "dry_run": true,
+  "would_create": "stripe_checkout_session",
+  "currency": "usd",
+  "line_items": [
+    {
+      "name": "A-OK Sovereign Tee - Red / M",
+      "quantity": 2,
+      "unit_amount_cents": 2700,
+      "variant_id": "gid://a-ok/ProductVariant/47200000000932",
+      "size": "M",
+      "color": "Red"
+    }
+  ],
+  "subtotal_cents": 5400,
+  "shipping_cents": 0,
+  "total_before_tax_cents": 5400,
+  "shipping_countries": [
+    "US",
+    "CA"
+  ],
+  "set_saving_cents": 600,
+  "visitor_country": "NO",
+  "ships_to_visitor_country": false,
+  "note": "Dry run: no Stripe session was created and nothing was charged. Send the same request without dry_run to get a checkout link. This cart ships to addresses in the US and Canada; the shopper enters the address on Stripe's page. Tax and promotion codes are applied there too. 2 items are priced as sets (two tees, or a tee and the cap): 10% off each, already in the line prices."
+}

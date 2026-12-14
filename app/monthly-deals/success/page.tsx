@@ -18,6 +18,8 @@ type OrderSummary = {
   amountTotal: number;
   // Where this order's checkout let it ship: the US only for the deal hoodie (app/lib/us-only.ts).
   shipsTo: ShippingCountry[];
+  /** Business days to allow for placing the order (app/lib/placing-days.ts); missing means placed by hand. */
+  placingDays?: number;
 };
 
 const money = (amount: number) => `$${(amount / 100).toFixed(2)}`;
@@ -173,7 +175,7 @@ function MonthlyDealsSuccessContent() {
           <div className="text-left space-y-2 text-yellow-700">
             <p>✓ Your order has been confirmed and payment processed</p>
             <p>✓ You&apos;ll receive an email confirmation shortly</p>
-            <p>✓ Your item is made to order. {deliveryTime(undefined, sessionData.shipsTo)}</p>
+            <p>✓ Your item is made to order. {deliveryTime(sessionData.placingDays, sessionData.shipsTo)}</p>
             <p>✓ You&apos;ll receive tracking information once shipped</p>
           </div>
         </div>

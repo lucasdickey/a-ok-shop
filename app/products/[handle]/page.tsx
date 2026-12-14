@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { buildProductJsonLd, productMarkdownUrl } from "@/app/lib/agent-docs";
 import { findCatalogVariant, getAllProducts, getProductByHandle } from "@/app/lib/catalog";
+import { offSaleProductPath } from "@/app/products/categories";
 import { productShareMetadata } from "@/app/lib/share";
 import { pickGoesWith, toGoesWithCard } from "@/app/lib/goes-with";
 import { CLOTHING_SIZES, getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
@@ -11,6 +12,7 @@ import TopicLinks from "@/app/components/product/TopicLinks";
 import { topicLinksFor } from "@/app/lib/topic-links";
 import ProductQuestions from "@/app/components/product/ProductQuestions";
 import { productQuestions } from "@/app/lib/product-questions";
+import { productSetLineFor } from "@/app/lib/sets-server";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +40,9 @@ export default async function ProductPage({
   const product = await getProductByHandle(params.handle);
 
   if (!product) {
+    // An off-sale product's page moves for good to its category, so search engines drop the old address.
+    const offSale = getProductByHandle(params.handle, { includeArchived: true });
+    if (offSale) permanentRedirect(offSaleProductPath(offSale.productType, offSale.tags));
     notFound();
   }
 
@@ -366,6 +371,7 @@ export default async function ProductPage({
         requestedColor={typeof searchParams.color === "string" ? searchParams.color : undefined}
         goesWith={goesWith}
         sizeChart={sizeChart}
+        setLine={productSetLineFor(product)}
       />
       {/* Answers to what decides a purchase, from the same data as the rest of the page, with FAQ markup. */}
       <ProductQuestions
