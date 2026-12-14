@@ -228,6 +228,66 @@ export default function TermsOfService() {
           </div>
         </section>
 
+        {/*
+          The gift card's terms, as the owner approved them (14 December 2026), shown whether or not
+          gift cards are on sale: a code already sold keeps working after the switch goes off. The
+          buying page's "Before you buy" list (GIFT_CARD_TERMS in app/lib/gift-code.ts) is these in
+          short and links here; change the two together.
+        */}
+        <section id="gift-cards" className="mb-8 scroll-mt-24">
+          <h2 className="text-2xl font-semibold mb-4">16. Gift card terms</h2>
+          <p className="mb-4">
+            <strong>What it is.</strong> An A–OK gift card is a code worth $25, $50 or $100, in US
+            dollars, off one order at a-ok.ai. It is sold by One-Off Dev, Inc, doing business as A-OK.
+          </p>
+          <p className="mb-4">
+            <strong>Using it.</strong> Enter the code at checkout. It works on one order whose items
+            come to at least the card&apos;s value: a $50 card on an order of $50 or more in items. The
+            full value comes off the items, so none of it is left over. Shipping and any tax are
+            charged as usual. It can&apos;t be used together with another discount code.
+          </p>
+          <p className="mb-4">
+            <strong>No expiry, no fees.</strong> The card doesn&apos;t expire, and there are no fees of
+            any kind.
+          </p>
+          <p className="mb-4">
+            <strong>Cash.</strong> It can&apos;t be exchanged for cash, except where the law requires it.
+          </p>
+          <p className="mb-4">
+            <strong>Where.</strong> Gift cards are sold in the US, in US dollars, for use at a-ok.ai.
+          </p>
+          <p className="mb-4">
+            <strong>Refunds.</strong> Once a gift card has been used, it can&apos;t be refunded. If you
+            haven&apos;t used it, write to us and we&apos;ll refund it to the card you paid with; the code
+            then stops working.
+          </p>
+          <p className="mb-4">
+            <strong>If an order is refunded.</strong> If an order paid partly with a gift card is
+            refunded, for example because an item arrived damaged, we send a new code for the gift
+            card&apos;s part.
+          </p>
+          <p className="mb-4">
+            <strong>Keep it safe.</strong> Anyone who has the code can use it, so share it only with
+            the person it&apos;s for. The page you saw after paying shows the code again: keep its
+            address. If you lose the code, write to{' '}
+            <a href="mailto:info@a-ok.ai" className="text-blue-600 hover:underline">
+              info@a-ok.ai
+            </a>{' '}
+            with your Stripe receipt and we&apos;ll look it up. We can&apos;t replace a code that
+            someone else has already used.
+          </p>
+          <p className="mb-4">
+            <strong>Changes.</strong> We may update these terms. A change never lowers the value of a
+            card already sold, and never adds an expiry date or a fee to it.
+          </p>
+          <p className="mb-4">
+            <strong>Questions.</strong>{' '}
+            <a href="mailto:info@a-ok.ai" className="text-blue-600 hover:underline">
+              info@a-ok.ai
+            </a>
+          </p>
+        </section>
+
         <div className="mt-12 border-t-2 border-dashed border-dark pt-8">
           <p className="text-sm text-gray-500">
             These terms of service were last updated on December 10, 2026.
