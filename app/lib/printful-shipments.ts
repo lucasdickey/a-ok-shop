@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "crypto";
 import { runOnce } from "@/app/lib/kv";
 import { errorForLog } from "@/app/lib/log-safe";
 import { escapeHtml } from "@/app/lib/paid-orders";
-import { printfulSettings, type PrintfulSettings } from "@/app/lib/printful";
+import { printfulFetch, PrintfulError, printfulSettings, type PrintfulSettings } from "@/app/lib/printful";
 import { SITE_URL } from "@/app/lib/site";
 
 /*
@@ -109,7 +109,6 @@ export type PrintfulOrderDetail = {
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
-const PRINTFUL_API = "https://api.printful.com";
 const REQUEST_TIMEOUT_MS = 15_000;
 
 /** Printful's order by its own id, or null if Printful has none. Throws when Printful can't answer. */
@@ -118,16 +117,11 @@ export async function getPrintfulOrder(
   settings: PrintfulSettings,
   fetchImpl: FetchLike = fetch
 ): Promise<PrintfulOrderDetail | null> {
-  const headers: Record<string, string> = { Authorization: `Bearer ${settings.token}` };
-  if (settings.storeId) headers["X-PF-Store-Id"] = settings.storeId;
   let response: Response;
   try {
-    response = await fetchImpl(`${PRINTFUL_API}/orders/${orderId}`, {
-      method: "GET",
-      headers,
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+    response = await printfulFetch(settings, fetchImpl, `/orders/${orderId}`, { method: "GET", timeoutMs: REQUEST_TIMEOUT_MS });
   } catch (error) {
+    if (error instanceof PrintfulError) throw new Error(error.message);
     throw new Error(`Printful didn't answer: ${(error as Error).message}`);
   }
   if (response.status === 404) return null;
