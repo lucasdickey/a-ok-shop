@@ -71,8 +71,8 @@ function forSale(handle: string) {
 }
 
 const tee = forSale("a-ok-sovereign-tee");
-// The Fuzzy Spectrum sweatshirt's blank starts at S (supportedSizes in product-catalog.json).
-const sweatshirt = forSale("a-ok-fuzzy-spectrum-sweatshirt");
+// The Blueprint sweatshirt's blank starts at S (supportedSizes in product-catalog.json).
+const sweatshirt = forSale("a-ok-blueprint-sweatshirt");
 
 const address = {
   name: "Test Buyer",
@@ -214,7 +214,7 @@ test("B2b: an anonymous digital order without the request id is refused before a
 // --- B4: sizes the garment's blank doesn't come in ---
 
 test("B4: an XS sweatshirt is refused before any charge", async () => {
-  const xs = { handle: "a-ok-fuzzy-spectrum-sweatshirt", variantId: sweatshirt.variant.id, size: "XS" };
+  const xs = { handle: "a-ok-blueprint-sweatshirt", variantId: sweatshirt.variant.id, size: "XS" };
   for (const auth of [undefined, credential("spt_xs")]) {
     const response = await POST(post(order({}, xs), auth));
     assert.equal(response.status, 400);
@@ -225,7 +225,7 @@ test("B4: an XS sweatshirt is refused before any charge", async () => {
 });
 
 test("B4: a size the sweatshirt comes in is accepted", async () => {
-  const m = { handle: "a-ok-fuzzy-spectrum-sweatshirt", variantId: sweatshirt.variant.id, size: "M" };
+  const m = { handle: "a-ok-blueprint-sweatshirt", variantId: sweatshirt.variant.id, size: "M" };
   const response = await POST(post(order({}, m), credential("spt_m")));
   assert.equal(response.status, 200);
   assert.equal(stripe.charges, 1);
