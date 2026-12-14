@@ -1,15 +1,23 @@
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import assert from "node:assert/strict";
 import type Stripe from "stripe";
 import { getProductByHandle } from "@/app/lib/catalog";
 import { buildCheckoutLabels } from "@/app/lib/checkout-labels";
 import { ownerAlertEmail, toOrder } from "@/app/lib/paid-orders";
 import {
+  SOURCE_TAG_KEEP_DAYS,
+  SOURCE_TAG_LASTING_KEY,
   SOURCE_TAG_MAX_LENGTH,
   SOURCE_TAG_STORAGE_KEY,
   getSourceTag,
+  keepSourceTag,
   parseSourceTag,
+  forgetLastingSourceTag,
   rememberSourceTag,
+  rememberSourceTagIfNone,
+  sourceTagFromParams,
   sourceTagFromSearch,
 } from "@/app/lib/source-tag";
 import { createStoreCheckoutSession, type CartItemInput } from "@/app/lib/store-checkout";
@@ -21,6 +29,7 @@ function memoryStorage(initial: Record<string, string> = {}) {
     values,
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => void values.set(key, value),
+    removeItem: (key: string) => void values.delete(key),
   };
 }
 
@@ -98,6 +107,136 @@ test("checks the stored tag again, and copes with no storage at all", () => {
   };
   rememberSourceTag("?src=x01", blocked);
   assert.equal(getSourceTag(blocked), null);
+});
+
+const DAY = 24 * 60 * 60 * 1000;
+const LANDED = Date.UTC(2026, 11, 14, 9, 0);
+
+test("a post's tag still counts when the visitor comes back later to buy", () => {
+  // The visit from the post: one tab's storage, and the device's.
+  const device = memoryStorage();
+  rememberSourceTag("?src=x01", memoryStorage(), device, LANDED);
+
+  // The tab is closed. Days later a new tab opens the shop with no tag; the cart is still there.
+  const laterTab = memoryStorage();
+  assert.equal(getSourceTag(laterTab, device, LANDED + 3 * DAY), "x01");
+  assert.equal(getSourceTag(laterTab, device, LANDED + SOURCE_TAG_KEEP_DAYS * DAY), "x01");
+
+  // Past the window it no longer counts.
+  assert.equal(getSourceTag(laterTab, device, LANDED + SOURCE_TAG_KEEP_DAYS * DAY + 1), null);
+});
+
+test("a newer post's tag wins, on the visit and on the device", () => {
+  const device = memoryStorage();
+  rememberSourceTag("?src=x01", memoryStorage(), device, LANDED);
+  const tab = memoryStorage();
+  rememberSourceTag("?utm_source=reddit&utm_content=r1", tab, device, LANDED + DAY);
+  assert.equal(getSourceTag(tab, device, LANDED + DAY), "r1");
+  assert.equal(getSourceTag(memoryStorage(), device, LANDED + 2 * DAY), "r1");
+});
+
+test("the shop's own page tags last only for the visit, and never take an earlier post's credit", () => {
+  const device = memoryStorage();
+  rememberSourceTag("?src=gift-guide", memoryStorage(), device, LANDED);
+  assert.equal(device.values.has(SOURCE_TAG_LASTING_KEY), false);
+  assert.equal(getSourceTag(memoryStorage(), device, LANDED + DAY), null);
+
+  // Came from a post last week, back today with no tag, then clicks through the gift guide.
+  rememberSourceTag("?src=x08", memoryStorage(), device, LANDED);
+  const today = memoryStorage();
+  rememberSourceTagIfNone("gift-guide", today);
+  rememberSourceTag("?src=gift-guide", today, device, LANDED + 7 * DAY); // a reload of that page
+  assert.equal(getSourceTag(today, device, LANDED + 7 * DAY), "x08");
+});
+
+test("a newer post wins over an older one still open in another tab", () => {
+  const device = memoryStorage();
+  const tabA = memoryStorage();
+  rememberSourceTag("?src=x01", tabA, device, LANDED);
+  rememberSourceTag("?src=x02", memoryStorage(), device, LANDED + DAY); // tab B, closed after adding to the cart
+  assert.equal(getSourceTag(tabA, device, LANDED + DAY), "x02");
+});
+
+test("a shop page's tag in one tab never wins over a post opened in another", () => {
+  const device = memoryStorage();
+  const tabA = memoryStorage();
+  rememberSourceTag("?src=gift-guide", tabA, device, LANDED); // an organic visit to the gift guide
+  rememberSourceTag("?src=x01", memoryStorage(), device, LANDED + 60_000); // then a post, in tab B
+  assert.equal(getSourceTag(tabA, device, LANDED + 120_000), "x01");
+});
+
+test("a shop page's tag still counts if the post's tag runs out during the visit", () => {
+  const device = memoryStorage();
+  rememberSourceTag("?src=x01", memoryStorage(), device, LANDED);
+  const tab = memoryStorage();
+  const nearlyOut = LANDED + SOURCE_TAG_KEEP_DAYS * DAY - 10 * 60_000;
+  rememberSourceTagIfNone("gift-guide", tab);
+  assert.equal(getSourceTag(tab, device, nearlyOut), "x01");
+  assert.equal(getSourceTag(tab, device, nearlyOut + 20 * 60_000), "gift-guide");
+});
+
+test("after a paid order the device forgets the post; the visit keeps its own tag", () => {
+  const device = memoryStorage();
+  const tab = memoryStorage();
+  rememberSourceTag("?src=x01", tab, device, LANDED);
+  forgetLastingSourceTag(device);
+  assert.equal(device.values.has(SOURCE_TAG_LASTING_KEY), false);
+  assert.equal(getSourceTag(memoryStorage(), device, LANDED + DAY), null); // a later visit, maybe someone else
+  assert.equal(getSourceTag(tab, device, LANDED), "x01"); // the same visit, as before
+  forgetLastingSourceTag(null); // no throw
+  forgetLastingSourceTag({ getItem: () => null, setItem: () => undefined }); // no removeItem: no throw
+});
+
+test("ignores a broken, junk or future tag kept on the device", () => {
+  for (const kept of [
+    "not json",
+    "null",
+    "42",
+    JSON.stringify({ tag: "x01" }),
+    JSON.stringify({ tag: "x01", at: "yesterday" }),
+    JSON.stringify({ tag: "<img src=x>", at: LANDED }),
+    JSON.stringify({ tag: "x01", at: LANDED + DAY }),
+  ]) {
+    const device = memoryStorage({ [SOURCE_TAG_LASTING_KEY]: kept });
+    assert.equal(getSourceTag(memoryStorage(), device, LANDED), null, `ignores ${kept}`);
+    if (!kept.includes(String(LANDED + DAY))) {
+      assert.equal(device.values.has(SOURCE_TAG_LASTING_KEY), false, `removes ${kept}`);
+    }
+  }
+
+  // One past the window is removed, not only ignored.
+  const old = memoryStorage({ [SOURCE_TAG_LASTING_KEY]: JSON.stringify({ tag: "x01", at: LANDED }) });
+  assert.equal(getSourceTag(memoryStorage(), old, LANDED + (SOURCE_TAG_KEEP_DAYS + 1) * DAY), null);
+  assert.equal(old.values.has(SOURCE_TAG_LASTING_KEY), false);
+  const blocked = {
+    getItem: () => {
+      throw new Error("blocked");
+    },
+    setItem: () => {
+      throw new Error("blocked");
+    },
+  };
+  const tab = memoryStorage();
+  rememberSourceTag("?src=x01", tab, blocked, LANDED); // no throw
+  assert.equal(getSourceTag(tab, blocked, LANDED), "x01");
+  assert.equal(getSourceTag(memoryStorage(), blocked, LANDED), null);
+});
+
+test("an off-sale product's redirect keeps the post's tag", () => {
+  assert.equal(sourceTagFromParams({ src: "X01" }), "x01");
+  assert.equal(sourceTagFromParams({ utm_source: "reddit", utm_content: "r3" }), "r3");
+  assert.equal(sourceTagFromParams({ src: ["x02", "x03"] }), "x02");
+  assert.equal(sourceTagFromParams({ src: "<b>" }), null);
+  assert.equal(sourceTagFromParams({ color: "Red" }), null);
+
+  assert.equal(keepSourceTag("/products?category=t-shirts", { src: "x20", color: "Red" }), "/products?category=t-shirts&src=x20");
+  assert.equal(keepSourceTag("/products", { utm_content: "wo-thezvi" }), "/products?src=wo-thezvi");
+  assert.equal(keepSourceTag("/products?category=hoodies", {}), "/products?category=hoodies");
+  assert.equal(keepSourceTag("/products", { src: "https://evil.example" }), "/products");
+
+  // The product page hands the address's own query to it.
+  const page = readFileSync(join(process.cwd(), "app/products/[handle]/page.tsx"), "utf8");
+  assert.match(page, /permanentRedirect\(keepSourceTag\(offSaleProductPath\([^)]*\), searchParams\)\)/);
 });
 
 test("a checkout's labels carry the tag only when there is one", () => {
