@@ -7,6 +7,7 @@ import { getPrintRequests, setPrintRequest } from "@/app/components/PrintRequest
 import { getAnalyticsId } from "@/app/lib/analytics";
 import { cartOfferField } from "@/app/lib/cap-offer";
 import { isDryRun } from "@/app/lib/checkout-labels";
+import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, cartTotal, formatCents, toCents } from "@/app/lib/free-shipping";
 import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
 import { getSourceTag } from "@/app/lib/source-tag";
 import { isUsOnly } from "@/app/lib/us-only";
@@ -93,8 +94,17 @@ function cartView(cart: CartItem[]) {
     unit_price: item.price,
     line_total: Math.round(item.price * item.quantity * 100) / 100,
   }));
-  const subtotal = Math.round(cart.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100) / 100;
-  return { items, item_count: cart.reduce((n, item) => n + item.quantity, 0), subtotal, currency: "USD", note: "Shipping and taxes are calculated at checkout." };
+  // begin_checkout has no express, so the total is with standard shipping, as checkout charges it (app/lib/free-shipping.ts).
+  const totals = cartTotal(toCents(cart.reduce((sum, item) => sum + item.price * item.quantity, 0)));
+  return {
+    items,
+    item_count: cart.reduce((n, item) => n + item.quantity, 0),
+    subtotal: totals.subtotalCents / 100,
+    shipping: totals.shippingCents / 100,
+    total: totals.totalCents / 100,
+    currency: "USD",
+    note: `The total is what checkout charges with standard shipping to the US or Canada: ${formatCents(FLAT_SHIPPING_CENTS)}, free on orders from ${formatCents(FREE_SHIPPING_THRESHOLD_CENTS)}. A promotion code, if the shopper has one, is entered on Stripe's page.`,
+  };
 }
 
 const PAGES: Record<string, string> = {
@@ -268,7 +278,7 @@ export default function WebMcpTools() {
       {
         name: "view_cart",
         title: "View cart",
-        description: "What's in the shopper's cart: each line with its line_id, color, size, quantity and price, plus the subtotal.",
+        description: "What's in the shopper's cart: each line with its line_id, color, size, quantity and price, plus the subtotal, shipping and total.",
         inputSchema: { type: "object", properties: {} },
         annotations: { readOnlyHint: true },
         execute: async () => cartView(live.current.cartApi.cart),

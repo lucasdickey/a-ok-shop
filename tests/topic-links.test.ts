@@ -50,8 +50,9 @@ test("the examples read right", () => {
     "/gift-guide#group-builds-agents",
     "/agents",
   ]);
-  // On the gift guide only.
-  assert.deepEqual(hrefs("a-ok-deepfake-hoodie"), ["/gift-guide#group-always-cold", "/agents"]);
+  // On the gift guide, and on the AI researcher shirts page since 13 December 2026, in place of the
+  // Operator Turnaround hoodie while it is off sale.
+  assert.deepEqual(hrefs("a-ok-deepfake-hoodie"), ["/ai-researcher-shirts#group-looking-inside", "/gift-guide#group-always-cold", "/agents"]);
   // On the AI agent shirts page too since 10 December 2026, in place of an all-over print, and on the
   // software engineer shirts page since its start.
   assert.deepEqual(hrefs("a-ok-escape-key-hoodie"), [

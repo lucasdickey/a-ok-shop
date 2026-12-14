@@ -151,7 +151,7 @@ After deployment, verify that:
 
 ## Discount Code Feature
 
-Winning Run, Human, Run! calls `/api/discount`:
+Each round of Run, Human, Run! starts by asking `/api/discount/ticket` for a signed run ticket; winning sends it to `/api/discount`. A request without a ticket, with one issued less than an honest win takes (4 seconds; 0.75 on a local server), or with one that already printed a code gets no code (`app/lib/game-ticket.ts`).
 
 - **Without Stripe**: Generates mock discount codes for testing
 - **With Stripe**: Creates a real single-use 25% Stripe promotion code, valid for 30 days, that shoppers enter at checkout

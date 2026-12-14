@@ -363,10 +363,10 @@ for (const c of CASES) {
       await withOpen([c.country], async () => {
         const ok = quoteStoreCheckout([line("a-ok-all-angles-tee", "Natural")], { country: null, shipTo: c.country });
         assert.ok(!("error" in ok), "Natural, too slow for Canada, is made in Europe");
-        // The all-over prints were here until 10 December 2026, when they were archived (taken off sale).
+        // The all-over prints were here until 10 December 2026, when they were archived (taken off sale), and the
+        // Operator Turnaround hoodie (Khaki Green) until 13 December 2026, archived until its art is redrawn.
         for (const [handle, color] of [
           ["a-ok-fuzzy-spectrum-sweatshirt", "Khaki"],
-          ["a-ok-operator-turnaround-hoodie", "Khaki Green"],
           ["1984-ape", "Black"],
         ]) {
           const quote = quoteStoreCheckout([line("a-ok-sovereign-tee", "Red"), line(handle, color, "L")], { country: null, shipTo: c.country });

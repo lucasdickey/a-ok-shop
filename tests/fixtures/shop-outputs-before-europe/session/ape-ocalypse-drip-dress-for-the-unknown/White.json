@@ -4,12 +4,12 @@
       "price_data": {
         "currency": "usd",
         "product_data": {
-          "name": "Ape-ocalypse Drip — Dress for the Unknown - White / XS",
+          "name": "Ape-ocalypse Drip — Dress for the Unknown - White / S",
           "images": [
             "https://a-ok.ai/images/products/ape-ocalypse-drip-dress-for-the-unknown-white-front.webp"
           ],
           "metadata": {
-            "size": "XS",
+            "size": "S",
             "color": "White",
             "variantId": "gid://a-ok/ProductVariant/46793011724507",
             "sku": ""

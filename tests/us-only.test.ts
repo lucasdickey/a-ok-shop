@@ -165,7 +165,7 @@ test("the color comes from the variant the server resolves, not from what the br
 });
 
 test("products closed in every color ship to the US only", async () => {
-  for (const handle of ["a-ok-blueprint-sweatshirt", "a-ok-operator-turnaround-hoodie", "a-ok-the-typewriter"]) {
+  for (const handle of ["a-ok-blueprint-sweatshirt", "a-ok-fuzzy-spectrum-sweatshirt", "a-ok-the-typewriter"]) {
     const product = getProductByHandle(handle);
     assert.ok(product);
     const variant = product.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale);
