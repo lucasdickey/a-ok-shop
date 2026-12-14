@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import catalogData from "../product-catalog.json";
 import { getAllProducts, getProductByHandle, getProductsByCategory, type Product } from "../app/lib/catalog";
 import { garmentFor, isFairMade } from "../app/lib/fair-made";
@@ -11,6 +11,7 @@ import { EUROPE_COLORS } from "../app/lib/europe";
 import { pickGoesWith } from "../app/lib/goes-with";
 import { describeReason } from "../app/lib/goes-with-card";
 import { priceStoreCart } from "../app/lib/store-checkout";
+import { expressFor } from "../app/lib/delivery-time";
 
 /*
  * The long-sleeve tees: Long Context, Long-Running and Deepfake on the Bella + Canvas 3501 (Printful product 356),
@@ -87,6 +88,19 @@ describe("the long-sleeve tees", () => {
         assert.ok(existsSync(`public${image.url}`), image.url);
       }
       assert.match(product.descriptionHtml ?? "", /drawn mockups made from the print file, not photos/);
+    });
+
+    it(`${handle}: no picture ships for a colour it doesn't sell`, () => {
+      const sold = new Set(colours.map((c) => `${handle}-${c.toLowerCase().replace(/ /g, "-")}.webp`));
+      for (const dir of ["public/images/products", "public/images/products/sized/384", "public/images/products/sized/640", "public/images/products/sized/1080"]) {
+        const shipped = readdirSync(dir).filter((f) => f.startsWith(`${handle}-`) && f.endsWith(".webp"));
+        assert.deepEqual(shipped.filter((f) => !sold.has(f)), [], dir);
+      }
+    });
+
+    it(`${handle}: standard shipping only, since Printful hasn't quoted its express`, () => {
+      assert.equal(expressFor([handle]), false);
+      assert.equal(expressFor([handle, "a-ok-long-running-tee"]), false, "not with a tee either");
     });
   }
 

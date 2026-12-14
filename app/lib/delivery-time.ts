@@ -191,7 +191,8 @@ export const EXPRESS_BUSINESS_DAYS = { fastest: 3, slowest: 8 } as const;
 /**
  * Products that never go express: two that Printful won't ship express (the embroidered cap, and the
  * Operator Turnaround hoodie, whose Stanley/Stella Chaser blank gets no express offer), and the Fuzzy
- * Spectrum sweatshirt, which has no usable print file to place in time. Kept here, not read from the
+ * Spectrum sweatshirt, which has no usable print file to place in time, and the three long-sleeve tees,
+ * whose express price Printful hasn't quoted. Kept here, not read from the
  * catalog, so the browser can use it; a test checks it against the catalog's embroidered products.
  */
 export const NO_EXPRESS_HANDLES: ReadonlySet<string> = new Set([
@@ -199,6 +200,11 @@ export const NO_EXPRESS_HANDLES: ReadonlySet<string> = new Set([
   "a-ok-operator-turnaround-hoodie",
   // Off sale since 14 December 2026 until its original art and a fair-made blank are in; kept for its return.
   "a-ok-fuzzy-spectrum-sweatshirt",
+  // The Bella + Canvas 3501 long sleeves: Printful's express price for this blank isn't public and
+  // wasn't quoted, so they go standard only until a quote shows what express charges covers it.
+  "a-ok-long-context-long-sleeve-tee",
+  "a-ok-long-running-long-sleeve-tee",
+  "a-ok-deepfake-long-sleeve-tee",
 ]);
 
 /**
