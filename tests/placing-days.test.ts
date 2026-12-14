@@ -76,10 +76,9 @@ function frontPrintVariant(handle = "a-ok-all-angles-tee", color = "White") {
   return variant;
 }
 
-/** A variant for sale of a product the shop still places by hand (an older product with no print-ready art yet). */
+/** A variant for sale that the shop still places by hand: a colour with no print file on record yet. */
 function handPlacedVariant() {
-  const handle = "1984-ape";
-  return frontPrintVariant(handle, colorOf(getProductByHandle(handle)!.variants.edges[0].node));
+  return frontPrintVariant("a-ok-the-typewriter", "Beige");
 }
 
 // Today's wording, typed out in full: nothing about it may change while orders are placed by hand.
@@ -154,7 +153,7 @@ describe("with every setting on", () => {
     const deal = monthlyDealVariantId(MONTHLY_DEAL.sizes[0], MONTHLY_DEAL.colors[0]);
     for (const [label, ids] of [
       ["the monthly deal", [deal]],
-      ["a product with no print-ready art yet", [handPlacedVariant().id]],
+      ["a colour with no print file on record yet", [handPlacedVariant().id]],
       ["one by-hand item beside one that could go", [front, handPlacedVariant().id]],
       ["an item the catalog doesn't know", ["gid://a-ok/ProductVariant/does-not-exist"]],
       ["an order with no items read", []],
@@ -167,11 +166,12 @@ describe("with every setting on", () => {
   it("a page about no particular order checks every product on sale, so it keeps the wait while any is placed by hand", () => {
     const byHand = productsPlacedByHand();
     assert.equal(placingBusinessDays(undefined, ALL_ON), byHand.length > 0 ? PLACING_BUSINESS_DAYS : 0);
-    // Today 5 products on sale and the monthly deal have no print file or template on record. When this
+    // Today 2 products on sale (one in two of its colours) and the monthly deal have no print file on record. When this
     // fails, every product can go by itself: pass placingBusinessDays() to the Terms' deliveryTime() call too.
     assert.ok(byHand.length > 0, "every product can now go to Printful by itself: see the comment above");
     assert.ok(byHand.includes("the monthly deal"));
-    assert.ok(byHand.includes("1984-ape"));
+    assert.ok(byHand.includes("a-ok-the-typewriter"), "Keystrokes' Beige and Brown have no print file on record");
+    assert.ok(!byHand.includes("1984-ape"), "the 2034 Prophecy hoodie has a print file for every colour");
     assert.ok(!byHand.includes("a-ok-all-angles-tee"));
   });
 });

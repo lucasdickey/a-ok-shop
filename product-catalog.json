@@ -863,6 +863,12 @@
             "Black": "#272727",
             "Beige": "#e7d4c0",
             "Brown": "#372612"
+          },
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Black": "merch/legacy-a-ok-the-typewriter/a-ok-the-typewriter-print.png"
+            }
           }
         }
       },
@@ -1997,7 +2003,15 @@
             "White": "#efefef"
           },
           "featured": true,
-          "featuredOrder": 8
+          "featuredOrder": 8,
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Red": "merch/legacy-1984-ape/1984-ape-print.png",
+              "Black": "merch/legacy-1984-ape/1984-ape-print.png",
+              "White": "merch/legacy-1984-ape/1984-ape-print.png"
+            }
+          }
         }
       },
       {
