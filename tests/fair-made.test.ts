@@ -269,7 +269,7 @@ test("an agent-only item skips the maker check only as a download that no garmen
   const sticker = getAgentProducts().find((product) => product.handle === "a-ok-machine-payable-sticker");
   assert.ok(sticker, "the sticker is on sale to agents");
   assert.ok(sticker.tags.includes("digital"), "the sticker is a download");
-  assert.deepEqual(listedForAgents([sticker]), [sticker], "the five-cent download keeps its place on the agent lists");
+  assert.deepEqual(listedForAgents([sticker]), [sticker], "the fifty-cent download keeps its place on the agent lists");
 
   // A physical agent-only item that no garment record names (say a future beanie): no maker on record, so off the lists.
   const physical = { ...sticker, tags: sticker.tags.filter((tag) => tag.toLowerCase() !== "digital") };

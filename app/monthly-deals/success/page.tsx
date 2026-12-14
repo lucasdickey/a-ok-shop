@@ -7,6 +7,7 @@ import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
 import OrderPicks from "@/app/components/OrderPicks";
 import { deliveryTime } from "@/app/lib/delivery-time";
 import type { ShippingCountry } from "@/app/lib/shipping";
+import { forgetLastingSourceTag } from "@/app/lib/source-tag";
 
 // What the order lookup answers (app/lib/order-summary.ts): items and amounts, nothing about the buyer.
 type OrderSummary = {
@@ -35,6 +36,8 @@ function MonthlyDealsSuccessContent() {
     if (sessionId) {
       // Clear the cart after successful checkout
       localStorage.removeItem('cart');
+      // The post or ad that brought this order has its credit; a later order on this device starts afresh.
+      forgetLastingSourceTag();
       // The order's summary. The reference goes in the body, so it stays out of request logs.
       fetch("/api/monthly-deals/checkout-session", {
         method: "POST",

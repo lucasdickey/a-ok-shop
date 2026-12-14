@@ -15,6 +15,7 @@
     "check:share-cards": "node --import ./scripts/test/register.mjs scripts/check-share-cards.ts",
     "phone-photos": "node --import ./scripts/test/register.mjs scripts/make-phone-photos.ts",
     "check:phone-photos": "node --import ./scripts/test/register.mjs scripts/make-phone-photos.ts --check",
+    "feed-photos": "node --import ./scripts/test/register.mjs scripts/make-feed-photos.ts",
     "check:plain-links": "node --import ./scripts/test/register.mjs --test tests/card-links-plain.test.ts",
     "test": "node --import ./scripts/test/register.mjs --experimental-test-module-mocks --test tests/*.test.ts && node verification/run.mjs"
   },

@@ -683,7 +683,14 @@ export async function createStoreCheckoutSession(
   return { session, reused: false };
 }
 
+/**
+ * True when Stripe refused the opt-in box. Some refusals name the field in `param`; the one for an
+ * account that hasn't accepted Stripe's terms for the box ("To set `consent_collection.promotions`,
+ * please visit … to agree to the Terms of Service.") names no param, only the field in its message.
+ */
 function isConsentParamError(error: unknown): boolean {
-  const param = (error as { param?: unknown } | null)?.param;
-  return typeof param === "string" && param.startsWith("consent_collection");
+  if (!error || typeof error !== "object") return false;
+  const { type, param, message } = error as { type?: unknown; param?: unknown; message?: unknown };
+  if (typeof param === "string") return param.startsWith("consent_collection");
+  return type === "StripeInvalidRequestError" && typeof message === "string" && message.includes("consent_collection");
 }

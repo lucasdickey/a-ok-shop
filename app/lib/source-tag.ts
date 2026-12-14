@@ -3,10 +3,13 @@
  * a-ok.ai/products/a-ok-long-context-tee?src=x01). The tag is read from the address the
  * visitor lands on, kept in this tab's session storage for the visit, sent with checkout,
  * and written on the Stripe Checkout Session as `source_tag` (app/lib/checkout-labels.ts),
- * so a paid order shows which post brought it.
+ * so a paid order shows which post brought it. A post's or ad's tag is also kept on the device
+ * for SOURCE_TAG_KEEP_DAYS, so a visitor who closes the tab and comes back later to buy (the
+ * cart itself is kept in local storage) still credits it.
  *
- * Only the tag is kept: a short code of letters, digits, dashes and underscores. Nothing
- * about the visitor, no cookie, and nothing is sent anywhere but the shop's own checkout.
+ * Only the tag is kept, with the time it was kept: a short code of letters, digits, dashes and
+ * underscores. Nothing about the visitor, no cookie, and nothing is sent anywhere but the shop's
+ * own checkout.
  */
 
 /** The longest tag kept. Longer ones are ignored, not cut, so two tags never merge into one. */
@@ -16,6 +19,14 @@ const SOURCE_TAG_PATTERN = new RegExp(`^[a-z0-9][a-z0-9_-]{0,${SOURCE_TAG_MAX_LE
 
 /** The session storage key the tag is kept under. */
 export const SOURCE_TAG_STORAGE_KEY = "aok_source_tag";
+
+/** The local storage key a post's or ad's tag is kept under between visits, as { tag, at }. */
+export const SOURCE_TAG_LASTING_KEY = "aok_source_tag_lasting";
+
+/** How many days a post's or ad's tag still counts on a later visit with no tag of its own. */
+export const SOURCE_TAG_KEEP_DAYS = 30;
+
+const KEEP_MS = SOURCE_TAG_KEEP_DAYS * 24 * 60 * 60 * 1000;
 
 /**
  * A tag as the shop keeps it: trimmed and lower-cased, or null when it is missing, too long,
@@ -36,7 +47,24 @@ export function sourceTagFromSearch(search: string): string | null {
   return parseSourceTag(params.get("src")) ?? parseSourceTag(params.get("utm_content"));
 }
 
-type TagStorage = Pick<Storage, "getItem" | "setItem">;
+/** The same tag, from the search params Next hands a server page (`src`, else `utm_content`). */
+export function sourceTagFromParams(params: Record<string, string | string[] | undefined>): string | null {
+  const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+  return parseSourceTag(first(params.src)) ?? parseSourceTag(first(params.utm_content));
+}
+
+/**
+ * `href` carrying the tag of the address the visitor asked for, if it had one, for a server
+ * redirect (such as an off-sale product's page moving to its category), so the post's or ad's
+ * credit isn't dropped on the way.
+ */
+export function keepSourceTag(href: string, params: Record<string, string | string[] | undefined>): string {
+  const tag = sourceTagFromParams(params);
+  return tag ? withSourceTag(href, tag) : href;
+}
+
+// removeItem is optional, so a stand-in storage needs only the two it always uses.
+type TagStorage = Pick<Storage, "getItem" | "setItem"> & Partial<Pick<Storage, "removeItem">>;
 
 /** This tab's session storage, or null on the server or where the browser blocks it. */
 function sessionStore(): TagStorage | null {
@@ -44,6 +72,61 @@ function sessionStore(): TagStorage | null {
     return typeof window === "undefined" ? null : window.sessionStorage;
   } catch {
     return null;
+  }
+}
+
+/** This device's local storage, kept between visits, or null on the server or where the browser blocks it. */
+function deviceStore(): TagStorage | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** Keeps a post's or ad's tag on the device, with the time, for a later visit. */
+function keepLasting(tag: string, lasting: TagStorage | null, now: number): void {
+  if (!lasting) return;
+  try {
+    lasting.setItem(SOURCE_TAG_LASTING_KEY, JSON.stringify({ tag, at: now }));
+  } catch {
+    // Storage full or blocked: the tag still counts for this visit.
+  }
+}
+
+/**
+ * The tag kept on the device by an earlier visit, if it is still within SOURCE_TAG_KEEP_DAYS. One
+ * past that, or one that can't be read, is removed.
+ */
+function lastingTag(lasting: TagStorage | null, now: number): string | null {
+  if (!lasting) return null;
+  let tag: string | null = null;
+  try {
+    const raw = lasting.getItem(SOURCE_TAG_LASTING_KEY);
+    if (raw === null) return null;
+    const kept: unknown = JSON.parse(raw);
+    if (typeof kept === "object" && kept !== null && "tag" in kept && "at" in kept) {
+      const at = kept.at;
+      const fresh = typeof at === "number" && Number.isFinite(at) && at <= now && now - at <= KEEP_MS;
+      tag = fresh ? parseSourceTag(kept.tag) : null;
+    }
+  } catch {
+    tag = null;
+  }
+  if (tag === null) forgetLastingSourceTag(lasting);
+  return tag;
+}
+
+/**
+ * Removes the post's or ad's tag kept on the device, once a paid order has carried it (the
+ * thank-you pages), so a later order on the same device, perhaps by someone else, isn't credited
+ * to it. This visit's own tag stays, as before.
+ */
+export function forgetLastingSourceTag(lasting: TagStorage | null = deviceStore()): void {
+  try {
+    lasting?.removeItem?.(SOURCE_TAG_LASTING_KEY);
+  } catch {
+    // Storage blocked: the time limit still applies.
   }
 }
 
@@ -79,27 +162,49 @@ export function isInShopSourceTag(tag: string): boolean {
 }
 
 /**
- * Keeps the tag of the address the visitor landed on, for the rest of the visit. A later post's
- * or ad's link with its own tag replaces it; a page without one leaves it as it is. A tag from
- * the shop's own links (IN_SHOP_SOURCE_TAGS) is kept only when the visit has none yet, so
- * reloading a page reached from the gift guide doesn't take a post's credit away.
+ * Keeps the tag of the address the visitor landed on, for the rest of the visit, and a post's or
+ * ad's tag on the device for SOURCE_TAG_KEEP_DAYS. A later post's or ad's link with its own tag
+ * replaces it; a page without one leaves it as it is. A tag from the shop's own links
+ * (IN_SHOP_SOURCE_TAGS) is kept only for this visit, and only when it has none yet, so reloading a
+ * page reached from the gift guide doesn't take a post's credit away.
  */
-export function rememberSourceTag(search: string, storage: TagStorage | null = sessionStore()): void {
+export function rememberSourceTag(
+  search: string,
+  storage: TagStorage | null = sessionStore(),
+  lasting: TagStorage | null = deviceStore(),
+  now: number = Date.now()
+): void {
   const tag = sourceTagFromSearch(search);
-  if (!tag || !storage) return;
+  if (!tag) return;
   if (isInShopSourceTag(tag)) {
     rememberSourceTagIfNone(tag, storage);
     return;
   }
+  keepLasting(tag, lasting, now);
+  if (!storage) return;
   try {
     storage.setItem(SOURCE_TAG_STORAGE_KEY, tag);
   } catch {
-    // Storage full or blocked: checkout simply goes without a tag.
+    // Storage full or blocked: checkout goes with the device's tag, or none.
   }
 }
 
-/** The tag kept for this visit, checked again, or null. */
-export function getSourceTag(storage: TagStorage | null = sessionStore()): string | null {
+/**
+ * The post's or ad's tag kept on this device within SOURCE_TAG_KEEP_DAYS, which is always the
+ * latest one the device came from, in any tab; else the tag kept for this visit, checked again
+ * (such as a shop page's own tag); else null. So a later post's link wins over an earlier one still
+ * open in another tab, and a shop page's own tag never wins over a post's.
+ */
+export function getSourceTag(
+  storage: TagStorage | null = sessionStore(),
+  lasting: TagStorage | null = deviceStore(),
+  now: number = Date.now()
+): string | null {
+  return lastingTag(lasting, now) ?? visitTag(storage);
+}
+
+/** The tag kept for this visit alone, checked again, or null. */
+function visitTag(storage: TagStorage | null): string | null {
   if (!storage) return null;
   try {
     return parseSourceTag(storage.getItem(SOURCE_TAG_STORAGE_KEY));
@@ -116,7 +221,9 @@ export function getSourceTag(storage: TagStorage | null = sessionStore()): strin
  */
 export function rememberSourceTagIfNone(tag: string, storage: TagStorage | null = sessionStore()): void {
   const kept = parseSourceTag(tag);
-  if (!kept || !storage || getSourceTag(storage)) return;
+  // Only this visit's own tag is checked: a post's tag on the device wins over it anyway
+  // (getSourceTag), and if that one runs out during the visit, the shop page's tag still counts.
+  if (!kept || !storage || visitTag(storage)) return;
   try {
     storage.setItem(SOURCE_TAG_STORAGE_KEY, kept);
   } catch {
