@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, it, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import type Stripe from "stripe";
-import { getAgentProducts, getProductByHandle } from "@/app/lib/catalog";
+import { findCatalogVariant, getAgentProducts, getProductByHandle } from "@/app/lib/catalog";
 import { PLACING_BUSINESS_DAYS } from "@/app/lib/christmas-delivery";
 import {
   agentDeliveryLines,
@@ -76,10 +76,15 @@ function frontPrintVariant(handle = "a-ok-all-angles-tee", color = "White") {
   return variant;
 }
 
+/** Puts back the print files handPlacedVariant() took away, after each test. */
+let restoreHandPlaced: (() => void) | null = null;
+afterEach(() => restoreHandPlaced?.());
+
 /**
- * A variant for sale that the shop still places by hand: the Ape-ocalypse Drip hoodie in Gray, which has
- * no Printful variant or print file on record yet. Its catalog variants carry the colour alone, and the
- * buyer picks the size on the product page (checkout asks for one), so the cart line names size M.
+ * A variant for sale that the shop places by hand. Since 14 December 2026 every catalog product on sale
+ * goes to Printful by itself (the Ape-ocalypse Drip hoodie's Gray, the last one placed by hand, is Gildan
+ * 18500 Sport Grey now), so this stands one in: the Drip hoodie in Gray with its print files taken away
+ * until the test ends, which the order planner hands to the owner. The cart line names size M.
  */
 function handPlacedVariant() {
   const handle = "ape-ocalypse-drip-dress-for-the-unknown";
@@ -87,6 +92,20 @@ function handPlacedVariant() {
   assert.ok(product, `${handle} is in the catalog`);
   const variant = product.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale && colorOf(node) === "Gray");
   assert.ok(variant, `${handle} sells Gray`);
+  const design = findCatalogVariant(variant.id)?.product.printful;
+  assert.ok(design, `${handle} has a Printful design`);
+  if (!restoreHandPlaced) {
+    const { files, backFiles } = design;
+    const withoutGray = (map: Record<string, string>) => Object.fromEntries(Object.entries(map).filter(([color]) => color !== "Gray"));
+    design.files = withoutGray(files);
+    if (backFiles) design.backFiles = withoutGray(backFiles);
+    restoreHandPlaced = () => {
+      design.files = files;
+      design.backFiles = backFiles;
+      restoreHandPlaced = null;
+    };
+  }
+  assert.equal(sendsByItself(variant.id), false, `${handle} Gray stands in for an item placed by hand`);
   return { ...variant, selectedOptions: [...(variant.selectedOptions ?? []), { name: "Size", value: "M" }] };
 }
 
@@ -175,11 +194,12 @@ describe("with every setting on", () => {
   it("a page about no particular order checks every product on sale, so it keeps the wait while any is placed by hand", () => {
     const byHand = productsPlacedByHand();
     assert.equal(placingBusinessDays(undefined, ALL_ON), byHand.length > 0 ? PLACING_BUSINESS_DAYS : 0);
-    // Today 1 product on sale and the monthly deal have no print file on record. When this
-    // fails, every product can go by itself: pass placingBusinessDays() to the Terms' deliveryTime() call too.
+    // Today only the monthly deal has no print file on record: every catalog product on sale goes by itself
+    // since the Drip hoodie's Gray was linked (14 December 2026). When this fails, the monthly deal can go by
+    // itself too: pass placingBusinessDays() to the Terms' deliveryTime() call too.
     assert.ok(byHand.length > 0, "every product can now go to Printful by itself: see the comment above");
-    assert.ok(byHand.includes("the monthly deal"));
-    assert.ok(byHand.includes("ape-ocalypse-drip-dress-for-the-unknown"), "the Drip hoodie has no print file on record");
+    assert.deepEqual(byHand, ["the monthly deal"]);
+    assert.ok(!byHand.includes("ape-ocalypse-drip-dress-for-the-unknown"), "the Drip hoodie has a print file for every colour");
     assert.ok(!byHand.includes("a-ok-the-typewriter"), "Hallucinated Keystrokes has a print file for every colour");
     assert.ok(!byHand.includes("1984-ape"), "the 2034 Prophecy hoodie has a print file for every colour");
     assert.ok(!byHand.includes("a-ok-all-angles-tee"));
@@ -485,12 +505,12 @@ describe("each delivery line takes the figure for its own order", () => {
     assert.equal(after.longest, 10);
     assert.match(after.note ?? "", /within 1-2 business days/);
 
-    // One item still placed by hand offers express: the Ape-ocalypse hoodie, on the Gildan 18500 since its
-    // Printful link, whose Gray has no Printful grey linked. Express is decided by product, so its Gray goes
-    // express too. Its express checkout keeps the wait, as the carts above do. Every other item placed by hand
-    // is on the no-express or no-delivery-time list (app/lib/delivery-time.ts), so a cart holding one is refused.
+    // No item placed by hand today offers express: the Ape-ocalypse hoodie's Gray, the last one, goes by itself
+    // since 14 December 2026, and the monthly deal is on the no-express or no-delivery-time list
+    // (app/lib/delivery-time.ts), so a cart holding it is refused. Should a colour of an express product go
+    // by hand again (the stand-in below), its express checkout keeps the wait, as the carts above do.
     const placedByHand = productsPlacedByHand().map((handle) => (handle === "the monthly deal" ? MONTHLY_DEAL_HANDLE : handle));
-    assert.deepEqual(placedByHand.filter((handle) => expressFor([handle])), ["ape-ocalypse-drip-dress-for-the-unknown"]);
+    assert.deepEqual(placedByHand.filter((handle) => expressFor([handle])), []);
     const mixed = await expressCheckout([line(frontPrintVariant()), line(handPlacedVariant())]);
     assert.equal(mixed.note, checkoutDeliveryNote(PLACING_BUSINESS_DAYS, ["US"], true));
     assert.equal(mixed.longest, expressLongestBusinessDays(PLACING_BUSINESS_DAYS));

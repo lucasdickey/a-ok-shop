@@ -267,7 +267,7 @@ describe("mapping a paid order to a Printful order", () => {
     );
   });
 
-  it("leaves a back-printed design to the owner when its colour has no back file, or no Printful variant", () => {
+  it("leaves a back-printed design to the owner when its colour has no back file, and sends Gray as Sport Grey", () => {
     const hoodie = line("ape-ocalypse-drip-dress-for-the-unknown", "White / M");
     const design = findCatalogVariant(hoodie.variantId)!.product.printful!;
     const saved = design.backFiles!;
@@ -279,10 +279,18 @@ describe("mapping a paid order to a Printful order", () => {
     } finally {
       design.backFiles = saved;
     }
-    // Gray has no Printful grey on record, so its variants carry no Printful SKU.
+    // Gray is Gildan 18500 Sport Grey since 14 December 2026, and keeps the black-ink files like White.
     const gray = planPrintfulOrder(order([line("ape-ocalypse-drip-dress-for-the-unknown", "Gray / M")]), SETTINGS);
-    assert.equal(gray.kind, "by-hand");
-    if (gray.kind === "by-hand") assert.match(gray.reasons[0], /no Printful variant/);
+    assert.equal(gray.kind, "order");
+    if (gray.kind !== "order") return;
+    assert.equal(gray.request.items[0].variant_id, 5611);
+    assert.deepEqual(
+      gray.request.items[0].files!.map((f) => new URL(linkOf(f)).searchParams.get("path")),
+      [
+        "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-print.png",
+        "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-back-print.png",
+      ]
+    );
   });
 
   it("can't send a front print without a way for Printful to fetch the file", () => {

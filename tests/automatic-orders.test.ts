@@ -34,8 +34,8 @@ const option = (variant: Variant, name: string) => variant.selectedOptions.find(
  * variants, or add it here on purpose.
  */
 const BY_HAND: Record<string, string> = {
-  // The Ape-ocalypse hoodie left this list once its Printful link named the Gildan 18500 (front and back);
-  // only its Gray, with no Printful grey linked, still goes to the owner (BY_HAND_COLOURS).
+  // The Ape-ocalypse hoodie left this list once its Printful link named the Gildan 18500 (front and back),
+  // and left BY_HAND_COLOURS once its Gray was linked to Sport Grey (14 December 2026).
   // The six all-over prints, which need a saved Printful template, are archived (off sale) since 10 December 2026.
   // So is the Operator Turnaround hoodie (no Printful variant or print-ready art), since 13 December 2026, until its
   // art is redrawn: put it back here if it returns without print-ready art. And the Fuzzy Spectrum sweatshirt
@@ -49,8 +49,8 @@ const BY_HAND: Record<string, string> = {
  */
 const BY_HAND_COLOURS: Record<string, Record<string, string>> = {
   // Hallucinated Keystrokes went to Printful by itself in Black first (shop #278), then in Beige (Soft
-  // Cream) and Brown once the archive's record named them, all three on the same print file.
-  "ape-ocalypse-drip-dress-for-the-unknown": { Gray: "no Printful grey on record for the Gildan 18500" },
+  // Cream) and Brown once the archive's record named them, all three on the same print file. The
+  // Ape-ocalypse hoodie's Gray left on 14 December 2026, linked to Gildan 18500 Sport Grey (5610-5614).
 };
 
 const handColour = (product: Product, color: string) => color in (BY_HAND_COLOURS[product.handle] ?? {});
