@@ -38,10 +38,11 @@ const BY_HAND: Record<string, string> = {
   "a-ok-the-typewriter": "no print-ready art",
   "1984-ape": "no print-ready art",
   "ape-ocalypse-drip-dress-for-the-unknown": "no Printful variant or print-ready art",
-  "a-ok-fuzzy-spectrum-sweatshirt": "no Printful variant or print-ready art",
   // The six all-over prints, which need a saved Printful template, are archived (off sale) since 10 December 2026.
   // So is the Operator Turnaround hoodie (no Printful variant or print-ready art), since 13 December 2026, until its
-  // art is redrawn: put it back here if it returns without print-ready art.
+  // art is redrawn: put it back here if it returns without print-ready art. And the Fuzzy Spectrum sweatshirt
+  // (no Printful variant or print-ready art), since 14 December 2026, until its original art and a fair-made blank
+  // are in: put back "a-ok-fuzzy-spectrum-sweatshirt": "no Printful variant or print-ready art" if it returns without them.
 };
 
 const SENT_AS_FILE = ["front", "embroidery_front"];

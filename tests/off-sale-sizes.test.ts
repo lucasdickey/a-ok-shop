@@ -332,7 +332,10 @@ test("a product's written size range matches the sizes it sells", () => {
     ])
   );
   let checked = 0;
-  for (const product of getAllProducts()) {
+  // The Fuzzy Spectrum sweatshirt (off sale since 14 December 2026) and the Operator Turnaround hoodie (since 13
+  // December 2026) are read from their kept records: their text still writes a range, and they may come back.
+  const keptOffSale = ["a-ok-fuzzy-spectrum-sweatshirt", CHASER].map((handle) => getProductByHandle(handle, { includeArchived: true })!);
+  for (const product of [...getAllProducts(), ...keptOffSale]) {
     const sized = product.variants.edges.map(({ node }) => ({
       color: optionOf(node, "color"),
       size: optionOf(node, "size"),
@@ -350,6 +353,6 @@ test("a product's written size range matches the sizes it sells", () => {
       }
     }
   }
-  // Both sweatshirts write their range today (the Operator Turnaround hoodie, which does too, is off sale).
+  // The Blueprint sweatshirt on sale, and the two kept records off sale, write their range today.
   assert.ok(checked >= 4, `only ${checked} written size ranges found`);
 });

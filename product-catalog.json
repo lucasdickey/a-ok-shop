@@ -9876,7 +9876,8 @@
           "createdAt": "2026-10-06T23:00:00Z",
           "updatedAt": "2026-10-06T23:00:00Z",
           "publishedAt": "2026-10-06T23:00:00Z",
-          "stripeProductId": "prod_VRYtoHNpQcRL78"
+          "stripeProductId": "prod_VRYtoHNpQcRL78",
+          "archived": true
         }
       },
       {
