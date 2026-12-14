@@ -476,27 +476,40 @@ export async function POST(request: NextRequest) {
     // the body. An empty order gets a sample payment request, for one machine-payable sticker.
     const sample = !request.headers.get('Authorization') && isEmptyOrder(rawBody, body) ? sampleOrder() : null;
     if (sample) body = sample;
+    // Listing checks follow MPPScan's spec: "Registration probes must reach a 402 challenge before
+    // body/query validation rejects the request". A probe may send a made-up order built from the
+    // schema (handle "string"). So an order that names no product the shop has ever listed, sent
+    // with no credential and no dry run, is refused with the sample payment request, which names
+    // the refusal. A credential sent back with that order meets the same refusal before any charge,
+    // and a dry run gets it as before. An order naming a product of ours, archived ones included,
+    // is a shopper's: its refusals stay a 400 or 404 that says what to change.
+    const unpaidProbe =
+      !request.headers.get('Authorization') &&
+      !namesAProductOfOurs(body) &&
+      readDryRun(rawBody, isObject(body) ? body : {}, request.nextUrl.searchParams, request.headers) !== true;
+    const refuseOrder = async (error: string, status: 400 | 404) =>
+      (unpaidProbe ? await sampleChallengeFor(error) : null) ?? NextResponse.json({ error }, { status });
     const parsed = parsePurchaseRequest(body);
     if ('error' in parsed) {
-      return NextResponse.json({ error: parsed.error }, { status: 400 });
+      return refuseOrder(parsed.error, 400);
     }
 
     // Before anything else: a test flag the shop can't read, or misses, must never turn
     // into a real charge.
     const dryRun = readDryRun(rawBody, body as Record<string, unknown>, request.nextUrl.searchParams, request.headers);
     if (typeof dryRun === 'object') {
-      return NextResponse.json({ error: dryRun.error }, { status: 400 });
+      return refuseOrder(dryRun.error, 400);
     }
     // Then any other field it doesn't read: a guessed test field must not be ignored and paid.
     const unknown = refuseUnknownFields(body, request.nextUrl.searchParams);
     if (unknown) {
-      return NextResponse.json({ error: unknown.error }, { status: 400 });
+      return refuseOrder(unknown.error, 400);
     }
     // Then the extras it accepts but doesn't need: a currency other than USD, or a color that
     // isn't the variant's, would mislead the agent about what it pays for.
     const extras = readExtras(body as Record<string, unknown>);
     if ('error' in extras) {
-      return NextResponse.json({ error: extras.error }, { status: 400 });
+      return refuseOrder(extras.error, 400);
     }
     const { items, agentId = 'unknown-agent', email } = parsed;
     let { shipping } = parsed;
@@ -520,7 +533,7 @@ export async function POST(request: NextRequest) {
       const product = getProductByHandle(item.handle);
       if (!product) {
         console.warn('[MPP] Product not found:', item.handle);
-        return NextResponse.json({ error: `Product not found: ${item.handle}` }, { status: 404 });
+        return refuseOrder(`Product not found: ${item.handle}`, 404);
       }
 
       let variant = product.variants?.edges?.find(
@@ -529,7 +542,7 @@ export async function POST(request: NextRequest) {
 
       if (!variant) {
         console.warn('[MPP] Variant not found:', item.variantId);
-        return NextResponse.json({ error: `Variant not found: ${item.variantId}` }, { status: 404 });
+        return refuseOrder(`Variant not found: ${item.variantId}`, 404);
       }
 
       const clash = colorClash(product, variant, extras.colors[items.indexOf(item)], item.size, items.indexOf(item));
@@ -701,6 +714,38 @@ function sampleOrder(): MPPPurchaseRequest | null {
   return variant ? { items: [{ handle: SAMPLE_HANDLE, variantId: variant.id, quantity: 1 }] } : null;
 }
 
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
+/** Whether any line of the body names, by its handle, a product the shop sells or once sold. */
+function namesAProductOfOurs(body: unknown): boolean {
+  const items = isObject(body) && Array.isArray(body.items) ? body.items : [];
+  return items.some(
+    (item) => isObject(item) && typeof item.handle === 'string' && getProductByHandle(item.handle, { includeArchived: true }) !== null
+  );
+}
+
+/**
+ * The sample payment request, for one sticker, sent in place of a refusal to an order without a
+ * credential (see unpaidProbe in POST). Its detail, and `error`, say why the order itself was
+ * refused. The sticker is a download, so its price is the whole charge, as for an empty POST.
+ * Null if the sticker is off sale, or no payment request can be made (Stripe not set up): the
+ * refusal is then sent as it is.
+ */
+async function sampleChallengeFor(error: string): Promise<NextResponse | null> {
+  const sample = sampleOrder();
+  const variant = sample && getProductByHandle(SAMPLE_HANDLE)?.variants.edges.find((edge) => isSameId(edge.node.id, sample.items[0].variantId))?.node;
+  if (!sample || !variant) return null;
+  const refusal = /Nothing was charged\.?$/.test(error) ? error : `${error.replace(/\.?$/, '.')} Nothing was charged.`;
+  const challenge = await handlePaymentChallenge(sample.items, Math.round(parseFloat(variant.price.amount) * 100), 'unknown-agent', {
+    type: PROBLEM_TYPES.paymentRequired,
+    title: 'Payment Required',
+    detail: `This order can't be bought as sent: ${refusal} So this is a sample payment request, for one A-OK Machine-Payable Sticker. It pays for nothing else: sent back with the order above, a credential meets the same refusal and nothing is charged. Products and their variant ids are at ${SITE_URL}/api/mpp/products; add "dry_run": true to check an order without paying.`,
+    error: refusal,
+  });
+  return challenge.status === 402 ? challenge : null;
+}
+
 /**
  * The 402 answer: a new payment request for this order (mpp-challenge.ts), in WWW-Authenticate and
  * in an RFC 9457 problem body that also carries its fields. Also the answer to a credential whose
@@ -710,7 +755,7 @@ async function handlePaymentChallenge(
   items: MPPPurchaseRequest['items'],
   amountInCents: number,
   agentId: string,
-  problem?: Problem
+  problem?: Problem & { error?: string }
 ) {
   try {
     const stripe = await getStripeClient();
@@ -737,6 +782,10 @@ async function handlePaymentChallenge(
     const requestDetails = {
       amount: amount.toString(),
       currency: 'usd',
+      // Who is paid. A Stripe charge's payee is the seller's Stripe network profile, the networkId
+      // below: Stripe's link-cli names it the payee in its spending checks. The core draft's
+      // recipient field is optional for Stripe; MPPScan's check asks for it, so it names the same.
+      recipient: networkId,
       description,
       items,
       agentId,
@@ -757,7 +806,7 @@ async function handlePaymentChallenge(
       title: 'Payment Required',
       detail: `Pay ${(amount / 100).toFixed(2)} USD for this order, then send it again with an Authorization: Payment credential that echoes this payment request.`,
     };
-    const body: MPPPaymentChallenge & Problem & { status: 402; expires?: string } = {
+    const body: MPPPaymentChallenge & Problem & { status: 402; expires?: string; error?: string } = {
       ...why,
       status: 402,
       id: challenge.id,

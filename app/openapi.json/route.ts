@@ -1,4 +1,6 @@
-import { getProductByHandle } from "@/app/lib/catalog";
+import { getAgentProducts, getProductByHandle } from "@/app/lib/catalog";
+import { EUROPE } from "@/app/lib/europe";
+import { FLAT_SHIPPING_CENTS } from "@/app/lib/shipping";
 import { SITE_URL } from "@/app/lib/site";
 import { CLOTHING_SIZES } from "@/app/lib/sizes";
 import { MAX_AGENT_ORDER_LINES } from "@/app/lib/mpp-items-metadata";
@@ -11,6 +13,25 @@ export const dynamic = "force-static";
 
 const SAMPLE_HANDLE = "a-ok-machine-payable-sticker";
 
+/** The most of one line, as the purchase route takes it. */
+const MAX_QUANTITY = 20;
+
+/**
+ * The most one order can be charged, in cents: the dearest variant on sale, at the most of each
+ * line on every line the route takes, plus the largest shipping fee any order pays ($9.99 in the
+ * US and Canada, or a European country's flat fee). A ceiling no order passes, not a cap: the
+ * route refuses no order for its total.
+ */
+function highestPriceCents(): number {
+  const prices = getAgentProducts().flatMap((product) =>
+    product.variants.edges
+      .filter((edge) => edge.node.availableForSale)
+      .map((edge) => Math.round(parseFloat(edge.node.price.amount) * 100))
+  );
+  const shipping = Math.max(FLAT_SHIPPING_CENTS, ...Object.values(EUROPE).map((rule) => rule.flatShippingCents));
+  return Math.max(0, ...prices) * MAX_QUANTITY * MAX_AGENT_ORDER_LINES + shipping;
+}
+
 const text = { type: "string" } as const;
 
 const itemSchema = {
@@ -20,7 +41,7 @@ const itemSchema = {
   properties: {
     handle: { ...text, description: "The product's handle, from /api/mpp/products." },
     variantId: { ...text, description: "The variant's id, from /api/mpp/products." },
-    quantity: { type: "integer", minimum: 1, maximum: 20 },
+    quantity: { type: "integer", minimum: 1, maximum: MAX_QUANTITY },
     size: { type: "string", enum: [...CLOTHING_SIZES], description: "Required for tees, hoodies and sweatshirts." },
     color: { ...text, description: "Optional. If given, it must be the variant's color." },
   },
@@ -58,7 +79,7 @@ const orderSchema = {
     shipping: { ...shippingSchema, description: "Required unless every item is a download." },
     agentId: text,
     currency: { type: "string", enum: ["USD"] },
-    dry_run: { type: "boolean", description: "Price the order and check a credential's form, without paying." },
+    dry_run: { type: "boolean", default: false, description: "Price the order and check a credential's form, without paying." },
   },
 };
 
@@ -100,7 +121,7 @@ function buildDocument() {
       version: "1.0.0",
       description:
         "Buy A-OK merchandise (AI-themed tees, hoodies, caps and a machine-payable sticker) with the Machine Payments Protocol, paid by card through a Stripe shared payment token. Garments are printed to order and ship to the US and Canada.",
-      "x-guidance": `1. List products: GET ${SITE_URL}/api/mpp/products. 2. POST your order to /api/mpp/purchase with no Authorization header: the answer is 402 with a WWW-Authenticate: Payment challenge (method stripe, intent charge) for the shop's own price, shipping included. 3. Get a shared payment token for that challenge from your wallet, and POST the same order again with Authorization: Payment <base64url JSON {challenge: <the challenge, echoed whole>, payload: {spt}}>. The answer is 200 with the order and a Payment-Receipt header. Add "dry_run": true to price an order without paying. An empty POST gets a sample challenge, for one sticker.`,
+      "x-guidance": `1. List products: GET ${SITE_URL}/api/mpp/products. 2. POST your order to /api/mpp/purchase with no Authorization header: the answer is 402 with a WWW-Authenticate: Payment challenge (method stripe, intent charge) for the shop's own price, shipping included. 3. Get a shared payment token for that challenge from your wallet, and POST the same order again with Authorization: Payment <base64url JSON {challenge: <the challenge, echoed whole>, payload: {spt}}>. The answer is 200 with the order and a Payment-Receipt header. Add "dry_run": true to price an order without paying. An empty POST, or an order naming no product of the shop, gets a sample challenge for one sticker, whose detail says what was wrong.`,
       contact: { email: "info@a-ok.ai" },
     },
     servers: [{ url: SITE_URL }],
@@ -116,7 +137,7 @@ function buildDocument() {
           description:
             "Places an order. Without payment it answers 402 with a payment request for the order's total; with a Payment credential for that request it charges the card and answers 200 with the order. Tees, hoodies and sweatshirts need a size.",
           "x-payment-info": {
-            price: { mode: "dynamic", currency: "USD", min: "0.50" },
+            price: { mode: "dynamic", currency: "USD", min: "0.50", max: (highestPriceCents() / 100).toFixed(2) },
             protocols: [{ mpp: { method: "stripe", intent: "charge", currency: "USD" } }],
             offers: [
               {
@@ -145,7 +166,7 @@ function buildDocument() {
               headers: { "WWW-Authenticate": { description: "Payment challenge: id, realm, method, intent, request, expires.", schema: text } },
               content: { "application/problem+json": { schema: { type: "object" } } },
             },
-            "404": { description: "No such product or variant. Nothing was charged.", content: { "application/json": { schema: errorSchema } } },
+            "404": { description: "No such product or variant. Nothing was charged. Sent without a Payment credential or dry_run, an order naming no product of the shop gets the sample 402 instead, naming the same refusal.", content: { "application/json": { schema: errorSchema } } },
             "409": { description: "This order is already being charged, or its payment request was used with other payment details.", content: { "application/json": { schema: errorSchema } } },
           },
         },
