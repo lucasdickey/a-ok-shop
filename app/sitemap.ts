@@ -52,8 +52,9 @@ export const LIST_CHANGED: Readonly<Record<string, { day: string; fingerprint: s
   "/machine-learning-shirts": { day: "2026-12-14", fingerprint: "f784c44aad6e" },
   // Before that, the Operator Turnaround hoodie went off sale; the Deepfake Hoodie and Voice Mode tee came in (#246).
   "/ai-researcher-shirts": { day: "2026-12-14", fingerprint: "57e06a7d0726" },
-  // The Sovereign Tee joined "Where the code runs".
-  "/software-engineer-shirts": { day: "2026-12-13", fingerprint: "fd8789fe569f" },
+  // The Sovereign Tee joined "Where the code runs" (13 December); then the January drop's Cron Job and Ape
+  // in the Middle tees joined "Keeping it running". Set the day to the drop's launch day when it merges.
+  "/software-engineer-shirts": { day: "2026-12-14", fingerprint: "5511482c4d45" },
 };
 
 /** A short fingerprint of what a page's sections show, from the page's own words and the products' handles. */

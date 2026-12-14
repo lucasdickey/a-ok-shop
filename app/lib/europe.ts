@@ -270,6 +270,9 @@ export const EUROPE_COLORS: Readonly<Record<string, readonly string[]>> = {
   "a-ok-distilled-tee": ["Red", "Green", "White"],
   "a-ok-backprop-tee": ["White"],
   "a-ok-bubble-hoodie": ["Bone", "White"],
+  // The January drop: Bella + Canvas 3001 White and Yellow, variants already read for Europe.
+  "a-ok-cron-job-tee": ["White", "Yellow"],
+  "a-ok-ape-in-the-middle-tee": ["White"],
 };
 
 /**
