@@ -234,3 +234,60 @@ test("if the search fails, checkout still opens", async () => {
   assert.equal(result.reused, false);
   assert.equal(fake.created.length, 1);
 });
+
+/** Sends the body to the ACP checkout with no Stripe configured. */
+async function agentCheckoutWithoutStripe(body: unknown) {
+  const saved = process.env.STRIPE_SECRET_KEY;
+  delete process.env.STRIPE_SECRET_KEY;
+  try {
+    const response = await agentCheckout(post("https://a-ok.ai/api/acp/checkout", body));
+    return { status: response.status, body: await response.json() };
+  } finally {
+    if (saved !== undefined) process.env.STRIPE_SECRET_KEY = saved;
+  }
+}
+
+test("the agent checkout API refuses a field it doesn't read, naming it, and opens nothing", async () => {
+  const cart = { items: oneTee() };
+  const cases: Array<{ body: Record<string, unknown>; field: string }> = [
+    { body: { cart, test_run: true }, field: "test_run" },
+    { body: { cart, mode: "test" }, field: "mode" },
+    { body: { cart, live: false }, field: "live" },
+    { body: { cart, dryRun: true }, field: "dryRun" },
+    { body: { cart, preview: true, dry_run: true }, field: "preview" },
+    { body: { cart: { ...cart, test: true } }, field: "cart.test" },
+    { body: { cart: { items: [{ ...oneTee()[0], handle: "a-ok-sovereign-tee" }] } }, field: "cart.items[0].handle" },
+    { body: { cart, customer: { email: "buyer@example.com", sandbox: true } }, field: "customer.sandbox" },
+    // The real ACP spec's top-level items: refused by name, not with a vaguer error.
+    { body: { items: oneTee() }, field: "items" },
+  ];
+  for (const { body, field } of cases) {
+    const answer = await agentCheckoutWithoutStripe(body);
+    assert.equal(answer.status, 400, field);
+    assert.match(answer.body.error, new RegExp(`^Unknown field ${JSON.stringify(field).replace(/[[\]]/g, "\\$&")}\\.`), field);
+    assert.match(answer.body.error, /To test without opening a checkout, send "dry_run": true\. No checkout was opened\.$/, field);
+    assert.equal(answer.body.checkout_session, undefined, field);
+  }
+});
+
+test("the agent checkout API still reads every field it documents", async () => {
+  const full = {
+    cart: { items: oneTee() },
+    customer: { email: "buyer@example.com" },
+    success_url: "https://agent.example/done",
+    cancel_url: "https://agent.example/cancel",
+    metadata: { order_ref: "42", test: "free-form keys are the agent's own" },
+    locale: "en",
+    dry_run: true,
+  };
+  const dry = await agentCheckoutWithoutStripe(full);
+  assert.equal(dry.status, 200, JSON.stringify(dry.body));
+  assert.equal(dry.body.dry_run, true);
+
+  // The camel-case return addresses, and a real request: it gets past the check to Stripe,
+  // which isn't configured here.
+  const { success_url: _s, cancel_url: _c, ...rest } = full;
+  const real = await agentCheckoutWithoutStripe({ ...rest, successUrl: full.success_url, cancelUrl: full.cancel_url, dry_run: false });
+  assert.equal(real.status, 500);
+  assert.equal(real.body.error, "Stripe is not configured");
+});
