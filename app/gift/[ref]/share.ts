@@ -10,7 +10,7 @@ import type { Metadata } from "next";
  */
 
 const TITLE = "A gift is on its way";
-const DESCRIPTION = "Printed to order by A–OK / Apes On Keys.";
+const DESCRIPTION = "Made to order by A–OK / Apes On Keys.";
 
 export const giftCardMetadata: Metadata = {
   title: `${TITLE} | A-OK`,

@@ -130,9 +130,14 @@ export default function ProductBrowser({
           </ol>
         </nav>
         <div className="flex flex-col items-start justify-between gap-5 md:flex-row md:items-end">
-          <ShopTitle word={filter?.title ?? category} />
+          <div>
+            <ShopTitle word={filter?.title ?? category} />
+            {/* A category with its own search page (categories.ts) says in one plain line what it holds. */}
+            {filter?.search && <p className="mt-4 text-[17px] font-semibold leading-normal">{filter.search.intro}</p>}
+          </div>
           <p className="text-sm md:text-[17px]">
-            Printed on demand, XS–2XL.
+            {/* No size range here: the grid holds a one-size cap, and some blanks have no XS. */}
+            Made to order. Sizes on each product.
             <br />
             Keep the receipt.
             <br />

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import MoreByTopic from "@/app/components/MoreByTopic";
 import ChristmasOrderBy from "@/app/components/ChristmasOrderBy";
 import { formatCents } from "@/app/lib/free-shipping";
 import {
@@ -17,6 +18,7 @@ import ChristmasLateNote from "./ChristmasLateNote";
 import GiftGuideTracker from "./GiftGuideTracker";
 import GiftPickCard from "./GiftPickCard";
 import { toCardProduct } from "@/app/lib/card-product";
+import { GIFT_CARD_PATH, giftCardAmountsText, giftCardsOn } from "@/app/lib/gift-code";
 
 /*
  * The gift guide: for someone buying a present for a person who works in AI or follows it
@@ -49,12 +51,12 @@ export default function GiftGuidePage() {
         <header className="mb-12 max-w-3xl">
           <p className="micro">A–OK / Gifts for AI and ML engineers</p>
           <h1 className="display-heading mt-4 text-[clamp(56px,8vw,112px)]">
-            For someone
+            Gifts for someone
             <br />
             <span className="text-primary">in AI.</span>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed">
-            Tees and hoodies with jokes about how AI gets made: training, agents, very long documents, the
+            T-shirts and hoodies with jokes about how AI gets made: training, agents, very long documents, the
             occasional confident mistake. People who work in AI get them at a glance. You don&apos;t need to.
           </p>
           <p className="mt-4 max-w-xl text-lg leading-relaxed">
@@ -67,6 +69,13 @@ export default function GiftGuidePage() {
             line. Everything is printed when you order.
           </p>
           <ChristmasOrderBy placement="gift_guide" lines={lines} className="mt-6 max-w-xl" />
+          {/* Only while the gift card switch is on (app/lib/gift-code.ts). */}
+          {giftCardsOn() && (
+            <p className="mt-4 max-w-xl text-lg leading-relaxed">
+              An <Link href={GIFT_CARD_PATH}>A–OK gift card</Link> needs no shipping: it is a code you get as soon as you
+              pay, to print or send on. {giftCardAmountsText()}.
+            </p>
+          )}
         </header>
 
         {sections.map((section) => (
@@ -107,7 +116,7 @@ export default function GiftGuidePage() {
           <ul className="mt-4 space-y-3 text-sm leading-relaxed">
             <li>{deliveryTime()}</li>
             <li>
-              Each piece is printed for your order, so sales are final (
+              Each piece is printed for your order, so there are no returns or exchanges, only a refund if it arrives damaged, misprinted or wrong (
               <Link href="/returns">returns</Link>). Each product page lists its sizes.
             </li>
             <li>
@@ -124,6 +133,7 @@ export default function GiftGuidePage() {
             <li>
               Buying for a whole team? <Link href="/team-orders">Team orders</Link> ship to one address.
             </li>
+            <MoreByTopic current="/gift-guide" />
           </ul>
         </section>
       </div>

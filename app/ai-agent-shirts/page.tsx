@@ -1,4 +1,5 @@
 import Link from "next/link";
+import MoreByTopic from "@/app/components/MoreByTopic";
 import ChristmasOrderBy from "@/app/components/ChristmasOrderBy";
 import ChristmasLateNote from "@/app/gift-guide/ChristmasLateNote";
 import GiftPickCard from "@/app/gift-guide/GiftPickCard";
@@ -44,15 +45,15 @@ export default function AgentShirtsPage() {
       <div className="px-5 py-10 sm:px-8 lg:px-[4vw] lg:py-16">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: jsonLdText(itemListJsonLd("AI agent shirts", AGENT_SHIRTS_PATH, listed)) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdText(itemListJsonLd("AI agent t-shirts", AGENT_SHIRTS_PATH, listed)) }}
         />
         <header className="mb-12 max-w-3xl">
-          <p className="micro">A–OK / AI agent shirts</p>
+          <p className="micro">A–OK / AI agent t-shirts</p>
           <h1 className="display-heading mt-4 text-[clamp(56px,8vw,112px)]">
-            AI agent <span className="text-primary">shirts.</span>
+            AI agent <span className="text-primary">t-shirts.</span>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed">
-            Shirts about AI agents, for the people who build them and sit with them while they run. Each takes a
+            T-shirts and hoodies about AI agents, for the people who build them and sit with them while they run. Each takes a
             real part of the job (a run that goes on for days, a context that gets squeezed, an orchestrator
             handing out tasks) and puts it on a shirt, most often with the ape living through it.
           </p>
@@ -100,7 +101,7 @@ export default function AgentShirtsPage() {
           <ul className="mt-4 space-y-3 text-sm leading-relaxed">
             <li>{deliveryTime()}</li>
             <li>
-              Each piece is printed for your order, so sales are final (
+              Each piece is printed for your order, so there are no returns or exchanges, only a refund if it arrives damaged, misprinted or wrong (
               <Link href="/returns">returns</Link>). Each product page lists its sizes.
             </li>
             <li>
@@ -113,10 +114,7 @@ export default function AgentShirtsPage() {
             </li>
             {/* Only while the shop's Christmas line says an order may not arrive in time. */}
             <ChristmasLateNote lines={lines} />
-            <li>
-              More by topic: <Link href="/llm-shirts">LLM shirts</Link>,{" "}
-              <Link href="/gift-guide">gifts for people in AI</Link>, or <Link href="/products">the whole shop</Link>.
-            </li>
+            <MoreByTopic current="/ai-agent-shirts" />
           </ul>
         </section>
       </div>

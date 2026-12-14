@@ -1,0 +1,39 @@
+# Ape-ocalypse Drip — Dress for the Unknown
+
+- Price: $75.00
+- Category: Hoodies & sweatshirts
+- Colors: Beige, White, Gray, Navy
+- Sizes: S, M, L, XL, 2XL (printed to order, so every size is available)
+- Web page: https://a-ok.ai/products/ape-ocalypse-drip-dress-for-the-unknown
+- Ships to: the US only, in every color (we can't yet promise delivery to Canada within two weeks)
+
+On the front, the A-OK ape stands stunned in a green APES ON KEYS hoodie, over a patterned background and a block of typewritten footnotes on the infinite monkey theorem. On the back, APES ON KEYS in tall block letters. The old idea of monkeys at typewriters, brought up to date for language models, on a hoodie in Beige, White, Gray or Navy.
+
+## Photos
+
+![Beige Ape-ocalypse Drip — Dress for the Unknown hoodie, front](https://a-ok.ai/images/products/ape-ocalypse-drip-dress-for-the-unknown-0.png) (Beige)
+![Ape-ocalypse Drip — Dress for the Unknown hoodie artwork: the A-OK ape in a green Apes on Keys hoodie and sneakers](https://a-ok.ai/images/products/ape-ocalypse-drip-dress-for-the-unknown-1.png)
+![Beige Ape-ocalypse Drip — Dress for the Unknown hoodie, back, printed APES ON KEYS](https://a-ok.ai/images/products/ape-ocalypse-drip-dress-for-the-unknown-2.png) (Beige)
+![Ape-ocalypse Drip — Dress for the Unknown hoodie back print: APES ON KEYS in tall black letters](https://a-ok.ai/images/products/ape-ocalypse-drip-dress-for-the-unknown-3.png)
+![Beige Ape-ocalypse Drip — Dress for the Unknown hoodie, back, worn outdoors](https://a-ok.ai/images/products/ape-ocalypse-drip-dress-for-the-unknown-4.png) (Beige)
+![White Ape-ocalypse Drip — Dress for the Unknown hoodie, front](https://a-ok.ai/images/products/ape-ocalypse-drip-dress-for-the-unknown-white-front.webp) (White)
+![White Ape-ocalypse Drip — Dress for the Unknown hoodie, back](https://a-ok.ai/images/products/ape-ocalypse-drip-dress-for-the-unknown-white-back.webp) (White)
+![Gray Ape-ocalypse Drip — Dress for the Unknown hoodie, front](https://a-ok.ai/images/products/ape-ocalypse-drip-dress-for-the-unknown-gray-front.webp) (Gray)
+![Gray Ape-ocalypse Drip — Dress for the Unknown hoodie, back](https://a-ok.ai/images/products/ape-ocalypse-drip-dress-for-the-unknown-gray-back.webp) (Gray)
+![Navy Ape-ocalypse Drip — Dress for the Unknown hoodie, front](https://a-ok.ai/images/products/ape-ocalypse-drip-dress-for-the-unknown-navy-front.webp) (Navy)
+![Navy Ape-ocalypse Drip — Dress for the Unknown hoodie, back](https://a-ok.ai/images/products/ape-ocalypse-drip-dress-for-the-unknown-navy-back.webp) (Navy)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/ape-ocalypse-drip-dress-for-the-unknown?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/ape-ocalypse-drip-dress-for-the-unknown?src=agents, then `add_to_cart` with `{"handle":"ape-ocalypse-drip-dress-for-the-unknown","color":"Beige","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/46793011691739 | Beige | any | yes |
+| gid://a-ok/ProductVariant/46793011724507 | White | any | yes |
+| gid://a-ok/ProductVariant/46793011757275 | Gray | any | yes |
+| gid://a-ok/ProductVariant/46793011790043 | Navy | any | yes |

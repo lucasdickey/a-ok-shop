@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import shareCards from "../data/share-cards.json";
 import type { SimpleProduct } from "./catalog";
 import { absoluteUrl, SITE_URL } from "./site";
+import { SITE_DISPLAY_NAME } from "./site-jsonld";
 import { sizesOnSale, type SizedProduct } from "./sizes";
 
 /*
@@ -14,15 +15,20 @@ import { sizesOnSale, type SizedProduct } from "./sizes";
  * The product photos themselves are tall, and X crops a large card's picture to a wide strip.
  */
 
-export const SITE_NAME = "a-ok.ai";
+/**
+ * The site name on every share card (og:site_name). The same name the home page's data gives Google
+ * (site-jsonld.ts), so search and share previews call the shop one thing.
+ */
+export const SITE_NAME = SITE_DISPLAY_NAME;
 /**
  * The home page's search title and description, and the fallback for any page without its own. In
  * plain words that say what the shop sells, as people search for it: the upside-down mark means
- * nothing to a search engine, so it stays on the share card only (SITE_SHARE_TITLE).
+ * nothing to a search engine, so it stays on the share card only (SITE_SHARE_TITLE). Both open with
+ * "A-OK shop", the way people search for the shop by name ("a ok", "aok shop").
  */
-export const SITE_TITLE = "A-OK by Apes On Keys · Tees and hoodies about AI";
+export const SITE_TITLE = "A-OK Shop by Apes On Keys · Tees and hoodies about AI";
 export const SITE_DESCRIPTION =
-  "Tees and hoodies that joke about how AI works: tokens, context windows, hallucinations, agents. Printed when you order.";
+  "The A-OK shop by Apes On Keys: tees and hoodies with dry jokes about tokens, context windows and agents, for people who work in AI. Printed when you order.";
 /** The share card's title on the home page and on pages without their own: the brand's upside-down mark. */
 export const SITE_SHARE_TITLE = "ꓘO-∀ - A-OK Merch";
 /** The share card's description on the home page and on pages without their own. */

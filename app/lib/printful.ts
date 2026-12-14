@@ -3,7 +3,9 @@ import { findCatalogVariant, type PrintfulLibraryFile } from "@/app/lib/catalog"
 import { isMonthlyDealVariant } from "@/app/lib/monthly-deal";
 import { getClothingSizes, isClothing } from "@/app/lib/sizes";
 import { SITE_URL } from "@/app/lib/site";
-import { cleanGiftMessage, withoutGiftMessage } from "@/app/lib/gift-message";
+import { cleanGiftMessage, giftMessageStretches } from "@/app/lib/gift-message";
+import { hideStretches, stretchesOf, type HiddenStretch } from "@/app/lib/log-safe";
+import { EXPRESS_COUNTRY } from "@/app/lib/shipping";
 
 /*
  * Sends a paid order to Printful, so nobody has to place it by hand.
@@ -16,6 +18,12 @@ import { cleanGiftMessage, withoutGiftMessage } from "@/app/lib/gift-message";
  * Embroidered caps send their file as the "embroidery_front" placement, with the design's thread
  * colours as the item's `thread_colors` option and `embroidery_type` "flat", as Printful's v1
  * catalog (product 1686) and its hat order example give them.
+ *
+ * Express: an order the buyer paid express for (app/lib/shipping.ts) asks Printful's shipping rates for
+ * that very parcel and address, and goes with the rate Printful calls Express. Printful's order docs
+ * name no fixed method id for it, so none is guessed. With no such rate offered, no phone number
+ * (Printful's express needs one), or an address outside the US (express was priced for US
+ * addresses), the order goes to the owner by hand, saying why: never quietly as standard.
  *
  * Safety rules:
  * - Never twice: the Printful order's external id comes from the Stripe payment, and the order is
@@ -60,6 +68,8 @@ export type FulfilmentOrder = {
   }>;
   /** The buyer's gift note (app/lib/gift-message.ts), printed on the packing slip. "" or absent: none. */
   giftMessage?: string;
+  /** The buyer paid for express shipping: Printful must ship it express. */
+  express?: boolean;
 };
 
 export type PrintfulSettings = {
@@ -71,7 +81,10 @@ export type PrintfulSettings = {
    * nobody told, or send Printful an order the owner was told to place by hand.
    */
   redis: boolean;
-  /** Only for an account-level token: which Printful store to use. */
+  /**
+   * Which Printful store to use, for an account-level token. Optional: without it, the shop asks
+   * Printful for the token's stores when a call needs one, and uses the one store (printfulFetch).
+   */
   storeId?: string;
   /** "true": orders are confirmed (and charged) at once. Otherwise they wait as drafts. */
   autoConfirm: boolean;
@@ -200,7 +213,8 @@ export type PrintfulItemFile =
 
 export type PrintfulOrderRequest = {
   external_id: string;
-  shipping: "STANDARD";
+  /** "STANDARD", or the id of the rate Printful offers as Express for this order (expressRate). */
+  shipping: string;
   recipient: {
     name: string;
     address1: string;
@@ -224,7 +238,8 @@ export type PrintfulOrderRequest = {
 };
 
 export type PrintfulPlan =
-  | { kind: "order"; request: PrintfulOrderRequest }
+  /** `express`: ship by Printful's Express rate, looked up when the order is sent. */
+  | { kind: "order"; request: PrintfulOrderRequest; express: boolean }
   | { kind: "nothing-to-ship" }
   | { kind: "by-hand"; reasons: string[] };
 
@@ -340,12 +355,21 @@ export function planPrintfulOrder(order: FulfilmentOrder, settings: PrintfulSett
   } else if (NEEDS_STATE.has(country) && !address.state) {
     reasons.push("The shipping address has no state or province");
   }
+  if (order.express && country && country !== EXPRESS_COUNTRY) {
+    reasons.push(
+      `The buyer paid for Express, which is priced for US addresses, but the address is in ${country}. Check in Printful whether it offers Express there and at what cost before placing it`
+    );
+  }
+  if (order.express && !order.customerPhone) {
+    reasons.push("The buyer paid for Express but gave no phone number, which Printful's Express needs");
+  }
   if (reasons.length) return { kind: "by-hand", reasons: Array.from(new Set(reasons)) };
   // Cleaned again here, so nothing but plain text of the right length ever reaches the slip.
   const giftMessage = cleanGiftMessage(order.giftMessage);
 
   return {
     kind: "order",
+    express: Boolean(order.express),
     request: {
       external_id: printfulExternalId(order),
       shipping: "STANDARD",
@@ -382,30 +406,155 @@ export class PrintfulError extends Error {
   }
 }
 
+/**
+ * A print-file link's signature (base64url of a SHA-256 HMAC): it lets anyone with it fetch that file.
+ * Also when the link is written escaped, as JSON (`&sig=`, `sig=`), URL-encoded once or
+ * twice (`%26sig%3D`, `%2526sig%253D`) or with HTML codes (`&sig&#61;`), and in any case: so "sig"
+ * only needs no letter before it, not a word break, or only an escape's letter (`\\nsig=`).
+ */
+const LINK_SIGNATURE = /(?<=^|[^A-Za-z]|\\[bfnrt])sig(=|%3D|%253D|\\u003D|&#61;|&#x3D;)[A-Za-z0-9_-]{20,}/gi;
+
+/** Where the key, the print-files token and any print-file link's signature stand in Printful's text. */
+function printfulSecretStretches(text: string, settings: Pick<PrintfulSettings, "token" | "printFilesToken">): HiddenStretch[] {
+  const secrets: Array<[label: string, value: string | undefined]> = [
+    ["<key>", settings.token],
+    ["<print-files token>", settings.printFilesToken],
+  ];
+  const found = secrets.flatMap(([label, value]) =>
+    value ? [value, encodeURIComponent(value)].flatMap((form) => stretchesOf(text, form, label)) : []
+  );
+  const signatures = new RegExp(LINK_SIGNATURE.source, LINK_SIGNATURE.flags);
+  for (let match = signatures.exec(text); match; match = signatures.exec(text)) {
+    // "sig" and the separator as written stay, so the owner can see a link was there.
+    found.push({ start: match.index, end: match.index + match[0].length, label: `${match[0].slice(0, 3)}${match[1]}<signature>` });
+  }
+  // The longest first, so a secret that holds another is named for the larger one.
+  return found.sort((a, b) => b.end - b.start - (a.end - a.start));
+}
+
+/**
+ * Printful's text with the shop's Printful key, the print-files token and any print-file link's
+ * signature masked, and the buyer's gift note, if given, replaced whole by "[gift note]", for a log
+ * line or an email. Printful's error text can quote back what the shop sent: the order's file links
+ * and the note are in it. The rest is kept, so the owner can act on it.
+ *
+ * The note and the secrets are found in the text as received and hidden in one step: a note that
+ * holds something that looks like a signature is still found whole, and a note that happens to
+ * stand inside a secret can't split it and leave part of it showing.
+ */
+export function maskPrintfulSecrets(
+  text: string,
+  settings: Pick<PrintfulSettings, "token" | "printFilesToken">,
+  giftMessage?: string
+): string {
+  return hideStretches(text, [...giftMessageStretches(text, giftMessage), ...printfulSecretStretches(text, settings)]);
+}
+
 export type PrintfulOrder = { id: number; external_id: string | null; status: string };
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
+
+/** Printful's refusal when an account-wide key doesn't say which store a call is for. */
+function asksForStoreId(status: number, text: string): boolean {
+  return status === 400 && /store_id/i.test(text);
+}
+
+/** Store ids found by asking Printful, by key, so each server asks once. */
+const foundStoreIds = new Map<string, string>();
+
+/**
+ * The one Printful store an account-wide key reaches. Throws a PrintfulError when Printful doesn't
+ * answer, refuses, or lists no store or several: the shop can't pick one, so PRINTFUL_STORE_ID must.
+ */
+async function findPrintfulStoreId(token: string, fetchImpl: FetchLike, timeoutMs: number): Promise<string> {
+  const known = foundStoreIds.get(token);
+  if (known) return known;
+  let response: Response;
+  try {
+    response = await fetchImpl(`${PRINTFUL_API}/stores`, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (error) {
+    throw new PrintfulError(`Printful didn't answer GET /stores: ${(error as Error).message}`, 0);
+  }
+  const text = await response.text().catch(() => "");
+  if (!response.ok) {
+    throw new PrintfulError(
+      `Printful needs a store id for this key, and answered GET /stores with ${response.status}; set PRINTFUL_STORE_ID`,
+      response.status
+    );
+  }
+  let stores: unknown = null;
+  try {
+    stores = (JSON.parse(text) as { result?: unknown } | null)?.result;
+  } catch {
+    // Not JSON: read as no list.
+  }
+  if (!Array.isArray(stores)) throw new PrintfulError("Printful's list of stores couldn't be read", 502);
+  if (stores.length !== 1) {
+    throw new PrintfulError(
+      `Printful needs a store id for this key, which reaches ${stores.length} stores; set PRINTFUL_STORE_ID to the shop's`,
+      400
+    );
+  }
+  const id = (stores[0] as { id?: unknown } | null)?.id;
+  if (!Number.isSafeInteger(id) || (id as number) <= 0) throw new PrintfulError("Printful's list of stores couldn't be read", 502);
+  foundStoreIds.set(token, String(id));
+  return String(id);
+}
+
+/**
+ * One call to Printful's API with the shop's key, and the store id when the shop knows it: a set
+ * PRINTFUL_STORE_ID wins. Without one, if Printful refuses because an account-wide key must name its
+ * store, the shop asks Printful for the key's stores, and with exactly one it makes the call again
+ * for that store (remembered for later calls). Printful refuses such a call before doing anything,
+ * so making it again can't do a thing twice. Throws what fetch throws, and a PrintfulError when the
+ * store can't be found.
+ */
+export async function printfulFetch(
+  settings: Pick<PrintfulSettings, "token" | "storeId">,
+  fetchImpl: FetchLike,
+  path: string,
+  init: { method: "GET" | "POST"; body?: string; timeoutMs: number }
+): Promise<Response> {
+  const token = settings.token ?? "";
+  const send = (storeId: string | undefined) => {
+    const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+    if (storeId) headers["X-PF-Store-Id"] = storeId;
+    if (init.body !== undefined) headers["Content-Type"] = "application/json";
+    return fetchImpl(`${PRINTFUL_API}${path}`, {
+      method: init.method,
+      headers,
+      body: init.body,
+      signal: AbortSignal.timeout(init.timeoutMs),
+    });
+  };
+  const storeId = settings.storeId ?? foundStoreIds.get(token);
+  const response = await send(storeId);
+  if (storeId || !asksForStoreId(response.status, await response.clone().text().catch(() => ""))) return response;
+  return send(await findPrintfulStoreId(token, fetchImpl, init.timeoutMs));
+}
 
 async function printfulRequest(
   settings: PrintfulSettings,
   fetchImpl: FetchLike,
   method: "GET" | "POST",
   path: string,
-  body?: unknown
+  body?: unknown,
+  /** The buyer's gift note in `body`, kept out of the error text along with the secrets. */
+  giftMessage?: string
 ): Promise<{ status: number; result: unknown }> {
-  const headers: Record<string, string> = { Authorization: `Bearer ${settings.token}` };
-  if (settings.storeId) headers["X-PF-Store-Id"] = settings.storeId;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-
   let response: Response;
   try {
-    response = await fetchImpl(`${PRINTFUL_API}${path}`, {
+    response = await printfulFetch(settings, fetchImpl, path, {
       method,
-      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      timeoutMs: REQUEST_TIMEOUT_MS,
     });
   } catch (error) {
+    if (error instanceof PrintfulError) throw error;
     throw new PrintfulError(`Printful didn't answer ${method} ${path.split("?")[0]}: ${(error as Error).message}`, 0);
   }
 
@@ -417,7 +566,11 @@ async function printfulRequest(
     // Not JSON: keep the text for the error message.
   }
   if (!response.ok) {
-    const detail = json?.error?.message || (typeof json?.result === "string" ? json.result : "") || text.slice(0, 200);
+    // Masked before it is cut: a key, link signature or gift note that straddles the cut would show its first part.
+    const detail =
+      json?.error?.message ||
+      (typeof json?.result === "string" ? json.result : "") ||
+      maskPrintfulSecrets(text, settings, giftMessage).slice(0, 200);
     throw new PrintfulError(`Printful ${method} ${path.split("?")[0]}: ${response.status} ${detail}`.trim(), response.status);
   }
   return { status: response.status, result: json?.result };
@@ -444,8 +597,50 @@ async function createPrintfulOrder(
   settings: PrintfulSettings,
   fetchImpl: FetchLike
 ): Promise<PrintfulOrder> {
-  const { result } = await printfulRequest(settings, fetchImpl, "POST", `/orders?confirm=${confirm}`, request);
+  const { result } = await printfulRequest(
+    settings,
+    fetchImpl,
+    "POST",
+    `/orders?confirm=${confirm}`,
+    request,
+    request.packing_slip?.message
+  );
   return result as PrintfulOrder;
+}
+
+/** One of Printful's shipping rates for a parcel (POST /shipping/rates). */
+export type PrintfulRate = { id: string; name?: string; rate?: string; currency?: string };
+
+/** The rate Printful offers as Express among these, or null: its id "EXPRESS", else the first named Express. */
+export function pickExpressRate(rates: readonly PrintfulRate[]): PrintfulRate | null {
+  const valid = rates.filter((rate) => rate && typeof rate.id === "string" && rate.id);
+  return (
+    valid.find((rate) => rate.id.toUpperCase() === "EXPRESS") ??
+    valid.find((rate) => /express/i.test(rate.name ?? "") || /express/i.test(rate.id)) ??
+    null
+  );
+}
+
+/** Printful's shipping rates for this order's parcel and address. */
+async function printfulRates(
+  request: PrintfulOrderRequest,
+  settings: PrintfulSettings,
+  fetchImpl: FetchLike
+): Promise<PrintfulRate[]> {
+  const { address1, city, country_code, state_code, zip, phone } = request.recipient;
+  const { result } = await printfulRequest(settings, fetchImpl, "POST", "/shipping/rates", {
+    recipient: { address1, city, country_code, ...(state_code ? { state_code } : {}), zip, ...(phone ? { phone } : {}) },
+    items: request.items.map((item) => ({ variant_id: item.variant_id, quantity: item.quantity })),
+    currency: "USD",
+  });
+  return Array.isArray(result) ? (result as PrintfulRate[]) : [];
+}
+
+/** "Express rate ($12.34)" */
+function rateWords(rate: PrintfulRate): string {
+  const name = (rate.name ?? "").trim() || rate.id;
+  const price = rate.rate ? ` (${rate.currency && rate.currency !== "USD" ? `${rate.currency} ` : "$"}${rate.rate})` : "";
+  return `${name}${price}`;
 }
 
 /* ------------------------------------------------------------------ sending */
@@ -461,7 +656,15 @@ export type FulfilmentResult =
    */
   | { status: "by-hand"; reasons: string[]; externalId?: string }
   /** Printful has the order (made now, or by an earlier attempt). */
-  | { status: "sent"; externalId: string; printfulId: number; printfulStatus: string; alreadyThere: boolean }
+  | {
+      status: "sent";
+      externalId: string;
+      printfulId: number;
+      printfulStatus: string;
+      alreadyThere: boolean;
+      /** For an express order made now: Printful's rate, by name and price, as "Express rate ($12.34)". */
+      shippingMethod?: string;
+    }
   /** Printful refused or failed. `retry`: it may work later. */
   | { status: "failed"; externalId: string; reason: string; retry: boolean };
 
@@ -511,6 +714,8 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
   if (plan.kind === "by-hand") return { status: "by-hand", reasons: plan.reasons };
 
   const externalId = plan.request.external_id;
+  let request = plan.request;
+  let shippingMethod: string | undefined;
   // Test-mode orders are never confirmed, so they can't cost money.
   const confirm = settings.autoConfirm && order.livemode;
   const sent = (found: PrintfulOrder, alreadyThere: boolean): FulfilmentResult => ({
@@ -519,6 +724,7 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
     printfulId: found.id,
     printfulStatus: found.status,
     alreadyThere,
+    ...(shippingMethod && !alreadyThere ? { shippingMethod } : {}),
   });
 
   try {
@@ -526,8 +732,21 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
       if (await options.handedOff?.()) return { status: "by-hand", reasons: [HANDED_OFF_REASON], externalId };
       const existing = await findPrintfulOrder(externalId, settings, fetchImpl);
       if (existing) return sent(existing, true);
+      if (plan.express) {
+        const rates = await printfulRates(plan.request, settings, fetchImpl);
+        const express = pickExpressRate(rates);
+        if (!express) {
+          const offered = rates.map(rateWords).join(", ") || "none";
+          return {
+            status: "by-hand",
+            reasons: [`The buyer paid for Express, but Printful offered no Express rate for this order (it offered: ${offered})`],
+          };
+        }
+        request = { ...plan.request, shipping: express.id };
+        shippingMethod = rateWords(express);
+      }
       try {
-        return sent(await createPrintfulOrder(plan.request, confirm, settings, fetchImpl), false);
+        return sent(await createPrintfulOrder(request, confirm, settings, fetchImpl), false);
       } catch (error) {
         // A timeout can hide a success, and a repeat is refused by its external id:
         // either way, the order may be there now.
@@ -538,8 +757,9 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
     });
   } catch (error) {
     if (!(error instanceof PrintfulError)) throw error;
-    // Printful's error text can quote the order back: keep the buyer's gift note out of it, as it is logged.
-    const reason = withoutGiftMessage(error.message, plan.request.packing_slip?.message);
+    // Printful's error text can quote the order back: keep the buyer's gift note out of it, as it is
+    // logged and emailed to the owner, and mask the key and any secret in it.
+    const reason = maskPrintfulSecrets(error.message, settings, request.packing_slip?.message);
     return { status: "failed", externalId, reason, retry: error.retry };
   }
 }

@@ -8,8 +8,8 @@ import ShippingNotice from '@/app/components/ShippingNotice';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyColors, usOnlyPlace } from '@/app/lib/us-only';
 import { europeCountriesFor, openEuropeCountries } from '@/app/lib/europe';
-import { europeShortLine } from '@/app/lib/delivery-time';
-import { sizesInColor } from '@/app/lib/sizes';
+import { europeShortLine, expressFor, expressShortLine } from '@/app/lib/delivery-time';
+import { showsOneSize, sizesInColor } from '@/app/lib/sizes';
 import GoesWith from '@/app/components/product/GoesWith';
 import SizeChart from '@/app/components/product/SizeChart';
 import type { GoesWithCard } from '@/app/lib/goes-with-card';
@@ -18,6 +18,7 @@ import { productShippingLine } from '@/app/lib/free-shipping';
 import { regionName } from '@/app/lib/shipping';
 import { cartLineFor, optionOf } from '@/app/lib/cart-line';
 import { choiceStorage, saveChoice, savedChoice } from '@/app/lib/product-choice';
+import { withDetailsHeading } from '@/app/lib/description-heading';
 
 type ProductImage = {
   url: string;
@@ -193,6 +194,7 @@ export function ProductDetails({
   selectedColor,
   onColorChange,
   sizeChart,
+  setLine = null,
   restoreChoice = false,
 }: {
   product: any;
@@ -217,6 +219,8 @@ export function ProductDetails({
   onColorChange: (color: string) => void;
   /** Printful's measurements for this garment, when it is known (app/lib/size-charts.ts). */
   sizeChart?: SizeChartData | null;
+  /** The line on sets (app/lib/sets.ts), for a product that goes in one; null otherwise. */
+  setLine?: string | null;
 }) {
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
 
@@ -317,6 +321,12 @@ export function ProductDetails({
           alsoTo.length > 0 ? regionName(shipsUsOnly ? ['US'] : ['US', 'CA']) : undefined
         )}
       </p>
+      {/* Paid express to US addresses, as checkout offers it: not for the cap, nor a product with no delivery time on record. */}
+      {expressFor([product.handle]) && (
+        <p className="mt-1 text-xs text-dark-light">{expressShortLine()}</p>
+      )}
+      {/* Sets (app/lib/sets.ts): this item with a second tee, or a tee with the cap, 10% off both. */}
+      {setLine && <p className="mt-1 text-xs text-dark-light">{setLine}</p>}
       {/* Each open European country's charge and time; nothing while every country is closed. */}
       {alsoTo.map((country) => (
         <p key={country} className="mt-1 text-xs text-dark-light">
@@ -326,6 +336,7 @@ export function ProductDetails({
       <ChristmasOrderBy
         placement="product_page"
         className="mt-1"
+        expressOffered={expressFor([product.handle])}
         lines={[{ handle: product.handle, color: selectedColor }]}
         countries={shipsUsOnly ? ['US'] : undefined}
       />
@@ -348,6 +359,10 @@ export function ProductDetails({
           onSizeSelect={handleSizeSelect}
           value={chosenSize}
         />
+      )}
+      {/* A product that takes no size, like the cap, says so where the size picker would be; a download doesn't. */}
+      {showsOneSize(product, variants) && (
+        <p className="micro mt-6">Size / One size</p>
       )}
       {isClothingItem && hasSizeOptions && sizeChart?.sizeUp && (
         <p className="mt-2 border-l-4 border-primary pl-2 text-sm font-semibold">{sizeChart.sizeUp}</p>
@@ -400,9 +415,9 @@ export function ProductDetails({
         </h3>
         <div
           dangerouslySetInnerHTML={{
-            __html:
-              product.descriptionHtml ||
-              (product.description
+            __html: product.descriptionHtml
+              ? withDetailsHeading(product.descriptionHtml, product.title)
+              : (product.description
                 ? product.description
                     .replace(/\n/g, '<br />')
                     .replace(/\r/g, '')
@@ -447,6 +462,7 @@ export function ProductPageContent({
   requestedColor,
   goesWith = [],
   sizeChart = null,
+  setLine = null,
 }: {
   product: any;
   images: ProductImage[];
@@ -465,6 +481,8 @@ export function ProductPageContent({
   goesWith?: GoesWithCard[];
   /** Printful's measurements for this garment, when it is known (app/lib/size-charts.ts). */
   sizeChart?: SizeChartData | null;
+  /** The line on sets (app/lib/sets.ts), for a product that goes in one; null otherwise. */
+  setLine?: string | null;
 }) {
   const firstPhotoColor = images[0]?.color;
   const initialColor =
@@ -571,6 +589,7 @@ export function ProductPageContent({
           selectedColor={selectedColor}
           onColorChange={showColor}
           sizeChart={sizeChart}
+          setLine={setLine}
           restoreChoice={!(requestedColor && colorOptions?.includes(requestedColor))}
         />
       </div>

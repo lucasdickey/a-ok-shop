@@ -7,6 +7,7 @@ import { getPrintRequests, setPrintRequest } from "@/app/components/PrintRequest
 import { getAnalyticsId } from "@/app/lib/analytics";
 import { cartOfferField } from "@/app/lib/cap-offer";
 import { isDryRun } from "@/app/lib/checkout-labels";
+import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, cartTotal, formatCents, toCents } from "@/app/lib/free-shipping";
 import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
 import { getSourceTag } from "@/app/lib/source-tag";
 import { isUsOnly } from "@/app/lib/us-only";
@@ -23,6 +24,7 @@ import { europeCountriesFor, europeNames, openEuropeCountries } from "@/app/lib/
 
 type StoreProduct = {
   handle: string;
+  listed: boolean;
   title: string;
   url: string;
   category: string;
@@ -35,7 +37,8 @@ type StoreProduct = {
   variants: Array<{ id: string; color?: string; size?: string; available: boolean }>;
 };
 type StoreMonkey = { id: string; title: string; slogan: string; joke: string; date: string; image: string; url: string };
-type Storefront = { products: StoreProduct[]; chaosMonkeys: StoreMonkey[] };
+// `products` are the fair-made ones search offers; `unlisted` are on sale but off the agents' lists (app/lib/fair-made.ts).
+type Storefront = { products: StoreProduct[]; unlisted: StoreProduct[]; chaosMonkeys: StoreMonkey[] };
 
 type ToolInput = Record<string, unknown>;
 type Tool = {
@@ -81,7 +84,8 @@ function summary(product: StoreProduct) {
   };
 }
 
-function cartView(cart: CartItem[]) {
+/** The cart for an agent. `subtotal` is after sets (app/lib/sets.ts), as the drawer and checkout show it. */
+function cartView({ cart, subtotal, setSaving }: Pick<ReturnType<typeof useCart>, "cart" | "subtotal" | "setSaving">) {
   const items = cart.map((item) => ({
     line_id: item.id,
     title: item.title,
@@ -91,8 +95,22 @@ function cartView(cart: CartItem[]) {
     unit_price: item.price,
     line_total: Math.round(item.price * item.quantity * 100) / 100,
   }));
-  const subtotal = Math.round(cart.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100) / 100;
-  return { items, item_count: cart.reduce((n, item) => n + item.quantity, 0), subtotal, currency: "USD", note: "Shipping and taxes are calculated at checkout." };
+  // begin_checkout has no express, so the total is with standard shipping, as checkout charges it (app/lib/free-shipping.ts).
+  const totals = cartTotal(toCents(subtotal));
+  const shippingNote = `The total is what checkout charges with standard shipping to the US or Canada: ${formatCents(FLAT_SHIPPING_CENTS)}, free on orders from ${formatCents(FREE_SHIPPING_THRESHOLD_CENTS)}. A promotion code, if the shopper has one, is entered on Stripe's page.`;
+  return {
+    items,
+    item_count: cart.reduce((n, item) => n + item.quantity, 0),
+    ...(setSaving.cents > 0 && { set_saving: setSaving.cents / 100 }),
+    subtotal: totals.subtotalCents / 100,
+    shipping: totals.shippingCents / 100,
+    total: totals.totalCents / 100,
+    currency: "USD",
+    note:
+      setSaving.cents > 0
+        ? `${setSaving.items} items are priced as sets (two tees, or a tee and the cap): 10% off each, taken off the subtotal. ${shippingNote}`
+        : shippingNote,
+  };
 }
 
 const PAGES: Record<string, string> = {
@@ -125,9 +143,15 @@ export default function WebMcpTools() {
     const europe = openEuropeCountries();
 
     const findProduct = async (handle: unknown) => {
-      const { products } = await loadStorefront();
+      const { products, unlisted } = await loadStorefront();
       const key = String(handle ?? "");
-      return products.find((p) => p.handle === key) ?? products.find((p) => sameText(p.title, key)) ?? null;
+      // A product off the agents' lists is still on sale: it answers to its exact handle, never to search or a title.
+      return (
+        products.find((p) => p.handle === key) ??
+        products.find((p) => sameText(p.title, key)) ??
+        unlisted.find((p) => p.handle === key) ??
+        null
+      );
     };
 
     const tools: Tool[] = [
@@ -145,7 +169,7 @@ export default function WebMcpTools() {
           },
         },
         annotations: { readOnlyHint: true },
-        execute: async ({ query, category, limit }) => {
+        execute: async ({ query, category, limit } = {}) => {
           const { products } = await loadStorefront();
           const words = String(query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
           const wanted = { tees: "Tees", hoodies: "Hoodies", hats: "Hats" }[String(category ?? "all")];
@@ -188,6 +212,10 @@ export default function WebMcpTools() {
             })),
             photo: absolute(product.image),
             printed_on_demand: product.sizes.length > 0,
+            ...(!product.listed && {
+              in_search: false,
+              note: "Not in search or the shop's agent feeds: we list only products whose garment maker we can show is on an independent labour group's list, and we can't show that for this one yet. It is still on sale.",
+            }),
           };
         },
       },
@@ -256,10 +284,10 @@ export default function WebMcpTools() {
       {
         name: "view_cart",
         title: "View cart",
-        description: "What's in the shopper's cart: each line with its line_id, color, size, quantity and price, plus the subtotal.",
+        description: "What's in the shopper's cart: each line with its line_id, color, size, quantity and price, plus the subtotal, shipping and total.",
         inputSchema: { type: "object", properties: {} },
         annotations: { readOnlyHint: true },
-        execute: async () => cartView(live.current.cartApi.cart),
+        execute: async () => cartView(live.current.cartApi),
       },
       {
         name: "update_cart_item",
@@ -290,15 +318,20 @@ export default function WebMcpTools() {
         name: "begin_checkout",
         title: "Go to checkout",
         description:
-          europe.length === 0
+          (europe.length === 0
             ? "Take the shopper to secure checkout (Stripe) for everything in the cart. The shopper enters shipping and payment there themselves; nothing is charged by this tool. Confirm the cart with the shopper first. We ship to the US and Canada only. Testing your agent? Pass dry_run: true to get the price, shipping and countries we ship to without opening a checkout."
-            : `Take the shopper to secure checkout (Stripe) for everything in the cart. The shopper enters shipping and payment there themselves; nothing is charged by this tool. Confirm the cart with the shopper first. We ship to the US and Canada, and most tees and hoodies to ${europeNames(europe)}: for an address there, pass ship_to with its country code (${europe.join(", ")}). Testing your agent? Pass dry_run: true to get the price, shipping and countries we ship to without opening a checkout.`,
+            : `Take the shopper to secure checkout (Stripe) for everything in the cart. The shopper enters shipping and payment there themselves; nothing is charged by this tool. Confirm the cart with the shopper first. We ship to the US and Canada, and most tees and hoodies to ${europeNames(europe)}: for an address there, pass ship_to with its country code (${europe.join(", ")}). Testing your agent? Pass dry_run: true to get the price, shipping and countries we ship to without opening a checkout.`) +
+          " Before it opens checkout, the shop checks the country the order goes to: pass delivery_country (ask the shopper if unsure), or the shopper's own country, from their connection, is used. For a country we don't ship to it opens nothing and says so. Once open, it returns the total with shipping and what the shopper must do next: tell them.",
         inputSchema: {
           type: "object",
           properties: {
             dry_run: {
               type: "boolean",
               description: "Return what checkout would charge, without opening a checkout or leaving the page. Use it for tests.",
+            },
+            delivery_country: {
+              type: "string",
+              description: "Two-letter code of the country the order ships to, e.g. US or CA. Leave out to use the shopper's own country.",
             },
             ...(europe.length > 0 && {
               ship_to: {
@@ -310,7 +343,7 @@ export default function WebMcpTools() {
           },
         },
         annotations: { consequentialHint: true },
-        execute: async ({ dry_run, ship_to }) => {
+        execute: async ({ dry_run, ship_to, delivery_country } = {}) => {
           const { cart, subtotal, closeCart } = live.current.cartApi;
           if (cart.length === 0) return { error: "The cart is empty." };
           if (live.current.pathname?.startsWith("/monthly-deals")) {
@@ -335,20 +368,26 @@ export default function WebMcpTools() {
                 cart_offer: cartOfferField(cart),
                 dry_run: dryRun,
                 ...(europe.length > 0 && typeof ship_to === "string" ? { ship_to } : {}),
+                // The server opens the agent's checkout only for a country this cart ships to (app/lib/agent-checkout.ts).
+                ...(typeof delivery_country === "string" ? { delivery_country } : {}),
               }),
             });
-            const data = (await response.json().catch(() => ({}))) as { url?: string; error?: unknown };
+            const data = (await response.json().catch(() => ({}))) as { url?: string; error?: unknown; ships_to?: unknown };
             if (!response.ok) {
-              return { error: typeof data.error === "string" ? data.error : "Checkout couldn't start. Try again." };
+              return {
+                error: typeof data.error === "string" ? data.error : "Checkout couldn't start. Try again.",
+                ...(Array.isArray(data.ships_to) && { ships_to: data.ships_to }),
+              };
             }
             if (dryRun) return data;
             if (!data.url) return { error: "Checkout couldn't start. Try again." };
             closeCart();
             opening = true;
-            const url = data.url;
+            const { url, reused: _reused, ...order } = data as { url: string; reused?: unknown } & Record<string, unknown>;
             // Leave a moment for this result to reach the agent before the page changes.
             window.setTimeout(() => window.location.assign(url), 400);
-            return { status: "Opening secure checkout. The shopper completes shipping and payment there.", checkout_url: url };
+            // order: the total with shipping, where it ships, when the link expires, and the shopper's next step.
+            return { status: "Opening secure checkout. The shopper completes shipping and payment there.", checkout_url: url, ...order };
           } finally {
             // Free the guard at once if checkout didn't start; otherwise keep it up while the
             // page moves to Stripe, and free it later in case the move is blocked.
@@ -367,7 +406,7 @@ export default function WebMcpTools() {
           properties: { limit: { type: "integer", minimum: 1, maximum: 50, description: "How many, newest first (default 6)." } },
         },
         annotations: { readOnlyHint: true },
-        execute: async ({ limit }) => {
+        execute: async ({ limit } = {}) => {
           const [{ chaosMonkeys }, requests] = await Promise.all([loadStorefront(), getPrintRequests()]);
           const max = Math.min(50, Math.max(1, Number(limit) || 6));
           return {

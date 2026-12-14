@@ -14,7 +14,7 @@ The A-OK Shop features:
 
 ## Development
 
-- Node.js 18 or newer is required.
+- Node.js 18 or newer runs the app; `npm test` needs Node 22.18 or newer (it loads TypeScript without a build step).
 - Install dependencies with `npm install`.
 - The app uses the Next.js App Router. Keep new routes and layouts under `app/`.
 - Place reusable components in `app/components` and use TypeScript.
@@ -25,10 +25,11 @@ The A-OK Shop features:
 - Copy `.env.example` to `.env.local` and fill in the values.
 - `STRIPE_SECRET_KEY` enables checkout and real discount codes; without it, `/api/discount` returns mock codes.
 - `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`, and `ORDER_NOTIFICATION_EMAIL` enable the owner's paid-order alerts.
+- `PRINTFUL_API_TOKEN`, `PRINT_FILES_GITHUB_TOKEN` and `REDIS_URL` send paid orders to Printful automatically (drafts until `PRINTFUL_AUTO_CONFIRM=true`); without Redis every order is placed by hand. See `STRIPE_WEBHOOK_SETUP.md`.
 
 ### Build Checks
 
-- Before committing, run `npm run lint` and then `npm run build` to ensure the project compiles.
+- Before committing, run `npm run lint`, `npm test` and then `npm run build` to ensure the project compiles. The Checks workflow (`.github/workflows/checks.yml`) runs the same three on every pull request.
 - The build step runs `scripts/generate-image-list.js` via the `prebuild` script, so ensure it completes successfully.
 
 ## Catalog and Checkout
@@ -54,5 +55,6 @@ The A-OK Shop features:
 
 ## Testing
 
-- This project has no automated test suite yet. Manually verify product listing, filtering, cart, and checkout behavior after code changes.
+- `npm test` runs the unit tests in `tests/` (Node's own test runner, no packages). `node verification/run.mjs` checks the order-flow models.
+- Manually verify product listing, filtering, cart, and checkout behavior after code changes.
 - Test game functionality and discount code generation in both development and production modes.

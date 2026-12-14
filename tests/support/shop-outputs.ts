@@ -1,4 +1,5 @@
-import { createHash } from "node:crypto";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type Stripe from "stripe";
 import { NextRequest } from "next/server";
 import { getAllProducts, getProductByHandle, type SimpleProduct } from "@/app/lib/catalog";
@@ -26,11 +27,38 @@ import { GET as visitorCountry } from "@/app/api/visitor-country/route";
 
 /*
  * Everything a shopper or an agent is told or charged, gathered in one place, so a test can check
- * that a change leaves it all exactly as it was (tests/europe-off.test.ts compares a fingerprint of
- * each output with tests/fixtures/shop-outputs-before-europe.json, taken from main before the Europe
- * settings were added). Each value is a fingerprint (sha256) of the output, so the file stays small;
- * a failing key names the output that changed.
+ * that a change leaves it all exactly as it was (tests/europe-off.test.ts compares each output with
+ * the saved copy in tests/fixtures/shop-outputs-before-europe/, first taken from main before the
+ * Europe settings were added). Each output is kept as its exact text, one file per output, so a
+ * failing name points at one file, a pull request's diff shows the very words that changed, and two
+ * pull requests that change different outputs, or different lines of one, merge without a clash.
  */
+
+/*
+ * The day the date-bound outputs are taken at. The agents' home page lists products added in the 31 days
+ * before today, so with the real clock its fingerprint would change as products age, with no code change.
+ */
+const FINGERPRINT_DAY = new Date("2026-12-09T12:00:00Z");
+
+/** Runs `build` as if the clock read `at` (new Date() and Date.now()), then puts the real clock back. */
+function atClock<T>(at: Date, build: () => T): T {
+  const RealDate = globalThis.Date;
+  const fixed = at.getTime();
+  class FixedDate extends RealDate {
+    constructor(...args: [] | [string | number | Date]) {
+      super(args.length === 0 ? fixed : args[0]);
+    }
+    static now(): number {
+      return fixed;
+    }
+  }
+  globalThis.Date = FixedDate as DateConstructor;
+  try {
+    return build();
+  } finally {
+    globalThis.Date = RealDate;
+  }
+}
 
 type Option = { name: string; value: string };
 const optionOf = (node: { selectedOptions?: Option[] | null }, name: string) =>
@@ -75,8 +103,11 @@ function post(url: string, body: unknown, headers: Record<string, string> = {}) 
   });
 }
 
-const fingerprint = (value: unknown) =>
-  createHash("sha256").update(typeof value === "string" ? value : JSON.stringify(value)).digest("hex").slice(0, 24);
+/**
+ * An output as the text that is saved and compared: a string exactly as it is, anything else as JSON
+ * with one field per line. Text starts with "T", JSON with "J", so the two can never be confused.
+ */
+const fingerprint = (value: unknown) => (typeof value === "string" ? `T${value}` : `J${JSON.stringify(value, null, 2)}\n`);
 
 const address = (country: string) => ({
   name: "Test Buyer",
@@ -100,7 +131,7 @@ async function withEnv<T>(env: Record<string, string | undefined>, run: () => Pr
   }
 }
 
-/** Every output, by name, as a fingerprint. */
+/** Every output, by name, as its exact text (see `fingerprint`). */
 export async function shopOutputs(): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   const products = getAllProducts();
@@ -187,8 +218,8 @@ export async function shopOutputs(): Promise<Record<string, string>> {
   });
 
   out["agents:llms.txt"] = fingerprint(buildLlmsTxt());
-  out["agents:index.md"] = fingerprint(buildHomeMarkdown());
-  out["agents:guide"] = fingerprint(buildAgentsGuide(new Date("2026-12-09T12:00:00Z")));
+  out["agents:index.md"] = fingerprint(atClock(FINGERPRINT_DAY, buildHomeMarkdown));
+  out["agents:guide"] = fingerprint(buildAgentsGuide(FINGERPRINT_DAY));
   out["agents:shipping-line"] = fingerprint(agentsShippingLine());
   out["team:shipping-line"] = fingerprint(teamShippingLine());
 
@@ -205,4 +236,51 @@ export async function shopOutputs(): Promise<Record<string, string>> {
   out["delivery:agents"] = fingerprint(agentDeliveryLines());
 
   return out;
+}
+
+/*
+ * The saved outputs: one file per output, its path made from its name, each ":" a folder, ending in
+ * .txt for text and .json for anything else. "agents:llms.txt" is agents/llms.txt.txt, and
+ * "quote:a-ok-sovereign-tee:Red" is quote/a-ok-sovereign-tee/Red.json. Other files there (the README)
+ * are not outputs.
+ */
+export const SAVED_OUTPUTS_DIR = "tests/fixtures/shop-outputs-before-europe";
+
+const fileOf = (name: string, text: string) => `${name.split(":").join("/")}${text.startsWith("T") ? ".txt" : ".json"}`;
+
+/** Every saved output file under `dir`, as a path with "/" between folders, sorted. */
+function savedFiles(dir: string, folder = ""): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(join(dir, folder), { withFileTypes: true })) {
+    const path = folder ? `${folder}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) files.push(...savedFiles(dir, path));
+    else if (entry.isFile() && /\.(txt|json)$/.test(entry.name)) files.push(path);
+  }
+  return files.sort();
+}
+
+/** The saved outputs, by name, in the same form as `shopOutputs` gives them. */
+export function readSavedOutputs(dir = SAVED_OUTPUTS_DIR): Record<string, string> {
+  const saved: Record<string, string> = {};
+  for (const file of savedFiles(dir)) {
+    const json = file.endsWith(".json");
+    const name = file.slice(0, json ? -".json".length : -".txt".length).split("/").join(":");
+    saved[name] = (json ? "J" : "T") + readFileSync(join(dir, file), "utf8");
+  }
+  return saved;
+}
+
+/** Saves `outputs` (from `shopOutputs`), and removes the saved file of any output that is gone. */
+export function writeSavedOutputs(outputs: Record<string, string>, dir = SAVED_OUTPUTS_DIR): void {
+  const keep = new Set<string>();
+  for (const [name, text] of Object.entries(outputs)) {
+    if (name.includes("/")) throw new Error(`An output name can't hold "/": ${name}`);
+    const file = fileOf(name, text);
+    keep.add(file);
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    writeFileSync(join(dir, file), text.slice(1));
+  }
+  for (const file of savedFiles(dir)) {
+    if (!keep.has(file)) rmSync(join(dir, file));
+  }
 }

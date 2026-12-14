@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { FaYoutube, FaSpotify, FaGithub, FaSoundcloud } from 'react-icons/fa';
+import NewsletterSignup from "@/app/components/NewsletterSignup";
 
 // Links are 44px tall below desktop so they are easy to tap.
 const linkClass =
@@ -48,6 +49,10 @@ export default function Footer() {
         </Link>
       </div>
 
+      <div className="border-t-2 border-dashed border-dark py-8">
+        <NewsletterSignup source="footer" className="relative max-w-xl" />
+      </div>
+
       <div className="grid grid-cols-1 gap-8 border-t-2 border-dashed border-dark py-8 text-sm sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <p className="micro mb-3">A–OK Store</p>
@@ -87,6 +92,21 @@ export default function Footer() {
               </Link>
             </li>
             <li>
+              <Link href="/machine-learning-shirts" className={linkClass}>
+                Machine learning shirts
+              </Link>
+            </li>
+            <li>
+              <Link href="/ai-researcher-shirts" className={linkClass}>
+                AI researcher shirts
+              </Link>
+            </li>
+            <li>
+              <Link href="/software-engineer-shirts" className={linkClass}>
+                Software engineer shirts
+              </Link>
+            </li>
+            <li>
               <Link href="/team-orders" className={linkClass}>
                 Team orders
               </Link>
@@ -111,7 +131,11 @@ export default function Footer() {
         <div>
           <p className="micro mb-3">Contact</p>
           <ul className="lg:space-y-2">
-            <li>Email: info @ a-ok.ai</li>
+            <li>
+              <a href="mailto:info@a-ok.ai" className={linkClass}>
+                Email: info@a-ok.ai
+              </a>
+            </li>
             <li>
               <Link href="https://x.com/apesonkeys" target="_blank" className={linkClass}>
                 Find us on X
@@ -164,7 +188,14 @@ export default function Footer() {
 
       <div className="micro flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t-2 border-dashed border-dark pt-3 lg:gap-4 lg:pt-5">
         <span>*** KEEP THIS RECEIPT. ***</span>
-        <nav aria-label="Footer navigation" className="order-3 flex w-full gap-6 sm:order-none sm:w-auto">
+        {/* On a phone the five links get their own line and may wrap: at 320px wide they don't fit on one. */}
+        <nav
+          aria-label="Footer navigation"
+          className="order-3 flex w-full flex-wrap gap-x-4 gap-y-2 sm:order-none sm:w-auto sm:gap-x-6"
+        >
+          <Link href="/shipping" className={linkClass}>
+            Shipping
+          </Link>
           <Link href="/returns" className={linkClass}>
             Returns
           </Link>
@@ -174,9 +205,12 @@ export default function Footer() {
           <Link href="/terms" className={linkClass}>
             Terms
           </Link>
+          <Link href="/press" className={linkClass}>
+            Press
+          </Link>
         </nav>
         <span>
-          &copy; {new Date().getFullYear()} A-OK Store ·{" "}
+          &copy; {new Date().getFullYear()} One-Off Dev, Inc ·{" "}
           <a
             href="#main"
             className={linkClass}

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { findCatalogVariant, getProductByHandle } from "@/app/lib/catalog";
@@ -16,6 +16,8 @@ import {
 } from "@/app/lib/printful";
 import { priceStoreCart, quoteStoreCheckout } from "@/app/lib/store-checkout";
 import { isUsOnly } from "@/app/lib/us-only";
+import { setUnitCents } from "@/app/lib/sets";
+import { isClothing, showsOneSize } from "@/app/lib/sizes";
 
 /*
  * The embroidered A-OK cap: Comfort Colors Coastal Washed Cap CCWC0 (Printful product 1686), "A-OK" in
@@ -29,6 +31,9 @@ const FILE = "merch/2026-12-09-cap/a-ok-cap-front-embroidery.png";
 // Printful catalog variants of product 1686, read from Printful's product page on 9 December 2026.
 const VARIANTS: Record<string, number> = { Ivory: 53146, Black: 53139, Granite: 53144 };
 const TEE = "a-ok-auto-compact-tee"; // a $30 tee that ships to Canada too
+const PAGE = path.join(root, "app/products/[handle]/ProductPageClient.tsx");
+// The product page's "Size / One size" line, shown by showsOneSize alone (app/lib/sizes.ts).
+const ONE_SIZE_LINE = /\{showsOneSize\(product, variants\) && \(\s*<p[^>]*>Size \/ One size<\/p>\s*\)\}/;
 
 const SETTINGS: PrintfulSettings = {
   token: "test-token",
@@ -100,6 +105,29 @@ describe("the A-OK cap in the catalog", () => {
     }
   });
 
+  it("says One size on its page, where a garment's size picker would be", () => {
+    const cap = getProductByHandle(CAP_OFFER_HANDLE)!;
+    assert.equal(showsOneSize(cap, cap.variants.edges.map((edge) => edge.node)), true);
+    // The page draws the line exactly when the rule says so, with no other condition beside it.
+    assert.match(readFileSync(PAGE, "utf8"), ONE_SIZE_LINE);
+  });
+
+  it("leaves the One size line off the digital sticker, a download with no size, and off clothing", () => {
+    const sticker = getProductByHandle("a-ok-machine-payable-sticker");
+    assert.ok(sticker, "the digital sticker is in the catalog");
+    // It isn't clothing and names no size, so only its "digital" tag keeps the line off.
+    assert.equal(isClothing(sticker.productType, sticker.tags), false);
+    for (const { node } of sticker.variants.edges) {
+      assert.ok(!node.selectedOptions?.some((o) => o.name.toLowerCase() === "size"), node.id);
+    }
+    assert.equal(showsOneSize(sticker, sticker.variants.edges.map((edge) => edge.node)), false);
+    const notDigital = { ...sticker, tags: sticker.tags.filter((tag) => tag.toLowerCase() !== "digital") };
+    assert.equal(showsOneSize(notDigital, sticker.variants.edges.map((edge) => edge.node)), true);
+
+    const tee = getProductByHandle(TEE)!;
+    assert.equal(showsOneSize(tee, tee.variants.edges.map((edge) => edge.node)), false);
+  });
+
   it("ships to the US only, in every colour", () => {
     for (const color of Object.keys(VARIANTS)) assert.ok(isUsOnly(CAP_OFFER_HANDLE, color), color);
     const cart = priceStoreCart([{ variantId: variantOf(TEE, "Black").id, quantity: 1, size: "M", color: "Black" }, { variantId: variantOf(CAP_OFFER_HANDLE, "Black").id, quantity: 1, color: "Black" }]);
@@ -114,7 +142,9 @@ describe("the A-OK cap in the catalog", () => {
     const withCap = quoteStoreCheckout([tee, { variantId: variantOf(CAP_OFFER_HANDLE, "Ivory").id, quantity: 1, color: "Ivory" }], { country: "US" });
     assert.ok(!("error" in alone) && !("error" in withCap));
     assert.equal(alone.shipping_cents, 999);
-    assert.equal(withCap.subtotal_cents, 6200);
+    // A tee and the cap are a set (app/lib/sets.ts): $30 and $32, each 10% off.
+    assert.equal(withCap.subtotal_cents, setUnitCents(3000) + setUnitCents(3200));
+    assert.equal(withCap.subtotal_cents, 5580);
     assert.equal(withCap.shipping_cents, 0);
     assert.equal(withCap.line_items[1].name, "A-OK Cap - Ivory");
   });

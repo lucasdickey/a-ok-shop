@@ -34,7 +34,16 @@ This redirects to the unified webhook. Can be deleted once Stripe is updated.
    - ✅ `checkout.session.async_payment_succeeded` (delayed payment methods)
    - ✅ `checkout.session.async_payment_failed`
    - ✅ `payment_intent.succeeded` (agent payments)
+   - ✅ `charge.refunded` (turns off a refunded gift card's unused code)
+   - ✅ `charge.dispute.created` (turns off a disputed gift card's unused code)
 5. Click "Add endpoint"
+
+Already have an endpoint? Add `charge.refunded` and `charge.dispute.created` to it: open the
+endpoint in the Stripe Dashboard, choose **Edit destination** (or **Update details**), add the two
+events, and save. Do it on each destination that points at this endpoint. Without them a refunded
+or disputed gift card's code keeps working at checkout until someone next opens its thank-you page.
+The shop turns a code off once for each reason; if you turn it back on in Stripe (say, after
+winning a dispute), it stays on.
 
 ### 2. Get Webhook Signing Secrets
 
@@ -127,6 +136,36 @@ the payment again.
 | `PRINTFUL_FILE_BASE_URL` | Optional: fetch print files from a copy of the archive at this address instead of the signed link. |
 | `PRINTFUL_SEND_TEST_ORDERS` | `true` to send Stripe test-mode orders to Printful too, always as drafts. |
 | `REDIS_URL` | Needed for automatic Printful orders: without it nothing is sent to Printful and every order is placed by hand. Lets the shop remember what it told the owner about each order, stops two overlapping webhook runs from both sending it, and keeps an order it told the owner to place by hand from going to Printful later. |
+
+### Shipping emails (Printful's webhook)
+
+When Printful ships a package, `app/api/printful/webhook/route.ts` emails the buyer the carrier,
+tracking number and tracking link, once per package, from the same Resend sender as the order
+emails (`ORDER_EMAIL_FROM`).
+Orders you place by hand in Printful get it too, as long as the Printful order has the buyer's email.
+
+- Printful's v1 webhooks aren't signed, so the webhook address carries a long secret
+  (`?token=<PRINTFUL_WEBHOOK_SECRET>`) and anything without it is refused. The event is only used
+  for its ids: the order, tracking and buyer email are read back from Printful's API with
+  `PRINTFUL_API_TOKEN`, so a made-up event can't choose who gets an email or what it says.
+- With `REDIS_URL` set, a repeated event sends nothing (and Resend drops a repeat of the same email
+  within 24 hours). An answer other than 2xx makes Printful send the event again, after 1, 4, 16, 64,
+  256 and 1024 minutes.
+- Logs show only Printful's order and package ids and the Stripe payment id: no email, name or address.
+
+To turn it on:
+
+1. Make the secret: `openssl rand -hex 32`, and set it as `PRINTFUL_WEBHOOK_SECRET` in Vercel.
+2. Give the Printful token the `webhooks` scope (as well as Orders and File library), and deploy.
+3. With the same settings in your shell, run `node scripts/register-printful-webhook.mjs` to see what
+   Printful has now and what would change, then run it again with `--send`. Printful keeps one
+   webhook address per store; the script keeps event types already on the shop's address and stops
+   if another address is set (`--replace` to point it at the shop anyway).
+4. Check it in Printful's dashboard, or wait for the next shipped order.
+
+| Setting | What it does |
+|---|---|
+| `PRINTFUL_WEBHOOK_SECRET` | 32 or more random characters, in Printful's webhook address. Without it, the shipping webhook is off. |
 
 ---
 

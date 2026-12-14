@@ -15,15 +15,16 @@ import { isUsOnly, usOnlyColors, usOnlyPlace } from "@/app/lib/us-only";
  *   - Who makes it?          the garment's maker and the labour group that lists it (MAKERS below);
  *                            only for makers on such a list
  *   - What does shipping cost? the rule checkout charges (shipping.ts, free-shipping.ts)
+ *   - Can I return it?       the Return Policy page and the Terms: no returns or exchanges; a refund
+ *                            for an item that arrives damaged, misprinted or wrong, on a photo
+ *                            (days from returns.ts)
  *   - Can my AI agent buy it? what the agents page says: the agent opens checkout, the buyer pays
- * Returns are not answered here: the Terms and the Return Policy page say different things, and which
- * rule the shop keeps is the owner's to choose.
  * The same list feeds the page's FAQPage search markup (faqJsonLd), so what search engines read is
  * what the shopper sees. Nothing here is a new promise: a question with no answer on record is left out.
  */
 
 export type ProductQuestion = {
-  id: "arrive" | "fit" | "maker" | "shipping" | "agent";
+  id: "arrive" | "fit" | "maker" | "shipping" | "returns" | "agent";
   question: string;
   answer: string;
   /** A page on the shop with more, shown under the answer. */
@@ -34,26 +35,38 @@ export type ProductQuestion = {
  * The maker of each garment the shop prints on, and the independent labour group that lists that
  * maker (read on the groups' and makers' own pages, 9 December 2026; Comfort Colors, for the cap, on the
  * Fair Labor Association's page for Gildan, which names it among Gildan's brands, 10 December 2026:
- * https://www.fairlabor.org/member/gildan-activewear-inc/). A garment missing here gets no
- * "Who makes it?" answer: the all-over prints (cut and sewn by the print partner) and the Cotton
- * Heritage sweatshirt, whose maker is on neither list.
+ * https://www.fairlabor.org/member/gildan-activewear-inc/). The Gildan 18000 crewneck is the same
+ * maker as the Gildan 18500 hoodie. A garment missing here gets no "Who makes it?" answer: the
+ * all-over prints (cut and sewn by the print partner) and the Cotton Heritage sweatshirt, whose maker
+ * is on neither list.
  */
-export const MAKERS: Readonly<Partial<Record<GarmentKey, { maker: string; listedBy: string }>>> = {
+export const MAKERS: Readonly<
+  Partial<Record<GarmentKey, { maker: string; listedBy: string; group: "Fair Labor Association" | "Fair Wear" }>>
+> = {
   bc3001: {
     maker: "Bella + Canvas",
+    group: "Fair Labor Association",
     listedBy: "a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories",
   },
   gildan18500: {
     maker: "Gildan",
+    group: "Fair Labor Association",
+    listedBy: "a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories",
+  },
+  gildan18000: {
+    maker: "Gildan",
+    group: "Fair Labor Association",
     listedBy: "a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories",
   },
   ccCap: {
     maker: "Comfort Colors",
+    group: "Fair Labor Association",
     listedBy:
       "a Gildan brand, and Gildan is a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories",
   },
   chaser: {
     maker: "Stanley/Stella",
+    group: "Fair Wear",
     listedBy: "a member of Fair Wear, an independent group that checks working conditions in the factories that make its members' clothes",
   },
 };
@@ -124,6 +137,10 @@ function makerAnswer(garment: GarmentKey): string | null {
   return `It's ${decoration} for your order on a ${name}. ${maker.maker} is ${maker.listedBy}.`;
 }
 
+/** The return rule, as the Return Policy page and the Terms state it. */
+export const RETURNS_ANSWER =
+  `No. It's printed for your order and we hold no stock, so a return has nowhere to go. If it arrives damaged or misprinted, or it's the wrong item, email a photo to returns@a-ok.ai and we'll refund it.`;
+
 function shippingAnswer(input: ProductQuestionsInput): string {
   const { home, europe } = shipsTo(input);
   const line = productShippingLine(input.priceCents, europe.length > 0 ? regionName(home) : undefined);
@@ -141,6 +158,12 @@ export function productQuestions(input: ProductQuestionsInput): ProductQuestion[
   questions.push(
     { id: "shipping", question: "What does shipping cost?", answer: shippingAnswer(input) },
     {
+      id: "returns",
+      question: "Can I return it?",
+      answer: RETURNS_ANSWER,
+      link: { href: "/returns", label: "Return policy" },
+    },
+    {
       id: "agent",
       question: "Can my AI agent buy it?",
       answer:
@@ -151,8 +174,8 @@ export function productQuestions(input: ProductQuestionsInput): ProductQuestion[
   return questions;
 }
 
-/** schema.org FAQPage markup for the same questions, word for word. */
-export function faqJsonLd(questions: readonly ProductQuestion[]) {
+/** schema.org FAQPage markup for the same questions, word for word. Topic pages use it too (app/lib/topic-pages.ts). */
+export function faqJsonLd(questions: readonly Pick<ProductQuestion, "question" | "answer">[]) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",

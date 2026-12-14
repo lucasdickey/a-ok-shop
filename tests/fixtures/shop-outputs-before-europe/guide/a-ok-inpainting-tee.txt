@@ -1,0 +1,52 @@
+# A-OK Inpainting Tee
+
+- Price: $30.00
+- Category: Tees
+- Colors: Red, Yellow, Black, White
+- Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- Web page: https://a-ok.ai/products/a-ok-inpainting-tee
+- Ships to: the US and Canada, in every color
+
+Somebody tore his street poster, so the ape picked up a brush and painted his own missing shoulder back in: a confident best guess, the way an image model fills a hole. Torn-poster graphic, about 11 inches wide, on a Bella + Canvas 3001 tee.
+
+## Photos
+
+![Red A-OK Inpainting Tee, worn by a model](https://a-ok.ai/images/products/a-ok-inpainting-tee-red.webp) (Red)
+![Yellow A-OK Inpainting Tee, worn by a model](https://a-ok.ai/images/products/a-ok-inpainting-tee-yellow.webp) (Yellow)
+![Black A-OK Inpainting Tee, worn by a model](https://a-ok.ai/images/products/a-ok-inpainting-tee-black.webp) (Black)
+![White A-OK Inpainting Tee, worn by a model](https://a-ok.ai/images/products/a-ok-inpainting-tee-white.webp) (White)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/a-ok-inpainting-tee?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/a-ok-inpainting-tee?src=agents, then `add_to_cart` with `{"handle":"a-ok-inpainting-tee","color":"Red","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/47200000000774 | Red | XS | yes |
+| gid://a-ok/ProductVariant/47200000000775 | Red | S | yes |
+| gid://a-ok/ProductVariant/47200000000776 | Red | M | yes |
+| gid://a-ok/ProductVariant/47200000000777 | Red | L | yes |
+| gid://a-ok/ProductVariant/47200000000778 | Red | XL | yes |
+| gid://a-ok/ProductVariant/47200000000779 | Red | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000780 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000781 | Yellow | S | yes |
+| gid://a-ok/ProductVariant/47200000000782 | Yellow | M | yes |
+| gid://a-ok/ProductVariant/47200000000783 | Yellow | L | yes |
+| gid://a-ok/ProductVariant/47200000000784 | Yellow | XL | yes |
+| gid://a-ok/ProductVariant/47200000000785 | Yellow | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000786 | Black | XS | yes |
+| gid://a-ok/ProductVariant/47200000000787 | Black | S | yes |
+| gid://a-ok/ProductVariant/47200000000788 | Black | M | yes |
+| gid://a-ok/ProductVariant/47200000000789 | Black | L | yes |
+| gid://a-ok/ProductVariant/47200000000790 | Black | XL | yes |
+| gid://a-ok/ProductVariant/47200000000791 | Black | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000000792 | White | XS | no |
+| gid://a-ok/ProductVariant/47200000000793 | White | S | yes |
+| gid://a-ok/ProductVariant/47200000000794 | White | M | yes |
+| gid://a-ok/ProductVariant/47200000000795 | White | L | yes |
+| gid://a-ok/ProductVariant/47200000000796 | White | XL | yes |
+| gid://a-ok/ProductVariant/47200000000797 | White | 2XL | yes |

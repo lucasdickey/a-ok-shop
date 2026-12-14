@@ -7,11 +7,15 @@
 ],
 "1984-ape-black-front.webp": [
 384,
-640
+640,
+1080,
+1920
 ],
 "1984-ape-white-front.webp": [
 384,
-640
+640,
+1080,
+1920
 ],
 "AOK-for-america-large.png": [
 384,
@@ -108,6 +112,15 @@
 640,
 1080
 ],
+"a-ok-backprop-tee-bone.webp": [
+384,
+640
+],
+"a-ok-backprop-tee-white.webp": [
+384,
+640,
+1080
+],
 "a-ok-basic-ape-0.png": [
 384,
 640,
@@ -123,6 +136,16 @@
 640,
 1080,
 1920
+],
+"a-ok-bubble-hoodie-bone.webp": [
+384,
+640,
+1080
+],
+"a-ok-bubble-hoodie-white.webp": [
+384,
+640,
+1080
 ],
 "a-ok-cap-black.webp": [
 384,
@@ -225,6 +248,21 @@
 1080
 ],
 "a-ok-deepfake-tee-yellow.webp": [
+384,
+640,
+1080
+],
+"a-ok-distilled-tee-green.webp": [
+384,
+640,
+1080
+],
+"a-ok-distilled-tee-red.webp": [
+384,
+640,
+1080
+],
+"a-ok-distilled-tee-white.webp": [
 384,
 640,
 1080
@@ -831,6 +869,26 @@
 1080,
 1920
 ],
+"a-ok-refusal-tee-black.webp": [
+384,
+640,
+1080
+],
+"a-ok-refusal-tee-green.webp": [
+384,
+640,
+1080
+],
+"a-ok-refusal-tee-navy.webp": [
+384,
+640,
+1080
+],
+"a-ok-refusal-tee-red.webp": [
+384,
+640,
+1080
+],
 "a-ok-resharded-tee-green.webp": [
 384,
 640,
@@ -998,7 +1056,8 @@
 ],
 "a-ok-the-typewriter-beige-front.webp": [
 384,
-640
+640,
+1080
 ],
 "a-ok-the-typewriter-brown-front.webp": [
 384,
@@ -1308,6 +1367,9 @@
 1920
 ],
 "same-vibes-but-more-black-front.webp": [
-384
+384,
+640,
+1080,
+1920
 ]
 }

@@ -1,4 +1,7 @@
 import { shareMetadata } from '@/app/lib/share';
+import { deliveryTime, europeAlsoLines, expressCostLine, expressDeliveryTime } from '@/app/lib/delivery-time';
+import { formatCents } from '@/app/lib/free-shipping';
+import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from '@/app/lib/shipping';
 import React from 'react';
 
 export const metadata = shareMetadata({
@@ -15,12 +18,13 @@ export default function TermsOfService() {
 
       <div className="prose prose-lg max-w-none">
         <p className="text-gray-600 mb-6">
-          <strong>Effective Date:</strong> November 6, 2025
+          <strong>Effective Date:</strong> December 10, 2026
         </p>
 
         <p className="mb-6">
-          Welcome to A-OK! By accessing or using our website and services, you agree to be
-          bound by these Terms of Service. Please read them carefully.
+          Welcome to A-OK! This website and shop are run by One-Off Dev, Inc, doing business as
+          A-OK (&quot;A-OK&quot;, &quot;we&quot; or &quot;us&quot;). By accessing or using our website and services, you
+          agree to be bound by these Terms of Service. Please read them carefully.
         </p>
 
         <section className="mb-8">
@@ -80,16 +84,19 @@ export default function TermsOfService() {
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">5. Shipping and Delivery</h2>
           <p className="mb-4">
-            We currently ship to the United States and Canada. Delivery times vary by location:
+            We currently ship to {SHIPPING_REGION}. Some colors ship to US addresses only; the
+            product page says so before you buy.
           </p>
-          <ul className="list-disc pl-6 mb-4 space-y-2">
-            <li><strong>US:</strong> 3-7 business days (standard shipping)</li>
-            <li><strong>Canada:</strong> 7-14 business days</li>
-          </ul>
+          <p className="mb-4">Every item is made to order. {deliveryTime()}</p>
           <p className="mb-4">
-            Shipping costs are calculated at checkout based on your location and selected shipping
-            method. We are not responsible for delays caused by shipping carriers, customs, or
-            circumstances beyond our control.
+            Standard shipping in {SHIPPING_REGION} is a flat {formatCents(FLAT_SHIPPING_CENTS)} per order, and
+            free on orders of {formatCents(FREE_SHIPPING_THRESHOLD_CENTS)} or more, counted on the
+            item subtotal before any discount code. Checkout shows the shipping charge before you
+            pay.{europeAlsoLines() ? ` ${europeAlsoLines()}` : ''} We are not responsible for delays
+            caused by shipping carriers, customs, or circumstances beyond our control.
+          </p>
+          <p className="mb-4">
+            {expressCostLine()} {expressDeliveryTime()}
           </p>
         </section>
 
@@ -100,10 +107,12 @@ export default function TermsOfService() {
             for complete details. In summary:
           </p>
           <ul className="list-disc pl-6 mb-4 space-y-2">
-            <li>30-day return window for most items</li>
-            <li>Items must be unworn, unwashed, and in original condition</li>
+            <li>No returns or exchanges: each item is printed to order, and we hold no stock</li>
+            <li>
+              If an item arrives damaged or misprinted, or isn&apos;t the item you ordered, email a photo
+              of it and we&apos;ll refund it
+            </li>
             <li>Refunds issued to original payment method</li>
-            <li>Customer responsible for return shipping costs</li>
           </ul>
         </section>
 
@@ -111,7 +120,7 @@ export default function TermsOfService() {
           <h2 className="text-2xl font-semibold mb-4">7. Intellectual Property</h2>
           <p className="mb-4">
             All content on A-OK, including designs, logos, text, and images, is the property
-            of Apes on Keys or its licensors and is protected by copyright and trademark laws.
+            of A-OK or its licensors and is protected by copyright and trademark laws.
           </p>
           <p className="mb-4">
             You may not use, reproduce, or distribute any content from our site without written
@@ -148,7 +157,7 @@ export default function TermsOfService() {
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">10. Limitation of Liability</h2>
           <p className="mb-4">
-            To the fullest extent permitted by law, A-OK and Apes on Keys shall not be liable
+            To the fullest extent permitted by law, A-OK shall not be liable
             for any indirect, incidental, special, consequential, or punitive damages, including loss
             of profits, data, or goodwill, arising from your use of our services.
           </p>
@@ -200,6 +209,9 @@ export default function TermsOfService() {
           </p>
           <div className="receipt-slip mb-6 p-6">
             <p className="mb-2">
+              <strong>Business:</strong> One-Off Dev, Inc, doing business as A-OK
+            </p>
+            <p className="mb-2">
               <strong>Email:</strong>{' '}
               <a href="mailto:info@a-ok.ai" className="text-blue-600 hover:underline">
                 info@a-ok.ai
@@ -222,7 +234,7 @@ export default function TermsOfService() {
 
         <div className="mt-12 border-t-2 border-dashed border-dark pt-8">
           <p className="text-sm text-gray-500">
-            These terms of service were last updated on November 6, 2025.
+            These terms of service were last updated on December 10, 2026.
           </p>
           <p className="text-sm text-gray-500 mt-2">
             By using A-OK, you acknowledge that you have read, understood, and agree to be bound

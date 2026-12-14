@@ -1,5 +1,7 @@
 import { getAgentProducts } from '@/app/lib/catalog';
-import { MPPCatalogResponse, MPPProduct } from '@/app/types/mpp';
+import { listedForAgents } from '@/app/lib/fair-made';
+import { withSizesOnSale } from '@/app/lib/sizes';
+import type { MPPCatalogResponse, MPPProduct } from '@/app/types/mpp';
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
@@ -32,8 +34,9 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
   try {
-    // Agent feed: includes agent-only SKUs the storefront hides.
-    const products = getAgentProducts();
+    // Agent feed: includes agent-only SKUs the storefront hides, and only fair-made garments (app/lib/fair-made.ts).
+    // Only the sizes checkout sells (sizes.ts, withSizesOnSale), not the catalog's raw size list.
+    const products = listedForAgents(getAgentProducts()).map(withSizesOnSale);
 
     // Transform products into MPP-compatible format
     const mppProducts: MPPProduct[] = products.map((product) => ({

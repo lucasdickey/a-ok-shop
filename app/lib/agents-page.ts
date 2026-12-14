@@ -2,10 +2,12 @@ import { productMarkdownUrl, productUrl } from "@/app/lib/agent-docs";
 import { getAllProducts } from "@/app/lib/catalog";
 import { christmasOrderByLine } from "@/app/lib/christmas-delivery";
 import { agentDeliveryLines } from "@/app/lib/delivery-time";
+import { placingBusinessDays } from "@/app/lib/placing-days";
 import { formatCents } from "@/app/lib/free-shipping";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
 import { europeAlsoSentence, europeNames, openEuropeCountries } from "@/app/lib/europe";
 import { europeShortLine } from "@/app/lib/delivery-time";
+import { isFairMade } from "@/app/lib/fair-made";
 import { SITE_URL } from "@/app/lib/site";
 import { withSourceTag } from "@/app/lib/source-tag";
 
@@ -26,6 +28,9 @@ import { withSourceTag } from "@/app/lib/source-tag";
  * own tags (IN_SHOP_SOURCE_TAGS), so it never takes a post's or ad's credit.
  *
  * Delivery wording is the shop's own: the thank-you page's estimates and the Christmas line.
+ *
+ * Like /llms.txt, which it sends the agent to, the guide offers only fair-made products (isFairMade,
+ * app/lib/fair-made.ts): its worked example is one, and its Christmas line reads only those.
  */
 
 /** The page's address, and the agent guide's. */
@@ -58,7 +63,7 @@ export const AGENT_PROMPT = [
  * When an order arrives, from the same figures as the thank-you page, the checkout note and the
  * order email (app/lib/delivery-time.ts).
  */
-export const AGENTS_DELIVERY_LINES: readonly string[] = agentDeliveryLines();
+export const AGENTS_DELIVERY_LINES: readonly string[] = agentDeliveryLines(placingBusinessDays());
 
 /**
  * Shipping costs and places, from the shop's shipping settings. While a European country is open
@@ -82,9 +87,14 @@ function shipsToWords(): string {
   return open.length === 0 ? `${SHIPPING_REGION} only` : `${SHIPPING_REGION}, and most pieces to ${europeNames(open)}`;
 }
 
-/** Every product on sale, as the Christmas line reads a cart. */
+/** The products the guide offers: every fair-made product on sale. */
+function offeredProducts() {
+  return getAllProducts().filter((product) => isFairMade(product));
+}
+
+/** Every product the guide offers, as the Christmas line reads a cart. */
 export function agentsDeliveryLines() {
-  return getAllProducts().map((product) => ({ handle: product.handle }));
+  return offeredProducts().map((product) => ({ handle: product.handle }));
 }
 
 /** The shop's address with the visit tag, for a browser agent. */
@@ -101,18 +111,18 @@ export function agentsCheckoutExample(dryRun: boolean): string {
 
 /** /agents.md: the guide the prompt points to, written for the agent. `now` sets the Christmas line. */
 export function buildAgentsGuide(now: Date): string {
-  const example = getAllProducts()[0];
+  const example = offeredProducts()[0];
   const christmas = christmasOrderByLine(agentsDeliveryLines(), now);
   const tell = [
     ...AGENTS_DELIVERY_LINES,
     agentsShippingLine(),
     ...(christmas ? [`Christmas: ${christmas}`] : []),
-    `Because each piece is made to order, sales are final; defects and wrong items are put right if reported within 7 days of delivery (${SITE_URL}/returns).`,
+    `Because each piece is made to order, there are no returns or exchanges; if it arrives damaged, misprinted or wrong, the buyer emails a photo of it for a refund (${SITE_URL}/returns).`,
   ];
 
   return `# Buying from A-OK for a person
 
-You're helping someone buy from A-OK (Apes On Keys): nerd streetwear about AI, printed when it's ordered. Prices are in US dollars, and we ship to ${shipsToWords()}.
+You're helping someone buy from A-OK (Apes On Keys): nerd streetwear about AI, made when it's ordered. Prices are in US dollars, and we ship to ${shipsToWords()}.
 
 The person chooses and pays. You find, explain and open the checkout.
 
@@ -121,6 +131,7 @@ The person chooses and pays. You find, explain and open the checkout.
 - Every product with its price: ${SITE_URL}/llms.txt
 - One product's colors, sizes, photos and variant IDs: add \`.md\` to its address, for example ${productMarkdownUrl(example.handle)}
 - All of it as JSON: ${SITE_URL}/api/feed/products.json
+- One line per color and size on sale, in OpenAI's product feed format: ${SITE_URL}/api/feed/chatgpt.jsonl
 
 Show the person three or four designs, each with a photo link and the price. Each product's description explains its joke.
 

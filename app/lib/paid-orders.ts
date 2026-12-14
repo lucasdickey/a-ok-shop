@@ -1,7 +1,12 @@
 import type Stripe from "stripe";
-import type { FulfilmentResult } from "@/app/lib/printful";
+import { isPrintFilePath, printfulThreadColors, type FulfilmentResult } from "@/app/lib/printful";
+import { findCatalogVariant, type PrintfulDesign } from "@/app/lib/catalog";
+import { isMonthlyDealVariant } from "@/app/lib/monthly-deal";
 import { parseSourceTag } from "@/app/lib/source-tag";
 import { giftMessageFromSession } from "@/app/lib/gift-message";
+import { EXPRESS_COUNTRY, EXPRESS_SPEED, SHIPPING_SPEED_KEY, phoneFromSession } from "@/app/lib/shipping";
+import { PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS, addBusinessDays, shopToday } from "@/app/lib/christmas-delivery";
+import { EXPRESS_BUSINESS_DAYS, expressLongestBusinessDays } from "@/app/lib/delivery-time";
 
 /*
  * A paid order as the Stripe webhook (app/api/stripe/webhook/route.ts) sees it, and the emails
@@ -33,6 +38,8 @@ export type Order = {
   items: OrderItem[];
   /** The buyer's gift note for the packing slip, cleaned (app/lib/gift-message.ts), or "" when none. */
   giftMessage?: string;
+  /** The buyer paid for express shipping (app/lib/shipping.ts): Printful must ship it express. */
+  express?: boolean;
   amountSubtotal: number;
   amountShipping: number;
   amountTax: number;
@@ -70,6 +77,17 @@ export async function listAllLineItems(stripe: LineItemLister, sessionId: string
   }
 }
 
+/**
+ * Whether the buyer picked the express rate. The webhook expands the session's shipping rate, whose
+ * metadata the checkout marks (app/lib/store-checkout.ts); its name is a fallback, should the
+ * metadata ever be missing.
+ */
+export function pickedExpress(session: Pick<Stripe.Checkout.Session, "shipping_cost">): boolean {
+  const rate = session.shipping_cost?.shipping_rate;
+  if (!rate || typeof rate === "string") return false;
+  return rate.metadata?.[SHIPPING_SPEED_KEY] === EXPRESS_SPEED || /^express\b/i.test(rate.display_name ?? "");
+}
+
 export function toOrder(session: Stripe.Checkout.Session, lineItems: Stripe.LineItem[]): Order {
   const shipping = session.collected_information?.shipping_details ?? null;
   const paymentIntent = session.payment_intent;
@@ -100,11 +118,13 @@ export function toOrder(session: Stripe.Checkout.Session, lineItems: Stripe.Line
     createdAt: new Date(session.created * 1000),
     customerName: session.customer_details?.name ?? "",
     customerEmail: session.customer_details?.email ?? "",
-    customerPhone: session.customer_details?.phone ?? "",
+    // Stripe's own phone field, on for express checkouts; else the older optional one (app/lib/shipping.ts).
+    customerPhone: session.customer_details?.phone || phoneFromSession(session),
     shippingName: shipping?.name ?? "",
     shippingAddress: shipping?.address ?? null,
     items,
     giftMessage: giftMessageFromSession(session),
+    express: pickedExpress(session),
     amountSubtotal: session.amount_subtotal ?? 0,
     amountShipping: session.total_details?.amount_shipping ?? 0,
     amountTax: session.total_details?.amount_tax ?? 0,
@@ -170,7 +190,9 @@ export function describeFulfilment(
   switch (result.status) {
     case "sent": {
       const ref = `Printful order #${result.printfulId} (reference ${result.externalId})`;
-      const earlier = result.alreadyThere ? " It was made by an earlier attempt." : "";
+      const earlier = `${result.alreadyThere ? " It was made by an earlier attempt." : ""}${
+        result.shippingMethod ? ` It ships by Printful's ${result.shippingMethod}.` : ""
+      }`;
       if (result.printfulStatus === "draft") {
         return {
           headline: `Printful draft #${result.printfulId} to confirm`,
@@ -260,10 +282,240 @@ function giftNoteHtml(message: string): string {
 }
 
 /** An email about one order: a heading, what to do, then everything needed to place it. */
-function orderEmail(order: Order, subject: string, heading: string, actionLines: string[]): OwnerEmail {
-  const testPrefix = order.livemode ? "" : "[TEST] ";
+/**
+ * What heads an express order's email, above everything else, so a hand-placed order is placed express.
+ *
+ * It also gives the day the buyer was told the order arrives by (checkout's express estimate, counted
+ * from the day they paid) and the day to place it for Printful's express to make that. An order goes
+ * to the owner by hand when Printful offers it no Express rate (app/lib/printful.ts, sendToPrintful),
+ * and placed at standard speed it could arrive after that day, so the email says so plainly.
+ */
+export function expressLines(order: Order): string[] {
+  if (!order.express) return [];
+  // Express checkouts take US addresses only since 11 December 2026; one opened before then could take
+  // a Canadian address, and express is priced for the US.
+  const country = order.shippingAddress?.country?.toUpperCase() || "";
+  const paidDay = shopToday(order.createdAt);
+  const placeBy = dayWords(addBusinessDays(paidDay, PLACING_BUSINESS_DAYS));
+  const arriveBy = dayWords(addBusinessDays(paidDay, expressLongestBusinessDays(PLACING_BUSINESS_DAYS)));
+  return [
+    `EXPRESS SHIPPING: the buyer paid ${formatAmount(order.amountShipping)} for Express. Ship it with Printful's Express method, not standard.`,
+    ...(country && country !== EXPRESS_COUNTRY
+      ? [
+          `NOT A US ADDRESS: this express order goes to ${country}, but express is priced for US addresses. Check Printful's express price there before placing it.`,
+        ]
+      : []),
+    ...(order.customerPhone ? [] : ["The buyer gave no phone number, which Printful's Express needs."]),
+    `ARRIVE BY ${arriveBy}: checkout told the buyer to allow up to ${expressLongestBusinessDays(PLACING_BUSINESS_DAYS)} business days. Place it with Printful by ${placeBy}, as Printful's Express takes up to ${EXPRESS_BUSINESS_DAYS.slowest} business days from then.`,
+    `IF PRINTFUL OFFERS NO EXPRESS for this order, standard takes up to ${SLOWEST_BUSINESS_DAYS.US} business days and would arrive after ${arriveBy}. Pick Printful's fastest rate that still arrives by then. If none does, the buyer paid for a time Printful can't meet: decide what to tell them before placing it.`,
+  ];
+}
+
+/** "Monday, December 22" for a calendar day written YYYY-MM-DD. */
+function dayWords(day: string): string {
+  return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(
+    new Date(`${day}T12:00:00Z`)
+  );
+}
+
+/* ------------------------------------------------------------------ print files */
+
+/** The print-files archive the shop's print files come from: the same one app/api/printful/print-file reads. */
+function printFilesRepo(env: Record<string, string | undefined> = process.env): string {
+  const repo = env.PRINT_FILES_REPO?.trim();
+  return repo && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo) ? repo : "lucasdickey/a-ok-print-files";
+}
+
+/**
+ * A print file's page on the archive's main branch. The archive is private, so it opens after the
+ * owner signs in to GitHub. Never the signed link Printful fetches (app/lib/printful.ts, printFileUrl):
+ * that one lets anyone holding it download the file, so it stays out of email.
+ */
+export function printFilePage(path: string, env?: Record<string, string | undefined>): string {
+  return `https://github.com/${printFilesRepo(env)}/blob/main/${path.split("/").map(encodeURIComponent).join("/")}`;
+}
+
+/** The archive's list of products on the shop, each with its folder of print files. */
+function printFilesList(env?: Record<string, string | undefined>): string {
+  return `https://github.com/${printFilesRepo(env)}/blob/main/README.md#on-the-shop`;
+}
+
+/** One print area of an item, and the file that goes there, or why there is none. */
+export type PrintFileLine = {
+  /** "Front print", "Back print", "Front embroidery", "Thread colours", or "Print file" when the shop has none. */
+  area: string;
+  /** The file's path in the archive, when the shop has one on record. */
+  path?: string;
+  /** What to know besides, or in place of, a path. */
+  note?: string;
+};
+
+/** Every print area of one order line, for placing it with Printful by hand. */
+export type ItemPrintFiles = {
+  /** "1 × A-OK Drift Hoodie · Navy · L" */
+  heading: string;
+  lines: PrintFileLine[];
+};
+
+type VariantFinder = typeof findCatalogVariant;
+
+const AREA_NAMES: Record<PrintfulDesign["placement"], string> = {
+  front: "Front print",
+  "embroidery_front": "Front embroidery",
+  "all-over": "All-over print",
+};
+
+/** Printful's position units: 150 to the inch (app/lib/catalog.ts, PrintfulLibraryFile). */
+function inches(units: number): string {
+  return `${Math.round((units / 150) * 100) / 100} in`;
+}
+
+function noFileNote(what: string): string {
+  return `${what}. Don't use an old copy from your computer or Printful's file library: look for this product in the print-files archive's list (${printFilesList()}), and if it isn't there, make it from your own original art.`;
+}
+
+/** One area's file for this colour, from the catalog's colour → path record. */
+function fileLine(area: string, files: Record<string, string>, color: string): PrintFileLine {
+  const path = files[color];
+  if (!path) return { area, note: noFileNote(`No print file on record for ${color || "this colour"}`) };
+  if (!isPrintFilePath(path)) {
+    return { area, path, note: "This path isn't in the archive's merch folder: check it before using it." };
+  }
+  return { area, path };
+}
+
+/**
+ * Which print file goes where on one order line, from the shop's catalog: the same record the automatic
+ * Printful order is built from (app/lib/printful.ts, mapLine), so a hand order gets what Printful would.
+ */
+export function itemPrintFiles(item: OrderItem, find: VariantFinder = findCatalogVariant): ItemPrintFiles {
+  const found = isMonthlyDealVariant(item.variantId) ? null : find(item.variantId);
+  const variantColor = found?.variant.selectedOptions.find((o) => o.name.toLowerCase() === "color")?.value;
+  const color = variantColor ?? item.color;
+  const heading = [`${item.quantity} × ${found?.product.title ?? item.name}`, color, item.size].filter(Boolean).join(" · ");
+
+  if (!found) {
+    const what = isMonthlyDealVariant(item.variantId) ? "The monthly deal isn't a catalog product" : "This item isn't in the shop's catalog";
+    return { heading, lines: [{ area: "Print file", note: noFileNote(`${what}, so the shop has no print file on record for it`) }] };
+  }
+  const { product } = found;
+  const lines: PrintFileLine[] = [];
+  if (item.color && variantColor && item.color !== variantColor) {
+    lines.push({ area: "Colour", note: `The order says ${item.color}, but its catalog variant is ${variantColor}: check which the buyer picked.` });
+  }
+
+  if ((product.tags ?? []).some((tag) => tag.toLowerCase() === "digital")) {
+    return { heading, lines: [...lines, { area: "Print file", note: "None: nothing to print for this item." }] };
+  }
+
+  const design = product.printful;
+  if (!design) {
+    return { heading, lines: [...lines, { area: "Print file", note: noFileNote("The shop has no checked print file on record for this product") }] };
+  }
+  const area = AREA_NAMES[design.placement] ?? "Print";
+
+  if (design.template) {
+    lines.push({ area, note: `Saved in Printful as product template ${design.template}: place it from that template.` });
+  } else if (design.libraryFile) {
+    const { id, position: p } = design.libraryFile;
+    lines.push({
+      area,
+      note: `File ${id} in your Printful file library, the only copy of this art on record. ${inches(p.width)} × ${inches(p.height)}, ${inches(p.top)} below the top of the ${inches(p.area_width)} × ${inches(p.area_height)} print area and ${inches(p.left)} from its left edge.`,
+    });
+  } else {
+    lines.push(fileLine(area, design.files, color));
+  }
+
+  if (design.placement === "embroidery_front") {
+    const threads = printfulThreadColors(design.threadColors);
+    lines.push(
+      threads
+        ? { area: "Thread colours", note: `${threads.join(", ")} (Printful's standard threads, by the codes its order form uses), flat embroidery.` }
+        : { area: "Thread colours", note: "None from Printful's standard list on record: check the design before placing it." }
+    );
+  }
+  if (design.backFiles) lines.push(fileLine("Back print", design.backFiles, color));
+  return { heading, lines };
+}
+
+/** How much the owner's email says about print files: all of it to place by hand, a reminder on a Printful order, or nothing. */
+export type PrintFilesDetail = "full" | "short" | "none";
+
+export function printFilesDetail(result: FulfilmentResult, retryUntil: Date, now: Date): PrintFilesDetail {
+  if (tellsOwnerToPlaceByHand(result, retryUntil, now)) return "full";
+  // A draft, or an order Printful holds for a look: the files are in it, and the owner opens it there.
+  if (result.status === "sent" && !CONFIRMED_STATUSES.has(result.printfulStatus)) return "short";
+  return "none";
+}
+
+const PRINT_FILES_INTRO =
+  "Use the file named for each item, from the print-files archive's main branch (sign in to GitHub to open the links), never an older copy on your computer or in Printful's file library. Fit each file to the whole print area, as the shop's automatic orders do: the art's size and place are drawn into the file.";
+
+const PRINT_FILES_SHORT_INTRO =
+  "Printful's order already holds each item's print file from the archive's main branch. If you change a file there, use these:";
+
+/** "front merch/…/a.png, back merch/…/b.png", or the first note when an item has no file. */
+function shortItemLine({ heading, lines }: ItemPrintFiles): string {
+  const files = lines.filter((line) => line.path).map((line) => `${line.area.toLowerCase()} ${line.path}`);
+  return `${heading}: ${files.length ? files.join(", ") : lines[0]?.note ?? "no print file on record"}`;
+}
+
+function printFilesText(items: ItemPrintFiles[], detail: PrintFilesDetail): string[] {
+  if (detail === "none" || items.length === 0) return [];
+  if (detail === "short") return ["PRINT FILES", PRINT_FILES_SHORT_INTRO, ...items.map((item) => `- ${shortItemLine(item)}`), ""];
+  return [
+    "PRINT FILES",
+    PRINT_FILES_INTRO,
+    ...items.flatMap(({ heading, lines }) => [
+      `- ${heading}`,
+      ...lines.map((line) =>
+        line.path && !line.note
+          ? `    ${line.area}: ${line.path}\n      ${printFilePage(line.path)}`
+          : `    ${line.area}: ${[line.path, line.note].filter(Boolean).join(" ")}`
+      ),
+    ]),
+    "",
+  ];
+}
+
+function printFilesHtml(items: ItemPrintFiles[], detail: PrintFilesDetail): string {
+  if (detail === "none" || items.length === 0) return "";
+  if (detail === "short") {
+    return `<h2 style="font-size: 16px;">Print files</h2>
+      <p>${escapeHtml(PRINT_FILES_SHORT_INTRO)}</p>
+      <ul>${items.map((item) => `<li>${escapeHtml(shortItemLine(item))}</li>`).join("")}</ul>`;
+  }
+  const lineHtml = (line: PrintFileLine) => {
+    const file =
+      line.path && !line.note
+        ? `<a href="${escapeHtml(printFilePage(line.path))}">${escapeHtml(line.path)}</a>`
+        : escapeHtml([line.path, line.note].filter(Boolean).join(" "));
+    return `${escapeHtml(line.area)}: ${file}`;
+  };
+  return `<h2 style="font-size: 16px;">Print files</h2>
+      <p>${escapeHtml(PRINT_FILES_INTRO)}</p>
+      ${items
+        .map(
+          (item) =>
+            `<p style="margin: 0 0 1em; padding-left: 10px; border-left: 3px solid #111;"><strong>${escapeHtml(item.heading)}</strong><br/>${item.lines
+              .map(lineHtml)
+              .join("<br/>")}</p>`
+        )
+        .join("")}`;
+}
+
+function orderEmail(
+  order: Order,
+  subject: string,
+  heading: string,
+  actionLines: string[],
+  detail: PrintFilesDetail = "none"
+): OwnerEmail {
+  const testPrefix = `${order.livemode ? "" : "[TEST] "}${order.express ? "EXPRESS: " : ""}`;
+  const express = expressLines(order);
   const addressLines = formatAddressLines(order.shippingName, order.shippingAddress);
   const itemLines = order.items.map(formatItemLine);
+  const printFiles = detail === "none" ? [] : order.items.map((item) => itemPrintFiles(item));
   const dashboardUrl = paymentDashboardUrl(order);
   const totals = [
     `Subtotal: ${formatAmount(order.amountSubtotal)}`,
@@ -273,11 +525,14 @@ function orderEmail(order: Order, subject: string, heading: string, actionLines:
   ];
 
   const text = [
+    ...express,
+    ...(express.length ? [""] : []),
     heading,
     "",
     "PRINTFUL",
     ...actionLines,
     "",
+    ...printFilesText(printFiles, detail),
     ...(order.giftMessage ? ["GIFT NOTE", ...giftNoteLines(order.giftMessage), ""] : []),
     `Placed: ${order.createdAt.toISOString()}`,
     `Checkout session: ${order.sessionId}`,
@@ -299,9 +554,17 @@ function orderEmail(order: Order, subject: string, heading: string, actionLines:
 
   const html = `
     <div style="font-family: Arial, sans-serif; color: #111; line-height: 1.5;">
+      ${
+        express.length
+          ? `<p style="margin: 0 0 1em; padding: 10px 14px; border: 3px solid #111; background: #ffe14d; font-weight: bold;">${express
+              .map(escapeHtml)
+              .join("<br/>")}</p>`
+          : ""
+      }
       <h1 style="font-size: 20px;">${escapeHtml(heading)}</h1>
       <h2 style="font-size: 16px;">Printful</h2>
       <p>${actionLines.map(escapeHtml).join("<br/>")}</p>
+      ${printFilesHtml(printFiles, detail)}
       ${order.giftMessage ? giftNoteHtml(order.giftMessage) : ""}
       <p>Placed: ${escapeHtml(order.createdAt.toISOString())}<br/>
       Checkout session: ${escapeHtml(order.sessionId)}<br/>
@@ -331,7 +594,8 @@ export function ownerAlertEmail(order: Order, result: FulfilmentResult, retryUnt
     order,
     `New A-OK order: ${headline} — ${formatAmount(order.amountTotal)} — ${who(order)}`,
     `New paid order — ${headline}`,
-    lines
+    lines,
+    printFilesDetail(result, retryUntil, now)
   );
 }
 
@@ -342,7 +606,8 @@ export function printfulRecoveredEmail(order: Order, result: FulfilmentResult, r
     order,
     `A-OK order now with Printful: ${headline} — ${who(order)}`,
     "This order reached Printful on a retry",
-    lines
+    lines,
+    printFilesDetail(result, retryUntil, new Date())
   );
 }
 
@@ -386,6 +651,8 @@ export function printfulGaveUpEmail(order: Order, result: FulfilmentResult, retr
     order,
     `Place A-OK order by hand: Printful didn't take it — ${who(order)}`,
     "The shop stopped trying to send this order to Printful",
-    lines
+    lines,
+    // Every outcome of this email is "place it by hand".
+    "full"
   );
 }

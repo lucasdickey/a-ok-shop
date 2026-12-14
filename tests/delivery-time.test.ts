@@ -31,19 +31,19 @@ test("today, with orders placed by hand, every line includes the wait and the su
   assert.equal(PLACING_BUSINESS_DAYS, 2, "the placing wait changed: check the wording below still reads well");
   assert.equal(
     checkoutDeliveryNote(),
-    "Printed to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US and 6-9 in Canada. In all, allow up to 12 business days in the US and 11 in Canada."
+    "Made to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US and 6-9 in Canada. In all, allow up to 12 business days in the US and 11 in Canada."
   );
   assert.equal(
     orderEmailDeliveryLine(),
-    "Your items are printed to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US and 6-9 in Canada. In all, allow up to 12 business days in the US and 11 in Canada."
+    "Your items are made to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US and 6-9 in Canada. In all, allow up to 12 business days in the US and 11 in Canada."
   );
   assert.deepEqual(thankYouDeliverySteps(), [
     "We place your order with our print partner within 1-2 business days",
-    "From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included",
+    "From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included",
   ]);
   assert.deepEqual(AGENTS_DELIVERY_LINES, [
-    "Each piece is printed for your order. We place it with our print partner within 1-2 business days.",
-    "From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing included.",
+    "Each piece is made for your order. We place it with our print partner within 1-2 business days.",
+    "From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included.",
   ]);
   assert.equal(TEAM_DELIVERY_LINES, AGENTS_DELIVERY_LINES);
 });
@@ -66,11 +66,11 @@ test("once orders reach Printful on their own, setting the wait to 0 drops it fr
   // The checkout note goes back to exactly what it said before the wait was added.
   assert.equal(
     checkoutDeliveryNote(0),
-    "Printed to order. Delivery takes about 7-10 business days in the US and 6-9 in Canada."
+    "Made to order. Delivery takes about 7-10 business days in the US and 6-9 in Canada."
   );
   assert.equal(
     orderEmailDeliveryLine(0),
-    "Your items are printed to order. Delivery takes about 7-10 business days in the US and 6-9 in Canada."
+    "Your items are made to order. Delivery takes about 7-10 business days in the US and 6-9 in Canada."
   );
 });
 
@@ -86,7 +86,7 @@ test("every line follows the shared wait: one day reads as one day, and the sum 
 test("an order that ships to the US only reads the US time alone, and nothing about Canada", () => {
   assert.equal(
     checkoutDeliveryNote(undefined, ["US"]),
-    "Printed to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US. In all, allow up to 12 business days in the US."
+    "Made to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US. In all, allow up to 12 business days in the US."
   );
   assert.equal(
     deliveryTime(undefined, ["US"]),
@@ -145,12 +145,15 @@ test("no delivery line types its own time: each reads app/lib/delivery-time.ts",
   assert.deepEqual(typed, []);
 
   const uses: Array<[string, string]> = [
-    ["app/lib/store-checkout.ts", "message: checkoutDeliveryNote(undefined, shippingCountries)"],
-    ["app/api/stripe/webhook/route.ts", 'lines.push("", orderEmailDeliveryLine(undefined, orderData.shipsTo));'],
-    ["app/api/stripe/webhook/route.ts", "<p>${orderEmailDeliveryLine(undefined, orderData.shipsTo)}</p>"],
-    ["app/checkout/success/page.tsx", "...thankYouDeliverySteps(undefined, shipsTo ?? SHIPPING_COUNTRIES)"],
-    ["app/monthly-deals/success/page.tsx", "{deliveryTime(undefined, sessionData.shipsTo)}"],
-    ["app/lib/agents-page.ts", "AGENTS_DELIVERY_LINES: readonly string[] = agentDeliveryLines()"],
+    ["app/lib/store-checkout.ts", "message: checkoutDeliveryNote(placingDays, shippingCountries, expressOrder)"],
+    ["app/api/stripe/webhook/route.ts", 'lines.push("", orderEmailDeliveryLine(orderData.placingDays, orderData.shipsTo));'],
+    ["app/api/stripe/webhook/route.ts", "<p>${orderEmailDeliveryLine(orderData.placingDays, orderData.shipsTo)}</p>"],
+    ["app/checkout/success/page.tsx", "...thankYouDeliverySteps(placingDays ?? undefined, shipsTo ?? SHIPPING_COUNTRIES)"],
+    ["app/monthly-deals/success/page.tsx", "{deliveryTime(sessionData.placingDays, sessionData.shipsTo)}"],
+    ["app/lib/agents-page.ts", "AGENTS_DELIVERY_LINES: readonly string[] = agentDeliveryLines(placingBusinessDays())"],
+    ["app/shipping/page.tsx", "{deliveryTime(placingDays)}"],
+    // Express keeps the placing wait whatever the settings (app/lib/placing-days.ts).
+    ["app/shipping/page.tsx", "{expressDeliveryTime(EXPRESS_PLACING_BUSINESS_DAYS)}"],
   ];
   for (const [file, use] of uses) assert.ok(readFileSync(file, "utf8").includes(use), `${file} should use ${use}`);
 });
