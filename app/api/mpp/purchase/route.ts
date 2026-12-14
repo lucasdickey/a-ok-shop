@@ -731,13 +731,15 @@ async function handlePaymentChallenge(
     const description = `Purchase ${items.length} item(s) from a-ok.ai`;
     // The charge request: amount in cents as a string, currency, and the Stripe network ID that
     // link-cli mpp decode reads. The items say what is being paid for; the shop prices them itself.
+    // Nothing here changes between two 402s for the same order: wallets such as link-cli fetch a
+    // fresh one after their owner approves and refuse to pay if anything but id and expires
+    // differs. Freshness is the signed expires; each 402 still gets its own id, bound to it.
     const requestDetails = {
       amount: amount.toString(),
       currency: 'usd',
       description,
       items,
       agentId,
-      timestamp: Date.now().toString(), // link-cli expects timestamp as string
       methodDetails: {
         networkId,
         paymentMethodTypes: ['card'],

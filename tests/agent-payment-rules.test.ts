@@ -124,6 +124,38 @@ test("a payment request echoed whole pays, and the receipt is base64url JSON", a
   });
 });
 
+test("two 402s for the same order differ only in id and expires, so a wallet's check after approval passes", async (t) => {
+  await quietly(async () => {
+    // A wallet such as link-cli shows the first 402 to its owner, fetches a fresh one once they
+    // approve, and pays only if the two match with id and expires left out.
+    const now = Date.now();
+    const clock = t.mock.method(Date, "now", () => now);
+    const firstResponse = await POST(post(teeOrder));
+    clock.mock.mockImplementation(() => now + 7_000);
+    const secondResponse = await POST(post(teeOrder));
+    clock.mock.restore();
+
+    const first = challengeOf(firstResponse);
+    const second = challengeOf(secondResponse);
+    const comparable = ({ id: _id, expires: _expires, ...rest }: Record<string, unknown>) => rest;
+    assert.deepEqual(comparable(second), comparable(first), "header params");
+    assert.equal(second.request, first.request, "the payment request itself");
+    assert.deepEqual(comparable(await secondResponse.json()), comparable(await firstResponse.json()), "problem body");
+
+    // Each 402 is still its own signed, expiring payment request.
+    assert.notEqual(second.id, first.id);
+    assert.notEqual(second.expires, first.expires);
+    assert.ok(verifyChallenge(first).ok && verifyChallenge(second).ok);
+    const request = JSON.parse(Buffer.from(first.request, "base64url").toString("utf8"));
+    assert.deepEqual(Object.keys(request).sort(), ["agentId", "amount", "currency", "description", "items", "methodDetails"]);
+
+    // The payment request the owner approved still pays, once.
+    const paid = await POST(post(teeOrder, credential(first)));
+    assert.equal(paid.status, 200);
+    assert.equal(charged.length, 1);
+  });
+});
+
 test("an altered, foreign, expired or misused payment request is refused with a new one, and nothing is charged", async () => {
   await quietly(async () => {
     const challenge = challengeOf(await POST(post(teeOrder)));
