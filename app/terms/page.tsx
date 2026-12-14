@@ -18,7 +18,7 @@ export default function TermsOfService() {
 
       <div className="prose prose-lg max-w-none">
         <p className="text-gray-600 mb-6">
-          <strong>Effective Date:</strong> December 10, 2026
+          <strong>Effective Date:</strong> December 14, 2026
         </p>
 
         <p className="mb-6">
@@ -237,7 +237,7 @@ export default function TermsOfService() {
         <section id="gift-cards" className="mb-8 scroll-mt-24">
           <h2 className="text-2xl font-semibold mb-4">16. Gift card terms</h2>
           <p className="mb-4">
-            <strong>What it is.</strong> An A–OK gift card is a code worth $25, $50 or $100, in US
+            <strong>What it is.</strong> An A-OK gift card is a code worth $25, $50 or $100, in US
             dollars, off one order at a-ok.ai. It is sold by One-Off Dev, Inc, doing business as A-OK.
           </p>
           <p className="mb-4">
@@ -290,7 +290,7 @@ export default function TermsOfService() {
 
         <div className="mt-12 border-t-2 border-dashed border-dark pt-8">
           <p className="text-sm text-gray-500">
-            These terms of service were last updated on December 10, 2026.
+            These terms of service were last updated on December 14, 2026.
           </p>
           <p className="text-sm text-gray-500 mt-2">
             By using A-OK, you acknowledge that you have read, understood, and agree to be bound

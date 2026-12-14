@@ -15,7 +15,7 @@ export default function PrivacyPolicy() {
 
       <div className="prose prose-lg max-w-none">
         <p className="text-gray-600 mb-6">
-          <strong>Effective Date:</strong> November 6, 2025
+          <strong>Effective Date:</strong> December 14, 2026
         </p>
 
         <section className="mb-8">
@@ -178,7 +178,7 @@ export default function PrivacyPolicy() {
 
         <div className="mt-12 border-t-2 border-dashed border-dark pt-8">
           <p className="text-sm text-gray-500">
-            This privacy policy was last updated on November 6, 2025.
+            This privacy policy was last updated on December 14, 2026.
           </p>
         </div>
       </div>
