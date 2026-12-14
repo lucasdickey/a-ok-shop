@@ -34,9 +34,6 @@ const option = (variant: Variant, name: string) => variant.selectedOptions.find(
  * variants, or add it here on purpose.
  */
 const BY_HAND: Record<string, string> = {
-  // On Printful variants since 14 December 2026 (Bella + Canvas 3001; Gildan 18500).
-  "a-ok-the-typewriter": "no print-ready art",
-  "1984-ape": "no print-ready art",
   "ape-ocalypse-drip-dress-for-the-unknown": "no Printful variant or print-ready art",
   // The six all-over prints, which need a saved Printful template, are archived (off sale) since 10 December 2026.
   // So is the Operator Turnaround hoodie (no Printful variant or print-ready art), since 13 December 2026, until its
@@ -44,6 +41,18 @@ const BY_HAND: Record<string, string> = {
   // (no Printful variant or print-ready art), since 14 December 2026, until its original art and a fair-made blank
   // are in: put back "a-ok-fuzzy-spectrum-sweatshirt": "no Printful variant or print-ready art" if it returns without them.
 };
+
+/**
+ * Colours of a product that otherwise goes to Printful by itself, still placed by hand, and why. The rest
+ * of the product's colours are checked as above; these must go to the owner, never half-sent.
+ */
+const BY_HAND_COLOURS: Record<string, Record<string, string>> = {
+  // Print files linked since 14 December 2026, Black only: the archive's record (print-files #27) has no
+  // Printful colour for Beige or Brown, as their shop photos are recoloured copies of the Black one.
+  "a-ok-the-typewriter": { Beige: "no Printful colour on record", Brown: "no Printful colour on record" },
+};
+
+const handColour = (product: Product, color: string) => color in (BY_HAND_COLOURS[product.handle] ?? {});
 
 const SENT_AS_FILE = ["front", "embroidery_front"];
 
@@ -97,6 +106,15 @@ function picks(product: Product): Array<{ variant: Variant; size: string; color:
     .map((variant) => ({ variant, size: option(variant, "size"), color: option(variant, "color") }));
 }
 
+/** The picks that go to Printful by themselves: all of them, less any colour in BY_HAND_COLOURS. */
+const sentPicks = (product: Product) => picks(product).filter((p) => !handColour(product, p.color));
+
+/** The product as the archive's record should match it: without the colours still placed by hand. */
+const sentProduct = (product: Product): Product => ({
+  ...product,
+  variants: { edges: product.variants.edges.filter((e) => !handColour(product, option(e.node, "color"))) },
+});
+
 const isDigital = (p: Product) => (p.tags ?? []).some((t) => t.toLowerCase() === "digital");
 const automatic = onSale.filter((p) => !isDigital(p) && !(p.handle in BY_HAND));
 
@@ -116,7 +134,7 @@ describe("automatic Printful orders, from checkout to Printful's order", () => {
       const placement = design.placement as string;
       assert.ok(SENT_AS_FILE.includes(placement), `${product.handle}: a ${placement} design needs a saved Printful template`);
       const threads = ((design as { threadColors?: string[] }).threadColors ?? []).map((c) => c.toUpperCase());
-      const all = picks(product);
+      const all = sentPicks(product);
       assert.ok(all.length > 0, `${product.handle}: nothing for sale`);
 
       for (const { variant, size, color } of all) {
@@ -187,9 +205,18 @@ describe("automatic Printful orders, from checkout to Printful's order", () => {
     });
   }
 
-  it("leaves every other product on sale to the owner, never half-sent", () => {
-    for (const product of onSale.filter((p) => p.handle in BY_HAND)) {
-      for (const { variant, size, color } of picks(product)) {
+  it("leaves every other product or colour on sale to the owner, never half-sent", () => {
+    for (const handle of Object.keys(BY_HAND_COLOURS)) {
+      const product = automatic.find((p) => p.handle === handle);
+      assert.ok(product, `${handle} no longer goes to Printful by itself: move it to BY_HAND, or take it off BY_HAND_COLOURS`);
+      const colours = new Set(picks(product).map((p) => p.color));
+      for (const color of Object.keys(BY_HAND_COLOURS[handle])) {
+        assert.ok(colours.has(color), `${handle} no longer sells ${color}: take it off BY_HAND_COLOURS`);
+      }
+    }
+    for (const product of onSale.filter((p) => !isDigital(p))) {
+      const hand = product.handle in BY_HAND ? picks(product) : picks(product).filter((p) => handColour(product, p.color));
+      for (const { variant, size, color } of hand) {
         const paid = paidOrder(product, variant.id, size, color, "US");
         if ("error" in paid) continue;
         const plan = planPrintfulOrder(paid.order, SETTINGS);
@@ -198,11 +225,11 @@ describe("automatic Printful orders, from checkout to Printful's order", () => {
     }
   });
 
-  it("names each picked size's Printful variant on a hand order of a product moved to a fair-made blank", () => {
+  it("names each picked size's Printful variant on an order of a product moved to a fair-made blank", () => {
     // The 2034 Prophecy hoodie (Gildan 18500) and Hallucinated Keystrokes tee (Bella + Canvas 3001), since
-    // 14 December 2026. Their owner's order email shows the order's SKU, so it must be the size picked, and
-    // the order waits for the owner only for want of a linked print file. An older cart holds the colour's
-    // first variant (now size S) with the size beside it: that must name the picked size too.
+    // 14 December 2026. The order, and so Printful's order or the owner's order email, names the size picked;
+    // a colour waits for the owner only for want of a linked print file (BY_HAND_COLOURS). An older cart
+    // holds the colour's first variant (now size S) with the size beside it: that must name the picked size too.
     for (const handle of ["1984-ape", "a-ok-the-typewriter"]) {
       const product = onSale.find((p) => p.handle === handle)!;
       const all = picks(product);
@@ -216,8 +243,9 @@ describe("automatic Printful orders, from checkout to Printful's order", () => {
           assert.equal(item.sku, variant.sku, `${handle} ${color} ${size}: the order names the picked size's Printful variant`);
           assert.match(item.sku, /^printful-\d+$/);
           const plan = planPrintfulOrder(paid.order, SETTINGS);
-          assert.equal(plan.kind, "by-hand");
-          if (plan.kind === "by-hand") assert.match(plan.reasons.join(" "), /no print file on record/, `${handle} ${color} ${size}`);
+          assert.equal(plan.kind, handColour(product, color) ? "by-hand" : "order", `${handle} ${color} ${size}`);
+          if (plan.kind === "by-hand") assert.match(plan.reasons.join(" "), new RegExp(`no print file on record for ${color}`), `${handle} ${color} ${size}`);
+          if (plan.kind === "order") assert.equal(`printful-${plan.request.items[0].variant_id}`, variant.sku, `${handle} ${color} ${size}`);
         }
       }
     }
@@ -248,7 +276,7 @@ describe("print files the automatic orders point at", { skip: printFilesDir ? fa
 
   for (const product of automatic) {
     it(`${product.handle}: Printful ids and print files match the archive's record`, () => {
-      const problems = compareWithRecord(product, productRecords());
+      const problems = compareWithRecord(sentProduct(product), productRecords());
       assert.deepEqual(problems, [], problems.join("\n"));
     });
   }
