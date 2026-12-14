@@ -10,6 +10,7 @@ import {
 } from "@/app/lib/store-checkout";
 import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
 import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
+import { setUnitCents } from "@/app/lib/sets";
 
 // A real tee from the catalog, so the tests price it the way checkout does.
 const tee = getProductByHandle("a-ok-sovereign-tee");
@@ -48,8 +49,9 @@ test("a dry run prices the cart as checkout would, with shipping", () => {
 test("a dry run shows free shipping over the threshold", () => {
   const quote = quoteStoreCheckout(oneTee(2), { country: "US" });
   assert.ok(!("error" in quote));
-  assert.equal(quote.subtotal_cents, unitCents * 2);
-  assert.equal(quote.shipping_cents, unitCents * 2 < 5000 ? 999 : 0);
+  // Two tees are a set (app/lib/sets.ts): each 10% off, and still past the free-shipping line.
+  assert.equal(quote.subtotal_cents, setUnitCents(unitCents) * 2);
+  assert.equal(quote.shipping_cents, setUnitCents(unitCents) * 2 < 5000 ? 999 : 0);
   assert.equal(quote.ships_to_visitor_country, true);
 });
 

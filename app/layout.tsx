@@ -9,6 +9,7 @@ import CartDrawer from "./components/cart/CartDrawer";
 import GameModal from "./components/game/GameModal";
 import WebMcpTools from "./components/WebMcpTools";
 import { SITE_URL } from "./lib/site";
+import { setKindsByHandle } from "./lib/sets-server";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_SHARE_DESCRIPTION, SITE_SHARE_IMAGE, SITE_SHARE_TITLE, SITE_TITLE } from "./lib/share";
 import PostHogInit from "./components/analytics/PostHogInit";
 import SourceTagInit from "./components/analytics/SourceTagInit";
@@ -75,7 +76,8 @@ export default function RootLayout({
         ))}
       </head>
       <body className={`${spaceGrotesk.className} ${spaceGrotesk.variable} ${barlowCondensed.variable}`}>
-        <CartProvider>
+        {/* Which products go in a set (app/lib/sets.ts), worked out from the catalog here for the cart. */}
+        <CartProvider setKinds={setKindsByHandle()}>
           <SiteChrome>{children}</SiteChrome>
           <CartDrawer />
           <GameModal />
