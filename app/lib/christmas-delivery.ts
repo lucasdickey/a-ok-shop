@@ -246,6 +246,51 @@ export function christmasGiftCardLine(
 }
 
 /*
+ * The A–OK gift card (app/lib/gift-code.ts, its page at /gift-card) needs no shipping: it is a code
+ * shown as soon as it is paid. So while gift cards are on sale (SELL_GIFT_CARDS, read on the server
+ * when the site is built and handed down by app/layout.tsx), a shopper told that an order may not
+ * arrive by Christmas is offered one in the same place, on exactly the days that sentence shows.
+ * Switched off, nothing here shows, and the Christmas notices are as before.
+ *
+ * Not where the page already offers it or can't sell it: the gift guide's header names the gift card
+ * just below its Christmas line; the agents page is for AI agents, which buy through their own route
+ * and can't buy a gift card; team orders are for many shirts at once.
+ */
+
+/** The gift card's page: the same path as GIFT_CARD_PATH in app/lib/gift-code.ts, which the browser can't import. */
+export const GIFT_CARD_OFFER_PATH = "/gift-card";
+
+/** The offer's words around its link, calm and plain: "An A–OK gift card arrives at once: ..." */
+export const GIFT_CARD_OFFER_LINK_TEXT = "A–OK gift card";
+export const GIFT_CARD_OFFER_AFTER = " arrives at once: a code you get as soon as you pay, to print or send on.";
+export const GIFT_CARD_OFFER_TEXT = `An ${GIFT_CARD_OFFER_LINK_TEXT}${GIFT_CARD_OFFER_AFTER}`;
+
+/** Placements of the Christmas line that never offer the gift card (see above). */
+export const NO_GIFT_CARD_OFFER_PLACEMENTS: ReadonlySet<string> = new Set(["gift_guide", "agents_page", "team_orders"]);
+
+export type GiftCardOfferOptions = ChristmasLineOptions & {
+  /** Whether gift cards are on sale (giftCardsOn() on the server). Off unless true. */
+  giftCardsOn: boolean;
+  /** Where the line is (ChristmasOrderBy's placement); none for the "Before you order" note. */
+  placement?: string;
+};
+
+/**
+ * Whether to offer the gift card with the Christmas notice for these lines now: only with gift cards
+ * on sale, outside the placements above, and only while the "may not arrive by Christmas" sentence
+ * shows for them (the same dates and Eastern midnight as christmasGiftCardLine).
+ */
+export function christmasGiftCardOffer(
+  lines: readonly DeliveryLine[],
+  now: Date,
+  { giftCardsOn, placement, ...options }: GiftCardOfferOptions
+): boolean {
+  if (giftCardsOn !== true) return false;
+  if (placement !== undefined && NO_GIFT_CARD_OFFER_PLACEMENTS.has(placement)) return false;
+  return christmasSentences(lines, now, options)?.late != null;
+}
+
+/*
  * The gift guide's "Before you order" note on late delivery. It says an order may arrive after
  * Christmas, so it shows on exactly the days the "may not arrive" sentence shows for the guide's
  * products (the same switch, ending at midnight Eastern between 25 and 26 December), else null.

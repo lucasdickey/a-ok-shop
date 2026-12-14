@@ -6,6 +6,8 @@ import "./globals.css";
 import SiteChrome from "./components/layout/SiteChrome";
 import CartProvider from "./components/cart/CartProvider";
 import CartDrawer from "./components/cart/CartDrawer";
+import { GiftCardsOnProvider } from "./components/GiftCardOffer";
+import { giftCardsOn } from "./lib/gift-code";
 import GameModal from "./components/game/GameModal";
 import WebMcpTools from "./components/WebMcpTools";
 import { SITE_URL } from "./lib/site";
@@ -77,12 +79,15 @@ export default function RootLayout({
       </head>
       <body className={`${spaceGrotesk.className} ${spaceGrotesk.variable} ${barlowCondensed.variable}`}>
         {/* Which products go in a set (app/lib/sets.ts), worked out from the catalog here for the cart. */}
-        <CartProvider setKinds={setKindsByHandle()}>
-          <SiteChrome>{children}</SiteChrome>
-          <CartDrawer />
-          <GameModal />
-          <WebMcpTools />
-        </CartProvider>
+        {/* Whether gift cards are on sale (SELL_GIFT_CARDS, read here on the server), for the Christmas notices. */}
+        <GiftCardsOnProvider on={giftCardsOn()}>
+          <CartProvider setKinds={setKindsByHandle()}>
+            <SiteChrome>{children}</SiteChrome>
+            <CartDrawer />
+            <GameModal />
+            <WebMcpTools />
+          </CartProvider>
+        </GiftCardsOnProvider>
         <PostHogInit />
         <SourceTagInit />
         <Analytics />

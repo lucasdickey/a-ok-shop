@@ -5,10 +5,12 @@ import {
   CHRISTMAS_GIFT_CARD_DETAIL,
   christmasExpressReachLine,
   christmasGiftCardLine,
+  christmasGiftCardOffer,
   christmasOrderByLine,
   type DeliveryLine,
 } from '@/app/lib/christmas-delivery';
 import { track } from '@/app/lib/analytics';
+import { GiftCardOfferSentence, useGiftCardsOn } from '@/app/components/GiftCardOffer';
 
 /*
  * The last day to order for Christmas delivery, said once and plainly, and after it, through
@@ -18,7 +20,9 @@ import { track } from '@/app/lib/analytics';
  * the browser has the date, or from 26 December. No countdown: the clock is read only to change
  * the line on time. Where express is offered (expressOffered), and only after express's own date, a
  * second line says until when an express order still reaches Printful by its Christmas deadline, and
- * that arrival by Christmas isn't certain (christmasExpressReachLine).
+ * that arrival by Christmas isn't certain (christmasExpressReachLine). On those same late days, while
+ * gift cards are on sale (GiftCardsOnProvider in app/layout.tsx), a last line offers the A–OK gift
+ * card, a code shown as soon as it is paid (christmasGiftCardOffer); switched off, it never shows.
  */
 export default function ChristmasOrderBy({
   lines,
@@ -41,6 +45,7 @@ export default function ChristmasOrderBy({
 }) {
   const [now, setNow] = useState<Date | null>(null);
   const opened = useRef(false);
+  const giftCardsOn = useGiftCardsOn();
   useEffect(() => {
     setNow(new Date());
     const timer = window.setInterval(() => setNow(new Date()), 5 * 60 * 1000);
@@ -52,6 +57,7 @@ export default function ChristmasOrderBy({
   if (!now || (!line && !reach)) return null;
   const giftCard = line ? christmasGiftCardLine(lines, now, { countries, express }) : null;
   const reachLine = reach ? <p className={line ? 'mt-1' : undefined}>{reach}</p> : null;
+  const offer = giftCard ? christmasGiftCardOffer(lines, now, { countries, express, giftCardsOn, placement }) : false;
   if (!giftCard) {
     return (
       <div className={`text-xs text-dark-light ${className}`}>
@@ -78,6 +84,11 @@ export default function ChristmasOrderBy({
         <p className="mt-1">{CHRISTMAS_GIFT_CARD_DETAIL}</p>
       </details>
       {reachLine}
+      {offer && (
+        <p className="mt-1">
+          <GiftCardOfferSentence />
+        </p>
+      )}
     </div>
   );
 }
