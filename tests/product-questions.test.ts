@@ -125,7 +125,9 @@ test("fit is answered only where the garment is known, with the size-up note whe
   for (const handle of ["a-ok-blueprint-sweatshirt", "1984-ape", "a-ok-the-typewriter"]) {
     assert.doesNotMatch(answer(inputFor(handle), "fit")!, /size up/, handle);
   }
-  for (const handle of ["ape-ocalypse-drip-dress-for-the-unknown", "a-ok-machine-payable-sticker"]) {
+  // On the Gildan 18500 since its Printful link.
+  assert.match(answer(inputFor("ape-ocalypse-drip-dress-for-the-unknown"), "fit")!, /^Gildan 18500 hoodie, regular fit\./);
+  for (const handle of ["a-ok-machine-payable-sticker"]) {
     assert.equal(answer(inputFor(handle), "fit"), undefined, handle);
   }
 });
@@ -143,7 +145,8 @@ test("who makes it is answered only for a maker on a labour group's list", () =>
   assert.match(answer(inputFor("a-ok-blueprint-sweatshirt"), "maker")!, /Gildan 18000 crewneck sweatshirt\. Gildan is a member company of the Fair Labor Association/);
   assert.match(answer(inputFor("a-ok-the-typewriter"), "maker")!, /Bella \+ Canvas 3001 tee\. Bella \+ Canvas is a member company/);
   // Cotton Heritage is on neither list; all-over prints and unknown blanks name no maker.
-  for (const handle of ["a-ok-fuzzy-spectrum-sweatshirt", "a-ok-multithreaded-tee", "ape-ocalypse-drip-dress-for-the-unknown", "a-ok-machine-payable-sticker"]) {
+  assert.match(answer(inputFor("ape-ocalypse-drip-dress-for-the-unknown"), "maker")!, /Gildan 18500 hoodie\. Gildan is a member company/);
+  for (const handle of ["a-ok-fuzzy-spectrum-sweatshirt", "a-ok-multithreaded-tee", "a-ok-machine-payable-sticker"]) {
     assert.equal(answer(inputFor(handle), "maker"), undefined, handle);
   }
   const listed: GarmentKey[] = ["bc3001", "gildan18500", "gildan18000", "chaser", "ccCap"];

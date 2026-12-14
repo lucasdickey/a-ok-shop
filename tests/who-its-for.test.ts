@@ -32,9 +32,9 @@ test("the fair-made line counts the catalog with the shared rule, and names only
   const line = fairMadeLine();
   assert.ok(line, "some pieces on sale are fair-made");
   const fair = onSale.filter((product) => isFairMade(product, all));
-  assert.ok(fair.length < onSale.length, "today some pieces on sale fail the check");
-  assert.ok(line.startsWith(`${fair.length} of the ${onSale.length} pieces on sale `), line);
-  assert.doesNotMatch(line, /\ball\b/i, line);
+  // Every piece on sale passes the check today (tests/fair-made.test.ts, OFF_THE_LISTS), so the line says all.
+  assert.equal(fair.length, onSale.length, "today every piece on sale passes the check");
+  assert.ok(line.startsWith(`All ${onSale.length} pieces on sale `), line);
 
   const makers = new Set(fair.map((product) => MAKERS[garmentFor(product, all)!]!.maker));
   for (const maker of Array.from(makers)) assert.ok(line.includes(maker), `${maker} is named`);

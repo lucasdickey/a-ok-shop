@@ -121,8 +121,8 @@ test("the agent-readable guide offers every fair-made product and no other", () 
   const llms = buildLlmsTxt();
   const guide = buildAgentsGuide(new Date("2026-12-10T17:00:00Z"));
   const notFair = all.filter((product) => !isFairMade(product));
-  // Today: the Cotton Heritage sweatshirt, and an older product whose garment no record names.
-  assert.ok(notFair.length > 0, "some product on sale is off the lists, so this test checks something");
+  // None today (OFF_THE_LISTS): every product on sale must be listed, and any that leaves the lists must not be.
+  assert.deepEqual(notFair.map((product) => product.handle).sort(), [...OFF_THE_LISTS].sort());
   for (const product of all) {
     const listed = llms.includes(`(${productMarkdownUrl(product.handle)})`);
     assert.equal(listed, isFairMade(product), `${product.handle} ${listed ? "is" : "isn't"} listed in llms.txt`);
@@ -138,11 +138,11 @@ test("the agent-readable guide offers every fair-made product and no other", () 
   }
 });
 
-// The products on sale today whose garment maker we can't show is on a labour list (one, on a garment no
-// record names), named so a slip in the rule shows too. The Fuzzy Spectrum sweatshirt, on the unlisted Cotton
-// Heritage M2480, was here until 14 December 2026, when it was archived (taken off sale).
-const OFF_THE_LISTS = [
-  "ape-ocalypse-drip-dress-for-the-unknown",
+// The products on sale today whose garment maker we can't show is on a labour list, named so a slip in the
+// rule shows too. None today: the Ape-ocalypse hoodie, the last, left once its Printful link named the Gildan
+// 18500 (12 December 2026). The Fuzzy Spectrum sweatshirt, on the unlisted Cotton Heritage M2480, was here
+// until 14 December 2026, when it was archived (taken off sale).
+const OFF_THE_LISTS: string[] = [
 ];
 
 // Moved onto blanks from listed makers on 14 December 2026, at the same prices: each is now fair-made, on

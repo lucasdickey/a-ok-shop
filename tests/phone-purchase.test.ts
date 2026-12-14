@@ -43,14 +43,14 @@ const clothing = () => getAllProducts().filter((product) => isClothing(product.p
 
 // --- 1. Size chart -------------------------------------------------------------------------------
 
-test("every garment the shop sells gets a chart; only the one with no garment on record goes without", () => {
+test("every garment the shop sells gets a chart", () => {
   const without = clothing()
     .filter((product) => !chartOf(product.handle).chart)
     .map((product) => product.handle)
     .sort();
-  // Ape-ocalypse: no record names its blank (app/lib/us-only.ts says the same). Hallucinated Keystrokes
-  // and 2034 Prophecy have one since 14 December 2026. The monthly deal isn't a catalog product.
-  assert.deepEqual(without, ["ape-ocalypse-drip-dress-for-the-unknown"]);
+  // Hallucinated Keystrokes and 2034 Prophecy have a blank on record since 14 December 2026, and the
+  // Ape-ocalypse hoodie (Gildan 18500) since its Printful link. The monthly deal isn't a catalog product.
+  assert.deepEqual(without, []);
 });
 
 test("each product is matched to the garment its record names, older ones through their Printful variants", () => {

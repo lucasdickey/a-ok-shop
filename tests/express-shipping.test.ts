@@ -100,8 +100,8 @@ const HOODIE = "a-ok-drift-hoodie";
 const SWEATSHIRT = "a-ok-blueprint-sweatshirt";
 /** On the Stanley/Stella Chaser, which Printful won't ship express. */
 const CHASER_HOODIE = "a-ok-operator-turnaround-hoodie";
-/** Ape-ocalypse Drip: no blank on record, so no Printful time and no express. */
-const DRIP_HOODIE = "ape-ocalypse-drip-dress-for-the-unknown";
+/* The Ape-ocalypse hoodie stood here as the store-checkout garment with no Printful time; it has one since
+   its Printful link (Gildan 18500), and no other garment the store checkout sells lacks one. */
 /** On the Gildan 18500 and the Bella + Canvas 3001 since #261, like HOODIE and TEE. */
 const PROPHECY_HOODIE = "1984-ape";
 const KEYSTROKES_TEE = "a-ok-the-typewriter";
@@ -354,7 +354,7 @@ describe("express at checkout", () => {
   });
 
   it("is refused for a cart that can't go express, and no Stripe session is made", async () => {
-    for (const items of [[line(CAP)], [line(TEE), line(CAP)], [line(TEE), line(DRIP_HOODIE)]]) {
+    for (const items of [[line(CAP)], [line(TEE), line(CAP)]]) {
       assert.match(await refusal(items), /Express isn't offered for this order\. Untick Express in your cart/);
     }
   });
@@ -375,7 +375,7 @@ describe("express at checkout", () => {
   });
 
   it("is never on a standard checkout: one standard rate, the US and Canada, and no phone box", async () => {
-    for (const items of [[line(TEE)], [line(TEE, 3)], [line(CAP)], [line(TEE), line(CAP)], [line(TEE), line(DRIP_HOODIE)]]) {
+    for (const items of [[line(TEE)], [line(TEE, 3)], [line(CAP)], [line(TEE), line(CAP)]]) {
       const params = await sessionFor(items);
       assert.equal(rates(params).length, 1);
       assert.match(rates(params)[0].display_name ?? "", /^(Standard|Free) shipping$/);
