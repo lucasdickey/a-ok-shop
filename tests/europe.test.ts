@@ -245,7 +245,7 @@ test("Norway stays closed while orders are placed by hand, even with its setting
   assert.deepEqual(heldEuropeCountries({ NO: "false" }), []);
   assert.equal(
     heldEuropeWarning(["NO"], 2),
-    '[europe] NEXT_PUBLIC_SHIP_TO_NORWAY is "true", but Norway stays closed: orders wait up to 2 business days to be placed with Printful, then take up to 10 business days in Norway, over two weeks (10 business days). It opens once PLACING_BUSINESS_DAYS (app/lib/placing.ts) is 0, when every paid order reaches Printful on its own.'
+    '[europe] NEXT_PUBLIC_SHIP_TO_NORWAY is "true", but Norway stays closed: orders wait up to 2 business days to be placed with Printful, then take up to 10 business days in Norway, over two weeks (10 business days). It opens at the first deploy after automatic Printful orders are fully on for every piece that ships to Europe (app/lib/placing-days.ts).'
   );
 
   // On every path: with only Norway's setting on, the shop is the US and Canada shop it always was.

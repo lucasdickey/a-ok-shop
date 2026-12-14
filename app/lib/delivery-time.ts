@@ -1,4 +1,5 @@
 import { NO_DELIVERY_TIME, PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS } from "@/app/lib/christmas-delivery";
+import { europePlacingBusinessDays } from "@/app/lib/placing";
 import {
   EUROPE,
   EUROPE_COUNTRIES,
@@ -17,11 +18,13 @@ import {
 
 /*
  * Every delivery time the shop tells a buyer, built from two figures so they can't drift apart:
- *   - PLACING_BUSINESS_DAYS: the wait before an order is placed with Printful (by hand for now).
+ *   - The wait before an order is placed with Printful: PLACING_BUSINESS_DAYS while it is placed by hand.
  *   - Printful's published times, printing included: FASTEST_BUSINESS_DAYS to SLOWEST_BUSINESS_DAYS.
- * Once every paid order reaches Printful on its own, set PLACING_BUSINESS_DAYS to 0 and the wait
- * drops out of the checkout note, the order email, both thank-you pages and the agents and team
- * pages at once. Each function takes the wait as an argument only so the tests can try 0.
+ * Each function takes the wait as an argument. The server works it out per order from the shop's own
+ * settings (placingBusinessDays in app/lib/placing-days.ts): 0 once automatic Printful orders are
+ * fully on and every item in the order can go by itself. The checkout note, the order email, both
+ * thank-you pages and the agents and team pages pass that figure in, so the wait drops out of each
+ * without a code change. Left out, the wait for placing by hand applies, as it does in the browser.
  * Where an order can go to the US only (app/lib/us-only.ts), pass its countries, and the wording
  * names the US time alone: nothing about Canada for an order that can't go there. An order to a
  * European country (app/lib/europe.ts, each off unless the owner turns it on) passes that country
@@ -85,8 +88,12 @@ export function longestBusinessDays(
   return Math.max(0, placingDays) + slowestDays(country);
 }
 
-/** One open European country's charge and time: "Norway: shipping $15.99 on every order. Allow up to 12 business days." */
-export function europeShortLine(country: EuropeCountry, placingDays: number = PLACING_BUSINESS_DAYS): string {
+/**
+ * One open European country's charge and time: "Norway: shipping $15.99 on every order. Allow up to
+ * 10 business days." The wait is the one the country check reads (europePlacingBusinessDays,
+ * app/lib/placing.ts), so a country is never shown open with a time over two weeks.
+ */
+export function europeShortLine(country: EuropeCountry, placingDays: number = europePlacingBusinessDays()): string {
   const name = EUROPE[country].name;
   return `${name.charAt(0).toUpperCase()}${name.slice(1)}: shipping ${europeShippingWords(country)}. Allow up to ${longestBusinessDays(
     country,

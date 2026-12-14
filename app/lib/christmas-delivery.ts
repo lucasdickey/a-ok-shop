@@ -29,7 +29,10 @@ import { cartShippingCountries } from "@/app/lib/us-only";
 /** Calendar days are counted here. */
 export const SHOP_TIME_ZONE = "America/New_York";
 
-/** Business days an order can wait before it is placed with Printful: see app/lib/placing.ts. */
+/**
+ * Business days an order can wait before it is placed with Printful by hand: see app/lib/placing.ts.
+ * The Christmas dates here keep it, so they never promise more than the worst case.
+ */
 export { PLACING_BUSINESS_DAYS };
 
 /**
