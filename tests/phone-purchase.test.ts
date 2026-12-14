@@ -43,18 +43,14 @@ const clothing = () => getAllProducts().filter((product) => isClothing(product.p
 
 // --- 1. Size chart -------------------------------------------------------------------------------
 
-test("every garment the shop sells gets a chart; only the three with no garment on record go without", () => {
+test("every garment the shop sells gets a chart; only the one with no garment on record goes without", () => {
   const without = clothing()
     .filter((product) => !chartOf(product.handle).chart)
     .map((product) => product.handle)
     .sort();
-  // Hallucinated Keystrokes, 2034 Prophecy and Ape-ocalypse: no record names their blank
-  // (app/lib/us-only.ts says the same). The monthly deal isn't a catalog product.
-  assert.deepEqual(without, [
-    "1984-ape",
-    "a-ok-the-typewriter",
-    "ape-ocalypse-drip-dress-for-the-unknown",
-  ]);
+  // Ape-ocalypse: no record names its blank (app/lib/us-only.ts says the same). Hallucinated Keystrokes
+  // and 2034 Prophecy have one since 14 December 2026. The monthly deal isn't a catalog product.
+  assert.deepEqual(without, ["ape-ocalypse-drip-dress-for-the-unknown"]);
 });
 
 test("each product is matched to the garment its record names, older ones through their Printful variants", () => {
@@ -64,8 +60,10 @@ test("each product is matched to the garment its record names, older ones throug
     ["hallucination-club-2026-edition", "bc3001"],
     ["a-ok-escape-key-hoodie", "gildan18500"],
     ["a-ok-recursive-monk-tee", "gildan18500"], // a hoodie despite its address
-    ["a-ok-blueprint-sweatshirt", "m2480"], // "Cotton Heritage crewneck sweatshirt"
-    ["a-ok-fuzzy-spectrum-sweatshirt", "m2480"],
+    ["a-ok-blueprint-sweatshirt", "gildan18000"], // "Gildan 18000 crewneck sweatshirt"
+    ["a-ok-fuzzy-spectrum-sweatshirt", "m2480"], // "Cotton Heritage crewneck sweatshirt"
+    ["1984-ape", "gildan18500"], // no copy; sends the 18500's Printful variants
+    ["a-ok-the-typewriter", "bc3001"], // no copy; sends the 3001's Printful variants
     ["a-ok-operator-turnaround-hoodie", "chaser"],
     ["a-ok-caps-lock-tee", "aopTee"], // printed edge to edge; archived, read from its kept record
     ["a-ok-paperclip-maximizer-hoodie", "aopHoodie"],
@@ -122,13 +120,14 @@ test("the figures are Printful's (read 9 December 2026)", () => {
   assert.equal(tee.sleeveFrom, undefined);
 });
 
-test("Blueprint, Fuzzy Spectrum and Operator Turnaround say to order one size up; nothing else does", () => {
+test("Fuzzy Spectrum and Operator Turnaround say to order one size up; nothing else does", () => {
   const sizeUp = clothing()
     .filter((product) => chartOf(product.handle).chart?.sizeUp)
     .map((product) => product.handle)
     .sort();
   // The Operator Turnaround hoodie is off sale until its art is redrawn; its kept record still says so.
-  assert.deepEqual(sizeUp, ["a-ok-blueprint-sweatshirt", "a-ok-fuzzy-spectrum-sweatshirt"]);
+  // Blueprint left the Cotton Heritage M2480 for the Gildan 18000, which Printful gives no such advice for.
+  assert.deepEqual(sizeUp, ["a-ok-fuzzy-spectrum-sweatshirt"]);
   for (const handle of [...sizeUp, "a-ok-operator-turnaround-hoodie"]) assert.match(chartOf(handle).chart!.sizeUp!, /order(ing)? one size up/);
 });
 

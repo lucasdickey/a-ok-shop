@@ -25,6 +25,21 @@ Vintage Typewriter. Corrupted Output. Still A-OK. What happens when you fine-tun
 
 | Variant ID | Color | Size | Available |
 | --- | --- | --- | --- |
-| gid://a-ok/ProductVariant/46776423219419 | Black | any | yes |
-| gid://a-ok/ProductVariant/46776423252187 | Beige | any | yes |
-| gid://a-ok/ProductVariant/46776423284955 | Brown | any | yes |
+| gid://a-ok/ProductVariant/47200000005013 | Black | XS | yes |
+| gid://a-ok/ProductVariant/46776423219419 | Black | S | yes |
+| gid://a-ok/ProductVariant/47200000005014 | Black | M | yes |
+| gid://a-ok/ProductVariant/47200000005015 | Black | L | yes |
+| gid://a-ok/ProductVariant/47200000005016 | Black | XL | yes |
+| gid://a-ok/ProductVariant/47200000005017 | Black | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000005018 | Beige | XS | yes |
+| gid://a-ok/ProductVariant/46776423252187 | Beige | S | yes |
+| gid://a-ok/ProductVariant/47200000005019 | Beige | M | yes |
+| gid://a-ok/ProductVariant/47200000005020 | Beige | L | yes |
+| gid://a-ok/ProductVariant/47200000005021 | Beige | XL | yes |
+| gid://a-ok/ProductVariant/47200000005022 | Beige | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000005023 | Brown | XS | yes |
+| gid://a-ok/ProductVariant/46776423284955 | Brown | S | yes |
+| gid://a-ok/ProductVariant/47200000005024 | Brown | M | yes |
+| gid://a-ok/ProductVariant/47200000005025 | Brown | L | yes |
+| gid://a-ok/ProductVariant/47200000005026 | Brown | XL | yes |
+| gid://a-ok/ProductVariant/47200000005027 | Brown | 2XL | yes |

@@ -78,14 +78,17 @@ Each lists the products above as JSON, with only the sizes checkout sells.
 - [Hallucination Club v0.0 — Inference Error Edition](https://a-ok.ai/products/hallucination-club-inference-error-edition.md): $45.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/hallucination-club-inference-error-edition
 - [Mixture of Apes — Finetuned Personalities Tee](https://a-ok.ai/products/mixture-of-apes-finetuned-personalities-tee.md): $40.00; 4 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); Green ships to the US only; web page https://a-ok.ai/products/mixture-of-apes-finetuned-personalities-tee
 - [A-OK March of the Agents Tee](https://a-ok.ai/products/a-ok-march-of-the-agents-tee.md): $40.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-march-of-the-agents-tee
+- [Hallucinated Keystrokes Tee](https://a-ok.ai/products/a-ok-the-typewriter.md): $50.00; 3 colors; sizes XS, S, M, L, XL, 2XL; ships to the US only; web page https://a-ok.ai/products/a-ok-the-typewriter
 
 ## Hoodies & sweatshirts
 
 - [A-OK Deepfake Hoodie](https://a-ok.ai/products/a-ok-deepfake-hoodie.md): $60.00; 5 colors; sizes S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-deepfake-hoodie
 - [A-OK Drift Hoodie](https://a-ok.ai/products/a-ok-drift-hoodie.md): $60.00; 4 colors; sizes S, M, L, XL, 2XL; Yellow ships to the US only; web page https://a-ok.ai/products/a-ok-drift-hoodie
 - [A-OK Escape Key Hoodie](https://a-ok.ai/products/a-ok-escape-key-hoodie.md): $60.00; 2 colors; sizes S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-escape-key-hoodie
+- [A-OK Blueprint Sweatshirt](https://a-ok.ai/products/a-ok-blueprint-sweatshirt.md): $75.00; 1 color; sizes S, M, L, XL, 2XL; ships to the US only; web page https://a-ok.ai/products/a-ok-blueprint-sweatshirt
 - [A-OK Recursive Monk Hoodie](https://a-ok.ai/products/a-ok-recursive-monk-tee.md): $75.00; 1 color; sizes S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-recursive-monk-tee
 - [A-OK Day 2 Monkey Hoodie](https://a-ok.ai/products/same-vibes-but-more.md): $75.00; 2 colors; sizes S, M, L, XL, 2XL; Beige ships to the US only; web page https://a-ok.ai/products/same-vibes-but-more
+- [A-OK 2034 Prophecy Hoodie](https://a-ok.ai/products/1984-ape.md): $75.00; 3 colors; sizes S, M, L, XL, 2XL; ships to the US only; web page https://a-ok.ai/products/1984-ape
 - [A-OK For America Hoodie](https://a-ok.ai/products/a-ok-for-america.md): $60.00; 2 colors; sizes S, M, L, XL, 2XL; Dark Chocolate ships to the US only; web page https://a-ok.ai/products/a-ok-for-america
 
 ## Hats

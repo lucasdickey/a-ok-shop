@@ -151,8 +151,8 @@ const READ_FOR_EUROPE = new Set([
   // Gildan 18500 hoodie: White, Black, Red, Irish Green, Dark Chocolate, Navy, Sand, Gold.
   ...range(5522, 5526), ...range(5530, 5534), ...range(5538, 5542), ...range(5546, 5550), ...range(5554, 5558),
   ...range(5594, 5598), ...range(12997, 13001), ...range(22118, 22122),
-  // Cotton Heritage M2480, Team Royal (the Blueprint sweatshirt).
-  ...range(13869, 13873),
+  // The Cotton Heritage M2480 in Team Royal (13869-13873) was read too; no product sells it since the
+  // Blueprint sweatshirt moved to the Gildan 18000 (14 December 2026), whose Royal was not read.
 ]);
 
 test("every product and color on the Europe list is on sale, and every size of it is a garment read for Europe", () => {
@@ -176,9 +176,10 @@ test("what is too slow, or unknown, never goes to Europe", () => {
     // All-over prints: 11-19 business days.
     "a-ok-data-augmentation-tee", "a-ok-infinite-monkeys-tee", "a-ok-multithreaded-tee", "a-ok-caps-lock-tee",
     "a-ok-paperclip-maximizer-hoodie", "a-ok-multithreaded-hoodie",
-    // Fuzzy Spectrum (Khaki, 16-23) and Operator Turnaround (2XL 6-15; S and M unread).
-    "a-ok-fuzzy-spectrum-sweatshirt", "a-ok-operator-turnaround-hoodie",
-    // The three older products whose garment nobody has identified, Mixture of Apes (Asphalt and
+    // Fuzzy Spectrum (Khaki, 16-23), Operator Turnaround (2XL 6-15; S and M unread) and Blueprint
+    // (Gildan 18000 Royal, not read for Europe).
+    "a-ok-fuzzy-spectrum-sweatshirt", "a-ok-operator-turnaround-hoodie", "a-ok-blueprint-sweatshirt",
+    // The three older products (not read for Europe), Mixture of Apes (Asphalt and
     // Sage have no Europe time read) and Baby Ape (on the 3001, not yet added for Europe).
     "a-ok-the-typewriter", "mixture-of-apes-finetuned-personalities-tee", "1984-ape",
     "ape-ocalypse-drip-dress-for-the-unknown", "a-ok-baby-ape-little-operator",
@@ -193,7 +194,7 @@ test("what is too slow, or unknown, never goes to Europe", () => {
   }
   // Every product that ships to the US only in every color is one of them.
   for (const [handle, rule] of Object.entries(US_ONLY)) {
-    if (rule.colors === "all" && handle !== "a-ok-blueprint-sweatshirt") assert.ok(never.includes(handle), handle);
+    if (rule.colors === "all") assert.ok(never.includes(handle), handle);
   }
   // The colors too slow for Canada, but made in Europe, do go.
   for (const [handle, color] of [
@@ -202,7 +203,6 @@ test("what is too slow, or unknown, never goes to Europe", () => {
     ["same-vibes-but-more", "Beige"],
     ["a-ok-for-america", "Dark Chocolate"],
     ["a-ok-drift-hoodie", "Yellow"],
-    ["a-ok-blueprint-sweatshirt", "Team Royal"],
   ]) {
     for (const country of EUROPE_COUNTRIES) assert.ok(shipsToEurope(country, handle, color), `${handle} ${color} to ${country}`);
   }
@@ -753,11 +753,11 @@ test("with Norway on, the agent guides say which pieces go there, at what charge
     assert.doesNotMatch(line, /US addresses only/);
 
     // "US only" means "not Canada": once a country is open, a page never says it beside "Also ships to".
-    const blueprint = buildProductMarkdown("a-ok-blueprint-sweatshirt") ?? "";
-    assert.match(blueprint, /- Ships to: the US, not Canada \(/);
-    assert.match(blueprint, /- Also ships to Norway/);
-    assert.doesNotMatch(blueprint, /US only/);
-    assert.equal(giftGuideShippingNote(getProductByHandle("a-ok-blueprint-sweatshirt")!), "Ships to the US, not Canada.");
+    const forAmerica = buildProductMarkdown("a-ok-for-america") ?? "";
+    assert.match(forAmerica, /but Dark Chocolate ships to the US, not Canada,/);
+    assert.match(forAmerica, /- Also ships to Norway/);
+    assert.doesNotMatch(forAmerica, /US only/);
+    assert.equal(giftGuideShippingNote(getProductByHandle("a-ok-for-america")!), "Dark Chocolate ships to the US, not Canada.");
     assert.match(teamShippingLine(), /Norway: shipping \$15\.99 on every order\. Allow up to 12 business days\./);
 
     const jsonLd = buildProductJsonLd(getProductByHandle("a-ok-sovereign-tee")!);

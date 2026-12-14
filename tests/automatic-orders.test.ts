@@ -34,8 +34,9 @@ const option = (variant: Variant, name: string) => variant.selectedOptions.find(
  * variants, or add it here on purpose.
  */
 const BY_HAND: Record<string, string> = {
-  "a-ok-the-typewriter": "no Printful variant or print-ready art",
-  "1984-ape": "no Printful variant or print-ready art",
+  // On Printful variants since 14 December 2026 (Bella + Canvas 3001; Gildan 18500).
+  "a-ok-the-typewriter": "no print-ready art",
+  "1984-ape": "no print-ready art",
   "ape-ocalypse-drip-dress-for-the-unknown": "no Printful variant or print-ready art",
   "a-ok-fuzzy-spectrum-sweatshirt": "no Printful variant or print-ready art",
   // The six all-over prints, which need a saved Printful template, are archived (off sale) since 10 December 2026.
@@ -192,6 +193,31 @@ describe("automatic Printful orders, from checkout to Printful's order", () => {
         if ("error" in paid) continue;
         const plan = planPrintfulOrder(paid.order, SETTINGS);
         assert.equal(plan.kind, "by-hand", `${product.handle} ${color} ${size} would now go by itself: take it off BY_HAND`);
+      }
+    }
+  });
+
+  it("names each picked size's Printful variant on a hand order of a product moved to a fair-made blank", () => {
+    // The 2034 Prophecy hoodie (Gildan 18500) and Hallucinated Keystrokes tee (Bella + Canvas 3001), since
+    // 14 December 2026. Their owner's order email shows the order's SKU, so it must be the size picked, and
+    // the order waits for the owner only for want of a linked print file. An older cart holds the colour's
+    // first variant (now size S) with the size beside it: that must name the picked size too.
+    for (const handle of ["1984-ape", "a-ok-the-typewriter"]) {
+      const product = onSale.find((p) => p.handle === handle)!;
+      const all = picks(product);
+      for (const { variant, size, color } of all) {
+        const oldId = all.find((p) => p.color === color && p.size === "S")!.variant.id;
+        for (const sentId of Array.from(new Set([variant.id, oldId]))) {
+          const paid = paidOrder(product, sentId, size, color, "US");
+          if ("error" in paid) assert.fail(`${handle} ${color} ${size}: checkout refused it: ${paid.error}`);
+          assert.equal(paid.unitCents, Math.round(Number(variant.price.amount) * 100), `${handle} ${color} ${size}: price`);
+          const [item] = paid.order.items;
+          assert.equal(item.sku, variant.sku, `${handle} ${color} ${size}: the order names the picked size's Printful variant`);
+          assert.match(item.sku, /^printful-\d+$/);
+          const plan = planPrintfulOrder(paid.order, SETTINGS);
+          assert.equal(plan.kind, "by-hand");
+          if (plan.kind === "by-hand") assert.match(plan.reasons.join(" "), /no print file on record/, `${handle} ${color} ${size}`);
+        }
       }
     }
   });
