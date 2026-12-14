@@ -7,6 +7,11 @@ import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE, monthlyDealVariantId } from "@/app/l
 import { isUsOnly } from "@/app/lib/us-only";
 import { cartOfferField } from "@/app/lib/cap-offer";
 import ShippingNotice from "@/app/components/ShippingNotice";
+import SizeChart from "@/app/components/product/SizeChart";
+import { sizeChartFor } from "@/app/lib/size-charts";
+
+// Printful's measurements for the deal's blank, in the sizes it sells, as a catalog product page shows them.
+const DEAL_SIZE_CHART = sizeChartFor(MONTHLY_DEAL.garment, MONTHLY_DEAL.sizes);
 
 
 export default function MonthlyDealsPage() {
@@ -109,15 +114,20 @@ export default function MonthlyDealsPage() {
           <div className="relative aspect-square overflow-hidden rounded-lg bg-gray-100 border-2 border-[#1F1F1F]">
             <Image
               src={MONTHLY_DEAL.images[selectedImageIndex]}
-              alt={`${MONTHLY_DEAL.title} view ${selectedImageIndex + 1}`}
+              alt={`${MONTHLY_DEAL.photoColor} ${MONTHLY_DEAL.title}, view ${selectedImageIndex + 1}`}
               fill
               className="object-cover"
               priority
               key={selectedImageIndex} // Force re-render when index changes
             />
           </div>
+          {/* Every photo shows photoColor: say so when the shopper picks a colour no photo shows. */}
+          {selectedColor && selectedColor !== MONTHLY_DEAL.photoColor && (
+            <p className="text-center text-sm text-gray-600">Shown in {MONTHLY_DEAL.photoColor}.</p>
+          )}
           
-          {/* Image Thumbnails */}
+          {/* Image Thumbnails, when there is more than one photo */}
+          {MONTHLY_DEAL.images.length > 1 && (
           <div className="flex gap-2 justify-center">
             {MONTHLY_DEAL.images.map((image, index) => (
               <button
@@ -134,13 +144,14 @@ export default function MonthlyDealsPage() {
               >
                 <Image
                   src={image}
-                  alt={`${MONTHLY_DEAL.title} view ${index + 1}`}
+                  alt={`${MONTHLY_DEAL.photoColor} ${MONTHLY_DEAL.title}, view ${index + 1}`}
                   fill
                   className="object-cover"
                 />
               </button>
             ))}
           </div>
+          )}
         </div>
 
         {/* Product Details */}
@@ -166,7 +177,7 @@ export default function MonthlyDealsPage() {
               Save {savingsPercent}%
             </span>
           </div>
-          {/* The deal's blank isn't recorded, so it ships to the US only (app/lib/us-only.ts). Checkout enforces it. */}
+          {/* The deal is a US-only offer (app/lib/us-only.ts). Checkout enforces it. */}
           <ShippingNotice
             countries={isUsOnly(MONTHLY_DEAL_HANDLE, selectedColor) ? ['US'] : undefined}
             limit={
@@ -214,6 +225,7 @@ export default function MonthlyDealsPage() {
                 </button>
               ))}
             </div>
+            {DEAL_SIZE_CHART && <SizeChart chart={DEAL_SIZE_CHART} selectedSize={selectedSize} />}
           </div>
 
           {/* Add to Cart Button */}

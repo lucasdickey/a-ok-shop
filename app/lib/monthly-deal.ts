@@ -1,5 +1,6 @@
 import type { PrintfulDesign } from "@/app/lib/catalog";
 import { CLOTHING_SIZES } from "@/app/lib/sizes";
+import type { GarmentKey } from "@/app/lib/size-charts";
 
 /**
  * Where the deal is printed. It is the catalog's Day 2 Monkey hoodie (same-vibes-but-more): the same art and
@@ -25,6 +26,9 @@ export const MONTHLY_DEAL_PRINTFUL: { design: PrintfulDesign; variants: Readonly
   },
 };
 
+/** The deal's blank, for its size chart: the Gildan 18500 that MONTHLY_DEAL_PRINTFUL sends. */
+const MONTHLY_DEAL_GARMENT: GarmentKey = "gildan18500";
+
 /**
  * The current monthly deal. The page shows it and the checkout route prices it from
  * here, so the price a shopper pays never comes from the browser.
@@ -36,11 +40,12 @@ export const MONTHLY_DEAL = {
   description: "Simplified. Streamlined. Still A Little Scary. A hoodie designed to reflect the clean, evolving interfaces of modern LLMs with a focus on comfort and style. New look. Same depth. Fully backward compatible.",
   price: 50.0,
   originalPrice: 75.0,
-  images: [
-    "/images/monthly-deals/hoodie-lids-front-modeled.png",
-    "/images/monthly-deals/pullover-hoodie.png",
-    "/images/monthly-deals/hoodie-worn.jpg",
-  ],
+  // Only photos of a colour the deal sells, all in photoColor. The catalog's Day 2 Monkey hoodie (same art and blank)
+  // has one: Black, front. Its other photos, and the deal's own older ones, show Beige (Sand), which the deal doesn't
+  // sell. No photo of Navy or Heather Grey exists yet; the page says "Shown in Black" when one of those is picked.
+  images: ["/images/products/same-vibes-but-more-black-front.webp"],
+  photoColor: "Black",
+  garment: MONTHLY_DEAL_GARMENT,
   // The sizes its blank is made in (MONTHLY_DEAL_PRINTFUL): S-2XL, as the Gildan 18500 has no XS.
   sizes: CLOTHING_SIZES.filter((size) => size !== "XS"),
   colors: ["Black", "Navy", "Heather Grey"],
