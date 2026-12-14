@@ -179,7 +179,7 @@ test("what is too slow, or unknown, never goes to Europe", () => {
     // Fuzzy Spectrum (Khaki, 16-23), Operator Turnaround (2XL 6-15; S and M unread) and Blueprint
     // (Gildan 18000 Royal, not read for Europe).
     "a-ok-fuzzy-spectrum-sweatshirt", "a-ok-operator-turnaround-hoodie", "a-ok-blueprint-sweatshirt",
-    // The three older products (not read for Europe), Mixture of Apes (Asphalt and
+    // The three older products (not read for Europe on their blanks), Mixture of Apes (Asphalt and
     // Sage have no Europe time read) and Baby Ape (on the 3001, not yet added for Europe).
     "a-ok-the-typewriter", "mixture-of-apes-finetuned-personalities-tee", "1984-ape",
     "ape-ocalypse-drip-dress-for-the-unknown", "a-ok-baby-ape-little-operator",

@@ -74,7 +74,8 @@ test("every product answers arrival, shipping and agents from the shop's own lin
 });
 
 test("a US-only product says so, and names no Canada delivery time", () => {
-  for (const handle of ["a-ok-multithreaded-tee", "a-ok-operator-turnaround-hoodie", "a-ok-the-typewriter"]) {
+  // Hallucinated Keystrokes was here until #261 named its blank: now only Beige and Brown are (next test).
+  for (const handle of ["a-ok-multithreaded-tee", "a-ok-operator-turnaround-hoodie", "a-ok-blueprint-sweatshirt"]) {
     const arrive = answer(inputFor(handle), "arrive")!;
     assert.match(arrive, /so it ships to the US only\./, handle);
     assert.doesNotMatch(arrive, /in Canada/, handle);
@@ -86,6 +87,13 @@ test("a product with one slow color names it, and keeps Canada's time for the re
   const arrive = answer(inputFor("a-ok-all-angles-tee"), "arrive")!;
   assert.ok(arrive.startsWith(deliveryTime(undefined, ["US", "CA"])));
   assert.match(arrive, /Natural ships to the US only: we can't yet promise delivery to Canada within two weeks in that color\./);
+  const keystrokes = answer(inputFor("a-ok-the-typewriter"), "arrive")!;
+  assert.ok(keystrokes.startsWith(deliveryTime(undefined, ["US", "CA"])));
+  assert.match(keystrokes, /Beige and Brown ship to the US only: we can't yet promise delivery to Canada within two weeks in those colors\./);
+  // The 2034 Prophecy hoodie reaches Canada in all three colours (Gildan 18500 Red, Black and White).
+  const prophecy = answer(inputFor("1984-ape"), "arrive")!;
+  assert.ok(prophecy.startsWith(deliveryTime(undefined, ["US", "CA"])));
+  assert.doesNotMatch(prophecy, /US only/);
 });
 
 test("a product that ships to the US and Canada says nothing of US only", () => {
