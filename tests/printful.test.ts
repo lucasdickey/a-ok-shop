@@ -136,7 +136,7 @@ describe("mapping a paid order to a Printful order", () => {
 
   it("sends nothing when any line can't be mapped, so a parcel is never split", () => {
     const plan = planPrintfulOrder(
-      order([line("a-ok-key-rotation-tee", "Red / M"), line("1984-ape", "Red")]),
+      order([line("a-ok-key-rotation-tee", "Red / M"), line("a-ok-fuzzy-spectrum-sweatshirt", "Khaki / M")]),
       SETTINGS
     );
     assert.equal(plan.kind, "by-hand");

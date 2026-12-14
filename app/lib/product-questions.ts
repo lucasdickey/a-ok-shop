@@ -34,9 +34,10 @@ export type ProductQuestion = {
  * The maker of each garment the shop prints on, and the independent labour group that lists that
  * maker (read on the groups' and makers' own pages, 9 December 2026; Comfort Colors, for the cap, on the
  * Fair Labor Association's page for Gildan, which names it among Gildan's brands, 10 December 2026:
- * https://www.fairlabor.org/member/gildan-activewear-inc/). A garment missing here gets no
- * "Who makes it?" answer: the all-over prints (cut and sewn by the print partner) and the Cotton
- * Heritage sweatshirt, whose maker is on neither list.
+ * https://www.fairlabor.org/member/gildan-activewear-inc/). The Gildan 18000 crewneck is the same
+ * maker as the Gildan 18500 hoodie. A garment missing here gets no "Who makes it?" answer: the
+ * all-over prints (cut and sewn by the print partner) and the Cotton Heritage sweatshirt, whose maker
+ * is on neither list.
  */
 export const MAKERS: Readonly<
   Partial<Record<GarmentKey, { maker: string; listedBy: string; group: "Fair Labor Association" | "Fair Wear" }>>
@@ -47,6 +48,11 @@ export const MAKERS: Readonly<
     listedBy: "a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories",
   },
   gildan18500: {
+    maker: "Gildan",
+    group: "Fair Labor Association",
+    listedBy: "a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories",
+  },
+  gildan18000: {
     maker: "Gildan",
     group: "Fair Labor Association",
     listedBy: "a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories",

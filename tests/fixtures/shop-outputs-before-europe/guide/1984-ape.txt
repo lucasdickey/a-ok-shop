@@ -25,6 +25,18 @@ Out of step. Remixed by Apes on Keys. Trained by the Machine. A lone voice in a 
 
 | Variant ID | Color | Size | Available |
 | --- | --- | --- | --- |
-| gid://a-ok/ProductVariant/46776422138075 | Red | any | yes |
-| gid://a-ok/ProductVariant/46776422170843 | Black | any | yes |
-| gid://a-ok/ProductVariant/46776422203611 | White | any | yes |
+| gid://a-ok/ProductVariant/46776422138075 | Red | S | yes |
+| gid://a-ok/ProductVariant/47200000005001 | Red | M | yes |
+| gid://a-ok/ProductVariant/47200000005002 | Red | L | yes |
+| gid://a-ok/ProductVariant/47200000005003 | Red | XL | yes |
+| gid://a-ok/ProductVariant/47200000005004 | Red | 2XL | yes |
+| gid://a-ok/ProductVariant/46776422170843 | Black | S | yes |
+| gid://a-ok/ProductVariant/47200000005005 | Black | M | yes |
+| gid://a-ok/ProductVariant/47200000005006 | Black | L | yes |
+| gid://a-ok/ProductVariant/47200000005007 | Black | XL | yes |
+| gid://a-ok/ProductVariant/47200000005008 | Black | 2XL | yes |
+| gid://a-ok/ProductVariant/46776422203611 | White | S | yes |
+| gid://a-ok/ProductVariant/47200000005009 | White | M | yes |
+| gid://a-ok/ProductVariant/47200000005010 | White | L | yes |
+| gid://a-ok/ProductVariant/47200000005011 | White | XL | yes |
+| gid://a-ok/ProductVariant/47200000005012 | White | 2XL | yes |
