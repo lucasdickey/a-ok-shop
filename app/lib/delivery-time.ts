@@ -242,9 +242,11 @@ export function expressCostLine(): string {
     "You choose it in your cart before checkout, which then asks for a phone number for the carrier. It isn't " +
     // The Operator Turnaround hoodie, also never shipped express, is off sale until its art is redrawn: when it is
     // back, say "the embroidered cap or the Operator Turnaround hoodie" again. The Fuzzy Spectrum sweatshirt, also
-    // never express, is off sale until its original art and a fair-made blank are in: when it is back, end with
-    // "..., or with the Fuzzy Spectrum sweatshirt, which we can't place with our print partner in time for express." again.
-    "offered on orders with the embroidered cap, which our print partner doesn't ship express."
+    // never express, is off sale until its original art and a fair-made blank are in: when it is back, add
+    // "or with the Fuzzy Spectrum sweatshirt, which we can't place with our print partner in time for express" again.
+    // The long sleeves (NO_EXPRESS_HANDLES) have no express price quoted by Printful, so they ship standard only.
+    "offered on orders with the embroidered cap, which our print partner doesn't ship express, or with a " +
+    "long-sleeve tee, which ships by standard shipping only."
   );
 }
 

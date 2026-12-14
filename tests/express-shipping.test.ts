@@ -248,6 +248,8 @@ describe("express in words", () => {
     assert.match(words, /phone number/);
     // The Operator Turnaround hoodie, the other piece never shipped express, is off sale, so it isn't named.
     assert.match(words, /orders with the embroidered cap, which our print partner doesn't ship express/);
+    // The three long sleeves never go express either (NO_EXPRESS_HANDLES), so the sentence names them.
+    assert.match(words, /or with a long-sleeve tee, which ships by standard shipping only\.$/);
     assert.doesNotMatch(words, /Operator Turnaround/);
   });
 
