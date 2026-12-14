@@ -19,6 +19,7 @@ import { regionName, shipsNothing } from '@/app/lib/shipping';
 import { cartLineFor, optionOf } from '@/app/lib/cart-line';
 import { choiceStorage, saveChoice, savedChoice } from '@/app/lib/product-choice';
 import { withDetailsHeading } from '@/app/lib/description-heading';
+import { AGENT_ONLY_NOTICE, isAgentOnly } from '@/app/lib/agent-only';
 
 type ProductImage = {
   url: string;
@@ -402,22 +403,43 @@ export function ProductDetails({
         </div>
       )}
 
-      {/* Add to cart button for all products */}
+      {/* Add to cart button for all products but agent-only ones (app/lib/agent-only.ts): the people's
+          checkout leaves those out, so the page says how an AI agent buys them instead. */}
       <div className="mt-6">
-        <AddToCartButton
-          product={cartLine}
-          // The bar at the bottom of a phone's screen shows the size and lets the shopper change it there,
-          // so it never adds a size the shopper hasn't seen.
-          sizePicker={
-            isClothingItem && hasSizeOptions && colorSizes.length > 0
-              ? { sizes: colorSizes, value: chosenSize, onChange: handleSizeSelect }
-              : undefined
-          }
-          barLabel={{ name: product.title, color: selectedColor || undefined }}
-          showSizeWarning={isClothingItem && hasSizeOptions && !chosenSize}
-          showColorWarning={hasColorOptions && !selectedColor}
-          unavailable={!selectedVariant}
-        />
+        {isAgentOnly(product) ? (
+          <div className="border-2 border-dark bg-club-yellow p-4" data-testid="agent-only-notice">
+            <p className="micro">{AGENT_ONLY_NOTICE.heading}</p>
+            <p className="mt-2 text-sm">{AGENT_ONLY_NOTICE.body}</p>
+            <p className="mt-2 break-all font-mono text-xs">{AGENT_ONLY_NOTICE.purchase}</p>
+            <p className="mt-2 text-sm">
+              {AGENT_ONLY_NOTICE.guideIntro}{' '}
+              {AGENT_ONLY_NOTICE.guides.map((guide, index) => (
+                <span key={guide.href}>
+                  {index > 0 && ' and '}
+                  <a href={guide.href} className="font-mono underline">
+                    {guide.label}
+                  </a>
+                </span>
+              ))}
+              .
+            </p>
+          </div>
+        ) : (
+          <AddToCartButton
+            product={cartLine}
+            // The bar at the bottom of a phone's screen shows the size and lets the shopper change it there,
+            // so it never adds a size the shopper hasn't seen.
+            sizePicker={
+              isClothingItem && hasSizeOptions && colorSizes.length > 0
+                ? { sizes: colorSizes, value: chosenSize, onChange: handleSizeSelect }
+                : undefined
+            }
+            barLabel={{ name: product.title, color: selectedColor || undefined }}
+            showSizeWarning={isClothingItem && hasSizeOptions && !chosenSize}
+            showColorWarning={hasColorOptions && !selectedColor}
+            unavailable={!selectedVariant}
+          />
+        )}
       </div>
 
       <div className="receipt-slip mt-10">
