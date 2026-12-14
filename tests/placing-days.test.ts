@@ -76,9 +76,18 @@ function frontPrintVariant(handle = "a-ok-all-angles-tee", color = "White") {
   return variant;
 }
 
-/** A variant for sale that the shop still places by hand: a colour with no print file on record yet. */
+/**
+ * A variant for sale that the shop still places by hand: the Ape-ocalypse Drip hoodie in Gray, which has
+ * no Printful variant or print file on record yet. Its catalog variants carry the colour alone, and the
+ * buyer picks the size on the product page (checkout asks for one), so the cart line names size M.
+ */
 function handPlacedVariant() {
-  return frontPrintVariant("a-ok-the-typewriter", "Beige");
+  const handle = "ape-ocalypse-drip-dress-for-the-unknown";
+  const product = getProductByHandle(handle);
+  assert.ok(product, `${handle} is in the catalog`);
+  const variant = product.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale && colorOf(node) === "Gray");
+  assert.ok(variant, `${handle} sells Gray`);
+  return { ...variant, selectedOptions: [...(variant.selectedOptions ?? []), { name: "Size", value: "M" }] };
 }
 
 // Today's wording, typed out in full: nothing about it may change while orders are placed by hand.
@@ -153,7 +162,7 @@ describe("with every setting on", () => {
     const deal = monthlyDealVariantId(MONTHLY_DEAL.sizes[0], MONTHLY_DEAL.colors[0]);
     for (const [label, ids] of [
       ["the monthly deal", [deal]],
-      ["a colour with no print file on record yet", [handPlacedVariant().id]],
+      ["a product with no print file on record yet", [handPlacedVariant().id]],
       ["one by-hand item beside one that could go", [front, handPlacedVariant().id]],
       ["an item the catalog doesn't know", ["gid://a-ok/ProductVariant/does-not-exist"]],
       ["an order with no items read", []],
@@ -166,11 +175,12 @@ describe("with every setting on", () => {
   it("a page about no particular order checks every product on sale, so it keeps the wait while any is placed by hand", () => {
     const byHand = productsPlacedByHand();
     assert.equal(placingBusinessDays(undefined, ALL_ON), byHand.length > 0 ? PLACING_BUSINESS_DAYS : 0);
-    // Today 2 products on sale (one in two of its colours) and the monthly deal have no print file on record. When this
+    // Today 1 product on sale and the monthly deal have no print file on record. When this
     // fails, every product can go by itself: pass placingBusinessDays() to the Terms' deliveryTime() call too.
     assert.ok(byHand.length > 0, "every product can now go to Printful by itself: see the comment above");
     assert.ok(byHand.includes("the monthly deal"));
-    assert.ok(byHand.includes("a-ok-the-typewriter"), "Keystrokes' Beige and Brown have no print file on record");
+    assert.ok(byHand.includes("ape-ocalypse-drip-dress-for-the-unknown"), "the Drip hoodie has no print file on record");
+    assert.ok(!byHand.includes("a-ok-the-typewriter"), "Hallucinated Keystrokes has a print file for every colour");
     assert.ok(!byHand.includes("1984-ape"), "the 2034 Prophecy hoodie has a print file for every colour");
     assert.ok(!byHand.includes("a-ok-all-angles-tee"));
   });

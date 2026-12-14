@@ -47,9 +47,8 @@ const BY_HAND: Record<string, string> = {
  * of the product's colours are checked as above; these must go to the owner, never half-sent.
  */
 const BY_HAND_COLOURS: Record<string, Record<string, string>> = {
-  // Print files linked since 14 December 2026, Black only: the archive's record (print-files #27) has no
-  // Printful colour for Beige or Brown, as their shop photos are recoloured copies of the Black one.
-  "a-ok-the-typewriter": { Beige: "no Printful colour on record", Brown: "no Printful colour on record" },
+  // None today. Hallucinated Keystrokes went to Printful by itself in Black first (shop #278), then in
+  // Beige (Soft Cream) and Brown once the archive's record named them, all three on the same print file.
 };
 
 const handColour = (product: Product, color: string) => color in (BY_HAND_COLOURS[product.handle] ?? {});

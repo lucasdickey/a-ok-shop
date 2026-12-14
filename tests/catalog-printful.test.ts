@@ -13,10 +13,10 @@ const option = (variant: Product["variants"]["edges"][number]["node"], name: str
 
 /**
  * Colours of a product with a Printful design that have no print file on record yet, so their orders go
- * to the owner by hand (tests/automatic-orders.test.ts, BY_HAND_COLOURS). Hallucinated Keystrokes: the
- * archive's record links Black only, with no Printful colour on record for Beige or Brown.
+ * to the owner by hand (tests/automatic-orders.test.ts, BY_HAND_COLOURS). None today: Hallucinated
+ * Keystrokes, the last, has a print file for Black, Beige and Brown.
  */
-const NO_PRINT_FILE_YET: Record<string, string[]> = { "a-ok-the-typewriter": ["Beige", "Brown"] };
+const NO_PRINT_FILE_YET: Record<string, string[]> = {};
 
 describe("catalog data for Printful", () => {
   it("offers every garment only in sizes Printful makes it in (B4)", () => {
