@@ -3,7 +3,6 @@ import ChristmasOrderBy from "@/app/components/ChristmasOrderBy";
 import ProductCard from "@/app/components/product/ProductCard";
 import { toCardProduct } from "@/app/lib/card-product";
 import { shareMetadata } from "@/app/lib/share";
-import { withSourceTag } from "@/app/lib/source-tag";
 import {
   TEAM_DELIVERY_LINES,
   TEAM_ORDER_LIMITS,
@@ -93,7 +92,6 @@ export default function TeamOrdersPage() {
                   index={index}
                   // No card is in a phone's first screen, so none of their photos is fetched ahead of the page.
                   color={item.color}
-                  sourceTag={TEAM_ORDERS_SOURCE_TAG}
                 />
                 <div className="mb-10 mt-4">
                   <p className="text-sm leading-relaxed">{item.joke}</p>
@@ -105,7 +103,7 @@ export default function TeamOrdersPage() {
           </ul>
           <p className="leading-relaxed">
             Or{" "}
-            <Link href={withSourceTag("/products", TEAM_ORDERS_SOURCE_TAG)} className={LINK}>
+            <Link href="/products" className={LINK}>
               see every design
             </Link>
             . Any of them can go in a team order.

@@ -19,7 +19,7 @@ import { CLOTHING_SIZES, sizesOnSale } from "@/app/lib/sizes";
  * garment makers and the labour groups that list them (MAKERS), the sizes on sale, and the gift note
  * at checkout. Nothing here is a new promise.
  *
- * Product links carry the page's visit tag (its id, also in IN_SHOP_SOURCE_TAGS in
+ * A click on a product link keeps the page's visit tag (its id, also in IN_SHOP_SOURCE_TAGS in
  * app/lib/source-tag.ts), so an order that started on one shows "Came from: <id>" in the owner's
  * order email.
  */

@@ -4,6 +4,7 @@ import { buildProductJsonLd, productMarkdownUrl } from "@/app/lib/agent-docs";
 import { findCatalogVariant, getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { offSaleProductPath } from "@/app/products/categories";
 import { keepSourceTag } from "@/app/lib/source-tag";
+import { offSaleColorRedirect } from "@/app/lib/product-link";
 import { productShareMetadata } from "@/app/lib/share";
 import { pickGoesWith, toGoesWithCard } from "@/app/lib/goes-with";
 import { CLOTHING_SIZES, getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
@@ -342,6 +343,11 @@ export default async function ProductPage({
 
   // Set hasColorOptions based on whether we found any colors
   const hasColorOptions = colorValues.length > 0;
+
+  // An address naming a color that isn't on sale (one taken off sale, or never sold) moves for good to
+  // the product's address without it, keeping a post's tag, so search engines drop the old address.
+  const offSaleColor = offSaleColorRedirect(product.handle, searchParams, colorValues);
+  if (offSaleColor) permanentRedirect(offSaleColor);
 
   // Other products that go with this one, by the catalog's own series, designs and tags.
   const goesWith = pickGoesWith(product, getAllProducts()).map(({ product: pick, reason }) =>

@@ -36,7 +36,7 @@ export default function GiftPickCard({
   const sizeRef = useRef<HTMLSelectElement>(null);
 
   const card = (
-    <ProductCard product={product} index={index} priority={priority} color={color ?? undefined} sourceTag={sourceTag} />
+    <ProductCard product={product} index={index} priority={priority} color={color ?? undefined} />
   );
   if (!options) return card;
 
@@ -141,7 +141,7 @@ export default function GiftPickCard({
       <p id={`${id}-status`} role="status" className="mt-1 min-h-[1.25rem] text-sm font-semibold text-primary">
         {shownMessage}
       </p>
-      <ProductLink handle={product.handle} color={color} sourceTag={sourceTag} className="text-link text-sm">
+      <ProductLink handle={product.handle} color={color} className="text-link text-sm">
         {options.colors.length === 1 && color ? `In ${color}. ` : ''}Size chart and details
       </ProductLink>
     </div>

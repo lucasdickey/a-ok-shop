@@ -73,7 +73,6 @@ export default function PressPage() {
                       product={toCardProduct(item.product)}
                       index={index}
                       priority={false}
-                      sourceTag={PRESS_SOURCE_TAG}
                     />
                     <p className="mt-4 text-sm leading-relaxed">{item.joke}</p>
                     {item.shippingNote ? <p className="mt-2 text-xs text-dark-light">{item.shippingNote}</p> : null}
