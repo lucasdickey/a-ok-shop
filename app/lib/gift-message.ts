@@ -1,5 +1,7 @@
 import type Stripe from "stripe";
 
+import { hideStretches, stretchesOf, type HiddenStretch } from "@/app/lib/log-safe";
+
 /*
  * The buyer's gift note: an optional line they type on Stripe's checkout page, printed on Printful's
  * packing slip (which shows no prices on US orders), shown in the owner's order email so it can be
@@ -90,28 +92,42 @@ const SHORTEST_SCRUBBED = 4;
 /** How much of the note's start counts as a cut-off copy at the end of a text. */
 const SHORTEST_CUT_COPY = 8;
 
+/** What stands in Printful's text, in a log line or the owner's email, where the gift note was. */
+export const GIFT_NOTE_LABEL = "[gift note]";
+
 /**
- * Text with the gift note taken out, for anything that may be logged (Printful's error text can
- * quote the order back). Catches the note as written, escaped as JSON or HTML, and cut off at the end
- * of the text (an error body is kept to its first 200 characters). Leaves the text alone when there
- * is no note, or one under four characters.
+ * Where the gift note stands in a text, as stretches to hide (see hideStretches): as written, escaped
+ * as JSON or HTML, and cut off at the end of the text (an error body is kept to its first 200
+ * characters). None when there is no note, or one under four characters. Found in the text as
+ * received, before anything else in it is masked, so the note is always found whole.
  */
-export function withoutGiftMessage(text: string, message: string | undefined): string {
-  if (!message || message.length < SHORTEST_SCRUBBED) return text;
+export function giftMessageStretches(text: string, message: string | undefined): HiddenStretch[] {
+  if (!message || message.length < SHORTEST_SCRUBBED) return [];
   const html = message
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
-  const forms = Array.from(new Set([message, JSON.stringify(message).slice(1, -1), html])).sort((a, b) => b.length - a.length);
-  let out = text;
-  for (const form of forms) out = out.split(form).join("[gift note]");
-  // A copy cut off by the end of the text: the longest start of any form that the text ends with.
+  const forms = Array.from(new Set([message, JSON.stringify(message).slice(1, -1), html]));
+  const found = forms.flatMap((form) => stretchesOf(text, form, GIFT_NOTE_LABEL));
+  // A copy cut off by the end of the text: the longest start of each form that the text ends with.
   for (const form of forms) {
     for (let length = form.length - 1; length >= SHORTEST_CUT_COPY; length--) {
-      if (out.endsWith(form.slice(0, length))) return `${out.slice(0, out.length - length)}[gift note]`;
+      if (text.endsWith(form.slice(0, length))) {
+        found.push({ start: text.length - length, end: text.length, label: GIFT_NOTE_LABEL });
+        break;
+      }
     }
   }
-  return out;
+  return found;
+}
+
+/**
+ * Text with the gift note taken out, for anything that may be logged (Printful's error text can
+ * quote the order back). For Printful's text, maskPrintfulSecrets does this together with masking
+ * the key and other secrets, so neither stops the other.
+ */
+export function withoutGiftMessage(text: string, message: string | undefined): string {
+  return hideStretches(text, giftMessageStretches(text, message));
 }

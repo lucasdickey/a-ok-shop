@@ -1,4 +1,5 @@
 import { NO_DELIVERY_TIME, PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS } from "@/app/lib/christmas-delivery";
+import { europePlacingBusinessDays } from "@/app/lib/placing";
 import {
   EUROPE,
   EUROPE_COUNTRIES,
@@ -17,11 +18,13 @@ import {
 
 /*
  * Every delivery time the shop tells a buyer, built from two figures so they can't drift apart:
- *   - PLACING_BUSINESS_DAYS: the wait before an order is placed with Printful (by hand for now).
+ *   - The wait before an order is placed with Printful: PLACING_BUSINESS_DAYS while it is placed by hand.
  *   - Printful's published times, printing included: FASTEST_BUSINESS_DAYS to SLOWEST_BUSINESS_DAYS.
- * Once every paid order reaches Printful on its own, set PLACING_BUSINESS_DAYS to 0 and the wait
- * drops out of the checkout note, the order email, both thank-you pages and the agents and team
- * pages at once. Each function takes the wait as an argument only so the tests can try 0.
+ * Each function takes the wait as an argument. The server works it out per order from the shop's own
+ * settings (placingBusinessDays in app/lib/placing-days.ts): 0 once automatic Printful orders are
+ * fully on and every item in the order can go by itself. The checkout note, the order email, both
+ * thank-you pages and the agents and team pages pass that figure in, so the wait drops out of each
+ * without a code change. Left out, the wait for placing by hand applies, as it does in the browser.
  * Where an order can go to the US only (app/lib/us-only.ts), pass its countries, and the wording
  * names the US time alone: nothing about Canada for an order that can't go there. An order to a
  * European country (app/lib/europe.ts, each off unless the owner turns it on) passes that country
@@ -85,8 +88,12 @@ export function longestBusinessDays(
   return Math.max(0, placingDays) + slowestDays(country);
 }
 
-/** One open European country's charge and time: "Norway: shipping $15.99 on every order. Allow up to 12 business days." */
-export function europeShortLine(country: EuropeCountry, placingDays: number = PLACING_BUSINESS_DAYS): string {
+/**
+ * One open European country's charge and time: "Norway: shipping $15.99 on every order. Allow up to
+ * 10 business days." The wait is the one the country check reads (europePlacingBusinessDays,
+ * app/lib/placing.ts), so a country is never shown open with a time over two weeks.
+ */
+export function europeShortLine(country: EuropeCountry, placingDays: number = europePlacingBusinessDays()): string {
   const name = EUROPE[country].name;
   return `${name.charAt(0).toUpperCase()}${name.slice(1)}: shipping ${europeShippingWords(country)}. Allow up to ${longestBusinessDays(
     country,
@@ -173,17 +180,26 @@ export function agentDeliveryLines(placingDays: number = PLACING_BUSINESS_DAYS):
  *
  * Printful offers no express on the embroidered cap or the Operator Turnaround hoodie (its draft
  * orders quoted none, alone or with a tee, 11 December 2026), so no cart that holds either offers it.
+ * Nor does the Fuzzy Spectrum sweatshirt: it has no usable print file, so the owner places it by hand
+ * once its original art is found, and the express total (placing wait plus Printful's express) can't
+ * be promised for it.
  */
 
 /** Printful's express to US addresses, in business days, making included. */
 export const EXPRESS_BUSINESS_DAYS = { fastest: 3, slowest: 8 } as const;
 
 /**
- * Products Printful won't ship express: the embroidered cap, and the Operator Turnaround hoodie, whose
- * Stanley/Stella Chaser blank gets no express offer. Kept here, not read from the catalog, so the
- * browser can use it; a test checks it against the catalog's embroidered products.
+ * Products that never go express: two that Printful won't ship express (the embroidered cap, and the
+ * Operator Turnaround hoodie, whose Stanley/Stella Chaser blank gets no express offer), and the Fuzzy
+ * Spectrum sweatshirt, which has no usable print file to place in time. Kept here, not read from the
+ * catalog, so the browser can use it; a test checks it against the catalog's embroidered products.
  */
-export const NO_EXPRESS_HANDLES: ReadonlySet<string> = new Set(["a-ok-cap", "a-ok-operator-turnaround-hoodie"]);
+export const NO_EXPRESS_HANDLES: ReadonlySet<string> = new Set([
+  "a-ok-cap",
+  "a-ok-operator-turnaround-hoodie",
+  // Off sale since 14 December 2026 until its original art and a fair-made blank are in; kept for its return.
+  "a-ok-fuzzy-spectrum-sweatshirt",
+]);
 
 /**
  * Whether express can be offered for these products (a cart's lines, or one product): not for no
@@ -218,7 +234,11 @@ export function expressCostLine(): string {
     `Express shipping, for US addresses only, is ${expressPriceWords()} (in an order with both, a hoodie or ` +
     "sweatshirt counts as the first piece). It is charged even on orders that ship free with standard shipping. " +
     "You choose it in your cart before checkout, which then asks for a phone number for the carrier. It isn't " +
-    "offered on orders with the embroidered cap or the Operator Turnaround hoodie, which our print partner doesn't ship express."
+    // The Operator Turnaround hoodie, also never shipped express, is off sale until its art is redrawn: when it is
+    // back, say "the embroidered cap or the Operator Turnaround hoodie" again. The Fuzzy Spectrum sweatshirt, also
+    // never express, is off sale until its original art and a fair-made blank are in: when it is back, end with
+    // "..., or with the Fuzzy Spectrum sweatshirt, which we can't place with our print partner in time for express." again.
+    "offered on orders with the embroidered cap, which our print partner doesn't ship express."
   );
 }
 

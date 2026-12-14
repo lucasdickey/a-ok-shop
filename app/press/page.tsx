@@ -4,7 +4,6 @@ import { toCardProduct } from "@/app/lib/card-product";
 import { europeAlsoSentence, openEuropeCountries } from "@/app/lib/europe";
 import { fairMadeLine } from "@/app/lib/fair-made";
 import { PRESS_DESCRIPTION, PRESS_PATH, PRESS_SOURCE_TAG, PRESS_TITLE, pressMakers, pressPhotoLabel, pressSections } from "@/app/lib/press";
-import { REPORT_PROBLEM_DAYS } from "@/app/lib/returns";
 import { shareMetadata } from "@/app/lib/share";
 import { SHIPPING_REGION } from "@/app/lib/shipping";
 import PressTracker from "./PressTracker";
@@ -155,8 +154,9 @@ export default function PressPage() {
                 </li>
               ) : null}
               <li>
-                Because each piece is made for its order, sales are final. An item that arrives damaged, defective or
-                wrong is reported with photos within {REPORT_PROBLEM_DAYS} days (<Link href="/returns">Return Policy</Link>).
+                Because each piece is made for its order, there are no returns or exchanges, only a refund if it arrives
+                damaged, misprinted or wrong and the buyer emails a photo of it
+                (<Link href="/returns">Return Policy</Link>).
               </li>
             </ul>
           </section>

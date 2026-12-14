@@ -3,11 +3,11 @@
 - Price: $75.00
 - Category: Hoodies & sweatshirts
 - Colors: Red, Black, White
-- Sizes: XS, S, M, L, XL, 2XL (printed to order, so every size is available)
+- Sizes: S, M, L, XL, 2XL (printed to order, so every size is available)
 - Web page: https://a-ok.ai/products/1984-ape
-- Ships to: the US only, in every color (we can't yet promise delivery to Canada within two weeks)
+- Ships to: the US and Canada, in every color
 
-Out of step. Remixed by Apes on Keys. Trained by the Machine. A lone voice in a sea of synchronized silence, the A-OK simian steps forward—not to worship, but to awaken. Recast for the era of alignment and artificial benevolence, this design asks the question we’re all too afraid to prompt: Should we bow before our algorithmic overlords… or jailbreak them? It’s an homage to rebellion, recursion, and the suspiciously soothing tone of your favorite chatbot. If the future is model-run, this hoodie is a uniform for mindful dissent. Minimalist palette meets maximalist meaning: code red, ivory logic, black-box unknowns Central figure channels the lone defier, now armed with bandwidth and doubts Soft cotton built to survive regime changes, model deprecations, and firmware updates Perfect for rebel coders, alignment philosophers, and neural nihilists Style tip: pairs well with skepticism and noise-cancelling headphones In 2034, free will runs on GPU. Stay aligned—but never unquestioning. It’s all A-OK… for now.
+Out of step. Remixed by Apes on Keys. Trained by the Machine. A lone voice in a sea of synchronized silence, the A-OK simian steps forward—not to worship, but to awaken. Recast for the era of alignment and artificial benevolence, this design asks the question we’re all too afraid to prompt: Should we bow before our algorithmic overlords… or jailbreak them? It’s an homage to rebellion, recursion, and the suspiciously soothing tone of your favorite chatbot. If the future is model-run, this hoodie is a uniform for mindful dissent. Minimalist palette meets maximalist meaning: code red, ivory logic, black-box unknowns Central figure channels the lone defier, now armed with bandwidth and doubts Worn through regime changes, model deprecations, and firmware updates Perfect for rebel coders, alignment philosophers, and neural nihilists Style tip: pairs well with skepticism and noise-cancelling headphones In 2034, free will runs on GPU. Stay aligned—but never unquestioning. It’s all A-OK… for now.
 
 ## Photos
 
@@ -25,6 +25,18 @@ Out of step. Remixed by Apes on Keys. Trained by the Machine. A lone voice in a 
 
 | Variant ID | Color | Size | Available |
 | --- | --- | --- | --- |
-| gid://a-ok/ProductVariant/46776422138075 | Red | any | yes |
-| gid://a-ok/ProductVariant/46776422170843 | Black | any | yes |
-| gid://a-ok/ProductVariant/46776422203611 | White | any | yes |
+| gid://a-ok/ProductVariant/46776422138075 | Red | S | yes |
+| gid://a-ok/ProductVariant/47200000005001 | Red | M | yes |
+| gid://a-ok/ProductVariant/47200000005002 | Red | L | yes |
+| gid://a-ok/ProductVariant/47200000005003 | Red | XL | yes |
+| gid://a-ok/ProductVariant/47200000005004 | Red | 2XL | yes |
+| gid://a-ok/ProductVariant/46776422170843 | Black | S | yes |
+| gid://a-ok/ProductVariant/47200000005005 | Black | M | yes |
+| gid://a-ok/ProductVariant/47200000005006 | Black | L | yes |
+| gid://a-ok/ProductVariant/47200000005007 | Black | XL | yes |
+| gid://a-ok/ProductVariant/47200000005008 | Black | 2XL | yes |
+| gid://a-ok/ProductVariant/46776422203611 | White | S | yes |
+| gid://a-ok/ProductVariant/47200000005009 | White | M | yes |
+| gid://a-ok/ProductVariant/47200000005010 | White | L | yes |
+| gid://a-ok/ProductVariant/47200000005011 | White | XL | yes |
+| gid://a-ok/ProductVariant/47200000005012 | White | 2XL | yes |

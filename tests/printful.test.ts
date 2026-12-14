@@ -6,17 +6,22 @@ import {
   HANDED_OFF_REASON,
   PrintfulError,
   isPrintFilePath,
+  maskPrintfulSecrets,
   planPrintfulOrder,
   printFileUrl,
   printfulExternalId,
   printfulLockKey,
+  printfulFetch,
   printfulSettings,
   sendToPrintful,
   verifyPrintFilePath,
   type FulfilmentOrder,
+  type FulfilmentResult,
   type PrintfulItemFile,
   type PrintfulSettings,
 } from "../app/lib/printful";
+import { ownerAlertEmail, printfulGaveUpEmail, type Order } from "../app/lib/paid-orders";
+import { errorForLog, maskSecrets } from "../app/lib/log-safe";
 
 /* ------------------------------------------------------------------ fixtures from the real catalog */
 
@@ -136,7 +141,7 @@ describe("mapping a paid order to a Printful order", () => {
 
   it("sends nothing when any line can't be mapped, so a parcel is never split", () => {
     const plan = planPrintfulOrder(
-      order([line("a-ok-key-rotation-tee", "Red / M"), line("1984-ape", "Red")]),
+      order([line("a-ok-key-rotation-tee", "Red / M"), line("a-ok-fuzzy-spectrum-sweatshirt", "Khaki / M")]),
       SETTINGS
     );
     assert.equal(plan.kind, "by-hand");
@@ -584,5 +589,323 @@ describe("an order the owner was told to place by hand never reaches Printful", 
     const result = await sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch, handedOff: async () => false });
     assert.equal(result.status, "sent");
     assert.equal(printful.orders.size, 1);
+  });
+});
+
+/* ------------------------------------------------------------------ an account-wide key */
+
+type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+
+/** Stands in for Printful with an account-wide key: any call without a store id is refused, as the live API did. */
+function accountWideKey(inner: Fetch, stores: unknown) {
+  const calls: Array<{ path: string; store?: string }> = [];
+  const fetch: Fetch = async (url, init) => {
+    const { pathname } = new URL(url);
+    const store = (init.headers as Record<string, string>)["X-PF-Store-Id"];
+    calls.push({ path: pathname, store });
+    if (pathname === "/stores") return new Response(JSON.stringify({ code: 200, result: stores }), { status: 200 });
+    if (!store) {
+      const refusal = "This endpoint requires `store_id`!";
+      return new Response(JSON.stringify({ code: 400, result: refusal, error: { reason: "BadRequest", message: refusal } }), { status: 400 });
+    }
+    return inner(url, init);
+  };
+  return { calls, fetch };
+}
+
+describe("an account-wide Printful key with no store id set", () => {
+  it("finds the key's one store, sends the order for it, and asks only once", async () => {
+    const printful = new FakePrintful();
+    const key = accountWideKey(printful.fetch, [{ id: 7001, name: "A-OK", type: "native" }]);
+    const settings = { ...SETTINGS, token: "account-key-orders" };
+    const result = await sendToPrintful(paid(), { settings, fetch: key.fetch });
+    assert.equal(result.status, "sent");
+    assert.equal(printful.posts.length, 1);
+    assert.deepEqual(key.calls.slice(0, 3), [
+      { path: `/orders/@${printfulExternalId(paid())}`, store: undefined },
+      { path: "/stores", store: undefined },
+      { path: `/orders/@${printfulExternalId(paid())}`, store: "7001" },
+    ]);
+    assert.ok(key.calls.slice(2).every((call) => call.store === "7001" || call.path === "/stores"));
+
+    // The store is remembered: the next order goes straight to it.
+    const before = key.calls.length;
+    const next = order([line("a-ok-key-rotation-tee", "Red / L")], { sessionId: "cs_live_second", paymentIntentId: "pi_second" });
+    assert.equal((await sendToPrintful(next, { settings, fetch: key.fetch })).status, "sent");
+    assert.ok(key.calls.slice(before).every((call) => call.store === "7001"));
+    assert.equal(key.calls.filter((call) => call.path === "/stores").length, 1);
+  });
+
+  it("sends nothing when the key reaches no store or several, and says to set the store id", async () => {
+    for (const [token, stores] of [["account-key-none", []], ["account-key-two", [{ id: 1 }, { id: 2 }]]] as const) {
+      const printful = new FakePrintful();
+      const key = accountWideKey(printful.fetch, stores);
+      const result = await sendToPrintful(paid(), { settings: { ...SETTINGS, token }, fetch: key.fetch });
+      assert.equal(result.status, "failed");
+      if (result.status === "failed") {
+        assert.match(result.reason, /PRINTFUL_STORE_ID/);
+        assert.equal(result.retry, false);
+      }
+      assert.equal(printful.posts.length, 0);
+    }
+  });
+
+  it("treats an unreadable list of stores as an error worth retrying", async () => {
+    for (const [token, stores] of [["account-key-junk", null], ["account-key-bad-id", [{ id: "7001" }]]] as const) {
+      const printful = new FakePrintful();
+      const result = await sendToPrintful(paid(), { settings: { ...SETTINGS, token }, fetch: accountWideKey(printful.fetch, stores).fetch });
+      assert.equal(result.status, "failed");
+      if (result.status === "failed") assert.equal(result.retry, true);
+      assert.equal(printful.posts.length, 0);
+    }
+  });
+
+  it("never asks for the store when PRINTFUL_STORE_ID is set", async () => {
+    const printful = new FakePrintful();
+    const key = accountWideKey(printful.fetch, [{ id: 7001 }]);
+    const result = await sendToPrintful(paid(), { settings: { ...SETTINGS, token: "account-key-set", storeId: "12345" }, fetch: key.fetch });
+    assert.equal(result.status, "sent");
+    assert.ok(key.calls.every((call) => call.store === "12345"));
+  });
+
+  it("asks nothing more of a key tied to one store", async () => {
+    const paths: string[] = [];
+    const printful = new FakePrintful();
+    const response = await printfulFetch({ token: "store-key" }, async (url, init) => {
+      paths.push(new URL(url).pathname);
+      return printful.fetch(url, init);
+    }, "/orders/@nothing", { method: "GET", timeoutMs: 1000 });
+    assert.equal(response.status, 404);
+    assert.deepEqual(paths, ["/orders/@nothing"]);
+  });
+});
+
+/* ------------------------------------------------------------------ no key in logs or emails */
+
+describe("Printful's error text never carries the key or a secret into a log or the owner's email", () => {
+  // A key with characters that URL-encoding changes, so both spellings are tested.
+  const KEY = "pf-live+Key/with=chars0123456789";
+  const FILES_TOKEN = "github_pat_print-files-0123456789abcdef";
+  const settings: PrintfulSettings = { ...SETTINGS, token: KEY, printFilesToken: FILES_TOKEN };
+
+  /** Printful finds no order, then refuses the new one, quoting back the key, the token and the file link. */
+  const echoingPrintful = async (url: string, init: RequestInit): Promise<Response> => {
+    const { pathname } = new URL(url);
+    if (init.method === "GET") return new Response(JSON.stringify({ code: 404, result: "Not Found" }), { status: 404 });
+    const body = JSON.parse(String(init.body)) as { items: Array<{ files?: Array<{ url?: string }> }> };
+    const link = body.items[0].files?.[0]?.url ?? "";
+    assert.match(link, /sig=/, "the test needs a signed print-file link to echo");
+    const message =
+      `Recipient: invalid zip. Request to ${pathname} with Authorization: Bearer ${KEY} ` +
+      `(token=${encodeURIComponent(KEY)}, files ${FILES_TOKEN}) could not fetch ${link}`;
+    return new Response(JSON.stringify({ code: 400, result: message, error: { reason: "BadRequest", message } }), { status: 400 });
+  };
+
+  const forEmail = (): Order => ({
+    ...paid(),
+    shippingAddress: ADDRESS,
+    source: "a-ok-shop-catalog",
+    createdAt: new Date("2026-12-14T10:00:00Z"),
+    amountSubtotal: 3000,
+    amountShipping: 999,
+    amountTax: 0,
+    amountTotal: 3999,
+  });
+
+  /** Everything the shop writes from a failed send: the log line, the retry error and both owner emails. */
+  function everythingWritten(result: FulfilmentResult): string {
+    assert.equal(result.status, "failed");
+    if (result.status !== "failed") return "";
+    const now = new Date("2026-12-14T10:05:00Z");
+    const retryUntil = new Date("2026-12-15T10:00:00Z");
+    const alert = ownerAlertEmail(forEmail(), result, retryUntil, now);
+    const gaveUp = printfulGaveUpEmail(forEmail(), result, retryUntil);
+    return [
+      `Printful for ${forEmail().sessionId}: failed: ${result.reason}`,
+      errorForLog(new Error(`Printful order not made yet, Stripe will retry: ${result.reason}`)),
+      alert.subject,
+      alert.text,
+      alert.html,
+      gaveUp.subject,
+      gaveUp.text,
+      gaveUp.html,
+    ].join("\n");
+  }
+
+  function assertNoSecret(written: string) {
+    for (const secret of [KEY, encodeURIComponent(KEY), FILES_TOKEN]) {
+      assert.ok(!written.includes(secret), `"${secret}" reached a log line or email`);
+    }
+    assert.doesNotMatch(written, /sig(=|%3D|\\u003D)[A-Za-z0-9_-]{8,}/i, "a print-file link's signature reached a log line or email");
+  }
+
+  /** Printful finds no order, then answers the new one with this text, made from the order's file link. */
+  const rawPrintful =
+    (status: number, answer: (link: string) => string) =>
+    async (_url: string, init: RequestInit): Promise<Response> => {
+      if (init.method === "GET") return new Response(JSON.stringify({ code: 404, result: "Not Found" }), { status: 404 });
+      const body = JSON.parse(String(init.body)) as { items: Array<{ files?: Array<{ url?: string }> }> };
+      const link = body.items[0].files?.[0]?.url ?? "";
+      assert.match(link, /&sig=/, "the test needs a signed print-file link to echo");
+      return new Response(answer(link), { status });
+    };
+
+  it("masks them in a refusal, and keeps the rest of Printful's text for the owner", async () => {
+    const result = await sendToPrintful(paid(), { settings, fetch: echoingPrintful });
+    const written = everythingWritten(result);
+    assertNoSecret(written);
+    if (result.status !== "failed") return;
+    assert.equal(result.retry, false);
+    assert.match(result.reason, /^Printful POST \/orders: 400 Recipient: invalid zip\./);
+    assert.match(result.reason, /Bearer <key> \(token=<key>, files <print-files token>\)/);
+    assert.match(result.reason, /print-file\?path=merch%2F[^&\s]+&sig=<signature>/, "the file's path stays, so the owner knows which file");
+    assert.match(written, /Sending it to Printful failed: Printful POST \/orders: 400 Recipient: invalid zip/);
+  });
+
+  it("masks them when Printful doesn't answer and the connection error quotes the key", async () => {
+    const unreachable = async (): Promise<Response> => {
+      throw new Error(`connect ECONNREFUSED api.printful.com (Authorization: Bearer ${KEY})`);
+    };
+    const result = await sendToPrintful(paid(), { settings, fetch: unreachable });
+    assertNoSecret(everythingWritten(result));
+    if (result.status !== "failed") return;
+    assert.equal(result.retry, true);
+    assert.match(result.reason, /^Printful didn't answer GET \/orders\/@pi_\w+: connect ECONNREFUSED api\.printful\.com \(Authorization: Bearer <key>\)$/);
+  });
+
+  it("masks a key that the 200-character cut of Printful's raw text would split", async () => {
+    // Not JSON, so the shop keeps the first 200 characters: the key starts 9 characters before the cut.
+    const result = await sendToPrintful(paid(), { settings, fetch: rawPrintful(500, () => `${"x".repeat(190)} ${KEY}`) });
+    assertNoSecret(everythingWritten(result));
+    if (result.status !== "failed") return;
+    assert.ok(!result.reason.includes(KEY.slice(0, 6)), `the key's first part reached the reason: ${result.reason}`);
+    assert.match(result.reason, /^Printful POST \/orders: 500 x{190} <key>$/);
+  });
+
+  it("masks a link signature that the 200-character cut would leave too short to recognise", async () => {
+    const result = await sendToPrintful(paid(), {
+      settings,
+      fetch: rawPrintful(502, (link) => {
+        const at = link.indexOf("&sig=");
+        assert.ok(at < 180, "the link's path must fit before the cut for this test");
+        // Ten characters of the signature fall before the cut.
+        return `${"x".repeat(200 - at - "&sig=".length - 10)}${link}`;
+      }),
+    });
+    assertNoSecret(everythingWritten(result));
+    if (result.status !== "failed") return;
+    assert.match(result.reason, /print-file\?path=merch%2F[^&\s]+&sig=<sig/, "the file's path stays, so the owner knows which file");
+  });
+
+  it("masks a link signature that Printful's raw text writes escaped", async () => {
+    // JSON with no message, so the shop keeps Printful's raw text, here with "&" and "/" escaped.
+    const answer = (link: string) => JSON.stringify({ code: 400, result: { url: link } }).replace(/&/g, "\\u0026").replace(/\//g, "\\/");
+    const result = await sendToPrintful(paid(), { settings, fetch: rawPrintful(400, answer) });
+    assertNoSecret(everythingWritten(result));
+    if (result.status !== "failed") return;
+    assert.match(result.reason, /print-file\?path=merch%2F[^\\\s]+\\u0026sig=<signature>/, "the file's path stays, so the owner knows which file");
+  });
+
+  it("masks a link signature however the link is escaped, and only a signature", () => {
+    const SIG = "AbCdEfGhIjKlMnOpQrStUv_-0123456789";
+    const cases: Array<[string, string]> = [
+      [`?path=a.png&sig=${SIG}`, "?path=a.png&sig=<signature>"],
+      [`?path=a.png\\u0026sig=${SIG}`, "?path=a.png\\u0026sig=<signature>"],
+      [`?path=a.png\\u0026sig\\u003d${SIG}`, "?path=a.png\\u0026sig\\u003d<signature>"],
+      [`?path=a.png&amp;sig=${SIG}`, "?path=a.png&amp;sig=<signature>"],
+      [`%3Fpath%3Da.png%26sig%3D${SIG}`, "%3Fpath%3Da.png%26sig%3D<signature>"],
+      [`sig=${SIG} at the start`, "sig=<signature> at the start"],
+      [`%253Fpath%253Da.png%2526sig%253D${SIG}`, "%253Fpath%253Da.png%2526sig%253D<signature>"],
+      [`?path=a.png&amp;sig&#61;${SIG}`, "?path=a.png&amp;sig&#61;<signature>"],
+      [`?path=a.png&amp;sig&#x3d;${SIG}`, "?path=a.png&amp;sig&#x3d;<signature>"],
+      [`?path=a.png&Sig=${SIG}`, "?path=a.png&Sig=<signature>"],
+      [`?path=a.png&SIG=${SIG}`, "?path=a.png&SIG=<signature>"],
+      [`"error":"bad link\\nsig=${SIG}"`, `"error":"bad link\\nsig=<signature>"`],
+      // Not a signature: "sig" inside a word, or too short to be one.
+      [`design=${SIG}`, `design=${SIG}`],
+      [`msig=${SIG}`, `msig=${SIG}`],
+      [`Signature=${SIG}`, `Signature=${SIG}`],
+      ["?path=a.png&sig=short", "?path=a.png&sig=short"],
+    ];
+    for (const [text, masked] of cases) assert.equal(maskPrintfulSecrets(text, settings), masked, text);
+  });
+
+  describe("with the buyer's gift note in Printful's text", () => {
+    // A note that holds what looks like a link signature: masking it first used to stop the note
+    // from being found, and its other words reached the log and the owner's email.
+    const NOTE = "Happy birthday Zebulon! sig=AbCdEfGhIjKlMnOpQrStUv xoxo, Quillfeather";
+    const withNote = (giftMessage: string) => ({ ...paid(), giftMessage });
+
+    function assertNoNote(written: string, note: string) {
+      for (const word of note.split(/\W+/).filter((word) => word.length >= 4)) {
+        assert.ok(!written.includes(word), `"${word}" from the gift note reached a log line or email:\n${written}`);
+      }
+    }
+
+    it("replaces the whole note in Printful's raw text, even one that holds a signature", async () => {
+      const result = await sendToPrintful(withNote(NOTE), {
+        settings,
+        fetch: rawPrintful(400, (link) => `<html>Bad packing slip "${NOTE}" for ${link}</html>`),
+      });
+      const written = everythingWritten(result);
+      assertNoSecret(written);
+      assertNoNote(written, NOTE);
+      if (result.status !== "failed") return;
+      assert.match(result.reason, /^Printful POST \/orders: 400 <html>Bad packing slip "\[gift note\]" for https:\/\/\S+&sig=<sig/);
+    });
+
+    it("replaces the whole note when Printful's raw text escapes it as JSON", async () => {
+      const answer = () => JSON.stringify({ code: 400, result: { packing_slip: { message: NOTE } } });
+      const result = await sendToPrintful(withNote(NOTE), { settings, fetch: rawPrintful(400, answer) });
+      assertNoNote(everythingWritten(result), NOTE);
+      if (result.status !== "failed") return;
+      assert.match(result.reason, /"message":"\[gift note\]"/);
+    });
+
+    it("replaces the whole note in Printful's error message, and masks the link beside it", async () => {
+      const fetch = rawPrintful(400, (link) => {
+        const message = `Packing slip "${NOTE}" refused for ${link}`;
+        return JSON.stringify({ code: 400, result: message, error: { reason: "BadRequest", message } });
+      });
+      const result = await sendToPrintful(withNote(NOTE), { settings, fetch });
+      const written = everythingWritten(result);
+      assertNoSecret(written);
+      assertNoNote(written, NOTE);
+      if (result.status !== "failed") return;
+      assert.match(result.reason, /Packing slip "\[gift note\]" refused for \S+&sig=<signature>$/);
+    });
+
+    it("hides the whole key when the note happens to stand inside it", async () => {
+      // Taking the note out first would split the key, and neither half would then be masked.
+      const inKey = KEY.slice(12, 26);
+      const result = await sendToPrintful(withNote(inKey), { settings, fetch: echoingPrintful });
+      const written = everythingWritten(result);
+      assertNoSecret(written);
+      for (const part of [KEY.slice(0, 12), KEY.slice(26)]) {
+        assert.ok(!written.includes(part), `part of the key, "${part}", reached a log line or email`);
+      }
+      if (result.status !== "failed") return;
+      assert.match(result.reason, /Bearer \[gift note\] \(token=<key>, files <print-files token>\)/);
+    });
+
+    it("keeps the rest of the text, and a note too short to search for", () => {
+      assert.equal(
+        maskPrintfulSecrets(`slip "${NOTE}" and ${KEY}`, settings, NOTE),
+        'slip "[gift note]" and <key>'
+      );
+      assert.equal(maskPrintfulSecrets("Hi! bad zip", settings, "Hi!"), "Hi! bad zip");
+      assert.equal(maskPrintfulSecrets("bad zip", settings, undefined), "bad zip");
+    });
+  });
+
+  it("masks a secret that holds another whole, and skips an empty one", () => {
+    assert.equal(maskSecrets("a abc b", [["<short>", "abc"], ["<long>", "a abc b"]]), "<long>");
+    assert.equal(maskSecrets("abc", [["<empty>", ""], ["<unset>", undefined]]), "abc");
+  });
+
+  it("leaves text without a secret as it was", () => {
+    const text = "Printful POST /orders: 400 Recipient: invalid zip";
+    assert.equal(maskPrintfulSecrets(text, settings), text);
+    assert.equal(maskPrintfulSecrets(text, { token: undefined, printFilesToken: undefined }), text);
   });
 });

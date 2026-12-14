@@ -113,6 +113,8 @@ export interface MPPOrderConfirmation {
   paymentId: string;
   items: MPPItem[];
   message: string;
+  /** True when this answers a repeat of an order that was already paid: nothing new was charged. */
+  repeat?: boolean;
 }
 
 export interface PaymentVerificationResult {

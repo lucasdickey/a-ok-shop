@@ -27,14 +27,14 @@ import { POST as dealCheckout } from "@/app/api/monthly-deals/create-checkout-se
  */
 
 const WHITE_XS_SKU = "printful-9526";
-const CHASER = "a-ok-operator-turnaround-hoodie";
+const CHASER = "a-ok-operator-turnaround-hoodie"; // Off sale as a whole until its art is redrawn: read from its kept record.
 
 type Variant = ReturnType<typeof getAllProducts>[number]["variants"]["edges"][number]["node"];
 const optionOf = (variant: Variant, name: string) =>
   variant.selectedOptions?.find((option) => option.name.toLowerCase() === name)?.value;
 
 function variantOf(handle: string, color: string, size: string): Variant {
-  const product = getProductByHandle(handle);
+  const product = getProductByHandle(handle, { includeArchived: handle === CHASER });
   assert.ok(product, `${handle} is in the catalog`);
   const variant = product.variants.edges
     .map((edge) => edge.node)
@@ -87,7 +87,7 @@ test("other sizes and colors stay on sale, at the same price", () => {
 });
 
 test("the Operator Turnaround Hoodie is sold S-2XL, as its Chaser blank is made", () => {
-  const product = getProductByHandle(CHASER);
+  const product = getProductByHandle(CHASER, { includeArchived: true });
   assert.ok(product);
   assert.deepEqual([...getClothingSizes(product)], ["S", "M", "L", "XL", "2XL"]);
   assert.equal(variantOf(CHASER, "Khaki Green", "XS").availableForSale, false);
@@ -126,6 +126,7 @@ test("checkout refuses White XS however it is sent, and still sells the rest", (
     ["a Red variant renamed White, size XS", { ...line(tee, "Red", "XS"), color: "White" }],
     ["the Virtual Machine Tee in XS", line("a-ok-virtual-machine-tee", "White", "XS", "S")],
     ["the Chaser in XS", line(CHASER, "Khaki Green", "XS", "S")],
+    ["the Chaser in S, off sale until its art is redrawn", line(CHASER, "Khaki Green", "S")],
   ];
   for (const [what, item] of refused) {
     const quote = quoteStoreCheckout([item], { country: null });
@@ -139,7 +140,6 @@ test("checkout refuses White XS however it is sent, and still sells the rest", (
     line(tee, "White", "S"),
     line(tee, "Red", "XS"),
     line("a-ok-virtual-machine-tee", "White", "2XL"),
-    line(CHASER, "Khaki Green", "S"),
   ]) {
     const sold = quoteStoreCheckout([item], { country: null });
     assert.ok(!("error" in sold), `${item.color} ${item.size}: ${"error" in sold ? sold.error : ""}`);
@@ -199,7 +199,8 @@ test("the machine-payments purchase refuses White XS and Chaser XS", async () =>
       mppItem(CHASER, "Khaki Green", "XS", "S"),
     ]) {
       const response = await mppPurchase(post("https://a-ok.ai/api/mpp/purchase", { items: [item], shipping: usAddress }));
-      assert.equal(response.status, 400, `${item.handle} ${item.size}`);
+      // The Chaser hoodie is off sale as a whole, so the purchase doesn't know it at all.
+      assert.equal(response.status, item.handle === CHASER ? 404 : 400, `${item.handle} ${item.size}`);
     }
     const refused = await mppPurchase(
       post("https://a-ok.ai/api/mpp/purchase", {
@@ -331,7 +332,10 @@ test("a product's written size range matches the sizes it sells", () => {
     ])
   );
   let checked = 0;
-  for (const product of getAllProducts()) {
+  // The Fuzzy Spectrum sweatshirt (off sale since 14 December 2026) and the Operator Turnaround hoodie (since 13
+  // December 2026) are read from their kept records: their text still writes a range, and they may come back.
+  const keptOffSale = ["a-ok-fuzzy-spectrum-sweatshirt", CHASER].map((handle) => getProductByHandle(handle, { includeArchived: true })!);
+  for (const product of [...getAllProducts(), ...keptOffSale]) {
     const sized = product.variants.edges.map(({ node }) => ({
       color: optionOf(node, "color"),
       size: optionOf(node, "size"),
@@ -349,6 +353,6 @@ test("a product's written size range matches the sizes it sells", () => {
       }
     }
   }
-  // The hoodie and both sweatshirts write their range today.
-  assert.ok(checked >= 6, `only ${checked} written size ranges found`);
+  // The Blueprint sweatshirt on sale, and the two kept records off sale, write their range today.
+  assert.ok(checked >= 4, `only ${checked} written size ranges found`);
 });

@@ -26,8 +26,8 @@ function addPick(handle: string, color: string) {
 }
 
 test("a US-only pick added from the cart shows the US-only note; a fast pick doesn't", () => {
-  const slow = addPick("a-ok-operator-turnaround-hoodie", card("a-ok-operator-turnaround-hoodie").colors[0]);
-  assert.equal(slow.handle, "a-ok-operator-turnaround-hoodie");
+  const slow = addPick("a-ok-blueprint-sweatshirt", card("a-ok-blueprint-sweatshirt").colors[0]);
+  assert.equal(slow.handle, "a-ok-blueprint-sweatshirt");
   assert.deepEqual(usOnlyLines([slow]), [slow.title]);
 
   const fast = addPick("a-ok-all-angles-tee", "White");
@@ -40,7 +40,7 @@ test("a US-only pick added from the cart shows the US-only note; a fast pick doe
 });
 
 test("a cart saved without handles gets them from the server, and the note with them", async () => {
-  const slow = addPick("a-ok-operator-turnaround-hoodie", card("a-ok-operator-turnaround-hoodie").colors[0]);
+  const slow = addPick("a-ok-blueprint-sweatshirt", card("a-ok-blueprint-sweatshirt").colors[0]);
   const fast = addPick("a-ok-all-angles-tee", "White");
   // As saved before the note existed: no handle on the line.
   const saved = [slow, fast].map(({ handle: _handle, ...line }) => line);
@@ -51,7 +51,7 @@ test("a cart saved without handles gets them from the server, and the note with 
   assert.equal(response.status, 200);
   const body = (await response.json()) as { handles?: Record<string, string> };
   assert.deepEqual(body.handles, {
-    [slow.variantId]: "a-ok-operator-turnaround-hoodie",
+    [slow.variantId]: "a-ok-blueprint-sweatshirt",
     [fast.variantId]: "a-ok-all-angles-tee",
   });
 

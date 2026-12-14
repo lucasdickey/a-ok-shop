@@ -56,6 +56,7 @@ export const LLM_SHIRTS_GROUPS: readonly GiftGuideGroup[] = [
         handle: "hallucination-club-inference-error-edition",
         joke: "The original club tee: the ape frozen mid-answer, realizing that wasn't in the training data.",
       },
+      { handle: "a-ok-refusal-tee", joke: giftGuideJoke("a-ok-refusal-tee") },
       { handle: "a-ok-temperature-zero-tee", joke: giftGuideJoke("a-ok-temperature-zero-tee") },
       {
         handle: "a-ok-out-of-distribution-tee",
@@ -73,6 +74,10 @@ export const LLM_SHIRTS_GROUPS: readonly GiftGuideGroup[] = [
     intro: "Training, the layers inside, and the hardware it runs on.",
     picks: [
       { handle: "a-ok-fine-tuning-tee", joke: giftGuideJoke("a-ok-fine-tuning-tee") },
+      {
+        handle: "a-ok-distilled-tee",
+        joke: "A small model can be trained on a big one's answers and keep much of what it knows. The ape, run through a pot still, comes out pocket-sized and bottled in red.",
+      },
       { handle: "a-ok-transformer-unit-exploded-view-tee", joke: giftGuideJoke("a-ok-transformer-unit-exploded-view-tee") },
       { handle: "a-ok-similarity-search-tee", joke: giftGuideJoke("a-ok-similarity-search-tee") },
       {

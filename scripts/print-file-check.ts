@@ -145,9 +145,9 @@ export const PRINT_AREAS: Record<string, { blank: string; inches: [number, numbe
     source: "Printful's product page, read 9 Dec 2026",
   },
   Sweatshirts: {
-    blank: "Cotton Heritage M2480",
+    blank: "Gildan 18000 (the Cotton Heritage M2480's is the same)",
     inches: [12, 16],
-    source: "Printful's product page, read 8 Dec 2026",
+    source: "Printful's product pages, M2480 read 8 Dec 2026, Gildan 18000 read 9 Dec 2026 (size S: 11.5 x 15.3 in)",
   },
 };
 

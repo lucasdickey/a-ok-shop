@@ -1,8 +1,13 @@
+import { createHash } from "node:crypto";
 import type { MetadataRoute } from "next";
+import { AGENT_SHIRTS_PATH, agentShirtsSections } from "@/app/lib/agent-shirts";
 import { getAllProducts } from "@/app/lib/catalog";
 import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
+import { DATA_SCIENTISTS_PATH, dataScientistsSections } from "@/app/lib/data-scientist-gifts";
+import { GIFT_GUIDE_PATH, giftGuideSections, type GiftGuideSection } from "@/app/lib/gift-guide";
+import { LLM_SHIRTS_PATH, llmShirtsSections } from "@/app/lib/llm-shirts";
 import { SITE_URL } from "@/app/lib/site";
-import { TOPIC_PAGES } from "@/app/lib/topic-pages";
+import { TOPIC_PAGES, topicPageSections } from "@/app/lib/topic-pages";
 import { CATEGORY_FILTERS, categorySearchPage } from "@/app/products/categories";
 
 /*
@@ -10,23 +15,85 @@ import { CATEGORY_FILTERS, categorySearchPage } from "@/app/products/categories"
  * titles, headings and search snippets came to say "t-shirts", "gifts" and "joke" (pull request #233).
  * A newer date tells search engines to read a page again. Move it to the day of any later rewording
  * of those pages. It is a fixed day on purpose: the build time would say every page changed on every
- * deploy, and search engines learn to ignore a date like that.
+ * deploy, and search engines learn to ignore a date like that. Each page's list of products is dated
+ * apart (LIST_CHANGED below), and a newer product moves its pages too (listPageLastModified).
  */
 export const TOPIC_PAGES_REWORDED = "2026-12-12";
 
+/**
+ * The gift guide and the six topic pages, each with the very function its page draws its products
+ * with, so the sitemap reads what the page shows and the two can't drift apart.
+ */
+export const LIST_PAGES: ReadonlyArray<{ path: string; sections: () => GiftGuideSection[] }> = [
+  { path: GIFT_GUIDE_PATH, sections: () => giftGuideSections() },
+  { path: LLM_SHIRTS_PATH, sections: () => llmShirtsSections() },
+  { path: AGENT_SHIRTS_PATH, sections: () => agentShirtsSections() },
+  { path: DATA_SCIENTISTS_PATH, sections: () => dataScientistsSections() },
+  ...TOPIC_PAGES.map((page) => ({ path: page.path, sections: () => topicPageSections(page) })),
+];
+
+/**
+ * The day each page's list last changed, beside a fingerprint of that list (listFingerprint): its
+ * groups, the products in them in order, the line on each joke and each shipping note. A product
+ * swapped in or out, taken off sale or reworded changes the fingerprint, and the sitemap test then
+ * fails with the new one: set it here, with the day the change goes live, and the page's date moves.
+ * A stored day, never the clock: a product taken off sale ("archived" in the catalog) carries no date
+ * of its own, and a product swapped in keeps its older one, so only this day can say the list changed.
+ */
+export const LIST_CHANGED: Readonly<Record<string, { day: string; fingerprint: string }>> = {
+  // The next drop came in: the Refusal tee and Bubble hoodie on the gift guide, and the Refusal,
+  // Distilled, Backprop and Bubble designs on the five topic pages below.
+  "/gift-guide": { day: "2026-12-14", fingerprint: "3bf62cac5d84" },
+  "/llm-shirts": { day: "2026-12-14", fingerprint: "6fbd1771c16d" },
+  "/ai-agent-shirts": { day: "2026-12-14", fingerprint: "f8d7feaa5c95" },
+  "/gifts-for-data-scientists": { day: "2026-12-14", fingerprint: "8089a70c8d4c" },
+  "/machine-learning-shirts": { day: "2026-12-14", fingerprint: "8855ea23e742" },
+  // Before that, the Operator Turnaround hoodie went off sale; the Deepfake Hoodie and Voice Mode tee came in (#246).
+  "/ai-researcher-shirts": { day: "2026-12-14", fingerprint: "57e06a7d0726" },
+  // The Sovereign Tee joined "Where the code runs".
+  "/software-engineer-shirts": { day: "2026-12-13", fingerprint: "fd8789fe569f" },
+};
+
+/** A short fingerprint of what a page's sections show, from the page's own words and the products' handles. */
+export function listFingerprint(sections: readonly GiftGuideSection[]): string {
+  const shown = sections.map((section) => ({
+    id: section.id,
+    title: section.title,
+    intro: section.intro,
+    items: section.items.map((item) => [item.product.handle, item.joke, item.shippingNote]),
+  }));
+  return createHash("sha256").update(JSON.stringify(shown)).digest("hex").slice(0, 12);
+}
+
+/** A stored date or timestamp as its day (UTC), "2026-12-09"; null for one that doesn't read as a date. */
+function dayOf(date: string): string | null {
+  const time = Date.parse(date);
+  return Number.isNaN(time) ? null : new Date(time).toISOString().slice(0, 10);
+}
+
+/**
+ * A list page's date: the newest of its wording (TOPIC_PAGES_REWORDED), its list (LIST_CHANGED) and
+ * the products it lists (each product's updatedAt, or createdAt, as its product entry below uses).
+ */
+export function listPageLastModified(path: string, sections: readonly GiftGuideSection[]): string {
+  const days = [TOPIC_PAGES_REWORDED, LIST_CHANGED[path]?.day ?? TOPIC_PAGES_REWORDED];
+  for (const section of sections) {
+    for (const { product } of section.items) {
+      const day = dayOf(product.updatedAt || product.createdAt);
+      if (day) days.push(day);
+    }
+  }
+  return days.reduce((newest, day) => (day > newest ? day : newest));
+}
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const latestMonkey = getChaosMonkeys()[0]?.date;
-  const reworded = { lastModified: TOPIC_PAGES_REWORDED };
   const pages: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/` },
     { url: `${SITE_URL}/products` },
     // Category lists with their own search title (the hoodies list); the others are the shop page.
     ...CATEGORY_FILTERS.flatMap(({ category }) => categorySearchPage(category) ?? []).map((page) => ({ url: `${SITE_URL}${page.path}` })),
-    { url: `${SITE_URL}/gift-guide`, ...reworded },
-    { url: `${SITE_URL}/llm-shirts`, ...reworded },
-    { url: `${SITE_URL}/ai-agent-shirts`, ...reworded },
-    { url: `${SITE_URL}/gifts-for-data-scientists`, ...reworded },
-    ...TOPIC_PAGES.map((page) => ({ url: `${SITE_URL}${page.path}`, ...reworded })),
+    ...LIST_PAGES.map((page) => ({ url: `${SITE_URL}${page.path}`, lastModified: listPageLastModified(page.path, page.sections()) })),
     { url: `${SITE_URL}/team-orders` },
     { url: `${SITE_URL}/agents` },
     { url: `${SITE_URL}/chaos-monkeys`, lastModified: latestMonkey },
