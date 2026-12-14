@@ -205,7 +205,7 @@ export default function Footer() {
           </Link>
         </nav>
         <span>
-          &copy; {new Date().getFullYear()} A-OK Store ·{" "}
+          &copy; {new Date().getFullYear()} One-Off Dev, Inc ·{" "}
           <a
             href="#main"
             className={linkClass}
