@@ -4,6 +4,7 @@
 - Category: Tees
 - Colors: White, Natural, Yellow
 - Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- White comes in S, M, L, XL, 2XL only (XS not available in White right now)
 - Web page: https://a-ok.ai/products/a-ok-all-angles-tee
 - Ships to: the US and Canada, but Natural ships to the US only, and so does any cart holding it (we can't yet promise delivery to Canada within two weeks)
 

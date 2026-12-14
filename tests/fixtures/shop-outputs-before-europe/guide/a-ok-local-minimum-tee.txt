@@ -4,6 +4,7 @@
 - Category: Tees
 - Colors: Red, Yellow, Blue, Green, Black, White, Navy
 - Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- White comes in S, M, L, XL, 2XL only (XS not available in White right now)
 - Web page: https://a-ok.ai/products/a-ok-local-minimum-tee
 - Ships to: the US and Canada, in every color
 

@@ -136,7 +136,7 @@ export default function ProductBrowser({
             {filter?.search && <p className="mt-4 text-[17px] font-semibold leading-normal">{filter.search.intro}</p>}
           </div>
           <p className="text-sm md:text-[17px]">
-            {/* No size range here: the grid holds a one-size cap, and some blanks have no XS. */}
+            {/* No size range here: the grid holds a one-size cap, and XS isn't made in every color or style (sizes.ts). Each page lists its own. */}
             Made to order. Sizes on each product.
             <br />
             Keep the receipt.

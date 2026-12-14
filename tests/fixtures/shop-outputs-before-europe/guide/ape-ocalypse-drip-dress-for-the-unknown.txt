@@ -33,7 +33,7 @@ On the front, the A-OK ape stands stunned in a green APES ON KEYS hoodie, over a
 
 | Variant ID | Color | Size | Available |
 | --- | --- | --- | --- |
-| gid://a-ok/ProductVariant/46793011691739 | Beige | any | yes |
-| gid://a-ok/ProductVariant/46793011724507 | White | any | yes |
-| gid://a-ok/ProductVariant/46793011757275 | Gray | any | yes |
-| gid://a-ok/ProductVariant/46793011790043 | Navy | any | yes |
+| gid://a-ok/ProductVariant/46793011691739 | Beige | any size listed above | yes |
+| gid://a-ok/ProductVariant/46793011724507 | White | any size listed above | yes |
+| gid://a-ok/ProductVariant/46793011757275 | Gray | any size listed above | yes |
+| gid://a-ok/ProductVariant/46793011790043 | Navy | any size listed above | yes |
