@@ -78,7 +78,7 @@ function frontPrintVariant(handle = "a-ok-all-angles-tee", color = "White") {
 
 /** A variant for sale of a product the shop still places by hand (an older product with no print-ready art yet). */
 function handPlacedVariant() {
-  const handle = "a-ok-fuzzy-spectrum-sweatshirt";
+  const handle = "1984-ape";
   return frontPrintVariant(handle, colorOf(getProductByHandle(handle)!.variants.edges[0].node));
 }
 
@@ -171,7 +171,7 @@ describe("with every setting on", () => {
     // fails, every product can go by itself: pass placingBusinessDays() to the Terms' deliveryTime() call too.
     assert.ok(byHand.length > 0, "every product can now go to Printful by itself: see the comment above");
     assert.ok(byHand.includes("the monthly deal"));
-    assert.ok(byHand.includes("a-ok-fuzzy-spectrum-sweatshirt"));
+    assert.ok(byHand.includes("1984-ape"));
     assert.ok(!byHand.includes("a-ok-all-angles-tee"));
   });
 });
