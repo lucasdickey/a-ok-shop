@@ -121,8 +121,8 @@ test("the agent-readable guide offers every fair-made product and no other", () 
   const llms = buildLlmsTxt();
   const guide = buildAgentsGuide(new Date("2026-12-10T17:00:00Z"));
   const notFair = all.filter((product) => !isFairMade(product));
-  // Today: the Cotton Heritage sweatshirt, and an older product whose garment no record names.
-  assert.ok(notFair.length > 0, "some product on sale is off the lists, so this test checks something");
+  // None today (OFF_THE_LISTS): every product on sale must be listed, and any that leaves the lists must not be.
+  assert.deepEqual(notFair.map((product) => product.handle).sort(), [...OFF_THE_LISTS].sort());
   for (const product of all) {
     const listed = llms.includes(`(${productMarkdownUrl(product.handle)})`);
     assert.equal(listed, isFairMade(product), `${product.handle} ${listed ? "is" : "isn't"} listed in llms.txt`);

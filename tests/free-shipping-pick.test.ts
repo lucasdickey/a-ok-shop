@@ -156,7 +156,7 @@ test("an item that closes the gap beats one that doesn't; a tee beats a dearer h
 
 test("an item off the labour lists is never picked", () => {
   const notFair = catalog.filter((p) => isPickable(p) && !isFairMade(p, catalog));
-  assert.ok(notFair.length > 0, "the catalog still has items off the lists");
+  // None today (tests/fair-made.test.ts, OFF_THE_LISTS), so this guards any that comes back.
   for (const country of ["US", "CA"]) {
     const pick = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country, catalog, capOffer: null });
     assert.ok(pick && !notFair.some((p) => p.handle === pick.handle));

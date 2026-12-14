@@ -485,19 +485,15 @@ describe("each delivery line takes the figure for its own order", () => {
     assert.equal(after.longest, 10);
     assert.match(after.note ?? "", /within 1-2 business days/);
 
-    // No item still placed by hand offers express today: each is on the no-express or no-delivery-time
-    // list (app/lib/delivery-time.ts), so a cart holding one is refused express and promises nothing.
-    // When this fails, an item placed by hand offers express again: check here that its express
-    // checkout keeps the wait, as the carts above do.
+    // One item still placed by hand offers express: the Ape-ocalypse hoodie, on the Gildan 18500 since its
+    // Printful link, whose Gray has no Printful grey linked. Express is decided by product, so its Gray goes
+    // express too. Its express checkout keeps the wait, as the carts above do. Every other item placed by hand
+    // is on the no-express or no-delivery-time list (app/lib/delivery-time.ts), so a cart holding one is refused.
     const placedByHand = productsPlacedByHand().map((handle) => (handle === "the monthly deal" ? MONTHLY_DEAL_HANDLE : handle));
-    assert.deepEqual(placedByHand.filter((handle) => expressFor([handle])), []);
-    const fake = checkoutStripe();
-    const mixed = await createStoreCheckoutSession(fake.stripe, [line(frontPrintVariant()), line(handPlacedVariant())], {
-      baseUrl: "https://a-ok.ai",
-      express: true,
-    });
-    assert.ok("error" in mixed, "a cart with an item placed by hand is refused express");
-    assert.equal(fake.created.length, 0);
+    assert.deepEqual(placedByHand.filter((handle) => expressFor([handle])), ["ape-ocalypse-drip-dress-for-the-unknown"]);
+    const mixed = await expressCheckout([line(frontPrintVariant()), line(handPlacedVariant())]);
+    assert.equal(mixed.note, checkoutDeliveryNote(PLACING_BUSINESS_DAYS, ["US"], true));
+    assert.equal(mixed.longest, expressLongestBusinessDays(PLACING_BUSINESS_DAYS));
   });
 
   /** Stands in for Stripe's order lookup: one paid order with these lines. */
