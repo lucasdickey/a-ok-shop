@@ -3,6 +3,7 @@ import { getStripeClient } from '@/app/lib/stripe-client';
 import { createStripePaymentFromSPT, parsePaymentAuthorization } from '@/app/lib/mpp-payment-verifier';
 import { getOrder, saveOrder, type MPPOrder } from '@/app/lib/mpp-order-store';
 import { errorForLog } from '@/app/lib/log-safe';
+import { MAX_AGENT_ORDER_LINES, MAX_ITEM_ID_LENGTH } from '@/app/lib/mpp-items-metadata';
 import { createHash } from 'crypto';
 import { getClothingSizes, isClothing, sizesInColor } from '@/app/lib/sizes';
 import { SHIPPING_COUNTRIES } from '@/app/lib/store-checkout';
@@ -314,12 +315,20 @@ function parsePurchaseRequest(raw: unknown): MPPPurchaseRequest | { error: strin
     error: `\`items\` must be a non-empty array of { handle, variantId, quantity (1-${MAX_QUANTITY_PER_ITEM}), size }; tees and hoodies need a size`,
   };
   if (!Array.isArray(items) || items.length === 0) return shapeError;
+  // Stripe keeps the order's lines with its payment, one key each for a long order (mpp-items-metadata.ts).
+  if (items.length > MAX_AGENT_ORDER_LINES) {
+    return { error: `An order can have at most ${MAX_AGENT_ORDER_LINES} lines. Nothing was charged.` };
+  }
 
   const parsedItems: MPPItem[] = [];
   for (const entry of items) {
     if (!entry || typeof entry !== 'object') return shapeError;
     const { handle, variantId, quantity, size } = entry as Record<string, unknown>;
     if (typeof handle !== 'string' || !handle || typeof variantId !== 'string' || !variantId) return shapeError;
+    // Real handles and variant ids are far shorter: a longer one is no product of ours.
+    if (handle.length > MAX_ITEM_ID_LENGTH || variantId.length > MAX_ITEM_ID_LENGTH) {
+      return { error: `\`handle\` and \`variantId\` are at most ${MAX_ITEM_ID_LENGTH} characters, as the catalog gives them. Nothing was charged.` };
+    }
     if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY_PER_ITEM) {
       return shapeError;
     }
@@ -482,7 +491,7 @@ export async function POST(request: NextRequest) {
     // Validate items and calculate total
     let totalAmount = 0;
     const lineItems: PricedLine[] = [];
-    // Digital goods have nothing to ship. Tracked so a five-cent download
+    // Digital goods have nothing to ship. Tracked so a fifty-cent download
     // doesn't get $9.99 of freight bolted onto it (see the shipping rule below).
     let requiresShipping = false;
     // Where each line can ship, from the catalog's product and variant color (us-only.ts).
@@ -606,8 +615,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Add shipping. Orders that are entirely digital ship nothing and are
-    // charged nothing for freight — otherwise the $0.05 machine-payable sticker
-    // would settle at $10.04 and stop being a cheap way to exercise the protocol.
+    // charged nothing for freight — otherwise the $0.50 machine-payable sticker
+    // would settle at $10.49 and stop being a cheap way to exercise the protocol.
     // A physical order without an address can't be fulfilled; digital orders don't keep one.
     if (requiresShipping && !shipping) {
       return NextResponse.json({ error: `This order ships, so it needs a shipping address. ${shippingError()}` }, { status: 400 });

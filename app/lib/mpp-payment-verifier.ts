@@ -1,6 +1,7 @@
 import { getStripeClient } from './stripe-client';
 import type { MPPItem, MPPShipping } from '@/app/types/mpp';
 import { errorForLog } from '@/app/lib/log-safe';
+import { agentItemsMetadata } from '@/app/lib/mpp-items-metadata';
 
 /**
  * MPP Payment Verifier
@@ -77,7 +78,8 @@ export async function createStripePaymentFromSPT(
           orderId,
           customerEmail: email || '',
           itemCount: items?.length.toString() || '0',
-          items: items ? JSON.stringify(items) : '',
+          // One Stripe value holds at most 500 characters: a long list goes one line per key.
+          ...(items ? agentItemsMetadata(items) : { items: '' }),
         },
         receipt_email: email,
         // Stripe's own field, so the address shows on the payment in the Dashboard

@@ -5976,8 +5976,8 @@
           "id": "gid://a-ok/Product/8931317999999",
           "handle": "a-ok-machine-payable-sticker",
           "title": "A-OK Machine-Payable Sticker",
-          "description": "A five-cent digital sticker that exists so machines can buy something. It is the cheapest thing in the shop on purpose: it makes a real Machine Payments Protocol settlement cost about the same as nothing, so the 402 handshake can be demonstrated end to end against live rails without spending real money on merchandise. Delivered as a download — nothing is printed, packed, or shipped.",
-          "descriptionHtml": "<p>A five-cent digital sticker that exists so machines can buy something.</p>\n<p>It is the cheapest thing in the shop on purpose: it makes a real Machine Payments Protocol settlement cost about the same as nothing, so the 402 handshake can be demonstrated end to end against live rails without spending real money on merchandise.</p>\n<p>Delivered as a download — nothing is printed, packed, or shipped.</p>",
+          "description": "A fifty-cent digital sticker that exists so machines can buy something. It is the cheapest thing in the shop on purpose: fifty cents is the smallest card payment Stripe takes, so a real Machine Payments Protocol settlement costs next to nothing, so the 402 handshake can be demonstrated end to end against live rails without spending real money on merchandise. Delivered as a download — nothing is printed, packed, or shipped.",
+          "descriptionHtml": "<p>A fifty-cent digital sticker that exists so machines can buy something.</p>\n<p>It is the cheapest thing in the shop on purpose: fifty cents is the smallest card payment Stripe takes, so a real Machine Payments Protocol settlement costs next to nothing, so the 402 handshake can be demonstrated end to end against live rails without spending real money on merchandise.</p>\n<p>Delivered as a download — nothing is printed, packed, or shipped.</p>",
           "productType": "Stickers",
           "vendor": "My Store",
           "tags": [
@@ -5997,11 +5997,11 @@
           ],
           "priceRange": {
             "minVariantPrice": {
-              "amount": "0.05",
+              "amount": "0.50",
               "currencyCode": "USD"
             },
             "maxVariantPrice": {
-              "amount": "0.05",
+              "amount": "0.50",
               "currencyCode": "USD"
             }
           },
@@ -6036,7 +6036,7 @@
                   "title": "Digital",
                   "sku": "AOK-MPP-STICKER-05",
                   "price": {
-                    "amount": "0.05",
+                    "amount": "0.50",
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
@@ -6059,8 +6059,8 @@
           "updatedAt": "2026-07-25T00:00:00Z",
           "publishedAt": "2026-07-25T00:00:00Z",
           "seo": {
-            "title": "A-OK Machine-Payable Sticker | 5-Cent Agent Purchase",
-            "description": "A five-cent digital sticker that exists so machines can buy something, settled over the Machine Payments Protocol. A download. Nothing ships."
+            "title": "A-OK Machine-Payable Sticker | 50-Cent Agent Purchase",
+            "description": "A fifty-cent digital sticker that exists so machines can buy something, settled over the Machine Payments Protocol. A download. Nothing ships."
           }
         }
       },
