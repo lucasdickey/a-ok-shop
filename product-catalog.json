@@ -867,7 +867,9 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Black": "merch/legacy-a-ok-the-typewriter/a-ok-the-typewriter-print.png"
+              "Black": "merch/legacy-a-ok-the-typewriter/a-ok-the-typewriter-print.png",
+              "Beige": "merch/legacy-a-ok-the-typewriter/a-ok-the-typewriter-print.png",
+              "Brown": "merch/legacy-a-ok-the-typewriter/a-ok-the-typewriter-print.png"
             }
           }
         }
