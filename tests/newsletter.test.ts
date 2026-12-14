@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { cleanPagePath, describeErrorForLog, isSignupSource, normalizeEmail } from "../app/lib/newsletter";
 import { exportTokenMatches } from "../app/lib/newsletter-admin";
 import {
@@ -33,6 +34,50 @@ test("stored page is a same-site path without query", () => {
   assert.equal(cleanPagePath(undefined), "");
 });
 
+/**
+ * Fails if `text` shows `email`: the address or its local part, in plain text (any case), URL-encoded,
+ * hex, or base64/base64url at any byte alignment. Search strings under 8 characters are skipped, so
+ * random ciphertext can't match one by chance (odds well under one in a trillion per check).
+ */
+function assertHidesAddress(text: string, email: string): void {
+  const MIN = 8;
+  const plain = [email, email.split("@")[0]].filter((needle) => needle.length >= MIN);
+  const lowered = text.toLowerCase();
+  for (const needle of plain) {
+    for (const form of [needle, encodeURIComponent(needle)]) {
+      assert.ok(!lowered.includes(form.toLowerCase()), `shows ${needle} as ${form}`);
+    }
+    const bytes = Buffer.from(needle, "utf8");
+    const encoded = [bytes.toString("hex")];
+    for (let pad = 0; pad < 3; pad++) {
+      const full = Buffer.concat([Buffer.alloc(pad), bytes]).toString("base64url");
+      // Only the characters that come wholly from the address, whatever bytes stand before or after it.
+      const steady = full.slice(Math.ceil((pad * 4) / 3), Math.floor(((pad + bytes.length) * 4) / 3));
+      encoded.push(steady, steady.replaceAll("-", "+").replaceAll("_", "/"));
+    }
+    for (const form of encoded) {
+      if (form.length >= MIN) assert.ok(!text.includes(form), `shows ${needle} encoded as ${form}`);
+    }
+  }
+}
+
+test("the address check catches a token that shows the address", () => {
+  const email = "ape+drops@a-ok.ai";
+  const noise = (n: number) => randomBytes(n);
+  const leaks = [
+    `x${email}y`,
+    encodeURIComponent(email),
+    Buffer.from(email).toString("hex"),
+    ...[0, 1, 2].flatMap((pad) => [
+      Buffer.concat([noise(pad), Buffer.from(email), noise(5)]).toString("base64url"),
+      Buffer.concat([noise(pad), Buffer.from(email), noise(5)]).toString("base64"),
+      Buffer.concat([noise(pad), Buffer.from("ape+drops"), noise(5)]).toString("base64url"),
+    ]),
+  ];
+  for (const leak of leaks) assert.throws(() => assertHidesAddress(leak, email), leak);
+  assertHidesAddress(randomBytes(64).toString("base64url"), email);
+});
+
 test("unsubscribe links carry an encrypted token, never the address", () => {
   const previous = process.env.NEWSLETTER_SECRET;
   try {
@@ -45,7 +90,7 @@ test("unsubscribe links carry an encrypted token, never the address", () => {
     process.env.NEWSLETTER_SECRET = "test-secret";
     const token = unsubscribeToken(" Ape+drops@A-OK.ai ");
     assert.ok(token);
-    assert.equal(token.toLowerCase().includes("ape"), false);
+    assertHidesAddress(token, "ape+drops@a-ok.ai");
     assert.equal(emailFromUnsubscribeToken(token), "ape+drops@a-ok.ai");
 
     // Damaged, forged or foreign tokens are refused.
@@ -57,10 +102,11 @@ test("unsubscribe links carry an encrypted token, never the address", () => {
     assert.equal(emailFromUnsubscribeToken(token), null);
     process.env.NEWSLETTER_SECRET = "test-secret";
 
-    const url = new URL(unsubscribeUrl("https://a-ok.ai", "ape@a-ok.ai")!);
+    const url = new URL(unsubscribeUrl("https://a-ok.ai", "ape+drops@a-ok.ai")!);
     assert.equal(url.pathname, "/newsletter/unsubscribe");
-    assert.equal(url.search.includes("ape"), false);
-    assert.equal(emailFromUnsubscribeToken(url.searchParams.get("t")), "ape@a-ok.ai");
+    assert.deepEqual(Array.from(url.searchParams.keys()), ["t"]);
+    assertHidesAddress(url.search, "ape+drops@a-ok.ai");
+    assert.equal(emailFromUnsubscribeToken(url.searchParams.get("t")), "ape+drops@a-ok.ai");
 
     const headers = listUnsubscribeHeaders("https://a-ok.ai", "ape@a-ok.ai")!;
     assert.equal(headers["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click");
