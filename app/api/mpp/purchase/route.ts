@@ -533,6 +533,10 @@ export async function POST(request: NextRequest) {
           color
         );
         const where = color ? ` in ${color}` : '';
+        // A color off sale in every size (Bone on the Backprop tee) has no sizes to offer.
+        if (inColor.length === 0) {
+          return NextResponse.json({ error: `${product.title}${where} isn't on sale in any size` }, { status: 400 });
+        }
         if (!item.size) {
           return NextResponse.json({ error: `Choose a size for ${product.title}${where}: ${inColor.join(', ')}` }, { status: 400 });
         }

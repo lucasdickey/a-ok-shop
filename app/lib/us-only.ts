@@ -45,6 +45,8 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
   "a-ok-for-america": { colors: ["Dark Chocolate"], why: "Gildan 18500 Dark Chocolate: 10-12 business days to Canada" },
   "a-ok-drift-hoodie": { colors: ["Yellow"], why: "Gildan 18500 Gold: 10-12 business days to Canada" },
   "a-ok-bubble-hoodie": { colors: ["Bone"], why: "Gildan 18500 Sand: 10-12 business days to Canada" },
+  // Bone is off sale since 14 December 2026: Heather Natural takes 9-11 business days even to the US
+  // (read at XS, S and M; tests/slow-3001-colors-off-sale.test.ts). Kept here for its return.
   "a-ok-backprop-tee": { colors: ["Bone"], why: "Bella + Canvas 3001 Heather Natural: 16-18 business days to Canada" },
   // Read 2026-12-10 at 2XL: Sage 10-12; its Gray (Asphalt), Yellow and Red 5-8, so they ship to Canada.
   "mixture-of-apes-finetuned-personalities-tee": { colors: ["Green"], why: "Bella + Canvas 3001 Sage: 10-12 business days to Canada" },

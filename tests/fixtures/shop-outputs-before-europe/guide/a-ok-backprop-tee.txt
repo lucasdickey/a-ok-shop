@@ -2,17 +2,16 @@
 
 - Price: $30.00
 - Category: Tees
-- Colors: White, Bone
-- Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- Colors: White
+- Sizes: S, M, L, XL, 2XL (printed to order, so every size is available)
 - Web page: https://a-ok.ai/products/a-ok-backprop-tee
-- Ships to: the US and Canada, but Bone ships to the US only, and so does any cart holding it (we can't yet promise delivery to Canada within two weeks)
+- Ships to: the US and Canada
 
 Our Apes on Keys ape walks off with a potted cutting strapped on as a backpack: back propagation, taken literally. A bold riso-style print on a Bella + Canvas 3001 tee.
 
 ## Photos
 
 ![Drawn mockup of the White A-OK Backprop Tee, not a photo](https://a-ok.ai/images/products/a-ok-backprop-tee-white.webp) (White)
-![Drawn mockup of the Bone A-OK Backprop Tee, not a photo](https://a-ok.ai/images/products/a-ok-backprop-tee-bone.webp) (Bone)
 
 ## How to buy
 
@@ -30,9 +29,3 @@ Our Apes on Keys ape walks off with a potted cutting strapped on as a backpack: 
 | gid://a-ok/ProductVariant/47200000001029 | White | L | yes |
 | gid://a-ok/ProductVariant/47200000001030 | White | XL | yes |
 | gid://a-ok/ProductVariant/47200000001031 | White | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000001042 | Bone | XS | yes |
-| gid://a-ok/ProductVariant/47200000001043 | Bone | S | yes |
-| gid://a-ok/ProductVariant/47200000001044 | Bone | M | yes |
-| gid://a-ok/ProductVariant/47200000001045 | Bone | L | yes |
-| gid://a-ok/ProductVariant/47200000001046 | Bone | XL | yes |
-| gid://a-ok/ProductVariant/47200000001047 | Bone | 2XL | yes |

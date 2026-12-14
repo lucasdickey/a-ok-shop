@@ -7237,7 +7237,7 @@
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -35553,7 +35553,7 @@
           "handle": "a-ok-backprop-tee",
           "title": "A-OK Backprop Tee",
           "description": "Our Apes on Keys ape walks off with a potted cutting strapped on as a backpack: back propagation, taken literally. A bold riso-style print on a Bella + Canvas 3001 tee.",
-          "descriptionHtml": "<p><strong>Carry the gradient. Water weekly.</strong></p><p>Backpropagation sends the error back through every layer so the model can grow.</p><p>The ape went to the garden centre instead.</p><p>The <strong>Backprop Tee</strong> puts our Apes on Keys operator mid-stride with a leafy cutting in a red pot strapped to his back: A-OK cap, red headphones, red APES ON KEYS hoodie, plain sneakers. A back propagation, in the gardener's sense. The plant is doing well. The ape is less sure what he signed up for.</p><p>For anyone who has been told the learning happens on the way back.</p><p><strong>Back. Propagated. A-OK.</strong></p><ul><li>Tall riso-style graphic of the ape and his potted cutting, about 10.9 inches wide, centered on the chest.</li><li>Red, black, green and cream artwork with A-OK and Apes on Keys details.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: White and Bone.</li></ul>",
+          "descriptionHtml": "<p><strong>Carry the gradient. Water weekly.</strong></p><p>Backpropagation sends the error back through every layer so the model can grow.</p><p>The ape went to the garden centre instead.</p><p>The <strong>Backprop Tee</strong> puts our Apes on Keys operator mid-stride with a leafy cutting in a red pot strapped to his back: A-OK cap, red headphones, red APES ON KEYS hoodie, plain sneakers. A back propagation, in the gardener's sense. The plant is doing well. The ape is less sure what he signed up for.</p><p>For anyone who has been told the learning happens on the way back.</p><p><strong>Back. Propagated. A-OK.</strong></p><ul><li>Tall riso-style graphic of the ape and his potted cutting, about 10.9 inches wide, centered on the chest.</li><li>Red, black, green and cream artwork with A-OK and Apes on Keys details.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Color: White.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -35568,7 +35568,7 @@
           ],
           "seo": {
             "title": "A-OK Backprop Tee | Back Propagation Ape T-Shirt",
-            "description": "An ape walks off with a potted cutting as a backpack: back propagation, taken literally. An AI training pun on a Bella + Canvas 3001 tee in White or Bone."
+            "description": "An ape walks off with a potted cutting as a backpack: back propagation, taken literally. An AI training pun on a white Bella + Canvas 3001 tee."
           },
           "swatches": {
             "White": "#ffffff",
@@ -35611,16 +35611,6 @@
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
-                }
-              },
-              {
-                "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000189",
-                  "url": "/images/products/a-ok-backprop-tee-bone.webp",
-                  "altText": "Drawn mockup of the Bone A-OK Backprop Tee, not a photo",
-                  "width": 1122,
-                  "height": 1402,
-                  "color": "Bone"
                 }
               }
             ]
@@ -35775,7 +35765,7 @@
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -35798,7 +35788,7 @@
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -35821,7 +35811,7 @@
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -35844,7 +35834,7 @@
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -35867,7 +35857,7 @@
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -35890,7 +35880,7 @@
                     "currencyCode": "USD"
                   },
                   "compareAtPrice": null,
-                  "availableForSale": true,
+                  "availableForSale": false,
                   "selectedOptions": [
                     {
                       "name": "Color",
@@ -35910,8 +35900,7 @@
               "id": "gid://a-ok/ProductOption/89400000000180",
               "name": "Color",
               "values": [
-                "White",
-                "Bone"
+                "White"
               ]
             },
             {

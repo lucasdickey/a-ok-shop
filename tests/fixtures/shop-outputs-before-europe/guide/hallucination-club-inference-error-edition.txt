@@ -36,11 +36,6 @@ You prompt. It answers. You double-check. It hallucinates. Welcome to the Halluc
 | gid://a-ok/ProductVariant/46905344262363 | Red | L | yes |
 | gid://a-ok/ProductVariant/46905344295131 | Red | M | yes |
 | gid://a-ok/ProductVariant/46905344327899 | Red | S | yes |
-| gid://a-ok/ProductVariant/47200000000049 | Purple | XS | no |
-| gid://a-ok/ProductVariant/47200000000050 | Purple | XL | no |
-| gid://a-ok/ProductVariant/47200000000051 | Purple | L | no |
-| gid://a-ok/ProductVariant/47200000000052 | Purple | M | no |
-| gid://a-ok/ProductVariant/47200000000053 | Purple | S | no |
 | gid://a-ok/ProductVariant/47200000000054 | White | XS | no |
 | gid://a-ok/ProductVariant/47200000000055 | White | XL | yes |
 | gid://a-ok/ProductVariant/47200000000056 | White | L | yes |
@@ -48,5 +43,4 @@ You prompt. It answers. You double-check. It hallucinates. Welcome to the Halluc
 | gid://a-ok/ProductVariant/47200000000058 | White | S | yes |
 | gid://a-ok/ProductVariant/47200000000978 | Green | 2XL | yes |
 | gid://a-ok/ProductVariant/47200000000979 | Red | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000980 | Purple | 2XL | no |
 | gid://a-ok/ProductVariant/47200000000981 | White | 2XL | yes |
