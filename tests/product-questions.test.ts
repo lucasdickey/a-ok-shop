@@ -89,7 +89,8 @@ test("a product with one slow color names it, and keeps Canada's time for the re
   assert.match(arrive, /Natural ships to the US only: we can't yet promise delivery to Canada within two weeks in that color\./);
   const keystrokes = answer(inputFor("a-ok-the-typewriter"), "arrive")!;
   assert.ok(keystrokes.startsWith(deliveryTime(undefined, ["US", "CA"])));
-  assert.match(keystrokes, /Beige and Brown ship to the US only: we can't yet promise delivery to Canada within two weeks in those colors\./);
+  assert.match(keystrokes, /Brown ships to the US only: we can't yet promise delivery to Canada within two weeks in that color\./);
+  assert.doesNotMatch(keystrokes, /Beige/);
   // The 2034 Prophecy hoodie reaches Canada in all three colours (Gildan 18500 Red, Black and White).
   const prophecy = answer(inputFor("1984-ape"), "arrive")!;
   assert.ok(prophecy.startsWith(deliveryTime(undefined, ["US", "CA"])));
