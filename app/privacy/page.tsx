@@ -21,7 +21,7 @@ export default function PrivacyPolicy() {
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">1. Information We Collect</h2>
           <p className="mb-4">
-            When you purchase from A-OK, we collect information necessary to complete your order:
+            When you purchase from One-Off Dev, Inc, doing business as A-OK, we collect information necessary to complete your order:
           </p>
           <ul className="list-disc pl-6 mb-4 space-y-2">
             <li><strong>Contact Information:</strong> Name, email address, phone number</li>
@@ -171,7 +171,7 @@ export default function PrivacyPolicy() {
               </a>
             </p>
             <p>
-              <strong>Mail:</strong> A-OK, c/o Apes on Keys
+              <strong>Mail:</strong> One-Off Dev, Inc, doing business as A-OK
             </p>
           </div>
         </section>

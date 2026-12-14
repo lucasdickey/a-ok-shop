@@ -22,8 +22,9 @@ export default function TermsOfService() {
         </p>
 
         <p className="mb-6">
-          Welcome to A-OK! By accessing or using our website and services, you agree to be
-          bound by these Terms of Service. Please read them carefully.
+          Welcome to A-OK! This website and shop are run by One-Off Dev, Inc, doing business as
+          A-OK (&quot;A-OK&quot;, &quot;we&quot; or &quot;us&quot;). By accessing or using our website and services, you
+          agree to be bound by these Terms of Service. Please read them carefully.
         </p>
 
         <section className="mb-8">
@@ -119,7 +120,7 @@ export default function TermsOfService() {
           <h2 className="text-2xl font-semibold mb-4">7. Intellectual Property</h2>
           <p className="mb-4">
             All content on A-OK, including designs, logos, text, and images, is the property
-            of Apes on Keys or its licensors and is protected by copyright and trademark laws.
+            of A-OK or its licensors and is protected by copyright and trademark laws.
           </p>
           <p className="mb-4">
             You may not use, reproduce, or distribute any content from our site without written
@@ -156,7 +157,7 @@ export default function TermsOfService() {
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">10. Limitation of Liability</h2>
           <p className="mb-4">
-            To the fullest extent permitted by law, A-OK and Apes on Keys shall not be liable
+            To the fullest extent permitted by law, A-OK shall not be liable
             for any indirect, incidental, special, consequential, or punitive damages, including loss
             of profits, data, or goodwill, arising from your use of our services.
           </p>
@@ -207,6 +208,9 @@ export default function TermsOfService() {
             For questions about these Terms of Service, please contact us:
           </p>
           <div className="receipt-slip mb-6 p-6">
+            <p className="mb-2">
+              <strong>Business:</strong> One-Off Dev, Inc, doing business as A-OK
+            </p>
             <p className="mb-2">
               <strong>Email:</strong>{' '}
               <a href="mailto:info@a-ok.ai" className="text-blue-600 hover:underline">
