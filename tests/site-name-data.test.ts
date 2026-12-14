@@ -5,7 +5,7 @@ import path from "node:path";
 import { jsonLdText } from "@/app/lib/item-list";
 import { SITE_TITLE } from "@/app/lib/share";
 import { SITE_URL } from "@/app/lib/site";
-import { SITE_ALTERNATE_NAMES, SITE_DISPLAY_NAME, SITE_LOGO_PATH, SITE_PROFILES, siteJsonLd } from "@/app/lib/site-jsonld";
+import { SITE_ALTERNATE_NAMES, SITE_DISPLAY_NAME, SITE_LEGAL_NAME, SITE_LOGO_PATH, SITE_PROFILES, siteJsonLd } from "@/app/lib/site-jsonld";
 
 /*
  * The home page tells Google the site's name and the store behind it (schema.org WebSite and
@@ -44,6 +44,20 @@ test("the site goes by A-OK, with Apes On Keys and the lowercase domain as other
   // A domain may only be a fallback name, written in lowercase, and comes last.
   const domain = SITE_ALTERNATE_NAMES[SITE_ALTERNATE_NAMES.length - 1];
   assert.equal(domain, domain.toLowerCase());
+});
+
+test("the store names the company that runs it, as the Terms, privacy page and footer do", () => {
+  assert.equal(SITE_LEGAL_NAME, "One-Off Dev, Inc");
+  assert.equal(nodeOf("OnlineStore")!.legalName, SITE_LEGAL_NAME);
+  // The seller is One-Off Dev, Inc, trading as A-OK; Apes On Keys is the brand, not the company.
+  // The footer gives the copyright holder alone, so it stays one line where it was one line.
+  assert.match(read("app/components/layout/Footer.tsx"), new RegExp(`&copy; \\{new Date\\(\\)\\.getFullYear\\(\\)\\} ${SITE_LEGAL_NAME} ·`));
+  for (const file of ["app/terms/page.tsx", "app/privacy/page.tsx"]) {
+    assert.ok(read(file).includes(`${SITE_LEGAL_NAME}, doing business as A-OK`), file);
+  }
+  for (const file of ["app/terms/page.tsx", "app/privacy/page.tsx", "app/components/layout/Footer.tsx"]) {
+    assert.doesNotMatch(read(file), /c\/o Apes on Keys|property\s+of Apes on Keys|and Apes on Keys shall|A-OK Store/i, file);
+  }
 });
 
 test("the logo is the brand's badge, served by the site, and big enough for Google", () => {

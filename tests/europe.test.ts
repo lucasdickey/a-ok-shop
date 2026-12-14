@@ -179,7 +179,7 @@ test("what is too slow, or unknown, never goes to Europe", () => {
     // Fuzzy Spectrum (Khaki, 16-23), Operator Turnaround (2XL 6-15; S and M unread) and Blueprint
     // (Gildan 18000 Royal, not read for Europe).
     "a-ok-fuzzy-spectrum-sweatshirt", "a-ok-operator-turnaround-hoodie", "a-ok-blueprint-sweatshirt",
-    // The three older products (not read for Europe), Mixture of Apes (Asphalt and
+    // The three older products (not read for Europe on their blanks), Mixture of Apes (Asphalt and
     // Sage have no Europe time read) and Baby Ape (on the 3001, not yet added for Europe).
     "a-ok-the-typewriter", "mixture-of-apes-finetuned-personalities-tee", "1984-ape",
     "ape-ocalypse-drip-dress-for-the-unknown", "a-ok-baby-ape-little-operator",
@@ -245,7 +245,7 @@ test("Norway stays closed while orders are placed by hand, even with its setting
   assert.deepEqual(heldEuropeCountries({ NO: "false" }), []);
   assert.equal(
     heldEuropeWarning(["NO"], 2),
-    '[europe] NEXT_PUBLIC_SHIP_TO_NORWAY is "true", but Norway stays closed: orders wait up to 2 business days to be placed with Printful, then take up to 10 business days in Norway, over two weeks (10 business days). It opens once PLACING_BUSINESS_DAYS (app/lib/placing.ts) is 0, when every paid order reaches Printful on its own.'
+    '[europe] NEXT_PUBLIC_SHIP_TO_NORWAY is "true", but Norway stays closed: orders wait up to 2 business days to be placed with Printful, then take up to 10 business days in Norway, over two weeks (10 business days). It opens at the first deploy after automatic Printful orders are fully on for every piece that ships to Europe (app/lib/placing-days.ts).'
   );
 
   // On every path: with only Norway's setting on, the shop is the US and Canada shop it always was.

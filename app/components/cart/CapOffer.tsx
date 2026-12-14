@@ -9,6 +9,7 @@ import { CAP_OFFER_TAG, type CapOfferProduct } from '@/app/lib/cap-offer';
 import { capOfferState, type SuggestionState } from '@/app/lib/cart-suggestion';
 import { formatCents, toCents } from '@/app/lib/free-shipping';
 import { cartLineHandle } from '@/app/lib/monthly-deal';
+import { joinsASet, SET_PERCENT_OFF } from '@/app/lib/sets';
 
 // The cap, loaded once per visit. A failed request is forgotten, so the next open tries again.
 let loading: Promise<CapOfferProduct | null> | null = null;
@@ -39,7 +40,7 @@ export default function CapOffer({
   hidden?: boolean;
   onState?: (state: SuggestionState) => void;
 }) {
-  const { cart, subtotal, isOpen, addToCart } = useCart();
+  const { cart, subtotal, isOpen, addToCart, setKinds } = useCart();
   const { country, known: countryKnown } = useVisitorCountryLookup();
   const [cap, setCap] = useState<CapOfferProduct | null>(null);
   const [capLoaded, setCapLoaded] = useState(false);
@@ -92,6 +93,18 @@ export default function CapOffer({
 
   const variant = cap.variants.find((option) => option.color === color) ?? cap.variants[0];
   const price = formatCents(cap.priceCents);
+  // With a tee in the cart, the cap makes a set (app/lib/sets.ts): both 10% off.
+  const makesASet =
+    setKinds[cap.handle] === 'cap' &&
+    joinsASet(
+      cart.map((item) => ({
+        kind: item.handle ? setKinds[item.handle] : undefined,
+        unitCents: Math.round(item.price * 100),
+        quantity: item.quantity,
+      })),
+      'cap',
+      cap.priceCents
+    );
 
   const add = () => {
     track('cap_offer_added', { subtotal, color: variant.color });
@@ -117,6 +130,7 @@ export default function CapOffer({
       <div className="min-w-0 flex-1">
         <p>
           Add the {cap.title} (<span className="font-mono">{price}</span>) and this order ships free.
+          {makesASet && ` With your tee it's a set: ${SET_PERCENT_OFF}% off both.`}
         </p>
         <div className="mt-1.5 flex items-center gap-2">
           {cap.variants.length > 1 ? (

@@ -26,7 +26,7 @@ test("costs, region and delivery time come from checkout's own code", () => {
   assert.match(page, /\{formatCents\(FREE_SHIPPING_THRESHOLD_CENTS\)\} or more ship free/);
   assert.match(page, /a flat \{formatCents\(FLAT_SHIPPING_CENTS\)\} per order/);
   assert.match(page, /We ship to \{SHIPPING_REGION\}\./);
-  assert.match(page, /\{deliveryTime\(\)\}/);
+  assert.match(page, /\{deliveryTime\(placingDays\)\}/);
   // No dollar figure or day count typed into the page itself.
   assert.doesNotMatch(page, /\$\d/);
   assert.doesNotMatch(page, /\d+\s*(-|–|to)\s*\d+\s+business days/);

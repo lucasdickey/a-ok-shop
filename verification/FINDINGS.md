@@ -4,28 +4,14 @@ First checked at commit `4191481` with `node verification/run.mjs` (models in
 `verification/models/`, how to use them in `.claude/skills/verify-order-flow/SKILL.md`).
 B1 and B2 were then fixed on the `fix-checkout-money-bugs` branch, and B3, B4 and B5 on the
 `claude/printful-auto-fulfilment` branch, which also adds the step that sends each paid order
-to Printful and three rules for it; see "Fixed" and "Known risk" below.
+to Printful and three rules for it. B2b was fixed on the `agent-checkout-show-hn` branch.
+See "Fixed" and "Known risk" below.
 
 Each finding names the rule it breaks, why it matters, the shortest way it happens, and the
 code it traces to. `node verification/run.mjs --paths` prints every path.
 
 ## Real bugs
 
-### B2b. An agent that leaves out the payment request id can still be charged twice
-- **Rules broken:** an agent order is charged at most once; the shop never tells an agent
-  "failed" after charging it.
-- **What happens:** the B2 fix ties an agent's payment to the shop's payment request id,
-  which the agent is supposed to send back with its payment. An agent that leaves the id
-  out falls back to its payment token, so if its answer times out and it retries with a
-  new token, the second token is charged too.
-- **Steps:** the agent sends its paid request without the request id; Stripe charges the
-  card; the answer never reaches the agent; the agent tries again with a new token; Stripe
-  charges again.
-- **Code:** `app/api/mpp/purchase/route.ts` (`buildOrderId` falls back to `token:`), and
-  `app/lib/mpp-payment-verifier.ts` (`readChallengeId`).
-- **Why it's left:** the payment protocol has agents send the request back, so a
-  well-behaved agent is covered. Refusing payments without it would also refuse agents that
-  use the older direct `spt` field. Worth closing if logs show credentials without it.
 
 ### B6. After paying, the cart can still hold the order's items
 - **Rule broken:** after a paid order the cart is empty.
@@ -132,7 +118,32 @@ code it traces to. `node verification/run.mjs --paths` prints every path.
   of a request that's still being charged gets 409 with "try again in a moment".
 - **Check:** `node verification/run.mjs checkout` shows both rules holding with and without
   Redis; `--variant broken-before-money-fixes` shows both failing on the old code. B2b
-  above is the case this doesn't cover.
+  below covers the agent that leaves the request id out.
+
+### B2b. An agent that left out the payment request id could still be charged twice (fixed)
+- **Was:** after the B2 fix, an agent that left the shop's payment request id out of its
+  credential was keyed on its payment token instead (`buildOrderId` fell back to `token:`).
+  If its answer timed out and it retried with a new token, the new token was charged too,
+  and the agent could be told "failed" after paying.
+- **Now:** `paymentRefFor` in `app/api/mpp/purchase/route.ts` keys such an order on its
+  contents (items, sizes, amount, email, address), never on the token. A retry with a new
+  token reaches the same order id: a saved order is answered as already paid (with
+  `"repeat": true`), and otherwise Stripe refuses the reused key and nothing is charged
+  (409 "already used"). Agents that send the request id, as the protocol asks, are keyed
+  on it as before. Agents that use the older direct `spt` field still work. The cost: an
+  agent that leaves the id out and buys the very same order again gets the first order back
+  until it sends the id of a new payment request, which the answer tells it to do. An
+  order with neither the id nor anything that names the buyer (no email, no address: only
+  a digital item can ship without one) is refused before charging, so two agents buying
+  the same sticker aren't taken for one. Two agents that send the same placeholder email
+  and the same items, both without the id, are still taken for one: the second isn't
+  charged and is told an identical order was already paid.
+- **Declined cards:** Stripe remembers a decline under the order's key, so another card for
+  the same order needs a new key. The decline answer, and the "already used" answer, tell
+  the agent to get a new payment request and send its id. Before this fix, an agent that
+  left the id out could retry with another card directly.
+- **Check:** `node verification/run.mjs checkout` shows both rules holding for "request id
+  left out"; `--variant broken-token-key` shows both failing on the old key.
 
 ### B3. Lucas's order email left out line 11 onwards (fixed)
 - **Was:** the webhook re-read the session with `expand: ["line_items..."]` and used
@@ -153,8 +164,10 @@ code it traces to. `node verification/run.mjs --paths` prints every path.
   three Gildan 18500 hoodies (Escape Key, Drift, Deepfake) offered XS in every checkout,
   though the Gildan 18500 starts at S.
 - **Now:** agent purchases and the storefront feed use the blank's own list,
-  `getClothingSizes(product)` (`app/api/mpp/purchase/route.ts:130`,
-  `app/api/storefront/route.ts:47`). The three hoodies list S to 2XL: XS is off the size
+  `getClothingSizes(product)` (`app/api/mpp/purchase/route.ts:493`,
+  `app/api/storefront/route.ts:47`); the agent's error names the sizes the garment comes in,
+  and `/api/mpp/products` lists each garment's `sizes` so agents can pick a valid one up
+  front. The three hoodies list S to 2XL: XS is off the size
   picker and their XS variants are marked not for sale (kept, not deleted). The design tool
   now offers only sizes every chosen colour of the blank comes in, so a new product can't
   repeat this.
@@ -217,11 +230,12 @@ These only affect carts saved before a size list changed.
   (`--variant broken-no-resend-key` shows the duplicate). Keep that header.
 - The store checkout charges catalog prices, adds shipping under $50 from its own total,
   and only accepts sizes the blank comes in, whatever the browser sends.
-- Agent purchases charge catalog prices and add shipping correctly.
+- Agent purchases charge catalog prices, add shipping correctly, and only accept sizes the
+  blank comes in.
 - Monthly deals checkout charges the deal's own price and catalog prices for anything else
   in the cart, and adds shipping under $50 from its own total.
-- An agent order is charged once however often the agent retries, as long as it sends back
-  the payment request id (B2b covers the case where it doesn't).
+- An agent order is charged once however often the agent retries, with or without the
+  payment request id, and with or without Redis.
 - Printful gets at most one order per paid order, through repeat deliveries, overlapping
   runs, crashes, failed calls and a create that times out after Printful made the order
   (without Redis, nothing is sent to Printful at all). The code looks the order up by its reference before creating it
@@ -252,11 +266,15 @@ Every rule above was also seen failing on a deliberately broken variant
   This was already the case before the fix.
 - Free shipping is decided before discounts (`app/lib/store-checkout.ts:178-179`), so a
   $55 order with the game's 25% code pays $41.25 and ships free. Fine if intended.
+- If the agent's customer confirmation fails but the owner alert goes through, the webhook
+  answers 200 and Stripe never retries, so that customer gets no confirmation. This was
+  so before the B5 fix too; the model checks "at most one" email, not "at least one".
 - If the owner alert fails for longer than Stripe retries (about 3 days), Stripe stops and
   the order exists only in the Stripe dashboard. Worth a look if Resend settings change.
 
 ## What the models leave out
 
 Discount codes, the ACP route's own request handling, delayed payment methods, Stripe's
-hosted checkout page, which cart lines can be sent to Printful (the unit tests in `tests/`
-cover that), and what Printful does once it has the order. Bounds are in the skill file.
+hosted checkout page, the agent dry runs (they return before any charge, save or email),
+which cart lines can be sent to Printful (the unit tests in `tests/` cover that), and what
+Printful does once it has the order. Bounds are in the skill file.

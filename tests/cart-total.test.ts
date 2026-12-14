@@ -6,6 +6,8 @@ import { CAP_OFFER_HANDLE } from "@/app/lib/cap-offer";
 import { cartTotal, formatCents, standardShippingCents, toCents } from "@/app/lib/free-shipping";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, expressCartCents } from "@/app/lib/shipping";
 import { createStoreCheckoutSession, quoteStoreCheckout, type CartItemInput } from "@/app/lib/store-checkout";
+import { setSaving } from "@/app/lib/sets";
+import { setKindsByHandle } from "@/app/lib/sets-server";
 
 // The cart shows a shipping line and a total (app/components/cart/CartDrawer.tsx, and the agent tool's cart
 // answer in app/components/WebMcpTools.tsx). These tests hold that total to what checkout charges for the
@@ -30,9 +32,13 @@ function line(handle: string, quantity = 1): Line {
   };
 }
 
-/** The cart's total, worked out as the drawer does: CartProvider's subtotal, then cartTotal. */
+const setKinds = setKindsByHandle();
+
+/** The cart's total, worked out as the drawer does: CartProvider's subtotal (less what sets take off), then cartTotal. */
 function cartSide(lines: Line[], express: boolean) {
-  const subtotal = lines.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const listCents = lines.reduce((sum, item) => sum + Math.round(item.price * 100) * item.quantity, 0);
+  const saving = setSaving(lines.map((item) => ({ kind: setKinds[item.handle], unitCents: Math.round(item.price * 100), quantity: item.quantity })));
+  const subtotal = (listCents - saving.cents) / 100;
   return cartTotal(toCents(subtotal), express ? expressCartCents(lines) : undefined);
 }
 
@@ -115,11 +121,11 @@ for (const [name, lines] of expressCarts) {
 test("the four carts' totals, in dollars", () => {
   // One tee is under the free-shipping mark and pays the flat rate; two tees, or a tee and the cap, ship free.
   assert.equal(formatCents(cartSide([line(TEE)], false).totalCents), "$39.99");
-  assert.equal(formatCents(cartSide([line(TEE, 2)], false).totalCents), "$60.00");
-  assert.equal(formatCents(cartSide([line(TEE), line(CAP_OFFER_HANDLE)], false).totalCents), "$62.00");
+  assert.equal(formatCents(cartSide([line(TEE, 2)], false).totalCents), "$54.00");
+  assert.equal(formatCents(cartSide([line(TEE), line(CAP_OFFER_HANDLE)], false).totalCents), "$55.80");
   // Express is charged even where standard shipping would be free.
   assert.equal(formatCents(cartSide([line(TEE)], true).totalCents), "$42.99");
-  assert.equal(formatCents(cartSide([line(TEE, 2)], true).totalCents), "$75.49");
+  assert.equal(formatCents(cartSide([line(TEE, 2)], true).totalCents), "$69.49");
 });
 
 test("standard shipping: the flat rate under the mark, free from it", () => {

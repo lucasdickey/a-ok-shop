@@ -15,7 +15,7 @@
             "sku": "printful-4142"
           }
         },
-        "unit_amount": 3000
+        "unit_amount": 2700
       },
       "quantity": 2
     }
@@ -44,7 +44,8 @@
   "allow_promotion_codes": true,
   "customer_creation": "always",
   "metadata": {
-    "source": "a-ok-shop-catalog"
+    "source": "a-ok-shop-catalog",
+    "set_items": "2"
   },
   "custom_text": {
     "submit": {

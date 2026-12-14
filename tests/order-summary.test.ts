@@ -125,6 +125,8 @@ test("a paid order answers with its items, sizes, colours and amounts, and nothi
       amountTax: 0,
       amountTotal: 10999,
       shipsTo: ["US"],
+      // The monthly deal is always placed by hand (app/lib/placing-days.ts).
+      placingDays: 2,
     },
   });
   assertNothingPrivate(answer.body);
@@ -256,6 +258,6 @@ test("the answer names the countries the order's checkout offered, so a US-only 
   }
   // The thank-you page gives its delivery line the order's countries, never a fixed list.
   const page = read("app/monthly-deals/success/page.tsx");
-  assert.ok(page.includes("{deliveryTime(undefined, sessionData.shipsTo)}"));
+  assert.ok(page.includes("{deliveryTime(sessionData.placingDays, sessionData.shipsTo)}"));
   assert.doesNotMatch(page, /Canada/);
 });
