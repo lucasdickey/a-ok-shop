@@ -11,6 +11,13 @@ const onSale = products.filter((p) => !p.archived);
 const option = (variant: Product["variants"]["edges"][number]["node"], name: string) =>
   variant.selectedOptions.find((o) => o.name === name)?.value;
 
+/**
+ * Colours of a product with a Printful design that have no print file on record yet, so their orders go
+ * to the owner by hand (tests/automatic-orders.test.ts, BY_HAND_COLOURS). None today: Hallucinated
+ * Keystrokes, the last, has a print file for Black, Beige and Brown.
+ */
+const NO_PRINT_FILE_YET: Record<string, string[]> = {};
+
 describe("catalog data for Printful", () => {
   it("offers every garment only in sizes Printful makes it in (B4)", () => {
     for (const product of onSale.filter((p) => p.variants.edges.some((e) => e.node.sku?.startsWith("printful-")))) {
@@ -63,6 +70,10 @@ describe("catalog data for Printful", () => {
       }
       for (const color of product.options.find((o) => o.name === "Color")?.values ?? []) {
         const path = design.files[color];
+        if (NO_PRINT_FILE_YET[product.handle]?.includes(color)) {
+          assert.equal(path, undefined, `${product.handle}: ${color} has a print file now: take it off NO_PRINT_FILE_YET`);
+          continue;
+        }
         assert.ok(path, `${product.handle}: no print file for ${color}`);
         assert.ok(isPrintFilePath(path), `${product.handle}: ${path}`);
       }

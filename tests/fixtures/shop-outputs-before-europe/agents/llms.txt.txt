@@ -2,22 +2,22 @@
 
 > A-OK (Apes On Keys) sells nerd streetwear "for the confidently incorrect": print-on-demand tees and hoodies, plus Chaos Monkeys, a daily series of AI-made ape posters that shoppers can ask us to print. Prices are in US dollars, checkout runs on Stripe, and orders ship to the US and Canada.
 
-Every tee and hoodie is printed when it's ordered, in sizes XS, S, M, L, XL, 2XL (some start at S: each item's page lists its own sizes), in the colors listed on its page. Because each item is made to order, returns are for defects and wrong items only, reported within 7 days of delivery.
+Every tee and hoodie is printed when it's ordered, in sizes XS, S, M, L, XL, 2XL (some start at S: each item's page lists its own sizes), in the colors listed on its page. Because each item is made to order and we hold no stock, there are no returns or exchanges; an item that arrives damaged, misprinted or wrong is refunded when the buyer emails a photo of it.
 
-Every product listed here is printed or embroidered on a garment from a maker on an independent labour group's list: Bella + Canvas, Gildan and Comfort Colors (Fair Labor Association), and Stanley/Stella (Fair Wear).
+Every product listed here is printed or embroidered on a garment from a maker on an independent labour group's list: Bella + Canvas, Gildan and Comfort Colors (Fair Labor Association).
 
 We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US and 6-9 in Canada. In all, allow up to 12 business days in the US and 11 in Canada.
 
 Shipping is free from $50.00, and $9.99 below that.
 
-Express shipping, for US addresses only, is $12.99 for the first piece, plus $2.50 for each more tee and $6.99 for each more hoodie or sweatshirt (in an order with both, a hoodie or sweatshirt counts as the first piece). It is charged even on orders that ship free with standard shipping. You choose it in your cart before checkout, which then asks for a phone number for the carrier. It isn't offered on orders with the embroidered cap or the Operator Turnaround hoodie, which our print partner doesn't ship express. With express, we place your order with our print partner within 1-2 business days; from then, delivery takes about 3-8 business days. In all, allow up to 10 business days.
+Express shipping, for US addresses only, is $12.99 for the first piece, plus $2.50 for each more tee and $6.99 for each more hoodie or sweatshirt (in an order with both, a hoodie or sweatshirt counts as the first piece). It is charged even on orders that ship free with standard shipping. You choose it in your cart before checkout, which then asks for a phone number for the carrier. It isn't offered on orders with the embroidered cap, which our print partner doesn't ship express. With express, we place your order with our print partner within 1-2 business days; from then, delivery takes about 3-8 business days. In all, allow up to 10 business days.
 
 ## For AI agents
 
 - **Markdown pages.** The home page, every product page and the Chaos Monkeys page have a markdown version: add `.md` to the address (for example https://a-ok.ai/index.md).
 - **In the browser (WebMCP).** In a browser that supports WebMCP, every page offers tools: `search_products`, `get_product`, `add_to_cart`, `view_cart`, `update_cart_item`, `begin_checkout`, `list_chaos_monkeys`, `request_print` and `open_page`. Tees and hoodies need a size; ask the shopper rather than guessing. `begin_checkout` opens Stripe's checkout page, where the shopper enters shipping and payment.
-- **Testing an agent?** Use the dry run: `begin_checkout` with `{"dry_run":true}`, or `"dry_run":true` in the body of the ACP checkout. It returns the price, shipping and the countries we ship to, and opens no checkout. We ship to the US and Canada only.
-- **Product data.** [Product feed (JSON)](https://a-ok.ai/api/feed/products.json), [Agentic Commerce Protocol manifest](https://a-ok.ai/.well-known/acp.json), [OpenAPI description](https://a-ok.ai/.well-known/openapi.json).
+- **Testing an agent?** Use the dry run: `begin_checkout` with `{"dry_run":true}`, or `"dry_run":true` in the body of the ACP checkout or of the machine-payment purchase (POST https://a-ok.ai/api/mpp/purchase, products at https://a-ok.ai/api/mpp/products). It returns the price, shipping and the countries we ship to, and opens no checkout and charges nothing. On the machine-payment purchase it also checks a payment credential's form without using it. Send `dry_run` once, under that name: there, other test-flag names (`dryrun`, `test_mode`, `sandbox`...) and repeated values are refused before any charge, never ignored. Both the machine-payment purchase and the ACP checkout refuse any field they don't read, naming it, rather than ignoring it. We ship to the US and Canada only.
+- **Product data.** [Product feed (JSON)](https://a-ok.ai/api/feed/products.json), [ChatGPT shopping feed (JSONL)](https://a-ok.ai/api/feed/chatgpt.jsonl), [Agentic Commerce Protocol manifest](https://a-ok.ai/.well-known/acp.json), [OpenAPI description](https://a-ok.ai/.well-known/openapi.json).
 
 ## Pages
 
@@ -35,9 +35,13 @@ Each lists the products above as JSON, with only the sizes checkout sells.
 - [Catalog](https://a-ok.ai/api/catalog): every product; add `?category=t-shirts`, `hoodies` or `hats` for one category
 - [Agentic Commerce Protocol catalog](https://a-ok.ai/api/acp/catalog): for ACP checkout (https://a-ok.ai/api/acp/checkout)
 - [Machine Payments Protocol catalog](https://a-ok.ai/api/mpp/catalog): for Machine Payments Protocol purchases (https://a-ok.ai/api/mpp/purchase); it also lists items sold to agents only
+- [ChatGPT shopping feed](https://a-ok.ai/api/feed/chatgpt.jsonl): OpenAI's product feed format as JSON Lines, one line per color and size on sale, for US shoppers
 
 ## Tees
 
+- [A-OK Backprop Tee](https://a-ok.ai/products/a-ok-backprop-tee.md): $30.00; 2 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); Bone ships to the US only; web page https://a-ok.ai/products/a-ok-backprop-tee
+- [A-OK Distilled Tee](https://a-ok.ai/products/a-ok-distilled-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-distilled-tee
+- [A-OK Refusal Tee](https://a-ok.ai/products/a-ok-refusal-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-refusal-tee
 - [A-OK Sovereign Tee](https://a-ok.ai/products/a-ok-sovereign-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-sovereign-tee
 - [A-OK Full Pads Tee](https://a-ok.ai/products/a-ok-full-pads-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-full-pads-tee
 - [A-OK Long-Running Tee](https://a-ok.ai/products/a-ok-long-running-tee.md): $30.00; 5 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-long-running-tee
@@ -78,16 +82,19 @@ Each lists the products above as JSON, with only the sizes checkout sells.
 - [Hallucination Club v0.0 — Inference Error Edition](https://a-ok.ai/products/hallucination-club-inference-error-edition.md): $45.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/hallucination-club-inference-error-edition
 - [Mixture of Apes — Finetuned Personalities Tee](https://a-ok.ai/products/mixture-of-apes-finetuned-personalities-tee.md): $40.00; 4 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); Green ships to the US only; web page https://a-ok.ai/products/mixture-of-apes-finetuned-personalities-tee
 - [A-OK March of the Agents Tee](https://a-ok.ai/products/a-ok-march-of-the-agents-tee.md): $40.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-march-of-the-agents-tee
+- [Hallucinated Keystrokes Tee](https://a-ok.ai/products/a-ok-the-typewriter.md): $50.00; 3 colors; sizes XS, S, M, L, XL, 2XL; Brown ships to the US only; web page https://a-ok.ai/products/a-ok-the-typewriter
 
 ## Hoodies & sweatshirts
 
+- [A-OK Bubble Hoodie](https://a-ok.ai/products/a-ok-bubble-hoodie.md): $60.00; 2 colors; sizes S, M, L, XL, 2XL; Bone ships to the US only; web page https://a-ok.ai/products/a-ok-bubble-hoodie
 - [A-OK Deepfake Hoodie](https://a-ok.ai/products/a-ok-deepfake-hoodie.md): $60.00; 5 colors; sizes S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-deepfake-hoodie
 - [A-OK Drift Hoodie](https://a-ok.ai/products/a-ok-drift-hoodie.md): $60.00; 4 colors; sizes S, M, L, XL, 2XL; Yellow ships to the US only; web page https://a-ok.ai/products/a-ok-drift-hoodie
 - [A-OK Escape Key Hoodie](https://a-ok.ai/products/a-ok-escape-key-hoodie.md): $60.00; 2 colors; sizes S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-escape-key-hoodie
-- [A-OK Operator Turnaround Hoodie](https://a-ok.ai/products/a-ok-operator-turnaround-hoodie.md): $75.00; 1 color; sizes S, M, L, XL, 2XL; ships to the US only; web page https://a-ok.ai/products/a-ok-operator-turnaround-hoodie
+- [A-OK Blueprint Sweatshirt](https://a-ok.ai/products/a-ok-blueprint-sweatshirt.md): $75.00; 1 color; sizes S, M, L, XL, 2XL; ships to the US only; web page https://a-ok.ai/products/a-ok-blueprint-sweatshirt
 - [A-OK Recursive Monk Hoodie](https://a-ok.ai/products/a-ok-recursive-monk-tee.md): $75.00; 1 color; sizes S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-recursive-monk-tee
 - [A-OK Day 2 Monkey Hoodie](https://a-ok.ai/products/same-vibes-but-more.md): $75.00; 2 colors; sizes S, M, L, XL, 2XL; Beige ships to the US only; web page https://a-ok.ai/products/same-vibes-but-more
-- [A-OK For America](https://a-ok.ai/products/a-ok-for-america.md): $60.00; 2 colors; sizes S, M, L, XL, 2XL; Dark Chocolate ships to the US only; web page https://a-ok.ai/products/a-ok-for-america
+- [A-OK 2034 Prophecy Hoodie](https://a-ok.ai/products/1984-ape.md): $75.00; 3 colors; sizes S, M, L, XL, 2XL; web page https://a-ok.ai/products/1984-ape
+- [A-OK For America Hoodie](https://a-ok.ai/products/a-ok-for-america.md): $60.00; 2 colors; sizes S, M, L, XL, 2XL; Dark Chocolate ships to the US only; web page https://a-ok.ai/products/a-ok-for-america
 
 ## Hats
 

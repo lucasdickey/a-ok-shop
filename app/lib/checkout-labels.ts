@@ -75,7 +75,27 @@ export function buildCheckoutLabels(input: {
   };
 }
 
-/** Reads the `dry_run` flag: true, or the strings "true" and "1". */
+/**
+ * Reads one `dry_run` value: true for yes (true, 1, "true", "1", "yes", or "" as in a bare
+ * `?dry_run`, any case and spacing), false for no (false, 0, "false", "0", "no"), and null for
+ * anything else, which a payment must refuse rather than read as "no". Shared by every
+ * checkout an agent can test, so they all read the flag the same way.
+ */
+export function readDryRunValue(value: unknown): boolean | null {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value === 1 ? true : value === 0 ? false : null;
+  if (typeof value !== "string") return null;
+  const text = value.trim().toLowerCase();
+  if (["true", "1", "yes", ""].includes(text)) return true;
+  if (["false", "0", "no"].includes(text)) return false;
+  return null;
+}
+
+/**
+ * Reads the `dry_run` flag of a checkout that only opens a payment page (the ACP checkout and
+ * WebMCP begin_checkout): a dry run for any yes that readDryRunValue reads. No card is charged
+ * there, so a value it can't read opens the page as before.
+ */
 export function isDryRun(value: unknown): boolean {
-  return value === true || value === "true" || value === "1";
+  return value !== undefined && readDryRunValue(value) === true;
 }

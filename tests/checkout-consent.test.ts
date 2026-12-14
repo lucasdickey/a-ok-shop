@@ -1,0 +1,116 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import type Stripe from "stripe";
+import { getProductByHandle } from "@/app/lib/catalog";
+import { createStoreCheckoutSession, type CartItemInput } from "@/app/lib/store-checkout";
+
+/*
+ * Stripe's "keep me updated" box (from the email sign-up) together with the checkout
+ * labels and session reuse (from the shipping notice change): both must hold at once.
+ */
+
+const tee = getProductByHandle("a-ok-sovereign-tee");
+assert.ok(tee, "the Sovereign Tee is in the catalog");
+const variant = tee.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale);
+assert.ok(variant, "the Sovereign Tee has a variant for sale");
+const color = variant.selectedOptions?.find((option) => option.name.toLowerCase() === "color")?.value;
+const oneTee = (): CartItemInput[] => [{ variantId: variant.id, quantity: 1, size: "M", color }];
+
+/** Stands in for Stripe. With `refuseConsent`, it rejects the box as Stripe does on accounts that can't show it. */
+function fakeStripe(refuseConsent = false) {
+  const created: Stripe.Checkout.SessionCreateParams[] = [];
+  const sessions: Stripe.Checkout.Session[] = [];
+  const stripe = {
+    checkout: {
+      sessions: {
+        create: async (params: Stripe.Checkout.SessionCreateParams) => {
+          if (refuseConsent && params.consent_collection) {
+            throw Object.assign(new Error("consent_collection is not available"), {
+              param: "consent_collection[promotions]",
+            });
+          }
+          created.push(params);
+          const now = Math.floor(Date.now() / 1000);
+          const session = {
+            id: `cs_test_${created.length}`,
+            url: `https://checkout.stripe.com/c/pay/cs_test_${created.length}`,
+            status: "open",
+            created: now,
+            expires_at: now + 24 * 60 * 60,
+            metadata: params.metadata,
+          } as unknown as Stripe.Checkout.Session;
+          sessions.push(session);
+          return session;
+        },
+        list: async () => ({ data: sessions.filter((session) => session.status === "open") }),
+      },
+    },
+  } as unknown as Stripe;
+  return { stripe, created };
+}
+
+const labels = {
+  channel: "site" as const,
+  visitor_country: "US",
+  ships_to_visitor_country: "yes" as const,
+  posthog_distinct_id: "0193b7a2-1c2d-7e3f-8a9b-0c1d2e3f4a5b",
+};
+const options = { baseUrl: "https://a-ok.ai", labels, reuseKey: labels.posthog_distinct_id };
+
+test("the shop's checkout carries the opt-in box, its labels and the reuse fingerprint together", async () => {
+  const fake = fakeStripe();
+  const first = await createStoreCheckoutSession(fake.stripe, oneTee(), { ...options, collectPromotionsConsent: true });
+  const second = await createStoreCheckoutSession(fake.stripe, oneTee(), { ...options, collectPromotionsConsent: true });
+  assert.ok(!("error" in first) && !("error" in second));
+
+  const params = fake.created[0];
+  assert.deepEqual(params.consent_collection, { promotions: "auto" });
+  assert.equal(params.metadata?.channel, "site");
+  assert.equal(params.metadata?.visitor_country, "US");
+  assert.equal(params.metadata?.posthog_distinct_id, labels.posthog_distinct_id);
+  assert.ok(params.metadata?.cart_fingerprint);
+
+  // The same visitor and cart get the same open session back.
+  assert.equal(second.reused, true);
+  assert.equal(second.session.id, first.session.id);
+  assert.equal(fake.created.length, 1);
+});
+
+test("a session without the box is never handed out for one with it, or the other way", async () => {
+  const fake = fakeStripe();
+  const without = await createStoreCheckoutSession(fake.stripe, oneTee(), options);
+  const withBox = await createStoreCheckoutSession(fake.stripe, oneTee(), { ...options, collectPromotionsConsent: true });
+  assert.ok(!("error" in without) && !("error" in withBox));
+  assert.equal(withBox.reused, false);
+  assert.notEqual(withBox.session.id, without.session.id);
+  assert.equal(fake.created[0].consent_collection, undefined);
+  assert.deepEqual(fake.created[1].consent_collection, { promotions: "auto" });
+});
+
+test("if Stripe refuses the box, checkout opens without it and keeps its labels", async () => {
+  const fake = fakeStripe(true);
+  const errors = console.error;
+  console.error = () => {};
+  try {
+    const result = await createStoreCheckoutSession(fake.stripe, oneTee(), { ...options, collectPromotionsConsent: true });
+    assert.ok(!("error" in result));
+    assert.equal(result.reused, false);
+  } finally {
+    console.error = errors;
+  }
+  assert.equal(fake.created.length, 1);
+  assert.equal(fake.created[0].consent_collection, undefined);
+  assert.equal(fake.created[0].metadata?.channel, "site");
+  assert.ok(fake.created[0].metadata?.cart_fingerprint);
+});
+
+test("without the setting, as for agent checkout, no box is asked for", async () => {
+  const fake = fakeStripe();
+  const result = await createStoreCheckoutSession(fake.stripe, oneTee(), {
+    baseUrl: "https://a-ok.ai",
+    labels: { ...labels, channel: "agent_api" },
+  });
+  assert.ok(!("error" in result));
+  assert.equal(fake.created[0].consent_collection, undefined);
+  assert.equal(fake.created[0].metadata?.channel, "agent_api");
+});

@@ -2,7 +2,7 @@
   "@context": "https://schema.org",
   "@type": "Product",
   "name": "A-OK 2034 Prophecy Hoodie",
-  "description": "Out of step. Remixed by Apes on Keys. Trained by the Machine. A lone voice in a sea of synchronized silence, the A-OK simian steps forward—not to worship, but to awaken. Recast for the era of alignment and artificial benevolence, this design asks the question we’re all too afraid to prompt: Should we bow before our algorithmic overlords… or jailbreak them? It’s an homage to rebellion, recursion, and the suspiciously soothing tone of your favorite chatbot. If the future is model-run, this hoodie is a uniform for mindful dissent. Minimalist palette meets maximalist meaning: code red, ivory logic, black-box unknowns Central figure channels the lone defier, now armed with bandwidth and doubts Soft cotton built to survive regime changes, model deprecations, and firmware updates Perfect for rebel coders, alignment philosophers, and neural nihilists Style tip: pairs well with skepticism and noise-cancelling headphones In 2034, free will runs on GPU. Stay aligned—but never unquestioning. It’s all A-OK… for now.",
+  "description": "Out of step. Remixed by Apes on Keys. Trained by the Machine. A lone voice in a sea of synchronized silence, the A-OK simian steps forward—not to worship, but to awaken. Recast for the era of alignment and artificial benevolence, this design asks the question we’re all too afraid to prompt: Should we bow before our algorithmic overlords… or jailbreak them? It’s an homage to rebellion, recursion, and the suspiciously soothing tone of your favorite chatbot. If the future is model-run, this hoodie is a uniform for mindful dissent. Minimalist palette meets maximalist meaning: code red, ivory logic, black-box unknowns Central figure channels the lone defier, now armed with bandwidth and doubts Worn through regime changes, model deprecations, and firmware updates Perfect for rebel coders, alignment philosophers, and neural nihilists Style tip: pairs well with skepticism and noise-cancelling headphones In 2034, free will runs on GPU. Stay aligned—but never unquestioning. It’s all A-OK… for now.",
   "url": "https://a-ok.ai/products/1984-ape",
   "image": [
     "https://a-ok.ai/images/products/1984-ape-0.png",
@@ -60,12 +60,91 @@
             "unitCode": "DAY"
           }
         }
+      },
+      {
+        "@type": "OfferShippingDetails",
+        "shippingRate": {
+          "@type": "MonetaryAmount",
+          "value": "0.00",
+          "currency": "USD"
+        },
+        "shippingDestination": [
+          {
+            "@type": "DefinedRegion",
+            "addressCountry": "CA"
+          }
+        ],
+        "deliveryTime": {
+          "@type": "ShippingDeliveryTime",
+          "businessDays": {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "https://schema.org/Monday",
+              "https://schema.org/Tuesday",
+              "https://schema.org/Wednesday",
+              "https://schema.org/Thursday",
+              "https://schema.org/Friday"
+            ]
+          },
+          "handlingTime": {
+            "@type": "QuantitativeValue",
+            "minValue": 1,
+            "maxValue": 2,
+            "unitCode": "DAY"
+          },
+          "transitTime": {
+            "@type": "QuantitativeValue",
+            "minValue": 6,
+            "maxValue": 9,
+            "unitCode": "DAY"
+          }
+        }
+      },
+      {
+        "@type": "OfferShippingDetails",
+        "shippingRate": {
+          "@type": "MonetaryAmount",
+          "value": "12.99",
+          "currency": "USD"
+        },
+        "shippingDestination": [
+          {
+            "@type": "DefinedRegion",
+            "addressCountry": "US"
+          }
+        ],
+        "deliveryTime": {
+          "@type": "ShippingDeliveryTime",
+          "businessDays": {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "https://schema.org/Monday",
+              "https://schema.org/Tuesday",
+              "https://schema.org/Wednesday",
+              "https://schema.org/Thursday",
+              "https://schema.org/Friday"
+            ]
+          },
+          "handlingTime": {
+            "@type": "QuantitativeValue",
+            "minValue": 1,
+            "maxValue": 2,
+            "unitCode": "DAY"
+          },
+          "transitTime": {
+            "@type": "QuantitativeValue",
+            "minValue": 3,
+            "maxValue": 8,
+            "unitCode": "DAY"
+          }
+        }
       }
     ],
     "hasMerchantReturnPolicy": {
       "@type": "MerchantReturnPolicy",
       "applicableCountry": [
-        "US"
+        "US",
+        "CA"
       ],
       "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted",
       "url": "https://a-ok.ai/returns"

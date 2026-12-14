@@ -2,7 +2,7 @@
   "@context": "https://schema.org",
   "@type": "Product",
   "name": "Hallucinated Keystrokes Tee",
-  "description": "Vintage Typewriter. Corrupted Output. Still A-OK. What happens when you fine-tune a model on classic literature but feed it internet sludge? You get this: a beautiful old typewriter printing endless variants of “A-OK”—glitched, garbled, and oddly poetic. Look closer and the keys are already confused—mistrained, misaligned, and confidently generating absolute nonsense. The design blends analog machinery with digital absurdity, wrapping a crisp vintage aesthetic in modern meta-commentary. It’s streetwear for the prompt-aware, the token-maxxed, and the linguistically betrayed. Clean, sharp print, in Black, Beige or Brown Detailed white-on-black illustration of a retro typewriter gone fully rogue Output sheet loops endless A-OK hallucinations—each one technically confident, factually unsure Subtle split logo hidden on the machine for the hyper-observant For writers, coders, or anyone who’s argued with a chatbot past midnight Reality is optional. Format is eternal. All outputs lead to A-OK.",
+  "description": "A vintage typewriter has typed A-OK line after line, and some of the copies come out slightly wrong. It is a language model as office equipment: fluent, confident and not always right. The black-and-white print is centered on the chest of a tee in Black, Beige or Brown.",
   "url": "https://a-ok.ai/products/a-ok-the-typewriter",
   "image": [
     "https://a-ok.ai/images/products/a-ok-the-typewriter-0.png",
@@ -60,12 +60,91 @@
             "unitCode": "DAY"
           }
         }
+      },
+      {
+        "@type": "OfferShippingDetails",
+        "shippingRate": {
+          "@type": "MonetaryAmount",
+          "value": "0.00",
+          "currency": "USD"
+        },
+        "shippingDestination": [
+          {
+            "@type": "DefinedRegion",
+            "addressCountry": "CA"
+          }
+        ],
+        "deliveryTime": {
+          "@type": "ShippingDeliveryTime",
+          "businessDays": {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "https://schema.org/Monday",
+              "https://schema.org/Tuesday",
+              "https://schema.org/Wednesday",
+              "https://schema.org/Thursday",
+              "https://schema.org/Friday"
+            ]
+          },
+          "handlingTime": {
+            "@type": "QuantitativeValue",
+            "minValue": 1,
+            "maxValue": 2,
+            "unitCode": "DAY"
+          },
+          "transitTime": {
+            "@type": "QuantitativeValue",
+            "minValue": 6,
+            "maxValue": 9,
+            "unitCode": "DAY"
+          }
+        }
+      },
+      {
+        "@type": "OfferShippingDetails",
+        "shippingRate": {
+          "@type": "MonetaryAmount",
+          "value": "12.99",
+          "currency": "USD"
+        },
+        "shippingDestination": [
+          {
+            "@type": "DefinedRegion",
+            "addressCountry": "US"
+          }
+        ],
+        "deliveryTime": {
+          "@type": "ShippingDeliveryTime",
+          "businessDays": {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "https://schema.org/Monday",
+              "https://schema.org/Tuesday",
+              "https://schema.org/Wednesday",
+              "https://schema.org/Thursday",
+              "https://schema.org/Friday"
+            ]
+          },
+          "handlingTime": {
+            "@type": "QuantitativeValue",
+            "minValue": 1,
+            "maxValue": 2,
+            "unitCode": "DAY"
+          },
+          "transitTime": {
+            "@type": "QuantitativeValue",
+            "minValue": 3,
+            "maxValue": 8,
+            "unitCode": "DAY"
+          }
+        }
       }
     ],
     "hasMerchantReturnPolicy": {
       "@type": "MerchantReturnPolicy",
       "applicableCountry": [
-        "US"
+        "US",
+        "CA"
       ],
       "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted",
       "url": "https://a-ok.ai/returns"

@@ -9,6 +9,7 @@ The person chooses and pays. You find, explain and open the checkout.
 - Every product with its price: https://a-ok.ai/llms.txt
 - One product's colors, sizes, photos and variant IDs: add `.md` to its address, for example https://a-ok.ai/products/a-ok-cap.md
 - All of it as JSON: https://a-ok.ai/api/feed/products.json
+- One line per color and size on sale, in OpenAI's product feed format: https://a-ok.ai/api/feed/chatgpt.jsonl
 
 Show the person three or four designs, each with a photo link and the price. Each product's description explains its joke.
 
@@ -44,7 +45,7 @@ If you can't send the request above or use a browser, do steps 1 and 2, then giv
 - From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included.
 - We ship to the US and Canada only, and a few pieces to US addresses only: their pages say so. Shipping is free from $50.00, and $9.99 below that.
 - Christmas: Ordered now, this may not arrive by Christmas.
-- Because each piece is made to order, sales are final; defects and wrong items are put right if reported within 7 days of delivery (https://a-ok.ai/returns).
+- Because each piece is made to order, there are no returns or exchanges; if it arrives damaged, misprinted or wrong, the buyer emails a photo of it for a refund (https://a-ok.ai/returns).
 
 ## More
 

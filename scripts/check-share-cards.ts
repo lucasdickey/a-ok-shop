@@ -10,6 +10,7 @@
  * in the tags point at a-ok.ai; when checking another copy, they are fetched from that copy,
  * since new pictures aren't on a-ok.ai until it is deployed.
  */
+import { pathToFileURL } from "node:url";
 import { getAllProducts } from "@/app/lib/catalog";
 import { SITE_URL } from "@/app/lib/site";
 import { LAUNCH_LINKS, pathOf } from "@/scripts/launch-links";
@@ -46,6 +47,36 @@ function imageSize(b: Buffer): { width: number; height: number } | null {
   return null;
 }
 
+/** A schema.org value that may be given as one entry or as a list of them. */
+const asList = <T>(value: T | T[] | undefined | null): T[] => (value == null ? [] : Array.isArray(value) ? value : [value]);
+
+type ShippingEntry = {
+  shippingRate?: { value?: string | number; currency?: string };
+  shippingDestination?: { addressCountry?: string } | { addressCountry?: string }[];
+};
+
+/**
+ * Reads a product page's schema.org Product data: its price, and each shipping entry's countries
+ * and rate. Shipping may be one entry or a list (one per country, plus express); each must name
+ * where it goes and what it costs.
+ */
+export function productSearchData(html: string): { price?: string; problems: string[] } {
+  const blocks = Array.from(html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g), (m) => m[1]);
+  const product = blocks.map((text) => JSON.parse(text)).find((data) => data?.["@type"] === "Product");
+  const offer = product?.offers;
+  const shipping = asList<ShippingEntry>(offer?.shippingDetails);
+  if (!offer?.price || shipping.length === 0) return { problems: ["no product search data with price and shipping"] };
+  const problems: string[] = [];
+  const ships = shipping.map((entry, i) => {
+    const countries = asList(entry.shippingDestination).map((d) => d.addressCountry).filter(Boolean);
+    const rate = entry.shippingRate?.value;
+    if (countries.length === 0) problems.push(`shipping entry ${i + 1} names no country`);
+    if (rate === undefined || rate === "") problems.push(`shipping entry ${i + 1} has no rate`);
+    return `${countries.join("+") || "?"} for ${rate ?? "?"}`;
+  });
+  return { price: `${offer.price} ${offer.priceCurrency}, ships ${ships.join(", ")}`, problems };
+}
+
 type Result = { link: string; problems: string[]; title?: string; description?: string; image?: string; size?: string; kb?: number; price?: string };
 
 async function check(link: string): Promise<Result> {
@@ -67,10 +98,9 @@ async function check(link: string): Promise<Result> {
 
   const result: Result = { link, problems, title: tags.get("og:title"), description: tags.get("og:description"), image };
   if (pathOf(link).startsWith("/products/")) {
-    const data = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
-    const offer = data ? JSON.parse(data).offers : null;
-    if (!offer?.price || !offer.shippingDetails) problems.push("no product search data with price and shipping");
-    else result.price = `${offer.price} ${offer.priceCurrency}, ships ${offer.shippingDetails.shippingDestination.map((d: { addressCountry: string }) => d.addressCountry).join("+")} for ${offer.shippingDetails.shippingRate.value}`;
+    const search = productSearchData(html);
+    problems.push(...search.problems);
+    result.price = search.price;
   }
 
   if (image) {
@@ -111,7 +141,10 @@ async function main() {
   process.exit(failed > 0 ? 1 : 0);
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+// Runs only when started as a script, so tests can import productSearchData.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}

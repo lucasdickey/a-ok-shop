@@ -57,7 +57,7 @@ export async function getOrder(orderId: string): Promise<MPPOrder | null> {
     const raw = await redisClient.get(`mpp:order:${orderId}`);
     return raw ? (JSON.parse(raw) as MPPOrder) : null;
   } catch (error) {
-    console.error('[MPP] Error reading order:', error);
+    console.error('[MPP] Error reading order:', orderId, errorForLog(error));
     return null;
   }
 }

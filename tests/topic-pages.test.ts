@@ -53,7 +53,7 @@ const NAMED: Record<TopicPageId, Record<string, string>> = {
     "long context": "a-ok-long-context-tee",
     "world models": "a-ok-world-model-tee",
     scaling: "a-ok-scaled-up-tee",
-    "inside a model": "a-ok-operator-turnaround-hoodie",
+    "inside a model": "a-ok-knowledge-graph-tee",
   },
   "software-engineer-shirts": {
     serverless: "a-ok-serverless-tee",
@@ -375,7 +375,7 @@ test("the shared page draws the shop's own delivery wording, its cards, and both
   }
 });
 
-test("the sitemap dates the gift guide and the six topic pages by their last rewording, not the build", () => {
+test("the sitemap dates the gift guide and the six topic pages no earlier than their last rewording, not the build", () => {
   const addresses = ["/gift-guide", "/llm-shirts", "/ai-agent-shirts", "/gifts-for-data-scientists", ...TOPIC_PAGES.map((page) => page.path)];
   assert.equal(addresses.length, 7);
   assert.match(TOPIC_PAGES_REWORDED, /^\d{4}-\d{2}-\d{2}$/);
@@ -384,6 +384,8 @@ test("the sitemap dates the gift guide and the six topic pages by their last rew
   const entries = sitemap();
   for (const address of addresses) {
     const entry = entries.find((e) => e.url === `${SITE_URL}${address}`);
-    assert.equal(entry?.lastModified, TOPIC_PAGES_REWORDED, address);
+    // A newer list or product can move it later (tests/sitemap-page-dates.test.ts), never earlier.
+    assert.match(String(entry?.lastModified), /^\d{4}-\d{2}-\d{2}$/, address);
+    assert.ok(String(entry?.lastModified) >= TOPIC_PAGES_REWORDED, address);
   }
 });

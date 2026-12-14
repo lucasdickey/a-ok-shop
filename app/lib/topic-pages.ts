@@ -108,6 +108,10 @@ export const MACHINE_LEARNING_SHIRTS: TopicPage = {
           joke: "Gradient descent rolls downhill toward the lowest error it can find. The ape stopped in the first comfortable dip; a deeper bowl sits next door.",
         },
         {
+          handle: "a-ok-backprop-tee",
+          joke: "Backpropagation passes each error back through the network so every layer can adjust. To a gardener, propagation means rooting a cutting. The ape carries his on his back.",
+        },
+        {
           handle: "a-ok-fine-tuning-tee",
           joke: "Fine-tuning takes a trained model and adjusts it slightly for a new job. Drawn as a service manual: a screwdriver, one red screw, a fraction of a turn.",
         },
@@ -195,6 +199,10 @@ export const AI_RESEARCHER_SHIRTS: TopicPage = {
           handle: "a-ok-scaled-up-tee",
           joke: "A good part of recent progress came from making models bigger. A three-frame power-up: the ape triples in size, and the cap stays the same.",
         },
+        {
+          handle: "a-ok-distilled-tee",
+          joke: "Distillation trains a small model to match a large one's answers. A copper still boils the ape down to pocket size and bottles him, cap, headphones and stunned look intact.",
+        },
       ],
     },
     {
@@ -206,13 +214,16 @@ export const AI_RESEARCHER_SHIRTS: TopicPage = {
           handle: "a-ok-all-angles-tee",
           joke: "An evaluation tests a model from a few angles. Here: front, side and back of the ape in one graphic, and the confidence to call that a complete assessment.",
         },
+        // The Operator Turnaround hoodie is off sale until its art is redrawn; restore its pick here when it is back:
+        // { handle: "a-ok-operator-turnaround-hoodie", joke: "A turnaround sheet shows a character from every side. The ape, documented front, side and back, and his reasoning still nowhere in view." },
         {
-          handle: "a-ok-operator-turnaround-hoodie",
-          joke: "A turnaround sheet shows a character from every side. The ape, documented front, side and back, and his reasoning still nowhere in view.",
+          handle: "a-ok-deepfake-hoodie",
+          joke: "Some evaluations ask whether anyone can tell a model's output from the real thing. The ape holds up a mask of his own face on a stick, and the two are hard to tell apart.",
         },
         {
-          handle: "a-ok-embodied-tee",
-          joke: "What is actually driving the machine? In the glass dome where a robot's head should be, the ape sits working the levers.",
+          // In place of the Embodied tee, so that fewer than half of this page's picks are also the gift guide's.
+          handle: "a-ok-voice-mode-tee",
+          joke: "Interpretability opens a model up to see what is making the sound. In this service cutaway of the ape, the open mouth turns out to be the front of a red loudspeaker.",
         },
         {
           handle: "a-ok-knowledge-graph-tee",
@@ -262,6 +273,10 @@ export const SOFTWARE_ENGINEER_SHIRTS: TopicPage = {
         {
           handle: "a-ok-runtime-tee",
           joke: "Runtime is where a program runs, and how long it lasts. The ape stands very still, a red wind-up key in his back.",
+        },
+        {
+          handle: "a-ok-sovereign-tee",
+          joke: "Sovereign AI means a country runs its own models on servers inside its own borders. The ape sits crowned on a throne made of one server rack.",
         },
       ],
     },

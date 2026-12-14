@@ -11,8 +11,8 @@
           "metadata": {
             "size": "XS",
             "color": "Beige",
-            "variantId": "gid://a-ok/ProductVariant/46776423252187",
-            "sku": ""
+            "variantId": "gid://a-ok/ProductVariant/47200000005018",
+            "sku": "printful-9554"
           }
         },
         "unit_amount": 5000
@@ -25,7 +25,8 @@
   "cancel_url": "https://a-ok.ai/products",
   "shipping_address_collection": {
     "allowed_countries": [
-      "US"
+      "US",
+      "CA"
     ]
   },
   "shipping_options": [
@@ -46,11 +47,8 @@
     "source": "a-ok-shop-catalog"
   },
   "custom_text": {
-    "shipping_address": {
-      "message": "We can't yet promise delivery to Canada within two weeks for Hallucinated Keystrokes Tee in Beige, so this order ships to US addresses only."
-    },
     "submit": {
-      "message": "Made to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US. In all, allow up to 12 business days in the US."
+      "message": "Made to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US and 6-9 in Canada. In all, allow up to 12 business days in the US and 11 in Canada."
     }
   },
   "branding_settings": {

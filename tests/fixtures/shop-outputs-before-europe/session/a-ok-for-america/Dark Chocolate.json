@@ -4,7 +4,7 @@
       "price_data": {
         "currency": "usd",
         "product_data": {
-          "name": "A-OK For America - Dark Chocolate / S",
+          "name": "A-OK For America Hoodie - Dark Chocolate / S",
           "images": [
             "https://a-ok.ai/images/products/a-ok-for-america-biz-rendered.png"
           ],
@@ -47,7 +47,7 @@
   },
   "custom_text": {
     "shipping_address": {
-      "message": "We can't yet promise delivery to Canada within two weeks for A-OK For America in Dark Chocolate, so this order ships to US addresses only."
+      "message": "We can't yet promise delivery to Canada within two weeks for A-OK For America Hoodie in Dark Chocolate, so this order ships to US addresses only."
     },
     "submit": {
       "message": "Made to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US. In all, allow up to 12 business days in the US."
