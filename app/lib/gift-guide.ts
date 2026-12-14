@@ -14,11 +14,12 @@ import { isUsOnly, usOnlyColors, usOnlyPlace } from "@/app/lib/us-only";
  * printed on a garment whose maker is on a labour group's list are picked (isFairMade in
  * app/lib/fair-made.ts), the owner's no-sweatshop rule.
  *
- * Product links carry the visit tag GIFT_GUIDE_SOURCE_TAG (app/lib/source-tag.ts), so an order
+ * A click on a product link keeps the visit tag GIFT_GUIDE_SOURCE_TAG (app/lib/source-tag.ts) for the
+ * visit (the link's address stays plain), so an order
  * that started from the guide shows "Came from: gift-guide" in the owner's order email.
  */
 
-/** The visit tag on the guide's product links. */
+/** The visit tag a click on the page's product links keeps. */
 export const GIFT_GUIDE_SOURCE_TAG = "gift-guide";
 
 /** The guide's address. */

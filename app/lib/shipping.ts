@@ -18,6 +18,15 @@ export const FREE_SHIPPING_THRESHOLD_CENTS = 5000;
 export const FLAT_SHIPPING_CENTS = 999;
 
 /**
+ * A download (tagged "digital" in the catalog, like the machine-payable sticker): nothing is printed or
+ * shipped, so the agent purchase charges it no shipping and its page names no shipping, country or
+ * delivery date.
+ */
+export function shipsNothing(product: { tags?: readonly string[] }): boolean {
+  return (product.tags ?? []).some((tag) => tag.toLowerCase() === "digital");
+}
+
+/**
  * Express shipping, to US addresses only (US dollars, in cents): EXPRESS_SHIPPING_CENTS for the first
  * piece, plus EXPRESS_EXTRA_TEE_CENTS for each further tee and EXPRESS_EXTRA_HEAVY_CENTS for each
  * further hoodie or sweatshirt (expressShippingCents). Always charged: free shipping from

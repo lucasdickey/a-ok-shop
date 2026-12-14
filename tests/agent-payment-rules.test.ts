@@ -3,17 +3,24 @@
 // - the 402: a signed, expiring payment request, Cache-Control: no-store, an RFC 9457 body;
 // - a payment request echoed whole is checked: ours, unaltered, unexpired, for this order;
 // - the receipt: base64url JSON with method, reference, status and timestamp;
-// - an empty POST, as a register's probe sends, gets a 402 (a sample request for one sticker);
-// - /openapi.json describes the route.
+// - an empty POST, as a register's probe sends, gets a 402 (a sample request for one sticker), and
+//   so does an unpaid order naming no product of ours, which pays for nothing when sent back;
+// - the payment request names its recipient, the shop's Stripe network profile;
+// - /openapi.json describes the route, with a highest price no order passes.
 // Stripe is a stand-in: no payment is made.
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
-import { getProductByHandle } from "@/app/lib/catalog";
+import { readFileSync } from "node:fs";
+import { getAgentProducts, getProductByHandle } from "@/app/lib/catalog";
+import { shipsNothing } from "@/app/lib/shipping";
+import { buildProductJsonLd } from "@/app/lib/agent-docs";
+import { productQuestions } from "@/app/lib/product-questions";
 import { getStripeClient } from "@/app/lib/stripe-client";
 import { canonicalJson, issueChallenge, verifyChallenge } from "@/app/lib/mpp-challenge";
 import { POST } from "@/app/api/mpp/purchase/route";
 import { GET as openapi } from "@/app/openapi.json/route";
+import { GET as mppProducts } from "@/app/api/mpp/products/route";
 
 process.env.STRIPE_SECRET_KEY = "sk_test_payment_rules";
 process.env.STRIPE_NETWORK_ID = "profile_test_rules";
@@ -92,6 +99,7 @@ test("the 402 carries a signed, expiring payment request, no-store, and a proble
   assert.equal(request.amount, "50");
   assert.equal(request.currency, "usd");
   assert.deepEqual(request.methodDetails, { networkId: "profile_test_rules", paymentMethodTypes: ["card"] });
+  assert.equal(request.recipient, "profile_test_rules", "the payee: the Stripe network profile, as link-cli reads it");
 
   const body = await response.json();
   assert.equal(body.type, "https://paymentauth.org/problems/payment-required");
@@ -147,7 +155,7 @@ test("two 402s for the same order differ only in id and expires, so a wallet's c
     assert.notEqual(second.expires, first.expires);
     assert.ok(verifyChallenge(first).ok && verifyChallenge(second).ok);
     const request = JSON.parse(Buffer.from(first.request, "base64url").toString("utf8"));
-    assert.deepEqual(Object.keys(request).sort(), ["agentId", "amount", "currency", "description", "items", "methodDetails"]);
+    assert.deepEqual(Object.keys(request).sort(), ["agentId", "amount", "currency", "description", "items", "methodDetails", "recipient"]);
 
     // The payment request the owner approved still pays, once.
     const paid = await POST(post(teeOrder, credential(first)));
@@ -213,9 +221,78 @@ test("an empty POST, as a register's probe sends, gets a 402 for one sticker", a
     // With a payment credential, an empty order is still refused: there is nothing to pay for.
     const paying = await POST(post({}, credential({ id: "x" })));
     assert.equal(paying.status, 400);
-    // A malformed order is still a 400, naming what is wrong.
+    // An order with no lines names no product either: unpaid, it gets the sample, naming what is wrong.
     const malformed = await POST(post({ items: [] }));
-    assert.equal(malformed.status, 400);
+    assert.equal(malformed.status, 402);
+    assert.match((await malformed.json()).error, /`items` must be a non-empty array/);
+  });
+  assert.equal(charged.length, 0);
+});
+
+// What a register might build from the schema in /openapi.json: every field, filled with its type's
+// stand-in. It names no product of ours, and its address fails too.
+const madeUpOrder = {
+  items: [{ handle: "string", variantId: "string", quantity: 1, size: "XS", color: "string" }],
+  email: "user@example.com",
+  shipping: { name: "string", address: { line1: "string", line2: "string", city: "string", state: "string", postal_code: "string", country: "string" } },
+  agentId: "string",
+  currency: "USD",
+  dry_run: false,
+};
+
+test("an unpaid order naming no product of ours gets the sample 402, which pays for nothing", async () => {
+  await quietly(async () => {
+    const orders: Array<[string, unknown, RegExp]> = [
+      ["made up from the schema", madeUpOrder, /shipping\.address\.country/],
+      ["an unknown product", { items: [{ handle: "string", variantId: "string", quantity: 1 }] }, /^Product not found: string/],
+      ["a field the shop doesn't read", { items: [{ handle: "string", variantId: "string", quantity: 1 }], probe: true }, /^Unknown field "probe"/],
+      ["not an order at all", "[1, 2, 3]", /`items` must be a non-empty array/],
+    ];
+    for (const [label, order, why] of orders) {
+      const response = await POST(post(order));
+      assert.equal(response.status, 402, label);
+      assert.equal(response.headers.get("Cache-Control"), "no-store", label);
+      const challenge = challengeOf(response);
+      assert.ok(verifyChallenge(challenge).ok, label);
+      const request = JSON.parse(Buffer.from(challenge.request, "base64url").toString("utf8"));
+      assert.equal(request.amount, "50", label);
+      assert.deepEqual(request.items, [{ handle: "a-ok-machine-payable-sticker", variantId: sticker.id, quantity: 1 }], label);
+      const body = await response.json();
+      assert.equal(body.type, "https://paymentauth.org/problems/payment-required", label);
+      assert.match(body.error, why, label);
+      assert.match(body.error, /Nothing was charged\.$/, label);
+      assert.doesNotMatch(body.error, /Nothing was charged\.? Nothing was charged/, label);
+      assert.ok(body.detail.includes(body.error), `${label}: the detail names the refusal`);
+
+      // The shopper's answer to the same order: a dry run still gets the refusal itself.
+      const dryRequest = new NextRequest("https://a-ok.ai/api/mpp/purchase?dry_run=1", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: typeof order === "string" ? order : JSON.stringify({ ...(order as object), dry_run: undefined }),
+      });
+      const dry = await POST(dryRequest);
+      assert.ok(dry.status === 400 || dry.status === 404, `${label}: a dry run is refused plainly, not ${dry.status}`);
+      const refusal = (await dry.json()).error;
+
+      // Paid back, whole or by id, with that same order: the same refusal, before any charge.
+      for (const echo of [challenge, { id: challenge.id }]) {
+        const paying = await POST(post(order, credential(echo)));
+        assert.ok(paying.status === 400 || paying.status === 404, `${label}: a credential is refused, not ${paying.status}`);
+        assert.equal((await paying.json()).error, refusal, `${label}: the same refusal a shopper sees`);
+      }
+    }
+  });
+  assert.equal(charged.length, 0, "nothing was charged");
+});
+
+test("an order naming a product of ours keeps its plain refusal, paid or not", async () => {
+  await quietly(async () => {
+    const noSize = await POST(post({ ...teeOrder, items: [{ ...teeItem, size: undefined }] }));
+    assert.equal(noSize.status, 400);
+    assert.match((await noSize.json()).error, /^Choose a size for/);
+    const wrongVariant = await POST(post({ ...teeOrder, items: [{ ...teeItem, variantId: "string" }] }));
+    assert.equal(wrongVariant.status, 404);
+    assert.equal((await wrongVariant.json()).error, "Variant not found: string");
   });
   assert.equal(charged.length, 0);
 });
@@ -230,6 +307,8 @@ test("/openapi.json describes the purchase route for discovery", async () => {
   const operation = doc.paths["/api/mpp/purchase"].post;
   assert.ok(operation.summary);
   assert.equal(operation["x-payment-info"].price.mode, "dynamic");
+  assert.equal(operation["x-payment-info"].price.min, "0.50");
+  assert.match(operation["x-payment-info"].price.max, /^\d+\.\d\d$/);
   assert.deepEqual(operation["x-payment-info"].protocols, [{ mpp: { method: "stripe", intent: "charge", currency: "USD" } }]);
   assert.equal(operation["x-payment-info"].offers[0].method, "stripe");
   assert.equal(operation.responses["402"].description, "Payment Required");
@@ -240,4 +319,68 @@ test("/openapi.json describes the purchase route for discovery", async () => {
   const answer = await quietly(() => POST(post(content.example)));
   assert.equal(answer.status, 402);
   assert.equal((await answer.json()).amount, 50);
+});
+
+test("/openapi.json's highest price is no cap: the largest order the route takes stays within it", async () => {
+  const doc = await openapi().json();
+  const max = Math.round(parseFloat(doc.paths["/api/mpp/purchase"].post["x-payment-info"].price.max) * 100);
+  // The dearest variant on sale, at the most of each line, on every line the route takes.
+  const dearest = getAgentProducts()
+    .flatMap((product) => product.variants.edges.map((edge) => ({ product, variant: edge.node })))
+    .filter(({ variant }) => variant.availableForSale)
+    .sort((a, b) => parseFloat(b.variant.price.amount) - parseFloat(a.variant.price.amount))[0];
+  const size = dearest.variant.selectedOptions?.find((option) => option.name.toLowerCase() === "size")?.value;
+  const line = { handle: dearest.product.handle, variantId: dearest.variant.id, quantity: 20, ...(size ? { size } : {}) };
+  const order = { items: Array.from({ length: 40 }, () => line), email: "buyer@example.com", shipping: address, dry_run: true };
+  const quote = await quietly(() => POST(post(order)));
+  assert.equal(quote.status, 200, "the route takes it");
+  const { total_cents } = await quote.json();
+  assert.ok(total_cents <= max, `${total_cents} cents is within the highest price, ${max}`);
+  assert.ok(max - total_cents <= 1599, "and the highest price is no more than a shipping fee above it");
+});
+
+test("the product list claims only what the purchase takes: a Stripe shared payment token, no crypto or x402", async () => {
+  const response = await mppProducts(new NextRequest("https://a-ok.ai/api/mpp/products"));
+  const { products } = (await response.json()) as { products: Array<{ handle: string; capabilities: unknown }> };
+  assert.ok(products.length > 0);
+  for (const product of products) {
+    assert.deepEqual(product.capabilities, { paymentProtocols: ["stripe-mpp"], methods: ["spt"] }, product.handle);
+  }
+
+  // A Tempo (crypto) credential is refused, and nothing is charged.
+  const tempo = `Payment ${Buffer.from(JSON.stringify({ challenge: "x", payload: { tempo_tx_hash: "0xabc" } })).toString("base64url")}`;
+  const refused = await quietly(() => POST(post(stickerOrder, tempo)));
+  assert.equal(refused.status, 400);
+  assert.equal(charged.length, 0);
+});
+
+test("a download ships nothing: the purchase charges no shipping and its page names none", async () => {
+  const stickerProduct = getProductByHandle("a-ok-machine-payable-sticker")!;
+  assert.ok(shipsNothing(stickerProduct), "the sticker is a download");
+  for (const product of getAgentProducts().filter((p) => p.handle !== stickerProduct.handle)) {
+    assert.equal(shipsNothing(product), false, `${product.handle} ships, so its page keeps its shipping lines`);
+  }
+
+  const quote = async (order: object) =>
+    (await (await quietly(() => POST(post({ ...order, dry_run: true })))).json()) as { shipping_cents: number };
+  assert.equal((await quote(stickerOrder)).shipping_cents, 0);
+  assert.ok((await quote(teeOrder)).shipping_cents > 0, "a tee alone pays shipping");
+
+  // The page puts the shipping notice, shipping price and Christmas note behind shipsNothing.
+  const page = readFileSync("app/products/[handle]/ProductPageClient.tsx", "utf8");
+  const gate = page.indexOf("{shipsNothing(product) ? (");
+  assert.ok(gate > 0, "the page asks shipsNothing");
+  for (const piece of ["<ShippingNotice", "productShippingLine(", "<ChristmasOrderBy"]) {
+    const at = page.indexOf(piece);
+    assert.ok(at > gate && page.indexOf(piece, at + 1) === -1, `${piece} shows only for what ships`);
+  }
+
+  // Its questions and search markup give no delivery date, shipping price or returns rule either.
+  assert.match(readFileSync("app/products/[handle]/page.tsx", "utf8"), /download: shipsNothing\(product\)/);
+  const base = { handle: stickerProduct.handle, priceCents: 50, colors: [], isClothing: false, garment: null, sizeChart: null };
+  const questions = productQuestions({ ...base, now: new Date("2026-12-20T12:00:00Z"), download: true });
+  assert.deepEqual(questions.map((q) => q.id), ["arrive", "agent"]);
+  assert.doesNotMatch(JSON.stringify(questions), /\$9\.99|Christmas|business days|address in/);
+  assert.equal(buildProductJsonLd(stickerProduct).offers.shippingDetails.length, 0);
+  assert.ok(buildProductJsonLd(tee).offers.shippingDetails.length > 0, "a tee keeps its shipping details");
 });

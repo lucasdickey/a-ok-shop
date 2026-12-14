@@ -1,6 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from "crypto";
-import { findCatalogVariant, type PrintfulLibraryFile } from "@/app/lib/catalog";
-import { isMonthlyDealVariant } from "@/app/lib/monthly-deal";
+import { findCatalogVariant, type PrintfulDesign, type PrintfulLibraryFile } from "@/app/lib/catalog";
+import { MONTHLY_DEAL_PRINTFUL, isMonthlyDealVariant, monthlyDealVariantId } from "@/app/lib/monthly-deal";
 import { getClothingSizes, isClothing } from "@/app/lib/sizes";
 import { SITE_URL } from "@/app/lib/site";
 import { cleanGiftMessage, giftMessageStretches } from "@/app/lib/gift-message";
@@ -258,9 +258,7 @@ function mapLine(
   settings: PrintfulSettings
 ): { item: PrintfulItem } | null | { reason: string } {
   const label = line.name || "An item";
-  if (isMonthlyDealVariant(line.variantId)) {
-    return { reason: `${label}: the monthly deal isn't linked to a Printful product` };
-  }
+  if (isMonthlyDealVariant(line.variantId)) return mapMonthlyDealLine(line, label, settings);
   const found = findCatalogVariant(line.variantId);
   if (!found) return { reason: `${label}: not found in the shop's catalog` };
   const { product, variant } = found;
@@ -291,9 +289,41 @@ function mapLine(
 
   const design = product.printful;
   if (!design) return { reason: `${label}: no print file on record for ${product.handle}` };
+  return printfulItem(line, label, Number(printfulVariant), design, variantColor ?? line.color, settings);
+}
 
+/**
+ * A monthly-deal line (app/lib/monthly-deal.ts, MONTHLY_DEAL_PRINTFUL): its Printful variant is looked up by the
+ * line's own size and colour, which must be the ones its deal line id names, or the line goes by hand.
+ */
+function mapMonthlyDealLine(
+  line: FulfilmentOrder["items"][number],
+  label: string,
+  settings: PrintfulSettings
+): { item: PrintfulItem } | { reason: string } {
+  const { size, color } = line;
+  if (!size || !color || line.variantId !== monthlyDealVariantId(size, color)) {
+    return { reason: `${label}: the monthly deal line's size and colour don't match what was bought` };
+  }
+  const sizes = Object.prototype.hasOwnProperty.call(MONTHLY_DEAL_PRINTFUL.variants, color) ? MONTHLY_DEAL_PRINTFUL.variants[color] : undefined;
+  const variantId = sizes && Object.prototype.hasOwnProperty.call(sizes, size) ? sizes[size] : undefined;
+  if (!variantId || !Number.isSafeInteger(variantId)) {
+    return { reason: `${label}: the monthly deal has no Printful variant on record for ${color} ${size}` };
+  }
+  return printfulItem(line, label, variantId, MONTHLY_DEAL_PRINTFUL.design, color, settings);
+}
+
+/** The Printful item for one line once its Printful variant and design are known, or why it can't be sent. */
+function printfulItem(
+  line: FulfilmentOrder["items"][number],
+  label: string,
+  printfulVariant: number,
+  design: PrintfulDesign,
+  color: string,
+  settings: PrintfulSettings
+): { item: PrintfulItem } | { reason: string } {
   const item: PrintfulItem = {
-    variant_id: Number(printfulVariant),
+    variant_id: printfulVariant,
     quantity: line.quantity,
     name: line.name,
     retail_price: (line.amountTotal / Math.max(line.quantity, 1) / 100).toFixed(2),
@@ -332,7 +362,6 @@ function mapLine(
     return { item: { ...item, files: [{ type: "front", id, position: { ...position, limit_to_print_area: true } }] } };
   }
 
-  const color = variantColor ?? line.color;
   const path = design.files[color];
   if (!path) return { reason: `${label}: no print file on record for ${color}` };
   if (!isPrintFilePath(path)) return { reason: `${label}: the print file path ${path} isn't in the archive's merch folder` };

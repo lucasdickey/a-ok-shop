@@ -72,7 +72,8 @@ export const CHRISTMAS_RULES: Readonly<Record<number, ChristmasRule>> = {
 
 /**
  * Products with no Printful delivery time on record, so no date is given for them anywhere:
- * the monthly-deal hoodie (blank unrecorded) and the sticker (no Printful product named). Any other
+ * the monthly-deal hoodie (linked to the Gildan 18500 since 14 December 2026, but given no dates yet, so its
+ * page keeps today's wording) and the sticker (no Printful product named). Any other
  * garment's slowest time is in SLOWEST_BUSINESS_DAYS: Hallucinated Keystrokes (Bella + Canvas 3001) and
  * the 2034 Prophecy hoodie (Gildan 18500) left this list once #261 named their blanks, and the
  * Ape-ocalypse hoodie (Gildan 18500) once its Printful link did. A cart line with no handle yet counts
@@ -243,6 +244,51 @@ export function christmasGiftCardLine(
   options: ChristmasLineOptions = {}
 ): string | null {
   return christmasSentences(lines, now, options)?.late ? CHRISTMAS_GIFT_CARD_LINE : null;
+}
+
+/*
+ * The A–OK gift card (app/lib/gift-code.ts, its page at /gift-card) needs no shipping: it is a code
+ * shown as soon as it is paid. So while gift cards are on sale (SELL_GIFT_CARDS, read on the server
+ * when the site is built and handed down by app/layout.tsx), a shopper told that an order may not
+ * arrive by Christmas is offered one in the same place, on exactly the days that sentence shows.
+ * Switched off, nothing here shows, and the Christmas notices are as before.
+ *
+ * Not where the page already offers it or can't sell it: the gift guide's header names the gift card
+ * just below its Christmas line; the agents page is for AI agents, which buy through their own route
+ * and can't buy a gift card; team orders are for many shirts at once.
+ */
+
+/** The gift card's page: the same path as GIFT_CARD_PATH in app/lib/gift-code.ts, which the browser can't import. */
+export const GIFT_CARD_OFFER_PATH = "/gift-card";
+
+/** The offer's words around its link, calm and plain: "An A–OK gift card arrives at once: ..." */
+export const GIFT_CARD_OFFER_LINK_TEXT = "A–OK gift card";
+export const GIFT_CARD_OFFER_AFTER = " arrives at once: a code you get as soon as you pay, to print or send on.";
+export const GIFT_CARD_OFFER_TEXT = `An ${GIFT_CARD_OFFER_LINK_TEXT}${GIFT_CARD_OFFER_AFTER}`;
+
+/** Placements of the Christmas line that never offer the gift card (see above). */
+export const NO_GIFT_CARD_OFFER_PLACEMENTS: ReadonlySet<string> = new Set(["gift_guide", "agents_page", "team_orders"]);
+
+export type GiftCardOfferOptions = ChristmasLineOptions & {
+  /** Whether gift cards are on sale (giftCardsOn() on the server). Off unless true. */
+  giftCardsOn: boolean;
+  /** Where the line is (ChristmasOrderBy's placement); none for the "Before you order" note. */
+  placement?: string;
+};
+
+/**
+ * Whether to offer the gift card with the Christmas notice for these lines now: only with gift cards
+ * on sale, outside the placements above, and only while the "may not arrive by Christmas" sentence
+ * shows for them (the same dates and Eastern midnight as christmasGiftCardLine).
+ */
+export function christmasGiftCardOffer(
+  lines: readonly DeliveryLine[],
+  now: Date,
+  { giftCardsOn, placement, ...options }: GiftCardOfferOptions
+): boolean {
+  if (giftCardsOn !== true) return false;
+  if (placement !== undefined && NO_GIFT_CARD_OFFER_PLACEMENTS.has(placement)) return false;
+  return christmasSentences(lines, now, options)?.late != null;
 }
 
 /*

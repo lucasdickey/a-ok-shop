@@ -301,7 +301,7 @@ test("a card's color gives way only when it must: with every color taken, it sti
   assert.equal(teamCardColor(product, new Set(["Red", "Green", "Black", "Navy"])), "White");
 });
 
-test("the page's product links carry its visit tag", () => {
+test("a click on the page's links keeps its visit tag; the links themselves carry none", () => {
   assert.equal(TEAM_ORDERS_SOURCE_TAG, "team");
   assert.equal(parseSourceTag(TEAM_ORDERS_SOURCE_TAG), TEAM_ORDERS_SOURCE_TAG);
   const link = withSourceTag("/products/a-ok-sharded-tee?color=Black", TEAM_ORDERS_SOURCE_TAG);
@@ -310,7 +310,9 @@ test("the page's product links carry its visit tag", () => {
   const page = read("app/team-orders/page.tsx");
   assert.match(page, /sourceTag=\{TEAM_ORDERS_SOURCE_TAG\}/);
   assert.match(page, /color=\{item\.color\}/);
-  assert.match(page, /withSourceTag\("\/products", TEAM_ORDERS_SOURCE_TAG\)/);
+  assert.doesNotMatch(page, /withSourceTag|sourceTag=\{TEAM_ORDERS_SOURCE_TAG\}\s+\/>/);
+  assert.match(page, /<Link href="\/products" className=\{LINK\}>/);
+  assert.match(read("app/team-orders/TeamOrdersTracker.tsx"), /if \(href\.startsWith\('\/products'\)\) \{\s*rememberSourceTagIfNone\(sourceTag\);/);
   assert.match(page, /<TeamOrdersTracker sourceTag=\{TEAM_ORDERS_SOURCE_TAG\}>/);
 });
 

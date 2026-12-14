@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { getStripeClient } from "@/app/lib/stripe-client";
 import { hasRunOnce, runOnce, withLock } from "@/app/lib/kv";
-import { getProductByHandle, isSameId } from "@/app/lib/catalog";
+import { getProductByHandle, isSameId, orderDownloads, type OrderDownload } from "@/app/lib/catalog";
 import {
   formatAmount,
   listAllLineItems,
@@ -393,13 +393,21 @@ function generateOrderEmailText(orderData: any, storeName: string) {
     lines.push("", "Items:", ...items.map((item) => `- ${item}`));
   }
 
-  lines.push("", orderEmailDeliveryLine(orderData.placingDays, orderData.shipsTo));
+  const downloads: OrderDownload[] = orderData.downloads ?? [];
+  for (const file of downloads) {
+    lines.push("", `Download your ${file.title}: ${file.url}`);
+  }
+  // An order of downloads alone has nothing made or delivered.
+  if (!orderData.downloadsOnly) {
+    lines.push("", orderEmailDeliveryLine(orderData.placingDays, orderData.shipsTo));
+  }
 
   return lines.join("\n");
 }
 
 function generateOrderEmailHTML(orderData: any, storeName: string) {
   const items = formatOrderItems(orderData.items);
+  const downloads: OrderDownload[] = orderData.downloads ?? [];
   const itemList = items.length > 0
     ? `<ul>${items.map((item) => `<li>${item}</li>`).join("")}</ul>`
     : "";
@@ -412,7 +420,8 @@ function generateOrderEmailHTML(orderData: any, storeName: string) {
       ${orderData.amountTax > 0 ? `<p><strong>Tax:</strong> ${formatAmount(orderData.amountTax)}</p>` : ""}
       ${orderData.amountShipping > 0 ? `<p><strong>Shipping:</strong> ${formatAmount(orderData.amountShipping)}</p>` : ""}
       ${itemList}
-      <p>${orderEmailDeliveryLine(orderData.placingDays, orderData.shipsTo)}</p>
+      ${downloads.map((file) => `<p>Download your ${file.title}: <a href="${file.url}">${file.url}</a></p>`).join("")}
+      ${orderData.downloadsOnly ? "" : `<p>${orderEmailDeliveryLine(orderData.placingDays, orderData.shipsTo)}</p>`}
     </div>
   `;
 }
@@ -439,8 +448,9 @@ async function sendConfirmationEmail(orderData: any) {
     return;
   }
 
-  // A link to the printable gift card (app/lib/gift-card.ts), after the order details.
-  const giftCard = giftCardEmailLine(orderData.paymentIntentId || orderData.sessionId);
+  // A link to the printable gift card (app/lib/gift-card.ts), after the order details. Not for an order
+  // of downloads alone: nothing is on its way.
+  const giftCard = orderData.downloadsOnly ? null : giftCardEmailLine(orderData.paymentIntentId || orderData.sessionId);
 
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -519,6 +529,8 @@ async function handleMPPPaymentSucceeded(stripeClient: Stripe, paymentIntent: St
   // and doesn't hold up the order; the next retry, if there is one, tries it again.
   if (customerEmail) {
     const items = parseMPPItems(paymentIntent.metadata);
+    // A download (the machine-payable sticker) is handed over in the email too, as a link to its file.
+    const downloads = orderDownloads(items);
     const confirmation = {
       paymentIntentId: paymentIntent.id,
       source: 'mpp-agent',
@@ -532,6 +544,9 @@ async function handleMPPPaymentSucceeded(stripeClient: Stripe, paymentIntent: St
       shipsTo: mppShippingCountries(items, paymentIntent.shipping?.address?.country),
       // The wait to place the order drops out only when every item can reach Printful with nobody placing it.
       placingDays: mppPlacingDays(paymentIntent),
+      downloads,
+      // Nothing to make or deliver: the email names no delivery time.
+      downloadsOnly: items.length > 0 && items.every((item) => downloads.some((file) => file.handle === item.handle)),
     };
     await runOnce(`mpp-confirmation:${paymentIntent.id}`, () => sendConfirmationEmail(confirmation)).catch((error) =>
       console.error('[MPP] Confirmation email not sent:', errorForLog(error))

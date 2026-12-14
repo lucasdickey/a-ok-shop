@@ -18,11 +18,12 @@ import { MAKERS } from "@/app/lib/product-questions";
  * labour group's list (isFairMade in app/lib/fair-made.ts). Each keeps the one-line explanation a
  * topic page already gives it, so the shop explains a shirt the same way everywhere.
  *
- * Product links carry the visit tag PRESS_SOURCE_TAG (app/lib/source-tag.ts), so an order that started
+ * A click on a product link keeps the visit tag PRESS_SOURCE_TAG (app/lib/source-tag.ts) for the
+ * visit (the link's address stays plain), so an order that started
  * here shows "Came from: press" in the owner's order email.
  */
 
-/** The visit tag on the page's product links. */
+/** The visit tag a click on the page's product links keeps. */
 export const PRESS_SOURCE_TAG = "press";
 
 /** The page's address. */

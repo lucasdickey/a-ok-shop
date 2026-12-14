@@ -5569,7 +5569,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/46793011757275",
                   "title": "Gray / S",
-                  "sku": "",
+                  "sku": "printful-5610",
                   "price": {
                     "amount": "75.0",
                     "currencyCode": "USD"
@@ -5593,7 +5593,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000004012",
                   "title": "Gray / M",
-                  "sku": "",
+                  "sku": "printful-5611",
                   "price": {
                     "amount": "75.0",
                     "currencyCode": "USD"
@@ -5617,7 +5617,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000004013",
                   "title": "Gray / L",
-                  "sku": "",
+                  "sku": "printful-5612",
                   "price": {
                     "amount": "75.0",
                     "currencyCode": "USD"
@@ -5641,7 +5641,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000004014",
                   "title": "Gray / XL",
-                  "sku": "",
+                  "sku": "printful-5613",
                   "price": {
                     "amount": "75.0",
                     "currencyCode": "USD"
@@ -5665,7 +5665,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000004015",
                   "title": "Gray / 2XL",
-                  "sku": "",
+                  "sku": "printful-5614",
                   "price": {
                     "amount": "75.0",
                     "currencyCode": "USD"
@@ -5864,11 +5864,13 @@
             "files": {
               "Beige": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-print.png",
               "White": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-print.png",
+              "Gray": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-print.png",
               "Navy": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-print-light-ink.png"
             },
             "backFiles": {
               "Beige": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-back-print.png",
               "White": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-back-print.png",
+              "Gray": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-back-print.png",
               "Navy": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-back-print-light-ink.png"
             }
           }
@@ -7807,6 +7809,7 @@
             "mpp",
             "demo"
           ],
+          "download": "/images/a-ok-8bit-retro.png",
           "options": [
             {
               "id": "gid://a-ok/ProductOption/11057800999999",

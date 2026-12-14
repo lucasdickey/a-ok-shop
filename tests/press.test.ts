@@ -215,12 +215,14 @@ function memoryStorage(initial: Record<string, string> = {}) {
   };
 }
 
-test("product links carry the page's visit tag, one of the shop's own, which never takes a post's credit", () => {
+test("a click on a product link keeps the page's visit tag, one of the shop's own, which never takes a post's credit", () => {
   assert.equal(PRESS_SOURCE_TAG, "press");
   assert.equal(parseSourceTag(PRESS_SOURCE_TAG), PRESS_SOURCE_TAG);
   assert.ok(IN_SHOP_SOURCE_TAGS.has(PRESS_SOURCE_TAG));
   assert.match(page, /<PressTracker sourceTag=\{PRESS_SOURCE_TAG\}>/);
-  assert.match(page, /sourceTag=\{PRESS_SOURCE_TAG\}\s+\/>/);
+  // The cards' links carry no tag (search engines would file the product under it): the tracker keeps it on a click.
+  assert.doesNotMatch(page, /sourceTag=\{PRESS_SOURCE_TAG\}\s+\/>/);
+  assert.match(read("app/press/PressTracker.tsx"), /if \(href\.startsWith\('\/products\/'\)\) \{\s*rememberSourceTagIfNone\(sourceTag\);/);
   assert.match(read("app/press/PressTracker.tsx"), /trackOnceStarted\('press_viewed', \{\}\)/);
 
   const link = withSourceTag("/products/a-ok-long-context-tee", PRESS_SOURCE_TAG);

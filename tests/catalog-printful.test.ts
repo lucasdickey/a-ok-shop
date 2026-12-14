@@ -19,11 +19,10 @@ const whollyByHand = (product: Product, color: string) =>
 /**
  * Colours of a product with a Printful design that have no print file on record yet, so their orders go
  * to the owner by hand (tests/automatic-orders.test.ts, BY_HAND_COLOURS). Hallucinated Keystrokes has a
- * print file for Black, Beige and Brown; the Ape-ocalypse hoodie's Gray has no Printful grey linked.
+ * print file for Black, Beige and Brown; the Ape-ocalypse hoodie's Gray is linked to Sport Grey since
+ * 14 December 2026. None is waiting today.
  */
-const NO_PRINT_FILE_YET: Record<string, string[]> = {
-  "ape-ocalypse-drip-dress-for-the-unknown": ["Gray"],
-};
+const NO_PRINT_FILE_YET: Record<string, string[]> = {};
 
 describe("catalog data for Printful", () => {
   it("offers every garment only in sizes Printful makes it in (B4)", () => {
@@ -37,7 +36,7 @@ describe("catalog data for Printful", () => {
       }));
       for (const color of colors) {
         // A colour wholly placed by hand (no Printful variant in any size, as the Ape-ocalypse hoodie's
-        // Gray) is fine here; tests/automatic-orders.test.ts names each such colour on purpose.
+        // Gray was until 14 December 2026) is fine here; tests/automatic-orders.test.ts names each such colour on purpose.
         if (whollyByHand(product, color)) continue;
         // Every size the shop offers in this color (a color can lack one, like White XS).
         for (const size of sizesInColor(getClothingSizes(product), sized, color)) {

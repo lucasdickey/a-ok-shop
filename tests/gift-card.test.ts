@@ -300,7 +300,8 @@ test("the buyer's order email links to the card, with no price in the line", () 
   assert.equal(giftCardEmailLine(undefined), null);
 
   const route = read("app/api/stripe/webhook/route.ts");
-  assert.match(route, /const giftCard = giftCardEmailLine\(orderData\.paymentIntentId \|\| orderData\.sessionId\)/);
+  // Every order but one of downloads alone, where nothing is on its way (tests/sticker-download.test.ts).
+  assert.match(route, /const giftCard = orderData\.downloadsOnly \? null : giftCardEmailLine\(orderData\.paymentIntentId \|\| orderData\.sessionId\)/);
   assert.match(route, /html: generateOrderEmailHTML\(orderData, storeName\) \+ \(giftCard\?\.html \?\? ""\)/);
   assert.match(route, /text: \[generateOrderEmailText\(orderData, storeName\), giftCard\?\.text\]/);
 });

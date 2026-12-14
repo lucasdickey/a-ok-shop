@@ -1,7 +1,7 @@
 import type Stripe from "stripe";
 import { isPrintFilePath, printfulThreadColors, type FulfilmentResult } from "@/app/lib/printful";
 import { findCatalogVariant, type PrintfulDesign } from "@/app/lib/catalog";
-import { isMonthlyDealVariant } from "@/app/lib/monthly-deal";
+import { MONTHLY_DEAL, MONTHLY_DEAL_PRINTFUL, isMonthlyDealVariant } from "@/app/lib/monthly-deal";
 import { parseSourceTag } from "@/app/lib/source-tag";
 import { giftMessageFromSession } from "@/app/lib/gift-message";
 import { EXPRESS_COUNTRY, EXPRESS_SPEED, SHIPPING_SPEED_KEY, phoneFromSession } from "@/app/lib/shipping";
@@ -389,6 +389,12 @@ function fileLine(area: string, files: Record<string, string>, color: string): P
  * Printful order is built from (app/lib/printful.ts, mapLine), so a hand order gets what Printful would.
  */
 export function itemPrintFiles(item: OrderItem, find: VariantFinder = findCatalogVariant): ItemPrintFiles {
+  if (isMonthlyDealVariant(item.variantId)) {
+    // The deal's own Printful record (app/lib/monthly-deal.ts): one front file, as its automatic order sends.
+    const heading = [`${item.quantity} × ${MONTHLY_DEAL.title}`, item.color, item.size].filter(Boolean).join(" · ");
+    const design = MONTHLY_DEAL_PRINTFUL.design;
+    return { heading, lines: [fileLine(AREA_NAMES[design.placement], design.files, item.color)] };
+  }
   const found = isMonthlyDealVariant(item.variantId) ? null : find(item.variantId);
   const variantColor = found?.variant.selectedOptions.find((o) => o.name.toLowerCase() === "color")?.value;
   const color = variantColor ?? item.color;

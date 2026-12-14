@@ -11,11 +11,12 @@ import { GIFT_GUIDE_GROUPS, sectionsFromGroups, type GiftGuideGroup, type GiftGu
  * Every pick is printed on a garment whose maker is on an independent labour group's list
  * (isFairMade in app/lib/fair-made.ts): no all-over prints, which have no maker on record.
  *
- * Product links carry the visit tag AGENT_SHIRTS_SOURCE_TAG (app/lib/source-tag.ts), so an order
+ * A click on a product link keeps the visit tag AGENT_SHIRTS_SOURCE_TAG (app/lib/source-tag.ts) for the
+ * visit (the link's address stays plain), so an order
  * that started here shows "Came from: agent-shirts" in the owner's order email.
  */
 
-/** The visit tag on the page's product links. */
+/** The visit tag a click on the page's product links keeps. */
 export const AGENT_SHIRTS_SOURCE_TAG = "agent-shirts";
 
 /** The page's address, in the words people search for. */

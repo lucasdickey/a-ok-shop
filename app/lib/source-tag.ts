@@ -131,7 +131,8 @@ export function forgetLastingSourceTag(lasting: TagStorage | null = deviceStore(
 }
 
 /**
- * Tags that the shop's own links carry, such as the gift guide's product links
+ * The shop's own pages' tags, kept for the visit when a link on the page is clicked (the links
+ * themselves carry no tag, so search engines see one address per product), such as the gift guide's product links
  * (GIFT_GUIDE_SOURCE_TAG in app/lib/gift-guide.ts) and the "Send your agent" page's and its agent
  * guide's (AGENTS_SOURCE_TAG in app/lib/agents-page.ts), the team orders page's
  * (TEAM_ORDERS_SOURCE_TAG in app/lib/team-orders.ts), the LLM shirts page's
@@ -214,10 +215,9 @@ function visitTag(storage: TagStorage | null): string | null {
 }
 
 /**
- * Keeps `tag` for the visit only when the visit has none yet. For a link inside the shop, such as
- * the gift guide's product links (app/lib/gift-guide.ts): moving between pages doesn't reload the
- * site, so the address's tag isn't read on its own, and a post or ad that brought the visitor
- * keeps its credit.
+ * Keeps `tag` for the visit only when the visit has none yet. For a click on a link inside the
+ * shop, such as the gift guide's product links (app/lib/gift-guide.ts), which carry no tag in their
+ * address, so a post or ad that brought the visitor keeps its credit.
  */
 export function rememberSourceTagIfNone(tag: string, storage: TagStorage | null = sessionStore()): void {
   const kept = parseSourceTag(tag);

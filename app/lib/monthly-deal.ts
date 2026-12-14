@@ -1,4 +1,33 @@
+import type { PrintfulDesign } from "@/app/lib/catalog";
 import { CLOTHING_SIZES } from "@/app/lib/sizes";
+import type { GarmentKey } from "@/app/lib/size-charts";
+
+/**
+ * Where the deal is printed. It is the catalog's Day 2 Monkey hoodie (same-vibes-but-more): the same art and
+ * photos, on the same blank, the Gildan 18500 (Printful product 146), with the same front file for every colour
+ * (the print-files archive's record merch/legacy-same-vibes-but-more). Printful variant ids by deal colour and
+ * size: Black and Navy as the catalog's other 18500 hoodies sell them; Heather Grey as Printful's Sport Grey,
+ * the 18500's heather grey (read from Printful's public catalog on 14 December 2026, as for the Drip hoodie's
+ * Gray). The 18500 has no XS, so the deal isn't sold in XS.
+ */
+export const MONTHLY_DEAL_PRINTFUL: { design: PrintfulDesign; variants: Readonly<Record<string, Readonly<Record<string, number>>>> } = {
+  design: {
+    placement: "front",
+    files: {
+      Black: "merch/legacy-same-vibes-but-more/same-vibes-but-more-print.png",
+      Navy: "merch/legacy-same-vibes-but-more/same-vibes-but-more-print.png",
+      "Heather Grey": "merch/legacy-same-vibes-but-more/same-vibes-but-more-print.png",
+    },
+  },
+  variants: {
+    Black: { S: 5530, M: 5531, L: 5532, XL: 5533, "2XL": 5534 },
+    Navy: { S: 5594, M: 5595, L: 5596, XL: 5597, "2XL": 5598 },
+    "Heather Grey": { S: 5610, M: 5611, L: 5612, XL: 5613, "2XL": 5614 },
+  },
+};
+
+/** The deal's blank, for its size chart: the Gildan 18500 that MONTHLY_DEAL_PRINTFUL sends. */
+const MONTHLY_DEAL_GARMENT: GarmentKey = "gildan18500";
 
 /**
  * The current monthly deal. The page shows it and the checkout route prices it from
@@ -11,12 +40,14 @@ export const MONTHLY_DEAL = {
   description: "Simplified. Streamlined. Still A Little Scary. A hoodie designed to reflect the clean, evolving interfaces of modern LLMs with a focus on comfort and style. New look. Same depth. Fully backward compatible.",
   price: 50.0,
   originalPrice: 75.0,
-  images: [
-    "/images/monthly-deals/hoodie-lids-front-modeled.png",
-    "/images/monthly-deals/pullover-hoodie.png",
-    "/images/monthly-deals/hoodie-worn.jpg",
-  ],
-  sizes: [...CLOTHING_SIZES],
+  // Only photos of a colour the deal sells, all in photoColor. The catalog's Day 2 Monkey hoodie (same art and blank)
+  // has one: Black, front. Its other photos, and the deal's own older ones, show Beige (Sand), which the deal doesn't
+  // sell. No photo of Navy or Heather Grey exists yet; the page says "Shown in Black" when one of those is picked.
+  images: ["/images/products/same-vibes-but-more-black-front.webp"],
+  photoColor: "Black",
+  garment: MONTHLY_DEAL_GARMENT,
+  // The sizes its blank is made in (MONTHLY_DEAL_PRINTFUL): S-2XL, as the Gildan 18500 has no XS.
+  sizes: CLOTHING_SIZES.filter((size) => size !== "XS"),
   colors: ["Black", "Navy", "Heather Grey"],
   features: [
     "Cozy fleece interior",

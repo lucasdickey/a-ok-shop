@@ -7,11 +7,12 @@ import { GIFT_GUIDE_GROUPS, sectionsFromGroups, type GiftGuideGroup, type GiftGu
  * only handles and plain lines live here, each product is read from the catalog, so prices stay
  * current, and a product taken off sale, or one with no delivery time on record, drops out.
  *
- * Product links carry the visit tag LLM_SHIRTS_SOURCE_TAG (app/lib/source-tag.ts), so an order
+ * A click on a product link keeps the visit tag LLM_SHIRTS_SOURCE_TAG (app/lib/source-tag.ts) for the
+ * visit (the link's address stays plain), so an order
  * that started here shows "Came from: llm-shirts" in the owner's order email.
  */
 
-/** The visit tag on the page's product links. */
+/** The visit tag a click on the page's product links keeps. */
 export const LLM_SHIRTS_SOURCE_TAG = "llm-shirts";
 
 /** The page's address. */

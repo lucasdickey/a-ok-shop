@@ -3,7 +3,8 @@
  * read from Printful's product pages (Size guide > Product measurements) on 9 December 2026.
  *
  * A product gets a chart only when its garment is known (garmentOf below). Products whose garment no
- * record names (Ape-ocalypse and the monthly deal) get none, rather than a guess. The A-OK cap's garment is known (for its maker) but is one size, so it has
+ * record names get none, rather than a guess. The monthly deal, not a catalog product, names its own
+ * (MONTHLY_DEAL.garment in app/lib/monthly-deal.ts: the Gildan 18500). The A-OK cap's garment is known (for its maker) but is one size, so it has
  * no chart. The Bella + Canvas 3501 long-sleeve tee's measurements were read on 10 December 2026.
  *
  * Kept free of catalog imports: the product page works out the chart on the server and hands the
