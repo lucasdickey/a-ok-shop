@@ -119,6 +119,7 @@ export async function POST(request: NextRequest) {
         ),
       }),
       reuseKey: analyticsId ?? undefined,
+      collectPromotionsConsent: true,
       shipTo,
       express: body?.express === true,
       giftMessage: true,
