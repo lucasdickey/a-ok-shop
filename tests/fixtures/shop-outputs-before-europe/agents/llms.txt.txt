@@ -38,6 +38,9 @@ Each lists the products above as JSON, with only the sizes checkout sells.
 
 ## Tees
 
+- [A-OK Backprop Tee](https://a-ok.ai/products/a-ok-backprop-tee.md): $30.00; 2 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); Bone ships to the US only; web page https://a-ok.ai/products/a-ok-backprop-tee
+- [A-OK Distilled Tee](https://a-ok.ai/products/a-ok-distilled-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-distilled-tee
+- [A-OK Refusal Tee](https://a-ok.ai/products/a-ok-refusal-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-refusal-tee
 - [A-OK Sovereign Tee](https://a-ok.ai/products/a-ok-sovereign-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-sovereign-tee
 - [A-OK Full Pads Tee](https://a-ok.ai/products/a-ok-full-pads-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-full-pads-tee
 - [A-OK Long-Running Tee](https://a-ok.ai/products/a-ok-long-running-tee.md): $30.00; 5 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-long-running-tee
@@ -82,6 +85,7 @@ Each lists the products above as JSON, with only the sizes checkout sells.
 
 ## Hoodies & sweatshirts
 
+- [A-OK Bubble Hoodie](https://a-ok.ai/products/a-ok-bubble-hoodie.md): $60.00; 2 colors; sizes S, M, L, XL, 2XL; Bone ships to the US only; web page https://a-ok.ai/products/a-ok-bubble-hoodie
 - [A-OK Deepfake Hoodie](https://a-ok.ai/products/a-ok-deepfake-hoodie.md): $60.00; 5 colors; sizes S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-deepfake-hoodie
 - [A-OK Drift Hoodie](https://a-ok.ai/products/a-ok-drift-hoodie.md): $60.00; 4 colors; sizes S, M, L, XL, 2XL; Yellow ships to the US only; web page https://a-ok.ai/products/a-ok-drift-hoodie
 - [A-OK Escape Key Hoodie](https://a-ok.ai/products/a-ok-escape-key-hoodie.md): $60.00; 2 colors; sizes S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-escape-key-hoodie
