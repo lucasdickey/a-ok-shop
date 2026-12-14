@@ -1,7 +1,7 @@
 import { getAllProducts, getFeaturedProducts, getProductByHandle, getProductsByCategory, type SimpleProduct } from "@/app/lib/catalog";
 import { formatDropDate, getChaosMonkeys, getLatestDrop, type ChaosMonkey } from "@/app/lib/chaos-monkeys";
 import { absoluteUrl, SITE_URL } from "@/app/lib/site";
-import { EXPRESS_COUNTRY, EXPRESS_SHIPPING_CENTS, FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_COUNTRIES } from "@/app/lib/shipping";
+import { EXPRESS_COUNTRY, EXPRESS_SHIPPING_CENTS, FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_COUNTRIES, shipsNothing } from "@/app/lib/shipping";
 import { CLOTHING_SIZES, isClothing, showsOneSize, sizesInColor, sizesOnSale } from "@/app/lib/sizes";
 import { isUsOnly, usOnlyPlace } from "@/app/lib/us-only";
 import { withSourceTag } from "@/app/lib/source-tag";
@@ -158,7 +158,8 @@ const HOW_AGENTS_CAN_SHOP = `## For AI agents
 - **Markdown pages.** The home page, every product page and the Chaos Monkeys page have a markdown version: add \`.md\` to the address (for example ${SITE_URL}/index.md).
 - **In the browser (WebMCP).** In a browser that supports WebMCP, every page offers tools: \`search_products\`, \`get_product\`, \`add_to_cart\`, \`view_cart\`, \`update_cart_item\`, \`begin_checkout\`, \`list_chaos_monkeys\`, \`request_print\` and \`open_page\`. Tees and hoodies need a size; ask the shopper rather than guessing. \`begin_checkout\` opens Stripe's checkout page, where the shopper enters shipping and payment.
 - **Testing an agent?** Use the dry run: \`begin_checkout\` with \`{"dry_run":true}\`, or \`"dry_run":true\` in the body of the ACP checkout or of the machine-payment purchase (POST ${SITE_URL}/api/mpp/purchase, products at ${SITE_URL}/api/mpp/products). It returns the price, shipping and the countries we ship to, and opens no checkout and charges nothing. On the machine-payment purchase it also checks a payment credential's form without using it. Send \`dry_run\` once, under that name: there, other test-flag names (\`dryrun\`, \`test_mode\`, \`sandbox\`...) and repeated values are refused before any charge, never ignored. Both the machine-payment purchase and the ACP checkout refuse any field they don't read, naming it, rather than ignoring it. We ship to the US and Canada only.
-- **Product data.** [Product feed (JSON)](${SITE_URL}/api/feed/products.json), [ChatGPT shopping feed (JSONL)](${SITE_URL}/api/feed/chatgpt.jsonl), [Agentic Commerce Protocol manifest](${SITE_URL}/.well-known/acp.json), [OpenAPI description](${SITE_URL}/.well-known/openapi.json).`;
+- **Product data.** [Product feed (JSON)](${SITE_URL}/api/feed/products.json), [ChatGPT shopping feed (JSONL)](${SITE_URL}/api/feed/chatgpt.jsonl), [Agentic Commerce Protocol manifest](${SITE_URL}/.well-known/acp.json).
+- **API descriptions (OpenAPI).** [Machine-payment purchase](${SITE_URL}/openapi.json): POST ${SITE_URL}/api/mpp/purchase, paid by the Machine Payments Protocol with a Stripe shared payment token (no crypto). [ACP checkout](${SITE_URL}/.well-known/openapi.json): ${SITE_URL}/api/acp/catalog and ${SITE_URL}/api/acp/checkout, which open a Stripe checkout page for the shopper.`;
 
 /**
  * The agents' section, with one more line while a European country is open (app/lib/europe.ts);
@@ -477,7 +478,8 @@ export function buildProductJsonLd(product: SimpleProduct) {
       priceCurrency: currency,
       availability: available ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       itemCondition: "https://schema.org/NewCondition",
-      shippingDetails: [...homeShipping, ...expressShipping, ...europeShipping],
+      // A download (shipsNothing) has no shipping rate or delivery time to give.
+      shippingDetails: shipsNothing(product) ? [] : [...homeShipping, ...expressShipping, ...europeShipping],
       // Made to order, so no returns; an item that arrives damaged, misprinted or wrong is refunded on a photo (see /returns).
       hasMerchantReturnPolicy: {
         "@type": "MerchantReturnPolicy",

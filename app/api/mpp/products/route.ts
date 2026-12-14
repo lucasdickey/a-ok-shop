@@ -60,9 +60,11 @@ export async function GET(request: NextRequest) {
         sku: edge.node.sku,
         available: edge.node.availableForSale,
       })),
+      // What the purchase really takes: a Machine Payments Protocol credential holding a Stripe shared
+      // payment token. It refuses a Tempo (crypto) credential, and has no x402 handling.
       capabilities: {
-        paymentProtocols: ["stripe-mpp", "x402"],
-        methods: ["crypto", "spt"],
+        paymentProtocols: ["stripe-mpp"],
+        methods: ["spt"],
       },
     };
   });

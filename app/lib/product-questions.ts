@@ -87,7 +87,28 @@ export type ProductQuestionsInput = {
   now: Date;
   /** Open European countries; the shop's settings by default. */
   openEurope?: readonly EuropeCountry[];
+  /** A download that ships nothing (shipsNothing in shipping.ts): no delivery date, shipping or returns answers. */
+  download?: boolean;
 };
+
+/**
+ * A download's questions: how it arrives and how an agent buys it, as the purchase route sells it
+ * (no shipping charged, no address needed). Nothing is printed, so the printed-goods answers on
+ * delivery time, shipping and returns don't apply, and none is on record for a download.
+ */
+const DOWNLOAD_QUESTIONS: readonly ProductQuestion[] = [
+  {
+    id: "arrive",
+    question: "How does it arrive?",
+    answer: "As a download: nothing is printed, packed or shipped, so there is no shipping charge and no delivery date.",
+  },
+  {
+    id: "agent",
+    question: "Can my AI agent buy it?",
+    answer:
+      "Yes. An AI agent buys it with the machine-payment purchase (POST /api/mpp/purchase), paying with a Stripe shared payment token. Nothing ships, so no address is needed.",
+  },
+];
 
 const capitalise = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
@@ -149,6 +170,7 @@ function shippingAnswer(input: ProductQuestionsInput): string {
 
 /** The questions for one product, in the order the page shows them. */
 export function productQuestions(input: ProductQuestionsInput): ProductQuestion[] {
+  if (input.download) return [...DOWNLOAD_QUESTIONS];
   const questions: ProductQuestion[] = [{ id: "arrive", question: "When will it arrive?", answer: arriveAnswer(input) }];
   if (input.isClothing && input.sizeChart) {
     questions.push({ id: "fit", question: "How does it fit?", answer: fitAnswer(input.sizeChart) });

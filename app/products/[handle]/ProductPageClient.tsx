@@ -15,7 +15,7 @@ import SizeChart from '@/app/components/product/SizeChart';
 import type { GoesWithCard } from '@/app/lib/goes-with-card';
 import type { SizeChart as SizeChartData } from '@/app/lib/size-charts';
 import { productShippingLine } from '@/app/lib/free-shipping';
-import { regionName } from '@/app/lib/shipping';
+import { regionName, shipsNothing } from '@/app/lib/shipping';
 import { cartLineFor, optionOf } from '@/app/lib/cart-line';
 import { choiceStorage, saveChoice, savedChoice } from '@/app/lib/product-choice';
 import { withDetailsHeading } from '@/app/lib/description-heading';
@@ -310,39 +310,47 @@ export function ProductDetails({
         <span className="micro">Price, before the good decisions</span>
         <p className="text-3xl font-bold">${price.toFixed(2)}</p>
       </div>
-      <ShippingNotice
-        className="mt-2"
-        countries={shipsUsOnly ? ['US'] : undefined}
-        alsoTo={alsoTo}
-        limit={shippingLimit}
-      />
-      {/* What checkout charges (app/lib/shipping.ts): a lone $30 tee pays the flat rate. It names the
-          US and Canada only when a European country's line follows. */}
-      <p className="mt-1 text-xs text-dark-light">
-        {productShippingLine(
-          Math.round(price * 100),
-          alsoTo.length > 0 ? regionName(shipsUsOnly ? ['US'] : ['US', 'CA']) : undefined
-        )}
-      </p>
-      {/* Paid express to US addresses, as checkout offers it: not for the cap, nor a product with no delivery time on record. */}
-      {expressFor([product.handle]) && (
-        <p className="mt-1 text-xs text-dark-light">{expressShortLine()}</p>
+      {/* A download (shipsNothing, app/lib/shipping.ts) ships nothing: no countries, shipping price or
+          delivery date, just that. */}
+      {shipsNothing(product) ? (
+        <p className="mt-2 text-xs text-dark-light">A download: nothing is printed or shipped.</p>
+      ) : (
+        <>
+          <ShippingNotice
+            className="mt-2"
+            countries={shipsUsOnly ? ['US'] : undefined}
+            alsoTo={alsoTo}
+            limit={shippingLimit}
+          />
+          {/* What checkout charges (app/lib/shipping.ts): a lone $30 tee pays the flat rate. It names the
+              US and Canada only when a European country's line follows. */}
+          <p className="mt-1 text-xs text-dark-light">
+            {productShippingLine(
+              Math.round(price * 100),
+              alsoTo.length > 0 ? regionName(shipsUsOnly ? ['US'] : ['US', 'CA']) : undefined
+            )}
+          </p>
+          {/* Paid express to US addresses, as checkout offers it: not for the cap, nor a product with no delivery time on record. */}
+          {expressFor([product.handle]) && (
+            <p className="mt-1 text-xs text-dark-light">{expressShortLine()}</p>
+          )}
+          {/* Sets (app/lib/sets.ts): this item with a second tee, or a tee with the cap, 10% off both. */}
+          {setLine && <p className="mt-1 text-xs text-dark-light">{setLine}</p>}
+          {/* Each open European country's charge and time; nothing while every country is closed. */}
+          {alsoTo.map((country) => (
+            <p key={country} className="mt-1 text-xs text-dark-light">
+              {europeShortLine(country)}
+            </p>
+          ))}
+          <ChristmasOrderBy
+            placement="product_page"
+            className="mt-1"
+            expressOffered={expressFor([product.handle])}
+            lines={[{ handle: product.handle, color: selectedColor, size: chosenSize }]}
+            countries={shipsUsOnly ? ['US'] : undefined}
+          />
+        </>
       )}
-      {/* Sets (app/lib/sets.ts): this item with a second tee, or a tee with the cap, 10% off both. */}
-      {setLine && <p className="mt-1 text-xs text-dark-light">{setLine}</p>}
-      {/* Each open European country's charge and time; nothing while every country is closed. */}
-      {alsoTo.map((country) => (
-        <p key={country} className="mt-1 text-xs text-dark-light">
-          {europeShortLine(country)}
-        </p>
-      ))}
-      <ChristmasOrderBy
-        placement="product_page"
-        className="mt-1"
-        expressOffered={expressFor([product.handle])}
-        lines={[{ handle: product.handle, color: selectedColor, size: chosenSize }]}
-        countries={shipsUsOnly ? ['US'] : undefined}
-      />
 
       {/* Color selector for products with color options */}
       {hasColorOptions && colorOptions && (
