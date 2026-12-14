@@ -51,8 +51,9 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
   // Read 2026-12-10 at 2XL: Sage 10-12; its Gray (Asphalt), Yellow and Red 5-8, so they ship to Canada.
   "mixture-of-apes-finetuned-personalities-tee": { colors: ["Green"], why: "Bella + Canvas 3001 Sage: 10-12 business days to Canada" },
   // On the Gildan 18500 since its Printful link (Beige as Sand, White, Navy); White and Navy read 6-9 to
-  // Canada at S and 2XL. Gray has no Printful grey linked, so its Canada time is unknown.
-  "ape-ocalypse-drip-dress-for-the-unknown": { colors: ["Beige", "Gray"], why: "Gildan 18500 Sand: 10-12 business days to Canada; Gray: blank not linked" },
+  // Canada at S and 2XL. Gray as Sport Grey (5610-5614) since 14 December 2026: stocked in Canada and 4-7
+  // business days there at S to XL, 5-9 at 2XL (read that day on Printful's page for product 146), so it ships to Canada.
+  "ape-ocalypse-drip-dress-for-the-unknown": { colors: ["Beige"], why: "Gildan 18500 Sand: 10-12 business days to Canada" },
 
   // On the 3001 since 14 December 2026 (#261). Its Black ships to Canada like every other 3001 Black (6-9).
   // Soft Cream (the shop's Beige) in S to 2XL (Printful variants 4151-4155) is stocked in Canada and reaches it in

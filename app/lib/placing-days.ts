@@ -119,12 +119,15 @@ function productsOnSale(): Array<{ handle: string; variantIds: string[] }> {
 /**
  * The business days to allow for placing an order: 0 when nobody has to place it, otherwise
  * PLACING_BUSINESS_DAYS. Pass the order's lines (see PlacingLine: where a line's size or colour can
- * differ from its variant's, pass them); with none given, every product on sale is checked. An empty
- * list or an unknown id counts as placed by hand.
+ * differ from its variant's, pass them); with none given, every product on sale is checked, and the
+ * monthly deal with them, as productsPlacedByHand() does. An empty list or an unknown id counts as placed by hand.
  */
 export function placingBusinessDays(lines?: readonly PlacingLine[] | null, env: Env = process.env): number {
   if (missingAutomaticOrderSettings(env).length > 0) return PLACING_BUSINESS_DAYS;
-  const all: readonly PlacingLine[] = lines ?? productsOnSale().flatMap((product) => product.variantIds);
+  const all: readonly PlacingLine[] = lines ?? [
+    ...productsOnSale().flatMap((product) => product.variantIds),
+    monthlyDealVariantId(MONTHLY_DEAL.sizes[0], MONTHLY_DEAL.colors[0]),
+  ];
   if (all.length === 0) return PLACING_BUSINESS_DAYS;
   return all.every((line) => sendsByItself(line)) ? 0 : PLACING_BUSINESS_DAYS;
 }
