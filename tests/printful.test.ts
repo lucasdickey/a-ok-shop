@@ -172,11 +172,44 @@ describe("mapping a paid order to a Printful order", () => {
     }
   });
 
-  it("leaves the monthly deal and unknown items to the owner", () => {
+  it("sends the monthly deal as the Day 2 Monkey hoodie on the Gildan 18500, and leaves unknown items to the owner", () => {
+    const DEAL_FILE = "merch/legacy-same-vibes-but-more/same-vibes-but-more-print.png";
     const deal = { name: "Deal hoodie", quantity: 1, size: "M", color: "Black", variantId: "monthly-deal-2025-01-M-Black", sku: "", amountTotal: 5000 };
-    const plan = planPrintfulOrder(order([deal]), SETTINGS);
-    assert.equal(plan.kind, "by-hand");
-    if (plan.kind === "by-hand") assert.match(plan.reasons[0], /monthly deal/);
+    // Black and Navy as the catalog's other 18500 hoodies; Heather Grey as Printful's Sport Grey.
+    for (const [color, size, variantId] of [
+      ["Black", "M", 5531],
+      ["Navy", "S", 5594],
+      ["Navy", "2XL", 5598],
+      ["Heather Grey", "L", 5612],
+    ] as const) {
+      const plan = planPrintfulOrder(order([{ ...deal, size, color, variantId: `monthly-deal-2025-01-${size}-${color}` }]), SETTINGS);
+      assert.equal(plan.kind, "order", `${color} ${size}`);
+      if (plan.kind !== "order") continue;
+      const [item] = plan.request.items;
+      assert.equal(item.variant_id, variantId, `${color} ${size}`);
+      assert.equal(item.retail_price, "50.00");
+      assert.deepEqual(item.files!.map((f) => [f.type, new URL(linkOf(f)).searchParams.get("path")]), [["front", DEAL_FILE]]);
+    }
+    // The catalog's Day 2 Monkey hoodie sends the same file and the same Black ids.
+    const catalog = planPrintfulOrder(order([line("same-vibes-but-more", "Black / M")]), SETTINGS);
+    assert.equal(catalog.kind, "order");
+    if (catalog.kind === "order") {
+      assert.equal(catalog.request.items[0].variant_id, 5531);
+      assert.equal(new URL(linkOf(catalog.request.items[0].files![0])).searchParams.get("path"), DEAL_FILE);
+    }
+
+    // A size or colour the blank isn't linked in, or a line that disagrees with its own id, goes by hand.
+    for (const bad of [
+      { ...deal, size: "XS", variantId: "monthly-deal-2025-01-XS-Black" },
+      { ...deal, color: "Purple", variantId: "monthly-deal-2025-01-M-Purple" },
+      { ...deal, color: "constructor", variantId: "monthly-deal-2025-01-M-constructor" },
+      { ...deal, size: "L" },
+      { ...deal, size: "" },
+    ]) {
+      const plan = planPrintfulOrder(order([bad]), SETTINGS);
+      assert.equal(plan.kind, "by-hand", `${bad.color} ${bad.size}`);
+      if (plan.kind === "by-hand") assert.match(plan.reasons[0], /monthly deal/);
+    }
 
     const unknown = { ...deal, name: "Ghost", variantId: "gid://a-ok/ProductVariant/999999999999999" };
     const second = planPrintfulOrder(order([unknown]), SETTINGS);

@@ -1,6 +1,6 @@
 import { PLACING_BUSINESS_DAYS } from "@/app/lib/placing";
 import { findCatalogVariant, getAgentProducts } from "@/app/lib/catalog";
-import { MONTHLY_DEAL, monthlyDealVariantId } from "@/app/lib/monthly-deal";
+import { MONTHLY_DEAL, isMonthlyDealVariant, monthlyDealVariantId } from "@/app/lib/monthly-deal";
 import { planPrintfulOrder, printfulSettings, type FulfilmentOrder, type PrintfulSettings } from "@/app/lib/printful";
 import { SITE_URL } from "@/app/lib/site";
 import { EUROPE_COLORS } from "@/app/lib/europe";
@@ -14,8 +14,8 @@ import { EUROPE_COLORS } from "@/app/lib/europe";
  *   1. every setting the automatic order path needs is set (the Stripe webhook, then
  *      app/lib/printful.ts sending and confirming the order), and
  *   2. every item in the order can go to Printful by itself, by the order planner's own rules
- *      (planPrintfulOrder): an item with no print file or no product template on record, or the
- *      monthly deal, still emails the owner to place it by hand.
+ *      (planPrintfulOrder): an item with no print file or no product template on record still
+ *      emails the owner to place it by hand. The monthly deal goes by its own Printful record.
  * With no particular order (the agents and team-orders pages), 2 is checked for every product on sale.
  *
  * Settings take effect on the next deployment, as every Vercel setting does. Nothing here ever shows
@@ -81,9 +81,8 @@ export type PlacingLine = string | { variantId: string; size?: string; color?: s
  */
 export function sendsByItself(line: PlacingLine): boolean {
   const { variantId, size, color } = typeof line === "string" ? { variantId: line } : line;
-  const found = findCatalogVariant(variantId);
-  if (!found) return false;
-  const { variant } = found;
+  const item = isMonthlyDealVariant(variantId) ? monthlyDealItem(variantId, size, color) : catalogItem(variantId, size, color);
+  if (!item) return false;
   const order: FulfilmentOrder = {
     sessionId: "cs_placing_days_check",
     paymentIntentId: null,
@@ -93,19 +92,49 @@ export function sendsByItself(line: PlacingLine): boolean {
     customerPhone: "",
     shippingName: "Placing days check",
     shippingAddress: { line1: "1 Main St", city: "New York", state: "NY", postal_code: "10001", country: "US" },
-    items: [
-      {
-        name: "",
-        quantity: 1,
-        size: size ?? option(variant.selectedOptions, "size"),
-        color: color ?? option(variant.selectedOptions, "color"),
-        variantId,
-        sku: variant.sku ?? "",
-        amountTotal: Math.round(parseFloat(variant.price.amount) * 100) || 0,
-      },
-    ],
+    items: [item],
   };
   return planPrintfulOrder(order, ALL_ON).kind !== "by-hand";
+}
+
+type CheckedItem = FulfilmentOrder["items"][number];
+
+/** A catalog item as one order line, or null for an id the catalog doesn't know. */
+function catalogItem(variantId: string, size?: string, color?: string): CheckedItem | null {
+  const found = findCatalogVariant(variantId);
+  if (!found) return null;
+  const { variant } = found;
+  return {
+    name: "",
+    quantity: 1,
+    size: size ?? option(variant.selectedOptions, "size"),
+    color: color ?? option(variant.selectedOptions, "color"),
+    variantId,
+    sku: variant.sku ?? "",
+    amountTotal: Math.round(parseFloat(variant.price.amount) * 100) || 0,
+  };
+}
+
+/**
+ * A monthly-deal item as one order line, as its checkout writes it (app/lib/monthly-deal-checkout.ts): the
+ * size and colour its line id names, or null for an id that names none the deal sells.
+ */
+function monthlyDealItem(variantId: string, size?: string, color?: string): CheckedItem | null {
+  for (const dealSize of MONTHLY_DEAL.sizes) {
+    for (const dealColor of MONTHLY_DEAL.colors) {
+      if (monthlyDealVariantId(dealSize, dealColor) !== variantId) continue;
+      return {
+        name: "",
+        quantity: 1,
+        size: size ?? dealSize,
+        color: color ?? dealColor,
+        variantId,
+        sku: "",
+        amountTotal: Math.round(MONTHLY_DEAL.price * 100),
+      };
+    }
+  }
+  return null;
 }
 
 /** The variants a buyer can pick, by product on sale, agent-only ones included. */
@@ -126,7 +155,7 @@ export function placingBusinessDays(lines?: readonly PlacingLine[] | null, env: 
   if (missingAutomaticOrderSettings(env).length > 0) return PLACING_BUSINESS_DAYS;
   const all: readonly PlacingLine[] = lines ?? [
     ...productsOnSale().flatMap((product) => product.variantIds),
-    monthlyDealVariantId(MONTHLY_DEAL.sizes[0], MONTHLY_DEAL.colors[0]),
+    ...monthlyDealVariantIds(),
   ];
   if (all.length === 0) return PLACING_BUSINESS_DAYS;
   return all.every((line) => sendsByItself(line)) ? 0 : PLACING_BUSINESS_DAYS;
@@ -195,8 +224,12 @@ export function productsPlacedByHand(): string[] {
   const handles = productsOnSale()
     .filter((product) => !product.variantIds.every(sendsByItself))
     .map((product) => product.handle);
-  const deal = monthlyDealVariantId(MONTHLY_DEAL.sizes[0], MONTHLY_DEAL.colors[0]);
-  return sendsByItself(deal) ? handles : [...handles, "the monthly deal"];
+  return monthlyDealVariantIds().every(sendsByItself) ? handles : [...handles, "the monthly deal"];
+}
+
+/** Every size and colour of the monthly deal, as its cart line ids. */
+function monthlyDealVariantIds(): string[] {
+  return MONTHLY_DEAL.sizes.flatMap((size) => MONTHLY_DEAL.colors.map((color) => monthlyDealVariantId(size, color)));
 }
 
 /** One plain line for the build log: whether automatic Printful orders are fully on, and if not, what's missing (names only). */

@@ -72,7 +72,8 @@ export const CHRISTMAS_RULES: Readonly<Record<number, ChristmasRule>> = {
 
 /**
  * Products with no Printful delivery time on record, so no date is given for them anywhere:
- * the monthly-deal hoodie (blank unrecorded) and the sticker (no Printful product named). Any other
+ * the monthly-deal hoodie (linked to the Gildan 18500 since 14 December 2026, but given no dates yet, so its
+ * page keeps today's wording) and the sticker (no Printful product named). Any other
  * garment's slowest time is in SLOWEST_BUSINESS_DAYS: Hallucinated Keystrokes (Bella + Canvas 3001) and
  * the 2034 Prophecy hoodie (Gildan 18500) left this list once #261 named their blanks, and the
  * Ape-ocalypse hoodie (Gildan 18500) once its Printful link did. A cart line with no handle yet counts
