@@ -9,11 +9,16 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
-import { getProductByHandle } from "@/app/lib/catalog";
+import { readFileSync } from "node:fs";
+import { getAgentProducts, getProductByHandle } from "@/app/lib/catalog";
+import { shipsNothing } from "@/app/lib/shipping";
+import { buildProductJsonLd } from "@/app/lib/agent-docs";
+import { productQuestions } from "@/app/lib/product-questions";
 import { getStripeClient } from "@/app/lib/stripe-client";
 import { canonicalJson, issueChallenge, verifyChallenge } from "@/app/lib/mpp-challenge";
 import { POST } from "@/app/api/mpp/purchase/route";
 import { GET as openapi } from "@/app/openapi.json/route";
+import { GET as mppProducts } from "@/app/api/mpp/products/route";
 
 process.env.STRIPE_SECRET_KEY = "sk_test_payment_rules";
 process.env.STRIPE_NETWORK_ID = "profile_test_rules";
@@ -240,4 +245,50 @@ test("/openapi.json describes the purchase route for discovery", async () => {
   const answer = await quietly(() => POST(post(content.example)));
   assert.equal(answer.status, 402);
   assert.equal((await answer.json()).amount, 50);
+});
+
+test("the product list claims only what the purchase takes: a Stripe shared payment token, no crypto or x402", async () => {
+  const response = await mppProducts(new NextRequest("https://a-ok.ai/api/mpp/products"));
+  const { products } = (await response.json()) as { products: Array<{ handle: string; capabilities: unknown }> };
+  assert.ok(products.length > 0);
+  for (const product of products) {
+    assert.deepEqual(product.capabilities, { paymentProtocols: ["stripe-mpp"], methods: ["spt"] }, product.handle);
+  }
+
+  // A Tempo (crypto) credential is refused, and nothing is charged.
+  const tempo = `Payment ${Buffer.from(JSON.stringify({ challenge: "x", payload: { tempo_tx_hash: "0xabc" } })).toString("base64url")}`;
+  const refused = await quietly(() => POST(post(stickerOrder, tempo)));
+  assert.equal(refused.status, 400);
+  assert.equal(charged.length, 0);
+});
+
+test("a download ships nothing: the purchase charges no shipping and its page names none", async () => {
+  const stickerProduct = getProductByHandle("a-ok-machine-payable-sticker")!;
+  assert.ok(shipsNothing(stickerProduct), "the sticker is a download");
+  for (const product of getAgentProducts().filter((p) => p.handle !== stickerProduct.handle)) {
+    assert.equal(shipsNothing(product), false, `${product.handle} ships, so its page keeps its shipping lines`);
+  }
+
+  const quote = async (order: object) =>
+    (await (await quietly(() => POST(post({ ...order, dry_run: true })))).json()) as { shipping_cents: number };
+  assert.equal((await quote(stickerOrder)).shipping_cents, 0);
+  assert.ok((await quote(teeOrder)).shipping_cents > 0, "a tee alone pays shipping");
+
+  // The page puts the shipping notice, shipping price and Christmas note behind shipsNothing.
+  const page = readFileSync("app/products/[handle]/ProductPageClient.tsx", "utf8");
+  const gate = page.indexOf("{shipsNothing(product) ? (");
+  assert.ok(gate > 0, "the page asks shipsNothing");
+  for (const piece of ["<ShippingNotice", "productShippingLine(", "<ChristmasOrderBy"]) {
+    const at = page.indexOf(piece);
+    assert.ok(at > gate && page.indexOf(piece, at + 1) === -1, `${piece} shows only for what ships`);
+  }
+
+  // Its questions and search markup give no delivery date, shipping price or returns rule either.
+  assert.match(readFileSync("app/products/[handle]/page.tsx", "utf8"), /download: shipsNothing\(product\)/);
+  const base = { handle: stickerProduct.handle, priceCents: 50, colors: [], isClothing: false, garment: null, sizeChart: null };
+  const questions = productQuestions({ ...base, now: new Date("2026-12-20T12:00:00Z"), download: true });
+  assert.deepEqual(questions.map((q) => q.id), ["arrive", "agent"]);
+  assert.doesNotMatch(JSON.stringify(questions), /\$9\.99|Christmas|business days|address in/);
+  assert.equal(buildProductJsonLd(stickerProduct).offers.shippingDetails.length, 0);
+  assert.ok(buildProductJsonLd(tee).offers.shippingDetails.length > 0, "a tee keeps its shipping details");
 });

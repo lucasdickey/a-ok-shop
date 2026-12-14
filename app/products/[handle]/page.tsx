@@ -14,6 +14,7 @@ import { topicLinksFor } from "@/app/lib/topic-links";
 import ProductQuestions from "@/app/components/product/ProductQuestions";
 import { productQuestions } from "@/app/lib/product-questions";
 import { productSetLineFor } from "@/app/lib/sets-server";
+import { shipsNothing } from "@/app/lib/shipping";
 
 export const dynamic = "force-dynamic";
 
@@ -385,6 +386,7 @@ export default async function ProductPage({
           garment,
           sizeChart,
           now: new Date(),
+          download: shipsNothing(product),
         })}
       />
       {/* The topic pages that list this product: the gift guide, LLM shirts, AI agent shirts, and the agent page. */}
