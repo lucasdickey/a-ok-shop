@@ -187,6 +187,22 @@ describe("shippedEmail", () => {
 /* ------------------------------------------------------------------ handling one event */
 
 describe("handleShippedEvent", () => {
+  it("finds the store of an account-wide key when no store id is set", async () => {
+    const api = printfulApi(printfulOrder());
+    const seen: Array<string | undefined> = [];
+    const refusal = "This endpoint requires `store_id`!";
+    const fetchImpl = async (url: string, init: RequestInit) => {
+      const store = (init.headers as Record<string, string>)["X-PF-Store-Id"];
+      seen.push(`${new URL(url).pathname} ${store ?? "-"}`);
+      if (url.endsWith("/stores")) return new Response(JSON.stringify({ code: 200, result: [{ id: 4242 }] }), { status: 200 });
+      if (!store) return new Response(JSON.stringify({ code: 400, error: { message: refusal } }), { status: 400 });
+      return api.fetchImpl(url);
+    };
+    const deps = { settings: { ...SETTINGS, token: "account-key-shipments" }, fetch: fetchImpl, sendEmail: outbox().sendEmail, once: memoryOnce() };
+    assert.deepEqual(await handleShippedEvent(EVENT, deps), { status: "emailed", printfulId: 112233, shipmentId: 5551 });
+    assert.deepEqual(seen, ["/orders/112233 -", "/stores -", "/orders/112233 4242"]);
+  });
+
   it("emails the buyer once per package, from what Printful's API says", async () => {
     const api = printfulApi(printfulOrder());
     const mail = outbox();

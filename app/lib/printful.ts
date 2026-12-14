@@ -80,7 +80,10 @@ export type PrintfulSettings = {
    * nobody told, or send Printful an order the owner was told to place by hand.
    */
   redis: boolean;
-  /** Only for an account-level token: which Printful store to use. */
+  /**
+   * Which Printful store to use, for an account-level token. Optional: without it, the shop asks
+   * Printful for the token's stores when a call needs one, and uses the one store (printfulFetch).
+   */
   storeId?: string;
   /** "true": orders are confirmed (and charged) at once. Otherwise they wait as drafts. */
   autoConfirm: boolean;
@@ -406,6 +409,89 @@ export type PrintfulOrder = { id: number; external_id: string | null; status: st
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
+/** Printful's refusal when an account-wide key doesn't say which store a call is for. */
+function asksForStoreId(status: number, text: string): boolean {
+  return status === 400 && /store_id/i.test(text);
+}
+
+/** Store ids found by asking Printful, by key, so each server asks once. */
+const foundStoreIds = new Map<string, string>();
+
+/**
+ * The one Printful store an account-wide key reaches. Throws a PrintfulError when Printful doesn't
+ * answer, refuses, or lists no store or several: the shop can't pick one, so PRINTFUL_STORE_ID must.
+ */
+async function findPrintfulStoreId(token: string, fetchImpl: FetchLike, timeoutMs: number): Promise<string> {
+  const known = foundStoreIds.get(token);
+  if (known) return known;
+  let response: Response;
+  try {
+    response = await fetchImpl(`${PRINTFUL_API}/stores`, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (error) {
+    throw new PrintfulError(`Printful didn't answer GET /stores: ${(error as Error).message}`, 0);
+  }
+  const text = await response.text().catch(() => "");
+  if (!response.ok) {
+    throw new PrintfulError(
+      `Printful needs a store id for this key, and answered GET /stores with ${response.status}; set PRINTFUL_STORE_ID`,
+      response.status
+    );
+  }
+  let stores: unknown = null;
+  try {
+    stores = (JSON.parse(text) as { result?: unknown } | null)?.result;
+  } catch {
+    // Not JSON: read as no list.
+  }
+  if (!Array.isArray(stores)) throw new PrintfulError("Printful's list of stores couldn't be read", 502);
+  if (stores.length !== 1) {
+    throw new PrintfulError(
+      `Printful needs a store id for this key, which reaches ${stores.length} stores; set PRINTFUL_STORE_ID to the shop's`,
+      400
+    );
+  }
+  const id = (stores[0] as { id?: unknown } | null)?.id;
+  if (!Number.isSafeInteger(id) || (id as number) <= 0) throw new PrintfulError("Printful's list of stores couldn't be read", 502);
+  foundStoreIds.set(token, String(id));
+  return String(id);
+}
+
+/**
+ * One call to Printful's API with the shop's key, and the store id when the shop knows it: a set
+ * PRINTFUL_STORE_ID wins. Without one, if Printful refuses because an account-wide key must name its
+ * store, the shop asks Printful for the key's stores, and with exactly one it makes the call again
+ * for that store (remembered for later calls). Printful refuses such a call before doing anything,
+ * so making it again can't do a thing twice. Throws what fetch throws, and a PrintfulError when the
+ * store can't be found.
+ */
+export async function printfulFetch(
+  settings: Pick<PrintfulSettings, "token" | "storeId">,
+  fetchImpl: FetchLike,
+  path: string,
+  init: { method: "GET" | "POST"; body?: string; timeoutMs: number }
+): Promise<Response> {
+  const token = settings.token ?? "";
+  const send = (storeId: string | undefined) => {
+    const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+    if (storeId) headers["X-PF-Store-Id"] = storeId;
+    if (init.body !== undefined) headers["Content-Type"] = "application/json";
+    return fetchImpl(`${PRINTFUL_API}${path}`, {
+      method: init.method,
+      headers,
+      body: init.body,
+      signal: AbortSignal.timeout(init.timeoutMs),
+    });
+  };
+  const storeId = settings.storeId ?? foundStoreIds.get(token);
+  const response = await send(storeId);
+  if (storeId || !asksForStoreId(response.status, await response.clone().text().catch(() => ""))) return response;
+  return send(await findPrintfulStoreId(token, fetchImpl, init.timeoutMs));
+}
+
 async function printfulRequest(
   settings: PrintfulSettings,
   fetchImpl: FetchLike,
@@ -413,19 +499,15 @@ async function printfulRequest(
   path: string,
   body?: unknown
 ): Promise<{ status: number; result: unknown }> {
-  const headers: Record<string, string> = { Authorization: `Bearer ${settings.token}` };
-  if (settings.storeId) headers["X-PF-Store-Id"] = settings.storeId;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-
   let response: Response;
   try {
-    response = await fetchImpl(`${PRINTFUL_API}${path}`, {
+    response = await printfulFetch(settings, fetchImpl, path, {
       method,
-      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      timeoutMs: REQUEST_TIMEOUT_MS,
     });
   } catch (error) {
+    if (error instanceof PrintfulError) throw error;
     throw new PrintfulError(`Printful didn't answer ${method} ${path.split("?")[0]}: ${(error as Error).message}`, 0);
   }
 
