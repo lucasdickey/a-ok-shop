@@ -18,7 +18,7 @@ export default function TermsOfService() {
 
       <div className="prose prose-lg max-w-none">
         <p className="text-gray-600 mb-6">
-          <strong>Effective Date:</strong> December 10, 2026
+          <strong>Effective Date:</strong> December 13, 2026
         </p>
 
         <p className="mb-6">
