@@ -3,7 +3,8 @@
 - Price: $30.00
 - Category: Tees
 - Colors: Red, Blue, Green, Black, Navy
-- Sizes: XS, S, M, L, XL, 2XL (printed to order, so every size is available)
+- Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- Blue comes in S, M, L, XL, 2XL only (XS not available in Blue right now)
 - Web page: https://a-ok.ai/products/a-ok-insert-token-tee
 - Ships to: the US and Canada, in every color
 
@@ -33,7 +34,7 @@ A pixel-art A-OK ape stands under the words INSERT TOKEN, like a character waiti
 | gid://a-ok/ProductVariant/47200000000110 | Red | L | yes |
 | gid://a-ok/ProductVariant/47200000000111 | Red | XL | yes |
 | gid://a-ok/ProductVariant/47200000000112 | Red | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000113 | Blue | XS | yes |
+| gid://a-ok/ProductVariant/47200000000113 | Blue | XS | no |
 | gid://a-ok/ProductVariant/47200000000114 | Blue | S | yes |
 | gid://a-ok/ProductVariant/47200000000115 | Blue | M | yes |
 | gid://a-ok/ProductVariant/47200000000116 | Blue | L | yes |

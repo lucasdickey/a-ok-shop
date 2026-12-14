@@ -74,8 +74,12 @@ test("other sizes and colors stay on sale, at the same price", () => {
     }));
     assert.deepEqual(sizesInColor(getClothingSizes(product), sized, "White"), ["S", "M", "L", "XL", "2XL"], product.handle);
     const colors = product.options?.find((option) => option.name === "Color")?.values ?? [];
+    // Blue and Yellow XS are off sale too, since 14 December 2026: 9-11 business days even to the US
+    // (tests/us-only-sizes.test.ts). They keep S-2XL, like White.
+    const withoutXs = ["White", "Blue", "Yellow"];
     for (const color of colors.filter((c) => c !== "White")) {
-      assert.deepEqual(sizesInColor(getClothingSizes(product), sized, color), [...getClothingSizes(product)], `${product.handle} ${color}`);
+      const expected = withoutXs.includes(color) ? ["S", "M", "L", "XL", "2XL"] : [...getClothingSizes(product)];
+      assert.deepEqual(sizesInColor(getClothingSizes(product), sized, color), expected, `${product.handle} ${color}`);
     }
     const prices = new Set(product.variants.edges.map(({ node }) => node.price.amount));
     assert.equal(prices.size, 1, `${product.handle} has one price`);

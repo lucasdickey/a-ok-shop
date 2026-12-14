@@ -4,6 +4,8 @@
 - Category: Tees
 - Colors: Red, Yellow, Blue, Green, Black, White, Navy
 - Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- Yellow comes in S, M, L, XL, 2XL only (XS not available in Yellow right now)
+- Blue comes in S, M, L, XL, 2XL only (XS not available in Blue right now)
 - White comes in S, M, L, XL, 2XL only (XS not available in White right now)
 - Web page: https://a-ok.ai/products/a-ok-local-minimum-tee
 - Ships to: the US and Canada, in every color
@@ -36,13 +38,13 @@ The ape found one comfortable dip in the loss curve and stopped looking, while a
 | gid://a-ok/ProductVariant/47200000000068 | Red | L | yes |
 | gid://a-ok/ProductVariant/47200000000069 | Red | XL | yes |
 | gid://a-ok/ProductVariant/47200000000070 | Red | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000071 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000071 | Yellow | XS | no |
 | gid://a-ok/ProductVariant/47200000000072 | Yellow | S | yes |
 | gid://a-ok/ProductVariant/47200000000073 | Yellow | M | yes |
 | gid://a-ok/ProductVariant/47200000000074 | Yellow | L | yes |
 | gid://a-ok/ProductVariant/47200000000075 | Yellow | XL | yes |
 | gid://a-ok/ProductVariant/47200000000076 | Yellow | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000077 | Blue | XS | yes |
+| gid://a-ok/ProductVariant/47200000000077 | Blue | XS | no |
 | gid://a-ok/ProductVariant/47200000000078 | Blue | S | yes |
 | gid://a-ok/ProductVariant/47200000000079 | Blue | M | yes |
 | gid://a-ok/ProductVariant/47200000000080 | Blue | L | yes |

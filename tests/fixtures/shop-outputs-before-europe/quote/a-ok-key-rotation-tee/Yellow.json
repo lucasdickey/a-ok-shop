@@ -4,11 +4,11 @@
   "currency": "usd",
   "line_items": [
     {
-      "name": "A-OK Key Rotation Tee - Yellow / XS",
+      "name": "A-OK Key Rotation Tee - Yellow / S",
       "quantity": 1,
       "unit_amount_cents": 3000,
-      "variant_id": "gid://a-ok/ProductVariant/47200000000822",
-      "size": "XS",
+      "variant_id": "gid://a-ok/ProductVariant/47200000000823",
+      "size": "S",
       "color": "Yellow"
     }
   ],

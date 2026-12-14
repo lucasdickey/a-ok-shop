@@ -5,14 +5,13 @@
   "description": "Our Apes on Keys ape walks off with a potted cutting strapped on as a backpack: back propagation, taken literally. A bold riso-style print on a Bella + Canvas 3001 tee.",
   "url": "https://a-ok.ai/products/a-ok-backprop-tee",
   "image": [
-    "https://a-ok.ai/images/products/a-ok-backprop-tee-white.webp",
-    "https://a-ok.ai/images/products/a-ok-backprop-tee-bone.webp"
+    "https://a-ok.ai/images/products/a-ok-backprop-tee-white.webp"
   ],
   "brand": {
     "@type": "Brand",
     "name": "A-OK"
   },
-  "color": "White, Bone",
+  "color": "White",
   "offers": {
     "@type": "Offer",
     "url": "https://a-ok.ai/products/a-ok-backprop-tee",

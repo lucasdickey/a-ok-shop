@@ -4,6 +4,7 @@
 - Category: Tees
 - Colors: Red, Yellow, Green, White
 - Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- Yellow comes in S, M, L, XL, 2XL only (XS not available in Yellow right now)
 - White comes in S, M, L, XL, 2XL only (XS not available in White right now)
 - Web page: https://a-ok.ai/products/a-ok-voice-mode-tee
 - Ships to: the US and Canada, in every color
@@ -33,7 +34,7 @@ A service cutaway of the Apes on Keys operator shows that the permanent O mouth 
 | gid://a-ok/ProductVariant/47200000000453 | Red | L | yes |
 | gid://a-ok/ProductVariant/47200000000454 | Red | XL | yes |
 | gid://a-ok/ProductVariant/47200000000455 | Red | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000456 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000456 | Yellow | XS | no |
 | gid://a-ok/ProductVariant/47200000000457 | Yellow | S | yes |
 | gid://a-ok/ProductVariant/47200000000458 | Yellow | M | yes |
 | gid://a-ok/ProductVariant/47200000000459 | Yellow | L | yes |

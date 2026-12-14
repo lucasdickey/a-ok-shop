@@ -197,7 +197,8 @@ function dayName(day: string): string {
   return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
 }
 
-export type DeliveryLine = { handle?: string | null; color?: string | null };
+/** A product or cart line. Give the size for a cart line: some sizes ship to the US only (app/lib/us-only.ts). */
+export type DeliveryLine = { handle?: string | null; color?: string | null; size?: string | null };
 
 /**
  * Calm sentences for a product (one line) or a cart (all its lines), or null. Only countries every

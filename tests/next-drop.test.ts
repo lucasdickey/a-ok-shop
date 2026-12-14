@@ -42,6 +42,17 @@ const CANADA_DAYS: Record<string, number> = {
 // every other product (tests/off-sale-sizes.test.ts). Checkout refuses it; every other size sells.
 const OFF_SALE = new Set(["3001 White XS"]);
 
+// Colours off sale in every size: the Backprop tee's Bone (3001 Heather Natural) takes 9-11 business
+// days even to the US (read 14 December 2026; tests/slow-3001-colors-off-sale.test.ts). Its variants
+// stay in the catalog, marked off sale, and it leaves the colour list and the photos until it returns.
+const COLOR_OFF_SALE = new Set(["3001 Heather Natural"]);
+const colorOnSale = (blank: string, printfulColor: string) => !COLOR_OFF_SALE.has(`${blank} ${printfulColor}`);
+const isOffSale = (blank: string, printfulColor: string, size: string) =>
+  !colorOnSale(blank, printfulColor) || OFF_SALE.has(`${blank} ${printfulColor} ${size}`);
+/** The drop's shop colours still on sale. */
+const colorsOnSale = (item: (typeof DROP)[number]) =>
+  Object.entries(item.colors).filter(([, printfulColor]) => colorOnSale(item.blank, printfulColor)).map(([shop]) => shop);
+
 const TEE = ["XS", "S", "M", "L", "XL", "2XL"];
 const HOODIE = ["S", "M", "L", "XL", "2XL"];
 
@@ -125,12 +136,12 @@ describe("next drop: Refusal, Distilled, Backprop and Bubble", () => {
 
       it("is on sale in the plan's colours and the blank's sizes, at the shop's price", () => {
         assert.ok(product, `${item.handle} is in the catalog`);
-        assert.deepEqual(product.options?.find((o) => o.name === "Color")?.values, Object.keys(item.colors));
+        assert.deepEqual(product.options?.find((o) => o.name === "Color")?.values, colorsOnSale(item));
         assert.deepEqual([...getClothingSizes(product)], [...item.sizes]);
         for (const { node } of product.variants.edges) {
           assert.equal(node.price.amount, item.price);
           const printfulColor = item.colors[option(node, "Color") as keyof typeof item.colors];
-          const offSale = OFF_SALE.has(`${item.blank} ${printfulColor} ${option(node, "Size")}`);
+          const offSale = isOffSale(item.blank, printfulColor, option(node, "Size")!);
           assert.equal(node.availableForSale, !offSale, `${option(node, "Color")} / ${option(node, "Size")}`);
         }
         assert.equal(product.variants.edges.length, Object.keys(item.colors).length * item.sizes.length);
@@ -151,8 +162,9 @@ describe("next drop: Refusal, Distilled, Backprop and Bubble", () => {
       it("sends every paid colour and size to Printful with its print file, to the US and Canada", () => {
         for (const [shopColor, printfulColor] of Object.entries(item.colors)) {
           for (const size of item.sizes) {
-            const variant = onSaleIn(product!.variants.edges.map((e) => e.node), shopColor);
-            if (OFF_SALE.has(`${item.blank} ${printfulColor} ${size}`)) {
+            const nodes = product!.variants.edges.map((e) => e.node);
+            const variant = onSaleIn(nodes, shopColor) ?? nodes.find((v) => option(v, "Color") === shopColor)!;
+            if (isOffSale(item.blank, printfulColor, size)) {
               const priced = priceStoreCart([{ variantId: variant.id, quantity: 1, size, color: shopColor }]);
               assert.ok("error" in priced, `${shopColor} / ${size} is off sale, so checkout refuses it`);
               continue;
@@ -190,6 +202,7 @@ describe("next drop: Refusal, Distilled, Backprop and Bubble", () => {
         for (const [shopColor, printfulColor] of Object.entries(item.colors)) {
           const slow = CANADA_DAYS[`${item.blank} ${printfulColor}`] > 9;
           assert.equal(isUsOnly(item.handle, shopColor), slow, `${shopColor} (${printfulColor})`);
+          if (!colorOnSale(item.blank, printfulColor)) continue;
           const variant = onSaleIn(product!.variants.edges.map((e) => e.node), shopColor);
           const quote = quoteStoreCheckout([{ variantId: variant.id, quantity: 1, size: "M", color: shopColor }], { country: "CA" });
           assert.ok(!("error" in quote));
@@ -197,8 +210,8 @@ describe("next drop: Refusal, Distilled, Backprop and Bubble", () => {
         }
       });
 
-      it("shows a picture of every colour, marked as a drawn mockup", () => {
-        const colors = Object.keys(item.colors);
+      it("shows a picture of every colour on sale, marked as a drawn mockup", () => {
+        const colors = colorsOnSale(item);
         assert.deepEqual(product!.images.edges.map((e) => e.node.color), colors);
         for (const { node } of product!.images.edges) {
           assert.ok(existsSync(path.join(root, "public", node.url)), node.url);

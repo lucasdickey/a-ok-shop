@@ -46,8 +46,10 @@ export const LIST_CHANGED: Readonly<Record<string, { day: string; fingerprint: s
   "/gift-guide": { day: "2026-12-14", fingerprint: "3bf62cac5d84" },
   "/llm-shirts": { day: "2026-12-14", fingerprint: "6fbd1771c16d" },
   "/ai-agent-shirts": { day: "2026-12-14", fingerprint: "f8d7feaa5c95" },
-  "/gifts-for-data-scientists": { day: "2026-12-14", fingerprint: "8089a70c8d4c" },
-  "/machine-learning-shirts": { day: "2026-12-14", fingerprint: "8855ea23e742" },
+  // Then the Backprop tee's Bone went off sale (too slow even to the US), so its "Bone ships to the US
+  // only" note left these two.
+  "/gifts-for-data-scientists": { day: "2026-12-14", fingerprint: "9edd1acc6733" },
+  "/machine-learning-shirts": { day: "2026-12-14", fingerprint: "f784c44aad6e" },
   // Before that, the Operator Turnaround hoodie went off sale; the Deepfake Hoodie and Voice Mode tee came in (#246).
   "/ai-researcher-shirts": { day: "2026-12-14", fingerprint: "57e06a7d0726" },
   // The Sovereign Tee joined "Where the code runs".

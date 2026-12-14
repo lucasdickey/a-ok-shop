@@ -7,7 +7,7 @@ import { createHash } from 'crypto';
 import { getClothingSizes, isClothing, sizesInColor } from '@/app/lib/sizes';
 import { SHIPPING_COUNTRIES } from '@/app/lib/store-checkout';
 import { shipsTo } from '@/app/lib/shipping';
-import { cartShippingCountries, isUsOnly, usOnlyNote } from '@/app/lib/us-only';
+import { cartShippingCountries, isUsOnly, usOnlyLineName, usOnlyNote } from '@/app/lib/us-only';
 import { readDryRunValue } from '@/app/lib/checkout-labels';
 import { anyValue, fieldsOf, listOf, quoteFields, unknownFields } from '@/app/lib/request-fields';
 import {
@@ -486,7 +486,7 @@ export async function POST(request: NextRequest) {
     // doesn't get $9.99 of freight bolted onto it (see the shipping rule below).
     let requiresShipping = false;
     // Where each line can ship, from the catalog's product and variant color (us-only.ts).
-    const shippingLines: Array<{ handle: string; color?: string }> = [];
+    const shippingLines: Array<{ handle: string; color?: string; size?: string }> = [];
     const lineTitles: string[] = [];
     // Digital lines ship nothing, so they never keep an order from a country.
     const lineDigital: boolean[] = [];
@@ -533,6 +533,10 @@ export async function POST(request: NextRequest) {
           color
         );
         const where = color ? ` in ${color}` : '';
+        // A color off sale in every size (Bone on the Backprop tee) has no sizes to offer.
+        if (inColor.length === 0) {
+          return NextResponse.json({ error: `${product.title}${where} isn't on sale in any size` }, { status: 400 });
+        }
         if (!item.size) {
           return NextResponse.json({ error: `Choose a size for ${product.title}${where}: ${inColor.join(', ')}` }, { status: 400 });
         }
@@ -578,11 +582,12 @@ export async function POST(request: NextRequest) {
       const variantColor = variant.selectedOptions?.find(
         (option: { name: string; value: string }) => option.name.toLowerCase() === 'color'
       )?.value;
-      shippingLines.push({ handle: product.handle, color: variantColor });
+      // The size Printful will make (checked above): some sizes reach Canada in time only in some colors.
+      shippingLines.push({ handle: product.handle, color: variantColor, size: item.size });
       lineTitles.push(product.title);
       lineDigital.push(isDigital);
-      if (isUsOnly(product.handle, variantColor)) {
-        usOnlyItems.push(variantColor ? `${product.title} in ${variantColor}` : product.title);
+      if (isUsOnly(product.handle, variantColor, item.size)) {
+        usOnlyItems.push(usOnlyLineName(product.title, product.handle, variantColor, item.size));
       }
 
       const price = parseFloat(variant.price.amount);

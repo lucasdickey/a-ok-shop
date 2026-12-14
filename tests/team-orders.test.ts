@@ -159,7 +159,8 @@ test("sizes read plainly: a run of sizes as a range, and XS off where checkout r
   assert.equal(checkoutTakes(localMinimum, "Black", "XS"), true);
   assert.equal(
     teamSizesLine(localMinimum),
-    "Sizes XS–2XL in Red, Yellow, Blue, Green, Black and Navy; S–2XL in White."
+    // Blue and Yellow XS are off sale too, since 14 December 2026 (tests/us-only-sizes.test.ts).
+    "Sizes XS–2XL in Red, Green, Black and Navy; S–2XL in Yellow, Blue and White."
   );
   // The hoodie's blank starts at S in every color.
   const hoodie = onSale.get("a-ok-deepfake-hoodie")!;
@@ -276,7 +277,8 @@ function memoryStorage(initial: Record<string, string> = {}) {
 test("each card shows a color of its own, on sale in every size the design comes in", () => {
   const items = teamItems();
   const colors = items.map((item) => item.color);
-  assert.deepEqual(colors, ["Red", "Yellow", "Blue", "Green", "Black"]);
+  // Blue and Yellow lost XS on 14 December 2026, so tees sold in XS show other colours.
+  assert.deepEqual(colors, ["Red", "Green", "Black", "Navy", "White"]);
   assert.equal(new Set(colors).size, items.length, "two cards show the same color");
   for (const item of items) {
     const { product, color } = item;

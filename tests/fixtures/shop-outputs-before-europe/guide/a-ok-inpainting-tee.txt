@@ -4,6 +4,7 @@
 - Category: Tees
 - Colors: Red, Yellow, Black, White
 - Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- Yellow comes in S, M, L, XL, 2XL only (XS not available in Yellow right now)
 - White comes in S, M, L, XL, 2XL only (XS not available in White right now)
 - Web page: https://a-ok.ai/products/a-ok-inpainting-tee
 - Ships to: the US and Canada, in every color
@@ -33,7 +34,7 @@ Somebody tore his street poster, so the ape picked up a brush and painted his ow
 | gid://a-ok/ProductVariant/47200000000777 | Red | L | yes |
 | gid://a-ok/ProductVariant/47200000000778 | Red | XL | yes |
 | gid://a-ok/ProductVariant/47200000000779 | Red | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000780 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000780 | Yellow | XS | no |
 | gid://a-ok/ProductVariant/47200000000781 | Yellow | S | yes |
 | gid://a-ok/ProductVariant/47200000000782 | Yellow | M | yes |
 | gid://a-ok/ProductVariant/47200000000783 | Yellow | L | yes |

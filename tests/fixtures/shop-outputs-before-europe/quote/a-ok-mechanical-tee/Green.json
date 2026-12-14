@@ -16,10 +16,12 @@
   "shipping_cents": 999,
   "total_before_tax_cents": 3999,
   "shipping_countries": [
-    "US",
-    "CA"
+    "US"
+  ],
+  "us_only_items": [
+    "A-OK Mechanical Tee in Green, size XS"
   ],
   "visitor_country": null,
   "ships_to_visitor_country": null,
-  "note": "Dry run: no Stripe session was created and nothing was charged. Send the same request without dry_run to get a checkout link. This cart ships to addresses in the US and Canada; the shopper enters the address on Stripe's page. Tax and promotion codes are applied there too."
+  "note": "Dry run: no Stripe session was created and nothing was charged. Send the same request without dry_run to get a checkout link. This cart ships to addresses in the US; the shopper enters the address on Stripe's page. Tax and promotion codes are applied there too. We can't yet promise delivery to Canada within two weeks for A-OK Mechanical Tee in Green, size XS, so this order ships to US addresses only."
 }

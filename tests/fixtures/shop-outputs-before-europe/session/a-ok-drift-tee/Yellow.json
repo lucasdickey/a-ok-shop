@@ -4,15 +4,15 @@
       "price_data": {
         "currency": "usd",
         "product_data": {
-          "name": "A-OK Drift Tee - Yellow / XS",
+          "name": "A-OK Drift Tee - Yellow / S",
           "images": [
             "https://a-ok.ai/images/products/a-ok-drift-tee-yellow.webp"
           ],
           "metadata": {
-            "size": "XS",
+            "size": "S",
             "color": "Yellow",
-            "variantId": "gid://a-ok/ProductVariant/47200000000324",
-            "sku": "printful-9560"
+            "variantId": "gid://a-ok/ProductVariant/47200000000325",
+            "sku": "printful-4181"
           }
         },
         "unit_amount": 3000

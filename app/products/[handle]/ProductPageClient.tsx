@@ -279,7 +279,8 @@ export function ProductDetails({
   const slowColors = usOnlyColors(product.handle, colorOptions ?? []);
   const allUsOnly =
     isUsOnly(product.handle) || (slowColors.length > 0 && slowColors.length === colorOptions?.length);
-  const shipsUsOnly = allUsOnly || isUsOnly(product.handle, selectedColor);
+  // The picked size too: some sizes reach Canada in time only in some colors (XS on the 3001 only in Black).
+  const shipsUsOnly = allUsOnly || isUsOnly(product.handle, selectedColor, chosenSize);
   // Open European countries (app/lib/europe.ts) this color goes to; with no color picked, those every
   // color goes to. None while every European setting is off.
   const europe = openEuropeCountries();
@@ -293,7 +294,9 @@ export function ProductDetails({
   const shippingLimit = shipsUsOnly
     ? allUsOnly || !selectedColor
       ? "We can't yet promise delivery to Canada within two weeks for this one."
-      : `We can't yet promise delivery to Canada within two weeks in ${selectedColor}.`
+      : `We can't yet promise delivery to Canada within two weeks in ${
+          isUsOnly(product.handle, selectedColor) || !chosenSize ? selectedColor : `${selectedColor}, size ${chosenSize}`
+        }.`
     : slowColors.length > 0
       ? `${slowColors.join(' and ')} ${slowColors.length > 1 ? 'ship' : 'ships'} to ${usOnlyPlace(europe)}.`
       : undefined;
@@ -337,7 +340,7 @@ export function ProductDetails({
         placement="product_page"
         className="mt-1"
         expressOffered={expressFor([product.handle])}
-        lines={[{ handle: product.handle, color: selectedColor }]}
+        lines={[{ handle: product.handle, color: selectedColor, size: chosenSize }]}
         countries={shipsUsOnly ? ['US'] : undefined}
       />
 

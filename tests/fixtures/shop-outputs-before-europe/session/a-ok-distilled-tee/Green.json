@@ -25,8 +25,7 @@
   "cancel_url": "https://a-ok.ai/products",
   "shipping_address_collection": {
     "allowed_countries": [
-      "US",
-      "CA"
+      "US"
     ]
   },
   "shipping_options": [
@@ -47,8 +46,11 @@
     "source": "a-ok-shop-catalog"
   },
   "custom_text": {
+    "shipping_address": {
+      "message": "We can't yet promise delivery to Canada within two weeks for A-OK Distilled Tee in Green, size XS, so this order ships to US addresses only."
+    },
     "submit": {
-      "message": "Made to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US and 6-9 in Canada. In all, allow up to 12 business days in the US and 11 in Canada."
+      "message": "Made to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US. In all, allow up to 12 business days in the US."
     }
   },
   "branding_settings": {

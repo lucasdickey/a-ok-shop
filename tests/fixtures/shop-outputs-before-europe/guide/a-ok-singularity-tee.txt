@@ -4,6 +4,7 @@
 - Category: Tees
 - Colors: Red, Yellow, Black, White
 - Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- Yellow comes in S, M, L, XL, 2XL only (XS not available in Yellow right now)
 - White comes in S, M, L, XL, 2XL only (XS not available in White right now)
 - Web page: https://a-ok.ai/products/a-ok-singularity-tee
 - Ships to: the US and Canada, in every color
@@ -33,7 +34,7 @@ Our Apes on Keys operator leans back from a black singularity as it pulls in the
 | gid://a-ok/ProductVariant/47200000000753 | Red | L | yes |
 | gid://a-ok/ProductVariant/47200000000754 | Red | XL | yes |
 | gid://a-ok/ProductVariant/47200000000755 | Red | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000756 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000756 | Yellow | XS | no |
 | gid://a-ok/ProductVariant/47200000000757 | Yellow | S | yes |
 | gid://a-ok/ProductVariant/47200000000758 | Yellow | M | yes |
 | gid://a-ok/ProductVariant/47200000000759 | Yellow | L | yes |
