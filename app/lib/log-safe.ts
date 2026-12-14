@@ -15,6 +15,18 @@ export function maskEmails(text: string): string {
 }
 
 /**
+ * The text with each secret in it, as written or URL-encoded, replaced by its label (like "<key>").
+ * Longest first, so a secret that holds another is masked whole. An unset or empty secret is
+ * skipped. For error text from a service we send a key to: it may quote the key back.
+ */
+export function maskSecrets(text: string, secrets: ReadonlyArray<readonly [label: string, value: string | undefined]>): string {
+  const hidden = secrets
+    .flatMap(([label, value]) => (value ? [[value, label] as const, [encodeURIComponent(value), label] as const] : []))
+    .sort((a, b) => b[0].length - a[0].length);
+  return hidden.reduce((masked, [value, label]) => masked.split(value).join(label), text);
+}
+
+/**
  * JSON.parse's error quotes up to ten characters either side of where it stopped, like
  * `Unexpected token 'x', ..."buyer@exam"... is not valid JSON`: part of an email that
  * maskEmails can't recognise. The quote is replaced by "[text]".

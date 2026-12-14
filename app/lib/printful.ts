@@ -4,6 +4,7 @@ import { isMonthlyDealVariant } from "@/app/lib/monthly-deal";
 import { getClothingSizes, isClothing } from "@/app/lib/sizes";
 import { SITE_URL } from "@/app/lib/site";
 import { cleanGiftMessage, withoutGiftMessage } from "@/app/lib/gift-message";
+import { maskSecrets } from "@/app/lib/log-safe";
 import { EXPRESS_COUNTRY } from "@/app/lib/shipping";
 
 /*
@@ -405,6 +406,21 @@ export class PrintfulError extends Error {
   }
 }
 
+/** A print-file link's signature (base64url of a SHA-256 HMAC): it lets anyone with it fetch that file. */
+const LINK_SIGNATURE = /\bsig=[A-Za-z0-9_-]{20,}/g;
+
+/**
+ * Printful's text with the shop's Printful key, the print-files token and any print-file link's
+ * signature masked, for a log line or an email. Printful's error text can quote back what the shop
+ * sent, and the order's file links are in it; the rest is kept, so the owner can act on it.
+ */
+export function maskPrintfulSecrets(text: string, settings: Pick<PrintfulSettings, "token" | "printFilesToken">): string {
+  return maskSecrets(text, [
+    ["<key>", settings.token],
+    ["<print-files token>", settings.printFilesToken],
+  ]).replace(LINK_SIGNATURE, "sig=<signature>");
+}
+
 export type PrintfulOrder = { id: number; external_id: string | null; status: string };
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
@@ -699,8 +715,9 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
     });
   } catch (error) {
     if (!(error instanceof PrintfulError)) throw error;
-    // Printful's error text can quote the order back: keep the buyer's gift note out of it, as it is logged.
-    const reason = withoutGiftMessage(error.message, request.packing_slip?.message);
+    // Printful's error text can quote the order back: keep the buyer's gift note out of it, as it is
+    // logged and emailed to the owner, and mask the key and any secret in it.
+    const reason = maskPrintfulSecrets(withoutGiftMessage(error.message, request.packing_slip?.message), settings);
     return { status: "failed", externalId, reason, retry: error.retry };
   }
 }

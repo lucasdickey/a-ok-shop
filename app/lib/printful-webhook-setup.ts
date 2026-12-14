@@ -1,5 +1,6 @@
 import { MIN_WEBHOOK_SECRET_LENGTH } from "@/app/lib/printful-shipments";
 import { printfulFetch, PrintfulError, type PrintfulSettings } from "@/app/lib/printful";
+import { maskSecrets } from "@/app/lib/log-safe";
 
 /*
  * Points Printful's "package shipped" webhook at the shop (app/api/printful/webhook), from the shop's
@@ -96,10 +97,7 @@ export async function ensureShippedWebhook(
 
   const url = shopWebhookUrl(settings.siteUrl, secret);
   const address = withoutQuery(url);
-  // Longest first, so a value that holds another is masked whole.
-  const hidden = [secret, encodeURIComponent(secret), token, encodeURIComponent(token)].sort((a, b) => b.length - a.length);
-  const mask = (text: string) =>
-    hidden.reduce((masked, value) => masked.split(value).join(value === token || value === encodeURIComponent(token) ? "<key>" : "<secret>"), text);
+  const mask = (text: string) => maskSecrets(text, [["<key>", token], ["<secret>", secret]]);
 
   async function printful(method: "GET" | "POST", body?: PrintfulWebhook): Promise<unknown> {
     let response: Response;
