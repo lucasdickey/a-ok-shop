@@ -209,7 +209,16 @@ describe("express price and times", () => {
     const noExpressBlanks = [CHASER_HOODIE];
     // Fuzzy Spectrum has no usable print file: the owner places it by hand, so no express time holds for it.
     const placedByHand = ["a-ok-fuzzy-spectrum-sweatshirt"];
-    assert.deepEqual(Array.from(NO_EXPRESS_HANDLES).sort(), [...embroidered, ...noExpressBlanks, ...placedByHand].sort());
+    // Printful's express for the Bella + Canvas 3501 long sleeve isn't public and wasn't quoted: standard only, so no express charge runs short.
+    const unquotedExpress = catalog.products.edges
+      .map(({ node }) => node)
+      .filter((product) => (product as { productType?: string }).productType === "Long Sleeve T-Shirts")
+      .map((product) => product.handle);
+    assert.equal(unquotedExpress.length, 3, "the three long sleeves");
+    assert.deepEqual(
+      Array.from(NO_EXPRESS_HANDLES).sort(),
+      [...embroidered, ...noExpressBlanks, ...placedByHand, ...unquotedExpress].sort(),
+    );
     for (const handle of placedByHand) {
       const record = catalog.products.edges.find(({ node }) => node.handle === handle)?.node;
       assert.ok(record, `${handle} is in the catalog`);
@@ -248,6 +257,8 @@ describe("express in words", () => {
     assert.match(words, /phone number/);
     // The Operator Turnaround hoodie, the other piece never shipped express, is off sale, so it isn't named.
     assert.match(words, /orders with the embroidered cap, which our print partner doesn't ship express/);
+    // The three long sleeves never go express either (NO_EXPRESS_HANDLES), so the sentence names them.
+    assert.match(words, /or with a long-sleeve tee, which ships by standard shipping only\.$/);
     assert.doesNotMatch(words, /Operator Turnaround/);
   });
 

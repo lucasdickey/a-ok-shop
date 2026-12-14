@@ -8,6 +8,9 @@ Web page: https://a-ok.ai/
 
 ## Featured
 
+- [A-OK Deepfake Long Sleeve Tee](https://a-ok.ai/products/a-ok-deepfake-long-sleeve-tee.md): $40.00, 5 colors
+- [A-OK Long-Running Long Sleeve Tee](https://a-ok.ai/products/a-ok-long-running-long-sleeve-tee.md): $40.00, 3 colors
+- [A-OK Long Context Long Sleeve Tee](https://a-ok.ai/products/a-ok-long-context-long-sleeve-tee.md): $40.00, 4 colors
 - [A-OK Cap](https://a-ok.ai/products/a-ok-cap.md): $32.00, 3 colors
 - [A-OK Bubble Hoodie](https://a-ok.ai/products/a-ok-bubble-hoodie.md): $60.00, 2 colors
 - [A-OK Backprop Tee](https://a-ok.ai/products/a-ok-backprop-tee.md): $30.00, 1 color
@@ -15,7 +18,6 @@ Web page: https://a-ok.ai/
 - [A-OK Refusal Tee](https://a-ok.ai/products/a-ok-refusal-tee.md): $30.00, 4 colors
 - [A-OK Sovereign Tee](https://a-ok.ai/products/a-ok-sovereign-tee.md): $30.00, 3 colors
 - [A-OK Full Pads Tee](https://a-ok.ai/products/a-ok-full-pads-tee.md): $30.00, 4 colors
-- [A-OK Long-Running Tee](https://a-ok.ai/products/a-ok-long-running-tee.md): $30.00, 5 colors
 - [A-OK Auto-Compact Tee](https://a-ok.ai/products/a-ok-auto-compact-tee.md): $30.00, 3 colors
 - [A-OK Embodied Tee](https://a-ok.ai/products/a-ok-embodied-tee.md): $30.00, 2 colors
 - [A-OK Key Rotation Tee](https://a-ok.ai/products/a-ok-key-rotation-tee.md): $30.00, 5 colors

@@ -121,11 +121,17 @@ test("every order gets two to four picks, or none, and never something already i
 });
 
 test("an order shipping outside the US never gets a pick, or a pick's colour, that can't reach it in two weeks", () => {
-  // Real cases from the catalog, so this isn't checking nothing: the Hallucinated Keystrokes tee's US picks
-  // include the US-only embroidered cap, and the Drift tee's include the Drift hoodie, whose Yellow is US-only. (The
-  // Blueprint sweatshirt's included the US-only Fuzzy Spectrum sweatshirt until it was archived, 14 December 2026.)
-  const keystrokes = [byHandle("a-ok-the-typewriter")];
-  assert.ok(pickForOrder(keystrokes, "US").some((pick) => isUsOnly(pick.handle)), "US orders may get US-only picks");
+  // Real cases from the catalog, so this isn't checking nothing: some US order's picks hold a US-only product or
+  // colour (which one shifts as products come and go), and the Drift tee's include the Drift hoodie, whose Yellow is
+  // US-only.
+  assert.ok(
+    catalog
+      .filter(isPickable)
+      .some((product) =>
+        pickForOrder([product], "US").some((pick) => isUsOnly(pick.handle) || pick.colors.some((color) => isUsOnly(pick.handle, color)))
+      ),
+    "US orders may get US-only picks"
+  );
   const drift = [byHandle("a-ok-drift-tee")];
   const driftHoodieUs = pickForOrder(drift, "US").find((pick) => pick.handle === "a-ok-drift-hoodie");
   assert.ok(driftHoodieUs?.colors.includes("Yellow"), "a US order sees every colour");

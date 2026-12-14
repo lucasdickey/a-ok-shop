@@ -66,6 +66,12 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
   // The 2034 Prophecy hoodie is on the Gildan 18500 in Red, Black and White since 14 December 2026 (#261): all
   // three reach Canada in 6-9 business days (read 2026-12-08 for the 18500), so it isn't here.
 
+  // The long-sleeve tees (Bella + Canvas 3501), read 2026-12-10 at S and 2XL: Black, Navy and Athletic Heather
+  // (Heather Grey) 5-8 business days to Canada; Red 15-18; White S 5-8 but 2XL 9-11, so White is US only in every size.
+  "a-ok-long-context-long-sleeve-tee": { colors: ["White"], why: "Bella + Canvas 3501 White: 9-11 business days to Canada at 2XL" },
+  "a-ok-long-running-long-sleeve-tee": { colors: ["Red"], why: "Bella + Canvas 3501 Red: 15-18 business days to Canada" },
+  "a-ok-deepfake-long-sleeve-tee": { colors: ["White", "Red"], why: "Bella + Canvas 3501 White 9-11 (2XL) and Red 15-18 business days to Canada" },
+
   // The monthly deal (app/lib/monthly-deal.ts), not a catalog product: its key is MONTHLY_DEAL_HANDLE.
   // No record names its blank. If it is the Gildan 18500 like the catalog's Day 2 Monkey hoodie,
   // Black and Navy reach Canada in 6-9 business days, but "Heather Grey" is not a Gildan color:
