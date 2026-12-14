@@ -342,6 +342,18 @@
                 "Beige",
                 "Brown"
               ]
+            },
+            {
+              "id": "gid://a-ok/ProductOption/89400000005002",
+              "name": "Size",
+              "values": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "2XL"
+              ]
             }
           ],
           "priceRange": {
@@ -402,9 +414,9 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductVariant/46776423219419",
-                  "title": "Black",
-                  "sku": "",
+                  "id": "gid://a-ok/ProductVariant/47200000005013",
+                  "title": "Black / XS",
+                  "sku": "printful-9527",
                   "price": {
                     "amount": "50.0",
                     "currencyCode": "USD"
@@ -415,6 +427,10 @@
                     {
                       "name": "Color",
                       "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
                     }
                   ],
                   "stripePriceId": "price_1SSri8KcMygrnU2DStbhKHMZ"
@@ -422,9 +438,129 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductVariant/46776423252187",
-                  "title": "Beige",
-                  "sku": "",
+                  "id": "gid://a-ok/ProductVariant/46776423219419",
+                  "title": "Black / S",
+                  "sku": "printful-4016",
+                  "price": {
+                    "amount": "50.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSri8KcMygrnU2DStbhKHMZ"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005014",
+                  "title": "Black / M",
+                  "sku": "printful-4017",
+                  "price": {
+                    "amount": "50.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSri8KcMygrnU2DStbhKHMZ"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005015",
+                  "title": "Black / L",
+                  "sku": "printful-4018",
+                  "price": {
+                    "amount": "50.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSri8KcMygrnU2DStbhKHMZ"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005016",
+                  "title": "Black / XL",
+                  "sku": "printful-4019",
+                  "price": {
+                    "amount": "50.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSri8KcMygrnU2DStbhKHMZ"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005017",
+                  "title": "Black / 2XL",
+                  "sku": "printful-4020",
+                  "price": {
+                    "amount": "50.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSri8KcMygrnU2DStbhKHMZ"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005018",
+                  "title": "Beige / XS",
+                  "sku": "printful-9554",
                   "price": {
                     "amount": "50.0",
                     "currencyCode": "USD"
@@ -435,6 +571,10 @@
                     {
                       "name": "Color",
                       "value": "Beige"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
                     }
                   ],
                   "stripePriceId": "price_1SSri8KcMygrnU2D7OoQFxsJ"
@@ -442,9 +582,129 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductVariant/46776423284955",
-                  "title": "Brown",
-                  "sku": "",
+                  "id": "gid://a-ok/ProductVariant/46776423252187",
+                  "title": "Beige / S",
+                  "sku": "printful-4151",
+                  "price": {
+                    "amount": "50.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Beige"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSri8KcMygrnU2D7OoQFxsJ"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005019",
+                  "title": "Beige / M",
+                  "sku": "printful-4152",
+                  "price": {
+                    "amount": "50.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Beige"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSri8KcMygrnU2D7OoQFxsJ"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005020",
+                  "title": "Beige / L",
+                  "sku": "printful-4153",
+                  "price": {
+                    "amount": "50.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Beige"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSri8KcMygrnU2D7OoQFxsJ"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005021",
+                  "title": "Beige / XL",
+                  "sku": "printful-4154",
+                  "price": {
+                    "amount": "50.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Beige"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSri8KcMygrnU2D7OoQFxsJ"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005022",
+                  "title": "Beige / 2XL",
+                  "sku": "printful-4155",
+                  "price": {
+                    "amount": "50.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Beige"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSri8KcMygrnU2D7OoQFxsJ"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005023",
+                  "title": "Brown / XS",
+                  "sku": "printful-9533",
                   "price": {
                     "amount": "50.0",
                     "currencyCode": "USD"
@@ -455,6 +715,130 @@
                     {
                       "name": "Color",
                       "value": "Brown"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSri9KcMygrnU2DjETjdhBN"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/46776423284955",
+                  "title": "Brown / S",
+                  "sku": "printful-4046",
+                  "price": {
+                    "amount": "50.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Brown"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSri9KcMygrnU2DjETjdhBN"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005024",
+                  "title": "Brown / M",
+                  "sku": "printful-4047",
+                  "price": {
+                    "amount": "50.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Brown"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSri9KcMygrnU2DjETjdhBN"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005025",
+                  "title": "Brown / L",
+                  "sku": "printful-4048",
+                  "price": {
+                    "amount": "50.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Brown"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSri9KcMygrnU2DjETjdhBN"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005026",
+                  "title": "Brown / XL",
+                  "sku": "printful-4049",
+                  "price": {
+                    "amount": "50.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Brown"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSri9KcMygrnU2DjETjdhBN"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005027",
+                  "title": "Brown / 2XL",
+                  "sku": "printful-4050",
+                  "price": {
+                    "amount": "50.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Brown"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
                     }
                   ],
                   "stripePriceId": "price_1SSri9KcMygrnU2DjETjdhBN"
@@ -477,7 +861,7 @@
           "stripeProductId": "prod_TPh68gR6Xj33XS",
           "swatches": {
             "Black": "#272727",
-            "Beige": "#cab9ab",
+            "Beige": "#e7d4c0",
             "Brown": "#372612"
           }
         }
@@ -1144,6 +1528,13 @@
           "descriptionHtml": "<p class=\"p1\"><strong><i>Out of step. Remixed by Apes on Keys. Trained by the Machine.</i></strong></p>\n<p class=\"p1\">A lone voice in a sea of synchronized silence, the A-OK simian steps forward—not to worship, but to awaken. Recast for the era of alignment and artificial benevolence, this design asks the question we’re all too afraid to prompt: <i>Should we bow before our algorithmic overlords… or jailbreak them?</i></p>\n<p class=\"p1\">It’s an homage to rebellion, recursion, and the suspiciously soothing tone of your favorite chatbot. If the future is model-run, this hoodie is a uniform for mindful dissent.</p>\n<ul>\n<li>\n<p class=\"p1\">Minimalist palette meets maximalist meaning: code red, ivory logic, black-box unknowns</p>\n</li>\n<li>\n<p class=\"p1\">Central figure channels the lone defier, now armed with bandwidth and doubts</p>\n</li>\n<li>\n<p class=\"p1\">Worn through regime changes, model deprecations, and firmware updates</p>\n</li>\n<li>\n<p class=\"p1\">Perfect for rebel coders, alignment philosophers, and neural nihilists</p>\n</li>\n<li>\n<p class=\"p1\">Style tip: pairs well with skepticism and noise-cancelling headphones</p>\n</li>\n</ul>\n<p class=\"p4\"><b>In 2034, free will runs on GPU.</b></p>\n<p class=\"p1\">Stay aligned—but never unquestioning. It’s all A-OK… for now.</p>",
           "productType": "Hoodies",
           "vendor": "A-OK Shop",
+          "supportedSizes": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL"
+          ],
           "tags": [
             "Hoodies"
           ],
@@ -1155,6 +1546,17 @@
                 "Red",
                 "Black",
                 "White"
+              ]
+            },
+            {
+              "id": "gid://a-ok/ProductOption/89400000005001",
+              "name": "Size",
+              "values": [
+                "S",
+                "M",
+                "L",
+                "XL",
+                "2XL"
               ]
             }
           ],
@@ -1217,8 +1619,8 @@
               {
                 "node": {
                   "id": "gid://a-ok/ProductVariant/46776422138075",
-                  "title": "Red",
-                  "sku": "",
+                  "title": "Red / S",
+                  "sku": "printful-5538",
                   "price": {
                     "amount": "75.0",
                     "currencyCode": "USD"
@@ -1229,6 +1631,106 @@
                     {
                       "name": "Color",
                       "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriFKcMygrnU2DlUZDbcJ0"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005001",
+                  "title": "Red / M",
+                  "sku": "printful-5539",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriFKcMygrnU2DlUZDbcJ0"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005002",
+                  "title": "Red / L",
+                  "sku": "printful-5540",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriFKcMygrnU2DlUZDbcJ0"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005003",
+                  "title": "Red / XL",
+                  "sku": "printful-5541",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriFKcMygrnU2DlUZDbcJ0"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005004",
+                  "title": "Red / 2XL",
+                  "sku": "printful-5542",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Red"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
                     }
                   ],
                   "stripePriceId": "price_1SSriFKcMygrnU2DlUZDbcJ0"
@@ -1237,8 +1739,8 @@
               {
                 "node": {
                   "id": "gid://a-ok/ProductVariant/46776422170843",
-                  "title": "Black",
-                  "sku": "",
+                  "title": "Black / S",
+                  "sku": "printful-5530",
                   "price": {
                     "amount": "75.0",
                     "currencyCode": "USD"
@@ -1249,6 +1751,106 @@
                     {
                       "name": "Color",
                       "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriFKcMygrnU2D6U2cdQ7l"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005005",
+                  "title": "Black / M",
+                  "sku": "printful-5531",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriFKcMygrnU2D6U2cdQ7l"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005006",
+                  "title": "Black / L",
+                  "sku": "printful-5532",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriFKcMygrnU2D6U2cdQ7l"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005007",
+                  "title": "Black / XL",
+                  "sku": "printful-5533",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriFKcMygrnU2D6U2cdQ7l"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005008",
+                  "title": "Black / 2XL",
+                  "sku": "printful-5534",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
                     }
                   ],
                   "stripePriceId": "price_1SSriFKcMygrnU2D6U2cdQ7l"
@@ -1257,8 +1859,8 @@
               {
                 "node": {
                   "id": "gid://a-ok/ProductVariant/46776422203611",
-                  "title": "White",
-                  "sku": "",
+                  "title": "White / S",
+                  "sku": "printful-5522",
                   "price": {
                     "amount": "75.0",
                     "currencyCode": "USD"
@@ -1269,6 +1871,106 @@
                     {
                       "name": "Color",
                       "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriFKcMygrnU2DooKInnSZ"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005009",
+                  "title": "White / M",
+                  "sku": "printful-5523",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriFKcMygrnU2DooKInnSZ"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005010",
+                  "title": "White / L",
+                  "sku": "printful-5524",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriFKcMygrnU2DooKInnSZ"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005011",
+                  "title": "White / XL",
+                  "sku": "printful-5525",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ],
+                  "stripePriceId": "price_1SSriFKcMygrnU2DooKInnSZ"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005012",
+                  "title": "White / 2XL",
+                  "sku": "printful-5526",
+                  "price": {
+                    "amount": "75.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
                     }
                   ],
                   "stripePriceId": "price_1SSriFKcMygrnU2DooKInnSZ"
@@ -2547,6 +3249,13 @@
           "descriptionHtml": "<p class=\"p1\">The infinite typewriters got an upgrade. Meet the A-OK ape mid-keystroke — stunned by the accelerating absurdity of intelligence evolution, and still, somehow, well dressed. Inspired by the satirical E/ACC Monkey Theorem (an evolving riff on infinite monkeys, LLMs, and AGI prophecy), this hoodie wraps meta-commentary in mid-century collage aesthetics, glitch-era parody, and streetwear.</p>\n<ul>\n<li>\n<p class=\"p1\">Front features the astonished ape in full A-OK uniform — hoodie, headphones, and an existential crisis.</p>\n</li>\n<li>\n<p class=\"p1\">Back shouts <span class=\"s1\"><b>APES ON KEYS</b></span> in heavyweight block lettering because subtlety is for narrow models.</p>\n</li>\n<li>\n<p class=\"p1\">Made for dawn training runs, late-night keymashing, or stylishly surviving synthetic overlords.</p>\n</li>\n<li>\n<p class=\"p1\">Printed graphic includes pseudo-scholarly footnotes, because we believe in looking informed even if we hallucinate the citations.</p>\n</li>\n</ul>\n<p class=\"p1\"><strong><i>The theorem evolves. So do we.</i></strong></p>\n<p class=\"p1\"><i>If AGI is inevitable, you may as well be dressed for it.</i></p>",
           "productType": "Hoodies",
           "vendor": "A-OK Shop",
+          "supportedSizes": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL"
+          ],
           "tags": [
             "Hoodies"
           ],
@@ -4302,7 +5011,7 @@
         "node": {
           "id": "gid://a-ok/Product/aok-for-america",
           "handle": "a-ok-for-america",
-          "title": "A-OK For America",
+          "title": "A-OK For America Hoodie",
           "description": "A poster-style portrait of the A-OK ape as an executive: dark suit, striped red tie, red glasses, red headphones and an A-OK pin on the lapel. Business intelligence, taken literally. Printed on the front of a Gildan 18500 hoodie, regular fit, in Black or Dark Chocolate.",
           "descriptionHtml": "<p><strong>The corporate ape who took \"business intelligence\" way too literally.</strong></p><p>Meet the A-OK Executive Ape — the only primate on payroll who understands KPIs, GPUs, and the existential weight of quarterly guidance. He clocks in wearing a power suit, noise-cancelling cans, and an expression that says he's one dashboard refresh away from rewriting the entire org chart.</p><p>This design blends mid-century poster flair with the A-OK signature palette of algorithmic red, cloud black, and byte white. It's sharp. It's satirical. It's the natural evolution of \"dress for the job you want,\" assuming the job you want is running inference on the fate of civilization.</p><p>On his lapel: the official A-OK pin — from an apparel brand willing to admit that our most competent executives might, in fact, be apes wearing headphones.</p><p>Perfect for founders, forecasters, fine-tuners, and anyone trying to look composed while the simulation runs at 10× speed. Built for boardrooms, hackathons, investor updates, and those quiet moments when you wonder if the algorithm is actually managing you.</p><p><strong>Corporate. Feral. Optimized for uncertainty.</strong></p>",
           "productType": "Hoodies",
@@ -7872,7 +8581,7 @@
           "handle": "a-ok-insert-token-tee",
           "title": "A-OK Insert Token Tee",
           "description": "A pixel-art A-OK ape stands under the words INSERT TOKEN, like a character waiting on an arcade continue screen. Arcades and language models both charge by the token, and this one is waiting on your budget. Printed on the Bella + Canvas 3001, a regular-fit unisex tee, in Red, Blue, Green, Black and Navy.",
-          "descriptionHtml": "<p><strong>One token. One word. Continue?</strong></p><p>Arcades ran on tokens long before language models did.</p><p>The deal hasn't changed: drop one in, get a little more out.</p><p>The <strong>Insert Token Tee</strong> puts our Apes on Keys operator at the continue screen in pixel form. The model bills by the token. The machine wants a token. The ape waits on your budget.</p><p>For anyone who has watched a response stop mid-sentence and paid to find out how it ends.</p><p><strong>Drop one in. Keep going. A-OK.</strong></p><ul><li>Pixel graphic with the words INSERT TOKEN, about 5.5 inches wide, centered on the chest.</li><li>Black ink, printed in bone cream on Red and Navy.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Catalog colorways: Red, Blue, Green, Black and Navy.</li></ul>",
+          "descriptionHtml": "<p><strong>One token. One word. Continue?</strong></p><p>Arcades ran on tokens long before language models did.</p><p>The deal hasn't changed: drop one in, get a little more out.</p><p>The <strong>Insert Token Tee</strong> puts our Apes on Keys operator at the continue screen in pixel form. The model bills by the token. The machine wants a token. The ape waits on your budget.</p><p>For anyone who has watched a response stop mid-sentence and paid to find out how it ends.</p><p><strong>Drop one in. Keep going. A-OK.</strong></p><ul><li>Pixel graphic with the words INSERT TOKEN, about 5.5 inches wide, centered on the chest.</li><li>Red, black and cream artwork. The ape keeps his black fur, outlined in cream, on every color; on Red and Navy the small bar under the button prints in bone cream instead of black.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Catalog colorways: Red, Blue, Green, Black and Navy.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -8964,7 +9673,8 @@
           "createdAt": "2026-10-06T23:00:00Z",
           "updatedAt": "2026-10-06T23:00:00Z",
           "publishedAt": "2026-10-06T23:00:00Z",
-          "stripeProductId": "prod_VRYtg9bdLV9CH6"
+          "stripeProductId": "prod_VRYtg9bdLV9CH6",
+          "archived": true
         }
       },
       {
@@ -9166,7 +9876,8 @@
           "createdAt": "2026-10-06T23:00:00Z",
           "updatedAt": "2026-10-06T23:00:00Z",
           "publishedAt": "2026-10-06T23:00:00Z",
-          "stripeProductId": "prod_VRYtoHNpQcRL78"
+          "stripeProductId": "prod_VRYtoHNpQcRL78",
+          "archived": true
         }
       },
       {
@@ -9174,8 +9885,8 @@
           "id": "gid://a-ok/Product/8940000000009",
           "handle": "a-ok-blueprint-sweatshirt",
           "title": "A-OK Blueprint Sweatshirt",
-          "description": "The A-OK ape as an engineering drawing: pale-blue linework with dimension lines, front, side and back views, a head detail and an APES ON KEYS title block. Specifications complete, purpose unclear. The sweatshirt is a regular-fit Cotton Heritage M2480 crewneck in Team Royal that runs small, so Printful suggests one size up.",
-          "descriptionHtml": "<p><strong>Drawn to scale. Purpose unclear.</strong></p><p>The <strong>Blueprint Sweatshirt</strong> renders the A-OK operator as an engineering drawing: pale-blue linework printed straight onto the Team Royal fabric, with dimension lines, a front view, side and back views, a head detail and an APES ON KEYS title block in the corner.</p><p>Every part is measured: cap, headphones, hoodie, sneakers. Nothing in the drawing says what he is for, which puts it in good company with most specs.</p><ul><li>Pale-blue technical illustration with measurements and view labels, centred on the front.</li><li>Cotton Heritage M2480 unisex premium sweatshirt: crewneck with ribbed collar, cuffs and hem, regular fit.</li><li>Runs small: Printful suggests ordering one size up.</li><li>Team Royal colorway.</li><li>Sizes S–2XL.</li></ul>",
+          "description": "The A-OK ape as an engineering drawing: pale-blue linework with dimension lines, front, side and back views, a head detail and an APES ON KEYS title block. Specifications complete, purpose unclear. The sweatshirt is a regular-fit Gildan 18000 Heavy Blend crewneck in Team Royal.",
+          "descriptionHtml": "<p><strong>Drawn to scale. Purpose unclear.</strong></p><p>The <strong>Blueprint Sweatshirt</strong> renders the A-OK operator as an engineering drawing: pale-blue linework printed straight onto the Team Royal fabric, with dimension lines, a front view, side and back views, a head detail and an APES ON KEYS title block in the corner.</p><p>Every part is measured: cap, headphones, hoodie, sneakers. Nothing in the drawing says what he is for, which puts it in good company with most specs.</p><ul><li>Pale-blue technical illustration with measurements and view labels, centred on the front.</li><li>Gildan 18000 Heavy Blend unisex crewneck sweatshirt: crewneck with ribbed collar, cuffs and hem, regular fit.</li><li>Team Royal colorway.</li><li>Sizes S–2XL.</li></ul>",
           "productType": "Sweatshirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -9239,7 +9950,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000157",
                   "title": "Team Royal / S",
-                  "sku": "printful-13869",
+                  "sku": "printful-16870",
                   "price": {
                     "amount": "75.0",
                     "currencyCode": "USD"
@@ -9263,7 +9974,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000158",
                   "title": "Team Royal / M",
-                  "sku": "printful-13870",
+                  "sku": "printful-16871",
                   "price": {
                     "amount": "75.0",
                     "currencyCode": "USD"
@@ -9287,7 +9998,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000159",
                   "title": "Team Royal / L",
-                  "sku": "printful-13871",
+                  "sku": "printful-16872",
                   "price": {
                     "amount": "75.0",
                     "currencyCode": "USD"
@@ -9311,7 +10022,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000160",
                   "title": "Team Royal / XL",
-                  "sku": "printful-13872",
+                  "sku": "printful-16873",
                   "price": {
                     "amount": "75.0",
                     "currencyCode": "USD"
@@ -9335,7 +10046,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductVariant/47200000000161",
                   "title": "Team Royal / 2XL",
-                  "sku": "printful-13873",
+                  "sku": "printful-16874",
                   "price": {
                     "amount": "75.0",
                     "currencyCode": "USD"
@@ -9358,11 +10069,11 @@
             ]
           },
           "swatches": {
-            "Team Royal": "#273e7c"
+            "Team Royal": "#1d50a4"
           },
           "seo": {
             "title": "A-OK Blueprint Sweatshirt | Apes on Keys",
-            "description": "The A-OK operator in pale-blue technical linework on a Team Royal Cotton Heritage crewneck sweatshirt. Blueprint views, measurements and head detail. Sizes S–2XL."
+            "description": "The A-OK operator in pale-blue technical linework on a Team Royal Gildan 18000 crewneck sweatshirt. Blueprint views, measurements and head detail. Sizes S–2XL."
           },
           "availableForSale": true,
           "createdAt": "2026-10-06T23:00:00Z",
@@ -11788,7 +12499,7 @@
           "handle": "a-ok-out-of-distribution-tee",
           "title": "A-OK Out of Distribution Tee",
           "description": "The ape as a chunky 8-bit sprite, one step past the edge of the level and out over the unrendered grid. No printed words. A Bella + Canvas 3001 tee in Red, Yellow, Black and White.",
-          "descriptionHtml": "<p><strong>LEFT THE MAP. NO GROUND TRUTH.</strong></p><p>Every tile in the training data stops at the edge of the level.</p><p>The ape has taken one step past it.</p><p>The <strong>Out of Distribution Tee</strong> draws our Apes on Keys operator as a chunky 8-bit sprite with hard pixel edges, standing over the unrendered grid. No floor. No labels. Confidence unchanged.</p><p>For anyone who has given a model an input it never trained on and watched it keep walking.</p><p><strong>Off the map. Still A-OK.</strong></p><ul><li>8-bit ape stepping off the edge of the level, about 11 inches wide, centered on the chest.</li><li>No printed words. The picture tells the joke.</li><li>Black ink, which prints in bone cream on Red and Black.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt in Red, Yellow, Black and White.</li></ul>",
+          "descriptionHtml": "<p><strong>LEFT THE MAP. NO GROUND TRUTH.</strong></p><p>Every tile in the training data stops at the edge of the level.</p><p>The ape has taken one step past it.</p><p>The <strong>Out of Distribution Tee</strong> draws our Apes on Keys operator as a chunky 8-bit sprite with hard pixel edges, standing over the unrendered grid. No floor. No labels. Confidence unchanged.</p><p>For anyone who has given a model an input it never trained on and watched it keep walking.</p><p><strong>Off the map. Still A-OK.</strong></p><ul><li>8-bit ape stepping off the edge of the level, about 11 inches wide, centered on the chest.</li><li>No printed words. The picture tells the joke.</li><li>Red, black and cream artwork. On Red and Black, the brick outlines print in bone cream and the ape gets a cream outline; his fur stays black on every color.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt in Red, Yellow, Black and White.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -13636,7 +14347,7 @@
           "handle": "a-ok-world-model-tee",
           "title": "A-OK World Model Tee",
           "description": "A pixel-art ape steps onto ground that a world model is drawing just one tile ahead. No map. No level. Just the next tile. A wordless print on a Bella + Canvas 3001 tee.",
-          "descriptionHtml": "<p><strong>No map. No level. Just the next tile.</strong></p><p>A world model doesn't load a level. It predicts one, frame by frame, as you walk into it.</p><p>The ape takes a step. The ground fills in just in time. So far, it always has.</p><p>The <strong>World Model Tee</strong> renders our Apes on Keys operator as a pixel-art sprite, mid-stride, on a world drawn exactly one tile ahead. Behind: solid ground. Ahead: a confident prediction.</p><p>For people who plan one step ahead and call it a roadmap.</p><p><strong>Next frame pending. Ground likely. A-OK.</strong></p><ul><li>Pixel-art ape and one-tile-ahead ground, with no printed words.</li><li>Print about 11 inches wide, centered on the chest.</li><li>On Red, Yellow, Green and White, the black ink prints in bone cream.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt in Red, Yellow, Green, Black and White.</li></ul>",
+          "descriptionHtml": "<p><strong>No map. No level. Just the next tile.</strong></p><p>A world model doesn't load a level. It predicts one, frame by frame, as you walk into it.</p><p>The ape takes a step. The ground fills in just in time. So far, it always has.</p><p>The <strong>World Model Tee</strong> renders our Apes on Keys operator as a pixel-art sprite, mid-stride, on a world drawn exactly one tile ahead. Behind: solid ground. Ahead: a confident prediction.</p><p>For people who plan one step ahead and call it a roadmap.</p><p><strong>Next frame pending. Ground likely. A-OK.</strong></p><ul><li>Pixel-art ape and one-tile-ahead ground, with no printed words.</li><li>Print about 11 inches wide, centered on the chest.</li><li>The ape's fur and trousers print in black inside a cream outline; on Black they are left unprinted, so the shirt itself shows through.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt in Red, Yellow, Green, Black and White.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -16353,7 +17064,7 @@
           "handle": "a-ok-long-context-tee",
           "title": "A-OK Long Context Tee",
           "description": "Our Apes on Keys operator holds both ends of a long red scroll. The ends got read. The blank middle sags to the floor. Center-chest print on a Bella + Canvas 3001 tee in Black, White or Navy.",
-          "descriptionHtml": "<p><strong>Reads it all. Remembers the ends.</strong></p><p>We gave the ape the whole document.</p><p>It kept the first page and the last one. The middle ended up on the floor.</p><p>The <strong>Long Context Tee</strong> has our Apes on Keys operator holding a red scroll that runs from one fist down to the sneakers and back up to the other. The lines at both ends are filled in. Everything between them hangs blank and piles up on the floor. Red cap. Headphones on. Eyes wide. The middle is in there somewhere.</p><p>For anyone who has pasted in the full thread and gotten back a summary of the intro and the conclusion.</p><p><strong>Full context. Selective recall. A-OK.</strong></p><ul><li>Center-chest graphic, about 8.8 inches wide. No slogan on the shirt. The only lettering is A-OK on the cap and Apes on Keys on the hoodie.</li><li>Red, black and cream artwork. On Black and Navy, the black ink prints in bone cream.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Catalog colorways: Black, White and Navy.</li></ul>",
+          "descriptionHtml": "<p><strong>Reads it all. Remembers the ends.</strong></p><p>We gave the ape the whole document.</p><p>It kept the first page and the last one. The middle ended up on the floor.</p><p>The <strong>Long Context Tee</strong> has our Apes on Keys operator holding a red scroll that runs from one fist down to the sneakers and back up to the other. The lines at both ends are filled in. Everything between them hangs blank and piles up on the floor. Red cap. Headphones on. Eyes wide. The middle is in there somewhere.</p><p>For anyone who has pasted in the full thread and gotten back a summary of the intro and the conclusion.</p><p><strong>Full context. Selective recall. A-OK.</strong></p><ul><li>Center-chest graphic, about 8.8 inches wide. No slogan on the shirt. The only lettering is A-OK on the cap and Apes on Keys on the hoodie.</li><li>Red, black and cream artwork. On Black and Navy, the lines at both ends of the scroll print in cream (black on White), the ape gets a cream outline, and his black trousers are flecked with cream so they show; his fur stays black.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Catalog colorways: Black, White and Navy.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -19787,7 +20498,7 @@
           "handle": "a-ok-flops-tee",
           "title": "A-OK FLOPS Tee",
           "description": "Our Apes on Keys ape bails mid-air off a skateboard built from a graphics card, beside cut-out FLOPS lettering. Black, cream and red skate-zine art centered on a Bella + Canvas 3001 tee.",
-          "descriptionHtml": "<p><strong>Trillions per second. Mostly this.</strong></p><p>Compute is measured in FLOPS: floating-point operations per second.</p><p>Our ape measured it another way.</p><p>The <strong>FLOPS Tee</strong> catches our Apes on Keys operator in mid-air above a skateboard built from a graphics card: circuit-board deck, two red cooling fans, cream wheels. A-OK cap and red headphones on. Arms out. Eyes wide. The board is going one way and the ape is going another. Landing pending.</p><p>Gritty photocopied skate-zine linework, with FLOPS in cut-out ransom-note letters. For anyone who has thrown a lot of compute at a problem and still met the pavement.</p><p><strong>High throughput. Low landing rate. A-OK.</strong></p><ul><li>Airborne ape, graphics-card skateboard and FLOPS lettering, printed about 11 inches wide, centered on the chest.</li><li>Black, cream, tan and red artwork; on Black, the black ink prints in bone cream.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Catalog colorways: Red, Yellow, Green, Black and White.</li></ul>",
+          "descriptionHtml": "<p><strong>Trillions per second. Mostly this.</strong></p><p>Compute is measured in FLOPS: floating-point operations per second.</p><p>Our ape measured it another way.</p><p>The <strong>FLOPS Tee</strong> catches our Apes on Keys operator in mid-air above a skateboard built from a graphics card: circuit-board deck, two red cooling fans, cream wheels. A-OK cap and red headphones on. Arms out. Eyes wide. The board is going one way and the ape is going another. Landing pending.</p><p>Gritty photocopied skate-zine linework, with FLOPS in cut-out ransom-note letters. For anyone who has thrown a lot of compute at a problem and still met the pavement.</p><p><strong>High throughput. Low landing rate. A-OK.</strong></p><ul><li>Airborne ape, graphics-card skateboard and FLOPS lettering, printed about 11 inches wide, centered on the chest.</li><li>Black, cream, tan and red artwork. The FLOPS letters print in bone cream on every colorway, on black cut-out blocks. On Black, those blocks are flecked and edged with cream, the skateboard prints in bone cream, and the ape gets a cream outline; his fur, trousers and shoes stay black.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Catalog colorways: Red, Yellow, Green, Black and White.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -22818,7 +23529,7 @@
           "handle": "a-ok-deep-learning-tee",
           "title": "A-OK Deep Learning Tee",
           "description": "Deep learning means more layers, so the ape went deep underwater with a book. A spray-textured chest print of a waterline, a rising trail of bubbles and a reclining ape, on a Bella + Canvas 3001 unisex tee.",
-          "descriptionHtml": "<p><strong>Further down. Book still open.</strong></p><p>Deep learning works by stacking more layers.</p><p>The ape went with water.</p><p>The <strong>Deep Learning Tee</strong> puts our Apes on Keys operator far below the surface: A-OK cap on, red headphones on, red book open, one long trail of bubbles rising all the way back up to the waterline. The depth is impressive. The comprehension is under review.</p><p>For anyone who has been told to go deeper on something and took it as a direction.</p><p><strong>More layers. Less air. A-OK.</strong></p><ul><li>Tall spray-paint-textured graphic of a wavy waterline, rising bubble trail and reclining ape, about 10.4 inches wide, centered on the chest.</li><li>Black, red and cream artwork; no printed words beyond the A-OK cap. On Red, the black ink prints in bone cream.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colorways: Red, Yellow, Green and White.</li></ul>",
+          "descriptionHtml": "<p><strong>Further down. Book still open.</strong></p><p>Deep learning works by stacking more layers.</p><p>The ape went with water.</p><p>The <strong>Deep Learning Tee</strong> puts our Apes on Keys operator far below the surface: A-OK cap on, red headphones on, red book open, one long trail of bubbles rising all the way back up to the waterline. The depth is impressive. The comprehension is under review.</p><p>For anyone who has been told to go deeper on something and took it as a direction.</p><p><strong>More layers. Less air. A-OK.</strong></p><ul><li>Tall spray-paint-textured graphic of a wavy waterline, rising bubble trail and reclining ape, about 10.4 inches wide, centered on the chest.</li><li>Black, red and cream artwork; no printed words beyond the A-OK cap. On Red, the waterline and bubbles print in bone cream and the ape gets a cream outline; his fur and hoodie stay black.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colorways: Red, Yellow, Green and White.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -31442,7 +32153,7 @@
           "handle": "a-ok-long-running-tee",
           "title": "A-OK Long-Running Tee",
           "description": "Our Apes on Keys operator as a pixel endless-runner sprite, 72 hours into the session with the stamina bar still full. Blank signposts behind, no finish line ahead. Printed on a Bella + Canvas 3001 tee.",
-          "descriptionHtml": "<p><strong>72 hours in. Full bar. No finish line.</strong></p><p>The agent was given a task on Monday. It is now Thursday.</p><p>The <strong>Long-Running Tee</strong> draws our Apes on Keys operator as an endless-runner sprite, mid-stride under a 72H counter and a stamina bar that has not moved. A-OK cap. Red headphones. Red hoodie. Eyes wide, mouth open, sneakers still going.</p><p>The signposts he has passed are blank. So is the patch on his chest. Nobody remembers what the task was. The session continues.</p><p><strong>Still running. Still fresh. A-OK.</strong></p><ul><li>Pixel-sprite runner graphic with &quot;72H&quot; and a full stamina bar, about 11 inches wide, centered on the chest.</li><li>Red, black and cream artwork; on Black and Navy, the black ink prints in bone cream.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: Red, Green, Black, White and Navy.</li></ul>",
+          "descriptionHtml": "<p><strong>72 hours in. Full bar. No finish line.</strong></p><p>The agent was given a task on Monday. It is now Thursday.</p><p>The <strong>Long-Running Tee</strong> draws our Apes on Keys operator as an endless-runner sprite, mid-stride under a 72H counter and a stamina bar that has not moved. A-OK cap. Red headphones. Red hoodie. Eyes wide, mouth open, sneakers still going.</p><p>The signposts he has passed are blank. So is the patch on his chest. Nobody remembers what the task was. The session continues.</p><p><strong>Still running. Still fresh. A-OK.</strong></p><ul><li>Pixel-sprite runner graphic with &quot;72H&quot; and a full stamina bar, about 11 inches wide, centered on the chest.</li><li>Red, black and cream artwork. On every color the ape keeps his black fur and trousers, outlined in cream.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: Red, Green, Black, White and Navy.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [

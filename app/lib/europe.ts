@@ -201,12 +201,13 @@ export function isEuropeCountry(code: unknown): code is EuropeCountry {
  * Printful makes in Europe and delivers there within two weeks (5-8 business days to the Netherlands
  * and Germany, 4-8 to the UK, 7-10 to Norway, read 9 December 2026 at size 2XL). That is every
  * Bella + Canvas 3001 tee and Gildan 18500 hoodie color the shop sells, the Natural, Oat, Gold
- * (Yellow), Sand (Beige) and Dark Chocolate colors that are too slow for Canada included, and the
- * Blueprint sweatshirt (Cotton Heritage M2480, Team Royal).
+ * (Yellow), Sand (Beige) and Dark Chocolate colors that are too slow for Canada included.
  *
  * Left out, so they never ship to Europe: the six all-over prints (11-19 business days), the Fuzzy
- * Spectrum sweatshirt (Khaki, 16-23), the Operator Turnaround hoodie (6-15 at 2XL; L and XL read
- * 5-8, S and M unread), the three older products whose garment nobody has identified, the Mixture of
+ * Spectrum sweatshirt (Khaki, 16-23), the Blueprint sweatshirt (read on the Cotton Heritage M2480; on the
+ * Gildan 18000 since 14 December 2026, not read for Europe), the Operator Turnaround hoodie (6-15 at 2XL; L and XL read
+ * 5-8, S and M unread), the three older products (Hallucinated Keystrokes, 2034 Prophecy, Ape-ocalypse), not
+ * read for Europe, the Mixture of
  * Apes tee (its Gray and Green, Printful's Asphalt and Sage, have no Europe time read), the Baby Ape
  * tee (on the Bella + Canvas 3001 since 10 December 2026, not yet added here), the monthly
  * deal hoodie (garment unrecorded), the sticker and the embroidered cap (sold in the US only, not
@@ -227,7 +228,6 @@ export const EUROPE_COLORS: Readonly<Record<string, readonly string[]>> = {
   "hallucination-club-2026-edition": ["Navy", "Green", "Oat"],
   "a-ok-local-minimum-tee": ["Red", "Yellow", "Blue", "Green", "Black", "White", "Navy"],
   "a-ok-insert-token-tee": ["Red", "Blue", "Green", "Black", "Navy"],
-  "a-ok-blueprint-sweatshirt": ["Team Royal"],
   "a-ok-scaled-up-tee": ["Red", "Blue", "Green", "Black", "Navy"],
   "a-ok-temperature-zero-tee": ["Black"],
   "a-ok-out-of-distribution-tee": ["Red", "Yellow", "Black", "White"],

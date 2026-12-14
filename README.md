@@ -1,4 +1,29 @@
-# A-OK Shop
+# Apes On Keys
+
+Nerdwear for people who work with AI, from [a-ok.ai](https://a-ok.ai). Its ape is a little overwhelmed by the future, and doing his best.
+
+Each piece is printed or embroidered on demand when you order it. The six below are made on garments from Fair Labor Association member companies: Bella + Canvas tees, a Gildan hoodie, and a Comfort Colors cap (a Gildan brand). The shop ships to the US and Canada; the cap ships to the US only.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-transformer-unit-exploded-view-tee"><img src="public/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp" width="200" alt="Black A-OK Transformer Unit — Exploded View Tee"></a><br><a href="https://a-ok.ai/products/a-ok-transformer-unit-exploded-view-tee">Transformer Unit — Exploded View Tee</a></td>
+    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-sovereign-tee"><img src="public/images/products/a-ok-sovereign-tee-yellow.webp" width="200" alt="Yellow A-OK Sovereign Tee"></a><br><a href="https://a-ok.ai/products/a-ok-sovereign-tee">Sovereign Tee</a></td>
+    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-full-pads-tee"><img src="public/images/products/a-ok-full-pads-tee-green.webp" width="200" alt="Green A-OK Full Pads Tee"></a><br><a href="https://a-ok.ai/products/a-ok-full-pads-tee">Full Pads Tee</a></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-long-running-tee"><img src="public/images/products/a-ok-long-running-tee-red.webp" width="200" alt="Red A-OK Long-Running Tee"></a><br><a href="https://a-ok.ai/products/a-ok-long-running-tee">Long-Running Tee</a></td>
+    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-deepfake-hoodie"><img src="public/images/products/a-ok-deepfake-hoodie-black.webp" width="200" alt="Black A-OK Deepfake Hoodie"></a><br><a href="https://a-ok.ai/products/a-ok-deepfake-hoodie">Deepfake Hoodie</a></td>
+    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-cap"><img src="public/images/products/a-ok-cap-ivory.webp" width="200" alt="Ivory A-OK Cap, a drawn mockup"></a><br><a href="https://a-ok.ai/products/a-ok-cap">A-OK Cap</a></td>
+  </tr>
+</table>
+
+**[See everything at a-ok.ai](https://a-ok.ai/products)**
+
+This repository is the shop itself. Its code is open, and much of it was written with AI help.
+
+---
+
+## The A-OK Shop code (for developers)
 
 A custom storefront for [Apes on Keys](https://www.apesonkeys.com), built with Next.js 14, TypeScript, and Tailwind CSS. Products come from a bundled catalog (`product-catalog.json`) and checkout runs on Stripe.
 
@@ -126,7 +151,7 @@ After deployment, verify that:
 
 ## Discount Code Feature
 
-Winning Run, Human, Run! calls `/api/discount`:
+Each round of Run, Human, Run! starts by asking `/api/discount/ticket` for a signed run ticket; winning sends it to `/api/discount`. A request without a ticket, with one issued less than an honest win takes (4 seconds; 0.75 on a local server), or with one that already printed a code gets no code (`app/lib/game-ticket.ts`).
 
 - **Without Stripe**: Generates mock discount codes for testing
 - **With Stripe**: Creates a real single-use 25% Stripe promotion code, valid for 30 days, that shoppers enter at checkout

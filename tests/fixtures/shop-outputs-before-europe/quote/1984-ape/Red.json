@@ -4,11 +4,11 @@
   "currency": "usd",
   "line_items": [
     {
-      "name": "A-OK 2034 Prophecy Hoodie - Red / XS",
+      "name": "A-OK 2034 Prophecy Hoodie - Red / S",
       "quantity": 1,
       "unit_amount_cents": 7500,
       "variant_id": "gid://a-ok/ProductVariant/46776422138075",
-      "size": "XS",
+      "size": "S",
       "color": "Red"
     }
   ],

@@ -212,6 +212,17 @@ function draw(ctx: CanvasRenderingContext2D, maze: HTMLCanvasElement, game: Game
 type Reward = { status: "idle" | "loading" | "ready" | "error"; code: string; error: string };
 const NO_REWARD: Reward = { status: "idle", code: "", error: "" };
 
+/** The server's run ticket for a round (app/lib/game-ticket.ts); the win sends it back for the code. */
+async function requestTicket(): Promise<string | null> {
+  try {
+    const response = await fetch("/api/discount/ticket", { method: "POST" });
+    const data = await response.json().catch(() => ({}));
+    return response.ok && typeof data.ticket === "string" ? data.ticket : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Run, Human, Run!: collect UBI credits, dodge the agents, win 25% off. */
 export default function RunHumanRun() {
   const [target] = useState(creditsToWin);
@@ -221,6 +232,7 @@ export default function RunHumanRun() {
   const [copied, setCopied] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gameRef = useRef<GameState | null>(null);
+  const ticketRef = useRef<Promise<string | null>>(Promise.resolve(null)); // this round's run ticket
   const swipeFrom = useRef<Point | null>(null);
   const [recorder] = useState(() => (isDebug() ? new DebugRecorder() : null));
   const recentFrames = useRef<number[]>([]); // raw frame lengths, newest last (debug only)
@@ -231,9 +243,12 @@ export default function RunHumanRun() {
   const claimReward = useCallback(async () => {
     setReward({ status: "loading", code: "", error: "" });
     try {
+      const ticket = await ticketRef.current;
+      if (!ticket) throw new Error("Lost touch with the shop when this round started, so it can't print a code.");
       const response = await fetch("/api/discount", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ticket }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || typeof data.code !== "string") {
@@ -251,6 +266,7 @@ export default function RunHumanRun() {
   const newRound = useCallback(() => {
     const game = createGame(target, recorder ? recorder.startRound(target) : Math.random);
     gameRef.current = game;
+    ticketRef.current = requestTicket();
     pausedRef.current = false;
     setMarkPrompt(null);
     setHud(hudOf(game));

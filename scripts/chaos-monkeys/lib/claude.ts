@@ -599,7 +599,7 @@ export async function writeProductCopy(
   Printed words: ${item.brief.printText.length ? item.brief.printText.map((t) => `"${t}"`).join(", ") : "none"}. ${
     item.allOver
       ? `An all-over print: the pattern covers the whole garment edge to edge, front, back and sleeves, repeating about every ${item.inches} inches; one colourway, the pattern itself.`
-      : `The print is about ${item.inches} inches wide, centred on the chest.${item.lightInk.length ? ` On ${item.lightInk.join(", ")} the black ink prints in bone cream.` : ""}`
+      : `The print is about ${item.inches} inches wide, centred on the chest.${item.lightInk.length ? ` On ${item.lightInk.join(", ")} the black lettering and linework print in bone cream and the ape gets a cream outline; his black fur stays black.` : ""}`
   }
   Artwork: ${item.art}${item.note ? `\n  The owner's note on it: "${item.note}"` : ""}
   Draft copy from the designer: ${item.brief.productCopy} / ${item.brief.marketingCopy} / slogan: ${item.brief.slogan}`,

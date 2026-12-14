@@ -107,7 +107,10 @@ describe("goes-with picks on a product page", () => {
   });
 
   it("groups designs by shared themes from their tags and titles", () => {
-    assert.ok(handles(pickGoesWith(byHandle("a-ok-baby-ape-little-operator"), catalog)).includes("a-ok-operator-turnaround-hoodie"));
+    // The Operator Turnaround hoodie, once the Baby Ape's theme pick, is off sale until its art is redrawn: nothing picks it.
+    for (const product of catalog) {
+      assert.ok(!handles(pickGoesWith(product, catalog)).includes("a-ok-operator-turnaround-hoodie"), product.handle);
+    }
     const agents = pickGoesWith(byHandle("a-ok-virtual-machine-tee"), catalog);
     assert.equal(agents[0].product.handle, "a-ok-long-running-tee");
     assert.equal(describeReason(agents[0].reason), "Also AI agents");
@@ -135,9 +138,15 @@ describe("goes-with picks on a product page", () => {
         }
       });
     }
+    // The Fuzzy Spectrum sweatshirt was the Blueprint's first pick, "Also a sweatshirt", until 14 December 2026, when
+    // it was archived (taken off sale) until its original art and a fair-made blank are in. The Blueprint, now the
+    // only sweatshirt on sale, makes up its picks with hoodies, and no product's picks name the archived one.
     const sweatshirt = pickGoesWith(byHandle("a-ok-blueprint-sweatshirt"), catalog);
-    assert.equal(sweatshirt[0].product.handle, "a-ok-fuzzy-spectrum-sweatshirt");
-    assert.equal(describeReason(sweatshirt[0].reason), "Also a sweatshirt");
+    assert.equal(sweatshirt[0].reason.kind, "garment");
+    assert.equal(describeReason(sweatshirt[0].reason), "Also a hoodie");
+    for (const product of catalog) {
+      assert.ok(!pickGoesWith(product, catalog).some((pick) => pick.product.handle === "a-ok-fuzzy-spectrum-sweatshirt"), product.handle);
+    }
   });
 
   it("leaves out products that are off sale, sold out, archived or for agents only", () => {
