@@ -10,8 +10,10 @@ import { isClothing } from "@/app/lib/sizes";
  *
  * Today that is the Bella + Canvas 3001 tee, the Gildan 18500 hoodie, the Gildan 18000 crewneck, the
  * Stanley/Stella Chaser hoodie and the Comfort Colors cap (a Gildan brand). The all-over prints, the
- * Cotton Heritage sweatshirt, an older product whose garment no record names, and the monthly deal are on no list,
+ * Cotton Heritage sweatshirt and an older product whose garment no record names are on no list,
  * so they stay on sale but no topic page features them (sectionsFromGroups in app/lib/gift-guide.ts).
+ * The monthly deal isn't a catalog product, so this check never sees it; its blank is the Gildan 18500
+ * (MONTHLY_DEAL_PRINTFUL in app/lib/monthly-deal.ts).
  *
  * The same goes for every list that offers the shop to shopping agents: the product feed, the ACP and
  * MPP catalogs and the in-browser agent's search (listedForAgents below). A product off the lists keeps
