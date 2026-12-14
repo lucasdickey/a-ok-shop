@@ -57,6 +57,7 @@ export function topicLineFor(handle: string): string {
 /** The handles the page features, in its order. */
 export const PRESS_PICK_HANDLES: readonly string[] = [
   "hallucination-club-2026-edition",
+  "a-ok-sovereign-tee",
   "a-ok-long-context-tee",
   "a-ok-temperature-zero-tee",
   "a-ok-transformer-unit-exploded-view-tee",

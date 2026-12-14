@@ -1,0 +1,43 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { buildProductJsonLd } from "@/app/lib/agent-docs";
+import { getAllProducts } from "@/app/lib/catalog";
+import { productSearchData } from "@/scripts/check-share-cards";
+
+// scripts/check-share-cards.ts reads each product page's search data from a running site. These
+// tests feed it the same data the page builds, so a change in its shape can't crash the checker.
+
+const page = (...data: unknown[]) =>
+  data.map((d) => `<script type="application/ld+json">${JSON.stringify(d).replace(/</g, "\\u003c")}</script>`).join("");
+
+const faq = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: [] };
+
+test("every product's own search data reads with its price and each shipping entry", () => {
+  for (const product of getAllProducts()) {
+    const data = buildProductJsonLd(product);
+    const { price, problems } = productSearchData(page(data, faq));
+    assert.deepEqual(problems, [], product.handle);
+    assert.ok(price?.startsWith(`${data.offers.price} USD, ships US for `), `${product.handle}: ${price}`);
+    assert.equal(price?.split(" for ").length, data.offers.shippingDetails.length + 1, `${product.handle}: ${price}`);
+  }
+});
+
+test("the Product block is found wherever it sits among the page's search data", () => {
+  const data = buildProductJsonLd(getAllProducts()[0]);
+  assert.deepEqual(productSearchData(page(faq, data)).problems, []);
+});
+
+test("one shipping entry, not in a list, still reads", () => {
+  const offers = { price: "30.00", priceCurrency: "USD", shippingDetails: { shippingRate: { value: "0.00" }, shippingDestination: { addressCountry: "US" } } };
+  assert.deepEqual(productSearchData(page({ "@type": "Product", offers })), { price: "30.00 USD, ships US for 0.00", problems: [] });
+});
+
+test("missing search data, shipping, a country or a rate is reported, not thrown", () => {
+  const product = (shippingDetails: unknown) => page({ "@type": "Product", offers: { price: "30.00", priceCurrency: "USD", shippingDetails } });
+  assert.deepEqual(productSearchData(page(faq)).problems, ["no product search data with price and shipping"]);
+  assert.deepEqual(productSearchData(product([])).problems, ["no product search data with price and shipping"]);
+  assert.deepEqual(productSearchData(product([{ shippingRate: { value: "9.99" } }, { shippingDestination: [{ addressCountry: "CA" }] }])).problems, [
+    "shipping entry 1 names no country",
+    "shipping entry 2 has no rate",
+  ]);
+});

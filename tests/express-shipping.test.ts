@@ -96,7 +96,7 @@ const CAP = "a-ok-cap";
 /** On the Gildan 18500. */
 const HOODIE = "a-ok-drift-hoodie";
 /** On the Cotton Heritage M2480. */
-const SWEATSHIRT = "a-ok-fuzzy-spectrum-sweatshirt";
+const SWEATSHIRT = "a-ok-blueprint-sweatshirt";
 /** On the Stanley/Stella Chaser, which Printful won't ship express. */
 const CHASER_HOODIE = "a-ok-operator-turnaround-hoodie";
 
@@ -198,10 +198,18 @@ describe("express price and times", () => {
       .map((product) => product.handle);
     // Printful quoted no express for the Stanley/Stella Chaser hoodie, alone or with a tee (11 December 2026).
     const noExpressBlanks = [CHASER_HOODIE];
-    assert.deepEqual(Array.from(NO_EXPRESS_HANDLES).sort(), [...embroidered, ...noExpressBlanks].sort());
+    // Fuzzy Spectrum has no usable print file: the owner places it by hand, so no express time holds for it.
+    const placedByHand = ["a-ok-fuzzy-spectrum-sweatshirt"];
+    assert.deepEqual(Array.from(NO_EXPRESS_HANDLES).sort(), [...embroidered, ...noExpressBlanks, ...placedByHand].sort());
+    for (const handle of placedByHand) {
+      const record = catalog.products.edges.find(({ node }) => node.handle === handle)?.node;
+      assert.ok(record, `${handle} is in the catalog`);
+      assert.equal(record.printful ?? null, null, `${handle} has no print file`);
+    }
     assert.ok(NO_EXPRESS_HANDLES.has(CAP));
     assert.ok(embroidered.includes(CAP));
-    for (const handle of noExpressBlanks) assert.ok(getProductByHandle(handle), `${handle} is on sale`);
+    // The Chaser hoodie is off sale until its art is redrawn; its record stays, and so does its no-express rule.
+    for (const handle of noExpressBlanks) assert.ok(getProductByHandle(handle, { includeArchived: true }), `${handle} is in the catalog`);
   });
 
   it("is offered only for products with a Printful delivery time on record, never with the cap or the Chaser hoodie", () => {
@@ -229,7 +237,9 @@ describe("express in words", () => {
     assert.match(words, /charged even on orders that ship free with standard shipping/);
     assert.match(words, /in your cart before checkout/);
     assert.match(words, /phone number/);
-    assert.match(words, /the embroidered cap or the Operator Turnaround hoodie/);
+    // The Operator Turnaround hoodie, the other piece never shipped express, is off sale, so it isn't named.
+    assert.match(words, /orders with the embroidered cap, which our print partner doesn't ship express/);
+    assert.doesNotMatch(words, /Operator Turnaround/);
   });
 
   it("gives the time with the wait to place", () => {
@@ -315,13 +325,28 @@ describe("express at checkout", () => {
   });
 
   it("is refused for a cart that can't go express, and no Stripe session is made", async () => {
-    for (const items of [[line(CAP)], [line(TEE), line(CAP)], [line(CHASER_HOODIE)], [line(TEE), line(CHASER_HOODIE)], [line(TEE), line("a-ok-the-typewriter")]]) {
+    for (const items of [[line(CAP)], [line(TEE), line(CAP)], [line(TEE), line("a-ok-the-typewriter")]]) {
       assert.match(await refusal(items), /Express isn't offered for this order\. Untick Express in your cart/);
     }
   });
 
+  it("refuses the Chaser hoodie, off sale until its art is redrawn, by name, express or not", async () => {
+    const product = getProductByHandle(CHASER_HOODIE, { includeArchived: true })!;
+    assert.ok(product.archived, `${CHASER_HOODIE} is archived`);
+    const variant = product.variants.edges.find(({ node }) => node.availableForSale)!.node;
+    const chaser: CartItemInput = { variantId: variant.id, quantity: 1, size: "M", color: "Khaki Green" };
+    for (const express of [false, true]) {
+      for (const items of [[chaser], [line(TEE), chaser]]) {
+        const { stripe, created } = fakeStripe();
+        const result = await createStoreCheckoutSession(stripe, items, { baseUrl: "https://a-ok.ai", giftMessage: true, express });
+        assert.equal(created.length, 0, "no Stripe session");
+        assert.deepEqual(result, { error: `${product.title} is no longer available. Remove it from your cart.` });
+      }
+    }
+  });
+
   it("is never on a standard checkout: one standard rate, the US and Canada, and no phone box", async () => {
-    for (const items of [[line(TEE)], [line(TEE, 3)], [line(CAP)], [line(TEE), line(CAP)], [line(CHASER_HOODIE)], [line(TEE), line("a-ok-the-typewriter")]]) {
+    for (const items of [[line(TEE)], [line(TEE, 3)], [line(CAP)], [line(TEE), line(CAP)], [line(TEE), line("a-ok-the-typewriter")]]) {
       const params = await sessionFor(items);
       assert.equal(rates(params).length, 1);
       assert.match(rates(params)[0].display_name ?? "", /^(Standard|Free) shipping$/);

@@ -17,6 +17,8 @@ import { GET as catalogOne } from "@/app/api/catalog/[handle]/route";
  */
 
 const SHORT = ["a-ok-operator-turnaround-hoodie", "a-ok-virtual-machine-tee"];
+// Off sale until its art is redrawn: read from its kept record, and in no feed at all.
+const OFF_SALE = new Set(["a-ok-operator-turnaround-hoodie"]);
 
 type FeedOption = { name: string; values: string[] };
 type FeedProduct = { handle: string; productType?: string; tags?: string[]; options?: FeedOption[] };
@@ -54,7 +56,7 @@ async function feeds(): Promise<Array<{ name: string; products: FeedProduct[]; v
 
 test("the catalog's raw Size option names XS for both garments, which they don't sell", () => {
   for (const handle of SHORT) {
-    const product = getProductByHandle(handle);
+    const product = getProductByHandle(handle, { includeArchived: OFF_SALE.has(handle) });
     assert.ok(product, `${handle} is in the catalog`);
     assert.ok(sizeValues(product)?.includes("XS"), `${handle}'s raw Size option still names XS`);
     assert.deepEqual(sizesOnSale(product), ["S", "M", "L", "XL", "2XL"], `${handle} sells S-2XL`);
@@ -65,6 +67,10 @@ test("no agent catalog feed offers XS on the Operator Turnaround hoodie or the V
   for (const feed of await feeds()) {
     for (const handle of SHORT) {
       const product = feed.products.find((p) => p.handle === handle);
+      if (OFF_SALE.has(handle)) {
+        assert.equal(product, undefined, `${feed.name} lists ${handle}, which is off sale`);
+        continue;
+      }
       assert.ok(product, `${feed.name} lists ${handle}`);
       assert.deepEqual(sizeValues(product), ["S", "M", "L", "XL", "2XL"], `${feed.name}: ${handle}'s sizes`);
       for (const variant of feed.variantsOf(product)) {
@@ -73,7 +79,12 @@ test("no agent catalog feed offers XS on the Operator Turnaround hoodie or the V
     }
   }
   for (const handle of SHORT) {
-    const one = await (await catalogOne(request(`https://a-ok.ai/api/catalog/${handle}`), { params: { handle } })).json();
+    const response = await catalogOne(request(`https://a-ok.ai/api/catalog/${handle}`), { params: { handle } });
+    if (OFF_SALE.has(handle)) {
+      assert.equal(response.status, 404, `/api/catalog/${handle} answers not found while it is off sale`);
+      continue;
+    }
+    const one = await response.json();
     assert.deepEqual(sizeValues(one.product), ["S", "M", "L", "XL", "2XL"], `/api/catalog/${handle}'s sizes`);
   }
 });
