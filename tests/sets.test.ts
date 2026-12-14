@@ -63,7 +63,25 @@ const TEE = "a-ok-key-rotation-tee";
 const OTHER_TEE = "a-ok-local-minimum-tee";
 const CAP = "a-ok-cap";
 const HOODIE = "a-ok-escape-key-hoodie";
-const TYPEWRITER = "a-ok-the-typewriter";
+/** On sale on a blank no record names (so no labour list), and a hoodie: in no set whatever blank it moves to. */
+const OFF_LIST = "ape-ocalypse-drip-dress-for-the-unknown";
+
+/**
+ * A tee whose maker is on no list. Every tee on sale is fair-made now (Hallucinated Keystrokes moved onto the
+ * 3001 in #261), so the tests make one up: its text names no blank and it shares no Printful variant.
+ */
+function offListTee(): SimpleProduct {
+  const tee = product(TEE);
+  return {
+    ...tee,
+    handle: "a-tee-on-an-unlisted-blank",
+    description: "A tee printed on a blank no labour group lists.",
+    variants: {
+      ...tee.variants,
+      edges: tee.variants.edges.map((edge) => ({ ...edge, node: { ...edge.node, id: "gid://a-ok/ProductVariant/0", sku: undefined } })),
+    },
+  };
+}
 
 function priced(items: CartItemInput[]): PricedCart {
   const result = priceStoreCart(items);
@@ -185,7 +203,7 @@ describe("which products go in a set", () => {
       assert.ok(found.availableForSale, `${handle} is on sale`);
       if (kind === "tee") assert.match(found.productType, /t-?shirt/i, `${handle} is a tee`);
     }
-    assert.equal(kinds[TYPEWRITER], undefined, "a tee whose maker is on no list is in no set");
+    assert.equal(setKindOf(offListTee(), all), null, "a tee whose maker is on no list is in no set");
     assert.equal(kinds[HOODIE], undefined, "hoodies are in no set");
     assert.equal(Object.values(kinds).filter((kind) => kind === "cap").length, 1);
   });
@@ -212,7 +230,7 @@ describe("which products go in a set", () => {
   it("gives the product page a line only where it applies", () => {
     assert.match(productSetLineFor(product(TEE)) ?? "", /^Set: this tee with another Bella \+ Canvas tee or the A-OK cap \(US only\), 10% off both\./);
     assert.match(productSetLineFor(product(CAP)) ?? "", /^Set: this cap with any Bella \+ Canvas tee, 10% off both\./);
-    assert.equal(productSetLineFor(product(TYPEWRITER)), null);
+    assert.equal(productSetLineFor(offListTee()), null);
     assert.equal(productSetLineFor(product(HOODIE)), null);
     // Two tees may go to Norway, which never ships free, so the tee's line names where a set does.
     assert.match(productSetLineFor(product(TEE)) ?? "", /A set ships free in the US and Canada\.$/);
@@ -267,7 +285,7 @@ describe("checkout prices sets itself", () => {
     for (const items of [
       [item(TEE, { size: "M" })],
       [item(TEE, { size: "M" }), item(HOODIE, { size: "L" })],
-      [item(TYPEWRITER, { size: "M" }), item(TEE, { size: "M" })],
+      [item(OFF_LIST, { size: "M" }), item(TEE, { size: "M" })],
       [item(CAP, { quantity: 2 })],
     ]) {
       const cart = priced(items);
