@@ -49,9 +49,18 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
   // Read 2026-12-10 at 2XL: Sage 10-12; its Gray (Asphalt), Yellow and Red 5-8, so they ship to Canada.
   "mixture-of-apes-finetuned-personalities-tee": { colors: ["Green"], why: "Bella + Canvas 3001 Sage: 10-12 business days to Canada" },
 
+  // On the 3001 since 14 December 2026 (#261). Its Black ships to Canada like every other 3001 Black (6-9).
+  // Printful's Brown isn't stocked in Canada, like the 18000 Royal and 18500 Sand (10-12 there); Soft Cream (the
+  // shop's Beige) is, but its Canada time, like that of Natural and Heather Dust (10-12), hasn't been read.
+  // Read 14 December 2026, stock by region on Printful's catalogue for product 71.
+  "a-ok-the-typewriter": {
+    colors: ["Beige", "Brown"],
+    why: "Bella + Canvas 3001 Soft Cream and Brown: Canada time not read; Brown not stocked in Canada",
+  },
+  // The 2034 Prophecy hoodie is on the Gildan 18500 in Red, Black and White since 14 December 2026 (#261): all
+  // three reach Canada in 6-9 business days (read 2026-12-08 for the 18500), so it isn't here.
+
   // Blank not identified, so the Canada time is unknown.
-  "a-ok-the-typewriter": { colors: "all", why: "Hallucinated Keystrokes: blank unknown" },
-  "1984-ape": { colors: "all", why: "2034 Prophecy: blank unknown" },
   "ape-ocalypse-drip-dress-for-the-unknown": { colors: "all", why: "Ape-ocalypse: blank unknown" },
   // The monthly deal (app/lib/monthly-deal.ts), not a catalog product: its key is MONTHLY_DEAL_HANDLE.
   // No record names its blank. If it is the Gildan 18500 like the catalog's Day 2 Monkey hoodie,

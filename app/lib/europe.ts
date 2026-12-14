@@ -208,8 +208,8 @@ export function isEuropeCountry(code: unknown): code is EuropeCountry {
  * Left out, so they never ship to Europe: the six all-over prints (11-19 business days), the Fuzzy
  * Spectrum sweatshirt (Khaki, 16-23), the Blueprint sweatshirt (read on the Cotton Heritage M2480; on the
  * Gildan 18000 since 14 December 2026, not read for Europe), the Operator Turnaround hoodie (6-15 at 2XL; L and XL read
- * 5-8, S and M unread), the three older products (Hallucinated Keystrokes, 2034 Prophecy, Ape-ocalypse), not
- * read for Europe, the Mixture of
+ * 5-8, S and M unread), the three older products (Hallucinated Keystrokes and 2034 Prophecy, on the 3001 and
+ * 18500 since 14 December 2026, and Ape-ocalypse), not read for Europe, the Mixture of
  * Apes tee (its Gray and Green, Printful's Asphalt and Sage, have no Europe time read), the Baby Ape
  * tee (on the Bella + Canvas 3001 since 10 December 2026, not yet added here), the monthly
  * deal hoodie (garment unrecorded), the sticker and the embroidered cap (sold in the US only, not

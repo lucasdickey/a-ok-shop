@@ -23,6 +23,7 @@ import {
   FLAT_SHIPPING_CENTS,
   PHONE_FIELD_KEY,
   SHIPPING_SPEED_KEY,
+  expressCartCents,
   expressShippingCents,
   phoneFromSession,
 } from "@/app/lib/shipping";
@@ -99,6 +100,11 @@ const HOODIE = "a-ok-drift-hoodie";
 const SWEATSHIRT = "a-ok-blueprint-sweatshirt";
 /** On the Stanley/Stella Chaser, which Printful won't ship express. */
 const CHASER_HOODIE = "a-ok-operator-turnaround-hoodie";
+/** Ape-ocalypse Drip: no blank on record, so no Printful time and no express. */
+const DRIP_HOODIE = "ape-ocalypse-drip-dress-for-the-unknown";
+/** On the Gildan 18500 and the Bella + Canvas 3001 since #261, like HOODIE and TEE. */
+const PROPHECY_HOODIE = "1984-ape";
+const KEYSTROKES_TEE = "a-ok-the-typewriter";
 
 /** What express costs this cart at checkout. */
 function expressCentsFor(items: CartItemInput[]): number {
@@ -296,6 +302,29 @@ describe("express at checkout", () => {
     assert.equal(addressNote(params), "Express ships to US addresses only. To send this order to Canada, go back to your cart and untick Express.");
   });
 
+  it("is offered for the 2034 Prophecy hoodie and the Keystrokes tee, priced as a hoodie and a tee, as on their blanks", async () => {
+    // Both were left out while their blank was unknown; #261 put them on the 18500 and the 3001.
+    assert.equal(expressFor([PROPHECY_HOODIE]), true);
+    assert.equal(expressFor([KEYSTROKES_TEE]), true);
+    assert.equal(expressFor([PROPHECY_HOODIE, KEYSTROKES_TEE, HOODIE, TEE]), true);
+    const cases: Array<[Array<[string, number]>, number]> = [
+      [[[PROPHECY_HOODIE, 1]], 1299],
+      [[[KEYSTROKES_TEE, 1]], 1299],
+      [[[PROPHECY_HOODIE, 2]], 1299 + 699],
+      [[[KEYSTROKES_TEE, 1], [PROPHECY_HOODIE, 1]], 1299 + 250],
+      [[[KEYSTROKES_TEE, 2], [HOODIE, 1]], 1299 + 2 * 250],
+    ];
+    for (const [pieces, cents] of cases) {
+      const params = await sessionFor(pieces.map(([handle, quantity]) => line(handle, quantity)), true);
+      assert.deepEqual(params.shipping_address_collection?.allowed_countries, ["US"]);
+      assert.equal(rates(params).length, 1);
+      assert.equal(rates(params)[0].metadata?.[SHIPPING_SPEED_KEY], EXPRESS_SPEED);
+      assert.equal(rates(params)[0].fixed_amount?.amount, cents, JSON.stringify(pieces));
+      // The cart shows the same sum before checkout: it knows hoodies by handle (EXPRESS_HEAVY_HANDLES).
+      assert.equal(expressCartCents(pieces.map(([handle, quantity]) => ({ handle, quantity }))), cents, JSON.stringify(pieces));
+    }
+  });
+
   it("asks for a phone number with Stripe's own field, which Stripe requires", async () => {
     const params = await sessionFor([line(TEE)], true);
     assert.deepEqual(params.phone_number_collection, { enabled: true });
@@ -325,7 +354,7 @@ describe("express at checkout", () => {
   });
 
   it("is refused for a cart that can't go express, and no Stripe session is made", async () => {
-    for (const items of [[line(CAP)], [line(TEE), line(CAP)], [line(TEE), line("a-ok-the-typewriter")]]) {
+    for (const items of [[line(CAP)], [line(TEE), line(CAP)], [line(TEE), line(DRIP_HOODIE)]]) {
       assert.match(await refusal(items), /Express isn't offered for this order\. Untick Express in your cart/);
     }
   });
@@ -346,7 +375,7 @@ describe("express at checkout", () => {
   });
 
   it("is never on a standard checkout: one standard rate, the US and Canada, and no phone box", async () => {
-    for (const items of [[line(TEE)], [line(TEE, 3)], [line(CAP)], [line(TEE), line(CAP)], [line(TEE), line("a-ok-the-typewriter")]]) {
+    for (const items of [[line(TEE)], [line(TEE, 3)], [line(CAP)], [line(TEE), line(CAP)], [line(TEE), line(DRIP_HOODIE)]]) {
       const params = await sessionFor(items);
       assert.equal(rates(params).length, 1);
       assert.match(rates(params)[0].display_name ?? "", /^(Standard|Free) shipping$/);
