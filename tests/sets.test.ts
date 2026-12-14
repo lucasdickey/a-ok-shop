@@ -63,10 +63,23 @@ const TEE = "a-ok-key-rotation-tee";
 const OTHER_TEE = "a-ok-local-minimum-tee";
 const CAP = "a-ok-cap";
 const HOODIE = "a-ok-escape-key-hoodie";
-// Moved onto the fair-made Bella + Canvas 3001 in #261, so it goes in sets like any other 3001 tee.
-const TYPEWRITER = "a-ok-the-typewriter";
-// On sale, but no record names its maker, so it is not fair-made: the one such product today.
-const NOT_FAIR_MADE = "ape-ocalypse-drip-dress-for-the-unknown";
+/*
+ * A tee whose record names no maker and whose Printful variants no other record names, so no labour
+ * list covers it. Every tee on sale is fair-made today (#261 moved the last one, the Keystrokes tee, onto
+ * the Bella + Canvas 3001), so the test makes one from a real tee rather than naming a catalog product.
+ */
+function unlistedTee(): SimpleProduct {
+  const base = product(TEE);
+  return {
+    ...base,
+    handle: "a-tee-no-record-names",
+    description: "A tee.",
+    variants: {
+      ...base.variants,
+      edges: base.variants.edges.map((edge, index) => ({ ...edge, node: { ...edge.node, id: `stand-in-${index}`, sku: "" } })),
+    },
+  };
+}
 
 function priced(items: CartItemInput[]): PricedCart {
   const result = priceStoreCart(items);
@@ -188,8 +201,7 @@ describe("which products go in a set", () => {
       assert.ok(found.availableForSale, `${handle} is on sale`);
       if (kind === "tee") assert.match(found.productType, /t-?shirt/i, `${handle} is a tee`);
     }
-    assert.equal(kinds[TYPEWRITER], "tee", "a tee moved onto the 3001 goes in sets");
-    assert.equal(kinds[NOT_FAIR_MADE], undefined, "a product whose maker is on no list is in no set");
+    assert.equal(setKindOf(unlistedTee(), all), null, "a tee whose maker is on no list is in no set");
     assert.equal(kinds[HOODIE], undefined, "hoodies are in no set");
     assert.equal(Object.values(kinds).filter((kind) => kind === "cap").length, 1);
   });
@@ -216,7 +228,7 @@ describe("which products go in a set", () => {
   it("gives the product page a line only where it applies", () => {
     assert.match(productSetLineFor(product(TEE)) ?? "", /^Set: this tee with another Bella \+ Canvas tee or the A-OK cap \(US only\), 10% off both\./);
     assert.match(productSetLineFor(product(CAP)) ?? "", /^Set: this cap with any Bella \+ Canvas tee, 10% off both\./);
-    assert.equal(productSetLineFor(product(NOT_FAIR_MADE)), null);
+    assert.equal(productSetLineFor(unlistedTee()), null);
     assert.equal(productSetLineFor(product(HOODIE)), null);
     // Two tees may go to Norway, which never ships free, so the tee's line names where a set does.
     assert.match(productSetLineFor(product(TEE)) ?? "", /A set ships free in the US and Canada\.$/);
@@ -232,6 +244,7 @@ describe("which products go in a set", () => {
 /* ------------------------------------------------------------------ checkout */
 
 describe("checkout prices sets itself", () => {
+  const UNLISTED = getAllProducts().find((p) => p.availableForSale && !p.archived && !isFairMade(p))?.handle;
   const teeCents = cents(product(TEE).variants.edges[0].node);
   const capCents = cents(product(CAP).variants.edges[0].node);
 
@@ -271,7 +284,8 @@ describe("checkout prices sets itself", () => {
     for (const items of [
       [item(TEE, { size: "M" })],
       [item(TEE, { size: "M" }), item(HOODIE, { size: "L" })],
-      [item(NOT_FAIR_MADE, { size: "M" }), item(TEE, { size: "M" })],
+      // A piece whose maker is on no list (today the Ape-ocalypse Drip hoodie), with a set tee.
+      ...(UNLISTED ? [[item(UNLISTED, { size: "M" }), item(TEE, { size: "M" })]] : []),
       [item(CAP, { quantity: 2 })],
     ]) {
       const cart = priced(items);
