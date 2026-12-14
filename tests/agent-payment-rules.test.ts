@@ -1,0 +1,211 @@
+// The agent purchase route against the Machine Payments Protocol's rules (paymentauth.org drafts),
+// and its OpenAPI description for discovery registers (MPPScan):
+// - the 402: a signed, expiring payment request, Cache-Control: no-store, an RFC 9457 body;
+// - a payment request echoed whole is checked: ours, unaltered, unexpired, for this order;
+// - the receipt: base64url JSON with method, reference, status and timestamp;
+// - an empty POST, as a register's probe sends, gets a 402 (a sample request for one sticker);
+// - /openapi.json describes the route.
+// Stripe is a stand-in: no payment is made.
+import { test, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import { NextRequest } from "next/server";
+import { getProductByHandle } from "@/app/lib/catalog";
+import { getStripeClient } from "@/app/lib/stripe-client";
+import { canonicalJson, issueChallenge, verifyChallenge } from "@/app/lib/mpp-challenge";
+import { POST } from "@/app/api/mpp/purchase/route";
+import { GET as openapi } from "@/app/openapi.json/route";
+
+process.env.STRIPE_SECRET_KEY = "sk_test_payment_rules";
+process.env.STRIPE_NETWORK_ID = "profile_test_rules";
+delete process.env.REDIS_URL;
+
+const charged: Array<{ amount: number; key?: string }> = [];
+const stripe = getStripeClient();
+assert.ok(stripe);
+Object.assign(stripe.paymentIntents, {
+  create: async (params: { amount: number }, options?: { idempotencyKey?: string }) => {
+    charged.push({ ...params, key: options?.idempotencyKey });
+    return { id: "pi_test_rules", status: "succeeded", amount: params.amount, currency: "usd", created: 1765000000 };
+  },
+});
+
+beforeEach(() => {
+  charged.length = 0;
+});
+
+const sticker = getProductByHandle("a-ok-machine-payable-sticker")!.variants.edges[0].node;
+const tee = getProductByHandle("a-ok-sovereign-tee")!;
+const teeItem = { handle: "a-ok-sovereign-tee", variantId: tee.variants.edges[0].node.id, quantity: 1, size: "M" };
+const address = { name: "Test Buyer", address: { line1: "1 Test St", city: "Portland", state: "OR", postal_code: "97201", country: "US" } };
+const stickerOrder = { items: [{ handle: "a-ok-machine-payable-sticker", variantId: sticker.id, quantity: 1 }], email: "buyer@example.com" };
+const teeOrder = { items: [teeItem], email: "buyer@example.com", shipping: address };
+
+function post(body: unknown, authorization?: string) {
+  return new NextRequest("https://a-ok.ai/api/mpp/purchase", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...(authorization ? { authorization } : {}) },
+    body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body),
+  });
+}
+
+/** The auth-params of a WWW-Authenticate: Payment header. */
+function challengeOf(response: Response): Record<string, string> {
+  const header = response.headers.get("WWW-Authenticate") ?? "";
+  assert.match(header, /^Payment /);
+  return Object.fromEntries(Array.from(header.matchAll(/(\w+)="([^"]*)"/g), (m) => [m[1], m[2]]));
+}
+
+function credential(challenge: unknown, spt = "spt_test_rules") {
+  return `Payment ${Buffer.from(JSON.stringify({ challenge, payload: { spt } })).toString("base64url")}`;
+}
+
+async function quietly<T>(run: () => Promise<T>): Promise<T> {
+  const { log, warn, error } = console;
+  console.log = console.warn = console.error = () => {};
+  try {
+    return await run();
+  } finally {
+    Object.assign(console, { log, warn, error });
+  }
+}
+
+test("the 402 carries a signed, expiring payment request, no-store, and a problem body", async () => {
+  const response = await quietly(() => POST(post(stickerOrder)));
+  assert.equal(response.status, 402);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.match(response.headers.get("Content-Type") ?? "", /^application\/problem\+json/);
+
+  const challenge = challengeOf(response);
+  assert.equal(challenge.realm, "a-ok.ai");
+  assert.equal(challenge.method, "stripe");
+  assert.equal(challenge.intent, "charge");
+  assert.match(challenge.expires, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/, "RFC 3339");
+  const minutes = (Date.parse(challenge.expires) - Date.now()) / 60000;
+  assert.ok(minutes > 29 && minutes <= 30, `expires in about 30 minutes, not ${minutes}`);
+  assert.ok(verifyChallenge(challenge).ok, "the id is bound to the other parameters");
+
+  // The request is canonical JSON (JCS), base64url without padding, with the charge fields.
+  const raw = Buffer.from(challenge.request, "base64url").toString("utf8");
+  assert.doesNotMatch(challenge.request, /[=+/]/);
+  const request = JSON.parse(raw);
+  assert.equal(raw, canonicalJson(request));
+  assert.equal(request.amount, "50");
+  assert.equal(request.currency, "usd");
+  assert.deepEqual(request.methodDetails, { networkId: "profile_test_rules", paymentMethodTypes: ["card"] });
+
+  const body = await response.json();
+  assert.equal(body.type, "https://paymentauth.org/problems/payment-required");
+  assert.equal(body.status, 402);
+  assert.equal(body.id, challenge.id, "the body still carries the payment request for older clients");
+  assert.equal(body.request, challenge.request);
+  assert.equal(body.amount, 50);
+});
+
+test("a payment request echoed whole pays, and the receipt is base64url JSON", async () => {
+  await quietly(async () => {
+    const challenge = challengeOf(await POST(post(teeOrder)));
+    const paid = await POST(post(teeOrder, credential(challenge)));
+    assert.equal(paid.status, 200);
+    assert.equal(charged.length, 1);
+    assert.equal(paid.headers.get("Cache-Control"), "private");
+    const receipt = JSON.parse(Buffer.from(paid.headers.get("Payment-Receipt") ?? "", "base64url").toString("utf8"));
+    assert.deepEqual(Object.keys(receipt).sort(), ["method", "reference", "status", "timestamp"]);
+    assert.equal(receipt.method, "stripe");
+    assert.equal(receipt.reference, "pi_test_rules");
+    assert.equal(receipt.status, "success");
+    assert.equal(receipt.timestamp, "2025-12-06T05:46:40Z");
+
+    // The same order again with the same payment request: Stripe's repeat check gives the same
+    // payment, so one payment request never pays twice.
+    const again = await POST(post(teeOrder, credential(challenge, "spt_test_rules_retry")));
+    assert.equal(again.status, 200);
+    assert.equal(charged.length, 2);
+    assert.ok(charged[0].key && charged[0].key === charged[1].key, "both tries carry the same Stripe repeat key");
+  });
+});
+
+test("an altered, foreign, expired or misused payment request is refused with a new one, and nothing is charged", async () => {
+  await quietly(async () => {
+    const challenge = challengeOf(await POST(post(teeOrder)));
+    const request = JSON.parse(Buffer.from(challenge.request, "base64url").toString("utf8"));
+    const cheaper = { ...challenge, request: Buffer.from(canonicalJson({ ...request, amount: "50" })).toString("base64url") };
+    const expired = issueChallenge(request, Date.now() - 31 * 60 * 1000);
+    const forSticker = challengeOf(await POST(post(stickerOrder)));
+
+    const cases: Array<[string, unknown, RegExp]> = [
+      ["altered amount", cheaper, /invalid-challenge/],
+      ["made-up id", { ...challenge, id: "not-ours" }, /invalid-challenge/],
+      ["other realm", { ...challenge, realm: "example.com" }, /invalid-challenge/],
+      ["expired", expired, /payment-expired/],
+      ["issued for another order", forSticker, /invalid-challenge/],
+    ];
+    for (const [label, echo, type] of cases) {
+      const refused = await POST(post(teeOrder, credential(echo)));
+      assert.equal(refused.status, 402, label);
+      assert.equal(refused.headers.get("Cache-Control"), "no-store", label);
+      const body = await refused.json();
+      assert.match(body.type, type, label);
+      assert.match(body.detail, /Nothing was charged/, label);
+      assert.ok(verifyChallenge(challengeOf(refused)).ok, `${label}: a fresh payment request comes with it`);
+    }
+    assert.equal(charged.length, 0);
+
+    // A dry run checks it the same way.
+    const dry = await POST(post({ ...teeOrder, dry_run: true }, credential(cheaper)));
+    assert.equal(dry.status, 400);
+    assert.match((await dry.json()).error, /not issued by this shop/);
+  });
+});
+
+test("an agent that echoes only the payment request's id pays as before", async () => {
+  await quietly(async () => {
+    const { id } = challengeOf(await POST(post(teeOrder)));
+    const paid = await POST(post(teeOrder, credential({ id })));
+    assert.equal(paid.status, 200);
+    assert.equal(charged.length, 1);
+  });
+});
+
+test("an empty POST, as a register's probe sends, gets a 402 for one sticker", async () => {
+  await quietly(async () => {
+    for (const [label, body] of [["no body", undefined], ["empty object", {}]] as const) {
+      const response = await POST(post(body));
+      assert.equal(response.status, 402, label);
+      const challenge = challengeOf(response);
+      assert.ok(verifyChallenge(challenge).ok);
+      const request = JSON.parse(Buffer.from(challenge.request, "base64url").toString("utf8"));
+      assert.equal(request.amount, "50");
+      assert.deepEqual(request.items, [{ handle: "a-ok-machine-payable-sticker", variantId: sticker.id, quantity: 1 }]);
+      assert.match((await response.json()).detail, /sample payment request/);
+    }
+    // With a payment credential, an empty order is still refused: there is nothing to pay for.
+    const paying = await POST(post({}, credential({ id: "x" })));
+    assert.equal(paying.status, 400);
+    // A malformed order is still a 400, naming what is wrong.
+    const malformed = await POST(post({ items: [] }));
+    assert.equal(malformed.status, 400);
+  });
+  assert.equal(charged.length, 0);
+});
+
+test("/openapi.json describes the purchase route for discovery", async () => {
+  const response = openapi();
+  assert.match(response.headers.get("Content-Type") ?? "", /^application\/json/);
+  assert.equal(response.headers.get("Cache-Control"), "public, max-age=300");
+  const doc = await response.json();
+  assert.equal(doc.openapi, "3.1.0");
+  assert.ok(doc.info.title && doc.info.version && doc.info["x-guidance"]);
+  const operation = doc.paths["/api/mpp/purchase"].post;
+  assert.ok(operation.summary);
+  assert.equal(operation["x-payment-info"].price.mode, "dynamic");
+  assert.deepEqual(operation["x-payment-info"].protocols, [{ mpp: { method: "stripe", intent: "charge", currency: "USD" } }]);
+  assert.equal(operation["x-payment-info"].offers[0].method, "stripe");
+  assert.equal(operation.responses["402"].description, "Payment Required");
+  const content = operation.requestBody.content["application/json"];
+  assert.equal(content.schema.type, "object");
+
+  // Its example order is one the route answers with a payment request.
+  const answer = await quietly(() => POST(post(content.example)));
+  assert.equal(answer.status, 402);
+  assert.equal((await answer.json()).amount, 50);
+});

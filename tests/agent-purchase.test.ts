@@ -105,6 +105,8 @@ beforeEach(() => {
   store.orders.clear();
   store.saves = 0;
   process.env.STRIPE_NETWORK_ID = "net_test";
+  // Signs the 402 payment request's id (app/lib/mpp-challenge.ts); Stripe itself is the stand-in above.
+  process.env.STRIPE_SECRET_KEY = "sk_test_agent_purchase";
 });
 
 // --- B2b: an agent that leaves out the payment request id ---
