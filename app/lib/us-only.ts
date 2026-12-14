@@ -68,10 +68,10 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
   // three reach Canada in 6-9 business days (read 2026-12-08 for the 18500), so it isn't here.
 
   // The monthly deal (app/lib/monthly-deal.ts), not a catalog product: its key is MONTHLY_DEAL_HANDLE.
-  // No record names its blank. If it is the Gildan 18500 like the catalog's Day 2 Monkey hoodie,
-  // Black and Navy reach Canada in 6-9 business days, but "Heather Grey" is not a Gildan color:
-  // Sport Grey and Dark Heather take 6-9, Ash, Graphite Heather and Charcoal 15-18.
-  "monthly-deal": { colors: "all", why: "Monthly deal hoodie: blank unknown" },
+  // Since 14 December 2026 it is linked to the Gildan 18500 like the catalog's Day 2 Monkey hoodie
+  // (MONTHLY_DEAL_PRINTFUL): Black, Navy, and Heather Grey as Sport Grey, which all reach Canada in 6-9
+  // business days (Sport Grey 4-9). It stays US only all the same: the deal is a US offer.
+  "monthly-deal": { colors: "all", why: "Monthly deal hoodie: a US-only offer" },
 };
 
 /*

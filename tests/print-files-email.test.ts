@@ -138,13 +138,23 @@ describe("each item's print file and print area", () => {
     assert.deepEqual(lines, [{ area: "Print file", note: "None: nothing to print for this item." }]);
   });
 
-  it("an item no longer in the catalog, or the monthly deal: no file, said plainly", () => {
-    for (const variantId of ["gid://a-ok/ProductVariant/1", "monthly-deal-2025-01-L-Black"]) {
-      const { heading, lines } = itemPrintFiles(line(variantId, "Old Tee - Black / L", "Black", "L"));
-      assert.equal(heading, "1 × Old Tee - Black / L · Black · L");
-      assert.equal(lines[0].path, undefined);
-      assert.match(lines[0].note ?? "", /no print file on record for it/);
+  it("an item no longer in the catalog: no file, said plainly", () => {
+    const { heading, lines } = itemPrintFiles(line("gid://a-ok/ProductVariant/1", "Old Tee - Black / L", "Black", "L"));
+    assert.equal(heading, "1 × Old Tee - Black / L · Black · L");
+    assert.equal(lines[0].path, undefined);
+    assert.match(lines[0].note ?? "", /no print file on record for it/);
+  });
+
+  it("the monthly deal: the Day 2 Monkey hoodie's front file, as its automatic order sends", () => {
+    const file = "merch/legacy-same-vibes-but-more/same-vibes-but-more-print.png";
+    for (const color of ["Black", "Navy", "Heather Grey"]) {
+      const { heading, lines } = itemPrintFiles(line(`monthly-deal-2025-01-L-${color}`, `A-OK Day 2 Monkey Hoodie - ${color} / L`, color, "L"));
+      assert.equal(heading, `1 × A-OK Day 2 Monkey Hoodie · ${color} · L`);
+      assert.deepEqual(lines, [{ area: "Front print", path: file }]);
     }
+    const odd = itemPrintFiles(line("monthly-deal-2025-01-L-Purple", "A-OK Day 2 Monkey Hoodie - Purple / L", "Purple", "L"));
+    assert.equal(odd.lines[0].path, undefined);
+    assert.match(odd.lines[0].note ?? "", /No print file on record for Purple/);
   });
 
   it("links a file to its page on the archive's main branch, never a signed link", () => {
