@@ -108,6 +108,10 @@ export const MACHINE_LEARNING_SHIRTS: TopicPage = {
           joke: "Gradient descent rolls downhill toward the lowest error it can find. The ape stopped in the first comfortable dip; a deeper bowl sits next door.",
         },
         {
+          handle: "a-ok-backprop-tee",
+          joke: "Backpropagation passes each error back through the network so every layer can adjust. To a gardener, propagation means rooting a cutting. The ape carries his on his back.",
+        },
+        {
           handle: "a-ok-fine-tuning-tee",
           joke: "Fine-tuning takes a trained model and adjusts it slightly for a new job. Drawn as a service manual: a screwdriver, one red screw, a fraction of a turn.",
         },
@@ -194,6 +198,10 @@ export const AI_RESEARCHER_SHIRTS: TopicPage = {
         {
           handle: "a-ok-scaled-up-tee",
           joke: "A good part of recent progress came from making models bigger. A three-frame power-up: the ape triples in size, and the cap stays the same.",
+        },
+        {
+          handle: "a-ok-distilled-tee",
+          joke: "Distillation trains a small model to match a large one's answers. A copper still boils the ape down to pocket size and bottles him, cap, headphones and stunned look intact.",
         },
       ],
     },

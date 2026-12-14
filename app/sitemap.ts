@@ -41,13 +41,15 @@ export const LIST_PAGES: ReadonlyArray<{ path: string; sections: () => GiftGuide
  * of its own, and a product swapped in keeps its older one, so only this day can say the list changed.
  */
 export const LIST_CHANGED: Readonly<Record<string, { day: string; fingerprint: string }>> = {
-  "/gift-guide": { day: "2026-12-12", fingerprint: "75bcce220d24" },
-  "/llm-shirts": { day: "2026-12-12", fingerprint: "881ef0c1b345" },
-  "/ai-agent-shirts": { day: "2026-12-12", fingerprint: "2ca5234f74c7" },
-  "/gifts-for-data-scientists": { day: "2026-12-12", fingerprint: "8f1b14e3eab2" },
-  "/machine-learning-shirts": { day: "2026-12-12", fingerprint: "416d46bf5444" },
-  // The Operator Turnaround hoodie went off sale; the Deepfake Hoodie and Voice Mode tee came in (#246).
-  "/ai-researcher-shirts": { day: "2026-12-13", fingerprint: "578dabf48db1" },
+  // The next drop came in: the Refusal tee and Bubble hoodie on the gift guide, and the Refusal,
+  // Distilled, Backprop and Bubble designs on the five topic pages below.
+  "/gift-guide": { day: "2026-12-14", fingerprint: "3bf62cac5d84" },
+  "/llm-shirts": { day: "2026-12-14", fingerprint: "6fbd1771c16d" },
+  "/ai-agent-shirts": { day: "2026-12-14", fingerprint: "f8d7feaa5c95" },
+  "/gifts-for-data-scientists": { day: "2026-12-14", fingerprint: "8089a70c8d4c" },
+  "/machine-learning-shirts": { day: "2026-12-14", fingerprint: "8855ea23e742" },
+  // Before that, the Operator Turnaround hoodie went off sale; the Deepfake Hoodie and Voice Mode tee came in (#246).
+  "/ai-researcher-shirts": { day: "2026-12-14", fingerprint: "57e06a7d0726" },
   // The Sovereign Tee joined "Where the code runs".
   "/software-engineer-shirts": { day: "2026-12-13", fingerprint: "fd8789fe569f" },
 };
