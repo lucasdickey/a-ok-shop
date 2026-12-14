@@ -771,11 +771,87 @@ describe("Printful's error text never carries the key or a secret into a log or 
       [`?path=a.png&amp;sig=${SIG}`, "?path=a.png&amp;sig=<signature>"],
       [`%3Fpath%3Da.png%26sig%3D${SIG}`, "%3Fpath%3Da.png%26sig%3D<signature>"],
       [`sig=${SIG} at the start`, "sig=<signature> at the start"],
+      [`%253Fpath%253Da.png%2526sig%253D${SIG}`, "%253Fpath%253Da.png%2526sig%253D<signature>"],
+      [`?path=a.png&amp;sig&#61;${SIG}`, "?path=a.png&amp;sig&#61;<signature>"],
+      [`?path=a.png&amp;sig&#x3d;${SIG}`, "?path=a.png&amp;sig&#x3d;<signature>"],
+      [`?path=a.png&Sig=${SIG}`, "?path=a.png&Sig=<signature>"],
+      [`?path=a.png&SIG=${SIG}`, "?path=a.png&SIG=<signature>"],
+      [`"error":"bad link\\nsig=${SIG}"`, `"error":"bad link\\nsig=<signature>"`],
       // Not a signature: "sig" inside a word, or too short to be one.
       [`design=${SIG}`, `design=${SIG}`],
+      [`msig=${SIG}`, `msig=${SIG}`],
+      [`Signature=${SIG}`, `Signature=${SIG}`],
       ["?path=a.png&sig=short", "?path=a.png&sig=short"],
     ];
     for (const [text, masked] of cases) assert.equal(maskPrintfulSecrets(text, settings), masked, text);
+  });
+
+  describe("with the buyer's gift note in Printful's text", () => {
+    // A note that holds what looks like a link signature: masking it first used to stop the note
+    // from being found, and its other words reached the log and the owner's email.
+    const NOTE = "Happy birthday Zebulon! sig=AbCdEfGhIjKlMnOpQrStUv xoxo, Quillfeather";
+    const withNote = (giftMessage: string) => ({ ...paid(), giftMessage });
+
+    function assertNoNote(written: string, note: string) {
+      for (const word of note.split(/\W+/).filter((word) => word.length >= 4)) {
+        assert.ok(!written.includes(word), `"${word}" from the gift note reached a log line or email:\n${written}`);
+      }
+    }
+
+    it("replaces the whole note in Printful's raw text, even one that holds a signature", async () => {
+      const result = await sendToPrintful(withNote(NOTE), {
+        settings,
+        fetch: rawPrintful(400, (link) => `<html>Bad packing slip "${NOTE}" for ${link}</html>`),
+      });
+      const written = everythingWritten(result);
+      assertNoSecret(written);
+      assertNoNote(written, NOTE);
+      if (result.status !== "failed") return;
+      assert.match(result.reason, /^Printful POST \/orders: 400 <html>Bad packing slip "\[gift note\]" for https:\/\/\S+&sig=<sig/);
+    });
+
+    it("replaces the whole note when Printful's raw text escapes it as JSON", async () => {
+      const answer = () => JSON.stringify({ code: 400, result: { packing_slip: { message: NOTE } } });
+      const result = await sendToPrintful(withNote(NOTE), { settings, fetch: rawPrintful(400, answer) });
+      assertNoNote(everythingWritten(result), NOTE);
+      if (result.status !== "failed") return;
+      assert.match(result.reason, /"message":"\[gift note\]"/);
+    });
+
+    it("replaces the whole note in Printful's error message, and masks the link beside it", async () => {
+      const fetch = rawPrintful(400, (link) => {
+        const message = `Packing slip "${NOTE}" refused for ${link}`;
+        return JSON.stringify({ code: 400, result: message, error: { reason: "BadRequest", message } });
+      });
+      const result = await sendToPrintful(withNote(NOTE), { settings, fetch });
+      const written = everythingWritten(result);
+      assertNoSecret(written);
+      assertNoNote(written, NOTE);
+      if (result.status !== "failed") return;
+      assert.match(result.reason, /Packing slip "\[gift note\]" refused for \S+&sig=<signature>$/);
+    });
+
+    it("hides the whole key when the note happens to stand inside it", async () => {
+      // Taking the note out first would split the key, and neither half would then be masked.
+      const inKey = KEY.slice(12, 26);
+      const result = await sendToPrintful(withNote(inKey), { settings, fetch: echoingPrintful });
+      const written = everythingWritten(result);
+      assertNoSecret(written);
+      for (const part of [KEY.slice(0, 12), KEY.slice(26)]) {
+        assert.ok(!written.includes(part), `part of the key, "${part}", reached a log line or email`);
+      }
+      if (result.status !== "failed") return;
+      assert.match(result.reason, /Bearer \[gift note\] \(token=<key>, files <print-files token>\)/);
+    });
+
+    it("keeps the rest of the text, and a note too short to search for", () => {
+      assert.equal(
+        maskPrintfulSecrets(`slip "${NOTE}" and ${KEY}`, settings, NOTE),
+        'slip "[gift note]" and <key>'
+      );
+      assert.equal(maskPrintfulSecrets("Hi! bad zip", settings, "Hi!"), "Hi! bad zip");
+      assert.equal(maskPrintfulSecrets("bad zip", settings, undefined), "bad zip");
+    });
   });
 
   it("masks a secret that holds another whole, and skips an empty one", () => {

@@ -50,3 +50,42 @@ export function errorForLog(error: unknown): string {
   }
   return maskForLog(String(error));
 }
+
+/** A stretch of text to hide, from `start` up to `end`, shown as `label`. */
+export type HiddenStretch = { start: number; end: number; label: string };
+
+/** Each place `form` stands in `text`, overlapping ones too, as stretches shown as `label`. */
+export function stretchesOf(text: string, form: string, label: string): HiddenStretch[] {
+  const found: HiddenStretch[] = [];
+  if (!form) return found;
+  for (let at = text.indexOf(form); at !== -1; at = text.indexOf(form, at + 1)) {
+    found.push({ start: at, end: at + form.length, label });
+  }
+  return found;
+}
+
+/**
+ * The text with each stretch replaced by its label. Stretches that overlap are hidden together, as
+ * one, under the label of the one listed first: so two things found in the same text, like a buyer's
+ * note and a secret, are each hidden whole however they overlap, which hiding one after the other
+ * can't promise (the first change can stop the second from matching, or split it).
+ */
+export function hideStretches(text: string, stretches: readonly HiddenStretch[]): string {
+  const sorted = stretches
+    .map((stretch, rank) => ({ ...stretch, rank }))
+    .filter((stretch) => stretch.end > stretch.start)
+    .sort((a, b) => a.start - b.start || a.rank - b.rank);
+  let out = "";
+  let at = 0;
+  for (let i = 0; i < sorted.length; ) {
+    const { start } = sorted[i];
+    let { end, label, rank } = sorted[i];
+    for (i++; i < sorted.length && sorted[i].start < end; i++) {
+      end = Math.max(end, sorted[i].end);
+      if (sorted[i].rank < rank) ({ label, rank } = sorted[i]);
+    }
+    out += text.slice(at, start) + label;
+    at = end;
+  }
+  return out + text.slice(at);
+}
