@@ -24,6 +24,11 @@ export type Product = {
   supportedSizes?: string[];
   /** How Printful prints this product, for orders sent to it automatically (app/lib/printful.ts). Server-only. */
   printful?: PrintfulDesign;
+  /**
+   * A download's file (a product tagged "digital"), as a site path under public/: what a paid order hands
+   * the buyer, as a link in its confirmation (orderDownloads).
+   */
+  download?: string;
   priceRange: {
     minVariantPrice: {
       amount: string;
@@ -403,6 +408,26 @@ export function findCatalogVariant(variantId: string): { product: Product; varia
     if (variant) return { product, variant };
   }
   return null;
+}
+
+/** A file a paid order hands over: the product it comes with, and the file's full address. */
+export type OrderDownload = { handle: string; title: string; url: string };
+
+/**
+ * The files a paid order hands over, once per product, in the order's order: one for each item whose
+ * product has a `download` (the machine-payable sticker). Archived and agent-only products count, so
+ * the answer to a repeat of an old order still carries its file. Empty when nothing in it is a download.
+ *
+ * The link is open, not tied to the order: the sticker's file is its product photo, already public, so
+ * a signed link would add a secret to keep and protect nothing.
+ */
+export function orderDownloads(items: ReadonlyArray<{ handle: string }>): OrderDownload[] {
+  const products = loadProducts();
+  const handles = Array.from(new Set(items.map((item) => item.handle)));
+  return handles.flatMap((handle) => {
+    const product = products.find((candidate) => candidate.handle === handle);
+    return product?.download ? [{ handle, title: product.title, url: absoluteUrl(product.download) }] : [];
+  });
 }
 
 // Get featured products (sorted by featuredOrder)

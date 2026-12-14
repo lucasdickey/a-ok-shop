@@ -75,6 +75,15 @@ const confirmationSchema = {
     items: { type: "array", items: itemSchema },
     message: text,
     repeat: { type: "boolean", description: "True when this repeats an order already paid: nothing new was charged." },
+    downloads: {
+      type: "array",
+      description: "Present when the order holds a download, such as the machine-payable sticker: the file to fetch, one per product. The message names the same links.",
+      items: {
+        type: "object",
+        required: ["handle", "title", "url"],
+        properties: { handle: text, title: text, url: { ...text, format: "uri" } },
+      },
+    },
   },
 };
 

@@ -1,4 +1,4 @@
-import { getProductByHandle, isSameId } from '@/app/lib/catalog';
+import { getProductByHandle, isSameId, orderDownloads } from '@/app/lib/catalog';
 import { getStripeClient } from '@/app/lib/stripe-client';
 import { createStripePaymentFromSPT, parsePaymentAuthorization } from '@/app/lib/mpp-payment-verifier';
 import { getOrder, saveOrder, type MPPOrder } from '@/app/lib/mpp-order-store';
@@ -984,6 +984,10 @@ function orderConfirmation(
   paidAtMs: number,
   repeat?: { repeat: true; message: string }
 ): NextResponse {
+  // A download (the machine-payable sticker) is handed over here, in the first answer and in every
+  // repeat of it: the link to its file, in `downloads` and in the message.
+  const downloads = orderDownloads(items);
+  const message = repeat?.message ?? 'Order completed successfully.';
   const confirmation: MPPOrderConfirmation = {
     orderId,
     status: 'completed',
@@ -992,8 +996,9 @@ function orderConfirmation(
     paymentMethod: 'stripe-spt',
     paymentId,
     items,
-    message: repeat?.message ?? 'Order completed successfully',
+    message: downloads.length > 0 ? `${message} Download: ${downloads.map((file) => file.url).join(' ')}` : message,
     ...(repeat ? { repeat: true } : {}),
+    ...(downloads.length > 0 ? { downloads } : {}),
   };
 
   return NextResponse.json(confirmation, {

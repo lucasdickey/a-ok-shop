@@ -115,6 +115,15 @@ export interface MPPOrderConfirmation {
   message: string;
   /** True when this answers a repeat of an order that was already paid: nothing new was charged. */
   repeat?: boolean;
+  /** The files the order hands over (a download, like the machine-payable sticker): one per product, with its full address. */
+  downloads?: MPPDownload[];
+}
+
+/** A file a paid order hands over (orderDownloads in app/lib/catalog.ts). */
+export interface MPPDownload {
+  handle: string;
+  title: string;
+  url: string;
 }
 
 export interface PaymentVerificationResult {
