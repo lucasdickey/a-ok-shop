@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAllProducts, getProductsByCategory } from "@/app/lib/catalog";
 import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
 import { listedForAgents } from "@/app/lib/fair-made";
-import { getClothingSizes, isClothing } from "@/app/lib/sizes";
+import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 
 // What the storefront shows, for the in-page agent tools (components/WebMcpTools.tsx).
 // Built from the same catalog as the shop pages, so it never lists agent-only items.
@@ -35,6 +35,11 @@ export async function GET() {
     const colorOption = product.options?.find((o) => o.name.toLowerCase() === "color")?.values ?? [];
     const sellableColors = colorOption.filter((color) => variants.some((v) => v.color === color && v.available));
     const images = product.images.edges.map(({ node }) => node);
+    // The blank's sizes, less those off sale in a color (White XS, for one): the same rule as the
+    // product page and every checkout (sizes.ts, sizesInColor), so an agent is never offered a
+    // size checkout would refuse.
+    const blankSizes = isClothing(product.productType, product.tags) ? getClothingSizes(product) : [];
+    const sizesFor = (color?: string) => (blankSizes.length > 0 ? sizesInColor(blankSizes, variants, color) : []);
     return {
       handle: product.handle,
       listed: listed.has(product.id),
@@ -49,8 +54,10 @@ export async function GET() {
         name,
         swatch: product.swatches?.[name] ?? null,
         image: images.find((image) => image.color === name)?.url ?? null,
+        sizes: sizesFor(name),
       })),
-      sizes: isClothing(product.productType, product.tags) ? [...getClothingSizes(product)] : [],
+      // In any color; each color's own list is under colors.
+      sizes: sizesFor(),
       variants,
     };
   });

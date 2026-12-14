@@ -4,6 +4,7 @@
 - Category: Tees
 - Colors: Red, Yellow, Green, White
 - Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- White comes in S, M, L, XL, 2XL only (XS not available in White right now)
 - Web page: https://a-ok.ai/products/a-ok-full-pads-tee
 - Ships to: the US and Canada, in every color
 
