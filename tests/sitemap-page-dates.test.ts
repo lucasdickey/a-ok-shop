@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import sitemap, { LIST_CHANGED, LIST_PAGES, TOPIC_PAGES_REWORDED, listFingerprint, listPageLastModified } from "@/app/sitemap";
+import sitemap, { LIST_CHANGED, LIST_PAGES, listFingerprint, listPageLastModified } from "@/app/sitemap";
 import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
 import { SITE_URL } from "@/app/lib/site";
 import { AI_RESEARCHER_SHIRTS, topicPageSections } from "@/app/lib/topic-pages";
@@ -50,11 +50,11 @@ test("the sitemap gives each list page the date its own content gives it", () =>
   assert.deepEqual(sitemap(), entries);
 });
 
-test("today's dates: the AI researcher and software engineer pages from their 13 December list changes, the others from the 12 December rewording", () => {
+test("today's dates: the software engineer page from its 13 December list change, the others from the next drop on 14 December", () => {
   const dates = Object.fromEntries(sitemap().map((entry) => [entry.url, entry.lastModified]));
-  const changed13 = ["/ai-researcher-shirts", "/software-engineer-shirts"];
+  const changed13 = ["/software-engineer-shirts"];
   for (const address of ADDRESSES) {
-    assert.equal(dates[`${SITE_URL}${address}`], changed13.includes(address) ? "2026-12-13" : TOPIC_PAGES_REWORDED, address);
+    assert.equal(dates[`${SITE_URL}${address}`], changed13.includes(address) ? "2026-12-13" : "2026-12-14", address);
   }
 });
 
