@@ -246,9 +246,10 @@ export function isSameId(a: string, b: string): boolean {
 /**
  * Tag marking a SKU that exists for machine buyers only.
  *
- * The machine-payable sticker is priced at $0.05 so an MPP settlement can be
- * demonstrated for pennies. That price makes no sense on the human storefront —
- * checkout would add $9.99 of freight to a five-cent digital download — so
+ * The machine-payable sticker is priced at $0.50, the smallest card payment
+ * Stripe takes, so an MPP settlement can be demonstrated for pocket change. That
+ * price makes no sense on the human storefront — checkout would add $9.99 of
+ * freight to a fifty-cent digital download — so
  * tagged products are served to agents and hidden from people.
  */
 export const AGENT_ONLY_TAG = "agent-only";

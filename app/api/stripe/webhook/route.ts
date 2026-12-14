@@ -21,6 +21,7 @@ import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import { describeErrorForLog, normalizeEmail, STRIPE_CONSENT_TEXT, STRIPE_CONSENT_VERSION } from "@/app/lib/newsletter";
 import { newsletterStorageAvailable, recordConsent } from "@/app/lib/newsletter-store";
 import type { MPPItem } from "@/app/types/mpp";
+import { agentItemsFromMetadata } from "@/app/lib/mpp-items-metadata";
 import { giftCardEmailLine } from "@/app/lib/gift-card";
 import { isGiftCardSession, issueGiftCode, recheckGiftCodeOfPayment } from "@/app/lib/gift-code";
 import { orderEmailDeliveryLine } from "@/app/lib/delivery-time";
@@ -467,18 +468,9 @@ async function sendConfirmationEmail(orderData: any) {
 }
 
 
-function parseMPPItems(rawItems?: string) {
-  if (!rawItems) {
-    return [];
-  }
-
-  try {
-    const parsed = JSON.parse(rawItems);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (error) {
-    console.warn("[MPP] Unable to parse MPP item metadata:", error);
-    return [];
-  }
+/** An agent order's items, from its payment's metadata (one value, or one per line for a long order). */
+function parseMPPItems(metadata: Stripe.Metadata | null | undefined): MPPItem[] {
+  return agentItemsFromMetadata(metadata) as MPPItem[];
 }
 
 async function resolveMPPCustomerEmail(stripeClient: Stripe, paymentIntent: Stripe.PaymentIntent) {
@@ -526,7 +518,7 @@ async function handleMPPPaymentSucceeded(stripeClient: Stripe, paymentIntent: St
   // Once per order, so webhook retries don't email the customer again. A failed send is logged
   // and doesn't hold up the order; the next retry, if there is one, tries it again.
   if (customerEmail) {
-    const items = parseMPPItems(paymentIntent.metadata?.items);
+    const items = parseMPPItems(paymentIntent.metadata);
     const confirmation = {
       paymentIntentId: paymentIntent.id,
       source: 'mpp-agent',
@@ -587,7 +579,7 @@ function mppPlacingDays(paymentIntent: Stripe.PaymentIntent): number {
 
 /** Shapes an MPP payment like a Checkout order, so the owner alert has the address, sizes and totals. */
 function toMPPOrder(paymentIntent: Stripe.PaymentIntent, customerEmail: string): Order {
-  const items: OrderItem[] = parseMPPItems(paymentIntent.metadata?.items).map((item: MPPItem) => {
+  const items: OrderItem[] = parseMPPItems(paymentIntent.metadata).map((item: MPPItem) => {
     const { product, variant, color } = mppCatalogItem(item);
     return {
       name: product?.title ?? item.handle,
