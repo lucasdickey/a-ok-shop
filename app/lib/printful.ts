@@ -406,8 +406,12 @@ export class PrintfulError extends Error {
   }
 }
 
-/** A print-file link's signature (base64url of a SHA-256 HMAC): it lets anyone with it fetch that file. */
-const LINK_SIGNATURE = /\bsig=[A-Za-z0-9_-]{20,}/g;
+/**
+ * A print-file link's signature (base64url of a SHA-256 HMAC): it lets anyone with it fetch that file.
+ * Also when the link is written escaped, as JSON (`&sig=`, `sig=`) or URL-encoded
+ * (`%26sig%3D`) can write it: so "sig" only needs no letter before it, not a word break.
+ */
+const LINK_SIGNATURE = /(?<![A-Za-z])sig(=|%3[dD]|\\u003[dD])[A-Za-z0-9_-]{20,}/g;
 
 /**
  * Printful's text with the shop's Printful key, the print-files token and any print-file link's
@@ -418,7 +422,7 @@ export function maskPrintfulSecrets(text: string, settings: Pick<PrintfulSetting
   return maskSecrets(text, [
     ["<key>", settings.token],
     ["<print-files token>", settings.printFilesToken],
-  ]).replace(LINK_SIGNATURE, "sig=<signature>");
+  ]).replace(LINK_SIGNATURE, "sig$1<signature>");
 }
 
 export type PrintfulOrder = { id: number; external_id: string | null; status: string };
@@ -535,7 +539,9 @@ async function printfulRequest(
     // Not JSON: keep the text for the error message.
   }
   if (!response.ok) {
-    const detail = json?.error?.message || (typeof json?.result === "string" ? json.result : "") || text.slice(0, 200);
+    // Masked before it is cut: a key or link signature that straddles the cut would show its first part.
+    const detail =
+      json?.error?.message || (typeof json?.result === "string" ? json.result : "") || maskPrintfulSecrets(text, settings).slice(0, 200);
     throw new PrintfulError(`Printful ${method} ${path.split("?")[0]}: ${response.status} ${detail}`.trim(), response.status);
   }
   return { status: response.status, result: json?.result };

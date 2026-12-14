@@ -692,8 +692,19 @@ describe("Printful's error text never carries the key or a secret into a log or 
     for (const secret of [KEY, encodeURIComponent(KEY), FILES_TOKEN]) {
       assert.ok(!written.includes(secret), `"${secret}" reached a log line or email`);
     }
-    assert.doesNotMatch(written, /sig=[A-Za-z0-9_-]{20,}/, "a print-file link's signature reached a log line or email");
+    assert.doesNotMatch(written, /sig(=|%3D|\\u003D)[A-Za-z0-9_-]{8,}/i, "a print-file link's signature reached a log line or email");
   }
+
+  /** Printful finds no order, then answers the new one with this text, made from the order's file link. */
+  const rawPrintful =
+    (status: number, answer: (link: string) => string) =>
+    async (_url: string, init: RequestInit): Promise<Response> => {
+      if (init.method === "GET") return new Response(JSON.stringify({ code: 404, result: "Not Found" }), { status: 404 });
+      const body = JSON.parse(String(init.body)) as { items: Array<{ files?: Array<{ url?: string }> }> };
+      const link = body.items[0].files?.[0]?.url ?? "";
+      assert.match(link, /&sig=/, "the test needs a signed print-file link to echo");
+      return new Response(answer(link), { status });
+    };
 
   it("masks them in a refusal, and keeps the rest of Printful's text for the owner", async () => {
     const result = await sendToPrintful(paid(), { settings, fetch: echoingPrintful });
@@ -716,6 +727,55 @@ describe("Printful's error text never carries the key or a secret into a log or 
     if (result.status !== "failed") return;
     assert.equal(result.retry, true);
     assert.match(result.reason, /^Printful didn't answer GET \/orders\/@pi_\w+: connect ECONNREFUSED api\.printful\.com \(Authorization: Bearer <key>\)$/);
+  });
+
+  it("masks a key that the 200-character cut of Printful's raw text would split", async () => {
+    // Not JSON, so the shop keeps the first 200 characters: the key starts 9 characters before the cut.
+    const result = await sendToPrintful(paid(), { settings, fetch: rawPrintful(500, () => `${"x".repeat(190)} ${KEY}`) });
+    assertNoSecret(everythingWritten(result));
+    if (result.status !== "failed") return;
+    assert.ok(!result.reason.includes(KEY.slice(0, 6)), `the key's first part reached the reason: ${result.reason}`);
+    assert.match(result.reason, /^Printful POST \/orders: 500 x{190} <key>$/);
+  });
+
+  it("masks a link signature that the 200-character cut would leave too short to recognise", async () => {
+    const result = await sendToPrintful(paid(), {
+      settings,
+      fetch: rawPrintful(502, (link) => {
+        const at = link.indexOf("&sig=");
+        assert.ok(at < 180, "the link's path must fit before the cut for this test");
+        // Ten characters of the signature fall before the cut.
+        return `${"x".repeat(200 - at - "&sig=".length - 10)}${link}`;
+      }),
+    });
+    assertNoSecret(everythingWritten(result));
+    if (result.status !== "failed") return;
+    assert.match(result.reason, /print-file\?path=merch%2F[^&\s]+&sig=<sig/, "the file's path stays, so the owner knows which file");
+  });
+
+  it("masks a link signature that Printful's raw text writes escaped", async () => {
+    // JSON with no message, so the shop keeps Printful's raw text, here with "&" and "/" escaped.
+    const answer = (link: string) => JSON.stringify({ code: 400, result: { url: link } }).replace(/&/g, "\\u0026").replace(/\//g, "\\/");
+    const result = await sendToPrintful(paid(), { settings, fetch: rawPrintful(400, answer) });
+    assertNoSecret(everythingWritten(result));
+    if (result.status !== "failed") return;
+    assert.match(result.reason, /print-file\?path=merch%2F[^\\\s]+\\u0026sig=<signature>/, "the file's path stays, so the owner knows which file");
+  });
+
+  it("masks a link signature however the link is escaped, and only a signature", () => {
+    const SIG = "AbCdEfGhIjKlMnOpQrStUv_-0123456789";
+    const cases: Array<[string, string]> = [
+      [`?path=a.png&sig=${SIG}`, "?path=a.png&sig=<signature>"],
+      [`?path=a.png\\u0026sig=${SIG}`, "?path=a.png\\u0026sig=<signature>"],
+      [`?path=a.png\\u0026sig\\u003d${SIG}`, "?path=a.png\\u0026sig\\u003d<signature>"],
+      [`?path=a.png&amp;sig=${SIG}`, "?path=a.png&amp;sig=<signature>"],
+      [`%3Fpath%3Da.png%26sig%3D${SIG}`, "%3Fpath%3Da.png%26sig%3D<signature>"],
+      [`sig=${SIG} at the start`, "sig=<signature> at the start"],
+      // Not a signature: "sig" inside a word, or too short to be one.
+      [`design=${SIG}`, `design=${SIG}`],
+      ["?path=a.png&sig=short", "?path=a.png&sig=short"],
+    ];
+    for (const [text, masked] of cases) assert.equal(maskPrintfulSecrets(text, settings), masked, text);
   });
 
   it("masks a secret that holds another whole, and skips an empty one", () => {
