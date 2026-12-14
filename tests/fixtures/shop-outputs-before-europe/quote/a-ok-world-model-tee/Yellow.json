@@ -4,11 +4,11 @@
   "currency": "usd",
   "line_items": [
     {
-      "name": "A-OK World Model Tee - Yellow / XS",
+      "name": "A-OK World Model Tee - Yellow / S",
       "quantity": 1,
       "unit_amount_cents": 3000,
-      "variant_id": "gid://a-ok/ProductVariant/47200000000294",
-      "size": "XS",
+      "variant_id": "gid://a-ok/ProductVariant/47200000000295",
+      "size": "S",
       "color": "Yellow"
     }
   ],

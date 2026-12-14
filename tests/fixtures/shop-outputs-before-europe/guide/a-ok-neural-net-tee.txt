@@ -3,8 +3,7 @@
 - Price: $30.00
 - Category: Tees
 - Colors: Yellow, White
-- Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
-- White comes in S, M, L, XL, 2XL only (XS not available in White right now)
+- Sizes: S, M, L, XL, 2XL (printed to order, so every size is available)
 - Web page: https://a-ok.ai/products/a-ok-neural-net-tee
 - Ships to: the US and Canada, in every color
 
@@ -25,7 +24,7 @@ Our Apes on Keys operator lounges in a hammock strung from a fully connected neu
 
 | Variant ID | Color | Size | Available |
 | --- | --- | --- | --- |
-| gid://a-ok/ProductVariant/47200000000648 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000648 | Yellow | XS | no |
 | gid://a-ok/ProductVariant/47200000000649 | Yellow | S | yes |
 | gid://a-ok/ProductVariant/47200000000650 | Yellow | M | yes |
 | gid://a-ok/ProductVariant/47200000000651 | Yellow | L | yes |

@@ -4,15 +4,15 @@
       "price_data": {
         "currency": "usd",
         "product_data": {
-          "name": "A-OK Local Minimum Tee - Blue / XS",
+          "name": "A-OK Local Minimum Tee - Blue / S",
           "images": [
             "https://a-ok.ai/images/products/a-ok-local-minimum-tee-blue.webp"
           ],
           "metadata": {
-            "size": "XS",
+            "size": "S",
             "color": "Blue",
-            "variantId": "gid://a-ok/ProductVariant/47200000000077",
-            "sku": "printful-9558"
+            "variantId": "gid://a-ok/ProductVariant/47200000000078",
+            "sku": "printful-4171"
           }
         },
         "unit_amount": 3000

@@ -4,11 +4,11 @@
   "currency": "usd",
   "line_items": [
     {
-      "name": "A-OK Sovereign Tee - Yellow / XS",
+      "name": "A-OK Sovereign Tee - Yellow / S",
       "quantity": 1,
       "unit_amount_cents": 3000,
-      "variant_id": "gid://a-ok/ProductVariant/47200000000936",
-      "size": "XS",
+      "variant_id": "gid://a-ok/ProductVariant/47200000000937",
+      "size": "S",
       "color": "Yellow"
     }
   ],

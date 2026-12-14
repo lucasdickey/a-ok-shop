@@ -56,7 +56,12 @@ test("every product guide names exactly the colors the US-only rule keeps to the
 });
 
 test("each product in the US-only rule that has a guide says so in it", () => {
-  const listed = withGuides.filter((product) => US_ONLY[product.handle]);
+  // A US-only color off sale in every size (the Backprop tee's Bone) has nothing to say.
+  const listed = withGuides.filter(
+    (product) =>
+      US_ONLY[product.handle] &&
+      (US_ONLY[product.handle].colors === "all" || usOnlyColors(product.handle, sellableColors(product)).length > 0)
+  );
   assert.ok(listed.length > 0);
   for (const product of listed) {
     const said = guideUsOnly(guide(product.handle), product.handle);

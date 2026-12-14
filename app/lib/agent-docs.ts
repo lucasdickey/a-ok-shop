@@ -403,8 +403,17 @@ ${images.map((image) => `![${label(image.altText || product.title)}](${image.url
 
 | Variant ID | Color | Size | Available |
 | --- | --- | --- | --- |
-${variants.map((v) => `| ${v.id} | ${v.color ?? ""} | ${v.size ?? (sizes.length > 0 ? "any size listed above" : "")} | ${v.available ? "yes" : "no"} |`).join("\n")}
+${variantRows(variants, colors).map((v) => `| ${v.id} | ${v.color ?? ""} | ${v.size ?? (sizes.length > 0 ? "any size listed above" : "")} | ${v.available ? "yes" : "no"} |`).join("\n")}
 `;
+}
+
+/**
+ * The variants a guide's table lists: a size off sale in a color on sale stays, marked "no" (White XS);
+ * a color off sale in every size (Bone on the Backprop tee) is left out, like the color list leaves it.
+ */
+function variantRows<V extends { color?: string }>(variants: readonly V[], colors: readonly string[]): readonly V[] {
+  if (colors.length === 0) return variants;
+  return variants.filter((v) => !v.color || colors.includes(v.color));
 }
 
 /** schema.org Product data for a product page, so search engines and agents read the price and stock. */

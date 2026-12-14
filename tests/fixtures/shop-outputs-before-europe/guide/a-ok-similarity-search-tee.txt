@@ -4,6 +4,7 @@
 - Category: Tees
 - Colors: Yellow, Black, White
 - Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- Yellow comes in S, M, L, XL, 2XL only (XS not available in Yellow right now)
 - White comes in S, M, L, XL, 2XL only (XS not available in White right now)
 - Web page: https://a-ok.ai/products/a-ok-similarity-search-tee
 - Ships to: the US and Canada, in every color
@@ -26,7 +27,7 @@ The Apes on Keys operator points a telescope across a sky of embeddings, and the
 
 | Variant ID | Color | Size | Available |
 | --- | --- | --- | --- |
-| gid://a-ok/ProductVariant/47200000000678 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000678 | Yellow | XS | no |
 | gid://a-ok/ProductVariant/47200000000679 | Yellow | S | yes |
 | gid://a-ok/ProductVariant/47200000000680 | Yellow | M | yes |
 | gid://a-ok/ProductVariant/47200000000681 | Yellow | L | yes |

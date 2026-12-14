@@ -3,7 +3,8 @@
 - Price: $30.00
 - Category: Tees
 - Colors: Red, Blue, Green, Black, Navy
-- Sizes: XS, S, M, L, XL, 2XL (printed to order, so every size is available)
+- Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- Blue comes in S, M, L, XL, 2XL only (XS not available in Blue right now)
 - Web page: https://a-ok.ai/products/a-ok-fine-tuning-tee
 - Ships to: the US and Canada, in every color
 
@@ -33,7 +34,7 @@ Fine-tuning, drawn as an appliance-manual service diagram: the ape sits very sti
 | gid://a-ok/ProductVariant/47200000000399 | Red | L | yes |
 | gid://a-ok/ProductVariant/47200000000400 | Red | XL | yes |
 | gid://a-ok/ProductVariant/47200000000401 | Red | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000402 | Blue | XS | yes |
+| gid://a-ok/ProductVariant/47200000000402 | Blue | XS | no |
 | gid://a-ok/ProductVariant/47200000000403 | Blue | S | yes |
 | gid://a-ok/ProductVariant/47200000000404 | Blue | M | yes |
 | gid://a-ok/ProductVariant/47200000000405 | Blue | L | yes |

@@ -39,7 +39,7 @@ Each lists the products above as JSON, with only the sizes checkout sells.
 
 ## Tees
 
-- [A-OK Backprop Tee](https://a-ok.ai/products/a-ok-backprop-tee.md): $30.00; 2 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); Bone ships to the US only; web page https://a-ok.ai/products/a-ok-backprop-tee
+- [A-OK Backprop Tee](https://a-ok.ai/products/a-ok-backprop-tee.md): $30.00; 1 color; sizes S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-backprop-tee
 - [A-OK Distilled Tee](https://a-ok.ai/products/a-ok-distilled-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-distilled-tee
 - [A-OK Refusal Tee](https://a-ok.ai/products/a-ok-refusal-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-refusal-tee
 - [A-OK Sovereign Tee](https://a-ok.ai/products/a-ok-sovereign-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-sovereign-tee
@@ -53,10 +53,10 @@ Each lists the products above as JSON, with only the sizes checkout sells.
 - [A-OK Singularity Tee](https://a-ok.ai/products/a-ok-singularity-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-singularity-tee
 - [A-OK Resharded Tee](https://a-ok.ai/products/a-ok-resharded-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-resharded-tee
 - [A-OK Virtual Machine Tee](https://a-ok.ai/products/a-ok-virtual-machine-tee.md): $30.00; 1 color; sizes S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-virtual-machine-tee
-- [A-OK Serverless Tee](https://a-ok.ai/products/a-ok-serverless-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-serverless-tee
+- [A-OK Serverless Tee](https://a-ok.ai/products/a-ok-serverless-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-serverless-tee
 - [A-OK Similarity Search Tee](https://a-ok.ai/products/a-ok-similarity-search-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-similarity-search-tee
-- [A-OK Mechanical Tee](https://a-ok.ai/products/a-ok-mechanical-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-mechanical-tee
-- [A-OK Neural Net Tee](https://a-ok.ai/products/a-ok-neural-net-tee.md): $30.00; 2 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-neural-net-tee
+- [A-OK Mechanical Tee](https://a-ok.ai/products/a-ok-mechanical-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-mechanical-tee
+- [A-OK Neural Net Tee](https://a-ok.ai/products/a-ok-neural-net-tee.md): $30.00; 2 colors; sizes S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-neural-net-tee
 - [A-OK Pinned Tee](https://a-ok.ai/products/a-ok-pinned-tee.md): $30.00; 5 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-pinned-tee
 - [A-OK Deep Learning Tee](https://a-ok.ai/products/a-ok-deep-learning-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-deep-learning-tee
 - [A-OK Drag and Drop Tee](https://a-ok.ai/products/a-ok-drag-and-drop-tee.md): $30.00; 2 colors; sizes XS, S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-drag-and-drop-tee
@@ -64,25 +64,25 @@ Each lists the products above as JSON, with only the sizes checkout sells.
 - [A-OK FLOPS Tee](https://a-ok.ai/products/a-ok-flops-tee.md): $30.00; 5 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-flops-tee
 - [A-OK Runtime Tee](https://a-ok.ai/products/a-ok-runtime-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-runtime-tee
 - [A-OK Voice Mode Tee](https://a-ok.ai/products/a-ok-voice-mode-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-voice-mode-tee
-- [A-OK Fine-Tuning Tee](https://a-ok.ai/products/a-ok-fine-tuning-tee.md): $30.00; 5 colors; sizes XS, S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-fine-tuning-tee
+- [A-OK Fine-Tuning Tee](https://a-ok.ai/products/a-ok-fine-tuning-tee.md): $30.00; 5 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-fine-tuning-tee
 - [A-OK Long Context Tee](https://a-ok.ai/products/a-ok-long-context-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-long-context-tee
-- [A-OK AI-Powered Tee](https://a-ok.ai/products/a-ok-ai-powered-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-ai-powered-tee
+- [A-OK AI-Powered Tee](https://a-ok.ai/products/a-ok-ai-powered-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-ai-powered-tee
 - [A-OK Drift Tee](https://a-ok.ai/products/a-ok-drift-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-drift-tee
 - [A-OK World Model Tee](https://a-ok.ai/products/a-ok-world-model-tee.md): $30.00; 5 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-world-model-tee
-- [A-OK Sharded Tee](https://a-ok.ai/products/a-ok-sharded-tee.md): $30.00; 5 colors; sizes XS, S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-sharded-tee
+- [A-OK Sharded Tee](https://a-ok.ai/products/a-ok-sharded-tee.md): $30.00; 5 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-sharded-tee
 - [A-OK Out of Distribution Tee](https://a-ok.ai/products/a-ok-out-of-distribution-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-out-of-distribution-tee
 - [A-OK Temperature 0.0 Tee](https://a-ok.ai/products/a-ok-temperature-zero-tee.md): $30.00; 1 color; sizes XS, S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-temperature-zero-tee
-- [A-OK Scaled Up Tee](https://a-ok.ai/products/a-ok-scaled-up-tee.md): $30.00; 5 colors; sizes XS, S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-scaled-up-tee
-- [A-OK Insert Token Tee](https://a-ok.ai/products/a-ok-insert-token-tee.md): $30.00; 5 colors; sizes XS, S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-insert-token-tee
+- [A-OK Scaled Up Tee](https://a-ok.ai/products/a-ok-scaled-up-tee.md): $30.00; 5 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-scaled-up-tee
+- [A-OK Insert Token Tee](https://a-ok.ai/products/a-ok-insert-token-tee.md): $30.00; 5 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-insert-token-tee
 - [A-OK Local Minimum Tee](https://a-ok.ai/products/a-ok-local-minimum-tee.md): $30.00; 7 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-local-minimum-tee
-- [Hallucination Club v1.0 — 2026 Edition](https://a-ok.ai/products/hallucination-club-2026-edition.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL; Oat ships to the US only; web page https://a-ok.ai/products/hallucination-club-2026-edition
+- [Hallucination Club v1.0 — 2026 Edition](https://a-ok.ai/products/hallucination-club-2026-edition.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); Oat ships to the US only; web page https://a-ok.ai/products/hallucination-club-2026-edition
 - [Baby Ape — Little Operator](https://a-ok.ai/products/a-ok-baby-ape-little-operator.md): $30.00; 2 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); Natural ships to the US only; web page https://a-ok.ai/products/a-ok-baby-ape-little-operator
 - [A-OK Transformer Unit — Exploded View Tee](https://a-ok.ai/products/a-ok-transformer-unit-exploded-view-tee.md): $30.00; 1 color; sizes XS, S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-transformer-unit-exploded-view-tee
 - [A-OK All Angles Tee](https://a-ok.ai/products/a-ok-all-angles-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); Natural ships to the US only; web page https://a-ok.ai/products/a-ok-all-angles-tee
 - [Hallucination Club v0.0 — Inference Error Edition](https://a-ok.ai/products/hallucination-club-inference-error-edition.md): $45.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/hallucination-club-inference-error-edition
 - [Mixture of Apes — Finetuned Personalities Tee](https://a-ok.ai/products/mixture-of-apes-finetuned-personalities-tee.md): $40.00; 4 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); Green ships to the US only; web page https://a-ok.ai/products/mixture-of-apes-finetuned-personalities-tee
 - [A-OK March of the Agents Tee](https://a-ok.ai/products/a-ok-march-of-the-agents-tee.md): $40.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-march-of-the-agents-tee
-- [Hallucinated Keystrokes Tee](https://a-ok.ai/products/a-ok-the-typewriter.md): $50.00; 3 colors; sizes XS, S, M, L, XL, 2XL; Brown ships to the US only; web page https://a-ok.ai/products/a-ok-the-typewriter
+- [Hallucinated Keystrokes Tee](https://a-ok.ai/products/a-ok-the-typewriter.md): $50.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); Brown ships to the US only; web page https://a-ok.ai/products/a-ok-the-typewriter
 
 ## Hoodies & sweatshirts
 

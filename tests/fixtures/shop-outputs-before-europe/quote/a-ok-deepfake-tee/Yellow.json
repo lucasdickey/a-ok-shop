@@ -4,11 +4,11 @@
   "currency": "usd",
   "line_items": [
     {
-      "name": "A-OK Deepfake Tee - Yellow / XS",
+      "name": "A-OK Deepfake Tee - Yellow / S",
       "quantity": 1,
       "unit_amount_cents": 3000,
-      "variant_id": "gid://a-ok/ProductVariant/47200000000528",
-      "size": "XS",
+      "variant_id": "gid://a-ok/ProductVariant/47200000000529",
+      "size": "S",
       "color": "Yellow"
     }
   ],

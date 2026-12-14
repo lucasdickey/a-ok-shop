@@ -4,11 +4,11 @@
   "currency": "usd",
   "line_items": [
     {
-      "name": "A-OK Drift Tee - Yellow / XS",
+      "name": "A-OK Drift Tee - Yellow / S",
       "quantity": 1,
       "unit_amount_cents": 3000,
-      "variant_id": "gid://a-ok/ProductVariant/47200000000324",
-      "size": "XS",
+      "variant_id": "gid://a-ok/ProductVariant/47200000000325",
+      "size": "S",
       "color": "Yellow"
     }
   ],

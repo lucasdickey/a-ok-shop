@@ -4,6 +4,7 @@
 - Category: Tees
 - Colors: Red, Yellow, Black, White, Navy
 - Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
+- Yellow comes in S, M, L, XL, 2XL only (XS not available in Yellow right now)
 - White comes in S, M, L, XL, 2XL only (XS not available in White right now)
 - Web page: https://a-ok.ai/products/a-ok-deepfake-tee
 - Ships to: the US and Canada, in every color
@@ -34,7 +35,7 @@ The Apes on Keys operator holds up a mask of his own face on a stick: a deepfake
 | gid://a-ok/ProductVariant/47200000000525 | Red | L | yes |
 | gid://a-ok/ProductVariant/47200000000526 | Red | XL | yes |
 | gid://a-ok/ProductVariant/47200000000527 | Red | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000528 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000528 | Yellow | XS | no |
 | gid://a-ok/ProductVariant/47200000000529 | Yellow | S | yes |
 | gid://a-ok/ProductVariant/47200000000530 | Yellow | M | yes |
 | gid://a-ok/ProductVariant/47200000000531 | Yellow | L | yes |

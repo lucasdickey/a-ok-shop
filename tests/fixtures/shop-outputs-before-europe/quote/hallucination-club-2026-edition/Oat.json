@@ -4,11 +4,11 @@
   "currency": "usd",
   "line_items": [
     {
-      "name": "Hallucination Club v1.0 — 2026 Edition - Oat / XS",
+      "name": "Hallucination Club v1.0 — 2026 Edition - Oat / S",
       "quantity": 1,
       "unit_amount_cents": 3000,
-      "variant_id": "gid://a-ok/ProductVariant/47200000000001",
-      "size": "XS",
+      "variant_id": "gid://a-ok/ProductVariant/47200000000002",
+      "size": "S",
       "color": "Oat"
     }
   ],

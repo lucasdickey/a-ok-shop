@@ -4,11 +4,11 @@
   "currency": "usd",
   "line_items": [
     {
-      "name": "Mixture of Apes — Finetuned Personalities Tee - Yellow / XS",
+      "name": "Mixture of Apes — Finetuned Personalities Tee - Yellow / S",
       "quantity": 1,
       "unit_amount_cents": 4000,
-      "variant_id": "gid://a-ok/ProductVariant/46793035055323",
-      "size": "XS",
+      "variant_id": "gid://a-ok/ProductVariant/47200000002001",
+      "size": "S",
       "color": "Yellow"
     }
   ],
