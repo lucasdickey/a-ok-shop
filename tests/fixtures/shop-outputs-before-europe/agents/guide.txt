@@ -9,6 +9,7 @@ The person chooses and pays. You find, explain and open the checkout.
 - Every product with its price: https://a-ok.ai/llms.txt
 - One product's colors, sizes, photos and variant IDs: add `.md` to its address, for example https://a-ok.ai/products/a-ok-cap.md
 - All of it as JSON: https://a-ok.ai/api/feed/products.json
+- One line per color and size on sale, in OpenAI's product feed format: https://a-ok.ai/api/feed/chatgpt.jsonl
 
 Show the person three or four designs, each with a photo link and the price. Each product's description explains its joke.
 
