@@ -364,9 +364,11 @@ for (const c of CASES) {
         const ok = quoteStoreCheckout([line("a-ok-all-angles-tee", "Natural")], { country: null, shipTo: c.country });
         assert.ok(!("error" in ok), "Natural, too slow for Canada, is made in Europe");
         // The all-over prints were here until 10 December 2026, when they were archived (taken off sale), and the
-        // Operator Turnaround hoodie (Khaki Green) until 13 December 2026, archived until its art is redrawn.
+        // Operator Turnaround hoodie (Khaki Green) until 13 December 2026, archived until its art is redrawn, and the
+        // Fuzzy Spectrum sweatshirt (Khaki) until 14 December 2026, archived until its original art and a fair-made
+        // blank are in: the Blueprint sweatshirt, not read for Europe, takes its place.
         for (const [handle, color] of [
-          ["a-ok-fuzzy-spectrum-sweatshirt", "Khaki"],
+          ["a-ok-blueprint-sweatshirt", "Team Royal"],
           ["1984-ape", "Black"],
         ]) {
           const quote = quoteStoreCheckout([line("a-ok-sovereign-tee", "Red"), line(handle, color, "L")], { country: null, shipTo: c.country });
@@ -457,11 +459,11 @@ test("the store and agent checkouts open a Norway-only checkout when asked, and 
       assert.equal(closed.status, 400);
       assert.match((await closed.json()).error, /We can't ship to Germany yet/);
       const slow = await catalogCheckout(
-        post("https://a-ok.ai/api/catalog/checkout", { items: [line("a-ok-fuzzy-spectrum-sweatshirt", "Khaki")], dry_run: true, ship_to: "NO" })
+        post("https://a-ok.ai/api/catalog/checkout", { items: [line("a-ok-blueprint-sweatshirt", "Team Royal")], dry_run: true, ship_to: "NO" })
       );
       assert.equal(slow.status, 400);
       const reason = (await slow.json()).error as string;
-      assert.match(reason, /Fuzzy Spectrum.*can't go there/i);
+      assert.match(reason, /Blueprint.*can't go there/i);
       // Most of what Europe turns away can't go to Canada either, so the note doesn't point there.
       assert.match(reason, /Remove it, or choose another place to ship to\.$/);
     }),
@@ -518,9 +520,9 @@ test("the agent payment route charges an open country's shipping, and refuses wh
         const natural = await buy({ items: [mppLine("a-ok-all-angles-tee", "Natural")], shipping: address("NO") });
         assert.equal(natural.status, 402);
 
-        const slow = await buy({ items: [mppLine("a-ok-fuzzy-spectrum-sweatshirt", "Khaki")], shipping: address("NO") });
+        const slow = await buy({ items: [mppLine("a-ok-blueprint-sweatshirt", "Team Royal")], shipping: address("NO") });
         assert.equal(slow.status, 400);
-        assert.match(slow.body.error, /delivery to Norway within two weeks for A-OK Fuzzy Spectrum Sweatshirt in Khaki/);
+        assert.match(slow.body.error, /delivery to Norway within two weeks for A-OK Blueprint Sweatshirt in Team Royal/);
 
         const closed = await buy({ items: [mppLine("a-ok-sovereign-tee", "Red")], shipping: address("DE") });
         assert.equal(closed.status, 400);
@@ -736,7 +738,7 @@ test("with Norway on, the agent guides say which pieces go there, at what charge
     const tee = buildProductMarkdown("a-ok-sovereign-tee") ?? "";
     assert.match(tee, /- Also ships to Norway, in every color: send `"ship_to":"NO"` at checkout\. Shipping \$15\.99 on every order\./);
     assert.match(tee, /allow up to 12 business days in Norway/);
-    const slowGuide = buildProductMarkdown("a-ok-fuzzy-spectrum-sweatshirt") ?? "";
+    const slowGuide = buildProductMarkdown("a-ok-blueprint-sweatshirt") ?? "";
     assert.ok(slowGuide.length > 0);
     assert.doesNotMatch(slowGuide, /Norway/);
 
@@ -767,7 +769,7 @@ test("with Norway on, the agent guides say which pieces go there, at what charge
     assert.equal(norway.length, 1);
     assert.equal(norway[0].shippingRate.value, "15.99");
     assert.deepEqual(jsonLd.offers.hasMerchantReturnPolicy.applicableCountry, ["US", "CA", "NO"]);
-    const slow = buildProductJsonLd(getProductByHandle("a-ok-fuzzy-spectrum-sweatshirt")!);
+    const slow = buildProductJsonLd(getProductByHandle("a-ok-blueprint-sweatshirt")!);
     assert.ok(slow.offers.shippingDetails.every((detail) => countryOf(detail) !== "NO"));
   }, { automatic: true });
 });

@@ -125,10 +125,13 @@ test("Fuzzy Spectrum and Operator Turnaround say to order one size up; nothing e
     .filter((product) => chartOf(product.handle).chart?.sizeUp)
     .map((product) => product.handle)
     .sort();
-  // The Operator Turnaround hoodie is off sale until its art is redrawn; its kept record still says so.
-  // Blueprint left the Cotton Heritage M2480 for the Gildan 18000, which Printful gives no such advice for.
-  assert.deepEqual(sizeUp, ["a-ok-fuzzy-spectrum-sweatshirt"]);
-  for (const handle of [...sizeUp, "a-ok-operator-turnaround-hoodie"]) assert.match(chartOf(handle).chart!.sizeUp!, /order(ing)? one size up/);
+  // The Operator Turnaround hoodie is off sale until its art is redrawn, and the Fuzzy Spectrum sweatshirt until its
+  // original art and a fair-made blank are in; their kept records still say so. Blueprint left the Cotton Heritage
+  // M2480 for the Gildan 18000, which Printful gives no such advice for. So nothing on sale says it today.
+  assert.deepEqual(sizeUp, []);
+  for (const handle of ["a-ok-fuzzy-spectrum-sweatshirt", "a-ok-operator-turnaround-hoodie"]) {
+    assert.match(chartOf(handle).chart!.sizeUp!, /order(ing)? one size up/);
+  }
 });
 
 test("the product page shows the fit note and the chart beside the size picker", () => {
