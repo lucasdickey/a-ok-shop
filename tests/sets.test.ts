@@ -63,7 +63,10 @@ const TEE = "a-ok-key-rotation-tee";
 const OTHER_TEE = "a-ok-local-minimum-tee";
 const CAP = "a-ok-cap";
 const HOODIE = "a-ok-escape-key-hoodie";
+// Moved onto the fair-made Bella + Canvas 3001 in #261, so it goes in sets like any other 3001 tee.
 const TYPEWRITER = "a-ok-the-typewriter";
+// On sale, but no record names its maker, so it is not fair-made: the one such product today.
+const NOT_FAIR_MADE = "ape-ocalypse-drip-dress-for-the-unknown";
 
 function priced(items: CartItemInput[]): PricedCart {
   const result = priceStoreCart(items);
@@ -185,7 +188,8 @@ describe("which products go in a set", () => {
       assert.ok(found.availableForSale, `${handle} is on sale`);
       if (kind === "tee") assert.match(found.productType, /t-?shirt/i, `${handle} is a tee`);
     }
-    assert.equal(kinds[TYPEWRITER], undefined, "a tee whose maker is on no list is in no set");
+    assert.equal(kinds[TYPEWRITER], "tee", "a tee moved onto the 3001 goes in sets");
+    assert.equal(kinds[NOT_FAIR_MADE], undefined, "a product whose maker is on no list is in no set");
     assert.equal(kinds[HOODIE], undefined, "hoodies are in no set");
     assert.equal(Object.values(kinds).filter((kind) => kind === "cap").length, 1);
   });
@@ -212,7 +216,7 @@ describe("which products go in a set", () => {
   it("gives the product page a line only where it applies", () => {
     assert.match(productSetLineFor(product(TEE)) ?? "", /^Set: this tee with another Bella \+ Canvas tee or the A-OK cap \(US only\), 10% off both\./);
     assert.match(productSetLineFor(product(CAP)) ?? "", /^Set: this cap with any Bella \+ Canvas tee, 10% off both\./);
-    assert.equal(productSetLineFor(product(TYPEWRITER)), null);
+    assert.equal(productSetLineFor(product(NOT_FAIR_MADE)), null);
     assert.equal(productSetLineFor(product(HOODIE)), null);
     // Two tees may go to Norway, which never ships free, so the tee's line names where a set does.
     assert.match(productSetLineFor(product(TEE)) ?? "", /A set ships free in the US and Canada\.$/);
@@ -267,7 +271,7 @@ describe("checkout prices sets itself", () => {
     for (const items of [
       [item(TEE, { size: "M" })],
       [item(TEE, { size: "M" }), item(HOODIE, { size: "L" })],
-      [item(TYPEWRITER, { size: "M" }), item(TEE, { size: "M" })],
+      [item(NOT_FAIR_MADE, { size: "M" }), item(TEE, { size: "M" })],
       [item(CAP, { quantity: 2 })],
     ]) {
       const cart = priced(items);
