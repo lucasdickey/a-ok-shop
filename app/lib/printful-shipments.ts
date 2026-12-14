@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "crypto";
 import { runOnce } from "@/app/lib/kv";
 import { errorForLog } from "@/app/lib/log-safe";
 import { escapeHtml } from "@/app/lib/paid-orders";
-import { printfulFetch, PrintfulError, printfulSettings, type PrintfulSettings } from "@/app/lib/printful";
+import { maskPrintfulSecrets, printfulFetch, PrintfulError, printfulSettings, type PrintfulSettings } from "@/app/lib/printful";
 import { SITE_URL } from "@/app/lib/site";
 
 /*
@@ -249,7 +249,7 @@ export async function handleShippedEvent(event: ShippedEvent, deps: ShippedDeps 
   try {
     order = await getPrintfulOrder(event.orderId, settings, deps.fetch ?? fetch);
   } catch (error) {
-    return { status: "retry", reason: `Printful order lookup failed: ${errorForLog(error)}` };
+    return { status: "retry", reason: `Printful order lookup failed: ${maskPrintfulSecrets(errorForLog(error), settings)}` };
   }
   if (!order || order.id !== event.orderId) return { status: "skipped", reason: `Printful has no order ${event.orderId}` };
   if (event.externalId && order.external_id !== event.externalId) {

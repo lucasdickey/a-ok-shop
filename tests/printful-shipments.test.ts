@@ -408,3 +408,18 @@ describe("POST /api/printful/webhook", () => {
     assert.equal((await printfulWebhook(post(shippedBody()))).status, 500);
   });
 });
+
+describe("a failed order lookup logs no key", () => {
+  it("masks the Printful key that Printful's error or the connection error quotes back", async () => {
+    const key = "pf-live+Key/with=chars0123456789";
+    const settings: PrintfulSettings = { ...SETTINGS, token: key };
+    const unreachable = async (): Promise<Response> => {
+      throw new Error(`connect ECONNREFUSED api.printful.com (Authorization: Bearer ${key}, ${encodeURIComponent(key)})`);
+    };
+    const outcome = await handleShippedEvent(EVENT, { settings, fetch: unreachable, sendEmail: outbox().sendEmail, once: memoryOnce() });
+    assert.equal(outcome.status, "retry");
+    if (outcome.status !== "retry") return;
+    assert.ok(!outcome.reason.includes(key) && !outcome.reason.includes(encodeURIComponent(key)), outcome.reason);
+    assert.match(outcome.reason, /^Printful order lookup failed: Error: Printful didn't answer: connect ECONNREFUSED api\.printful\.com \(Authorization: Bearer <key>, <key>\)/);
+  });
+});

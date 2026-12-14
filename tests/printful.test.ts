@@ -6,6 +6,7 @@ import {
   HANDED_OFF_REASON,
   PrintfulError,
   isPrintFilePath,
+  maskPrintfulSecrets,
   planPrintfulOrder,
   printFileUrl,
   printfulExternalId,
@@ -15,9 +16,12 @@ import {
   sendToPrintful,
   verifyPrintFilePath,
   type FulfilmentOrder,
+  type FulfilmentResult,
   type PrintfulItemFile,
   type PrintfulSettings,
 } from "../app/lib/printful";
+import { ownerAlertEmail, printfulGaveUpEmail, type Order } from "../app/lib/paid-orders";
+import { errorForLog, maskSecrets } from "../app/lib/log-safe";
 
 /* ------------------------------------------------------------------ fixtures from the real catalog */
 
@@ -629,5 +633,99 @@ describe("an account-wide Printful key with no store id set", () => {
     }, "/orders/@nothing", { method: "GET", timeoutMs: 1000 });
     assert.equal(response.status, 404);
     assert.deepEqual(paths, ["/orders/@nothing"]);
+  });
+});
+
+/* ------------------------------------------------------------------ no key in logs or emails */
+
+describe("Printful's error text never carries the key or a secret into a log or the owner's email", () => {
+  // A key with characters that URL-encoding changes, so both spellings are tested.
+  const KEY = "pf-live+Key/with=chars0123456789";
+  const FILES_TOKEN = "github_pat_print-files-0123456789abcdef";
+  const settings: PrintfulSettings = { ...SETTINGS, token: KEY, printFilesToken: FILES_TOKEN };
+
+  /** Printful finds no order, then refuses the new one, quoting back the key, the token and the file link. */
+  const echoingPrintful = async (url: string, init: RequestInit): Promise<Response> => {
+    const { pathname } = new URL(url);
+    if (init.method === "GET") return new Response(JSON.stringify({ code: 404, result: "Not Found" }), { status: 404 });
+    const body = JSON.parse(String(init.body)) as { items: Array<{ files?: Array<{ url?: string }> }> };
+    const link = body.items[0].files?.[0]?.url ?? "";
+    assert.match(link, /sig=/, "the test needs a signed print-file link to echo");
+    const message =
+      `Recipient: invalid zip. Request to ${pathname} with Authorization: Bearer ${KEY} ` +
+      `(token=${encodeURIComponent(KEY)}, files ${FILES_TOKEN}) could not fetch ${link}`;
+    return new Response(JSON.stringify({ code: 400, result: message, error: { reason: "BadRequest", message } }), { status: 400 });
+  };
+
+  const forEmail = (): Order => ({
+    ...paid(),
+    shippingAddress: ADDRESS,
+    source: "a-ok-shop-catalog",
+    createdAt: new Date("2026-12-14T10:00:00Z"),
+    amountSubtotal: 3000,
+    amountShipping: 999,
+    amountTax: 0,
+    amountTotal: 3999,
+  });
+
+  /** Everything the shop writes from a failed send: the log line, the retry error and both owner emails. */
+  function everythingWritten(result: FulfilmentResult): string {
+    assert.equal(result.status, "failed");
+    if (result.status !== "failed") return "";
+    const now = new Date("2026-12-14T10:05:00Z");
+    const retryUntil = new Date("2026-12-15T10:00:00Z");
+    const alert = ownerAlertEmail(forEmail(), result, retryUntil, now);
+    const gaveUp = printfulGaveUpEmail(forEmail(), result, retryUntil);
+    return [
+      `Printful for ${forEmail().sessionId}: failed: ${result.reason}`,
+      errorForLog(new Error(`Printful order not made yet, Stripe will retry: ${result.reason}`)),
+      alert.subject,
+      alert.text,
+      alert.html,
+      gaveUp.subject,
+      gaveUp.text,
+      gaveUp.html,
+    ].join("\n");
+  }
+
+  function assertNoSecret(written: string) {
+    for (const secret of [KEY, encodeURIComponent(KEY), FILES_TOKEN]) {
+      assert.ok(!written.includes(secret), `"${secret}" reached a log line or email`);
+    }
+    assert.doesNotMatch(written, /sig=[A-Za-z0-9_-]{20,}/, "a print-file link's signature reached a log line or email");
+  }
+
+  it("masks them in a refusal, and keeps the rest of Printful's text for the owner", async () => {
+    const result = await sendToPrintful(paid(), { settings, fetch: echoingPrintful });
+    const written = everythingWritten(result);
+    assertNoSecret(written);
+    if (result.status !== "failed") return;
+    assert.equal(result.retry, false);
+    assert.match(result.reason, /^Printful POST \/orders: 400 Recipient: invalid zip\./);
+    assert.match(result.reason, /Bearer <key> \(token=<key>, files <print-files token>\)/);
+    assert.match(result.reason, /print-file\?path=merch%2F[^&\s]+&sig=<signature>/, "the file's path stays, so the owner knows which file");
+    assert.match(written, /Sending it to Printful failed: Printful POST \/orders: 400 Recipient: invalid zip/);
+  });
+
+  it("masks them when Printful doesn't answer and the connection error quotes the key", async () => {
+    const unreachable = async (): Promise<Response> => {
+      throw new Error(`connect ECONNREFUSED api.printful.com (Authorization: Bearer ${KEY})`);
+    };
+    const result = await sendToPrintful(paid(), { settings, fetch: unreachable });
+    assertNoSecret(everythingWritten(result));
+    if (result.status !== "failed") return;
+    assert.equal(result.retry, true);
+    assert.match(result.reason, /^Printful didn't answer GET \/orders\/@pi_\w+: connect ECONNREFUSED api\.printful\.com \(Authorization: Bearer <key>\)$/);
+  });
+
+  it("masks a secret that holds another whole, and skips an empty one", () => {
+    assert.equal(maskSecrets("a abc b", [["<short>", "abc"], ["<long>", "a abc b"]]), "<long>");
+    assert.equal(maskSecrets("abc", [["<empty>", ""], ["<unset>", undefined]]), "abc");
+  });
+
+  it("leaves text without a secret as it was", () => {
+    const text = "Printful POST /orders: 400 Recipient: invalid zip";
+    assert.equal(maskPrintfulSecrets(text, settings), text);
+    assert.equal(maskPrintfulSecrets(text, { token: undefined, printFilesToken: undefined }), text);
   });
 });
