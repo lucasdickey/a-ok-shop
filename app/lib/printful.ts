@@ -3,8 +3,8 @@ import { findCatalogVariant, type PrintfulLibraryFile } from "@/app/lib/catalog"
 import { isMonthlyDealVariant } from "@/app/lib/monthly-deal";
 import { getClothingSizes, isClothing } from "@/app/lib/sizes";
 import { SITE_URL } from "@/app/lib/site";
-import { cleanGiftMessage, withoutGiftMessage } from "@/app/lib/gift-message";
-import { maskSecrets } from "@/app/lib/log-safe";
+import { cleanGiftMessage, giftMessageStretches } from "@/app/lib/gift-message";
+import { hideStretches, stretchesOf, type HiddenStretch } from "@/app/lib/log-safe";
 import { EXPRESS_COUNTRY } from "@/app/lib/shipping";
 
 /*
@@ -408,21 +408,46 @@ export class PrintfulError extends Error {
 
 /**
  * A print-file link's signature (base64url of a SHA-256 HMAC): it lets anyone with it fetch that file.
- * Also when the link is written escaped, as JSON (`&sig=`, `sig=`) or URL-encoded
- * (`%26sig%3D`) can write it: so "sig" only needs no letter before it, not a word break.
+ * Also when the link is written escaped, as JSON (`&sig=`, `sig=`), URL-encoded once or
+ * twice (`%26sig%3D`, `%2526sig%253D`) or with HTML codes (`&sig&#61;`), and in any case: so "sig"
+ * only needs no letter before it, not a word break, or only an escape's letter (`\\nsig=`).
  */
-const LINK_SIGNATURE = /(?<![A-Za-z])sig(=|%3[dD]|\\u003[dD])[A-Za-z0-9_-]{20,}/g;
+const LINK_SIGNATURE = /(?<=^|[^A-Za-z]|\\[bfnrt])sig(=|%3D|%253D|\\u003D|&#61;|&#x3D;)[A-Za-z0-9_-]{20,}/gi;
+
+/** Where the key, the print-files token and any print-file link's signature stand in Printful's text. */
+function printfulSecretStretches(text: string, settings: Pick<PrintfulSettings, "token" | "printFilesToken">): HiddenStretch[] {
+  const secrets: Array<[label: string, value: string | undefined]> = [
+    ["<key>", settings.token],
+    ["<print-files token>", settings.printFilesToken],
+  ];
+  const found = secrets.flatMap(([label, value]) =>
+    value ? [value, encodeURIComponent(value)].flatMap((form) => stretchesOf(text, form, label)) : []
+  );
+  const signatures = new RegExp(LINK_SIGNATURE.source, LINK_SIGNATURE.flags);
+  for (let match = signatures.exec(text); match; match = signatures.exec(text)) {
+    // "sig" and the separator as written stay, so the owner can see a link was there.
+    found.push({ start: match.index, end: match.index + match[0].length, label: `${match[0].slice(0, 3)}${match[1]}<signature>` });
+  }
+  // The longest first, so a secret that holds another is named for the larger one.
+  return found.sort((a, b) => b.end - b.start - (a.end - a.start));
+}
 
 /**
  * Printful's text with the shop's Printful key, the print-files token and any print-file link's
- * signature masked, for a log line or an email. Printful's error text can quote back what the shop
- * sent, and the order's file links are in it; the rest is kept, so the owner can act on it.
+ * signature masked, and the buyer's gift note, if given, replaced whole by "[gift note]", for a log
+ * line or an email. Printful's error text can quote back what the shop sent: the order's file links
+ * and the note are in it. The rest is kept, so the owner can act on it.
+ *
+ * The note and the secrets are found in the text as received and hidden in one step: a note that
+ * holds something that looks like a signature is still found whole, and a note that happens to
+ * stand inside a secret can't split it and leave part of it showing.
  */
-export function maskPrintfulSecrets(text: string, settings: Pick<PrintfulSettings, "token" | "printFilesToken">): string {
-  return maskSecrets(text, [
-    ["<key>", settings.token],
-    ["<print-files token>", settings.printFilesToken],
-  ]).replace(LINK_SIGNATURE, "sig$1<signature>");
+export function maskPrintfulSecrets(
+  text: string,
+  settings: Pick<PrintfulSettings, "token" | "printFilesToken">,
+  giftMessage?: string
+): string {
+  return hideStretches(text, [...giftMessageStretches(text, giftMessage), ...printfulSecretStretches(text, settings)]);
 }
 
 export type PrintfulOrder = { id: number; external_id: string | null; status: string };
@@ -517,7 +542,9 @@ async function printfulRequest(
   fetchImpl: FetchLike,
   method: "GET" | "POST",
   path: string,
-  body?: unknown
+  body?: unknown,
+  /** The buyer's gift note in `body`, kept out of the error text along with the secrets. */
+  giftMessage?: string
 ): Promise<{ status: number; result: unknown }> {
   let response: Response;
   try {
@@ -539,9 +566,11 @@ async function printfulRequest(
     // Not JSON: keep the text for the error message.
   }
   if (!response.ok) {
-    // Masked before it is cut: a key or link signature that straddles the cut would show its first part.
+    // Masked before it is cut: a key, link signature or gift note that straddles the cut would show its first part.
     const detail =
-      json?.error?.message || (typeof json?.result === "string" ? json.result : "") || maskPrintfulSecrets(text, settings).slice(0, 200);
+      json?.error?.message ||
+      (typeof json?.result === "string" ? json.result : "") ||
+      maskPrintfulSecrets(text, settings, giftMessage).slice(0, 200);
     throw new PrintfulError(`Printful ${method} ${path.split("?")[0]}: ${response.status} ${detail}`.trim(), response.status);
   }
   return { status: response.status, result: json?.result };
@@ -568,7 +597,14 @@ async function createPrintfulOrder(
   settings: PrintfulSettings,
   fetchImpl: FetchLike
 ): Promise<PrintfulOrder> {
-  const { result } = await printfulRequest(settings, fetchImpl, "POST", `/orders?confirm=${confirm}`, request);
+  const { result } = await printfulRequest(
+    settings,
+    fetchImpl,
+    "POST",
+    `/orders?confirm=${confirm}`,
+    request,
+    request.packing_slip?.message
+  );
   return result as PrintfulOrder;
 }
 
@@ -723,7 +759,7 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
     if (!(error instanceof PrintfulError)) throw error;
     // Printful's error text can quote the order back: keep the buyer's gift note out of it, as it is
     // logged and emailed to the owner, and mask the key and any secret in it.
-    const reason = maskPrintfulSecrets(withoutGiftMessage(error.message, request.packing_slip?.message), settings);
+    const reason = maskPrintfulSecrets(error.message, settings, request.packing_slip?.message);
     return { status: "failed", externalId, reason, retry: error.retry };
   }
 }
