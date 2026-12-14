@@ -1,0 +1,36 @@
+# A-OK Bubble Hoodie
+
+- Price: $60.00
+- Category: Hoodies & sweatshirts
+- Colors: Bone, White
+- Sizes: S, M, L, XL, 2XL (printed to order, so every size is available)
+- Web page: https://a-ok.ai/products/a-ok-bubble-hoodie
+- Ships to: the US and Canada, but Bone ships to the US only, and so does any cart holding it (we can't yet promise delivery to Canada within two weeks)
+
+Our Apes on Keys ape calmly blows one huge, perfectly round red bubble-gum bubble. The AI bubble, taken literally, as a stencil print on the front of a Gildan 18500 hoodie.
+
+## Photos
+
+![Drawn mockup of the Bone A-OK Bubble Hoodie, not a photo](https://a-ok.ai/images/products/a-ok-bubble-hoodie-bone.webp) (Bone)
+![Drawn mockup of the White A-OK Bubble Hoodie, not a photo](https://a-ok.ai/images/products/a-ok-bubble-hoodie-white.webp) (White)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/a-ok-bubble-hoodie?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/a-ok-bubble-hoodie?src=agents, then `add_to_cart` with `{"handle":"a-ok-bubble-hoodie","color":"Bone","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/47200000001032 | Bone | S | yes |
+| gid://a-ok/ProductVariant/47200000001033 | Bone | M | yes |
+| gid://a-ok/ProductVariant/47200000001034 | Bone | L | yes |
+| gid://a-ok/ProductVariant/47200000001035 | Bone | XL | yes |
+| gid://a-ok/ProductVariant/47200000001036 | Bone | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000001037 | White | S | yes |
+| gid://a-ok/ProductVariant/47200000001038 | White | M | yes |
+| gid://a-ok/ProductVariant/47200000001039 | White | L | yes |
+| gid://a-ok/ProductVariant/47200000001040 | White | XL | yes |
+| gid://a-ok/ProductVariant/47200000001041 | White | 2XL | yes |
