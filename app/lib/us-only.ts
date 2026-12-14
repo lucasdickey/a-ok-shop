@@ -69,15 +69,65 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
   "monthly-deal": { colors: "all", why: "Monthly deal hoodie: blank unknown" },
 };
 
+/*
+ * Sizes that reach Canada within two weeks only in some colors, whatever the product.
+ *
+ * Printful makes a tee's colors in Canada size by size: on the Bella + Canvas 3001, XS is made there
+ * only in Black (Printful variant 9527: 4-7 business days to Canada). Every other color's XS comes
+ * from outside Canada: Kelly, Navy, Red and Soft Cream (the shop's Green, Navy, Red and Beige;
+ * variants 9541, 9546, 9552, 9554) take 9-11 business days. Read 14 December 2026 on Printful's 3001
+ * page. True Royal, Yellow and Brown XS (9558, 9560, 9533) are slower still, even to the US, so they
+ * are off sale in product-catalog.json, like White XS (9526).
+ *
+ * `canada` lists the Color option values whose size still ships to Canada. The 3001 is the only blank
+ * the shop sells in XS (tests/us-only-sizes.test.ts checks that by Printful variant id), so a new
+ * blank's XS must have its Canada time read and be added here, by color, before it goes on sale.
+ */
+export const US_ONLY_SIZES: Readonly<Record<string, { canada: readonly string[]; why: string }>> = {
+  XS: { canada: ["Black"], why: "Bella + Canvas 3001 XS: made in Canada only in Black; other colors 9-11 business days" },
+};
+
 const ONLY_US: readonly ShippingCountry[] = ["US"];
 
-/** True when this product, in this color, ships to US addresses only. */
-export function isUsOnly(handle: string | null | undefined, color?: string | null): boolean {
+/** True when this size, in this color, ships to US addresses only (US_ONLY_SIZES). No color counts as slow. */
+function sizeIsUsOnly(size: string | null | undefined, color?: string | null): boolean {
+  const rule = size ? US_ONLY_SIZES[size.trim().toUpperCase()] : undefined;
+  if (!rule) return false;
+  const wanted = color?.trim().toLowerCase();
+  return !wanted || !rule.canada.some((value) => value.toLowerCase() === wanted);
+}
+
+/** True when this product, in this color, ships to US addresses only, whatever the size (US_ONLY). */
+function productIsUsOnly(handle: string | null | undefined, color?: string | null): boolean {
   const rule = handle ? US_ONLY[handle] : undefined;
   if (!rule) return false;
   if (rule.colors === "all") return true;
   const wanted = color?.trim().toLowerCase();
   return Boolean(wanted) && rule.colors.some((value) => value.toLowerCase() === wanted);
+}
+
+/**
+ * True when this product, in this color, ships to US addresses only. Give the size for one real line
+ * (a cart line, the size picked on a product page, an order): some sizes ship to the US only in some
+ * colors (US_ONLY_SIZES). Without a size, the answer is for the color as a whole, which still reaches
+ * Canada in its other sizes.
+ */
+export function isUsOnly(handle: string | null | undefined, color?: string | null, size?: string | null): boolean {
+  return productIsUsOnly(handle, color) || sizeIsUsOnly(size, color);
+}
+
+/**
+ * How a note names a line that ships to the US only: "Tee in Navy", with the size too when only the
+ * size makes it so ("Tee in Navy, size XS").
+ */
+export function usOnlyLineName(
+  title: string,
+  handle: string | null | undefined,
+  color?: string | null,
+  size?: string | null
+): string {
+  const named = color ? `${title} in ${color}` : title;
+  return size && !productIsUsOnly(handle, color) && sizeIsUsOnly(size, color) ? `${named}, size ${size}` : named;
 }
 
 /**
@@ -95,9 +145,9 @@ export function usOnlyColors(handle: string | null | undefined, colors: readonly
 
 /** Where a cart can ship: every country each of its lines can go to. Empty carts ship anywhere we do. */
 export function cartShippingCountries(
-  lines: ReadonlyArray<{ handle?: string | null; color?: string | null }>
+  lines: ReadonlyArray<{ handle?: string | null; color?: string | null; size?: string | null }>
 ): ShippingCountry[] {
-  const limited = lines.some((line) => isUsOnly(line.handle, line.color));
+  const limited = lines.some((line) => isUsOnly(line.handle, line.color, line.size));
   return [...(limited ? ONLY_US : SHIPPING_COUNTRIES)];
 }
 

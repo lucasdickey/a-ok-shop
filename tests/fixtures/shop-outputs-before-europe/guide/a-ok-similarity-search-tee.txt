@@ -25,7 +25,7 @@ The Apes on Keys operator points a telescope across a sky of embeddings, and the
 
 | Variant ID | Color | Size | Available |
 | --- | --- | --- | --- |
-| gid://a-ok/ProductVariant/47200000000678 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000678 | Yellow | XS | no |
 | gid://a-ok/ProductVariant/47200000000679 | Yellow | S | yes |
 | gid://a-ok/ProductVariant/47200000000680 | Yellow | M | yes |
 | gid://a-ok/ProductVariant/47200000000681 | Yellow | L | yes |

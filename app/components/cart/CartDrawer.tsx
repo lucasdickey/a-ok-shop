@@ -17,7 +17,7 @@ import FreeShippingPick from './FreeShippingPick';
 import { cartOfferField } from '@/app/lib/cap-offer';
 import { cartSuggestion, type SuggestionState } from '@/app/lib/cart-suggestion';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
-import { isUsOnly, usOnlyNote } from '@/app/lib/us-only';
+import { isUsOnly, usOnlyLineName, usOnlyNote } from '@/app/lib/us-only';
 import { cartLineHandle } from '@/app/lib/monthly-deal';
 import {
   EUROPE,
@@ -44,7 +44,9 @@ export default function CartDrawer() {
   const isMonthlyDeals = pathname?.startsWith('/monthly-deals');
   // Lines that keep the whole order to US addresses (app/lib/us-only.ts), said before Stripe's page.
   // Checkout works this out again on the server; this is only the note.
-  const usOnlyLines = cart.filter((item) => isUsOnly(cartLineHandle(item), item.color)).map((item) => item.title);
+  const usOnlyLines = cart
+    .filter((item) => isUsOnly(cartLineHandle(item), item.color, item.size))
+    .map((item) => usOnlyLineName(item.title, cartLineHandle(item), item.color, item.size));
   // Whether this cart can go express: not with the cap or the Operator Turnaround hoodie in it.
   const cartExpress = expressFor(cart.map((item) => cartLineHandle(item)));
   // The shopper's Express choice. Stripe's page can't offer a rate to the US alone, so it is made here,
@@ -525,7 +527,7 @@ export default function CartDrawer() {
                       express={express}
                       expressOffered={offerExpress}
                       className="mt-1"
-                      lines={cart.map((item) => ({ handle: cartLineHandle(item), color: item.color }))}
+                      lines={cart.map((item) => ({ handle: cartLineHandle(item), color: item.color, size: item.size }))}
                     />
                   </>
                 )}

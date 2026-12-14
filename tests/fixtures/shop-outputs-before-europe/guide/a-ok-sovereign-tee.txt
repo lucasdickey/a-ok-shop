@@ -31,7 +31,7 @@ Our Apes on Keys ape sits crowned on a single server rack, stunned by owning the
 | gid://a-ok/ProductVariant/47200000000933 | Red | L | yes |
 | gid://a-ok/ProductVariant/47200000000934 | Red | XL | yes |
 | gid://a-ok/ProductVariant/47200000000935 | Red | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000936 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000936 | Yellow | XS | no |
 | gid://a-ok/ProductVariant/47200000000937 | Yellow | S | yes |
 | gid://a-ok/ProductVariant/47200000000938 | Yellow | M | yes |
 | gid://a-ok/ProductVariant/47200000000939 | Yellow | L | yes |

@@ -33,7 +33,7 @@ Our Apes on Keys ape bails mid-air off a skateboard built from a graphics card, 
 | gid://a-ok/ProductVariant/47200000000495 | Red | L | yes |
 | gid://a-ok/ProductVariant/47200000000496 | Red | XL | yes |
 | gid://a-ok/ProductVariant/47200000000497 | Red | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000498 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000498 | Yellow | XS | no |
 | gid://a-ok/ProductVariant/47200000000499 | Yellow | S | yes |
 | gid://a-ok/ProductVariant/47200000000500 | Yellow | M | yes |
 | gid://a-ok/ProductVariant/47200000000501 | Yellow | L | yes |

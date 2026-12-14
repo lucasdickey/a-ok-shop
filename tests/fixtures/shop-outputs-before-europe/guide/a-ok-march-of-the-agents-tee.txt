@@ -38,7 +38,7 @@ A round badge of A-OK apes in caps, sunglasses and headphones, marching in step 
 | gid://a-ok/ProductVariant/47200000000970 | White | L | yes |
 | gid://a-ok/ProductVariant/47200000000971 | White | XL | yes |
 | gid://a-ok/ProductVariant/47200000000972 | White | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000973 | Blue | XS | yes |
+| gid://a-ok/ProductVariant/47200000000973 | Blue | XS | no |
 | gid://a-ok/ProductVariant/47200000000974 | Blue | S | yes |
 | gid://a-ok/ProductVariant/46776419942619 | Blue | M | yes |
 | gid://a-ok/ProductVariant/47200000000975 | Blue | L | yes |

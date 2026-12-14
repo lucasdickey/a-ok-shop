@@ -32,7 +32,7 @@ Deep learning means more layers, so the ape went deep underwater with a book. A 
 | gid://a-ok/ProductVariant/47200000000597 | Red | L | yes |
 | gid://a-ok/ProductVariant/47200000000598 | Red | XL | yes |
 | gid://a-ok/ProductVariant/47200000000599 | Red | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000600 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000600 | Yellow | XS | no |
 | gid://a-ok/ProductVariant/47200000000601 | Yellow | S | yes |
 | gid://a-ok/ProductVariant/47200000000602 | Yellow | M | yes |
 | gid://a-ok/ProductVariant/47200000000603 | Yellow | L | yes |

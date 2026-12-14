@@ -567,7 +567,9 @@ function mppCatalogItem(item: MPPItem) {
 function mppShippingCountries(items: MPPItem[], country?: string | null): string[] {
   if (isEuropeCountry(country)) return [country];
   const known = items.filter((item) => item && typeof item === "object" && typeof item.handle === "string");
-  return cartShippingCountries(known.map((item) => ({ handle: item.handle, color: mppCatalogItem(item).color })));
+  return cartShippingCountries(
+    known.map((item) => ({ handle: item.handle, color: mppCatalogItem(item).color, size: item.size }))
+  );
 }
 
 /**

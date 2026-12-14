@@ -4,11 +4,11 @@
   "currency": "usd",
   "line_items": [
     {
-      "name": "A-OK Similarity Search Tee - Yellow / XS",
+      "name": "A-OK Similarity Search Tee - Yellow / S",
       "quantity": 1,
       "unit_amount_cents": 3000,
-      "variant_id": "gid://a-ok/ProductVariant/47200000000678",
-      "size": "XS",
+      "variant_id": "gid://a-ok/ProductVariant/47200000000679",
+      "size": "S",
       "color": "Yellow"
     }
   ],

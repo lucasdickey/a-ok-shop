@@ -3,7 +3,7 @@
 - Price: $30.00
 - Category: Tees
 - Colors: Red, Blue, Green
-- Sizes: XS, S, M, L, XL, 2XL (printed to order, so every size is available)
+- Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
 - Web page: https://a-ok.ai/products/a-ok-mechanical-tee
 - Ships to: the US and Canada, in every color
 
@@ -31,7 +31,7 @@ An exploded-view diagram of a mechanical keyboard switch: keycap, spring, housin
 | gid://a-ok/ProductVariant/47200000000663 | Red | L | yes |
 | gid://a-ok/ProductVariant/47200000000664 | Red | XL | yes |
 | gid://a-ok/ProductVariant/47200000000665 | Red | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000666 | Blue | XS | yes |
+| gid://a-ok/ProductVariant/47200000000666 | Blue | XS | no |
 | gid://a-ok/ProductVariant/47200000000667 | Blue | S | yes |
 | gid://a-ok/ProductVariant/47200000000668 | Blue | M | yes |
 | gid://a-ok/ProductVariant/47200000000669 | Blue | L | yes |

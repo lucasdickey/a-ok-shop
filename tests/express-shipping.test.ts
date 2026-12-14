@@ -64,7 +64,10 @@ function fakeStripe() {
 
 function line(handle: string, quantity = 1): CartItemInput {
   const product = getProductByHandle(handle)!;
-  const variant = product.variants.edges.find(({ node }) => node.availableForSale)!.node;
+  const sizeOf = (node: (typeof product.variants.edges)[number]["node"]) =>
+    node.selectedOptions?.find((o) => o.name.toLowerCase() === "size")?.value;
+  // In M, or the product's one size: XS reaches Canada only in some colours (app/lib/us-only.ts).
+  const variant = product.variants.edges.find(({ node }) => node.availableForSale && (sizeOf(node) ?? "M") === "M")!.node;
   const option = (name: string) => variant.selectedOptions?.find((o) => o.name.toLowerCase() === name)?.value;
   return { variantId: variant.id, quantity, size: option("size") ?? "M", color: option("color") };
 }

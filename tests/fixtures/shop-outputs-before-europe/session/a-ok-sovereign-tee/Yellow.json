@@ -4,15 +4,15 @@
       "price_data": {
         "currency": "usd",
         "product_data": {
-          "name": "A-OK Sovereign Tee - Yellow / XS",
+          "name": "A-OK Sovereign Tee - Yellow / S",
           "images": [
             "https://a-ok.ai/images/products/a-ok-sovereign-tee-yellow.webp"
           ],
           "metadata": {
-            "size": "XS",
+            "size": "S",
             "color": "Yellow",
-            "variantId": "gid://a-ok/ProductVariant/47200000000936",
-            "sku": "printful-9560"
+            "variantId": "gid://a-ok/ProductVariant/47200000000937",
+            "sku": "printful-4181"
           }
         },
         "unit_amount": 3000

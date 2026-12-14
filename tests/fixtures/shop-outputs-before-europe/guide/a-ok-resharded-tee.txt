@@ -32,7 +32,7 @@ An ape in an A-OK cap and red hoodie stands in a three-box magic cabinet, the mi
 | gid://a-ok/ProductVariant/47200000000729 | Red | L | yes |
 | gid://a-ok/ProductVariant/47200000000730 | Red | XL | yes |
 | gid://a-ok/ProductVariant/47200000000731 | Red | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000732 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000732 | Yellow | XS | no |
 | gid://a-ok/ProductVariant/47200000000733 | Yellow | S | yes |
 | gid://a-ok/ProductVariant/47200000000734 | Yellow | M | yes |
 | gid://a-ok/ProductVariant/47200000000735 | Yellow | L | yes |

@@ -32,7 +32,7 @@ Our Apes on Keys operator bombs a steep hill on a skateboard in a helmet, elbow 
 | gid://a-ok/ProductVariant/47200000000909 | Red | L | yes |
 | gid://a-ok/ProductVariant/47200000000910 | Red | XL | yes |
 | gid://a-ok/ProductVariant/47200000000911 | Red | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000912 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000912 | Yellow | XS | no |
 | gid://a-ok/ProductVariant/47200000000913 | Yellow | S | yes |
 | gid://a-ok/ProductVariant/47200000000914 | Yellow | M | yes |
 | gid://a-ok/ProductVariant/47200000000915 | Yellow | L | yes |

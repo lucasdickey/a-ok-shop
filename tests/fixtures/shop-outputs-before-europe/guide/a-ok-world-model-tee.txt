@@ -33,7 +33,7 @@ A pixel-art ape steps onto ground that a world model is drawing just one tile ah
 | gid://a-ok/ProductVariant/47200000000291 | Red | L | yes |
 | gid://a-ok/ProductVariant/47200000000292 | Red | XL | yes |
 | gid://a-ok/ProductVariant/47200000000293 | Red | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000294 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000294 | Yellow | XS | no |
 | gid://a-ok/ProductVariant/47200000000295 | Yellow | S | yes |
 | gid://a-ok/ProductVariant/47200000000296 | Yellow | M | yes |
 | gid://a-ok/ProductVariant/47200000000297 | Yellow | L | yes |

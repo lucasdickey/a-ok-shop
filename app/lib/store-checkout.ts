@@ -14,7 +14,7 @@ import {
   type ShippingCountry,
 } from "@/app/lib/shipping";
 import { standardShippingCents } from "@/app/lib/free-shipping";
-import { cartShippingCountries, isUsOnly, usOnlyNote } from "@/app/lib/us-only";
+import { cartShippingCountries, isUsOnly, usOnlyLineName, usOnlyNote } from "@/app/lib/us-only";
 import { EXPRESS_BUSINESS_DAYS, checkoutDeliveryNote, expressFor, expressLongestBusinessDays } from "@/app/lib/delivery-time";
 import { checkoutPlacingDays } from "@/app/lib/placing-days";
 import { europeNote, europeShippingCents, shipsToEurope, type EuropeCountry } from "@/app/lib/europe";
@@ -287,7 +287,7 @@ export function priceStoreCart(
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [];
   let subtotalCents = 0;
   // Where each line can ship comes from the product and color resolved here, never from the client.
-  const shipping: Array<{ handle: string; color?: string; title: string }> = [];
+  const shipping: Array<{ handle: string; color?: string; size?: string; title: string }> = [];
   const usOnlyItems: string[] = [];
   const resolvedLines: Array<Resolved & { unitAmount: number; quantity: number }> = [];
   // Each line's garment type and count, for the express price.
@@ -324,10 +324,11 @@ export function priceStoreCart(
   resolvedLines.forEach(({ product, variant, size: resolvedSize, unitAmount, quantity }, index) => {
     const size = resolvedSize || "";
     const variantColor = getOption(variant, "color");
-    shipping.push({ handle: product.handle, color: variantColor, title: product.title });
+    // The size Printful will make: some sizes reach Canada in time only in some colors (app/lib/us-only.ts).
+    shipping.push({ handle: product.handle, color: variantColor, size, title: product.title });
     pieces.push({ productType: product.productType, quantity });
-    if (isUsOnly(product.handle, variantColor)) {
-      usOnlyItems.push(variantColor ? `${product.title} in ${variantColor}` : product.title);
+    if (isUsOnly(product.handle, variantColor, size)) {
+      usOnlyItems.push(usOnlyLineName(product.title, product.handle, variantColor, size));
     }
 
     const line = (unit: number, count: number): Stripe.Checkout.SessionCreateParams.LineItem => ({

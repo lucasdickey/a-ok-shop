@@ -33,7 +33,7 @@ Our Apes on Keys ape, hung by the hood from an oversized safety pin and locked t
 | gid://a-ok/ProductVariant/47200000000621 | Red | L | yes |
 | gid://a-ok/ProductVariant/47200000000622 | Red | XL | yes |
 | gid://a-ok/ProductVariant/47200000000623 | Red | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000624 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000624 | Yellow | XS | no |
 | gid://a-ok/ProductVariant/47200000000625 | Yellow | S | yes |
 | gid://a-ok/ProductVariant/47200000000626 | Yellow | M | yes |
 | gid://a-ok/ProductVariant/47200000000627 | Yellow | L | yes |

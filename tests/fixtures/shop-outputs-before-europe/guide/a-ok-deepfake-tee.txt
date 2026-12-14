@@ -33,7 +33,7 @@ The Apes on Keys operator holds up a mask of his own face on a stick: a deepfake
 | gid://a-ok/ProductVariant/47200000000525 | Red | L | yes |
 | gid://a-ok/ProductVariant/47200000000526 | Red | XL | yes |
 | gid://a-ok/ProductVariant/47200000000527 | Red | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000528 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000528 | Yellow | XS | no |
 | gid://a-ok/ProductVariant/47200000000529 | Yellow | S | yes |
 | gid://a-ok/ProductVariant/47200000000530 | Yellow | M | yes |
 | gid://a-ok/ProductVariant/47200000000531 | Yellow | L | yes |

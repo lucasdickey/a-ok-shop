@@ -32,7 +32,7 @@ Our Apes on Keys operator leans back from a black singularity as it pulls in the
 | gid://a-ok/ProductVariant/47200000000753 | Red | L | yes |
 | gid://a-ok/ProductVariant/47200000000754 | Red | XL | yes |
 | gid://a-ok/ProductVariant/47200000000755 | Red | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000756 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000756 | Yellow | XS | no |
 | gid://a-ok/ProductVariant/47200000000757 | Yellow | S | yes |
 | gid://a-ok/ProductVariant/47200000000758 | Yellow | M | yes |
 | gid://a-ok/ProductVariant/47200000000759 | Yellow | L | yes |

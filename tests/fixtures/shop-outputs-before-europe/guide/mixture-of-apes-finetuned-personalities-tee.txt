@@ -27,7 +27,7 @@ A lineup of A-OK apes, each a different expert: one for logic, one for company p
 
 | Variant ID | Color | Size | Available |
 | --- | --- | --- | --- |
-| gid://a-ok/ProductVariant/46793035055323 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/46793035055323 | Yellow | XS | no |
 | gid://a-ok/ProductVariant/47200000002001 | Yellow | S | yes |
 | gid://a-ok/ProductVariant/47200000002002 | Yellow | M | yes |
 | gid://a-ok/ProductVariant/47200000002003 | Yellow | L | yes |

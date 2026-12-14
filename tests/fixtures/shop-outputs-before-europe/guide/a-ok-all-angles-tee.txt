@@ -39,7 +39,7 @@ Three small views of the A-OK ape in a row across the chest: from the front, fro
 | gid://a-ok/ProductVariant/47200000000040 | Natural | L | yes |
 | gid://a-ok/ProductVariant/47200000000041 | Natural | XL | yes |
 | gid://a-ok/ProductVariant/47200000000042 | Natural | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000059 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000059 | Yellow | XS | no |
 | gid://a-ok/ProductVariant/47200000000060 | Yellow | S | yes |
 | gid://a-ok/ProductVariant/47200000000061 | Yellow | M | yes |
 | gid://a-ok/ProductVariant/47200000000062 | Yellow | L | yes |

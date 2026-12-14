@@ -32,7 +32,7 @@ The A-OK ape sits cross-legged on a full-size keyboard, eyes wide and mouth open
 | gid://a-ok/ProductVariant/47200000000321 | Red | L | yes |
 | gid://a-ok/ProductVariant/47200000000322 | Red | XL | yes |
 | gid://a-ok/ProductVariant/47200000000323 | Red | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000000324 | Yellow | XS | yes |
+| gid://a-ok/ProductVariant/47200000000324 | Yellow | XS | no |
 | gid://a-ok/ProductVariant/47200000000325 | Yellow | S | yes |
 | gid://a-ok/ProductVariant/47200000000326 | Yellow | M | yes |
 | gid://a-ok/ProductVariant/47200000000327 | Yellow | L | yes |
