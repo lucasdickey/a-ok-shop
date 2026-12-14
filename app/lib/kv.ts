@@ -116,3 +116,20 @@ export async function takeRateLimit(
   entry.count += 1;
   return entry.count <= limit;
 }
+
+/** Give back one use taken by `takeRateLimit(key, …)`, e.g. when the step it allowed failed. */
+export async function releaseRateLimit(key: string): Promise<void> {
+  const rateKey = `rate:${key}`;
+  if (process.env.REDIS_URL) {
+    try {
+      // At zero (or below, if the window ended meanwhile) the key is no use at all: drop it,
+      // so no count is left behind without an expiry.
+      if ((await redis.decr(rateKey)) <= 0) await redis.del(rateKey);
+      return;
+    } catch (error) {
+      console.error('Rate limit: Redis unavailable, releasing the local count', error);
+    }
+  }
+  const entry = localCounts.get(rateKey);
+  if (entry && entry.count > 0) entry.count -= 1;
+}

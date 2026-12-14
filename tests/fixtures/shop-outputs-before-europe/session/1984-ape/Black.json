@@ -4,15 +4,15 @@
       "price_data": {
         "currency": "usd",
         "product_data": {
-          "name": "A-OK 2034 Prophecy Hoodie - Black / XS",
+          "name": "A-OK 2034 Prophecy Hoodie - Black / S",
           "images": [
             "https://a-ok.ai/images/products/1984-ape-black-front.webp"
           ],
           "metadata": {
-            "size": "XS",
+            "size": "S",
             "color": "Black",
             "variantId": "gid://a-ok/ProductVariant/46776422170843",
-            "sku": ""
+            "sku": "printful-5530"
           }
         },
         "unit_amount": 7500

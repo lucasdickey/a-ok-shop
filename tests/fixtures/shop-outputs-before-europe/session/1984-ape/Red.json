@@ -4,15 +4,15 @@
       "price_data": {
         "currency": "usd",
         "product_data": {
-          "name": "A-OK 2034 Prophecy Hoodie - Red / XS",
+          "name": "A-OK 2034 Prophecy Hoodie - Red / S",
           "images": [
             "https://a-ok.ai/images/products/1984-ape-0.png"
           ],
           "metadata": {
-            "size": "XS",
+            "size": "S",
             "color": "Red",
             "variantId": "gid://a-ok/ProductVariant/46776422138075",
-            "sku": ""
+            "sku": "printful-5538"
           }
         },
         "unit_amount": 7500

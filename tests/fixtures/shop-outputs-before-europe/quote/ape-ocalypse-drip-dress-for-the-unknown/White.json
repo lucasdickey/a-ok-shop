@@ -4,11 +4,11 @@
   "currency": "usd",
   "line_items": [
     {
-      "name": "Ape-ocalypse Drip — Dress for the Unknown - White / XS",
+      "name": "Ape-ocalypse Drip — Dress for the Unknown - White / S",
       "quantity": 1,
       "unit_amount_cents": 7500,
       "variant_id": "gid://a-ok/ProductVariant/46793011724507",
-      "size": "XS",
+      "size": "S",
       "color": "White"
     }
   ],
