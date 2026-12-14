@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /*
  * Points Printful's webhook at the shop, so buyers get an email with tracking when a package ships
- * (app/api/printful/webhook). Run it once, after PRINTFUL_API_TOKEN and PRINTFUL_WEBHOOK_SECRET are set:
+ * (app/api/printful/webhook). The live shop can do this itself, with the token and secret it holds:
+ * open https://a-ok.ai/api/printful/webhook/setup (app/api/printful/webhook/setup). This script does
+ * the same from a computer. Run it once, after PRINTFUL_API_TOKEN and PRINTFUL_WEBHOOK_SECRET are set:
  *
  *   node scripts/register-printful-webhook.mjs          # shows what Printful has and what would change
  *   node scripts/register-printful-webhook.mjs --send   # makes the change
