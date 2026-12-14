@@ -30,7 +30,8 @@ export const FLAT_SHIPPING_CENTS = 999;
  * adds $2.20 and a second hoodie or sweatshirt $6.50, and a mixed order counts the hoodie first. These
  * prices cover each quote with the surcharge, and each further piece adds a little more than Printful's
  * step, so bigger, unquoted orders keep a small margin. Printful offers no express on the embroidered
- * cap or the Stanley/Stella Chaser hoodie (delivery-time.ts, NO_EXPRESS_HANDLES).
+ * cap or the Stanley/Stella Chaser hoodie, and the Fuzzy Spectrum sweatshirt, placed by hand, goes
+ * standard only (delivery-time.ts, NO_EXPRESS_HANDLES).
  */
 export const EXPRESS_SHIPPING_CENTS = 1299;
 
@@ -83,7 +84,6 @@ export const EXPRESS_HEAVY_HANDLES: ReadonlySet<string> = new Set([
   "same-vibes-but-more",
   "a-ok-recursive-monk-tee",
   "a-ok-for-america",
-  "a-ok-fuzzy-spectrum-sweatshirt",
   "a-ok-blueprint-sweatshirt",
   "a-ok-escape-key-hoodie",
   "a-ok-drift-hoodie",

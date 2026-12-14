@@ -14,10 +14,12 @@ import { absoluteUrl, SITE_URL } from "@/app/lib/site";
  * (the maker, as the press page and the home page title say it) and the domain. `sameAs` lists only
  * the shop's own profiles that the footer already links: X, YouTube and the Apes On Keys site (the
  * footer's About). The logo is the round A-OK badge that the brand guide names as the logo.
+ * `legalName` is the company that runs the shop, as the owner gave it: A-OK is its trading name.
  */
 
 export const SITE_DISPLAY_NAME = "A-OK";
 export const SITE_ALTERNATE_NAMES = ["Apes On Keys", "a-ok.ai"] as const;
+export const SITE_LEGAL_NAME = "One-Off Dev, Inc";
 export const SITE_LOGO_PATH = "/images/a-ok-suprised.jpg";
 export const SITE_PROFILES = [
   "https://x.com/apesonkeys",
@@ -44,6 +46,7 @@ export function siteJsonLd() {
         "@type": "OnlineStore",
         "@id": storeId,
         name: SITE_DISPLAY_NAME,
+        legalName: SITE_LEGAL_NAME,
         alternateName: [...SITE_ALTERNATE_NAMES],
         url: home,
         logo: absoluteUrl(SITE_LOGO_PATH),

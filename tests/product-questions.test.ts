@@ -7,7 +7,7 @@ import { productShippingLine } from "@/app/lib/free-shipping";
 import { garmentOf, sizeChartFor, type GarmentKey } from "@/app/lib/size-charts";
 import { getClothingSizes, isClothing } from "@/app/lib/sizes";
 import { isUsOnly } from "@/app/lib/us-only";
-import { MAKERS, faqJsonLd, productQuestions, type ProductQuestion, type ProductQuestionsInput } from "@/app/lib/product-questions";
+import { MAKERS, RETURNS_ANSWER, faqJsonLd, productQuestions, type ProductQuestion, type ProductQuestionsInput } from "@/app/lib/product-questions";
 
 /*
  * The product page's Questions (app/lib/product-questions.ts): each answer follows the data the rest
@@ -61,7 +61,7 @@ test("every product answers arrival, shipping and agents from the shop's own lin
   for (const product of getAllProducts()) {
     const input = inputFor(product.handle);
     const ids = productQuestions(input).map((q) => q.id);
-    for (const id of ["arrive", "shipping", "agent"] as const) assert.ok(ids.includes(id), `${product.handle}: ${id}`);
+    for (const id of ["arrive", "shipping", "returns", "agent"] as const) assert.ok(ids.includes(id), `${product.handle}: ${id}`);
     assert.equal(new Set(ids).size, ids.length, `${product.handle}: no question twice`);
 
     const usOnly = isUsOnly(product.handle) || (input.colors.length > 0 && input.colors.every((c) => isUsOnly(product.handle, c)));
@@ -106,10 +106,17 @@ test("fit is answered only where the garment is known, with the size-up note whe
   assert.match(tee, /size chart on this page/);
   assert.doesNotMatch(tee, /size up/);
 
-  for (const handle of ["a-ok-fuzzy-spectrum-sweatshirt", "a-ok-blueprint-sweatshirt", "a-ok-operator-turnaround-hoodie"]) {
+  for (const handle of ["a-ok-fuzzy-spectrum-sweatshirt", "a-ok-operator-turnaround-hoodie"]) {
     assert.match(answer(inputFor(handle), "fit")!, /one size up/, handle);
   }
-  for (const handle of ["a-ok-the-typewriter", "1984-ape", "a-ok-machine-payable-sticker"]) {
+  // On fair-made blanks since 14 December 2026: a known garment, so a fit answer, with no size-up note.
+  assert.match(answer(inputFor("a-ok-blueprint-sweatshirt"), "fit")!, /^Gildan 18000 crewneck sweatshirt, regular fit\./);
+  assert.match(answer(inputFor("1984-ape"), "fit")!, /^Gildan 18500 hoodie, regular fit\./);
+  assert.match(answer(inputFor("a-ok-the-typewriter"), "fit")!, /^Bella \+ Canvas 3001 tee, regular fit\./);
+  for (const handle of ["a-ok-blueprint-sweatshirt", "1984-ape", "a-ok-the-typewriter"]) {
+    assert.doesNotMatch(answer(inputFor(handle), "fit")!, /size up/, handle);
+  }
+  for (const handle of ["ape-ocalypse-drip-dress-for-the-unknown", "a-ok-machine-payable-sticker"]) {
     assert.equal(answer(inputFor(handle), "fit"), undefined, handle);
   }
 });
@@ -124,11 +131,13 @@ test("who makes it is answered only for a maker on a labour group's list", () =>
     "It's embroidered for your order on a Comfort Colors Coastal Washed Cap. Comfort Colors is a Gildan brand, and Gildan is a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories."
   );
   assert.equal(answer(inputFor("a-ok-cap"), "fit"), undefined, "a one-size cap has no fit answer");
+  assert.match(answer(inputFor("a-ok-blueprint-sweatshirt"), "maker")!, /Gildan 18000 crewneck sweatshirt\. Gildan is a member company of the Fair Labor Association/);
+  assert.match(answer(inputFor("a-ok-the-typewriter"), "maker")!, /Bella \+ Canvas 3001 tee\. Bella \+ Canvas is a member company/);
   // Cotton Heritage is on neither list; all-over prints and unknown blanks name no maker.
-  for (const handle of ["a-ok-blueprint-sweatshirt", "a-ok-multithreaded-tee", "a-ok-the-typewriter", "a-ok-machine-payable-sticker"]) {
+  for (const handle of ["a-ok-fuzzy-spectrum-sweatshirt", "a-ok-multithreaded-tee", "ape-ocalypse-drip-dress-for-the-unknown", "a-ok-machine-payable-sticker"]) {
     assert.equal(answer(inputFor(handle), "maker"), undefined, handle);
   }
-  const listed: GarmentKey[] = ["bc3001", "bc3501", "gildan18500", "chaser", "ccCap"];
+  const listed: GarmentKey[] = ["bc3001", "bc3501", "gildan18500", "gildan18000", "chaser", "ccCap"];
   assert.deepEqual(Object.keys(MAKERS).sort(), [...listed].sort());
 });
 
@@ -144,20 +153,47 @@ test("an open European country adds its time and charge", () => {
   assert.match(answer(input, "shipping")!, /^The US and Canada: .*The UK: shipping \$9\.99, free from \$50\.00\.$/);
 });
 
-test("no product answers returns, on the page or in the markup, until the owner picks a return rule", () => {
-  // The Terms and the Return Policy page disagree on returns; an answer here would take a side.
+test("every product answers returns with one rule: no returns, a refund for a damaged, misprinted or wrong item on a photo", () => {
   for (const product of getAllProducts()) {
     const questions = productQuestions(inputFor(product.handle));
-    const words = JSON.stringify(faqJsonLd(questions));
-    assert.doesNotMatch(words, /return|refund|sales are final|exchange/i, product.handle);
-    assert.ok(questions.every((q) => q.link?.href !== "/returns"), product.handle);
+    const returns = questions.find((q) => q.id === "returns");
+    assert.ok(returns, product.handle);
+    assert.equal(returns.question, "Can I return it?");
+    assert.equal(returns.answer, RETURNS_ANSWER);
+    assert.deepEqual(returns.link, { href: "/returns", label: "Return policy" });
+    // Shown right after shipping, before the agent answer.
+    const ids = questions.map((q) => q.id);
+    assert.equal(ids.indexOf("returns"), ids.indexOf("shipping") + 1, product.handle);
+  }
+  assert.match(RETURNS_ANSWER, /^No\. /);
+  assert.match(RETURNS_ANSWER, /damaged or misprinted, or it's the wrong item/);
+  assert.match(RETURNS_ANSWER, /photo/);
+  // The owner's rule sets no time limit for the photo, so the answer names none.
+  assert.doesNotMatch(RETURNS_ANSWER, /\bdays?\b|within|week/i);
+  assert.doesNotMatch(RETURNS_ANSWER, /30|final sale|sales are final|exchange it|replace/i);
+});
+
+test("the Terms, the return policy and the agent notes state one return rule, with no time limit", () => {
+  const page = readFileSync("app/returns/page.tsx", "utf8");
+  assert.match(page, /No Returns or Exchanges/);
+  const terms = readFileSync("app/terms/page.tsx", "utf8");
+  assert.match(terms, /No returns or exchanges/);
+  for (const file of ["app/returns/page.tsx", "app/terms/page.tsx", "app/lib/agent-docs.ts", "app/lib/agents-page.ts", "app/press/page.tsx", "app/lib/product-questions.ts", "app/components/TopicPage.tsx"]) {
+    const text = readFileSync(file, "utf8");
+    assert.doesNotMatch(text, /30-day|30 day|sales are final|all sales final|put right|prepaid return|replacement/i, file);
+    // The owner's rule sets no window for the photo: no page may add one.
+    assert.doesNotMatch(text, /REPORT_PROBLEM_DAYS|\d+ days of (delivery|receiving)|within \d+ days/, file);
   }
 });
 
-test("the return policy page reads its number of days from one constant", () => {
-  const page = readFileSync("app/returns/page.tsx", "utf8");
-  assert.equal((page.match(/\{REPORT_PROBLEM_DAYS\} days/g) ?? []).length, 2);
-  assert.doesNotMatch(page, /<strong>\d+ days<\/strong>/);
+test("the Terms and the return policy each carry one date: the effective date is the last-updated date", () => {
+  for (const file of ["app/returns/page.tsx", "app/terms/page.tsx"]) {
+    const text = readFileSync(file, "utf8");
+    const effective = text.match(/<strong>Effective Date:<\/strong> ([A-Z][a-z]+ \d{1,2}, \d{4})/)?.[1];
+    const updated = text.match(/last updated on ([A-Z][a-z]+ \d{1,2}, \d{4})\./)?.[1];
+    assert.ok(effective, `${file}: effective date`);
+    assert.equal(effective, updated, file);
+  }
 });
 
 test("the FAQ markup is valid FAQPage JSON-LD with the shown words", () => {

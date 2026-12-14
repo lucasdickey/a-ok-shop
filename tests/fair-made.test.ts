@@ -50,33 +50,32 @@ test("every topic page picks only products whose garment maker is on a labour gr
 });
 
 test("the rule follows the shop's maker record: listed makers in, the rest out", () => {
-  // Listed: Bella + Canvas 3001 tee, Gildan 18500 hoodie, Stanley/Stella Chaser hoodie, Comfort Colors cap.
-  assert.deepEqual(Object.keys(MAKERS).sort(), ["bc3001", "bc3501", "ccCap", "chaser", "gildan18500"]);
+  // Listed: Bella + Canvas 3001 tee, Bella + Canvas 3501 long-sleeve tee, Gildan 18500 hoodie, Gildan 18000 crewneck, Stanley/Stella Chaser hoodie, Comfort Colors cap.
+  assert.deepEqual(Object.keys(MAKERS).sort(), ["bc3001", "bc3501", "ccCap", "chaser", "gildan18000", "gildan18500"]);
   for (const handle of [
     "a-ok-long-running-tee",
     "a-ok-escape-key-hoodie",
-    "a-ok-operator-turnaround-hoodie",
     "a-ok-baby-ape-little-operator",
     "a-ok-cap",
   ]) {
     assert.equal(isFairMade(byHandle.get(handle)!), true, handle);
   }
+  // The Stanley/Stella Chaser hoodie, Operator Turnaround, is off sale until its art is redrawn: read from its kept record.
+  const chaser = getProductByHandle("a-ok-operator-turnaround-hoodie", { includeArchived: true });
+  assert.ok(chaser?.archived, "the Operator Turnaround hoodie is archived");
+  assert.equal(isFairMade(chaser), true, "the Chaser's maker is listed");
   // On no list: all-over prints (archived since 10 December 2026, so read from their kept records; still out
-  // if they come back), the Cotton Heritage sweatshirts, and older products whose garment no record names.
+  // if they come back), the Cotton Heritage sweatshirt, and an older product whose garment no record names.
   for (const handle of ["a-ok-paperclip-maximizer-hoodie", "a-ok-caps-lock-tee", "a-ok-multithreaded-tee", "a-ok-multithreaded-hoodie"]) {
     const product = getProductByHandle(handle, { includeArchived: true });
     assert.ok(product?.archived, `${handle} is archived`);
     assert.equal(isFairMade(product), false, handle);
   }
-  for (const handle of [
-    "a-ok-blueprint-sweatshirt",
-    "a-ok-fuzzy-spectrum-sweatshirt",
-    "1984-ape",
-  ]) {
-    const product = byHandle.get(handle);
-    assert.ok(product, `${handle} stays on sale`);
-    assert.equal(isFairMade(product), false, handle);
-  }
+  // The Cotton Heritage sweatshirt, Fuzzy Spectrum, is off sale since 14 December 2026 until its original art and a
+  // fair-made blank are in: read from its kept record, and still out if it comes back on the same blank.
+  const fuzzy = getProductByHandle("a-ok-fuzzy-spectrum-sweatshirt", { includeArchived: true });
+  assert.ok(fuzzy?.archived, "the Fuzzy Spectrum sweatshirt is archived");
+  assert.equal(isFairMade(fuzzy), false, "the M2480's maker is on no list");
 });
 
 test("the A-OK cap is fair-made, so a gift or topic page may feature it, with its US-only note", () => {
@@ -103,12 +102,15 @@ test("a page's shared builder drops a pick whose maker is on no list, even if on
       intro: "One listed, one not.",
       picks: [
         { handle: "a-ok-long-running-tee", joke: "Listed maker." },
-        { handle: "a-ok-blueprint-sweatshirt", joke: "Maker on no list." },
+        { handle: "a-ok-fuzzy-spectrum-sweatshirt", joke: "Maker on no list." },
       ],
     },
     { id: "unlisted", title: "Unlisted", intro: "None listed.", picks: [{ handle: "a-ok-paperclip-maximizer-hoodie", joke: "All-over print." }] },
   ];
-  const sections = sectionsFromGroups(groups, all);
+  // Fuzzy Spectrum is off sale (archived) since 14 December 2026: hand its kept record to the builder, so the maker
+  // check, not its absence from the shop, is what drops it.
+  const fuzzy = getProductByHandle("a-ok-fuzzy-spectrum-sweatshirt", { includeArchived: true })!;
+  const sections = sectionsFromGroups(groups, [...all, { ...fuzzy, archived: false }]);
   assert.deepEqual(
     sections.map((section) => [section.id, section.items.map((item) => item.product.handle)]),
     [["mixed", ["a-ok-long-running-tee"]]]
@@ -119,7 +121,7 @@ test("the agent-readable guide offers every fair-made product and no other", () 
   const llms = buildLlmsTxt();
   const guide = buildAgentsGuide(new Date("2026-12-10T17:00:00Z"));
   const notFair = all.filter((product) => !isFairMade(product));
-  // Today: the two Cotton Heritage sweatshirts, and three older products whose garment no record names.
+  // Today: the Cotton Heritage sweatshirt, and an older product whose garment no record names.
   assert.ok(notFair.length > 0, "some product on sale is off the lists, so this test checks something");
   for (const product of all) {
     const listed = llms.includes(`(${productMarkdownUrl(product.handle)})`);
@@ -136,20 +138,53 @@ test("the agent-readable guide offers every fair-made product and no other", () 
   }
 });
 
-// The five on sale today whose garment maker we can't show is on a labour list (two are on unlisted
-// garments, three on garments no record names), named so a slip in the rule shows too.
+// The products on sale today whose garment maker we can't show is on a labour list (one, on a garment no
+// record names), named so a slip in the rule shows too. The Fuzzy Spectrum sweatshirt, on the unlisted Cotton
+// Heritage M2480, was here until 14 December 2026, when it was archived (taken off sale).
 const OFF_THE_LISTS = [
-  "a-ok-the-typewriter", // Hallucinated Keystrokes Tee
-  "a-ok-blueprint-sweatshirt",
-  "a-ok-fuzzy-spectrum-sweatshirt",
   "ape-ocalypse-drip-dress-for-the-unknown",
-  "1984-ape", // A-OK 2034 Prophecy Hoodie
 ];
+
+// Moved onto blanks from listed makers on 14 December 2026, at the same prices: each is now fair-made, on
+// the garment named here, and back on the product feed and every agent list.
+const MOVED_TO_FAIR_BLANKS: ReadonlyArray<{ handle: string; garment: string }> = [
+  { handle: "a-ok-blueprint-sweatshirt", garment: "gildan18000" },
+  { handle: "1984-ape", garment: "gildan18500" }, // A-OK 2034 Prophecy Hoodie
+  { handle: "a-ok-the-typewriter", garment: "bc3001" }, // Hallucinated Keystrokes Tee
+];
+
+test("the products moved onto fair-made blanks count as fair-made, on their new garment, and are listed for agents", async () => {
+  for (const { handle, garment } of MOVED_TO_FAIR_BLANKS) {
+    const product = byHandle.get(handle);
+    assert.ok(product, `${handle} is on sale`);
+    assert.equal(garmentFor(product), garment, handle);
+    assert.equal(isFairMade(product), true, handle);
+    // Every variant on sale names a Printful variant, so the owner's order email and Printful get the right blank.
+    for (const { node } of product.variants.edges.filter((edge) => edge.node.availableForSale)) {
+      assert.match(node.sku ?? "", /^printful-\d+$/, `${handle} ${node.title}`);
+    }
+  }
+  const handleOf = new Map(getAgentProducts().map((product) => [product.id, product.handle]));
+  const request = (path: string) => new NextRequest(`${SITE_URL}${path}`);
+  const lists: Record<string, string[]> = {
+    "product feed": (await generateProductFeed()).map((item) => item.id),
+    "ACP catalog": ((await (await acpCatalog(request("/api/acp/catalog"))).json()) as { catalog: { products: Array<{ handle: string }> } }).catalog.products.map((p) => p.handle),
+    "MPP catalog": ((await (await mppCatalog(request("/api/mpp/catalog"))).json()) as { products: Array<{ handle: string }> }).products.map((p) => p.handle),
+    "MPP products": ((await (await mppProducts(request("/api/mpp/products"))).json()) as { products: Array<{ id: string }> }).products.map((p) => handleOf.get(p.id) ?? p.id),
+    "in-browser search": ((await (await storefront()).json()) as { products: Array<{ handle: string }> }).products.map((p) => p.handle),
+    "/api/catalog": ((await (await oldCatalog(request("/api/catalog"))).json()) as { products: Array<{ handle: string }> }).products.map((p) => p.handle),
+  };
+  const llms = buildLlmsTxt();
+  for (const { handle } of MOVED_TO_FAIR_BLANKS) {
+    for (const [name, handles] of Object.entries(lists)) assert.ok(handles.includes(handle), `the ${name} leaves out ${handle}`);
+    assert.ok(llms.includes(`(${productMarkdownUrl(handle)})`), `llms.txt leaves out ${handle}`);
+  }
+});
 
 test("the product feed, the ACP and MPP catalogs and the in-browser agent's search list fair-made products only", async () => {
   const fairHandles = all.filter((product) => isFairMade(product)).map((product) => product.handle).sort();
   const notFairHandles = all.filter((product) => !isFairMade(product)).map((product) => product.handle).sort();
-  assert.deepEqual(notFairHandles, [...OFF_THE_LISTS].sort(), "the products off the lists are the five this test names");
+  assert.deepEqual(notFairHandles, [...OFF_THE_LISTS].sort(), "the products off the lists are those this test names");
 
   const handleOf = new Map(getAgentProducts().map((product) => [product.id, product.handle]));
   const request = (path: string) => new NextRequest(`${SITE_URL}${path}`);
@@ -174,7 +209,7 @@ test("the product feed, the ACP and MPP catalogs and the in-browser agent's sear
   }
 });
 
-test("an agent that already names one of the five gets it, marked as off the lists, and can still buy it", async () => {
+test("an agent that already names one of those off the lists gets it, marked as such, and can still buy it", async () => {
   const { unlisted } = (await (await storefront()).json()) as { unlisted: Array<{ handle: string; listed: boolean; url: string }> };
   assert.deepEqual(unlisted.map((p) => p.handle).sort(), [...OFF_THE_LISTS].sort());
   for (const product of unlisted) {
@@ -182,7 +217,7 @@ test("an agent that already names one of the five gets it, marked as off the lis
     assert.equal(product.url, `/products/${product.handle}`);
   }
 
-  // The five stay on sale: a checkout quote for one, from an agent holding its variant, prices it.
+  // They stay on sale: a checkout quote for one, from an agent holding its variant, prices it.
   for (const handle of OFF_THE_LISTS) {
     const product = byHandle.get(handle)!;
     const variant = product.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale)!;
@@ -215,7 +250,7 @@ test("the old product list (/api/catalog) lists fair-made products only, by cate
 test("an agent-only garment must pass the maker check; only an agent-only item that is no garment skips it", () => {
   const agentOnly = <P extends { tags: string[] }>(product: P): P => ({ ...product, tags: [...product.tags, AGENT_ONLY_TAG] });
 
-  // Each of the five, marked agent-only, still stays off the agent lists.
+  // Each of them, marked agent-only, still stays off the agent lists.
   for (const handle of OFF_THE_LISTS) {
     const product = agentOnly(byHandle.get(handle)!);
     assert.deepEqual(listedForAgents([product]), [], `agent-only ${handle} slipped past the maker check`);

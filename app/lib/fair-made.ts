@@ -8,9 +8,9 @@ import { isClothing } from "@/app/lib/sizes";
  * the garment it is printed on comes from a maker that an independent labour group lists (MAKERS in
  * app/lib/product-questions.ts, the same record the product page's "Who makes it?" answer reads).
  *
- * Today that is the Bella + Canvas 3001 tee and 3501 long-sleeve tee, the Gildan 18500 hoodie, the Stanley/Stella Chaser
- * hoodie and the Comfort Colors cap (a Gildan brand). The all-over prints, the Cotton Heritage
- * sweatshirts, the older products whose garment no record names, and the monthly deal are on no list,
+ * Today that is the Bella + Canvas 3001 tee and 3501 long-sleeve tee, the Gildan 18500 hoodie, the Gildan
+ * 18000 crewneck, the Stanley/Stella Chaser hoodie and the Comfort Colors cap (a Gildan brand). The all-over prints, the
+ * Cotton Heritage sweatshirt, an older product whose garment no record names, and the monthly deal are on no list,
  * so they stay on sale but no topic page features them (sectionsFromGroups in app/lib/gift-guide.ts).
  *
  * The same goes for every list that offers the shop to shopping agents: the product feed, the ACP and

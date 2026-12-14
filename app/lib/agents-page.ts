@@ -2,6 +2,7 @@ import { productMarkdownUrl, productUrl } from "@/app/lib/agent-docs";
 import { getAllProducts } from "@/app/lib/catalog";
 import { christmasOrderByLine } from "@/app/lib/christmas-delivery";
 import { agentDeliveryLines } from "@/app/lib/delivery-time";
+import { placingBusinessDays } from "@/app/lib/placing-days";
 import { formatCents } from "@/app/lib/free-shipping";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
 import { europeAlsoSentence, europeNames, openEuropeCountries } from "@/app/lib/europe";
@@ -62,7 +63,7 @@ export const AGENT_PROMPT = [
  * When an order arrives, from the same figures as the thank-you page, the checkout note and the
  * order email (app/lib/delivery-time.ts).
  */
-export const AGENTS_DELIVERY_LINES: readonly string[] = agentDeliveryLines();
+export const AGENTS_DELIVERY_LINES: readonly string[] = agentDeliveryLines(placingBusinessDays());
 
 /**
  * Shipping costs and places, from the shop's shipping settings. While a European country is open
@@ -116,7 +117,7 @@ export function buildAgentsGuide(now: Date): string {
     ...AGENTS_DELIVERY_LINES,
     agentsShippingLine(),
     ...(christmas ? [`Christmas: ${christmas}`] : []),
-    `Because each piece is made to order, sales are final; defects and wrong items are put right if reported within 7 days of delivery (${SITE_URL}/returns).`,
+    `Because each piece is made to order, there are no returns or exchanges; if it arrives damaged, misprinted or wrong, the buyer emails a photo of it for a refund (${SITE_URL}/returns).`,
   ];
 
   return `# Buying from A-OK for a person

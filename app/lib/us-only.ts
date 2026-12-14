@@ -26,8 +26,11 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
   "a-ok-multithreaded-hoodie": { colors: "all", why: "All-over hoodie: 15-17 business days to Canada" },
 
   // Sweatshirts and the Chaser hoodie: their only color is made in the US.
+  // Fuzzy Spectrum is off sale since 14 December 2026 until its original art and a fair-made blank are in; kept for its return.
   "a-ok-fuzzy-spectrum-sweatshirt": { colors: "all", why: "Cotton Heritage M2480 Khaki: 15-18 business days to Canada" },
-  "a-ok-blueprint-sweatshirt": { colors: "all", why: "Cotton Heritage M2480 Team Royal: 10-12 business days to Canada" },
+  // Gildan 18000 Royal since 14 December 2026: Printful doesn't stock it in Canada. Its Canada time isn't read; the
+  // 18000 sizes Printful doesn't stock there (Sand 2XL, read 9 December 2026) take 10-12 business days.
+  "a-ok-blueprint-sweatshirt": { colors: "all", why: "Gildan 18000 Royal, not stocked in Canada: 10-12 business days to Canada" },
   "a-ok-operator-turnaround-hoodie": { colors: "all", why: "Stanley/Stella Chaser Khaki Green: 10-12 business days to Canada" },
 
   // The embroidered cap: 9-11 business days to Canada, one day past two weeks (Ivory and Black read; Granite not).

@@ -1,0 +1,27 @@
+name: Checks
+
+# Lint, tests and a production build for every pull request, so a change to checkout or
+# fulfillment can't merge with a failing test. Uses no secrets: the tests stand in for
+# Stripe, Redis and Resend, and the build needs no keys.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # The test loader needs Node 22.18 or later (TypeScript without a build step).
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

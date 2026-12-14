@@ -3,15 +3,14 @@
  * read from Printful's product pages (Size guide > Product measurements) on 9 December 2026.
  *
  * A product gets a chart only when its garment is known (garmentOf below). Products whose garment no
- * record names (Hallucinated Keystrokes, 2034 Prophecy, Ape-ocalypse, and the monthly deal) get
- * none, rather than a guess. The A-OK cap's garment is known (for its maker) but is one size, so it has
+ * record names (Ape-ocalypse and the monthly deal) get none, rather than a guess. The A-OK cap's garment is known (for its maker) but is one size, so it has
  * no chart. The Bella + Canvas 3501 long-sleeve tee's measurements were read on 10 December 2026.
  *
  * Kept free of catalog imports: the product page works out the chart on the server and hands the
  * browser only the rows it shows.
  */
 
-export type GarmentKey = "bc3001" | "bc3501" | "gildan18500" | "m2480" | "chaser" | "aopTee" | "aopHoodie" | "ccCap";
+export type GarmentKey = "bc3001" | "bc3501" | "gildan18500" | "gildan18000" | "m2480" | "chaser" | "aopTee" | "aopHoodie" | "ccCap";
 
 /** One size's measurements: [inches, centimetres]. */
 type Measure = readonly [number, number];
@@ -72,6 +71,15 @@ export const GARMENTS: Readonly<Record<GarmentKey, Garment>> = {
   },
   gildan18500: {
     name: "Gildan 18500 hoodie",
+    fit: "Regular fit",
+    tolerance: BLANK_TOLERANCE,
+    sleeveFrom: "the centre back of the collar, over the shoulder, to the cuff",
+    sizes: GILDAN_18500,
+  },
+  gildan18000: {
+    // Printful's size guide for its product 145 (catalog data, read 14 December 2026) gives the same
+    // length, width and sleeve (from the centre back of the collar) as the Gildan 18500, size for size.
+    name: "Gildan 18000 crewneck sweatshirt",
     fit: "Regular fit",
     tolerance: BLANK_TOLERANCE,
     sleeveFrom: "the centre back of the collar, over the shoulder, to the cuff",
@@ -166,6 +174,7 @@ function namedGarment(product: ProductForGarment, placement?: string): GarmentKe
   if (/Bella \+ Canvas 3001/i.test(text)) return "bc3001";
   if (/Bella \+ Canvas 3501/i.test(text)) return "bc3501";
   if (/Gildan 18500/i.test(text)) return "gildan18500";
+  if (/Gildan 18000/i.test(text)) return "gildan18000";
   if (/Cotton Heritage/i.test(text)) return "m2480";
   if (/Stanley\/Stella Chaser/i.test(text)) return "chaser";
   if (/\b(hats?|caps?)\b/i.test(product.productType) && /Comfort Colors/i.test(text)) return "ccCap";
