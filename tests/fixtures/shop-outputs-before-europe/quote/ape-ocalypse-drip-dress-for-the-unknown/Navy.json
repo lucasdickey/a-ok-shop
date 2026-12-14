@@ -16,12 +16,10 @@
   "shipping_cents": 0,
   "total_before_tax_cents": 7500,
   "shipping_countries": [
-    "US"
-  ],
-  "us_only_items": [
-    "Ape-ocalypse Drip — Dress for the Unknown in Navy"
+    "US",
+    "CA"
   ],
   "visitor_country": null,
   "ships_to_visitor_country": null,
-  "note": "Dry run: no Stripe session was created and nothing was charged. Send the same request without dry_run to get a checkout link. This cart ships to addresses in the US; the shopper enters the address on Stripe's page. Tax and promotion codes are applied there too. We can't yet promise delivery to Canada within two weeks for Ape-ocalypse Drip — Dress for the Unknown in Navy, so this order ships to US addresses only."
+  "note": "Dry run: no Stripe session was created and nothing was charged. Send the same request without dry_run to get a checkout link. This cart ships to addresses in the US and Canada; the shopper enters the address on Stripe's page. Tax and promotion codes are applied there too."
 }

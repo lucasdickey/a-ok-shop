@@ -11,12 +11,19 @@ const onSale = products.filter((p) => !p.archived);
 const option = (variant: Product["variants"]["edges"][number]["node"], name: string) =>
   variant.selectedOptions.find((o) => o.name === name)?.value;
 
+/** True when no variant of this colour has a Printful SKU and the design names no print file for it. */
+const whollyByHand = (product: Product, color: string) =>
+  !product.printful?.files[color] &&
+  !product.variants.edges.some((e) => option(e.node, "Color") === color && e.node.sku?.startsWith("printful-"));
+
 /**
  * Colours of a product with a Printful design that have no print file on record yet, so their orders go
- * to the owner by hand (tests/automatic-orders.test.ts, BY_HAND_COLOURS). None today: Hallucinated
- * Keystrokes, the last, has a print file for Black, Beige and Brown.
+ * to the owner by hand (tests/automatic-orders.test.ts, BY_HAND_COLOURS). Hallucinated Keystrokes has a
+ * print file for Black, Beige and Brown; the Ape-ocalypse hoodie's Gray has no Printful grey linked.
  */
-const NO_PRINT_FILE_YET: Record<string, string[]> = {};
+const NO_PRINT_FILE_YET: Record<string, string[]> = {
+  "ape-ocalypse-drip-dress-for-the-unknown": ["Gray"],
+};
 
 describe("catalog data for Printful", () => {
   it("offers every garment only in sizes Printful makes it in (B4)", () => {
@@ -29,6 +36,9 @@ describe("catalog data for Printful", () => {
         available: e.node.availableForSale,
       }));
       for (const color of colors) {
+        // A colour wholly placed by hand (no Printful variant in any size, as the Ape-ocalypse hoodie's
+        // Gray) is fine here; tests/automatic-orders.test.ts names each such colour on purpose.
+        if (whollyByHand(product, color)) continue;
         // Every size the shop offers in this color (a color can lack one, like White XS).
         for (const size of sizesInColor(getClothingSizes(product), sized, color)) {
           const variant = product.variants.edges
@@ -76,6 +86,12 @@ describe("catalog data for Printful", () => {
         }
         assert.ok(path, `${product.handle}: no print file for ${color}`);
         assert.ok(isPrintFilePath(path), `${product.handle}: ${path}`);
+        if (design.backFiles) {
+          // A design printed on the back too: a back file for every colour that has a front one.
+          assert.equal(design.placement, "front", `${product.handle}: a back print goes with a front print`);
+          assert.ok(design.backFiles[color], `${product.handle}: no back print file for ${color}`);
+          assert.ok(isPrintFilePath(design.backFiles[color]), `${product.handle}: ${design.backFiles[color]}`);
+        }
       }
     }
   });

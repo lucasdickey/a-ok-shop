@@ -114,7 +114,7 @@ test("2026 as it stands: the date shows through 7 December, then plainly that it
 test("says nothing for items with no delivery time on record", () => {
   const early = new Date("2026-12-01T15:00:00Z");
   assert.equal(christmasOrderByLine([], early), null);
-  assert.equal(christmasOrderByLine([{ handle: "ape-ocalypse-drip-dress-for-the-unknown", color: "Navy" }], early), null);
+  assert.equal(christmasOrderByLine([{ handle: MONTHLY_DEAL_HANDLE, color: "Black" }], early), null);
   assert.equal(christmasOrderByLine([{ handle: "a-ok-machine-payable-sticker" }], early), null);
   assert.equal(christmasOrderByLine([TEE, { handle: MONTHLY_DEAL_HANDLE, color: "Black" }], early), null);
   assert.equal(christmasOrderByLine([TEE, { color: "Black" }], early), null); // cart line not yet matched to a product
@@ -244,7 +244,7 @@ test("a year with no rule: no date, and the plain line once the worst case has p
 });
 
 test("items with no delivery time get no date, but do get the plain line", () => {
-  const unknown = [{ handle: "ape-ocalypse-drip-dress-for-the-unknown", color: "Navy" }];
+  const unknown = [{ handle: MONTHLY_DEAL_HANDLE, color: "Black" }];
   assert.equal(christmasOrderByLine(unknown, new Date("2026-12-01T17:00:00Z")), null);
   assert.equal(christmasOrderByLine(unknown, new Date("2026-12-08T17:00:00Z")), LATE);
   assert.equal(christmasOrderByLine([{ handle: MONTHLY_DEAL_HANDLE, color: "Black" }], new Date("2026-12-15T17:00:00Z")), LATE);
