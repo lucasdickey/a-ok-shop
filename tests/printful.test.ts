@@ -10,6 +10,7 @@ import {
   printFileUrl,
   printfulExternalId,
   printfulLockKey,
+  printfulFetch,
   printfulSettings,
   sendToPrintful,
   verifyPrintFilePath,
@@ -540,5 +541,93 @@ describe("an order the owner was told to place by hand never reaches Printful", 
     const result = await sendToPrintful(paid(), { settings: SETTINGS, fetch: printful.fetch, handedOff: async () => false });
     assert.equal(result.status, "sent");
     assert.equal(printful.orders.size, 1);
+  });
+});
+
+/* ------------------------------------------------------------------ an account-wide key */
+
+type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+
+/** Stands in for Printful with an account-wide key: any call without a store id is refused, as the live API did. */
+function accountWideKey(inner: Fetch, stores: unknown) {
+  const calls: Array<{ path: string; store?: string }> = [];
+  const fetch: Fetch = async (url, init) => {
+    const { pathname } = new URL(url);
+    const store = (init.headers as Record<string, string>)["X-PF-Store-Id"];
+    calls.push({ path: pathname, store });
+    if (pathname === "/stores") return new Response(JSON.stringify({ code: 200, result: stores }), { status: 200 });
+    if (!store) {
+      const refusal = "This endpoint requires `store_id`!";
+      return new Response(JSON.stringify({ code: 400, result: refusal, error: { reason: "BadRequest", message: refusal } }), { status: 400 });
+    }
+    return inner(url, init);
+  };
+  return { calls, fetch };
+}
+
+describe("an account-wide Printful key with no store id set", () => {
+  it("finds the key's one store, sends the order for it, and asks only once", async () => {
+    const printful = new FakePrintful();
+    const key = accountWideKey(printful.fetch, [{ id: 7001, name: "A-OK", type: "native" }]);
+    const settings = { ...SETTINGS, token: "account-key-orders" };
+    const result = await sendToPrintful(paid(), { settings, fetch: key.fetch });
+    assert.equal(result.status, "sent");
+    assert.equal(printful.posts.length, 1);
+    assert.deepEqual(key.calls.slice(0, 3), [
+      { path: `/orders/@${printfulExternalId(paid())}`, store: undefined },
+      { path: "/stores", store: undefined },
+      { path: `/orders/@${printfulExternalId(paid())}`, store: "7001" },
+    ]);
+    assert.ok(key.calls.slice(2).every((call) => call.store === "7001" || call.path === "/stores"));
+
+    // The store is remembered: the next order goes straight to it.
+    const before = key.calls.length;
+    const next = order([line("a-ok-key-rotation-tee", "Red / L")], { sessionId: "cs_live_second", paymentIntentId: "pi_second" });
+    assert.equal((await sendToPrintful(next, { settings, fetch: key.fetch })).status, "sent");
+    assert.ok(key.calls.slice(before).every((call) => call.store === "7001"));
+    assert.equal(key.calls.filter((call) => call.path === "/stores").length, 1);
+  });
+
+  it("sends nothing when the key reaches no store or several, and says to set the store id", async () => {
+    for (const [token, stores] of [["account-key-none", []], ["account-key-two", [{ id: 1 }, { id: 2 }]]] as const) {
+      const printful = new FakePrintful();
+      const key = accountWideKey(printful.fetch, stores);
+      const result = await sendToPrintful(paid(), { settings: { ...SETTINGS, token }, fetch: key.fetch });
+      assert.equal(result.status, "failed");
+      if (result.status === "failed") {
+        assert.match(result.reason, /PRINTFUL_STORE_ID/);
+        assert.equal(result.retry, false);
+      }
+      assert.equal(printful.posts.length, 0);
+    }
+  });
+
+  it("treats an unreadable list of stores as an error worth retrying", async () => {
+    for (const [token, stores] of [["account-key-junk", null], ["account-key-bad-id", [{ id: "7001" }]]] as const) {
+      const printful = new FakePrintful();
+      const result = await sendToPrintful(paid(), { settings: { ...SETTINGS, token }, fetch: accountWideKey(printful.fetch, stores).fetch });
+      assert.equal(result.status, "failed");
+      if (result.status === "failed") assert.equal(result.retry, true);
+      assert.equal(printful.posts.length, 0);
+    }
+  });
+
+  it("never asks for the store when PRINTFUL_STORE_ID is set", async () => {
+    const printful = new FakePrintful();
+    const key = accountWideKey(printful.fetch, [{ id: 7001 }]);
+    const result = await sendToPrintful(paid(), { settings: { ...SETTINGS, token: "account-key-set", storeId: "12345" }, fetch: key.fetch });
+    assert.equal(result.status, "sent");
+    assert.ok(key.calls.every((call) => call.store === "12345"));
+  });
+
+  it("asks nothing more of a key tied to one store", async () => {
+    const paths: string[] = [];
+    const printful = new FakePrintful();
+    const response = await printfulFetch({ token: "store-key" }, async (url, init) => {
+      paths.push(new URL(url).pathname);
+      return printful.fetch(url, init);
+    }, "/orders/@nothing", { method: "GET", timeoutMs: 1000 });
+    assert.equal(response.status, 404);
+    assert.deepEqual(paths, ["/orders/@nothing"]);
   });
 });

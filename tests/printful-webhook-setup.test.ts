@@ -77,12 +77,94 @@ describe("ensureShippedWebhook", () => {
     assert.doesNotMatch(JSON.stringify(result), /other\.example/);
   });
 
-  it("reports Printful's refusal, with the secret masked", async () => {
+  it("reports Printful's refusal in the shop's own words, keeping Printful's text, masked, for the log", async () => {
     const printful = fakePrintful({ url: null, types: [] }, { status: 401, message: `Token lacks the webhooks scope for ${SHOP_URL}` });
     const result = await ensureShippedWebhook(SETTINGS, SECRET, printful.fetchImpl);
     assert.equal(result.status, "error");
-    assert.match("reason" in result ? result.reason : "", /401: Token lacks the webhooks scope/);
+    if (result.status !== "error") return;
+    assert.equal(result.reason, "Printful refused the request (HTTP 401)");
+    assert.match(result.detail, /401: .*Token lacks the webhooks scope/);
     assert.doesNotMatch(JSON.stringify(result), /s3cret/);
+  });
+
+  // The separate check's probes 1 to 3: an OK answer that doesn't read clearly writes nothing.
+  for (const [name, body] of [
+    ["a null result", JSON.stringify({ code: 200, result: null })],
+    ["an HTML page", "<html>maintenance</html>"],
+    ["another shape, while another address is set", JSON.stringify({ data: { default_url: "https://other.example/hook", events: [] } })],
+    ["an empty body", ""],
+    ["a result without its url", JSON.stringify({ code: 200, result: { types: [] } })],
+    ["a url that isn't text", JSON.stringify({ code: 200, result: { url: 5, types: [] } })],
+    ["events that aren't a list", JSON.stringify({ code: 200, result: { url: null, types: "package_shipped" } })],
+  ]) {
+    it(`changes nothing when Printful answers OK with ${name}`, async () => {
+      const calls: string[] = [];
+      const result = await ensureShippedWebhook(SETTINGS, SECRET, async (_url, init) => {
+        calls.push(String(init.method));
+        return new Response(body, { status: 200 });
+      });
+      assert.equal(result.status, "error");
+      if (result.status === "error") assert.equal(result.reason, "Printful's answer couldn't be read, so nothing was changed");
+      assert.deepEqual(calls, ["GET"]);
+    });
+  }
+
+  it("says so when the read-back after a change can't be read", async () => {
+    const calls: string[] = [];
+    const result = await ensureShippedWebhook(SETTINGS, SECRET, async (_url, init) => {
+      calls.push(String(init.method));
+      const body = calls.length === 1 ? { code: 200, result: { url: null, types: [] } } : calls.length === 2 ? { code: 200, result: {} } : { code: 200 };
+      return new Response(JSON.stringify(body), { status: 200 });
+    });
+    assert.equal(result.status, "error");
+    if (result.status === "error") assert.equal(result.reason, "Printful answered the change, but its webhook couldn't be read back");
+    assert.deepEqual(calls, ["GET", "POST", "GET"]);
+  });
+
+  // The separate check's probes 4 and 5: the key and the secret never come back, plain or encoded.
+  it("masks the key and the secret in Printful's text", async () => {
+    const token = "tok-SECRET+KEY/123";
+    const message = `bad token ${token} or ${encodeURIComponent(token)}; url ...token=${SECRET} and ${encodeURIComponent(SECRET)}`;
+    const printful = fakePrintful({ url: null, types: [] }, { status: 400, message });
+    const result = await ensureShippedWebhook({ ...SETTINGS, token }, SECRET, printful.fetchImpl);
+    assert.equal(result.status, "error");
+    if (result.status !== "error") return;
+    assert.equal(result.reason, "Printful refused the request (HTTP 400)");
+    assert.match(result.detail, /bad token <key> or <key>; url \.\.\.token=<secret> and <secret>/);
+    const text = JSON.stringify(result);
+    for (const value of [token, encodeURIComponent(token), SECRET, encodeURIComponent(SECRET)]) assert.ok(!text.includes(value), value);
+  });
+
+  it("finds the one store of an account-wide key, and uses it for every call", async () => {
+    const printful = fakePrintful({ url: null, types: [] });
+    const refusal = "This endpoint requires `store_id`!";
+    const seen: string[] = [];
+    const result = await ensureShippedWebhook({ ...SETTINGS, token: "account-key-setup" }, SECRET, async (url, init) => {
+      const store = (init.headers as Record<string, string>)["X-PF-Store-Id"];
+      seen.push(`${init.method} ${new URL(url).pathname} ${store ?? "-"}`);
+      if (url.endsWith("/stores")) return new Response(JSON.stringify({ code: 200, result: [{ id: 9001, name: "A-OK" }] }), { status: 200 });
+      if (!store) return new Response(JSON.stringify({ code: 400, result: refusal, error: { message: refusal } }), { status: 400 });
+      return printful.fetchImpl(url, init);
+    });
+    assert.deepEqual(result, { status: "registered", address: ADDRESS, events: [SHIPPED_EVENT] });
+    assert.deepEqual(seen, ["GET /webhooks -", "GET /stores -", "GET /webhooks 9001", "POST /webhooks 9001", "GET /webhooks 9001"]);
+  });
+
+  it("changes nothing when an account-wide key reaches no store or several", async () => {
+    for (const [token, stores] of [["account-key-no-store", []], ["account-key-stores", [{ id: 1 }, { id: 2 }]]] as const) {
+      const methods: string[] = [];
+      const result = await ensureShippedWebhook({ ...SETTINGS, token }, SECRET, async (url, init) => {
+        methods.push(`${init.method} ${new URL(url).pathname}`);
+        if (url.endsWith("/stores")) return new Response(JSON.stringify({ code: 200, result: stores }), { status: 200 });
+        return new Response(JSON.stringify({ code: 400, error: { message: "This endpoint requires `store_id`!" } }), { status: 400 });
+      });
+      assert.equal(result.status, "error");
+      if (result.status === "error") {
+        assert.equal(result.reason, "The shop couldn't tell which Printful store to use");
+        assert.match(result.detail, /PRINTFUL_STORE_ID/);
+      }
+      assert.deepEqual(methods, ["GET /webhooks", "GET /stores"]);
+    }
   });
 
   it("says so when Printful doesn't keep the change", async () => {
@@ -135,6 +217,21 @@ describe("/api/printful/webhook/setup", () => {
     const text = await response.text();
     assert.deepEqual(JSON.parse(text), { status: "registered", address: ADDRESS, events: [SHIPPED_EVENT] });
     assert.doesNotMatch(text + logged.join("\n"), /s3cret/);
+  });
+
+  it("answers strangers with the shop's own reason only, and logs Printful's text with the key and secret masked", async () => {
+    const message = `Invalid token test-printful-token for ${SHOP_URL}`;
+    const printful = fakePrintful({ url: null, types: [] }, { status: 401, message });
+    globalThis.fetch = ((url: string, init: RequestInit) => printful.fetchImpl(url, init)) as typeof fetch;
+    const response = await setupGet();
+    assert.equal(response.status, 502);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    const text = await response.text();
+    assert.deepEqual(JSON.parse(text), { status: "error", reason: "Printful refused the request (HTTP 401)" });
+    assert.doesNotMatch(text, /Invalid token|test-printful-token|s3cret/);
+    const log = logged.join("\n");
+    assert.match(log, /Invalid token <key> for https:\/\/a-ok\.ai\/api\/printful\/webhook\?token=<secret>/);
+    assert.doesNotMatch(log, /test-printful-token|s3cret/);
   });
 
   it("is unavailable until the secret is set", async () => {
