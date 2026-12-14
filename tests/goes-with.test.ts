@@ -138,9 +138,15 @@ describe("goes-with picks on a product page", () => {
         }
       });
     }
+    // The Fuzzy Spectrum sweatshirt was the Blueprint's first pick, "Also a sweatshirt", until 14 December 2026, when
+    // it was archived (taken off sale) until its original art and a fair-made blank are in. The Blueprint, now the
+    // only sweatshirt on sale, makes up its picks with hoodies, and no product's picks name the archived one.
     const sweatshirt = pickGoesWith(byHandle("a-ok-blueprint-sweatshirt"), catalog);
-    assert.equal(sweatshirt[0].product.handle, "a-ok-fuzzy-spectrum-sweatshirt");
-    assert.equal(describeReason(sweatshirt[0].reason), "Also a sweatshirt");
+    assert.equal(sweatshirt[0].reason.kind, "garment");
+    assert.equal(describeReason(sweatshirt[0].reason), "Also a hoodie");
+    for (const product of catalog) {
+      assert.ok(!pickGoesWith(product, catalog).some((pick) => pick.product.handle === "a-ok-fuzzy-spectrum-sweatshirt"), product.handle);
+    }
   });
 
   it("leaves out products that are off sale, sold out, archived or for agents only", () => {

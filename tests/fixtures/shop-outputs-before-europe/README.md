@@ -148,3 +148,9 @@ dropping its line, "and Stanley/Stella (Fair Wear)" from the makers line (it was
 Stanley/Stella garment), and its name from the express line's "isn't offered on orders with". 1 value
 changed, 4 left; nothing else. When it returns, save the outputs again: the same 4 come back and
 llms.txt takes all three back.
+
+Refreshed again when the Fuzzy Spectrum sweatshirt was archived (taken off sale) until its original art
+and a fair-made blank are in: its 4 values (quote, Stripe session, agent guide and search data) left, and
+llms.txt changed, dropping only its name from the express line's "isn't offered on orders with" (it was
+never listed there, its maker being on no labour list). 1 value changed, 4 left; nothing else. When it
+returns, save the outputs again: the same 4 come back and llms.txt takes its name back.
