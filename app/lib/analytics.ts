@@ -119,6 +119,12 @@ export function beforeSendToVercel(event: BeforeSendEvent): BeforeSendEvent {
  */
 const ORDER_REF_PARAMS = ['session_id', 't'];
 
+/**
+ * Click ids PostHog's own list leaves out, masked like gclid: Google's free-listing mark `srsltid`
+ * (app/lib/source-tag.ts keeps only that the visit came from Google, as `google-free`).
+ */
+const CLICK_ID_PARAMS = ['srsltid'];
+
 /** The mailing list's pages: their address may hold a subscriber's private token, so PostHog keeps none of their query. */
 const isListPage = (path: string) => /\/newsletter(\/|$)/i.test(path);
 
@@ -213,9 +219,9 @@ export function postHogConfig(href: string, referrer: string): Partial<PostHogCo
     // switched on there, since the game's win screen shows a live discount code.
     disable_session_recording: true,
     // Order references and the unsubscribe token are masked in the first-visit record (see above). This also masks ad click ids
-    // (gclid, fbclid, twclid, rdt_cid and the like) to "<masked>"; utm_ and src tags are kept.
+    // (gclid, fbclid, twclid, rdt_cid and the like, and Google's srsltid) to "<masked>"; utm_ and src tags are kept.
     mask_personal_data_properties: true,
-    custom_personal_data_properties: maskedParams,
+    custom_personal_data_properties: [...maskedParams, ...CLICK_ID_PARAMS],
     // No mailing-list token (scrubPrivateUrls below) and no order reference (see scrubOrderRefs above) leaves the browser in an event.
     before_send: [scrubPrivateUrls, beforeSendToPostHog],
   };
