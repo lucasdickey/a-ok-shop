@@ -308,8 +308,14 @@ test("a colour shown only in drawn mockups comes back once the catalog holds a p
   for (const item of red) assert.ok(item.imageLink.endsWith("/images/products/a-ok-refusal-tee-red.webp"));
 });
 
-/** The garment word each catalog product type must show in its Google title. */
-const GARMENT_BY_TYPE: Record<string, string> = { "T-Shirts": "T-Shirt", Hoodies: "Hoodie", Sweatshirts: "Sweatshirt", Hats: "Cap" };
+/** The garment word each catalog product type must show in its Google title ("Long Sleeve T-Shirts" too). */
+const GARMENT_BY_TYPE: Array<[RegExp, string]> = [
+  [/\bt-shirts?\b/i, "T-Shirt"],
+  [/\bhoodies?\b/i, "Hoodie"],
+  [/\bsweatshirts?\b/i, "Sweatshirt"],
+  [/\bhats?\b/i, "Cap"],
+];
+const garmentFor = (productType: string) => GARMENT_BY_TYPE.find(([type]) => type.test(productType))?.[1];
 
 test("every Google title says what the item is, within Google's title rules", () => {
   for (const item of items) {
@@ -318,10 +324,10 @@ test("every Google title says what the item is, within Google's title rules", ()
     assert.ok(title.length > 0 && title.length <= 150, `${title}: fits 150 characters`);
     assert.ok(title.length <= 70, `${title}: the part Google shows carries the whole title`);
     assert.ok(title.startsWith("A-OK "), `${title}: brand first`);
-    const garment = GARMENT_BY_TYPE[product.productType];
+    const garment = garmentFor(product.productType);
     assert.ok(garment, `${product.productType} has a garment word`);
     assert.match(title, new RegExp(`\\b${garment}\\b`), `${title}: says it is a ${garment}`);
-    for (const other of Object.values(GARMENT_BY_TYPE).filter((word) => word !== garment)) {
+    for (const other of GARMENT_BY_TYPE.map(([, word]) => word).filter((word) => word !== garment)) {
       assert.doesNotMatch(title, new RegExp(`\\b${other}\\b`), `${title}: names no other garment`);
     }
     assert.ok(title.endsWith(`, ${item.color}`), `${title}: ends with its colour`);
@@ -381,6 +387,15 @@ test("a product with no usable SEO title gets brand, name, garment and colour", 
   // A subtitle after a dash stays out of the name.
   const dashed = { ...bare, title: "Baby Ape — Little Operator", seo: { title: "" } };
   assert.equal(googleTitle(dashed, "White"), "A-OK Baby Ape T-Shirt, White");
+  // A long-sleeve tee keeps "Long Sleeve", which shoppers search for.
+  const longSleeve = {
+    ...bare,
+    productType: "Long Sleeve T-Shirts",
+    title: "A-OK Deepfake Long Sleeve Tee",
+    seo: { title: "A-OK Deepfake Long Sleeve Tee | AI Satire Ape Graphic" },
+  };
+  assert.equal(googleTitle(longSleeve, "Black"), "A-OK Deepfake Long Sleeve T-Shirt, AI Satire Ape Graphic, Black");
+  assert.equal(googleTitle({ ...longSleeve, seo: undefined }, "Black"), "A-OK Deepfake Long Sleeve T-Shirt, Black");
   const sweatshirt = { ...bare, productType: "Sweatshirts", title: "A-OK Blueprint Sweatshirt", seo: undefined };
   assert.equal(googleTitle(sweatshirt, "Team Royal"), "A-OK Blueprint Sweatshirt, Team Royal");
 });
