@@ -362,12 +362,12 @@ test("Google titles come from the catalog's SEO titles", () => {
   const examples: Array<[string, string, string]> = [
     // A product title with a dash and no brand: the SEO title's head and phrase replace it.
     ["mixture-of-apes-finetuned-personalities-tee", "Yellow", "A-OK Mixture of Apes T-Shirt, Mixture of Experts Satire, Yellow"],
-    ["a-ok-baby-ape-little-operator", "White", "A-OK Little Operator Baby Ape Graphic T-Shirt, White"],
+    // An adult tee with a baby-ape graphic says "Adult", so it doesn't read as a baby's shirt.
+    ["a-ok-baby-ape-little-operator", "White", "A-OK Little Operator Adult T-Shirt, Baby Ape Graphic, White"],
     ["a-ok-the-typewriter", "Black", "A-OK Hallucinated Keystrokes T-Shirt, Typewriter AI Satire, Black"],
     // The brand last in the SEO title: its other part is the head.
     ["a-ok-long-context-tee", "Navy", "A-OK Long Context T-Shirt for People Who Work With LLMs, Navy"],
-    // A phrase that is only the brand's name is left out.
-    ["a-ok-blueprint-sweatshirt", "Team Royal", "A-OK Blueprint Sweatshirt, Team Royal"],
+    ["a-ok-blueprint-sweatshirt", "Team Royal", "A-OK Blueprint Sweatshirt, Ape Engineering Drawing, Team Royal"],
     ["a-ok-escape-key-hoodie", "Black", "A-OK Escape Key Hoodie, AI Satire, Black"],
     ["a-ok-cap", "Khaki", "A-OK Cap, Embroidered Washed Cotton, Khaki"],
   ];
@@ -384,6 +384,9 @@ test("a product with no usable SEO title gets brand, name, garment and colour", 
   // An SEO title naming another garment is not trusted.
   const wrong = { ...bare, seo: { title: "A-OK Glitched Vectors Hoodie | Glitch Art" } };
   assert.equal(googleTitle(wrong, "Black"), "A-OK Glitched Vectors T-Shirt, Black");
+  // A phrase that is only the brand's name is left out.
+  const brandOnly = { ...bare, seo: { title: "A-OK Glitched Vectors Tee | Apes on Keys" } };
+  assert.equal(googleTitle(brandOnly, "Black"), "A-OK Glitched Vectors T-Shirt, Black");
   // A subtitle after a dash stays out of the name.
   const dashed = { ...bare, title: "Baby Ape — Little Operator", seo: { title: "" } };
   assert.equal(googleTitle(dashed, "White"), "A-OK Baby Ape T-Shirt, White");
