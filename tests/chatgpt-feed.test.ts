@@ -94,7 +94,7 @@ test("every row carries each field OpenAI requires, with a value OpenAI accepts"
     assert.ok(row.description.length > 0 && row.description.length <= 5000, `${row.title}: description fits 5000 characters`);
     assert.ok(!/<[^>]+>/.test(row.description), `${row.title}: description is plain text`);
     assert.doesNotMatch(row.description, /[a-z][.!?][A-Z]/, `${row.title}: sentences keep their spaces`);
-    assert.match(row.url, /^https:\/\/[^/]+\/products\/[a-z0-9-]+\?color=[^&]+$/, `${row.title}: url`);
+    assert.match(row.url, /^https:\/\/[^/]+\/products\/[a-z0-9-]+\?color=[^&]+(&size=[^&]+)?$/, `${row.title}: url`);
     assert.ok(row.url.startsWith(`${SITE_URL}/products/${productOf(row)!.handle}?color=`), `${row.title}: url is its own page`);
     assert.match(row.image_url, /^https:\/\/\S+$/, `${row.title}: image_url`);
     assert.ok(Array.isArray(row.additional_image_urls), `${row.title}: additional_image_urls is an array`);

@@ -12,7 +12,8 @@ import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
  * One item per colour and size a US shopper can buy, read the way checkout reads them
  * (priceStoreCart in app/lib/store-checkout.ts): only variants on sale, only sizes in sizesInColor
  * for that colour, at the variant's own price. Off-sale colours and sizes are left out, not listed
- * as out of stock. Products are the fair-made ones (listedForAgents), as in every other feed the
+ * as out of stock. Each item links to its product page with its colour and size chosen (?color=Green&size=XS).
+ * Products are the fair-made ones (listedForAgents), as in every other feed the
  * shop serves; archived and agent-only products never reach getAllProducts. tests/google-feed.test.ts
  * prices every item through checkout.
  *
@@ -246,9 +247,12 @@ function itemsFor(product: SimpleProduct, drawnMockups: boolean): GoogleFeedItem
     const inColor = onSale.filter((node) => optionOf(node, "color") === color);
     const photos = photosFor(product, color, drawnMockups);
     if (!photos || inColor.length === 0) continue;
-    const link = color
+    const colorLink = color
       ? `${SITE_URL}/products/${product.handle}?color=${encodeURIComponent(color)}`
       : `${SITE_URL}/products/${product.handle}`;
+    // The item's own page: its colour and, where it has one, its size chosen, as Google asks of a variant's link.
+    const linkFor = (size?: string) =>
+      size ? `${colorLink}${color ? "&" : "?"}size=${encodeURIComponent(size)}` : colorLink;
     const sizes: Array<string | undefined> = clothing
       ? sizesInColor(getClothingSizes(product), sized, color)
       : [undefined];
@@ -266,7 +270,7 @@ function itemsFor(product: SimpleProduct, drawnMockups: boolean): GoogleFeedItem
         title: (named ? `${product.title} (${named})` : product.title).slice(0, 150),
         googleTitle: googleTitle(product, color),
         description,
-        link,
+        link: linkFor(size),
         imageLink: photos.main,
         additionalImageLinks: photos.more,
         availability: "in_stock",

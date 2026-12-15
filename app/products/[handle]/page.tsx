@@ -378,6 +378,7 @@ export default async function ProductPage({
         colorOptions={colorValues}
         colorAvailability={colorAvailability}
         requestedColor={typeof searchParams.color === "string" ? searchParams.color : undefined}
+        requestedSize={typeof searchParams.size === "string" ? searchParams.size : undefined}
         goesWith={goesWith}
         sizeChart={sizeChart}
         setLine={productSetLineFor(product)}
