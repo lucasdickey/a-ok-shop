@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import productCatalog from "../product-catalog.json";
 import { AGENT_ONLY_TAG, getAllProducts, getAgentProducts } from "@/app/lib/catalog";
 import { listedForAgents } from "@/app/lib/fair-made";
-import { buildGoogleFeedXml, googleFeedItems, MIN_PHOTO_PX, ONE_SIZE, type GoogleFeedItem } from "@/app/lib/google-feed";
+import {
+  buildGoogleFeedXml,
+  googleFeedItems,
+  isDrawnMockup,
+  MIN_PHOTO_PX,
+  ONE_SIZE,
+  type GoogleFeedItem,
+} from "@/app/lib/google-feed";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS } from "@/app/lib/shipping";
 import { CLOTHING_SIZES, isClothing } from "@/app/lib/sizes";
 import { quoteStoreCheckout } from "@/app/lib/store-checkout";
@@ -16,6 +23,8 @@ import { GET as googleFeed } from "@/app/api/feed/google.xml/route";
  */
 
 const items = googleFeedItems();
+/** The same items with drawn mockups kept, as the ChatGPT feed takes them. */
+const withMockups = googleFeedItems(getAllProducts(), { drawnMockups: true });
 const cents = (price: string) => Math.round(parseFloat(price) * 100);
 const key = (handle: string, color: string | undefined, size: string | undefined) => `${handle}|${color ?? ""}|${size ?? ""}`;
 
@@ -27,7 +36,14 @@ const optionOf = (node: { selectedOptions?: Option[] | null }, name: string) =>
 const productOf = (item: GoogleFeedItem) =>
   getAgentProducts().find((product) => product.variants.edges.some(({ node }) => node.id === item.checkout.variantId));
 
-type CatalogPhoto = { url: string; width?: number; height?: number; color?: string; presentation?: string };
+type CatalogPhoto = {
+  url: string;
+  width?: number;
+  height?: number;
+  color?: string;
+  presentation?: string;
+  altText?: string | null;
+};
 const photosOf = (product: { images: { edges: Array<{ node: CatalogPhoto }> } }) => product.images.edges.map(({ node }) => node);
 const large = (photo: CatalogPhoto) => (photo.width ?? 0) >= MIN_PHOTO_PX && (photo.height ?? 0) >= MIN_PHOTO_PX;
 
@@ -35,6 +51,12 @@ const large = (photo: CatalogPhoto) => (photo.width ?? 0) >= MIN_PHOTO_PX && (ph
 function photoTooSmall(product: { images: { edges: Array<{ node: CatalogPhoto }> } }, color: string | undefined): boolean {
   const own = photosOf(product).filter((photo) => color && photo.color === color && !photo.presentation);
   return own.length > 0 && !own.some(large);
+}
+
+/** A colour whose own photos are all drawn mockups: Google's feed leaves it out until a photo is in. */
+function drawnOnly(product: { images: { edges: Array<{ node: CatalogPhoto }> } }, color: string | undefined): boolean {
+  const own = photosOf(product).filter((photo) => color && photo.color === color && !photo.presentation);
+  return own.length > 0 && own.every(isDrawnMockup);
 }
 
 function quoteOne(variantId: string, color?: string, size?: string) {
@@ -63,12 +85,17 @@ test("the feed lists every colour and size checkout sells, of each fair-made pro
 
   const buyable = new Set<string>();
   const waiting: string[] = [];
+  const drawn: string[] = [];
   for (const product of listedForAgents(getAllProducts())) {
     const nodes = product.variants.edges.map(({ node }) => node);
     const colors = Array.from(new Set(nodes.map((node) => optionOf(node, "color"))));
     for (const color of colors) {
       if (photoTooSmall(product, color)) {
         waiting.push(`${product.handle}|${color}`);
+        continue;
+      }
+      if (drawnOnly(product, color)) {
+        drawn.push(`${product.handle}|${color}`);
         continue;
       }
       // Any variant of the colour, on sale or not: checkout decides whether it sells.
@@ -83,6 +110,11 @@ test("the feed lists every colour and size checkout sells, of each fair-made pro
   assert.deepEqual(Array.from(listed).sort(), Array.from(buyable).sort());
   // No colour waits for a photo of 500 px a side; both colours of the Day 2 Monkey hoodie are listed.
   assert.deepEqual(waiting, []);
+  // Colours shown only in drawn mockups wait for a photo; checkout sells them, so the mockups-kept list has them.
+  for (const entry of drawn) {
+    const [handle, color] = entry.split("|");
+    assert.ok(withMockups.some((item) => productOf(item)?.handle === handle && item.color === color), `${entry} is on sale`);
+  }
   for (const color of ["Beige", "Black"]) {
     assert.ok(items.some((item) => productOf(item)?.handle === "same-vibes-but-more" && item.color === color), color);
   }
@@ -122,8 +154,8 @@ test("a colour left out for a small photo comes back once the catalog holds a la
 });
 
 test("descriptions leave shipping out; the product page keeps it", () => {
-  for (const item of items) assert.doesNotMatch(item.description, /\b(ship|deliver)\w*/i, item.title);
-  const cap = items.find((item) => productOf(item)?.handle === "a-ok-cap")!;
+  for (const item of withMockups) assert.doesNotMatch(item.description, /\b(ship|deliver)\w*/i, item.title);
+  const cap = withMockups.find((item) => productOf(item)?.handle === "a-ok-cap")!;
   assert.ok(cap.description.endsWith("in Ivory, Black or Granite."), cap.description);
   const capPage = getAllProducts().find((product) => product.handle === "a-ok-cap")!;
   assert.match(capPage.description, /Ships to the US only\./);
@@ -153,7 +185,10 @@ test("no archived, agent-only or digital product appears, nor one off the fair-m
     assert.ok(fair.has(product.handle), `${product.handle} is not fair-made`);
   }
   assert.ok(!listedHandles.has("a-ok-machine-payable-sticker"));
-  assert.equal(listedHandles.size, fair.size, "every fair-made product on sale has items");
+  // Every fair-made product on sale has items once drawn mockups are kept; Google's feed lists the rest
+  // (the others wait for a photo, as the drawn-mockup test below checks).
+  const withMockupHandles = new Set(withMockups.map((item) => productOf(item)?.handle));
+  assert.equal(withMockupHandles.size, fair.size, "every fair-made product on sale has items");
 });
 
 test("each item carries Google's apparel attributes within Google's limits", () => {
@@ -178,15 +213,17 @@ test("each item carries Google's apparel attributes within Google's limits", () 
     assert.ok([...CLOTHING_SIZES, ONE_SIZE].includes(item.size), `${item.title}: size ${item.size}`);
     const product = productOf(item)!;
     // The colour's own photo, when the catalog has one.
-    const photo = product.images.edges.find(({ node }) => node.color === item.color && !node.presentation);
+    const photo = product.images.edges.find(
+      ({ node }) => node.color === item.color && !node.presentation && !isDrawnMockup(node)
+    );
     if (photo) assert.ok(item.imageLink.endsWith(photo.node.url), `${item.title}: photo in its colour`);
     assert.ok(item.link.includes(`/products/${product.handle}?color=${encodeURIComponent(item.color!)}`));
     assert.equal(item.itemGroupId, product.id.split("/").pop());
   }
 });
 
-test("the cap is listed in one size, as a hat", () => {
-  const caps = items.filter((item) => productOf(item)?.handle === "a-ok-cap");
+test("the cap is listed in one size, as a hat, once it has a photo (drawn mockups kept here)", () => {
+  const caps = withMockups.filter((item) => productOf(item)?.handle === "a-ok-cap");
   assert.equal(caps.length, 3);
   for (const cap of caps) {
     assert.equal(cap.size, ONE_SIZE);
@@ -222,4 +259,49 @@ test("titles and descriptions with XML's special characters come out escaped", (
   const xml = buildGoogleFeedXml([{ ...first, title: `Tee <"Q&A"> 'x'`, description: "A & B" }]);
   assert.ok(xml.includes("<g:title>Tee &lt;&quot;Q&amp;A&quot;&gt; &apos;x&apos;</g:title>"));
   assert.ok(xml.includes("<g:description>A &amp; B</g:description>"));
+});
+
+test("no photo in Google's feed is a drawn mockup: a colour shown only in them waits for a photo", () => {
+  const drawnUrls = new Set(
+    getAllProducts().flatMap((product) => photosOf(product).filter(isDrawnMockup).map((photo) => photo.url))
+  );
+  assert.ok(drawnUrls.size > 0, "the catalog has drawn mockups to leave out");
+  for (const item of items) {
+    for (const link of [item.imageLink, ...item.additionalImageLinks]) {
+      assert.ok(![...drawnUrls].some((url) => link.endsWith(url)), `${item.title}: ${link} is a drawn mockup`);
+    }
+  }
+  const xml = buildGoogleFeedXml();
+  for (const url of drawnUrls) assert.ok(!xml.includes(url), `${url} is not in the XML`);
+  // The labelled drop colours and the drawn cap are on sale, and leave Google's feed only.
+  const left = withMockups.filter((item) => !items.some((listed) => listed.id === item.id));
+  assert.ok(left.length > 0);
+  for (const item of left) {
+    const photo = photosOf(productOf(item)!).find((node) => item.imageLink.endsWith(node.url));
+    assert.ok(photo && isDrawnMockup(photo), `${item.title} leaves only for its drawn photo`);
+  }
+  for (const handle of ["a-ok-refusal-tee", "a-ok-cap"]) {
+    assert.equal(items.some((item) => productOf(item)?.handle === handle), false, `${handle} waits for a photo`);
+  }
+  assert.ok(isDrawnMockup({ altText: "Drawn mockup of the Green A-OK Refusal Tee, not a photo" }));
+  assert.ok(!isDrawnMockup({ altText: "Green A-OK Refusal Tee on a model" }));
+  assert.ok(!isDrawnMockup({ altText: null }));
+});
+
+test("a colour shown only in drawn mockups comes back once the catalog holds a photo", () => {
+  const tee = getAllProducts().find((product) => product.handle === "a-ok-refusal-tee")!;
+  const greenOf = (product: typeof tee) => googleFeedItems([product]).filter((item) => item.color === "Green");
+  assert.equal(greenOf(tee).length, 0);
+  const photographed = {
+    ...tee,
+    images: {
+      edges: tee.images.edges.map(({ node }) =>
+        node.color === "Green" ? { node: { ...node, altText: "Green A-OK Refusal Tee on a model" } } : { node }
+      ),
+    },
+  };
+  const green = greenOf(photographed);
+  assert.ok(green.length > 0);
+  // Never another colour's photo in the meantime.
+  for (const item of green) assert.ok(item.imageLink.endsWith("/images/products/a-ok-refusal-tee-green.webp"));
 });

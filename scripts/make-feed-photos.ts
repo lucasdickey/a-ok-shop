@@ -21,7 +21,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { googleFeedItems } from "@/app/lib/google-feed";
+import { chatGptFeedItems } from "@/app/lib/chatgpt-feed";
 import { AI_EDITED, AI_GENERATED, digitalSourceType, markJpeg, type AiSource } from "./chaos-monkeys/lib/ai-photo";
 
 export const PHOTO_DIR = "public/images/products";
@@ -39,9 +39,9 @@ export const copyPath = (name: string) => `${FEED_PHOTO_DIR}/${name.replace(/\.w
 
 const sha256 = (file: string) => createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 
-/** The WebP product photos the feeds show (main and additional), by file name, sorted. */
+/** The WebP product photos the ChatGPT feed shows (main and additional), by file name, sorted. */
 export function feedWebpPhotos(): string[] {
-  const urls = googleFeedItems().flatMap((item) => [item.imageLink, ...item.additionalImageLinks]);
+  const urls = chatGptFeedItems().flatMap((item) => [item.imageLink, ...item.additionalImageLinks]);
   const names = urls.map((url) => PRODUCT_WEBP.exec(url)?.[1]).filter((name): name is string => Boolean(name));
   return Array.from(new Set(names)).sort();
 }

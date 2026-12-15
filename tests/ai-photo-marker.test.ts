@@ -63,7 +63,7 @@ test("every photo in the Google feed an image model made carries the mark, and n
 
 test("drawn mockups are never marked as made by an image model", () => {
   const drawn = catalog.products.edges.flatMap(({ node }) => node.images.edges.map((edge) => edge.node))
-    .filter((image) => /^Drawn mockup\b/.test(image.altText ?? "") && feedPhotos.has(image.url));
+    .filter((image) => /^Drawn mockup\b/.test(image.altText ?? ""));
   assert.ok(drawn.length > 0);
   for (const image of drawn) assert.equal(digitalSourceType(fs.readFileSync(photoFile(image.url))), null, image.url);
 });

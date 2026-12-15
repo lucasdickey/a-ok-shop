@@ -1,4 +1,5 @@
 import feedPhotos from "@/app/data/feed-photos.json";
+import { getAllProducts } from "@/app/lib/catalog";
 import { googleFeedItems, type GoogleFeedItem } from "@/app/lib/google-feed";
 import { absoluteUrl, SITE_URL } from "@/app/lib/site";
 
@@ -7,7 +8,7 @@ import { absoluteUrl, SITE_URL } from "@/app/lib/site";
  * (https://developers.openai.com/commerce/specs/file-upload/products.md), served as JSONL, one row
  * per line, at /api/feed/chatgpt.jsonl. The owner points ChatGPT's Business Hub at that address.
  *
- * Each row is one item of the Google feed (app/lib/google-feed.ts): one colour and size a US shopper
+ * Each row is one item of the Google feed (app/lib/google-feed.ts), drawn mockups kept: one colour and size a US shopper
  * can buy, read the way checkout reads them, at the variant's own price, with the colour's own photo
  * and US shipping for one item. Only the fair-made products are listed (listedForAgents), and only
  * sizes on sale, so every row is in stock. tests/chatgpt-feed.test.ts prices every row through checkout.
@@ -121,8 +122,13 @@ export function chatGptRow(item: GoogleFeedItem): ChatGptFeedRow {
   };
 }
 
+/** The Google feed's items this feed lists: all of them, drawn mockups kept (Google's feed leaves those out). */
+export function chatGptFeedItems(): GoogleFeedItem[] {
+  return googleFeedItems(getAllProducts(), { drawnMockups: true });
+}
+
 /** Every row of the ChatGPT feed, newest product first. */
-export function chatGptFeedRows(items: readonly GoogleFeedItem[] = googleFeedItems()): ChatGptFeedRow[] {
+export function chatGptFeedRows(items: readonly GoogleFeedItem[] = chatGptFeedItems()): ChatGptFeedRow[] {
   return items.map(chatGptRow);
 }
 

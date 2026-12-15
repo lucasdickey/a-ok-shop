@@ -3,9 +3,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import sharp from "sharp";
 import { getAllProducts } from "@/app/lib/catalog";
-import { buildChatGptFeedJsonl, CHATGPT_FEED_PATH, chatGptFeedRows, type ChatGptFeedRow } from "@/app/lib/chatgpt-feed";
+import {
+  buildChatGptFeedJsonl,
+  CHATGPT_FEED_PATH,
+  chatGptFeedItems,
+  chatGptFeedRows,
+  type ChatGptFeedRow,
+} from "@/app/lib/chatgpt-feed";
 import { isFairMade, listedForAgents } from "@/app/lib/fair-made";
-import { googleFeedItems } from "@/app/lib/google-feed";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS } from "@/app/lib/shipping";
 import { SITE_URL } from "@/app/lib/site";
 import { sizesOnSale } from "@/app/lib/sizes";
@@ -68,11 +73,11 @@ function variantOf(row: ChatGptFeedRow) {
   return (size && inColor.find((node) => optionOf(node, "size") === size)) || inColor.find((node) => node.availableForSale) || inColor[0];
 }
 
-test("the feed has a row for every colour and size the Google feed lists, and no more", () => {
+test("the feed has a row for every colour and size the Google feed lists, drawn mockups kept, and no more", () => {
   assert.ok(rows.length > 100, `${rows.length} rows`);
   assert.deepEqual(
     rows.map((row) => row.item_id),
-    googleFeedItems().map((item) => item.id)
+    chatGptFeedItems().map((item) => item.id)
   );
 });
 
@@ -245,7 +250,7 @@ test("every photo is a JPEG or PNG, the formats OpenAI names, and the file it li
 });
 
 test("each WebP photo is shown as its own JPEG copy, at the size Google's feed gives it; Google's feed keeps the WebP", async () => {
-  const items = googleFeedItems();
+  const items = chatGptFeedItems();
   assert.equal(items.length, rows.length);
   const checked = new Set<string>();
   for (const [index, row] of rows.entries()) {
