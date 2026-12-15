@@ -6,6 +6,7 @@ import { listedForAgents } from "@/app/lib/fair-made";
 import {
   buildGoogleFeedXml,
   googleFeedItems,
+  googleTitle,
   isDrawnMockup,
   MIN_PHOTO_PX,
   ONE_SIZE,
@@ -256,7 +257,7 @@ test("the route serves RSS 2.0 in Google's namespace, one escaped item per feed 
 
 test("titles and descriptions with XML's special characters come out escaped", () => {
   const [first] = items;
-  const xml = buildGoogleFeedXml([{ ...first, title: `Tee <"Q&A"> 'x'`, description: "A & B" }]);
+  const xml = buildGoogleFeedXml([{ ...first, googleTitle: `Tee <"Q&A"> 'x'`, description: "A & B" }]);
   assert.ok(xml.includes("<g:title>Tee &lt;&quot;Q&amp;A&quot;&gt; &apos;x&apos;</g:title>"));
   assert.ok(xml.includes("<g:description>A &amp; B</g:description>"));
 });
@@ -305,4 +306,92 @@ test("a colour shown only in drawn mockups comes back once the catalog holds a p
   assert.ok(red.length > 0);
   // Never another colour's photo in the meantime.
   for (const item of red) assert.ok(item.imageLink.endsWith("/images/products/a-ok-refusal-tee-red.webp"));
+});
+
+/** The garment word each catalog product type must show in its Google title. */
+const GARMENT_BY_TYPE: Record<string, string> = { "T-Shirts": "T-Shirt", Hoodies: "Hoodie", Sweatshirts: "Sweatshirt", Hats: "Cap" };
+
+test("every Google title says what the item is, within Google's title rules", () => {
+  for (const item of items) {
+    const title = item.googleTitle;
+    const product = productOf(item)!;
+    assert.ok(title.length > 0 && title.length <= 150, `${title}: fits 150 characters`);
+    assert.ok(title.length <= 70, `${title}: the part Google shows carries the whole title`);
+    assert.ok(title.startsWith("A-OK "), `${title}: brand first`);
+    const garment = GARMENT_BY_TYPE[product.productType];
+    assert.ok(garment, `${product.productType} has a garment word`);
+    assert.match(title, new RegExp(`\\b${garment}\\b`), `${title}: says it is a ${garment}`);
+    for (const other of Object.values(GARMENT_BY_TYPE).filter((word) => word !== garment)) {
+      assert.doesNotMatch(title, new RegExp(`\\b${other}\\b`), `${title}: names no other garment`);
+    }
+    assert.ok(title.endsWith(`, ${item.color}`), `${title}: ends with its colour`);
+    assert.notEqual(title, title.toUpperCase(), `${title}: not all caps`);
+    assert.doesNotMatch(title, /[|!]/, `${title}: no pipes or exclamation marks`);
+    assert.doesNotMatch(title, /\b(sale|free|shipping|discount|off|deal|cheap|best|buy)\b|%/i, `${title}: nothing promotional`);
+    assert.doesNotMatch(title, /all-over/i, `${title}: no all-over print claim`);
+    // Never a size: the size attribute carries it.
+    for (const size of CLOTHING_SIZES) assert.doesNotMatch(title, new RegExp(`(^|[\\s,(])${size}([\\s,)]|$)`), `${title}: names no size`);
+    const words = title.toLowerCase().match(/[a-z0-9.-]+/g) ?? [];
+    for (const word of words) {
+      if (word.length > 3 && !["a-ok"].includes(word)) {
+        assert.ok(words.filter((other) => other === word).length <= 2, `${title}: "${word}" is not stuffed`);
+      }
+    }
+  }
+  // Every colour and size of a product shares its colour's title; the size attribute tells them apart.
+  const byColor = new Map<string, Set<string>>();
+  for (const item of items) {
+    const groupKey = `${item.itemGroupId}|${item.color}`;
+    byColor.set(groupKey, (byColor.get(groupKey) ?? new Set()).add(item.googleTitle));
+  }
+  for (const [groupKey, titles] of Array.from(byColor)) assert.equal(titles.size, 1, `${groupKey}: one title per colour`);
+});
+
+test("Google titles come from the catalog's SEO titles", () => {
+  const product = (handle: string) => {
+    const found = getAllProducts().find((candidate) => candidate.handle === handle);
+    assert.ok(found, handle);
+    return found;
+  };
+  const examples: Array<[string, string, string]> = [
+    // A product title with a dash and no brand: the SEO title's head and phrase replace it.
+    ["mixture-of-apes-finetuned-personalities-tee", "Yellow", "A-OK Mixture of Apes T-Shirt, Mixture of Experts Satire, Yellow"],
+    ["a-ok-baby-ape-little-operator", "White", "A-OK Little Operator Baby Ape Graphic T-Shirt, White"],
+    ["a-ok-the-typewriter", "Black", "A-OK Hallucinated Keystrokes T-Shirt, Typewriter AI Satire, Black"],
+    // The brand last in the SEO title: its other part is the head.
+    ["a-ok-long-context-tee", "Navy", "A-OK Long Context T-Shirt for People Who Work With LLMs, Navy"],
+    // A phrase that is only the brand's name is left out.
+    ["a-ok-blueprint-sweatshirt", "Team Royal", "A-OK Blueprint Sweatshirt, Team Royal"],
+    ["a-ok-escape-key-hoodie", "Black", "A-OK Escape Key Hoodie, AI Satire, Black"],
+    ["a-ok-cap", "Khaki", "A-OK Cap, Embroidered Washed Cotton, Khaki"],
+  ];
+  for (const [handle, color, expected] of examples) assert.equal(googleTitle(product(handle), color), expected, handle);
+  // A product sold in one colour only has no colour to add.
+  assert.equal(googleTitle(product("a-ok-the-typewriter")), "A-OK Hallucinated Keystrokes T-Shirt, Typewriter AI Satire");
+});
+
+test("a product with no usable SEO title gets brand, name, garment and colour", () => {
+  const tee = getAllProducts().find((product) => product.productType === "T-Shirts" && /[A-Z]{4}/.test(product.title))!;
+  assert.ok(tee, "an all-caps tee title to try");
+  const bare = { ...tee, title: "A-OK GLITCHED VECTORS TEE", seo: undefined };
+  assert.equal(googleTitle(bare, "Black"), "A-OK Glitched Vectors T-Shirt, Black");
+  // An SEO title naming another garment is not trusted.
+  const wrong = { ...bare, seo: { title: "A-OK Glitched Vectors Hoodie | Glitch Art" } };
+  assert.equal(googleTitle(wrong, "Black"), "A-OK Glitched Vectors T-Shirt, Black");
+  // A subtitle after a dash stays out of the name.
+  const dashed = { ...bare, title: "Baby Ape — Little Operator", seo: { title: "" } };
+  assert.equal(googleTitle(dashed, "White"), "A-OK Baby Ape T-Shirt, White");
+  const sweatshirt = { ...bare, productType: "Sweatshirts", title: "A-OK Blueprint Sweatshirt", seo: undefined };
+  assert.equal(googleTitle(sweatshirt, "Team Royal"), "A-OK Blueprint Sweatshirt, Team Royal");
+});
+
+test("the XML gives Google the descriptive title, and the plain title stays for the ChatGPT feed", () => {
+  const xml = buildGoogleFeedXml(items);
+  for (const item of items.slice(0, 50)) {
+    assert.ok(xml.includes(`<g:title>${item.googleTitle.replace(/&/g, "&amp;")}</g:title>`), item.googleTitle);
+    const product = productOf(item)!;
+    const named = [item.color, item.checkout.size].filter(Boolean).join(", ");
+    assert.equal(item.title, `${product.title} (${named})`.slice(0, 150), "the plain title is unchanged");
+  }
+  assert.equal((xml.match(/<g:title>/g) ?? []).length, items.length);
 });

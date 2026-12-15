@@ -40,7 +40,10 @@ const CATEGORY = {
 
 export type GoogleFeedItem = {
   id: string;
+  /** The plain name with colour and size, "Hallucinated Keystrokes Tee (Black, M)": the ChatGPT feed's title. */
   title: string;
+  /** What Google's feed calls the item (googleTitle, below): brand, design, garment, phrase, colour. */
+  googleTitle: string;
   description: string;
   link: string;
   imageLink: string;
@@ -97,6 +100,80 @@ function plainText(text: string): string {
 
 function isHat(product: SimpleProduct): boolean {
   return [product.productType, ...product.tags].some((value) => /\b(hats?|caps?)\b/i.test(value));
+}
+
+/** What a product is, in the words shoppers search for, by the catalog's product type. */
+const GARMENTS = [
+  { name: "T-Shirt", type: /\bt-?shirts?\b/i, words: /\b(tee|t-shirt|shirt)\b/i },
+  { name: "Hoodie", type: /hoodie/i, words: /\bhoodie\b/i },
+  { name: "Sweatshirt", type: /sweatshirt/i, words: /\bsweatshirt\b/i },
+  { name: "Cap", type: /\bcaps?\b/i, words: /\bcap\b/i },
+  { name: "Hat", type: /\bhats?\b/i, words: /\bhat\b/i },
+] as const;
+
+type Garment = (typeof GARMENTS)[number];
+
+/** The garment a product is: its product type first, then its title and tags (the cap's type is "Hats"). */
+function garmentOf(product: SimpleProduct): Garment | undefined {
+  const byType = GARMENTS.find((garment) => garment.type.test(product.productType));
+  if (byType && byType.name !== "Hat") return byType;
+  return GARMENTS.find((garment) => garment.name === "Cap" && [product.title, ...product.tags].some((v) => garment.type.test(v))) ?? byType;
+}
+
+/** Parts of a catalog SEO title that only repeat the brand, which the title already opens with. */
+const BRAND_ONLY = /^(a-ok|apes on keys)$/i;
+const BRAND_WORDS = /\b(a-ok|apes on keys)\b/gi;
+/** A garment word that closes a descriptive phrase ("Glitch Art AI Satire T-Shirt"), already said in the title. */
+const TRAILING_GARMENT = /\s*\b(t-shirt|tee|shirt|hoodie|sweatshirt|crewneck|cap|hat)$/i;
+
+/** "GLITCHED VECTORS" → "Glitched Vectors"; a name with any lower-case letter is kept as written. */
+function unshout(text: string): string {
+  if (/[a-z]/.test(text)) return text;
+  return text.toLowerCase().replace(/(^|[\s-])([a-z])/g, (_, start: string, letter: string) => start + letter.toUpperCase());
+}
+
+/** The design's name from the product title: no brand, no garment word, no subtitle after a dash. */
+function designName(product: SimpleProduct): string {
+  const name = product.title
+    .split(/\s+[—–]\s+/)[0]
+    .replace(/^a-ok\b[\s-]*/i, "")
+    .replace(TRAILING_GARMENT, "")
+    .trim();
+  return unshout(name || product.title);
+}
+
+/**
+ * The title Google's feed gives an item, which Google matches shopping searches on: brand, design, what the
+ * item is, a short descriptive phrase where the catalog's SEO title gives one, then the colour. Never a size
+ * (the size attribute carries it), and nothing the catalog doesn't say.
+ *
+ * Built from the SEO title ("A-OK Glitched Vectors Tee | Glitch Art AI Satire T-Shirt" → "A-OK Glitched
+ * Vectors T-Shirt, Glitch Art AI Satire, Black"): its first part that names the product's own garment, and no
+ * other, is the head; the next part that adds words is the phrase. A product with no such SEO title gets brand,
+ * design name and garment ("A-OK Hallucinated Keystrokes T-Shirt, Black"). No pipes, no all-caps, at most
+ * Google's 150 characters. The ChatGPT feed keeps the plain item title.
+ */
+export function googleTitle(product: SimpleProduct, color?: string): string {
+  const garment = garmentOf(product);
+  const parts = (product.seo?.title ?? "")
+    .split("|")
+    .map((part) => part.replace(/\s+/g, " ").trim())
+    .filter((part) => part && !BRAND_ONLY.test(part));
+  const namesGarment = (part: string) =>
+    !!garment && garment.words.test(part) && !GARMENTS.some((other) => other !== garment && other.words.test(part));
+  const headIndex = parts.findIndex(namesGarment);
+
+  let head = `A-OK ${designName(product)}${garment ? ` ${garment.name}` : ""}`;
+  let phrase = "";
+  if (headIndex >= 0) {
+    head = `A-OK ${unshout(parts[headIndex].replace(/^a-ok\b\s*/i, "")).replace(/\btee\b/gi, "T-Shirt")}`;
+    phrase =
+      parts
+        .filter((_, index) => index !== headIndex)
+        .map((part) => part.replace(BRAND_WORDS, " ").replace(/\s+/g, " ").trim().replace(TRAILING_GARMENT, "").trim())
+        .find((part) => part && !head.toLowerCase().includes(part.toLowerCase())) ?? "";
+  }
+  return [head, phrase, color].filter(Boolean).join(", ").slice(0, 150);
 }
 
 /** Google's smallest photo, in px on each side, from 31 January 2027. */
@@ -187,6 +264,7 @@ function itemsFor(product: SimpleProduct, drawnMockups: boolean): GoogleFeedItem
       items.push({
         id: size && !optionOf(variant, "size") ? `${variantTail}-${size}` : variantTail,
         title: (named ? `${product.title} (${named})` : product.title).slice(0, 150),
+        googleTitle: googleTitle(product, color),
         description,
         link,
         imageLink: photos.main,
@@ -237,7 +315,7 @@ const tag = (name: string, value: string) => `<${name}>${escapeXml(value)}</${na
 function itemXml(item: GoogleFeedItem): string {
   const lines = [
     tag("g:id", item.id),
-    tag("g:title", item.title),
+    tag("g:title", item.googleTitle),
     tag("g:description", item.description),
     tag("g:link", item.link),
     tag("g:image_link", item.imageLink),
