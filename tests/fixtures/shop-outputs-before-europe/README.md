@@ -154,3 +154,7 @@ and a fair-made blank are in: its 4 values (quote, Stripe session, agent guide a
 llms.txt changed, dropping only its name from the express line's "isn't offered on orders with" (it was
 never listed there, its maker being on no labour list). 1 value changed, 4 left; nothing else. When it
 returns, save the outputs again: the same 4 come back and llms.txt takes its name back.
+
+Refreshed again when the Refusal tee's Green took the design tool's model photo in place of its drawn
+mockup, so Google's feed lists it: only its agent guide changed, the Green photo's description now
+"Green A-OK Refusal Tee, worn by a model"; nothing else.

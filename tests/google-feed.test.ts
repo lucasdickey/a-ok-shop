@@ -280,9 +280,10 @@ test("no photo in Google's feed is a drawn mockup: a colour shown only in them w
     const photo = photosOf(productOf(item)!).find((node) => item.imageLink.endsWith(node.url));
     assert.ok(photo && isDrawnMockup(photo), `${item.title} leaves only for its drawn photo`);
   }
-  for (const handle of ["a-ok-refusal-tee", "a-ok-cap"]) {
-    assert.equal(items.some((item) => productOf(item)?.handle === handle), false, `${handle} waits for a photo`);
-  }
+  assert.equal(items.some((item) => productOf(item)?.handle === "a-ok-cap"), false, "a-ok-cap waits for a photo");
+  // Refusal's Green has a model photo; its other colours wait for one.
+  const refusalColors = new Set(items.filter((item) => productOf(item)?.handle === "a-ok-refusal-tee").map((item) => item.color));
+  assert.deepEqual(Array.from(refusalColors), ["Green"]);
   assert.ok(isDrawnMockup({ altText: "Drawn mockup of the Green A-OK Refusal Tee, not a photo" }));
   assert.ok(!isDrawnMockup({ altText: "Green A-OK Refusal Tee on a model" }));
   assert.ok(!isDrawnMockup({ altText: null }));
@@ -290,18 +291,18 @@ test("no photo in Google's feed is a drawn mockup: a colour shown only in them w
 
 test("a colour shown only in drawn mockups comes back once the catalog holds a photo", () => {
   const tee = getAllProducts().find((product) => product.handle === "a-ok-refusal-tee")!;
-  const greenOf = (product: typeof tee) => googleFeedItems([product]).filter((item) => item.color === "Green");
-  assert.equal(greenOf(tee).length, 0);
+  const redOf = (product: typeof tee) => googleFeedItems([product]).filter((item) => item.color === "Red");
+  assert.equal(redOf(tee).length, 0);
   const photographed = {
     ...tee,
     images: {
       edges: tee.images.edges.map(({ node }) =>
-        node.color === "Green" ? { node: { ...node, altText: "Green A-OK Refusal Tee on a model" } } : { node }
+        node.color === "Red" ? { node: { ...node, altText: "Red A-OK Refusal Tee, worn by a model" } } : { node }
       ),
     },
   };
-  const green = greenOf(photographed);
-  assert.ok(green.length > 0);
+  const red = redOf(photographed);
+  assert.ok(red.length > 0);
   // Never another colour's photo in the meantime.
-  for (const item of green) assert.ok(item.imageLink.endsWith("/images/products/a-ok-refusal-tee-green.webp"));
+  for (const item of red) assert.ok(item.imageLink.endsWith("/images/products/a-ok-refusal-tee-red.webp"));
 });
