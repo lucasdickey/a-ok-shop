@@ -17,7 +17,9 @@ import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
  * prices every item through checkout.
  *
  * Photos are at least 500 px a side, as Google asks from 31 January 2027; a colour whose own photos
- * are all smaller stays out until a large enough one is in the catalog. Descriptions leave out any
+ * are all smaller stays out until a large enough one is in the catalog. Drawn mockups stay out of
+ * Google's feed too (isDrawnMockup, below): a colour shown only in them waits for a photo the same way.
+ * The ChatGPT feed, built from these items, keeps them (app/lib/chatgpt-feed.ts). Descriptions leave out any
  * sentence about shipping, as Google asks; the shipping attributes below carry it instead.
  *
  * Shipping is the US rule checkout charges for one item: the flat rate below the free-shipping
@@ -109,22 +111,35 @@ type Photo = SimpleProduct["images"]["edges"][number]["node"];
 const largeEnough = (photo: Photo) => (photo.width ?? 0) >= MIN_PHOTO_PX && (photo.height ?? 0) >= MIN_PHOTO_PX;
 
 /**
+ * A drawn mockup, as the catalog marks one in its alt text ("Drawn mockup of the Green A-OK Refusal Tee,
+ * not a photo"). Most carry a burned-in "DRAWN MOCKUP · NOT A PHOTO" label, and Google's image rules turn
+ * away text over a product photo, and drawings of products outside hardware and vehicle parts.
+ */
+export const isDrawnMockup = (photo: { altText?: string | null }) => /^drawn mockup\b/i.test(photo.altText ?? "");
+
+/**
  * The product's photo in this colour (as Stripe's page picks it), then its other photos in that colour,
  * each at least MIN_PHOTO_PX a side and listed once. A colour with photos of its own is shown only in
- * them: while none is large enough, the colour is left out (null), never shown in another colour's photo.
+ * them: while none will do, the colour is left out (null), never shown in another colour's photo.
+ * Without drawn mockups, a drawn one never does.
  */
-function photosFor(product: SimpleProduct, color: string | undefined): { main: string; more: string[] } | null {
+function photosFor(
+  product: SimpleProduct,
+  color: string | undefined,
+  drawnMockups: boolean
+): { main: string; more: string[] } | null {
   const photos = product.images.edges.map((edge) => edge.node).filter((photo) => photo.url);
+  const usable = (photo: Photo) => largeEnough(photo) && (drawnMockups || !isDrawnMockup(photo));
   const own = photos.filter((photo) => color && photo.color === color && !photo.presentation);
   const main = own.length
-    ? own.find(largeEnough)
-    : photos.find((photo) => !photo.presentation && largeEnough(photo)) || photos.find(largeEnough);
+    ? own.find(usable)
+    : photos.find((photo) => !photo.presentation && usable(photo)) || photos.find(usable);
   if (!main) return null;
   const mainUrl = absoluteUrl(main.url);
   const more = Array.from(
     new Set(
       photos
-        .filter((photo) => photo !== main && largeEnough(photo) && (!color || photo.color === color))
+        .filter((photo) => photo !== main && usable(photo) && (!color || photo.color === color))
         .map((photo) => absoluteUrl(photo.url))
     )
   )
@@ -134,7 +149,7 @@ function photosFor(product: SimpleProduct, color: string | undefined): { main: s
 }
 
 /** One product's items: every colour on sale, in every size checkout takes in that colour. */
-function itemsFor(product: SimpleProduct): GoogleFeedItem[] {
+function itemsFor(product: SimpleProduct, drawnMockups: boolean): GoogleFeedItem[] {
   if (!product.availableForSale) return [];
   const clothing = isClothing(product.productType, product.tags);
   // Apparel only: Google's clothing attributes below would be untrue of anything else.
@@ -152,7 +167,7 @@ function itemsFor(product: SimpleProduct): GoogleFeedItem[] {
 
   for (const color of colors) {
     const inColor = onSale.filter((node) => optionOf(node, "color") === color);
-    const photos = photosFor(product, color);
+    const photos = photosFor(product, color, drawnMockups);
     if (!photos || inColor.length === 0) continue;
     const link = color
       ? `${SITE_URL}/products/${product.handle}?color=${encodeURIComponent(color)}`
@@ -197,9 +212,15 @@ function itemsFor(product: SimpleProduct): GoogleFeedItem[] {
   return items;
 }
 
-/** Every item the Google feed lists, newest product first. */
-export function googleFeedItems(products: readonly SimpleProduct[] = getAllProducts()): GoogleFeedItem[] {
-  return listedForAgents(products).flatMap(itemsFor);
+/**
+ * Every item the Google feed lists, newest product first. With drawnMockups, a colour shown only in
+ * drawn mockups is listed too (the ChatGPT feed's choice); Google's feed leaves it out.
+ */
+export function googleFeedItems(
+  products: readonly SimpleProduct[] = getAllProducts(),
+  { drawnMockups = false }: { drawnMockups?: boolean } = {}
+): GoogleFeedItem[] {
+  return listedForAgents(products).flatMap((product) => itemsFor(product, drawnMockups));
 }
 
 function escapeXml(value: string): string {

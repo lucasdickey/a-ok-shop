@@ -61,6 +61,7 @@ import {
 } from "./lib/config.ts";
 import { distillTaste, judgeDrafts, judgeKeying, judgeLightInk, judgeMockups, writeBriefs, writeProductCopy, type FeedbackLine, type Redo, type StyleScores } from "./lib/claude.ts";
 import { AstraUnavailable, allOverMockup, illustrate, lightInk, mockup } from "./lib/astra.ts";
+import { AI_GENERATED, markPhoto } from "./lib/ai-photo.ts";
 import { allMerch, printfulDesign, syncToArchive, type ArchiveWork } from "./lib/printfiles.ts";
 import { upscale } from "./lib/upscale.ts";
 import {
@@ -871,7 +872,8 @@ async function printAllOver(record: Run, pick: { d: Draft; garments: GarmentKind
     for (const { p, photo } of shots) {
       if (!photo.image) continue;
       photo.web = `web/allover-${p.garment}-${photo.view}.webp`;
-      fs.writeFileSync(path.join(dir, photo.web), await renderer.render({ kind: "cover", image: `/merch/${merchId}/${photo.image}`, ...PHOTO, format: "webp", quality: 0.9, focusY: 0.35 }));
+      // Drawn by GPT-6-Astra, so marked as made by an image model, as Google Merchant Center asks (lib/ai-photo.ts).
+      fs.writeFileSync(path.join(dir, photo.web), markPhoto(await renderer.render({ kind: "cover", image: `/merch/${merchId}/${photo.image}`, ...PHOTO, format: "webp", quality: 0.9, focusY: 0.35 }), AI_GENERATED));
     }
     const needCopy = allOver.filter((p) => !p.copy && !p.sold);
     if (needCopy.length) {
@@ -1206,7 +1208,8 @@ async function printMerch(options: Options): Promise<void> {
       for (const m of merch.products.flatMap((p) => p.mockups.map((x) => ({ p, x })))) {
         if (!m.x.image || !(m.p.colors ?? SHOP_COLORS).includes(m.x.color)) continue;
         m.x.web = `web/${m.p.garment}-${m.x.color.toLowerCase()}.webp`;
-        fs.writeFileSync(path.join(dir, m.x.web), await renderer.render({ kind: "cover", image: `/merch/${merch.id}/${m.x.image}`, ...PHOTO, format: "webp", quality: 0.9, focusY: 0.35 }));
+        // Drawn by GPT-6-Astra, so marked as made by an image model, as Google Merchant Center asks (lib/ai-photo.ts).
+        fs.writeFileSync(path.join(dir, m.x.web), markPhoto(await renderer.render({ kind: "cover", image: `/merch/${merch.id}/${m.x.image}`, ...PHOTO, format: "webp", quality: 0.9, focusY: 0.35 }), AI_GENERATED));
       }
       const needCopy = merch.products.filter((p) => !p.copy && !p.sold);
       if (needCopy.length) {
@@ -1331,7 +1334,8 @@ async function sell(options: Options): Promise<void> {
       const images = product.mockups.filter((m) => (product.colors ?? SHOP_COLORS).includes(m.color)).map((m) => {
         const relative = `${PRODUCT_IMAGE_DIR}/${copy.handle}-${m.color.toLowerCase()}.webp`;
         fs.mkdirSync(path.dirname(path.join(SITE_DIR, relative)), { recursive: true });
-        fs.copyFileSync(path.join(merchDir(merch.id), m.web as string), path.join(SITE_DIR, relative));
+        // Marked here too, for photos printed before chaos print marked them; a marked photo is copied as it is.
+        fs.writeFileSync(path.join(SITE_DIR, relative), markPhoto(fs.readFileSync(path.join(merchDir(merch.id), m.web as string)), AI_GENERATED));
         paths.push(relative);
         return { color: m.color, url: `/${relative.replace(/^public\//, "")}`, ...PHOTO };
       });
@@ -1349,7 +1353,7 @@ async function sell(options: Options): Promise<void> {
       const images = product.photos.map((photo) => {
         const relative = `${PRODUCT_IMAGE_DIR}/${copy.handle}-${photo.view}.webp`;
         fs.mkdirSync(path.dirname(path.join(SITE_DIR, relative)), { recursive: true });
-        fs.copyFileSync(path.join(merchDir(merch.id), photo.web as string), path.join(SITE_DIR, relative));
+        fs.writeFileSync(path.join(SITE_DIR, relative), markPhoto(fs.readFileSync(path.join(merchDir(merch.id), photo.web as string)), AI_GENERATED));
         paths.push(relative);
         return { color: ALL_OVER_COLOR, url: `/${relative.replace(/^public\//, "")}`, ...PHOTO, alt: `${copy.title}, all-over print, ${photo.view} on a model` };
       });
