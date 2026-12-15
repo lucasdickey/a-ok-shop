@@ -1,3 +1,5 @@
+import { openEuropeCountries } from "@/app/lib/europe";
+import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
 import { absoluteUrl, SITE_URL } from "@/app/lib/site";
 
 /*
@@ -15,6 +17,8 @@ import { absoluteUrl, SITE_URL } from "@/app/lib/site";
  * the shop's own profiles that the footer already links: X, YouTube and the Apes On Keys site (the
  * footer's About). The logo is the round A-OK badge that the brand guide names as the logo.
  * `legalName` is the company that runs the shop, as the owner gave it: A-OK is its trading name.
+ * `hasMerchantReturnPolicy` is the shop's returns rule, the same one every product's offer carries
+ * (noReturnsPolicyJsonLd below): Google reads a store's policy for any offer that lacks its own.
  */
 
 export const SITE_DISPLAY_NAME = "A-OK";
@@ -26,6 +30,21 @@ export const SITE_PROFILES = [
   "https://www.youtube.com/@apesonkeys",
   "https://apesonkeys.com",
 ] as const;
+
+/**
+ * The shop's returns rule for search engines, as the Terms (section 6) and /returns state it: each item
+ * is printed to order, so no returns or exchanges. A damaged, misprinted or wrong item is refunded on a
+ * photo, which schema.org has no field for; /returns says it. `countries` are the places the policy
+ * covers: where the offer, or the shop, ships.
+ */
+export function noReturnsPolicyJsonLd(countries: readonly string[]) {
+  return {
+    "@type": "MerchantReturnPolicy",
+    applicableCountry: [...countries],
+    returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+    url: `${SITE_URL}/returns`,
+  } as const;
+}
 
 /** The home page's WebSite and OnlineStore data, as one schema.org graph. */
 export function siteJsonLd() {
@@ -51,6 +70,8 @@ export function siteJsonLd() {
         url: home,
         logo: absoluteUrl(SITE_LOGO_PATH),
         sameAs: [...SITE_PROFILES],
+        // Every place the shop ships: the US and Canada, and a European country once its setting is on.
+        hasMerchantReturnPolicy: noReturnsPolicyJsonLd([...SHIPPING_COUNTRIES, ...openEuropeCountries()]),
       },
     ],
   };
