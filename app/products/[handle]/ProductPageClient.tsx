@@ -196,6 +196,7 @@ export function ProductDetails({
   onColorChange,
   sizeChart,
   setLine = null,
+  initialSize,
   restoreChoice = false,
 }: {
   product: any;
@@ -214,6 +215,8 @@ export function ProductDetails({
    * as after Stripe's Back arrow. False when the address names a colour, which then wins.
    */
   restoreChoice?: boolean;
+  /** The size the address names, chosen from the start where the colour sells it (a Google feed item's own size). */
+  initialSize?: string;
   selectedImageIndex: number;
   selectedColor: string | null;
   /** Called when a color is chosen, so the gallery can show that color's photo. */
@@ -223,7 +226,7 @@ export function ProductDetails({
   /** The line on sets (app/lib/sets.ts), for a product that goes in one; null otherwise. */
   setLine?: string | null;
 }) {
-  const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [selectedSize, setSelectedSize] = useState<string | null>(initialSize ?? null);
 
   const handleSizeSelect = (size: string) => {
     setSelectedSize(size);
@@ -493,6 +496,7 @@ export function ProductPageContent({
   colorOptions,
   colorAvailability,
   requestedColor,
+  requestedSize,
   goesWith = [],
   sizeChart = null,
   setLine = null,
@@ -510,6 +514,8 @@ export function ProductPageContent({
   colorAvailability: Record<string, boolean>;
   /** Color to open on, e.g. the one a shop tile showed (?color=Blue). */
   requestedColor?: string;
+  /** Size to open on, as a Google feed item's link names it (?size=XS); one not sold in the colour is ignored. */
+  requestedSize?: string;
   /** Other products that go with this one (app/lib/goes-with.ts). */
   goesWith?: GoesWithCard[];
   /** Printful's measurements for this garment, when it is known (app/lib/size-charts.ts). */
@@ -623,6 +629,7 @@ export function ProductPageContent({
           onColorChange={showColor}
           sizeChart={sizeChart}
           setLine={setLine}
+          initialSize={requestedSize}
           restoreChoice={!(requestedColor && colorOptions?.includes(requestedColor))}
         />
       </div>

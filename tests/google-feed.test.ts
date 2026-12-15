@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import productCatalog from "../product-catalog.json";
 import { AGENT_ONLY_TAG, getAllProducts, getAgentProducts } from "@/app/lib/catalog";
 import { listedForAgents } from "@/app/lib/fair-made";
@@ -200,7 +201,7 @@ test("each item carries Google's apparel attributes within Google's limits", () 
     assert.ok(item.id.length <= 50, `id ${item.id} fits 50 characters`);
     assert.ok(item.title.length <= 150 && item.description.length > 0 && item.description.length <= 5000);
     assert.ok(!/<[^>]+>/.test(item.description), `${item.title}: description is plain text`);
-    assert.match(item.link, /^https?:\/\/[^/]+\/products\/[a-z0-9-]+(\?color=[^&]+)?$/);
+    assert.match(item.link, /^https?:\/\/[^/]+\/products\/[a-z0-9-]+(\?color=[^&]+(&size=[^&]+)?)?$/);
     assert.match(item.imageLink, /^https?:\/\//);
     assert.ok(item.additionalImageLinks.length <= 10);
     for (const url of item.additionalImageLinks) assert.match(url, /^https?:\/\//);
@@ -219,6 +220,9 @@ test("each item carries Google's apparel attributes within Google's limits", () 
     );
     if (photo) assert.ok(item.imageLink.endsWith(photo.node.url), `${item.title}: photo in its colour`);
     assert.ok(item.link.includes(`/products/${product.handle}?color=${encodeURIComponent(item.color!)}`));
+    // The link opens the item's own size too, so Google lands on the very variant it lists.
+    const sizePart = item.size === ONE_SIZE ? "" : `&size=${encodeURIComponent(item.size)}`;
+    assert.ok(item.link.endsWith(`?color=${encodeURIComponent(item.color!)}${sizePart}`), `${item.title}: link ${item.link}`);
     assert.equal(item.itemGroupId, product.id.split("/").pop());
   }
 });
@@ -412,4 +416,15 @@ test("the XML gives Google the descriptive title, and the plain title stays for 
     assert.equal(item.title, `${product.title} (${named})`.slice(0, 150), "the plain title is unchanged");
   }
   assert.equal((xml.match(/<g:title>/g) ?? []).length, items.length);
+});
+
+test("a product page opens on the size its address names, as each item's link gives it", () => {
+  // Tests can't load the page's .tsx, so read its source: the address's size reaches the size picker as its start.
+  const page = readFileSync("app/products/[handle]/page.tsx", "utf8");
+  const client = readFileSync("app/products/[handle]/ProductPageClient.tsx", "utf8");
+  assert.match(page, /requestedSize=\{typeof searchParams\.size === "string" \? searchParams\.size : undefined\}/);
+  assert.match(client, /initialSize=\{requestedSize\}/);
+  assert.match(client, /useState<string \| null>\(initialSize \?\? null\)/);
+  // A size the colour doesn't sell counts as no choice, so the picker falls back to its default.
+  assert.match(client, /const chosenSize = selectedSize && colorSizes\.includes\(selectedSize\) \? selectedSize : null;/);
 });
