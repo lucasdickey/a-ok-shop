@@ -13,12 +13,16 @@
  *
  * `chaos sell` runs the first with the phone copies (scripts/chaos-monkeys/lib/publish.ts); tests/chatgpt-feed.test.ts
  * runs the check. Making copies needs sharp (a development package); the check needs none.
+ *
+ * A photo marked as made by an image model (scripts/chaos-monkeys/lib/ai-photo.ts) passes its mark to its copy, as
+ * converting would otherwise drop it.
  */
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { googleFeedItems } from "@/app/lib/google-feed";
+import { AI_EDITED, AI_GENERATED, digitalSourceType, markJpeg, type AiSource } from "./chaos-monkeys/lib/ai-photo";
 
 export const PHOTO_DIR = "public/images/products";
 export const FEED_PHOTO_DIR = "public/images/feed-photos";
@@ -73,10 +77,12 @@ export function checkFeedPhotos(root: string, needed: readonly string[] = feedWe
   return problems;
 }
 
-/** The photo as a JPEG of the same size, on white where it is see-through. */
+/** The photo as a JPEG of the same size, on white where it is see-through, with the photo's image-model mark if it has one. */
 export async function jpegCopy(source: Buffer): Promise<Buffer> {
   const sharp = (await import("sharp")).default;
-  return sharp(source).flatten({ background: "#ffffff" }).toColourspace("srgb").jpeg({ quality: QUALITY, mozjpeg: true }).toBuffer();
+  const copy = await sharp(source).flatten({ background: "#ffffff" }).toColourspace("srgb").jpeg({ quality: QUALITY, mozjpeg: true }).toBuffer();
+  const mark = digitalSourceType(source);
+  return mark === AI_GENERATED || mark === AI_EDITED ? markJpeg(copy, mark as AiSource) : copy;
 }
 
 export type MadeFeedPhotos = { photos: number; made: string[]; removed: string[] };
