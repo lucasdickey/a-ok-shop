@@ -62,8 +62,9 @@ type ShippingEntry = {
  */
 export function productSearchData(html: string): { price?: string; problems: string[] } {
   const blocks = Array.from(html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g), (m) => m[1]);
-  const product = blocks.map((text) => JSON.parse(text)).find((data) => data?.["@type"] === "Product");
-  const offer = product?.offers;
+  // One Product, or a ProductGroup whose variants each carry an offer (buildProductJsonLd): read its first.
+  const product = blocks.map((text) => JSON.parse(text)).find((data) => ["Product", "ProductGroup"].includes(data?.["@type"]));
+  const offer = product?.["@type"] === "ProductGroup" ? product.hasVariant?.[0]?.offers : product?.offers;
   const shipping = asList<ShippingEntry>(offer?.shippingDetails);
   if (!offer?.price || shipping.length === 0) return { problems: ["no product search data with price and shipping"] };
   const problems: string[] = [];

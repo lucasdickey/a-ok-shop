@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildProductJsonLd, productUrl } from "@/app/lib/agent-docs";
+import { buildProductJsonLd, productJsonLdOffers, productUrl, type ProductOfferJsonLd } from "@/app/lib/agent-docs";
+import { googleFeedItems, isDrawnMockup } from "@/app/lib/google-feed";
 import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import {
   expressFor,
@@ -32,8 +33,10 @@ type Detail = {
   deliveryTime: { businessDays: { dayOfWeek: string[] }; handlingTime: Range; transitTime: Range };
 };
 
-const detailsOf = (handle: string): Detail[] =>
-  [buildProductJsonLd(getProductByHandle(handle)!).offers.shippingDetails].flat() as Detail[];
+/** Every offer on a product's page: its one, or one per colour and size (a ProductGroup's variants). */
+const offersOf = (handle: string): ProductOfferJsonLd[] => productJsonLdOffers(buildProductJsonLd(getProductByHandle(handle)!));
+/** The first offer's shipping options. */
+const detailsOf = (handle: string): Detail[] => offersOf(handle)[0].shippingDetails as Detail[];
 
 const OFF_SALE = [
   "a-ok-multithreaded-hoodie",
@@ -44,9 +47,9 @@ const OFF_SALE = [
 ];
 
 test("every product's shipping options each name one country, a price and a delivery time", () => {
-  for (const product of getAllProducts()) {
-    const details = detailsOf(product.handle);
-    const priceCents = Math.round(Number(product.priceRange.minVariantPrice.amount) * 100);
+  for (const product of getAllProducts()) for (const offer of offersOf(product.handle)) {
+    const details = offer.shippingDetails as Detail[];
+    const priceCents = Math.round(Number(offer.price) * 100);
     const standard = (priceCents >= FREE_SHIPPING_THRESHOLD_CENTS ? 0 : FLAT_SHIPPING_CENTS) / 100;
     const express = expressFor([product.handle]);
     assert.equal(details[0].shippingDestination[0].addressCountry, "US", `${product.handle}: US first`);
@@ -148,8 +151,7 @@ test("the Terms and the returns page say what the search data says: no returns o
 });
 
 test("every product page's offer carries the no-returns policy, for exactly the places it ships to", () => {
-  for (const product of getAllProducts()) {
-    const { offers } = buildProductJsonLd(product);
+  for (const product of getAllProducts()) for (const offers of offersOf(product.handle)) {
     const policy = offers.hasMerchantReturnPolicy as Policy;
     assert.equal(policy["@type"], "MerchantReturnPolicy", product.handle);
     assert.equal(policy.returnPolicyCategory, NO_RETURNS, product.handle);
@@ -161,8 +163,8 @@ test("every product page's offer carries the no-returns policy, for exactly the 
 });
 
 test("every product that ships gives a shipping option and delivery time for each place it ships to", () => {
-  for (const product of getAllProducts().filter((p) => !shipsNothing(p))) {
-    const details = detailsOf(product.handle);
+  for (const product of getAllProducts().filter((p) => !shipsNothing(p))) for (const offer of offersOf(product.handle)) {
+    const details = offer.shippingDetails as Detail[];
     assert.ok(details.length > 0, `${product.handle}: shipping details`);
     for (const detail of details) {
       const { handlingTime, transitTime } = detail.deliveryTime;
@@ -192,4 +194,67 @@ test("the sitemap dates no product page before its search data last changed", ()
   assert.equal(productLastModified({ updatedAt: "2027-01-05T18:30:00.000Z" }), "2027-01-05T18:30:00.000Z");
   assert.equal(productLastModified({ updatedAt: "2026-10-21T00:00:00Z" }), PRODUCT_SEARCH_DATA_CHANGED);
   assert.equal(productLastModified({ updatedAt: "", createdAt: "soon" }), PRODUCT_SEARCH_DATA_CHANGED);
+});
+
+/*
+ * Merchant Center found products on the shop's pages that it couldn't pair with the feed's items
+ * (43 on 16 December 2026). It pairs a page's variant with a feed item by sku, groups them by
+ * inProductGroupWithID, and takes the link from the offer's url. Each page with feed items gives exactly
+ * those items as its variants, with the feed's ids and links; a page without feed items stays one Product
+ * that names no id.
+ */
+
+test("every product page's variants are its Google feed items: the same ids, group, links, colours, sizes and prices", () => {
+  for (const product of getAllProducts()) {
+    const data = buildProductJsonLd(product);
+    const items = googleFeedItems([product]);
+    if (items.length === 0) {
+      assert.equal(data["@type"], "Product", `${product.handle}: no feed items, so one Product`);
+      assert.ok(!("sku" in data) && !("productGroupID" in data), `${product.handle}: names no feed id`);
+      continue;
+    }
+    assert.equal(data["@type"], "ProductGroup", product.handle);
+    if (data["@type"] !== "ProductGroup") continue;
+    assert.equal(data.url, productUrl(product.handle), `${product.handle}: the group's address is the plain page`);
+    assert.equal(data.productGroupID, items[0].itemGroupId);
+    assert.deepEqual(
+      data.hasVariant.map((v) => [v.sku, v.inProductGroupWithID, v.offers.url, v.color, v.size, `${v.offers.price} ${v.offers.priceCurrency}`, v.image[0]]),
+      items.map((item) => [item.id, item.itemGroupId, item.link, item.color, item.size, item.price, item.imageLink]),
+      product.handle
+    );
+    for (const variant of data.hasVariant) {
+      assert.equal(variant.offers.availability, "https://schema.org/InStock");
+      assert.match(variant.offers.url, /\?color=[^&]+&size=[^&]+$/, `${variant.sku}: its link picks its colour and size`);
+    }
+    const colors = new Set(items.map((item) => item.color));
+    const sizes = new Set(items.map((item) => item.size));
+    assert.equal(data.variesBy.includes("https://schema.org/color"), colors.size > 1, `${product.handle}: varies by colour`);
+    assert.equal(data.variesBy.includes("https://schema.org/size"), sizes.size > 1, `${product.handle}: varies by size`);
+  }
+});
+
+test("across every page, the variants name each feed item once and nothing else", () => {
+  const skus = getAllProducts().flatMap((product) => {
+    const data = buildProductJsonLd(product);
+    return data["@type"] === "ProductGroup" ? data.hasVariant.map((variant) => variant.sku) : [];
+  });
+  assert.equal(new Set(skus).size, skus.length, "a sku on two variants");
+  assert.deepEqual([...skus].sort(), googleFeedItems().map((item) => item.id).sort());
+});
+
+test("the four pages shown only in drawn mockups name no feed id; the Refusal tee lists only its photographed colours", () => {
+  for (const handle of ["a-ok-cap", "a-ok-bubble-hoodie", "a-ok-backprop-tee", "a-ok-distilled-tee"]) {
+    const product = getProductByHandle(handle);
+    if (!product) continue; // Taken off sale since.
+    if (googleFeedItems([product]).length > 0) continue; // A real photo came, so it is a ProductGroup now.
+    assert.equal(buildProductJsonLd(product)["@type"], "Product", handle);
+  }
+  const refusal = getProductByHandle("a-ok-refusal-tee");
+  if (refusal) {
+    const data = buildProductJsonLd(refusal);
+    const listed = new Set(data["@type"] === "ProductGroup" ? data.hasVariant.map((variant) => variant.color) : []);
+    const mockupOnly = (color: string) =>
+      refusal.images.edges.filter(({ node }) => node.color === color).every(({ node }) => isDrawnMockup(node));
+    for (const color of Array.from(listed)) assert.ok(color && !mockupOnly(color), `${color} is shown only in a drawn mockup`);
+  }
 });

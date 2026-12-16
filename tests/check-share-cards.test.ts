@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildProductJsonLd } from "@/app/lib/agent-docs";
+import { buildProductJsonLd, productJsonLdOffers } from "@/app/lib/agent-docs";
 import { getAllProducts } from "@/app/lib/catalog";
 import { productSearchData } from "@/scripts/check-share-cards";
 
@@ -15,10 +15,12 @@ const faq = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: 
 test("every product's own search data reads with its price and each shipping entry", () => {
   for (const product of getAllProducts()) {
     const data = buildProductJsonLd(product);
+    // A ProductGroup's first variant is read, as the checker does.
+    const offer = productJsonLdOffers(data)[0];
     const { price, problems } = productSearchData(page(data, faq));
     assert.deepEqual(problems, [], product.handle);
-    assert.ok(price?.startsWith(`${data.offers.price} USD, ships US for `), `${product.handle}: ${price}`);
-    assert.equal(price?.split(" for ").length, data.offers.shippingDetails.length + 1, `${product.handle}: ${price}`);
+    assert.ok(price?.startsWith(`${offer.price} USD, ships US for `), `${product.handle}: ${price}`);
+    assert.equal(price?.split(" for ").length, offer.shippingDetails.length + 1, `${product.handle}: ${price}`);
   }
 });
 

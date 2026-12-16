@@ -14,7 +14,7 @@ import { NextRequest } from "next/server";
 import { readFileSync } from "node:fs";
 import { getAgentProducts, getProductByHandle } from "@/app/lib/catalog";
 import { shipsNothing } from "@/app/lib/shipping";
-import { buildProductJsonLd } from "@/app/lib/agent-docs";
+import { buildProductJsonLd, productJsonLdOffers } from "@/app/lib/agent-docs";
 import { productQuestions } from "@/app/lib/product-questions";
 import { getStripeClient } from "@/app/lib/stripe-client";
 import { canonicalJson, issueChallenge, verifyChallenge } from "@/app/lib/mpp-challenge";
@@ -381,6 +381,7 @@ test("a download ships nothing: the purchase charges no shipping and its page na
   const questions = productQuestions({ ...base, now: new Date("2026-12-20T12:00:00Z"), download: true });
   assert.deepEqual(questions.map((q) => q.id), ["arrive", "agent"]);
   assert.doesNotMatch(JSON.stringify(questions), /\$9\.99|Christmas|business days|address in/);
-  assert.equal(buildProductJsonLd(stickerProduct).offers.shippingDetails.length, 0);
-  assert.ok(buildProductJsonLd(tee).offers.shippingDetails.length > 0, "a tee keeps its shipping details");
+  assert.ok(productJsonLdOffers(buildProductJsonLd(stickerProduct)).every((offer) => offer.shippingDetails.length === 0));
+  const teeOffers = productJsonLdOffers(buildProductJsonLd(tee));
+  assert.ok(teeOffers.length > 0 && teeOffers.every((offer) => offer.shippingDetails.length > 0), "a tee keeps its shipping details");
 });
