@@ -2,12 +2,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import productCatalog from "../product-catalog.json";
-import { AGENT_ONLY_TAG, getAllProducts, getAgentProducts } from "@/app/lib/catalog";
+import { AGENT_ONLY_TAG, getAllProducts, getAgentProducts, type SimpleProduct } from "@/app/lib/catalog";
+import { chatGptFeedRows } from "@/app/lib/chatgpt-feed";
 import { listedForAgents } from "@/app/lib/fair-made";
 import {
+  AI_TITLE_LABEL,
   buildGoogleFeedXml,
   googleFeedItems,
   googleTitle,
+  isAiTitled,
   isDrawnMockup,
   MIN_PHOTO_PX,
   ONE_SIZE,
@@ -427,4 +430,146 @@ test("a product page opens on the size its address names, as each item's link gi
   assert.match(client, /useState<string \| null>\(initialSize \?\? null\)/);
   // A size the colour doesn't sell counts as no choice, so the picker falls back to its default.
   assert.match(client, /const chosenSize = selectedSize && colorSizes\.includes\(selectedSize\) \? selectedSize : null;/);
+});
+
+/*
+ * The Shopping fence: January's Google Shopping test may run only on the AI-titled shirts, picked in the
+ * campaign by custom_label_0 "ai-title". These lists pin which products in today's feed carry it.
+ */
+const AI_TITLED_HANDLES = [
+  "1984-ape",
+  "a-ok-auto-compact-tee",
+  "a-ok-deep-learning-tee",
+  "a-ok-deepfake-hoodie",
+  "a-ok-deepfake-tee",
+  "a-ok-drag-and-drop-tee",
+  "a-ok-drift-hoodie",
+  "a-ok-drift-tee",
+  "a-ok-embodied-tee",
+  "a-ok-escape-key-hoodie",
+  "a-ok-fine-tuning-tee",
+  "a-ok-for-america",
+  "a-ok-full-pads-tee",
+  "a-ok-inpainting-tee",
+  "a-ok-insert-token-tee",
+  "a-ok-knowledge-graph-tee",
+  "a-ok-local-minimum-tee",
+  "a-ok-long-context-tee",
+  "a-ok-long-running-tee",
+  "a-ok-out-of-distribution-tee",
+  "a-ok-recursive-monk-tee",
+  "a-ok-refusal-tee",
+  "a-ok-resharded-tee",
+  "a-ok-runtime-tee",
+  "a-ok-sharded-tee",
+  "a-ok-similarity-search-tee",
+  "a-ok-singularity-tee",
+  "a-ok-sovereign-tee",
+  "a-ok-temperature-zero-tee",
+  "a-ok-the-typewriter",
+  "a-ok-virtual-machine-tee",
+  "a-ok-world-model-tee",
+  "hallucination-club-2026-edition",
+  "hallucination-club-inference-error-edition",
+];
+
+/** In the feed without the label: no AI word beyond the design's own name, or none at all. */
+const NOT_AI_TITLED_HANDLES = [
+  "a-ok-ai-powered-tee",
+  "a-ok-all-angles-tee",
+  "a-ok-baby-ape-little-operator",
+  "a-ok-blueprint-sweatshirt",
+  "a-ok-flops-tee",
+  "a-ok-key-rotation-tee",
+  "a-ok-march-of-the-agents-tee",
+  "a-ok-mechanical-tee",
+  "a-ok-neural-net-tee",
+  "a-ok-pinned-tee",
+  "a-ok-scaled-up-tee",
+  "a-ok-serverless-tee",
+  "a-ok-transformer-unit-exploded-view-tee",
+  "a-ok-voice-mode-tee",
+  "ape-ocalypse-drip-dress-for-the-unknown",
+  "mixture-of-apes-finetuned-personalities-tee",
+  "same-vibes-but-more",
+];
+
+const handleOfGroup = new Map(getAllProducts().map((product) => [product.id.split("/").pop(), product.handle]));
+const handlesWhere = (keep: (item: GoogleFeedItem) => boolean) =>
+  Array.from(new Set(items.filter(keep).map((item) => handleOfGroup.get(item.itemGroupId)))).sort();
+
+test("custom_label_0 \"ai-title\" goes to exactly the AI-titled products in the feed", () => {
+  assert.deepEqual(handlesWhere((item) => item.customLabel0 === AI_TITLE_LABEL), AI_TITLED_HANDLES);
+  assert.deepEqual(handlesWhere((item) => item.customLabel0 === undefined), NOT_AI_TITLED_HANDLES);
+  assert.ok(items.every((item) => item.customLabel0 === undefined || item.customLabel0 === AI_TITLE_LABEL));
+});
+
+test("a labelled product carries the label on every colour and size, and the label follows isAiTitled", () => {
+  for (const product of listedForAgents(getAllProducts())) {
+    const own = items.filter((item) => item.itemGroupId === product.id.split("/").pop());
+    const expected = isAiTitled(product) ? AI_TITLE_LABEL : undefined;
+    for (const item of own) assert.equal(item.customLabel0, expected, `${product.handle} ${item.id}`);
+  }
+  // Colours and products shown only in drawn mockups, listed for ChatGPT, follow the same rule.
+  const productOfGroup = new Map(getAllProducts().map((product) => [product.id.split("/").pop(), product]));
+  for (const item of withMockups) {
+    const product = productOfGroup.get(item.itemGroupId);
+    assert.ok(product, item.id);
+    assert.equal(item.customLabel0 === AI_TITLE_LABEL, isAiTitled(product), `${product.handle} ${item.id}`);
+  }
+});
+
+test("the products January's budget names as having no AI word in their search titles stay unlabelled", () => {
+  // Some are off the shop now (archived); the rule is checked on the catalog's own titles all the same.
+  const raw = (productCatalog as { products: { edges: Array<{ node: SimpleProduct }> } }).products.edges.map(({ node }) => node);
+  const named = [
+    "a-ok-cap",
+    "a-ok-this-ape-is-not-okay",
+    "12MM MONKEYS TEE",
+    "A-OK MULTI-MODAL OCTO MAYHEM TEE",
+    "same-vibes-but-more",
+    "a-ok-march-of-the-agents-tee",
+    "a-ok-all-angles-tee",
+    "a-ok-transformer-unit-exploded-view-tee",
+    "a-ok-baby-ape-little-operator",
+    "a-ok-blueprint-sweatshirt",
+    "a-ok-scaled-up-tee",
+    "a-ok-voice-mode-tee",
+    "a-ok-flops-tee",
+    "a-ok-pinned-tee",
+    "a-ok-mechanical-tee",
+    "a-ok-serverless-tee",
+  ];
+  for (const key of named) {
+    const product = raw.find((node) => node.handle === key || node.title === key);
+    assert.ok(product, key);
+    assert.equal(isAiTitled(product), false, key);
+  }
+});
+
+test("the AI word must be in the search title beyond the design's name", () => {
+  const product = (title: string, seo?: string) => ({ title, seo: seo === undefined ? undefined : { title: seo } }) as SimpleProduct;
+  assert.equal(isAiTitled(product("A-OK Drift Hoodie", "A-OK Drift Hoodie | Model Drift Ape Hoodie")), true);
+  assert.equal(isAiTitled(product("A-OK Long Context Tee", "Long Context T-Shirt for People Who Work With LLMs | A-OK")), true);
+  assert.equal(isAiTitled(product("A-OK Recursive Monk Hoodie", "A-OK Recursive Monk Hoodie | Meditating Agent Apes")), true);
+  assert.equal(isAiTitled(product("A-OK Escape Key Hoodie", "A-OK Escape Key Hoodie | Apes on Keys AI Satire")), true);
+  assert.equal(isAiTitled(product("A-OK March of the Agents Tee", "A-OK March of the Agents Tee | Ape Drum Line Graphic")), false);
+  assert.equal(isAiTitled(product("A-OK AI-Powered Tee", "A-OK AI-Powered Tee | Ape Behind the Robot Mask")), false);
+  assert.equal(isAiTitled(product("A-OK Apes on Keys Tee", "A-OK Apes on Keys Tee | Ape Graphic")), false);
+  assert.equal(isAiTitled(product("A-OK AI Tee")), false);
+  // Whole words only: "aim" and "maintain" don't count.
+  assert.equal(isAiTitled(product("A-OK Tee", "A-OK Tee | Aim to Maintain Graphic")), false);
+});
+
+test("the XML gives custom_label_0 to the labelled items alone, and the ChatGPT feed carries no label", () => {
+  const xml = buildGoogleFeedXml(items);
+  const blocks = xml.split("<item>").slice(1);
+  assert.equal(blocks.length, items.length);
+  blocks.forEach((block, index) => {
+    const label = items[index].customLabel0;
+    assert.equal(block.includes(`<g:custom_label_0>${AI_TITLE_LABEL}</g:custom_label_0>`), label === AI_TITLE_LABEL, items[index].id);
+  });
+  assert.equal(xml.match(/<g:custom_label_0>/g)?.length, items.filter((item) => item.customLabel0).length);
+  assert.doesNotMatch(xml, /custom_label_[1-4]/);
+  for (const row of chatGptFeedRows()) assert.ok(!Object.keys(row).some((key) => /label/i.test(key)), row.item_id);
 });
