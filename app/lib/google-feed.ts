@@ -203,17 +203,20 @@ const PRINTED_GARMENTS: ReadonlySet<Garment["name"]> = new Set<Garment["name"]>(
  * maker's word is on record (app/lib/fabrics.ts), and its pattern, then the catalog's own words on the design.
  * Merchant Center asks Shirts & Tops to say colour, pattern and material in the description, and found none in a
  * list of colours on offer or a blank's model number. A colour whose fabric isn't on record gets colour and
- * pattern alone, and never "solid": the colours on record are the makers' solid colours.
+ * pattern alone, and only a colour its maker gives as solid is called "a solid color" (a heather is not).
  * "Black unisex T-shirt in 100% Airlume combed and ring-spun cotton (4.2 oz), a solid color with a graphic print."
+ * "Oat unisex T-shirt in 52% Airlume combed and ring-spun cotton, 48% polyester (4.2 oz), with a graphic print."
  * Anything else (the cap) keeps the catalog's words. At most Google's 5000 characters.
  */
 export function googleDescription(product: SimpleProduct, color: string | undefined, fabric: Fabric | undefined, description: string): string {
   const garment = garmentOf(product);
   if (!garment || !PRINTED_GARMENTS.has(garment.name) || !color) return description;
   const noun = garment.name === "T-Shirt" ? "T-shirt" : garment.name.toLowerCase();
-  const lead = fabric
-    ? `${color} unisex ${noun} in ${fabric.words} (${fabric.weight}), a solid color with a ${GRAPHIC_PRINT}.`
-    : `${color} unisex ${noun} with a ${GRAPHIC_PRINT}.`;
+  const lead = !fabric
+    ? `${color} unisex ${noun} with a ${GRAPHIC_PRINT}.`
+    : fabric.solid
+      ? `${color} unisex ${noun} in ${fabric.words} (${fabric.weight}), a solid color with a ${GRAPHIC_PRINT}.`
+      : `${color} unisex ${noun} in ${fabric.words} (${fabric.weight}), with a ${GRAPHIC_PRINT}.`;
   return `${lead} ${description}`.slice(0, 5000);
 }
 
