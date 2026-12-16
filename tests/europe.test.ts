@@ -23,7 +23,7 @@ import { createStoreCheckoutSession, quoteStoreCheckout, type CartItemInput } fr
 import { checkoutDeliveryNote, deliveryTime, longestBusinessDays, thankYouDeliverySteps } from "@/app/lib/delivery-time";
 import { loadOrderSummary } from "@/app/lib/order-summary";
 import { fetchOrderShipsTo } from "@/app/lib/order-ships-to";
-import { buildLlmsTxt, buildProductJsonLd, buildProductMarkdown } from "@/app/lib/agent-docs";
+import { buildLlmsTxt, buildProductJsonLd, buildProductMarkdown, productJsonLdOffers } from "@/app/lib/agent-docs";
 import { agentsShippingLine } from "@/app/lib/agents-page";
 import { giftGuideShippingNote } from "@/app/lib/gift-guide";
 import { teamShippingLine } from "@/app/lib/team-orders";
@@ -762,15 +762,18 @@ test("with Norway on, the agent guides say which pieces go there, at what charge
     assert.equal(giftGuideShippingNote(getProductByHandle("a-ok-for-america")!), "Dark Chocolate ships to the US, not Canada.");
     assert.match(teamShippingLine(), /Norway: shipping \$15\.99 on every order\. Allow up to 12 business days\./);
 
-    const jsonLd = buildProductJsonLd(getProductByHandle("a-ok-sovereign-tee")!);
     const countryOf = (detail: { shippingDestination: { addressCountry: string }[] }) => detail.shippingDestination[0].addressCountry;
-    const details = jsonLd.offers.shippingDetails;
-    const norway = details.filter((detail) => countryOf(detail) === "NO");
-    assert.equal(norway.length, 1);
-    assert.equal(norway[0].shippingRate.value, "15.99");
-    assert.deepEqual(jsonLd.offers.hasMerchantReturnPolicy.applicableCountry, ["US", "CA", "NO"]);
-    const slow = buildProductJsonLd(getProductByHandle("a-ok-blueprint-sweatshirt")!);
-    assert.ok(slow.offers.shippingDetails.every((detail) => countryOf(detail) !== "NO"));
+    // Every colour and size of the tee goes to Norway, at its rate, and its return policy names Norway.
+    const offers = productJsonLdOffers(buildProductJsonLd(getProductByHandle("a-ok-sovereign-tee")!));
+    assert.ok(offers.length > 0);
+    for (const offer of offers) {
+      const norway = offer.shippingDetails.filter((detail) => countryOf(detail) === "NO");
+      assert.equal(norway.length, 1);
+      assert.equal(norway[0].shippingRate.value, "15.99");
+      assert.deepEqual(offer.hasMerchantReturnPolicy.applicableCountry, ["US", "CA", "NO"]);
+    }
+    const slow = productJsonLdOffers(buildProductJsonLd(getProductByHandle("a-ok-blueprint-sweatshirt")!));
+    assert.ok(slow.every((offer) => offer.shippingDetails.every((detail) => countryOf(detail) !== "NO")));
   }, { automatic: true });
 });
 

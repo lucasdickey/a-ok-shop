@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildProductJsonLd } from "@/app/lib/agent-docs";
+import { buildProductJsonLd, productJsonLdOffers } from "@/app/lib/agent-docs";
 import { getAllProducts, getProductByHandle, type SimpleProduct } from "@/app/lib/catalog";
 import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
 import { currentShareCard, GAME_SHARE_IMAGE, productShareImage, productShareMetadata, SHARE_CARD_SIZE, SITE_SHARE_IMAGE } from "@/app/lib/share";
@@ -137,17 +137,32 @@ test("product search data matches the catalog's price and the checkout's shippin
   for (const product of getAllProducts()) {
     const data = buildProductJsonLd(product);
     const amount = Number(product.priceRange.minVariantPrice.amount);
-    assert.equal(data.offers.price, amount.toFixed(2));
-    assert.equal(data.offers.priceCurrency, product.priceRange.minVariantPrice.currencyCode);
-    // The US and Canada rate comes first; a list only once a European country is open (app/lib/europe.ts).
-    const home = [data.offers.shippingDetails].flat()[0];
-    assert.equal(home.shippingRate.value, amount >= 50 ? "0.00" : "9.99");
-    const countries: string[] = home.shippingDestination.map((d) => d.addressCountry);
-    assert.ok(countries.includes("US"));
     const colors = product.options?.find((o) => o.name.toLowerCase() === "color")?.values ?? [];
-    const canadaPossible = colors.length > 0 ? colors.some((c) => !isUsOnly(product.handle, c)) : !isUsOnly(product.handle);
-    if (isUsOnly(product.handle)) assert.deepEqual(countries, ["US"], `${product.handle} ships to the US only`);
-    if (!canadaPossible) assert.ok(!countries.includes("CA"), `${product.handle}: Canada listed but no color ships there`);
-    assert.equal(data.offers.hasMerchantReturnPolicy.returnPolicyCategory, "https://schema.org/MerchantReturnNotPermitted");
+    // One offer for a product with no Google feed items; else one per colour and size, each naming its colour.
+    const offers = productJsonLdOffers(data).map((offer, i) => ({
+      offer,
+      color: data["@type"] === "ProductGroup" ? data.hasVariant[i].color : undefined,
+    }));
+    assert.ok(offers.length > 0, product.handle);
+    for (const { offer, color } of offers) {
+      const at = `${product.handle}${color ? ` in ${color}` : ""}`;
+      const price = Number(offer.price);
+      if (data["@type"] === "Product") assert.equal(offer.price, amount.toFixed(2), at);
+      else assert.ok(price >= amount, `${at}: ${offer.price} is below the product's lowest price`);
+      assert.equal(offer.priceCurrency, product.priceRange.minVariantPrice.currencyCode);
+      // The US rate comes first, then Canada where the colour goes there, then express and any open European country.
+      const home = offer.shippingDetails[0];
+      assert.equal(home.shippingRate.value, price >= 50 ? "0.00" : "9.99", at);
+      const countries = offer.shippingDetails.map((d) => d.shippingDestination[0].addressCountry);
+      assert.equal(countries[0], "US", at);
+      const canadaPossible = color
+        ? !isUsOnly(product.handle, color)
+        : colors.length > 0
+          ? colors.some((c) => !isUsOnly(product.handle, c))
+          : !isUsOnly(product.handle);
+      if (isUsOnly(product.handle)) assert.ok(!countries.includes("CA"), `${at} ships to the US only`);
+      if (!canadaPossible) assert.ok(!countries.includes("CA"), `${at}: Canada listed but it doesn't ship there`);
+      assert.equal(offer.hasMerchantReturnPolicy.returnPolicyCategory, "https://schema.org/MerchantReturnNotPermitted");
+    }
   }
 });
