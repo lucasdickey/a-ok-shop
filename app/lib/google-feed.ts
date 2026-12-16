@@ -26,6 +26,9 @@ import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
  * Shipping is the US rule checkout charges for one item: the flat rate below the free-shipping
  * threshold, free from it, with the threshold given too. Delivery times are left to the Merchant
  * Center account's shipping settings, since Printful's figures don't split into handling and transit.
+ *
+ * Every item of an AI-titled product (isAiTitled, below) carries custom_label_0 "ai-title", so a Shopping
+ * campaign can be limited to them; other items carry no custom label. The ChatGPT feed doesn't take it.
  */
 
 export const GOOGLE_FEED_PATH = "/api/feed/google.xml";
@@ -57,6 +60,8 @@ export type GoogleFeedItem = {
   identifierExists: "no";
   googleProductCategory: string;
   productType: string;
+  /** "ai-title" on every item of an AI-titled product (isAiTitled, below), else absent. */
+  customLabel0?: typeof AI_TITLE_LABEL;
   itemGroupId: string;
   color?: string;
   size: string;
@@ -177,6 +182,25 @@ export function googleTitle(product: SimpleProduct, color?: string): string {
   return [head, phrase, color].filter(Boolean).join(", ").slice(0, 150);
 }
 
+/** The custom label (custom_label_0) on every item of an AI-titled product, for a Shopping campaign to pick them by. */
+export const AI_TITLE_LABEL = "ai-title";
+
+/** Words a shopper reads as AI in a search title: AI, LLM, agent, agentic, model, inference. */
+const AI_WORDS = /\b(ai|llms?|agents?|agentic|models?|inference)\b/i;
+
+/**
+ * AI-titled: the catalog's SEO title, with the brand and the design's own name taken out, still names AI
+ * ("A-OK Drift Hoodie | Model Drift Ape Hoodie"). The design's name alone doesn't count, so "March of the
+ * Agents" (Ape Drum Line Graphic) and "AI-Powered" (Ape Behind the Robot Mask) aren't, nor is a product with
+ * no SEO title. A Shopping campaign limited to this label shows only shirts whose descriptive words speak
+ * to the AI audience.
+ */
+export function isAiTitled(product: SimpleProduct): boolean {
+  const name = designName(product).toLowerCase();
+  const rest = (product.seo?.title ?? "").replace(BRAND_WORDS, " ").toLowerCase().split(name).join(" ");
+  return AI_WORDS.test(rest);
+}
+
 /** Google's smallest photo, in px on each side, from 31 January 2027. */
 export const MIN_PHOTO_PX = 500;
 
@@ -241,6 +265,7 @@ function itemsFor(product: SimpleProduct, drawnMockups: boolean): GoogleFeedItem
   }));
   const colors = Array.from(new Set(onSale.map((node) => optionOf(node, "color"))));
   const description = plainText(product.description || product.descriptionHtml || product.title) || product.title;
+  const label: Pick<GoogleFeedItem, "customLabel0"> = isAiTitled(product) ? { customLabel0: AI_TITLE_LABEL } : {};
   const items: GoogleFeedItem[] = [];
 
   for (const color of colors) {
@@ -280,6 +305,7 @@ function itemsFor(product: SimpleProduct, drawnMockups: boolean): GoogleFeedItem
         identifierExists: "no",
         googleProductCategory: isHat(product) ? CATEGORY.hats : CATEGORY.tops,
         productType: product.productType,
+        ...label,
         itemGroupId: idTail(product.id),
         ...(color ? { color } : {}),
         size: size ?? ONE_SIZE,
@@ -331,6 +357,7 @@ function itemXml(item: GoogleFeedItem): string {
     tag("g:identifier_exists", item.identifierExists),
     tag("g:google_product_category", item.googleProductCategory),
     tag("g:product_type", item.productType),
+    ...(item.customLabel0 ? [tag("g:custom_label_0", item.customLabel0)] : []),
     tag("g:item_group_id", item.itemGroupId),
     ...(item.color ? [tag("g:color", item.color)] : []),
     tag("g:size", item.size),
