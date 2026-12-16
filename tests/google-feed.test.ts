@@ -600,8 +600,12 @@ test("every tee, hoodie and sweatshirt's Google description opens with its own c
     assert.ok(item.googleDescription.endsWith(` ${item.description}`), item.title);
     const lead = item.googleDescription.slice(0, item.googleDescription.length - item.description.length - 1);
     assert.match(lead, new RegExp(`\\b(T-shirt|hoodie|sweatshirt)\\b.*\\bwith a ${GRAPHIC_PRINT}\\.$`), item.title);
-    if (fabric) {
+    if (fabric?.solid) {
       assert.ok(lead.includes(` in ${fabric.words} (${fabric.weight}), a solid color with a `), `${item.title}: ${lead}`);
+    } else if (fabric) {
+      // A heather, or a colour its maker doesn't give as solid: its fabric, and never "solid".
+      assert.ok(lead.includes(` in ${fabric.words} (${fabric.weight}), with a `), `${item.title}: ${lead}`);
+      assert.doesNotMatch(lead, /solid/i, item.title);
     } else {
       // No fabric on record: no fabric words, and never "solid".
       assert.doesNotMatch(lead, /cotton|polyester|solid|oz/i, item.title);
@@ -615,28 +619,35 @@ test("material comes from the fabric record of the item's own Printful variant; 
     assert.equal(item.material, printedGarment(item) ? fabric?.material : undefined, item.title);
     assert.equal(item.pattern, printedGarment(item) ? GRAPHIC_PRINT : undefined, item.title);
   }
-  // Every item in Google's feed is a printed garment today, and all but two colours have their maker's fabric.
+  // Every item in Google's feed is a printed garment today, and every colour has its maker's fabric.
   assert.ok(items.every(printedGarment));
-  const without = new Set(items.filter((item) => !item.material).map((item) => `${productOf(item)!.handle}|${item.color}`));
-  for (const entry of Array.from(without)) {
-    const [, color] = entry.split("|");
-    // Heather Dust (the shop's Oat) on the 3001 and Sport Grey (the shop's Gray) on the 18500: no maker's word read.
-    assert.ok(["Oat", "Gray"].includes(color), `${entry} has no fabric on record`);
-  }
+  for (const item of items) assert.ok(item.material, `${productOf(item)!.handle} ${item.color} has no fabric on record`);
   const tee = items.find((item) => variantOf(item).sku === "printful-4016")!;
   assert.equal(tee.material, "cotton");
   assert.match(tee.googleDescription, /^Black unisex T-shirt in 100% Airlume combed and ring-spun cotton \(4\.2 oz\), a solid color with a graphic print\. /);
   const hoodie = items.find((item) => variantOf(item).sku === "printful-5530")!;
   assert.equal(hoodie.material, "cotton/polyester");
   assert.match(hoodie.googleDescription, /^Black unisex hoodie in 50% cotton, 50% polyester \(8 oz\), a solid color with a graphic print\. /);
-  const sportGrey = items.find((item) => variantOf(item).sku === "printful-5610");
-  if (sportGrey) assert.equal(sportGrey.material, undefined);
+  // Heather Dust (the shop's Oat) on the 3001 and Sport Grey (the shop's Gray) on the 18500: never "solid".
+  const oat = items.find((item) => variantOf(item).sku === "printful-10360")!;
+  assert.equal(oat.color, "Oat");
+  assert.equal(oat.material, "cotton/polyester");
+  assert.match(oat.googleDescription, /^Oat unisex T-shirt in 52% Airlume combed and ring-spun cotton, 48% polyester \(4\.2 oz\), with a graphic print\. /);
+  const gray = items.find((item) => variantOf(item).sku === "printful-5610")!;
+  assert.equal(gray.color, "Gray");
+  assert.equal(gray.material, "cotton/polyester");
+  assert.match(gray.googleDescription, /^Gray unisex hoodie in 50% cotton, 50% polyester \(8 oz\), with a graphic print\. /);
 });
 
-test("fabricOf reads Printful variants, and covers only the solid colours on record", () => {
+test("fabricOf reads Printful variants, and covers only the colours on record", () => {
   assert.equal(fabricOf("printful-4016")?.material, "cotton");
+  assert.equal(fabricOf("printful-4016")?.solid, true);
   assert.equal(fabricOf("printful-16870")?.material, "cotton/polyester");
-  for (const sku of ["printful-10360", "printful-24365", "printful-5610", "printful-9561", "4016", "", null, undefined]) {
+  assert.equal(fabricOf("printful-10360")?.material, "cotton/polyester");
+  assert.equal(fabricOf("printful-10360")?.solid, false);
+  assert.equal(fabricOf("printful-5610")?.weight, "8 oz");
+  assert.equal(fabricOf("printful-5610")?.solid, false);
+  for (const sku of ["printful-24365", "printful-9561", "4016", "", null, undefined]) {
     assert.equal(fabricOf(sku), undefined, String(sku));
   }
   const ids = Object.values(FABRICS).flatMap(({ colors }) => Object.values(colors).flat());
@@ -671,7 +682,7 @@ test(
   "each variant in the fabric record is that Printful colour on that blank, by the print-files archive",
   { skip: printFilesDir ? false : "set PRINT_FILES_DIR to a checkout of the print-files archive on main" },
   () => {
-    const blankOf = { bc3001: 71, gildan18500: 146, gildan18000: 145 } as const;
+    const blankOf = { bc3001: 71, bc3001Heather: 71, gildan18500: 146, gildan18500SportGrey: 146, gildan18000: 145 } as const;
     const seen = new Map<number, string>();
     const walk = (dir: string) => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
