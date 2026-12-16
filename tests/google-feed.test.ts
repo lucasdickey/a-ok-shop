@@ -1,13 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import productCatalog from "../product-catalog.json";
 import { AGENT_ONLY_TAG, getAllProducts, getAgentProducts, type SimpleProduct } from "@/app/lib/catalog";
 import { chatGptFeedRows } from "@/app/lib/chatgpt-feed";
+import { fabricOf, FABRICS } from "@/app/lib/fabrics";
 import { listedForAgents } from "@/app/lib/fair-made";
 import {
   AI_TITLE_LABEL,
   buildGoogleFeedXml,
+  GRAPHIC_PRINT,
   googleFeedItems,
   googleTitle,
   isAiTitled,
@@ -264,7 +267,7 @@ test("the route serves RSS 2.0 in Google's namespace, one escaped item per feed 
 
 test("titles and descriptions with XML's special characters come out escaped", () => {
   const [first] = items;
-  const xml = buildGoogleFeedXml([{ ...first, googleTitle: `Tee <"Q&A"> 'x'`, description: "A & B" }]);
+  const xml = buildGoogleFeedXml([{ ...first, googleTitle: `Tee <"Q&A"> 'x'`, googleDescription: "A & B" }]);
   assert.ok(xml.includes("<g:title>Tee &lt;&quot;Q&amp;A&quot;&gt; &apos;x&apos;</g:title>"));
   assert.ok(xml.includes("<g:description>A &amp; B</g:description>"));
 });
@@ -573,3 +576,139 @@ test("the XML gives custom_label_0 to the labelled items alone, and the ChatGPT 
   assert.doesNotMatch(xml, /custom_label_[1-4]/);
   for (const row of chatGptFeedRows()) assert.ok(!Object.keys(row).some((key) => /label/i.test(key)), row.item_id);
 });
+
+/*
+ * Descriptions, material and pattern: Merchant Center asks Shirts & Tops to name colour, pattern and material
+ * in the description, and found none in colour lists or blank model numbers (16 December 2026).
+ */
+
+const variantOf = (item: GoogleFeedItem) =>
+  productOf(item)!.variants.edges.find(({ node }) => node.id === item.checkout.variantId)!.node;
+const printedGarment = (item: GoogleFeedItem) => /t-?shirt|hoodie|sweatshirt/i.test(productOf(item)!.productType);
+
+test("every tee, hoodie and sweatshirt's Google description opens with its own colour, fabric and pattern", () => {
+  for (const item of withMockups) {
+    const fabric = fabricOf(variantOf(item).sku);
+    assert.ok(item.googleDescription.length <= 5000 && !/<[^>]+>/.test(item.googleDescription), item.id);
+    assert.doesNotMatch(item.googleDescription, /\b(ship|deliver)\w*/i, item.title);
+    if (!printedGarment(item)) {
+      assert.equal(item.googleDescription, item.description, `${item.title}: the cap keeps the catalog's words`);
+      continue;
+    }
+    // The item's own colour, first, and the catalog's words on the design after the sentence.
+    assert.ok(item.googleDescription.startsWith(`${item.color} unisex `), `${item.title}: ${item.googleDescription}`);
+    assert.ok(item.googleDescription.endsWith(` ${item.description}`), item.title);
+    const lead = item.googleDescription.slice(0, item.googleDescription.length - item.description.length - 1);
+    assert.match(lead, new RegExp(`\\b(T-shirt|hoodie|sweatshirt)\\b.*\\bwith a ${GRAPHIC_PRINT}\\.$`), item.title);
+    if (fabric) {
+      assert.ok(lead.includes(` in ${fabric.words} (${fabric.weight}), a solid color with a `), `${item.title}: ${lead}`);
+    } else {
+      // No fabric on record: no fabric words, and never "solid".
+      assert.doesNotMatch(lead, /cotton|polyester|solid|oz/i, item.title);
+    }
+  }
+});
+
+test("material comes from the fabric record of the item's own Printful variant; pattern is on every printed garment", () => {
+  for (const item of withMockups) {
+    const fabric = fabricOf(variantOf(item).sku);
+    assert.equal(item.material, printedGarment(item) ? fabric?.material : undefined, item.title);
+    assert.equal(item.pattern, printedGarment(item) ? GRAPHIC_PRINT : undefined, item.title);
+  }
+  // Every item in Google's feed is a printed garment today, and all but two colours have their maker's fabric.
+  assert.ok(items.every(printedGarment));
+  const without = new Set(items.filter((item) => !item.material).map((item) => `${productOf(item)!.handle}|${item.color}`));
+  for (const entry of Array.from(without)) {
+    const [, color] = entry.split("|");
+    // Heather Dust (the shop's Oat) on the 3001 and Sport Grey (the shop's Gray) on the 18500: no maker's word read.
+    assert.ok(["Oat", "Gray"].includes(color), `${entry} has no fabric on record`);
+  }
+  const tee = items.find((item) => variantOf(item).sku === "printful-4016")!;
+  assert.equal(tee.material, "cotton");
+  assert.match(tee.googleDescription, /^Black unisex T-shirt in 100% Airlume combed and ring-spun cotton \(4\.2 oz\), a solid color with a graphic print\. /);
+  const hoodie = items.find((item) => variantOf(item).sku === "printful-5530")!;
+  assert.equal(hoodie.material, "cotton/polyester");
+  assert.match(hoodie.googleDescription, /^Black unisex hoodie in 50% cotton, 50% polyester \(8 oz\), a solid color with a graphic print\. /);
+  const sportGrey = items.find((item) => variantOf(item).sku === "printful-5610");
+  if (sportGrey) assert.equal(sportGrey.material, undefined);
+});
+
+test("fabricOf reads Printful variants, and covers only the solid colours on record", () => {
+  assert.equal(fabricOf("printful-4016")?.material, "cotton");
+  assert.equal(fabricOf("printful-16870")?.material, "cotton/polyester");
+  for (const sku of ["printful-10360", "printful-24365", "printful-5610", "printful-9561", "4016", "", null, undefined]) {
+    assert.equal(fabricOf(sku), undefined, String(sku));
+  }
+  const ids = Object.values(FABRICS).flatMap(({ colors }) => Object.values(colors).flat());
+  assert.equal(new Set(ids).size, ids.length, "each Printful variant is listed once");
+});
+
+test("the XML gives Google the new description, material and pattern; the ChatGPT feed keeps the catalog's description", () => {
+  const xml = buildGoogleFeedXml(items);
+  const blocks = xml.split("<item>").slice(1);
+  assert.equal(blocks.length, items.length);
+  const escaped = (value: string) =>
+    value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+  blocks.forEach((block, index) => {
+    const item = items[index];
+    assert.ok(block.includes(`<g:description>${escaped(item.googleDescription)}</g:description>`), item.id);
+    assert.equal(block.includes("<g:material>"), !!item.material, item.id);
+    if (item.material) assert.ok(block.includes(`<g:material>${item.material}</g:material>`), item.id);
+    assert.ok(block.includes(`<g:pattern>${GRAPHIC_PRINT}</g:pattern>`), item.id);
+  });
+  const rows = chatGptFeedRows();
+  const byId = new Map(withMockups.map((item) => [item.id, item]));
+  for (const row of rows) {
+    const item = byId.get(row.item_id);
+    if (item) assert.equal(row.description, item.description, row.item_id);
+    assert.ok(!Object.keys(row).some((key) => /material|pattern/i.test(key)), row.item_id);
+  }
+});
+
+const printFilesDir = process.env.PRINT_FILES_DIR?.trim();
+
+test(
+  "each variant in the fabric record is that Printful colour on that blank, by the print-files archive",
+  { skip: printFilesDir ? false : "set PRINT_FILES_DIR to a checkout of the print-files archive on main" },
+  () => {
+    const blankOf = { bc3001: 71, gildan18500: 146, gildan18000: 145 } as const;
+    const seen = new Map<number, string>();
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) walk(path);
+        else if (entry.name.endsWith("-product.json")) {
+          const record = JSON.parse(readFileSync(path, "utf8")) as {
+            blank?: { printful?: number };
+            colors?: Array<{ color: string; printfulColor?: string }>;
+            variants?: Record<string, string | null>;
+          };
+          for (const [key, id] of Object.entries(record.variants ?? {})) {
+            if (!id) continue;
+            // Keys are "Color / Size" or "Size / Color".
+            const color = record.colors?.find((c) => key.split(" / ").includes(c.color))?.printfulColor;
+            if (color) seen.set(Number(id), `${record.blank?.printful}:${color}`);
+          }
+        }
+      }
+    };
+    walk(join(printFilesDir!, "merch"));
+    let checked = 0;
+    for (const [garment, { colors }] of Object.entries(FABRICS)) {
+      for (const [color, ids] of Object.entries(colors)) {
+        for (const id of ids) {
+          const found = seen.get(id);
+          if (found === undefined) continue; // A size no product sells (White XS) has no record.
+          assert.equal(found, `${blankOf[garment as keyof typeof blankOf]}:${color}`, `Printful variant ${id}`);
+          checked++;
+        }
+      }
+    }
+    // Every variant behind a feed item is in the archive, with its fabric's colour.
+    for (const item of items) {
+      const id = Number(variantOf(item).sku?.replace("printful-", ""));
+      assert.ok(seen.has(id), `${item.title}: Printful variant ${id} is in the archive`);
+    }
+    assert.ok(checked > 100, `${checked} variants checked`);
+  }
+);

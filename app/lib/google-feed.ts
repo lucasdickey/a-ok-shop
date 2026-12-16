@@ -1,4 +1,5 @@
 import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
+import { fabricOf, type Fabric } from "@/app/lib/fabrics";
 import { listedForAgents } from "@/app/lib/fair-made";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS } from "@/app/lib/shipping";
 import { absoluteUrl, SITE_URL } from "@/app/lib/site";
@@ -21,7 +22,9 @@ import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
  * are all smaller stays out until a large enough one is in the catalog. Drawn mockups stay out of
  * Google's feed too (isDrawnMockup, below): a colour shown only in them waits for a photo the same way.
  * The ChatGPT feed, built from these items, keeps them (app/lib/chatgpt-feed.ts). Descriptions leave out any
- * sentence about shipping, as Google asks; the shipping attributes below carry it instead.
+ * sentence about shipping, as Google asks; the shipping attributes below carry it instead. Google's description
+ * of a tee, hoodie or sweatshirt opens with its own colour, fabric and pattern (googleDescription, below), with
+ * material and pattern attributes beside it; the ChatGPT feed keeps the catalog's plain description.
  *
  * Shipping is the US rule checkout charges for one item: the flat rate below the free-shipping
  * threshold, free from it, with the threshold given too. Delivery times are left to the Merchant
@@ -48,7 +51,10 @@ export type GoogleFeedItem = {
   title: string;
   /** What Google's feed calls the item (googleTitle, below): brand, design, garment, phrase, colour. */
   googleTitle: string;
+  /** The catalog's plain description: the ChatGPT feed's. */
   description: string;
+  /** What Google's feed says of the item (googleDescription, below): its colour, fabric and pattern, then the catalog's words. */
+  googleDescription: string;
   link: string;
   imageLink: string;
   additionalImageLinks: string[];
@@ -64,6 +70,10 @@ export type GoogleFeedItem = {
   customLabel0?: typeof AI_TITLE_LABEL;
   itemGroupId: string;
   color?: string;
+  /** Google's material: the fibres of this colour's fabric (app/lib/fabrics.ts), where its maker's word is on record. */
+  material?: string;
+  /** Google's pattern: "graphic print" on every printed tee, hoodie and sweatshirt; absent on the cap. */
+  pattern?: typeof GRAPHIC_PRINT;
   size: string;
   sizeSystem: "US";
   gender: "unisex";
@@ -182,6 +192,31 @@ export function googleTitle(product: SimpleProduct, color?: string): string {
   return [head, phrase, color].filter(Boolean).join(", ").slice(0, 150);
 }
 
+/** Google's pattern for a garment with a design printed on it: every tee, hoodie and sweatshirt the feed lists. */
+export const GRAPHIC_PRINT = "graphic print";
+
+/** The garments whose items carry a pattern and the colour, fabric and pattern sentence: not the cap. */
+const PRINTED_GARMENTS: ReadonlySet<Garment["name"]> = new Set<Garment["name"]>(["T-Shirt", "Hoodie", "Sweatshirt"]);
+
+/**
+ * The description Google's feed gives an item: one sentence naming this item's own colour, its fabric where its
+ * maker's word is on record (app/lib/fabrics.ts), and its pattern, then the catalog's own words on the design.
+ * Merchant Center asks Shirts & Tops to say colour, pattern and material in the description, and found none in a
+ * list of colours on offer or a blank's model number. A colour whose fabric isn't on record gets colour and
+ * pattern alone, and never "solid": the colours on record are the makers' solid colours.
+ * "Black unisex T-shirt in 100% Airlume combed and ring-spun cotton (4.2 oz), a solid color with a graphic print."
+ * Anything else (the cap) keeps the catalog's words. At most Google's 5000 characters.
+ */
+export function googleDescription(product: SimpleProduct, color: string | undefined, fabric: Fabric | undefined, description: string): string {
+  const garment = garmentOf(product);
+  if (!garment || !PRINTED_GARMENTS.has(garment.name) || !color) return description;
+  const noun = garment.name === "T-Shirt" ? "T-shirt" : garment.name.toLowerCase();
+  const lead = fabric
+    ? `${color} unisex ${noun} in ${fabric.words} (${fabric.weight}), a solid color with a ${GRAPHIC_PRINT}.`
+    : `${color} unisex ${noun} with a ${GRAPHIC_PRINT}.`;
+  return `${lead} ${description}`.slice(0, 5000);
+}
+
 /** The custom label (custom_label_0) on every item of an AI-titled product, for a Shopping campaign to pick them by. */
 export const AI_TITLE_LABEL = "ai-title";
 
@@ -289,12 +324,16 @@ function itemsFor(product: SimpleProduct, drawnMockups: boolean): GoogleFeedItem
       if (!Number.isFinite(cents) || cents <= 0 || variant.price.currencyCode !== "USD") continue;
       const variantTail = idTail(variant.id);
       const named = [color, size].filter(Boolean).join(", ");
+      const fabric = fabricOf(variant.sku);
+      const garment = garmentOf(product);
+      const printed = !!garment && PRINTED_GARMENTS.has(garment.name);
 
       items.push({
         id: size && !optionOf(variant, "size") ? `${variantTail}-${size}` : variantTail,
         title: (named ? `${product.title} (${named})` : product.title).slice(0, 150),
         googleTitle: googleTitle(product, color),
         description,
+        googleDescription: googleDescription(product, color, fabric, description),
         link: linkFor(size),
         imageLink: photos.main,
         additionalImageLinks: photos.more,
@@ -308,6 +347,8 @@ function itemsFor(product: SimpleProduct, drawnMockups: boolean): GoogleFeedItem
         ...label,
         itemGroupId: idTail(product.id),
         ...(color ? { color } : {}),
+        ...(fabric && printed ? { material: fabric.material } : {}),
+        ...(printed ? { pattern: GRAPHIC_PRINT } : {}),
         size: size ?? ONE_SIZE,
         sizeSystem: "US",
         gender: "unisex",
@@ -346,7 +387,7 @@ function itemXml(item: GoogleFeedItem): string {
   const lines = [
     tag("g:id", item.id),
     tag("g:title", item.googleTitle),
-    tag("g:description", item.description),
+    tag("g:description", item.googleDescription),
     tag("g:link", item.link),
     tag("g:image_link", item.imageLink),
     ...item.additionalImageLinks.map((url) => tag("g:additional_image_link", url)),
@@ -360,6 +401,8 @@ function itemXml(item: GoogleFeedItem): string {
     ...(item.customLabel0 ? [tag("g:custom_label_0", item.customLabel0)] : []),
     tag("g:item_group_id", item.itemGroupId),
     ...(item.color ? [tag("g:color", item.color)] : []),
+    ...(item.material ? [tag("g:material", item.material)] : []),
+    ...(item.pattern ? [tag("g:pattern", item.pattern)] : []),
     tag("g:size", item.size),
     tag("g:size_system", item.sizeSystem),
     tag("g:gender", item.gender),
