@@ -171,8 +171,12 @@ function runScriptAt(address: string) {
   };
   page.self = page;
   runInNewContext(KEEP_SERVER_PAGE_SCRIPT, page);
-  const fire = (type: string, event: unknown) => {
-    for (const listener of listeners) if (listener.type === type) (listener.handler as (e: unknown) => void)(event);
+  // A handler that stops the event (the game window, on the document in the capture phase) leaves only
+  // the window's capture-phase listeners to hear it.
+  const fire = (type: string, event: unknown, { stoppedBeforeBubbling = false } = {}) => {
+    for (const listener of listeners)
+      if (listener.type === type && (listener.capture === true || !stoppedBeforeBubbling))
+        (listener.handler as (e: unknown) => void)(event);
   };
   return { listeners, queue: (page.webpackChunk_N_E ?? []) as QueueEntry[], location, fire };
 }
@@ -220,8 +224,12 @@ function failingLoader(queue: QueueEntry[]) {
 test("clicks on links are heard before the page's own handlers, so a dead link can still be taken over", () => {
   const { listeners } = runScriptAt("https://a-ok.ai/products");
   const clicks = listeners.filter((listener) => listener.type === "click");
-  assert.equal(clicks.length, 1);
-  assert.equal(clicks[0].capture, true);
+  // One in the capture phase, ahead of the page's handlers; one bubbling, after them, to tell which
+  // clicks the page took in place.
+  assert.deepEqual(
+    clicks.map((listener) => listener.capture === true),
+    [true, false]
+  );
 });
 
 test("a click on a link inside the site whose file fails twice loads the clicked address in full", async () => {
@@ -295,4 +303,51 @@ test("clicks that aren't a plain click on a link inside the site are left alone,
   for (const click of ignored) page.fire("click", click);
   assert.deepEqual(page.location.assigned, []);
   assert.ok(ignored.every((click) => !click.prevented && !click.stopped));
+});
+
+test("after the game opens in place, a later failure with no click sends the shopper nowhere", async () => {
+  // The header's /game link: the game window stops the click on the document and opens the game on the
+  // same page, so the address never changes. The shopper then plays, closes it with Escape or the Close
+  // button, and a file fails twice later with nobody clicking a link.
+  for (const press of ["keydown", "pointerdown"]) {
+    const page = runScriptAt("https://a-ok.ai/products");
+    const loader = failingLoader(page.queue);
+    page.fire("click", clickOn(linkTo("https://a-ok.ai/game")), { stoppedBeforeBubbling: true });
+    page.fire(press, {});
+    assert.equal(await settled(loader.e(6207)), "pending");
+    assert.deepEqual(page.location.assigned, [], `after a ${press}, the game page doesn't load`);
+  }
+});
+
+test("the game's own file failing twice straight after its click still loads the game page in full", async () => {
+  const page = runScriptAt("https://a-ok.ai/products");
+  const loader = failingLoader(page.queue);
+  page.fire("click", clickOn(linkTo("https://a-ok.ai/game")), { stoppedBeforeBubbling: true });
+  assert.equal(await settled(loader.e(4410)), "pending");
+  assert.deepEqual(page.location.assigned, ["https://a-ok.ai/game"], "rather than an empty game window");
+});
+
+test("a click Next.js is taking stays on its way through key and pointer presses", async () => {
+  // A shopper who presses keys or clicks elsewhere while the product page's file fails still gets there.
+  const page = runScriptAt("https://a-ok.ai/products");
+  const loader = failingLoader(page.queue);
+  page.fire("click", clickOn(linkTo("https://a-ok.ai/products/a-ok-refusal-tee")));
+  page.fire("keydown", {});
+  page.fire("pointerdown", {});
+  assert.equal(await settled(loader.e(6207)), "pending");
+  assert.deepEqual(page.location.assigned, ["https://a-ok.ai/products/a-ok-refusal-tee"]);
+});
+
+test("a click whose navigation finished is forgotten, even if the shopper comes back another way", async () => {
+  const page = runScriptAt("https://a-ok.ai/products");
+  let fail = false;
+  const loader: Loader = { e: () => (fail ? Promise.reject(new Error("ChunkLoadError")) : Promise.resolve("loaded")) };
+  startLoader(page.queue, loader);
+  page.fire("click", clickOn(linkTo("https://a-ok.ai/products/a-ok-refusal-tee")));
+  page.location.href = "https://a-ok.ai/products/a-ok-refusal-tee";
+  await loader.e(2972); // the product page asks for a file after it arrived
+  page.location.href = "https://a-ok.ai/products"; // back by the search box, not a link or Back
+  fail = true;
+  assert.equal(await settled(loader.e(6207)), "pending");
+  assert.deepEqual(page.location.assigned, []);
 });

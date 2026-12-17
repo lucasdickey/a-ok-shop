@@ -9,7 +9,7 @@
  * that came at once, and React swapped the whole page for the error screen. Blocking any one of 11 of
  * the product page's 15 own script files did the same in Chromium.
  *
- * This script, in every page's head (app/layout.tsx), changes two things:
+ * This script, in every page's head (app/layout.tsx), does four things:
  * 1. A script file of the site's own that fails is taken out of the page at once, so the loader asks
  *    for it afresh instead of waiting two minutes on the failed copy: a passing hiccup recovers.
  * 2. The loader tries a failed file once more; if that fails too, it never answers, so React leaves
@@ -20,6 +20,12 @@
  *    as a plain link would; and after any file has failed twice, every later click on such a link
  *    loads its address in full. With no click on its way (Google's renderer, or Next.js fetching a
  *    link's files ahead of time) the page stays as it is, as in point 2.
+ * 4. A click is on its way only until it is done. Once its navigation has finished (the address has
+ *    moved on when the loader is next asked for a file), or Back undid it, it is forgotten. A click the
+ *    page takes in place never reaches the window's bubbling listener: the game window stops the header's
+ *    /game link there and opens the game on the same page. Such a click is kept only until the shopper's
+ *    next key or pointer press, so the game's own file failing twice straight away still loads /game in
+ *    full, but a failure after they play, press Escape or close the window sends them nowhere.
  *
  * It reaches the loader through the queue every Next.js script file registers on, self.webpackChunk_N_E
  * (Next names it after its "_N_E" library): the loader hands itself to an entry's function when it
@@ -50,9 +56,17 @@ export const KEEP_SERVER_PAGE_SCRIPT = `(function () {
       event.stopImmediatePropagation();
       location.assign(address);
     } else {
-      click = { from: location.href, to: address };
+      click = { from: location.href, to: address, event: event, inPlace: true };
     }
   }, true);
+  self.addEventListener("click", function (event) {
+    if (click && click.event === event) click.inPlace = false;
+  });
+  function forgetInPlace() {
+    if (click && click.inPlace) click = null;
+  }
+  self.addEventListener("pointerdown", forgetInPlace, true);
+  self.addEventListener("keydown", forgetInPlace, true);
   self.addEventListener("popstate", function () {
     click = null;
   });
@@ -63,6 +77,7 @@ export const KEEP_SERVER_PAGE_SCRIPT = `(function () {
   (self.webpackChunk_N_E = self.webpackChunk_N_E || []).push([["keep-server-page"], {}, function (loader) {
     var load = loader.e;
     loader.e = function (chunk) {
+      if (click && click.from !== location.href) click = null;
       return load(chunk)["catch"](function () {
         return load(chunk);
       })["catch"](function () {
