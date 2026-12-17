@@ -1,0 +1,109 @@
+import Image from "next/image";
+import Link from "next/link";
+import ProductLink from "@/app/components/product/ProductLink";
+import { shareMetadata } from "@/app/lib/share";
+import {
+  PREVIEW_WIDTH,
+  WALLPAPER_SIZES,
+  WALLPAPERS_DESCRIPTION,
+  WALLPAPERS_PATH,
+  WALLPAPERS_SHARE_IMAGE,
+  WALLPAPERS_SOURCE_TAG,
+  WALLPAPERS_TITLE,
+  wallpaperFile,
+  wallpaperPreview,
+  wallpapersOnSale,
+  type WallpaperSize,
+} from "@/app/lib/wallpapers";
+import WallpapersTracker from "./WallpapersTracker";
+
+/*
+ * Free phone and desktop wallpapers made from the shop's print files, each with a link to the tee or
+ * hoodie it is printed on. Designs, files and words: app/lib/wallpapers.ts; the files: npm run wallpapers.
+ * Each wallpaper opens as its own file, which a phone saves with a long press and a computer with a
+ * right-click; the page says so once rather than offering a download that an iPhone puts in Files.
+ */
+
+export const metadata = shareMetadata({
+  path: WALLPAPERS_PATH,
+  title: WALLPAPERS_TITLE,
+  description: WALLPAPERS_DESCRIPTION,
+  image: WALLPAPERS_SHARE_IMAGE,
+});
+
+const SIZES = Object.keys(WALLPAPER_SIZES) as WallpaperSize[];
+const PREVIEW_HEIGHT = Math.round((PREVIEW_WIDTH * WALLPAPER_SIZES.phone.height) / WALLPAPER_SIZES.phone.width);
+
+export default function WallpapersPage() {
+  const wallpapers = wallpapersOnSale();
+
+  return (
+    <WallpapersTracker sourceTag={WALLPAPERS_SOURCE_TAG}>
+      <div className="px-5 py-10 sm:px-8 lg:px-[4vw] lg:py-16">
+        <header className="mb-12 max-w-3xl">
+          <p className="micro">A–OK / Wallpapers</p>
+          <h1 className="display-heading mt-4 text-[clamp(56px,8vw,112px)]">
+            Free AI <span className="text-primary">wallpapers.</span>
+          </h1>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed">
+            The ape from our shirts, for your phone and your desktop. Each one is made from the same print file as
+            the shirt or hoodie, set on a plain colour.
+          </p>
+          <p className="mt-4 max-w-xl text-lg leading-relaxed">
+            Open one, then save it: press and hold on a phone, right-click on a computer. Free for personal use.
+          </p>
+        </header>
+
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
+          {wallpapers.map(({ design, product }) => (
+            <li key={design.id} className="flex flex-col">
+              <a
+                href={wallpaperFile(design.id, "phone")}
+                target="_blank"
+                rel="noopener"
+                data-wallpaper={design.id}
+                data-size="phone"
+                className="block"
+              >
+                <Image
+                  src={wallpaperPreview(design.id)}
+                  alt={design.alt}
+                  width={PREVIEW_WIDTH}
+                  height={PREVIEW_HEIGHT}
+                  unoptimized
+                  sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 45vw"
+                  className="h-auto w-full rounded-[18px] border-2 border-dark"
+                />
+              </a>
+              <p className="mt-3 flex flex-wrap gap-x-4 text-sm">
+                {SIZES.map((size) => (
+                  <a
+                    key={size}
+                    href={wallpaperFile(design.id, size)}
+                    target="_blank"
+                    rel="noopener"
+                    data-wallpaper={design.id}
+                    data-size={size}
+                    aria-label={`${WALLPAPER_SIZES[size].label} wallpaper, ${WALLPAPER_SIZES[size].width} by ${WALLPAPER_SIZES[size].height}: ${design.alt}`}
+                    className="inline-flex min-h-11 items-center underline decoration-primary decoration-2 underline-offset-4 hover:text-primary sm:min-h-0"
+                  >
+                    {WALLPAPER_SIZES[size].label}
+                  </a>
+                ))}
+              </p>
+              <p className="mt-1 text-sm leading-relaxed">
+                Printed on the <ProductLink handle={product.handle}>{product.title}</ProductLink>
+              </p>
+            </li>
+          ))}
+        </ul>
+
+        <p className="mt-16 max-w-xl text-sm leading-relaxed text-dark-light">
+          Phone wallpapers are {WALLPAPER_SIZES.phone.width} × {WALLPAPER_SIZES.phone.height}; desktop wallpapers are{" "}
+          {WALLPAPER_SIZES.desktop.width} × {WALLPAPER_SIZES.desktop.height}. They are free for personal use, not for
+          resale or printing. More designs are in <Link href="/products">the shop</Link>.
+        </p>
+      </div>
+    </WallpapersTracker>
+  );
+}
