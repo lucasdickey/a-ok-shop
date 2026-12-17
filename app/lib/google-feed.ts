@@ -1,3 +1,4 @@
+import googleFeedPhotos from "@/app/data/google-feed-photos.json";
 import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
 import { fabricOf, type Fabric } from "@/app/lib/fabrics";
 import { listedForAgents } from "@/app/lib/fair-made";
@@ -21,6 +22,9 @@ import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
  * Photos are at least 500 px a side, as Google asks from 31 January 2027; a colour whose own photos
  * are all smaller stays out until a large enough one is in the catalog. Drawn mockups stay out of
  * Google's feed too (isDrawnMockup, below): a colour shown only in them waits for a photo the same way.
+ * tests/google-feed-photos.test.ts looks at every photo the feed sends for the burned-in "DRAWN MOCKUP · NOT A
+ * PHOTO" stamp, by its pixels, whatever its alt text says. A photo replaced under the same file name gets a new
+ * address in the XML (googlePhotoLink, below), so Google doesn't go on showing the old picture.
  * The ChatGPT feed, built from these items, keeps them (app/lib/chatgpt-feed.ts). Descriptions leave out any
  * sentence about shipping, as Google asks; the shipping attributes below carry it instead. Google's description
  * of a tee, hoodie or sweatshirt opens with its own colour, fabric and pattern (googleDescription, below), with
@@ -375,6 +379,23 @@ export function googleFeedItems(
   return listedForAgents(products).flatMap((product) => itemsFor(product, drawnMockups));
 }
 
+const REPLACED_PHOTOS: ReadonlySet<string> = new Set(googleFeedPhotos.replaced);
+const PHOTO_HASHES: Readonly<Record<string, string>> = googleFeedPhotos.photos;
+
+/**
+ * The address Google's feed gives a photo. Google keeps its own copy of each picture by its address, so a photo
+ * replaced under the same file name would go on showing the old picture in Google's listings (the Refusal tee's
+ * Green photo, a stamped drawn mockup until 15 Dec 2026, still showed the stamp on 17 Dec). A photo the record lists
+ * as replaced (app/data/google-feed-photos.json, kept by scripts/google-feed-photos.ts) gets "?v=" and the start of
+ * its file's hash, which changes with each replacement, so Google fetches it anew; every other photo keeps its plain
+ * address. Only Google's XML uses it: the items, the ChatGPT feed and the product pages keep the plain address.
+ */
+export function googlePhotoLink(url: string): string {
+  const photo = new URL(url).pathname;
+  const hash = PHOTO_HASHES[photo];
+  return REPLACED_PHOTOS.has(photo) && hash ? `${url}?v=${hash.slice(0, 12)}` : url;
+}
+
 function escapeXml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -392,8 +413,8 @@ function itemXml(item: GoogleFeedItem): string {
     tag("g:title", item.googleTitle),
     tag("g:description", item.googleDescription),
     tag("g:link", item.link),
-    tag("g:image_link", item.imageLink),
-    ...item.additionalImageLinks.map((url) => tag("g:additional_image_link", url)),
+    tag("g:image_link", googlePhotoLink(item.imageLink)),
+    ...item.additionalImageLinks.map((url) => tag("g:additional_image_link", googlePhotoLink(url))),
     tag("g:availability", item.availability),
     tag("g:price", item.price),
     tag("g:brand", item.brand),

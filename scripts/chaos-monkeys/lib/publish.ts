@@ -99,7 +99,8 @@ async function ensureDependencies(): Promise<void> {
 
 /**
  * What `npm run phone-photos` writes (the copies, their list, and the photos' fingerprints), and what
- * `npm run feed-photos` writes at the same step (the ChatGPT feed's JPEG copies and their list).
+ * `npm run feed-photos` writes at the same step (the ChatGPT feed's JPEG copies and their list), and what
+ * `npm run google-feed-photos` writes (the record of Google's feed photos, which gives a replaced photo a new address).
  */
 const PHONE_PHOTO_PATHS = [
   "public/images/products/sized",
@@ -107,6 +108,7 @@ const PHONE_PHOTO_PATHS = [
   "app/data/sized-product-photos.sources.json",
   "public/images/feed-photos",
   "app/data/feed-photos.json",
+  "app/data/google-feed-photos.json",
 ];
 
 /**
@@ -119,6 +121,8 @@ export async function makePhoneCopies(): Promise<string[]> {
   await runOrThrow("npm", ["run", "--silent", "phone-photos"], { cwd: SITE_DIR, timeoutMs: 15 * 60_000 });
   log("making JPEG copies of the ChatGPT feed's WebP photos…");
   await runOrThrow("npm", ["run", "--silent", "feed-photos"], { cwd: SITE_DIR, timeoutMs: 15 * 60_000 });
+  log("recording Google's feed photos…");
+  await runOrThrow("npm", ["run", "--silent", "google-feed-photos"], { cwd: SITE_DIR, timeoutMs: 15 * 60_000 });
   return (await git("status", "--porcelain", "-z", "--untracked-files=all", "--", ...PHONE_PHOTO_PATHS))
     .split("\0")
     .filter(Boolean)
