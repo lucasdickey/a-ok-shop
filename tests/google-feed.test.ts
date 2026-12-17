@@ -18,6 +18,7 @@ import {
   googleFeedItems,
   googleTitle,
   HIGHLIGHT_MAX,
+  HIGHLIGHTS_MIN,
   isAiTitled,
   isDrawnMockup,
   MIN_PHOTO_PX,
@@ -26,6 +27,7 @@ import {
 } from "@/app/lib/google-feed";
 import { MAKERS } from "@/app/lib/product-questions";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS } from "@/app/lib/shipping";
+import { GARMENTS } from "@/app/lib/size-charts";
 import { CLOTHING_SIZES, isClothing } from "@/app/lib/sizes";
 import { quoteStoreCheckout } from "@/app/lib/store-checkout";
 import { GET as googleFeed } from "@/app/api/feed/google.xml/route";
@@ -606,11 +608,12 @@ test("every tee, hoodie and sweatshirt's Google description opens with its own c
     assert.ok(item.googleDescription.endsWith(` ${item.description}`), item.title);
     const lead = item.googleDescription.slice(0, item.googleDescription.length - item.description.length - 1);
     assert.match(lead, new RegExp(`\\b(T-shirt|hoodie|sweatshirt)\\b.*\\bwith a ${GRAPHIC_PRINT}\\.$`), item.title);
-    if (fabric?.solid) {
+    if (fabric?.colorType === "solid") {
       assert.ok(lead.includes(` in ${fabric.words} (${fabric.weight}), a solid color with a `), `${item.title}: ${lead}`);
+      assert.doesNotMatch(lead, /heather/i, item.title);
     } else if (fabric) {
-      // A heather, or a colour its maker doesn't give as solid: its fabric, and never "solid".
-      assert.ok(lead.includes(` in ${fabric.words} (${fabric.weight}), with a `), `${item.title}: ${lead}`);
+      // A heather: its fabric, called a heather, and never "solid".
+      assert.ok(lead.includes(` in ${fabric.words} (${fabric.weight}), a heather color with a `), `${item.title}: ${lead}`);
       assert.doesNotMatch(lead, /solid/i, item.title);
     } else {
       // No fabric on record: no fabric words, and never "solid".
@@ -634,25 +637,28 @@ test("material comes from the fabric record of the item's own Printful variant; 
   const hoodie = items.find((item) => variantOf(item).sku === "printful-5530")!;
   assert.equal(hoodie.material, "cotton/polyester");
   assert.match(hoodie.googleDescription, /^Black unisex hoodie in 50% cotton, 50% polyester \(8 oz\), a solid color with a graphic print\. /);
-  // Heather Dust (the shop's Oat) on the 3001 and Sport Grey (the shop's Gray) on the 18500: never "solid".
+  // Heather Dust (the shop's Oat) on the 3001 and Sport Grey (the shop's Gray) on the 18500: heathers, never "solid".
   const oat = items.find((item) => variantOf(item).sku === "printful-10360")!;
   assert.equal(oat.color, "Oat");
   assert.equal(oat.material, "cotton/polyester");
-  assert.match(oat.googleDescription, /^Oat unisex T-shirt in 52% Airlume combed and ring-spun cotton, 48% polyester \(4\.2 oz\), with a graphic print\. /);
+  assert.match(oat.googleDescription, /^Oat unisex T-shirt in 52% Airlume combed and ring-spun cotton, 48% polyester \(4\.2 oz\), a heather color with a graphic print\. /);
   const gray = items.find((item) => variantOf(item).sku === "printful-5610")!;
   assert.equal(gray.color, "Gray");
   assert.equal(gray.material, "cotton/polyester");
-  assert.match(gray.googleDescription, /^Gray unisex hoodie in 50% cotton, 50% polyester \(8 oz\), with a graphic print\. /);
+  assert.match(gray.googleDescription, /^Gray unisex hoodie in 50% cotton, 50% polyester \(8 oz\), a heather color with a graphic print\. /);
+  // Every printed item with a fabric on record names its kind of colour.
+  for (const item of items) assert.match(item.googleDescription, /, a (solid|heather) color with a graphic print\. /, item.title);
 });
 
 test("fabricOf reads Printful variants, and covers only the colours on record", () => {
   assert.equal(fabricOf("printful-4016")?.material, "cotton");
-  assert.equal(fabricOf("printful-4016")?.solid, true);
+  assert.equal(fabricOf("printful-4016")?.colorType, "solid");
+  assert.equal(fabricOf("printful-5530")?.colorType, "solid");
   assert.equal(fabricOf("printful-16870")?.material, "cotton/polyester");
   assert.equal(fabricOf("printful-10360")?.material, "cotton/polyester");
-  assert.equal(fabricOf("printful-10360")?.solid, false);
+  assert.equal(fabricOf("printful-10360")?.colorType, "heather");
   assert.equal(fabricOf("printful-5610")?.weight, "8 oz");
-  assert.equal(fabricOf("printful-5610")?.solid, false);
+  assert.equal(fabricOf("printful-5610")?.colorType, "heather");
   for (const sku of ["printful-24365", "printful-9561", "4016", "", null, undefined]) {
     assert.equal(fabricOf(sku), undefined, String(sku));
   }
@@ -730,77 +736,84 @@ test(
   }
 );
 
-test("every item carries 2 to 4 product highlights and its product details, within Google's limits", () => {
+test("every item carries none or 2 to 3 product highlights and at most one product detail, within Google's limits", () => {
   assert.ok(items.length > 0);
   for (const item of items) {
     const highlights = item.productHighlights;
-    assert.ok(highlights.length >= 2 && highlights.length <= 4, `${item.title}: ${highlights.length} highlights`);
+    // Google turns away an item with one highlight.
+    assert.ok(highlights.length === 0 || (highlights.length >= HIGHLIGHTS_MIN && highlights.length <= 3), `${item.title}: ${highlights.length} highlights`);
     assert.equal(new Set(highlights).size, highlights.length, `${item.title}: no highlight repeats`);
     for (const highlight of highlights) {
       assert.ok(highlight.trim().length > 0, `${item.title}: an empty highlight`);
       assert.ok(highlight.length <= HIGHLIGHT_MAX, `${item.title}: "${highlight}" is over ${HIGHLIGHT_MAX} characters`);
     }
-    assert.ok(item.productDetails.length >= 3, `${item.title}: ${item.productDetails.length} details`);
+    assert.ok(item.productDetails.length <= 1, `${item.title}: ${item.productDetails.length} details`);
     for (const { section, name, value } of item.productDetails) {
       for (const part of [section, name]) {
         assert.ok(part.trim().length > 0 && part.length <= DETAIL_NAME_MAX, `${item.title}: detail part "${part}"`);
       }
       assert.ok(value.trim().length > 0 && value.length <= DETAIL_VALUE_MAX, `${item.title}: ${name} has value "${value}"`);
     }
-    assert.equal(new Set(item.productDetails.map((detail) => detail.name)).size, item.productDetails.length, `${item.title}: a detail repeats`);
   }
+  // Every item in today's feed has a maker on a labour list and is made to order, so every one has highlights.
+  assert.ok(items.every((item) => item.productHighlights.length >= HIGHLIGHTS_MIN));
 });
 
-test("highlights and details state only the item's own recorded fabric, fit, garment and maker, and no price or delivery", () => {
+test("highlights and details state only the item's own recorded fit, garment and maker, and no price or delivery", () => {
   const promise = /\$|\d+(\.\d+)?\s*USD|\b(ship|ships|shipping|deliver|delivery|free|sale|price|days?|weeks?|fast|best|cheap)\b/i;
   for (const item of items) {
     const product = productOf(item)!;
     const garment = garmentKeyOf(product);
     assert.ok(garment, `${item.title}: its garment is on record`);
-    const fabric = fabricOf(variantOf(item).sku);
-    assert.deepEqual(item.productHighlights, googleHighlights(garment, fabric), `${item.title}: highlights`);
-    assert.deepEqual(item.productDetails, googleDetails(garment, fabric), `${item.title}: details`);
+    assert.deepEqual(item.productHighlights, googleHighlights(garment, item.googleDescription), `${item.title}: highlights`);
+    assert.deepEqual(item.productDetails, googleDetails(garment, item.googleDescription), `${item.title}: details`);
     const said = [...item.productHighlights, ...item.productDetails.map((detail) => detail.value)].join(" | ");
     assert.doesNotMatch(said, promise, `${item.title}: ${said}`);
-    // The fabric is said exactly where the item's own Printful variant has one on record.
-    const fabricDetail = item.productDetails.find((detail) => detail.name === "Fabric")?.value;
-    assert.equal(fabricDetail, fabric?.words, `${item.title}: fabric detail`);
-    assert.equal(item.productHighlights.some((highlight) => !!fabric && highlight.startsWith(fabric.words)), !!fabric, `${item.title}: fabric highlight`);
-    // The maker is the one the product page's "Who makes it?" answer names.
+    // The fabric is in the description and the material attribute only.
+    const fabric = fabricOf(variantOf(item).sku);
+    if (fabric) assert.ok(!said.includes(fabric.words) && !said.includes(fabric.weight), `${item.title}: fabric repeated: ${said}`);
+    // The labour group is the one the product page's "Who makes it?" answer names for this garment's maker.
     const maker = MAKERS[garment!];
     assert.ok(maker, `${item.title}: a listed maker`);
-    assert.equal(item.productDetails.find((detail) => detail.name === "Garment maker")?.value, maker!.maker);
-    assert.ok(item.productHighlights.some((highlight) => highlight.includes(maker!.maker) && highlight.includes(maker!.group)), `${item.title}: maker highlight`);
+    assert.ok(item.productHighlights.includes(`Made by a maker on the ${maker!.group}'s list`), `${item.title}: maker highlight`);
+    // The garment detail, where there is one, is the garment record's own name.
+    for (const detail of item.productDetails) assert.deepEqual(detail, { section: "General", name: "Garment", value: GARMENTS[garment!].name });
   }
 });
 
-test("a fact the records don't give is left out, not guessed: the Stanley/Stella hoodie and the cap get fewer highlights", () => {
-  // No fabric is on record for the Chaser hoodie: fit, how it is made, and its maker.
-  assert.deepEqual(googleHighlights("chaser", undefined), [
-    "Relaxed fit, unisex",
-    "Printed to order on a Stanley/Stella Chaser hoodie",
-    "Made by Stanley/Stella, a maker on Fair Wear's list",
-  ]);
-  // The cap is one size with no fit or fabric on record: how it is made, and its maker.
-  assert.deepEqual(googleHighlights("ccCap", undefined), [
-    "Embroidered to order on a Comfort Colors Coastal Washed Cap",
-    "Made by Comfort Colors, a maker on the Fair Labor Association's list",
-  ]);
-  assert.deepEqual(
-    googleDetails("ccCap", undefined).map((detail) => detail.name),
-    ["Garment", "Decoration", "Garment maker", "Maker's labour group"]
-  );
+test("nothing is said twice: no highlight or detail repeats what the item's description says", () => {
+  const norm = (text: string) => text.toLowerCase().replace(/-/g, " ");
+  for (const item of items) {
+    const description = norm(item.googleDescription);
+    for (const highlight of item.productHighlights) assert.ok(!description.includes(norm(highlight)), `${item.title}: "${highlight}" is in its description`);
+    for (const { value } of item.productDetails) {
+      assert.ok(!description.includes(norm(value.replace(/ (tee|hoodie|crewneck sweatshirt)$/, ""))), `${item.title}: "${value}" is in its description`);
+    }
+    // "Unisex" opens every description and is the gender attribute, so no highlight says it.
+    assert.ok(!item.productHighlights.some((highlight) => /unisex/i.test(highlight)), item.title);
+  }
+  // A description that names the fit or the garment drops that highlight or detail; one that doesn't keeps it.
+  const plain = "Black unisex T-shirt in 100% Airlume combed and ring-spun cotton (4.2 oz), a solid color with a graphic print. A drawing.";
+  assert.deepEqual(googleHighlights("bc3001", plain), ["Regular fit", "Printed to order", "Made by a maker on the Fair Labor Association's list"]);
+  assert.deepEqual(googleDetails("bc3001", plain), [{ section: "General", name: "Garment", value: "Bella + Canvas 3001 tee" }]);
+  const named = `${plain} It comes on a regular-fit Bella + Canvas 3001 Unisex Staple T-Shirt.`;
+  assert.deepEqual(googleHighlights("bc3001", named), ["Printed to order", "Made by a maker on the Fair Labor Association's list"]);
+  assert.deepEqual(googleDetails("bc3001", named), []);
+  assert.deepEqual(googleDetails("gildan18500", "Printed on the front of a Gildan 18500 Heavy Blend hoodie."), []);
+});
+
+test("a fact the records don't give is left out, not guessed, and one highlight alone is never sent", () => {
+  // The Chaser hoodie (not in today's feed): its fit, how it is made, and its maker's labour group.
+  assert.deepEqual(googleHighlights("chaser", ""), ["Relaxed fit", "Printed to order", "Made by a maker on Fair Wear's list"]);
+  assert.deepEqual(googleDetails("chaser", ""), [{ section: "General", name: "Garment", value: "Stanley/Stella Chaser hoodie" }]);
+  // The cap is one size with no fit on record: how it is made, and its maker's labour group.
+  assert.deepEqual(googleHighlights("ccCap", ""), ["Embroidered to order", "Made by a maker on the Fair Labor Association's list"]);
   // A garment with no maker on a labour list (never in the feed) gets no maker fact; none at all with no garment.
-  assert.ok(!googleHighlights("m2480", undefined).some((highlight) => highlight.startsWith("Made by")));
-  assert.deepEqual(googleHighlights(null, undefined), []);
-  assert.deepEqual(googleDetails(null, undefined), []);
-  // A tee whose colour has a fabric on record gets all four.
-  assert.deepEqual(googleHighlights("bc3001", fabricOf("printful-4016")), [
-    "100% Airlume combed and ring-spun cotton, 4.2 oz",
-    "Regular fit, unisex",
-    "Printed to order on a Bella + Canvas 3001 tee",
-    "Made by Bella + Canvas, a maker on the Fair Labor Association's list",
-  ]);
+  assert.ok(!googleHighlights("m2480", "").some((highlight) => highlight.startsWith("Made by")));
+  assert.deepEqual(googleHighlights(null, ""), []);
+  assert.deepEqual(googleDetails(null, ""), []);
+  // Where the description leaves only one highlight, none is sent, as Google turns away an item with one.
+  assert.deepEqual(googleHighlights("ccCap", "Embroidered to order."), []);
 });
 
 test("the XML gives Google every highlight and detail, escaped; the ChatGPT feed takes neither", () => {
@@ -812,7 +825,8 @@ test("the XML gives Google every highlight and detail, escaped; the ChatGPT feed
       /<g:product_detail><g:section_name>[^<]+<\/g:section_name><g:attribute_name>[^<]+<\/g:attribute_name><g:attribute_value>[^<]+<\/g:attribute_value><\/g:product_detail>/g
     ) ?? [];
   assert.equal(detailTags.length, items.reduce((sum, item) => sum + item.productDetails.length, 0));
-  assert.ok(xml.includes("<g:attribute_name>Maker&apos;s labour group</g:attribute_name>"));
+  // A US feed: "labor", never the British "labour".
+  assert.doesNotMatch(xml, /labour/i);
   for (const row of chatGptFeedRows(withMockups)) {
     assert.ok(!JSON.stringify(row).includes("Fair Labor Association's list"), "no highlight in the ChatGPT feed");
   }
