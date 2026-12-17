@@ -1,7 +1,7 @@
 import manifest from "@/app/data/chaos-monkeys.json";
 
 /**
- * Chaos Monkeys: the daily drop of new A-OK apes.
+ * Chaos Monkeys: the series of AI-made A-OK apes, each with the date it was published.
  *
  * `app/data/chaos-monkeys.json` is written by the local publishing tool in
  * `scripts/chaos-monkeys` (see its README). Entries are validated here at build
