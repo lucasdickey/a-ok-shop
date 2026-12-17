@@ -34,33 +34,62 @@ export const metadata = shareMetadata({
 const SIZES = Object.keys(WALLPAPER_SIZES) as WallpaperSize[];
 const PREVIEW_HEIGHT = Math.round((PREVIEW_WIDTH * WALLPAPER_SIZES.phone.height) / WALLPAPER_SIZES.phone.width);
 
+/*
+ * A laptop's browser window is shorter than its screen: about 790, 720 or 660 px tall on 900, 800 and 768 px
+ * screens. In a wide window under 900 px tall the heading block is lower, and where five cards a row would end
+ * below the window, a row holds six or seven smaller ones, so a whole card with its Phone, Desktop and product
+ * links shows before any scrolling. The ranges don't overlap, as Tailwind doesn't order these rules by width.
+ * Phones, tablets and taller windows (1440 x 900 included) keep the layout above.
+ */
+const SHORT_PAGE = "[@media(min-width:1024px)_and_(max-height:899px)]:pt-6";
+const SHORT_HEADER =
+  "[@media(min-width:1024px)_and_(max-height:899px)]:mb-6 [@media(min-width:1024px)_and_(max-height:899px)]:grid-cols-[auto_minmax(0,44rem)] [@media(min-width:1024px)_and_(max-height:899px)]:gap-x-10";
+const SHORT_HEADING =
+  "[@media(min-width:1024px)_and_(max-height:899px)]:mt-2 [@media(min-width:1024px)_and_(max-height:899px)]:text-[clamp(48px,4vw,64px)]";
+const SHORT_INTRO =
+  "[@media(min-width:1024px)_and_(max-height:899px)]:max-w-none [@media(min-width:1024px)_and_(max-height:899px)]:text-sm [@media(min-width:1024px)_and_(max-height:899px)]:leading-relaxed";
+const SHORT_GRID = [
+  "[@media(min-width:1280px)_and_(max-width:1399px)_and_(min-height:681px)_and_(max-height:779px)]:grid-cols-6",
+  "[@media(min-width:1280px)_and_(max-width:1399px)_and_(max-height:680px)]:grid-cols-7",
+  "[@media(min-width:1400px)_and_(min-height:721px)_and_(max-height:819px)]:grid-cols-6",
+  "[@media(min-width:1400px)_and_(max-height:720px)]:grid-cols-7",
+].join(" ");
+
 export default function WallpapersPage() {
   const wallpapers = wallpapersOnSale();
 
   return (
     <WallpapersTracker sourceTag={WALLPAPERS_SOURCE_TAG}>
-      <div className="px-5 py-10 sm:px-8 lg:px-[4vw] lg:pb-16 lg:pt-10">
+      <div className={`px-5 py-10 sm:px-8 lg:px-[4vw] lg:pb-16 lg:pt-10 ${SHORT_PAGE}`}>
         {/* On a wide screen the words sit beside the heading and five cards share a row, so the first row of
-            wallpapers shows whole before any scrolling (a laptop at 1440 x 900 included). */}
-        <header className="mb-12 max-w-3xl lg:mb-8 lg:grid lg:max-w-none lg:grid-cols-[auto_minmax(0,36rem)] lg:items-end lg:gap-x-12">
+            wallpapers shows whole before any scrolling (a laptop at 1440 x 900 included; shorter windows: SHORT_*). */}
+        <header
+          className={`mb-12 max-w-3xl lg:mb-8 lg:grid lg:max-w-none lg:grid-cols-[auto_minmax(0,36rem)] lg:items-end lg:gap-x-12 ${SHORT_HEADER}`}
+        >
           <div>
             <p className="micro">A–OK / Wallpapers</p>
-            <h1 className="display-heading mt-4 text-[clamp(56px,8vw,112px)] lg:text-[clamp(56px,6vw,88px)]">
+            <h1
+              className={`display-heading mt-4 text-[clamp(56px,8vw,112px)] lg:text-[clamp(56px,6vw,88px)] ${SHORT_HEADING}`}
+            >
               Free AI <span className="text-primary">wallpapers.</span>
             </h1>
           </div>
           <div>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed lg:mt-0 lg:text-base lg:leading-relaxed">
+            <p className={`mt-6 max-w-xl text-lg leading-relaxed lg:mt-0 lg:text-base lg:leading-relaxed ${SHORT_INTRO}`}>
               The ape from our shirts, for your phone and your desktop. Each one is made from the same print file as
               the shirt or hoodie, set on a plain colour.
             </p>
-            <p className="mt-4 max-w-xl text-lg leading-relaxed lg:text-base lg:leading-relaxed">
+            <p
+              className={`mt-4 max-w-xl text-lg leading-relaxed lg:text-base lg:leading-relaxed [@media(min-width:1024px)_and_(max-height:899px)]:mt-2 ${SHORT_INTRO}`}
+            >
               Open one, then save it: press and hold on a phone, right-click on a computer. Free for personal use.
             </p>
           </div>
         </header>
 
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4 xl:grid-cols-5">
+        <ul
+          className={`grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4 xl:grid-cols-5 ${SHORT_GRID}`}
+        >
           {wallpapers.map(({ design, product }) => (
             <li key={design.id} className="flex flex-col">
               <a
