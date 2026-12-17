@@ -20,7 +20,7 @@ const PACE = new RegExp(
     String.raw`\b(?:daily|nightly|weekly|biweekly|bi-weekly|fortnightly|monthly|hourly)\b`,
     String.raw`\bmost (?:days|nights|mornings|evenings|weeks)\b`,
     // every week, each morning, every other day, every few days, every Friday
-    String.raw`\b(?:every|each)(?: (?:other|single|few|couple of|two|three|four|\d+))? (?:${UNIT})s?\b`,
+    String.raw`\b(?:every|each)(?: (?:other|single|few|couple of|two|three|four|five|six|seven|eight|nine|ten|fourteen|\d+))? (?:${UNIT})s?\b`,
     // twice a week, three times a month, once per day
     String.raw`\b(?:once|twice|thrice|(?:two|three|four|five|several|a few|many|\d+) times) (?:a|an|per|each|every) (?:${UNIT})\b`,
     // three new apes a week, one ape per day (not "in a week" or "within a day", which are spans of time)
@@ -44,7 +44,7 @@ const PACE = new RegExp(
  * quota", while a pace claim is about apes arriving: "new apes", "an ape a day", "the series".
  */
 const ABOUT_NEW_APES =
-  /\b(?:apes|monkeys|chaos monkeys?|(?:an|one) (?:ape|monkey)|series|drops?|dropped|dropping|designs?|posters?|artworks?|batch(?:es)?|releases?|released|new|fresh|latest|next|added|adds?|publish(?:ed|es|ing)?|posted)\b/i;
+  /\b(?:apes|monkeys|chaos monkeys?|(?:an|one) (?:ape|monkey)|series|collection|gallery|drops?|dropped|dropping|designs?|posters?|artworks?|batch(?:es)?|releases?|released|new|fresh|latest|next|added|adds?|publish(?:ed|es|ing)?|posted)\b/i;
 
 /** The sentences of served text: cut at each line break, where markdown starts a new item, and at each sentence end. */
 export function sentences(text: string): string[] {
