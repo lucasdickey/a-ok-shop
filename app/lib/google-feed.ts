@@ -77,7 +77,8 @@ export type GoogleFeedItem = {
   price: string;
   brand: string;
   condition: "new";
-  identifierExists: "no";
+  /** Google's spelling; Microsoft's feed sends "FALSE" (app/lib/microsoft-feed.ts). */
+  identifierExists: "no" | "FALSE";
   googleProductCategory: string;
   productType: string;
   /** "ai-title" on every item of an AI-titled product (isAiTitled, below), else absent. */
@@ -488,14 +489,14 @@ function escapeXml(value: string): string {
 
 const tag = (name: string, value: string) => `<${name}>${escapeXml(value)}</${name}>`;
 
-function itemXml(item: GoogleFeedItem): string {
+function itemXml(item: GoogleFeedItem, photoLink: PhotoLink): string {
   const lines = [
     tag("g:id", item.id),
     tag("g:title", item.googleTitle),
     tag("g:description", item.googleDescription),
     tag("g:link", item.link),
-    tag("g:image_link", googlePhotoLink(item.imageLink)),
-    ...item.additionalImageLinks.map((url) => tag("g:additional_image_link", googlePhotoLink(url))),
+    tag("g:image_link", photoLink(item.imageLink)),
+    ...item.additionalImageLinks.map((url) => tag("g:additional_image_link", photoLink(url))),
     tag("g:availability", item.availability),
     tag("g:price", item.price),
     tag("g:brand", item.brand),
@@ -529,8 +530,14 @@ function itemXml(item: GoogleFeedItem): string {
   return `<item>\n${lines.map((line) => `  ${line}`).join("\n")}\n</item>`;
 }
 
+/** How a feed writes a photo's address: Google's feed uses googlePhotoLink; Microsoft's swaps in a JPEG (app/lib/microsoft-feed.ts). */
+export type PhotoLink = (url: string) => string;
+
 /** The whole feed as RSS 2.0 with Google's namespace. */
-export function buildGoogleFeedXml(items: readonly GoogleFeedItem[] = googleFeedItems()): string {
+export function buildGoogleFeedXml(
+  items: readonly GoogleFeedItem[] = googleFeedItems(),
+  photoLink: PhotoLink = googlePhotoLink
+): string {
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">',
@@ -538,7 +545,7 @@ export function buildGoogleFeedXml(items: readonly GoogleFeedItem[] = googleFeed
     tag("title", "A-OK Shop"),
     tag("link", SITE_URL),
     tag("description", "Nerdwear from Apes On Keys, printed or embroidered to order."),
-    ...items.map(itemXml),
+    ...items.map((item) => itemXml(item, photoLink)),
     "</channel>",
     "</rss>",
     "",
