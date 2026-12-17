@@ -234,6 +234,10 @@ test("product links stay plain, and a click keeps the page's visit tag, which ne
   assert.match(page, /<WallpapersTracker sourceTag=\{WALLPAPERS_SOURCE_TAG\}>/);
   assert.match(page, /<ProductLink handle=\{product\.handle\}>\{keepBrandWhole\(product\.title\)\}<\/ProductLink>/);
   assert.doesNotMatch(page, /[?&]src=|withSourceTag|[?&]color=/);
+  // The brand's word joiner is drawn by CSS on an aria-hidden span, never put in the text, so link names read
+  // aloud and copied text stay plain "A-OK".
+  assert.doesNotMatch(page, /\u2060|\\u2060/);
+  assert.match(page, /<span aria-hidden="true" className="before:content-\['\\2060'\]" \/>/);
   assert.match(tracker, /if \(href\.startsWith\('\/products'\)\) \{\s*rememberSourceTagIfNone\(sourceTag\);/);
   assert.match(tracker, /trackOnceStarted\('wallpapers_viewed', \{\}\)/);
 

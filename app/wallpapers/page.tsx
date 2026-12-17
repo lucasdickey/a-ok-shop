@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Fragment, type ReactNode } from "react";
 import ProductLink from "@/app/components/product/ProductLink";
 import { shareMetadata } from "@/app/lib/share";
 import {
@@ -59,11 +60,21 @@ const SHORT_GRID = [
 ].join(" ");
 
 /* A line may break after any hyphen, so in a narrow card the brand could end one line with "A-" and start the
-   next with "OK". An invisible word joiner after the brand's hyphen keeps it whole and changes nothing else: an
-   element around the brand would move the other line breaks in the name. */
-const WORD_JOINER = "\u2060";
-function keepBrandWhole(title: string): string {
-  return title.replaceAll("A-OK", `A-${WORD_JOINER}OK`);
+   next with "OK". An invisible word joiner (U+2060) after the brand's hyphen keeps it whole and changes nothing
+   else: an element around the brand would move the other line breaks in the name. The joiner is drawn by CSS on
+   an empty, aria-hidden span, so it is not in the link's name read aloud nor in text a visitor copies. The text
+   on each side of the span stays one string, as the underline is drawn in one piece per string. */
+function keepBrandWhole(title: string): ReactNode {
+  const pieces = title.split("A-OK");
+  return pieces.map((piece, i) => {
+    const last = i === pieces.length - 1;
+    return (
+      <Fragment key={i}>
+        {`${i > 0 ? "OK" : ""}${piece}${last ? "" : "A-"}`}
+        {!last && <span aria-hidden="true" className="before:content-['\2060']" />}
+      </Fragment>
+    );
+  });
 }
 
 export default function WallpapersPage() {
