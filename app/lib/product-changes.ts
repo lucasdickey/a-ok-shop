@@ -8,12 +8,17 @@ import productChanges from "../data/product-changes.json";
  * date: it was set once, when each product came in, and edits since never moved it. Git history
  * can't be read when the site is built either (Vercel builds from a shallow clone). So each
  * product's day is stored in app/data/product-changes.json beside a fingerprint of its record
- * (productRecordFingerprint), and tests/product-changes.test.ts fails when a record changes and its
- * fingerprint wasn't updated. Then run:
+ * (productRecordFingerprint).
  *
- *   npm run product-dates                 a changed or new product's day becomes today (UTC)
+ * Nobody keeps that file by hand. When a catalog change reaches main, by a merged pull request or
+ * straight from chaos sell, .github/workflows/product-dates.yml rebuilds it from main's history and
+ * commits it: a product's day is the day the change that last altered its page landed on main, which
+ * is the day it went live (Vercel deploys main within a minute). A pull request held open for a launch
+ * so gets its launch day, and no branch needs to run anything. By hand, if ever needed:
+ *
  *   npm run product-dates -- --from-git   every day rebuilt from the catalog's git history (needs a full clone)
  *   npm run product-dates -- --check      change nothing; name what is out of date
+ *   npm run product-dates                 a changed or new product's day becomes today (UTC)
  *
  * A stored day, never the build time: a date that moves on every deploy tells search engines
  * nothing, and they learn to ignore it.
@@ -32,19 +37,26 @@ export const PRODUCT_CHANGES: Readonly<Record<string, ProductChange>> = productC
  */
 const NOT_ON_THE_PAGE = new Set(["printful", "createdAt", "updatedAt", "publishedAt", "featured", "featuredOrder"]);
 
-/** JSON with every object's keys sorted, so moving a key in the file is no change. */
+/**
+ * Stripe's ids for a product and for each variant's price, wherever they sit in the record. Checkout
+ * prices from the catalog, so they never show on the page; the Stripe syncs (chaos sell's and chaos
+ * stripe's, and scripts/sync-stripe-products.js) write only these, so a sync moves no product's day.
+ */
+const STRIPE_IDS = new Set(["stripeProductId", "stripePriceId"]);
+
+/** JSON with every object's keys sorted, so moving a key in the file is no change, and no Stripe id (STRIPE_IDS). */
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
   if (value && typeof value === "object") {
     const entries = Object.entries(value as Record<string, unknown>)
-      .filter(([, v]) => v !== undefined)
+      .filter(([key, v]) => v !== undefined && !STRIPE_IDS.has(key))
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`).join(",")}}`;
   }
   return JSON.stringify(value) ?? "null";
 }
 
-/** A short fingerprint of what a catalog record gives its product page: every field but NOT_ON_THE_PAGE. */
+/** A short fingerprint of what a catalog record gives its product page: every field but NOT_ON_THE_PAGE and STRIPE_IDS. */
 export function productRecordFingerprint(record: Record<string, unknown>): string {
   const shown = Object.fromEntries(Object.entries(record).filter(([key]) => !NOT_ON_THE_PAGE.has(key)));
   return createHash("sha256").update(canonical(shown)).digest("hex").slice(0, 12);
