@@ -29,6 +29,7 @@ import { SITE_LEGAL_NAME } from "@/app/lib/site-jsonld";
 import { wallpapersOnSale } from "@/app/lib/wallpapers";
 import { SITE_SHARE_IMAGE, shareMetadata } from "@/app/lib/share";
 import { SITE_URL } from "@/app/lib/site";
+import { paceClaimInSource } from "./support/pace-claims";
 import {
   IN_SHOP_SOURCE_TAGS,
   SOURCE_TAG_STORAGE_KEY,
@@ -111,8 +112,10 @@ test("the seller's legal name is the one the Terms give", () => {
 });
 
 test("it promises no pace for new apes: the Chaos Monkeys series shows its own dates", () => {
-  for (const text of [page, read("app/chaos-monkeys/page.tsx")]) {
-    assert.doesNotMatch(text, /most days|every day|each day|daily/i);
+  // The same rule as the pages for AI agents (tests/support/pace-claims.ts): "every week" or "regularly" too.
+  for (const file of ["app/press/page.tsx", "app/chaos-monkeys/page.tsx"]) {
+    const found = paceClaimInSource(read(file));
+    assert.equal(found, null, `${file} promises a pace: ${JSON.stringify(found)}`);
   }
 });
 
