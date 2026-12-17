@@ -1,6 +1,6 @@
 /**
  * Keeps app/data/product-changes.json, each product's last-changed day and its record's fingerprint, in step with
- * product-catalog.json. See app/lib/product-changes.ts for why the days are stored.
+ * product-catalog.json. See app/lib/product-changes.ts for why the days are stored, and who runs this when.
  *
  *   npm run product-dates                 a changed or new product's day becomes today (UTC); removed ones go
  *   npm run product-dates -- --from-git   every day rebuilt from the catalog's history on this branch (needs a full clone)

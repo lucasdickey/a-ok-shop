@@ -35,7 +35,7 @@ test("each product's stored day was moved when its record last changed", () => {
   assert.deepEqual(
     stale,
     [],
-    `These products' catalog records changed: ${stale.join(", ")}. Run \`npm run product-dates\` to date them today, and commit app/data/product-changes.json with the change.`
+    `These products' catalog records changed: ${stale.join(", ")}. Run \`npm run product-dates\` to date them today, and commit app/data/product-changes.json with the change. A pull request held for a launch: run it on the branch the day it merges, so the day is the live day.`
   );
 });
 
@@ -72,6 +72,25 @@ test("a record's fingerprint follows what its page shows, not how the file is la
   for (const key of ["title", "description", "images", "variants", "supportedSizes", "seo"]) {
     assert.notEqual(productRecordFingerprint({ ...record, [key]: "changed" }), fingerprint, key);
   }
+});
+
+test("a Stripe sync, which writes only Stripe's ids, changes no product's fingerprint", () => {
+  const record = currentCatalogRecords().get(listed[0].handle)!;
+  const fingerprint = productRecordFingerprint(record);
+  const variants = record.variants as { edges: Array<{ node: Record<string, unknown> }> };
+  assert.ok(variants.edges.length > 0);
+  const synced = {
+    ...record,
+    stripeProductId: "prod_new",
+    variants: { ...variants, edges: variants.edges.map((edge) => ({ ...edge, node: { ...edge.node, stripePriceId: "price_new" } })) },
+  };
+  assert.equal(productRecordFingerprint(synced), fingerprint);
+  // A new price for the same variant is a change: the page shows it.
+  const repriced = {
+    ...record,
+    variants: { ...variants, edges: variants.edges.map((edge) => ({ ...edge, node: { ...edge.node, price: { amount: "99.00", currencyCode: "USD" } } })) },
+  };
+  assert.notEqual(productRecordFingerprint(repriced), fingerprint);
 });
 
 test("updating the record dates a changed or new product today, keeps the rest, and drops one no longer listed", () => {

@@ -101,7 +101,10 @@ function dayOf(date: string): string | null {
 
 /**
  * A list page's date: the newest of its wording (TOPIC_PAGES_REWORDED), its list (LIST_CHANGED) and
- * the products it lists (each product's updatedAt, or createdAt, as its product entry below uses).
+ * the products it lists, each by its catalog updatedAt, or createdAt. Those are the days a product came
+ * in, and never move after, so a newly listed product moves the page, but a later edit to a listed
+ * product, like a new title or photo, doesn't. That is not the day the product's own entry below uses
+ * (productLastModified: the day its record last changed, from app/data/product-changes.json).
  */
 export function listPageLastModified(path: string, sections: readonly GiftGuideSection[]): string {
   const days = [TOPIC_PAGES_REWORDED, LIST_CHANGED[path]?.day ?? TOPIC_PAGES_REWORDED];
