@@ -152,3 +152,147 @@ test("Next.js still names the loader's queue webpackChunk_N_E, as the script exp
   assert.doesNotMatch(config, /chunkLoadingGlobal/);
   assert.match(KEEP_SERVER_PAGE_SCRIPT, /self\.webpackChunk_N_E = self\.webpackChunk_N_E \|\| \[\]/);
 });
+
+/** A page at an address, with the script run in it: its listeners, the loader's queue and where it went. */
+function runScriptAt(address: string) {
+  const listeners: Listener[] = [];
+  const location = {
+    href: address,
+    origin: new URL(address).origin,
+    assigned: [] as string[],
+    assign(to: string) {
+      this.assigned.push(to);
+    },
+  };
+  const page: Record<string, unknown> = {
+    location,
+    addEventListener: (type: string, handler: Listener["handler"], capture: unknown) =>
+      listeners.push({ type, handler, capture }),
+  };
+  page.self = page;
+  runInNewContext(KEEP_SERVER_PAGE_SCRIPT, page);
+  const fire = (type: string, event: unknown) => {
+    for (const listener of listeners) if (listener.type === type) (listener.handler as (e: unknown) => void)(event);
+  };
+  return { listeners, queue: (page.webpackChunk_N_E ?? []) as QueueEntry[], location, fire };
+}
+
+/** A link as the browser gives it, with what a click on it (or on something inside it) did. */
+function linkTo(address: string, attributes: { target?: string; download?: boolean } = {}) {
+  const url = new URL(address);
+  return {
+    tagName: "A",
+    href: url.href,
+    origin: url.origin,
+    target: attributes.target ?? "",
+    hasAttribute: (name: string) => name === "download" && Boolean(attributes.download),
+    parentNode: null,
+  };
+}
+function clickOn(target: unknown, keys: Partial<Record<"button" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey", unknown>> = {}) {
+  const event = {
+    target,
+    button: 0,
+    metaKey: false,
+    ctrlKey: false,
+    shiftKey: false,
+    altKey: false,
+    ...keys,
+    prevented: false,
+    stopped: false,
+    preventDefault() {
+      this.prevented = true;
+    },
+    stopImmediatePropagation() {
+      this.stopped = true;
+    },
+  };
+  return event;
+}
+
+/** A loader whose every file fails, started on the script's queue. */
+function failingLoader(queue: QueueEntry[]) {
+  const loader: Loader = { e: () => Promise.reject(new Error("ChunkLoadError")) };
+  startLoader(queue, loader);
+  return loader;
+}
+
+test("clicks on links are heard before the page's own handlers, so a dead link can still be taken over", () => {
+  const { listeners } = runScriptAt("https://a-ok.ai/products");
+  const clicks = listeners.filter((listener) => listener.type === "click");
+  assert.equal(clicks.length, 1);
+  assert.equal(clicks[0].capture, true);
+});
+
+test("a click on a link inside the site whose file fails twice loads the clicked address in full", async () => {
+  const page = runScriptAt("https://a-ok.ai/products");
+  const loader = failingLoader(page.queue);
+  // The product card's picture sits inside the link: the click starts there.
+  const link = linkTo("https://a-ok.ai/products/a-ok-refusal-tee");
+  const click = clickOn({ tagName: "IMG", parentNode: link });
+  page.fire("click", click);
+  assert.equal(click.prevented, false, "Next.js takes the click as usual while nothing has failed");
+  assert.equal(await settled(loader.e(6207)), "pending", "still no error screen");
+  assert.deepEqual(page.location.assigned, ["https://a-ok.ai/products/a-ok-refusal-tee"]);
+});
+
+test("with no click on its way, a file that fails twice still leaves the page as it is", async () => {
+  // Google's renderer, or Next.js fetching a link's files ahead of time: nobody asked to leave the page.
+  const page = runScriptAt("https://a-ok.ai/products/a-ok-refusal-tee");
+  assert.equal(await settled(failingLoader(page.queue).e(2972)), "pending");
+  assert.deepEqual(page.location.assigned, []);
+});
+
+test("after a file failed twice, every later click on a link inside the site loads its address in full", async () => {
+  const page = runScriptAt("https://a-ok.ai/products");
+  await settled(failingLoader(page.queue).e(6207));
+  assert.deepEqual(page.location.assigned, []);
+
+  // React keeps the unanswered request, so Next.js would wait on it forever: the script takes the click.
+  for (const address of ["https://a-ok.ai/products/a-ok-refusal-tee", "https://a-ok.ai/products?category=t-shirts"]) {
+    const click = clickOn(linkTo(address));
+    page.fire("click", click);
+    assert.equal(click.prevented, true);
+    assert.equal(click.stopped, true, "Next.js doesn't also start its own navigation");
+  }
+  assert.deepEqual(page.location.assigned, [
+    "https://a-ok.ai/products/a-ok-refusal-tee",
+    "https://a-ok.ai/products?category=t-shirts",
+  ]);
+});
+
+test("a click that already arrived, or that Back undid, loads nothing when a file fails later", async () => {
+  const arrived = runScriptAt("https://a-ok.ai/products");
+  arrived.fire("click", clickOn(linkTo("https://a-ok.ai/products/a-ok-refusal-tee")));
+  arrived.location.href = "https://a-ok.ai/products/a-ok-refusal-tee";
+  await settled(failingLoader(arrived.queue).e(1));
+  assert.deepEqual(arrived.location.assigned, []);
+
+  const undone = runScriptAt("https://a-ok.ai/products");
+  undone.fire("click", clickOn(linkTo("https://a-ok.ai/products/a-ok-refusal-tee")));
+  undone.fire("popstate", {});
+  await settled(failingLoader(undone.queue).e(1));
+  assert.deepEqual(undone.location.assigned, []);
+});
+
+test("clicks that aren't a plain click on a link inside the site are left alone, even after a file failed", async () => {
+  const page = runScriptAt("https://a-ok.ai/products#top");
+  await settled(failingLoader(page.queue).e(1));
+  const product = "https://a-ok.ai/products/a-ok-refusal-tee";
+  const ignored = [
+    clickOn(linkTo(product), { metaKey: true }),
+    clickOn(linkTo(product), { ctrlKey: true }),
+    clickOn(linkTo(product), { shiftKey: true }),
+    clickOn(linkTo(product), { altKey: true }),
+    clickOn(linkTo(product), { button: 1 }),
+    clickOn(linkTo(product, { target: "_blank" })),
+    clickOn(linkTo(product, { download: true })),
+    clickOn(linkTo("https://x.com/apesonkeys")),
+    clickOn(linkTo("https://a-ok.ai/products#main")), // the same page: "Back to top" and the like
+    clickOn({ tagName: "BUTTON", parentNode: null }), // the cart button, colour swatches
+    clickOn(null),
+  ];
+  for (const click of ignored) page.fire("click", click);
+  assert.deepEqual(page.location.assigned, []);
+  assert.ok(ignored.every((click) => !click.prevented && !click.stopped));
+});

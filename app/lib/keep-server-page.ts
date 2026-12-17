@@ -14,7 +14,12 @@
  *    for it afresh instead of waiting two minutes on the failed copy: a passing hiccup recovers.
  * 2. The loader tries a failed file once more; if that fails too, it never answers, so React leaves
  *    the server's page as it is (readable, its links plain links) rather than show the error screen.
- *    The same holds for a file a click asks for later: the page stays where it was.
+ * 3. A shopper's click is never left dead. React keeps the unanswered request for a file that failed
+ *    twice, so a link that needs it would wait for the rest of the visit. So when a file fails twice
+ *    while a click on a link inside the site is still on its way, the clicked address loads in full,
+ *    as a plain link would; and after any file has failed twice, every later click on such a link
+ *    loads its address in full. With no click on its way (Google's renderer, or Next.js fetching a
+ *    link's files ahead of time) the page stays as it is, as in point 2.
  *
  * It reaches the loader through the queue every Next.js script file registers on, self.webpackChunk_N_E
  * (Next names it after its "_N_E" library): the loader hands itself to an entry's function when it
@@ -24,6 +29,33 @@
  */
 export const KEEP_SERVER_PAGE_SCRIPT = `(function () {
   var own = /\\/_next\\/static\\//;
+  var lost = false;
+  var click = null;
+  function bare(address) {
+    return address.split("#")[0];
+  }
+  function linkInSite(event) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
+    var link = event.target;
+    while (link && !(link.tagName === "A" && link.href)) link = link.parentNode;
+    if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return null;
+    if (link.origin !== location.origin || bare(link.href) === bare(location.href)) return null;
+    return link.href;
+  }
+  self.addEventListener("click", function (event) {
+    var address = linkInSite(event);
+    if (!address) return;
+    if (lost) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      location.assign(address);
+    } else {
+      click = { from: location.href, to: address };
+    }
+  }, true);
+  self.addEventListener("popstate", function () {
+    click = null;
+  });
   self.addEventListener("error", function (event) {
     var file = event.target;
     if (file && file.tagName === "SCRIPT" && own.test(file.src) && file.parentNode) file.parentNode.removeChild(file);
@@ -34,6 +66,9 @@ export const KEEP_SERVER_PAGE_SCRIPT = `(function () {
       return load(chunk)["catch"](function () {
         return load(chunk);
       })["catch"](function () {
+        lost = true;
+        if (click && click.from === location.href) location.assign(click.to);
+        click = null;
         return new Promise(function () {});
       });
     };
