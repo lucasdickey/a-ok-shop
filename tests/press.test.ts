@@ -29,6 +29,7 @@ import { SITE_LEGAL_NAME } from "@/app/lib/site-jsonld";
 import { wallpapersOnSale } from "@/app/lib/wallpapers";
 import { SITE_SHARE_IMAGE, shareMetadata } from "@/app/lib/share";
 import { SITE_URL } from "@/app/lib/site";
+import { paceClaimInSource } from "./support/pace-claims";
 import {
   IN_SHOP_SOURCE_TAGS,
   SOURCE_TAG_STORAGE_KEY,
@@ -110,10 +111,27 @@ test("the seller's legal name is the one the Terms give", () => {
   assert.match(read("app/terms/page.tsx"), new RegExp(`${SITE_LEGAL_NAME}, doing business as\\s+A-OK`));
 });
 
+const PLAIN_PACE = /most days|every day|each day|daily/i;
+
 test("it promises no pace for new apes: the Chaos Monkeys series shows its own dates", () => {
-  for (const text of [page, read("app/chaos-monkeys/page.tsx")]) {
-    assert.doesNotMatch(text, /most days|every day|each day|daily/i);
+  for (const file of ["app/press/page.tsx", "app/chaos-monkeys/page.tsx"]) {
+    const text = read(file);
+    assert.doesNotMatch(text, PLAIN_PACE);
+    // On top, the paired rule the pages for AI agents use (tests/support/pace-claims.ts): "every week",
+    // "twice a week" or "regularly" beside apes, the series, drops or new designs.
+    const found = paceClaimInSource(text);
+    assert.equal(found, null, `${file} promises a pace: ${JSON.stringify(found)}`);
   }
+});
+
+test("both checks catch a pace put back on the Chaos Monkeys page", () => {
+  const source = read("app/chaos-monkeys/page.tsx");
+  const anchor = "{DESCRIPTION}</p>";
+  assert.ok(source.includes(anchor), "the page shows its description");
+  // A bare "Updated daily." has no ape word in its own sentence: the plain list catches it.
+  assert.match(source.replace(anchor, "{DESCRIPTION} Updated daily.</p>"), PLAIN_PACE);
+  // "Every week" isn't on the plain list: the paired rule catches it.
+  assert.notEqual(paceClaimInSource(source.replace(anchor, "{DESCRIPTION} New apes every week.</p>")), null);
 });
 
 test("only fair-made shirts: each maker is on a labour group's list, by the topic pages' shared rule", () => {
