@@ -6,12 +6,15 @@ import { fairMadeLine } from "@/app/lib/fair-made";
 import { PRESS_DESCRIPTION, PRESS_PATH, PRESS_SOURCE_TAG, PRESS_TITLE, pressMakers, pressPhotoLabel, pressSections } from "@/app/lib/press";
 import { shareMetadata } from "@/app/lib/share";
 import { SHIPPING_REGION } from "@/app/lib/shipping";
+import { SITE_LEGAL_NAME } from "@/app/lib/site-jsonld";
+import { WALLPAPERS_PATH, wallpapersOnSale } from "@/app/lib/wallpapers";
 import PressTracker from "./PressTracker";
 
 /*
- * The press page: what Apes On Keys is, the shirts to feature, photos writers may use, plain facts and
- * how to get in touch. Shirts, their lines and the makers: app/lib/press.ts. Every fact is one the site
- * already states (the shipping region, the maker record, the Return Policy page, the footer's contact
+ * The press page: what Apes On Keys is, the shirts to feature, photos writers may use, the free
+ * wallpapers, plain facts and how to get in touch. Shirts, their lines and the makers: app/lib/press.ts.
+ * Every fact is one the site already states (the shipping region, the maker record, the Return Policy
+ * page, the wallpapers page's count and its personal-use line, the Terms' legal name, the footer's contact
  * lines). It gives no delivery time: the product pages and checkout say that, and keep it current.
  * The share card is the site's own until one is drawn for this page.
  */
@@ -26,6 +29,7 @@ export default function PressPage() {
   const sections = pressSections();
   const makers = pressMakers(sections);
   const fairMade = fairMadeLine();
+  const wallpaperCount = wallpapersOnSale().length;
   let position = 0;
 
   return (
@@ -44,7 +48,7 @@ export default function PressPage() {
           {fairMade && <p className="mt-4 max-w-xl text-lg leading-relaxed">{fairMade}</p>}
           <p className="mt-4 max-w-xl text-lg leading-relaxed">
             The ape is always the same character: a chimpanzee in a red-and-white A-OK cap and red headphones, a
-            little overwhelmed by the future and doing his best. New apes arrive most days in the{" "}
+            little overwhelmed by the future and doing his best. More apes are in the{" "}
             <Link href="/chaos-monkeys">Chaos Monkeys</Link> series, the shop&apos;s self-replicating art
             experiment: each is written and art-directed by one AI model, illustrated by another, and picked by a
             person before it ships. Made by people and models, joking about models.
@@ -53,6 +57,13 @@ export default function PressPage() {
             The shop is built to be read by AI agents as well as people. An agent can find a shirt and open
             checkout, and the person pays (<Link href="/agents">how that works</Link>).
           </p>
+          {wallpaperCount > 0 && (
+            <p className="mt-4 max-w-xl text-lg leading-relaxed">
+              There are also <Link href={WALLPAPERS_PATH}>free wallpapers</Link> for phones and desktops:{" "}
+              {wallpaperCount} designs, made from the same print files as the shirts and free for personal use. A
+              reader can take one without buying anything.
+            </p>
+          )}
         </header>
 
         {sections.map((section) => (
@@ -156,6 +167,10 @@ export default function PressPage() {
                 Because each piece is made for its order, there are no returns or exchanges, only a refund if it arrives
                 damaged, misprinted or wrong and the buyer emails a photo of it
                 (<Link href="/returns">Return Policy</Link>).
+              </li>
+              <li>
+                The shop is run by {SITE_LEGAL_NAME}, doing business as <span className="whitespace-nowrap">A-OK</span>{" "}
+                (<Link href="/terms">Terms</Link>).
               </li>
             </ul>
           </section>
