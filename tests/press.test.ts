@@ -23,6 +23,10 @@ import {
   topicLineFor,
 } from "@/app/lib/press";
 import { MAKERS } from "@/app/lib/product-questions";
+import { isDrawnMockup } from "@/app/lib/google-feed";
+import { sizesOnSale } from "@/app/lib/sizes";
+import { SITE_LEGAL_NAME } from "@/app/lib/site-jsonld";
+import { wallpapersOnSale } from "@/app/lib/wallpapers";
 import { SITE_SHARE_IMAGE, shareMetadata } from "@/app/lib/share";
 import { SITE_URL } from "@/app/lib/site";
 import {
@@ -60,6 +64,56 @@ test("every shirt is on sale today, with a delivery time on record, and none app
   assert.equal(new Set(PRESS_PICK_HANDLES).size, PRESS_PICK_HANDLES.length, "a shirt appears twice");
   const shown = pressSections().flatMap((section) => section.items.map((item) => item.product.handle));
   assert.deepEqual(shown, [...PRESS_PICK_HANDLES], "every pick shows today, in order");
+});
+
+test("every product shown is on sale in at least one size, and every photo it shows is a real photo, not a drawn mockup", () => {
+  // The page is linked from writer pitches: a product a writer clicks must be one they can buy, and its card and
+  // full-size photo links must be photos of the garment, never a drawn mockup with its red stamp. A pick that
+  // goes off sale, or a new colour added only as a drawing, fails here: replace the pick in app/lib/press.ts.
+  const shown = pressSections().flatMap((section) => section.items.map((item) => item.product));
+  assert.ok(shown.length > 0, "the page shows products");
+  for (const product of shown) {
+    assert.ok(
+      product.variants.edges.some(({ node }) => node.availableForSale),
+      `${product.handle} has no variant on sale`,
+    );
+    assert.ok(sizesOnSale(product).length > 0, `${product.handle} sells in no size`);
+    assert.ok(product.images.edges.length > 0, `${product.handle} has no photo`);
+    for (const { node } of product.images.edges) {
+      assert.ok(!isDrawnMockup(node), `${product.handle} shows a drawn mockup (${node.url}); feature a product with real photos`);
+    }
+  }
+  // Every pick, not only those the shared filter lets through, so a pick that drops out can't hide here.
+  for (const handle of PRESS_PICK_HANDLES) {
+    const product = onSale.get(handle);
+    assert.ok(product, `${handle} is not on sale`);
+    assert.ok(product.images.edges.every(({ node }) => !isDrawnMockup(node)), `${handle} has a drawn mockup`);
+  }
+  // The check itself: a drawn mockup's own description is caught.
+  assert.ok(isDrawnMockup({ altText: "Drawn mockup of the Red A-OK Refusal Tee, not a photo" }));
+});
+
+test("it offers writers the free wallpapers, in the wallpapers page's own words and count", () => {
+  assert.ok(wallpapersOnSale().length > 0, "the wallpapers page shows designs");
+  assert.match(page, /const wallpaperCount = wallpapersOnSale\(\)\.length;/);
+  assert.match(page, /<Link href=\{WALLPAPERS_PATH\}>free wallpapers<\/Link> for phones and desktops:\{" "\}\s+\{wallpaperCount\} designs/);
+  assert.match(page, /free for personal use/);
+  assert.match(read("app/wallpapers/page.tsx"), /Free for personal use\./);
+  assert.ok(existsSync(path.join(root, "app/wallpapers/page.tsx")), "the wallpapers page lives at its address");
+});
+
+test("the seller's legal name is the one the Terms give", () => {
+  assert.match(
+    page,
+    /The shop is run by \{SITE_LEGAL_NAME\}, doing business as <span className="whitespace-nowrap">A-OK<\/span>\{" "\}\s+\(<Link href="\/terms">Terms<\/Link>\)\./,
+  );
+  assert.match(read("app/terms/page.tsx"), new RegExp(`${SITE_LEGAL_NAME}, doing business as\\s+A-OK`));
+});
+
+test("it promises no pace for new apes: the Chaos Monkeys series shows its own dates", () => {
+  for (const text of [page, read("app/chaos-monkeys/page.tsx")]) {
+    assert.doesNotMatch(text, /most days|every day|each day|daily/i);
+  }
 });
 
 test("only fair-made shirts: each maker is on a labour group's list, by the topic pages' shared rule", () => {

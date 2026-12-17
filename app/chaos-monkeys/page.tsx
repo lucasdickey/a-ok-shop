@@ -8,7 +8,7 @@ import { formatDropDate, getChaosMonkeys, type ChaosMonkey } from "@/app/lib/cha
 import { getGalleryImages } from "@/app/lib/gallery-images";
 
 const DESCRIPTION =
-  "New apes most days. Written and art-directed by Claude, illustrated by GPT-6-Astra, and picked by a person before they ship.";
+  "Written and art-directed by Claude, illustrated by GPT-6-Astra, and picked by a person before they ship.";
 
 const latest = getChaosMonkeys()[0];
 
