@@ -6,6 +6,7 @@ import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
 import { DATA_SCIENTISTS_PATH, dataScientistsSections } from "@/app/lib/data-scientist-gifts";
 import { GIFT_GUIDE_PATH, giftGuideSections, type GiftGuideSection } from "@/app/lib/gift-guide";
 import { LLM_SHIRTS_PATH, llmShirtsSections } from "@/app/lib/llm-shirts";
+import { productChangedDay } from "@/app/lib/product-changes";
 import { SITE_URL } from "@/app/lib/site";
 import { TOPIC_PAGES, topicPageSections } from "@/app/lib/topic-pages";
 import { CATEGORY_FILTERS, categorySearchPage } from "@/app/products/categories";
@@ -34,9 +35,13 @@ export const TOPIC_PAGES_REWORDED = "2026-12-12";
  */
 export const PRODUCT_SEARCH_DATA_CHANGED = "2026-12-16";
 
-/** A product page's date: its own catalog date, or PRODUCT_SEARCH_DATA_CHANGED where that is newer. */
-export function productLastModified(product: { updatedAt?: string; createdAt?: string }): string {
-  const own = product.updatedAt || product.createdAt || "";
+/**
+ * A product page's date: the day its own catalog record last changed (productChangedDay, stored in
+ * app/data/product-changes.json, as the catalog's updatedAt never moves), or PRODUCT_SEARCH_DATA_CHANGED
+ * where that is newer. A product with no stored day falls back to its catalog dates.
+ */
+export function productLastModified(product: { handle?: string; updatedAt?: string; createdAt?: string }): string {
+  const own = (product.handle && productChangedDay(product.handle)) || product.updatedAt || product.createdAt || "";
   const day = dayOf(own);
   return day && day > PRODUCT_SEARCH_DATA_CHANGED ? own : PRODUCT_SEARCH_DATA_CHANGED;
 }
@@ -96,7 +101,10 @@ function dayOf(date: string): string | null {
 
 /**
  * A list page's date: the newest of its wording (TOPIC_PAGES_REWORDED), its list (LIST_CHANGED) and
- * the products it lists (each product's updatedAt, or createdAt, as its product entry below uses).
+ * the products it lists, each by its catalog updatedAt, or createdAt. Those are the days a product came
+ * in, and never move after, so a newly listed product moves the page, but a later edit to a listed
+ * product, like a new title or photo, doesn't. That is not the day the product's own entry below uses
+ * (productLastModified: the day its record last changed, from app/data/product-changes.json).
  */
 export function listPageLastModified(path: string, sections: readonly GiftGuideSection[]): string {
   const days = [TOPIC_PAGES_REWORDED, LIST_CHANGED[path]?.day ?? TOPIC_PAGES_REWORDED];

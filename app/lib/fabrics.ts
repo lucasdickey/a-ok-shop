@@ -3,7 +3,8 @@
  *
  * A fabric is stated only for the Printful colours listed here, by their variant ids: a colour the shop adds
  * later states none until its maker's word on it is read and its ids are added. Heathers differ from the
- * solid colours, so they are never covered by a solid colour's line, and only a solid colour is called one.
+ * solid colours, so they are never covered by a solid colour's line: a solid colour is called one, and a
+ * heather a heather, each only where a record below says so.
  *
  * Sources, read 16 December 2026:
  * - Bella + Canvas 3001: the maker's own page (bellacanvas.com/3001), "Solid Colors: 100% Airlume combed and
@@ -21,7 +22,8 @@
  *   gives "50% pre-shrunk cotton, 50% polyester" and "Fabric weight: 8.0 oz/yd²", its one exception being
  *   Heather Sport Dark Navy (40/60). Gildan's 18500 spec sheet lists Sport Grey among its colours and names its
  *   60/40 heathers as Heather Dark Green, Dark Maroon, Dark Navy, Deep Royal and Scarlet Red, not Sport Grey.
- *   Neither calls Sport Grey a solid colour, so it isn't called one.
+ *   Neither calls Sport Grey a solid colour, so it isn't called one. Printful's public catalog, read 14 December
+ *   2026, sells it as the 18500's heather grey (app/lib/monthly-deal.ts), so it is called a heather.
  * Not covered: the 3001's Heather Natural, whose mix no maker's page read here gives.
  *
  * Variant ids and their Printful colour names come from the print-files archive's product records
@@ -35,19 +37,22 @@ export type Fabric = {
   material: string;
   /** The fabric's weight, as the maker gives it. */
   weight: string;
-  /** Whether the maker gives these colours as solid colours: only then does the description say "a solid color". */
-  solid: boolean;
+  /**
+   * What kind of colour the maker sells these as, for the description ("a solid color", "a heather color"):
+   * a solid colour or a heather, each only where a record says so.
+   */
+  colorType: "solid" | "heather";
 };
 
-const BC3001_SOLID: Fabric = { words: "100% Airlume combed and ring-spun cotton", material: "cotton", weight: "4.2 oz", solid: true };
+const BC3001_SOLID: Fabric = { words: "100% Airlume combed and ring-spun cotton", material: "cotton", weight: "4.2 oz", colorType: "solid" };
 const BC3001_HEATHER_CVC: Fabric = {
   words: "52% Airlume combed and ring-spun cotton, 48% polyester",
   material: "cotton/polyester",
   weight: "4.2 oz",
-  solid: false,
+  colorType: "heather",
 };
-const HEAVY_BLEND: Fabric = { words: "50% cotton, 50% polyester", material: "cotton/polyester", weight: "8 oz", solid: true };
-const HEAVY_BLEND_SPORT_GREY: Fabric = { ...HEAVY_BLEND, solid: false };
+const HEAVY_BLEND: Fabric = { words: "50% cotton, 50% polyester", material: "cotton/polyester", weight: "8 oz", colorType: "solid" };
+const HEAVY_BLEND_SPORT_GREY: Fabric = { ...HEAVY_BLEND, colorType: "heather" };
 
 /** Printful's colours of one fabric, each with its variant ids (XS where the blank has one, then S to 2XL). */
 type Covered = { fabric: Fabric; colors: Readonly<Record<string, readonly number[]>> };
