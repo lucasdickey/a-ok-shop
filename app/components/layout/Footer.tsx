@@ -117,6 +117,11 @@ export default function Footer() {
               </Link>
             </li>
             <li>
+              <Link href="/wallpapers" className={linkClass}>
+                Free wallpapers
+              </Link>
+            </li>
+            <li>
               <Link href="/agents" className={linkClass}>
                 Send your AI agent
               </Link>

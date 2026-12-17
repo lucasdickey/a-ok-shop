@@ -51,6 +51,10 @@ type AnalyticsEvents = {
   software_engineer_shirts_viewed: Record<string, never>;
   // The press page (/press) was opened.
   press_viewed: Record<string, never>;
+  // The free wallpapers page (/wallpapers) was opened, and a wallpaper opened from it: `design` is its id in
+  // app/lib/wallpapers.ts.
+  wallpapers_viewed: Record<string, never>;
+  wallpaper_downloaded: { design: string; size: 'phone' | 'desktop' };
   game_won: { tokens_collected: number };
   discount_code_issued: Record<string, never>;
   discount_code_failed: { reason: string };
