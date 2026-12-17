@@ -8,17 +8,14 @@ import productChanges from "../data/product-changes.json";
  * date: it was set once, when each product came in, and edits since never moved it. Git history
  * can't be read when the site is built either (Vercel builds from a shallow clone). So each
  * product's day is stored in app/data/product-changes.json beside a fingerprint of its record
- * (productRecordFingerprint).
+ * (productRecordFingerprint), and tests/product-changes.test.ts fails when a record changes and its
+ * fingerprint wasn't updated. Chaos sell runs the update itself, in the commit that puts its products
+ * on sale. A pull request runs it with its catalog change; one held for a launch day runs it on the
+ * branch the day it merges, so the day is the live day. Then run:
  *
- * Nobody keeps that file by hand. When a catalog change reaches main, by a merged pull request or
- * straight from chaos sell, .github/workflows/product-dates.yml rebuilds it from main's history and
- * commits it: a product's day is the day the change that last altered its page landed on main, which
- * is the day it went live (Vercel deploys main within a minute). A pull request held open for a launch
- * so gets its launch day, and no branch needs to run anything. By hand, if ever needed:
- *
+ *   npm run product-dates                 a changed or new product's day becomes today (UTC)
  *   npm run product-dates -- --from-git   every day rebuilt from the catalog's git history (needs a full clone)
  *   npm run product-dates -- --check      change nothing; name what is out of date
- *   npm run product-dates                 a changed or new product's day becomes today (UTC)
  *
  * A stored day, never the build time: a date that moves on every deploy tells search engines
  * nothing, and they learn to ignore it.

@@ -1,7 +1,5 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import sitemap, { PRODUCT_SEARCH_DATA_CHANGED, productLastModified } from "@/app/sitemap";
 import { getAllProducts } from "@/app/lib/catalog";
 import {
@@ -17,51 +15,42 @@ import { productUrl } from "@/app/lib/agent-docs";
 /*
  * Each product's sitemap date follows its own catalog record: the day stored for it in
  * app/data/product-changes.json, beside its record's fingerprint, from stored dates alone, never the clock.
- * The file is rebuilt from main's history when a catalog change lands there
- * (.github/workflows/product-dates.yml), so a pull request that adds or changes a product leaves it alone:
- * only main knows the day the change goes live.
  */
 
 const listed = getAllProducts();
 
-test("every stored day is a real day beside a record's fingerprint", () => {
-  assert.ok(Object.keys(PRODUCT_CHANGES).length > 0);
-  for (const [handle, { day, fingerprint }] of Object.entries(PRODUCT_CHANGES)) {
+test("every product the sitemap lists has a stored day, and no other product does", () => {
+  assert.deepEqual(Object.keys(PRODUCT_CHANGES).sort(), listed.map((p) => p.handle).sort());
+  for (const [handle, { day }] of Object.entries(PRODUCT_CHANGES)) {
     assert.match(day, /^\d{4}-\d{2}-\d{2}$/, handle);
     assert.ok(!Number.isNaN(Date.parse(day)), handle);
-    assert.match(fingerprint, /^[0-9a-f]{12}$/, handle);
   }
 });
 
-test("the stored days are rebuilt from main's history whenever the catalog reaches main", () => {
-  const workflow = fs.readFileSync(path.join(process.cwd(), ".github/workflows/product-dates.yml"), "utf8");
-  // Every catalog change on main, whoever makes it: a merged pull request or chaos sell's own commit.
-  assert.match(workflow, /push:\s*\n\s*branches: \[main\]/);
-  assert.match(workflow, /paths:[\s\S]*- product-catalog\.json/);
-  // The day each product's page last changed on main, read from main's own history.
-  assert.match(workflow, /fetch-depth: 0/);
-  assert.match(workflow, /npm run product-dates -- --from-git/);
-  // And the file goes back to main.
-  assert.match(workflow, /contents: write/);
-  assert.match(workflow, /git add app\/data\/product-changes\.json/);
-  assert.match(workflow, /git push origin HEAD:main/);
+test("each product's stored day was moved when its record last changed", () => {
+  const records = currentCatalogRecords();
+  const stale = listed
+    .map(({ handle }) => handle)
+    .filter((handle) => PRODUCT_CHANGES[handle]?.fingerprint !== productRecordFingerprint(records.get(handle) ?? {}));
+  assert.deepEqual(
+    stale,
+    [],
+    `These products' catalog records changed: ${stale.join(", ")}. Run \`npm run product-dates\` to date them today, and commit app/data/product-changes.json with the change. A pull request held for a launch: run it on the branch the day it merges, so the day is the live day.`
+  );
 });
 
 test("the sitemap gives each product the newer of its own day and the day all product pages' search data changed", () => {
   const dates = Object.fromEntries(sitemap().map((entry) => [entry.url, entry.lastModified]));
-  for (const product of listed) {
-    const own = productChangedDay(product.handle);
-    // A product added in a pull request has no stored day until it lands on main: it keeps its catalog date.
-    const expected = own === undefined ? productLastModified(product) : own > PRODUCT_SEARCH_DATA_CHANGED ? own : PRODUCT_SEARCH_DATA_CHANGED;
-    assert.equal(dates[productUrl(product.handle)], expected, product.handle);
+  for (const { handle } of listed) {
+    const own = PRODUCT_CHANGES[handle].day;
+    assert.equal(dates[productUrl(handle)], own > PRODUCT_SEARCH_DATA_CHANGED ? own : PRODUCT_SEARCH_DATA_CHANGED, handle);
   }
   // Two reads agree: nothing in it is read from the clock.
   assert.deepEqual(sitemap(), sitemap());
 });
 
 test("a product's stored day wins over the catalog's own dates, which never move", () => {
-  // A product with a stored day: one just added in a pull request has none until it lands on main.
-  const handle = listed.map((p) => p.handle).find((h) => h in PRODUCT_CHANGES)!;
+  const [{ handle }] = listed;
   assert.equal(productChangedDay(handle), PRODUCT_CHANGES[handle].day);
   // The catalog's updatedAt is passed over when a day is stored...
   assert.equal(productLastModified({ handle, updatedAt: "2099-01-01T00:00:00Z" }), productLastModified({ handle }));
