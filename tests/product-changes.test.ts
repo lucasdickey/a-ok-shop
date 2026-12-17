@@ -60,7 +60,8 @@ test("the sitemap gives each product the newer of its own day and the day all pr
 });
 
 test("a product's stored day wins over the catalog's own dates, which never move", () => {
-  const [{ handle }] = listed;
+  // A product with a stored day: one just added in a pull request has none until it lands on main.
+  const handle = listed.map((p) => p.handle).find((h) => h in PRODUCT_CHANGES)!;
   assert.equal(productChangedDay(handle), PRODUCT_CHANGES[handle].day);
   // The catalog's updatedAt is passed over when a day is stored...
   assert.equal(productLastModified({ handle, updatedAt: "2099-01-01T00:00:00Z" }), productLastModified({ handle }));
