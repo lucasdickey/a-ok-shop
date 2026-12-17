@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildProductJsonLd, productMarkdownUrl, productUrl } from "@/app/lib/agent-docs";
+import { buildProductJsonLd, productJsonLdOffers, productMarkdownUrl, productUrl } from "@/app/lib/agent-docs";
 import { getAllProducts } from "@/app/lib/catalog";
 import { productShareMetadata, shareMetadata } from "@/app/lib/share";
 import { SITE_URL } from "@/app/lib/site";
@@ -46,9 +46,14 @@ test("every product names its plain address as main, in its tags, its card and i
     assert.equal(canonicalOf(served), plain, product.handle);
     assert.equal((served.openGraph as { url: string }).url, plain, product.handle);
 
-    const data = buildProductJsonLd(product) as { url: string; offers: { url: string } | Array<{ url: string }> };
+    const data = buildProductJsonLd(product);
     assert.equal(data.url, plain, `${product.handle}: product data url`);
-    for (const offer of [data.offers].flat()) assert.equal(offer.url, plain, `${product.handle}: offer url`);
+    // A single Product's offer is the plain address. A ProductGroup's variant offer is the address that picks its
+    // colour and size, as Google asks of variants on one page and as the feed links it; never a visit tag.
+    for (const offer of productJsonLdOffers(data)) {
+      if (data["@type"] === "Product") assert.equal(offer.url, plain, `${product.handle}: offer url`);
+      else assert.match(offer.url, new RegExp(`^${plain.replace(/[.?]/g, "\\$&")}\\?color=[^&]+&size=[^&]+$`), `${product.handle}: offer url`);
+    }
     assert.equal(productUrl(product.handle), plain);
   }
 });

@@ -11,7 +11,9 @@ import {
   SOURCE_TAG_LASTING_KEY,
   SOURCE_TAG_MAX_LENGTH,
   SOURCE_TAG_STORAGE_KEY,
+  GOOGLE_FREE_SOURCE_TAG,
   getSourceTag,
+  hasGoogleListingMark,
   keepSourceTag,
   parseSourceTag,
   forgetLastingSourceTag,
@@ -345,5 +347,70 @@ test("an order with no tag, or a junk one, has no 'Came from' line and no blank 
     assert.doesNotMatch(email.text, /Came from/);
     assert.doesNotMatch(email.text, /\n\n/);
     assert.doesNotMatch(email.html, /Came from/);
+  }
+});
+
+// Google's free listings carry no tag of ours, only Google's own mark, srsltid.
+const GOOGLE_LANDING = "?srsltid=AfmBOoq1Xy2Zclickid";
+
+test("Google's free-listing mark alone gives the visit the google-free tag, never Google's click id", () => {
+  assert.equal(GOOGLE_FREE_SOURCE_TAG, "google-free");
+  assert.equal(hasGoogleListingMark(GOOGLE_LANDING), true);
+  assert.equal(hasGoogleListingMark("?color=black&srsltid=abc"), true);
+  for (const search of ["", "?srsltid=", "?srsltid=%20", "?src=x01", "?srsltid=abc&gclid=paid1"]) {
+    assert.equal(hasGoogleListingMark(search), false, `no Google listing mark in ${search}`);
+  }
+  // The address's tag itself is still only src or utm_content.
+  assert.equal(sourceTagFromSearch(GOOGLE_LANDING), null);
+
+  const storage = memoryStorage();
+  const lasting = memoryStorage();
+  rememberSourceTag(GOOGLE_LANDING, storage, lasting, LANDED);
+  assert.equal(getSourceTag(storage, lasting, LANDED), "google-free");
+  assert.equal(storage.values.get(SOURCE_TAG_STORAGE_KEY), "google-free");
+  assert.equal(JSON.parse(lasting.values.get(SOURCE_TAG_LASTING_KEY) ?? "{}").tag, "google-free");
+  const kept = JSON.stringify([Array.from(storage.values), Array.from(lasting.values)]);
+  assert.ok(!kept.includes("AfmBOoq1Xy2Zclickid"), `Google's click id was kept: ${kept}`);
+});
+
+test("a src tag wins over Google's mark, in the same address or kept from before", () => {
+  // Same address: the team's own check stays a team check.
+  const storage = memoryStorage();
+  const lasting = memoryStorage();
+  rememberSourceTag(`${GOOGLE_LANDING}&src=team-check`, storage, lasting, LANDED);
+  assert.equal(getSourceTag(storage, lasting, LANDED), "team-check");
+
+  // Kept from an earlier landing on this device or in this tab: Google's mark doesn't replace it.
+  rememberSourceTag(GOOGLE_LANDING, storage, lasting, LANDED + 1000);
+  assert.equal(getSourceTag(storage, lasting, LANDED + 1000), "team-check");
+  const tabOnly = memoryStorage();
+  rememberSourceTag("?src=x01", tabOnly, null, LANDED);
+  rememberSourceTag(GOOGLE_LANDING, tabOnly, null, LANDED);
+  assert.equal(getSourceTag(tabOnly, null, LANDED), "x01");
+
+  // A shop page's own tag is weaker than any outside one, so Google's mark takes its place.
+  const fromGiftGuide = memoryStorage({ [SOURCE_TAG_STORAGE_KEY]: "gift-guide" });
+  rememberSourceTag(GOOGLE_LANDING, fromGiftGuide, memoryStorage(), LANDED);
+  assert.equal(getSourceTag(fromGiftGuide, null, LANDED), "google-free");
+
+  // Once a post's tag has run out, a later Google visit counts as Google's.
+  const later = LANDED + (SOURCE_TAG_KEEP_DAYS + 1) * DAY;
+  const freshTab = memoryStorage();
+  rememberSourceTag(GOOGLE_LANDING, freshTab, lasting, later);
+  assert.equal(getSourceTag(freshTab, lasting, later), "google-free");
+});
+
+test("a visit from a Google listing reaches the Stripe session as google-free, and a team check stays team-check", async () => {
+  for (const [landing, expected] of [
+    [GOOGLE_LANDING, "google-free"],
+    [`${GOOGLE_LANDING}&src=team-check`, "team-check"],
+  ] as const) {
+    const storage = memoryStorage();
+    const lasting = memoryStorage();
+    rememberSourceTag(landing, storage, lasting, LANDED);
+    // What the cart sends (app/components/cart/CartDrawer.tsx) and the checkout route checks.
+    const params = await checkoutWithBody({ source_tag: getSourceTag(storage, lasting, LANDED) });
+    assert.equal(params.metadata?.source_tag, expected, `landing on ${landing}`);
+    assert.ok(!JSON.stringify(params).includes("AfmBOoq1Xy2Zclickid"), "Google's click id reached Stripe");
   }
 });

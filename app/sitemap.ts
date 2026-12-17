@@ -21,6 +21,27 @@ import { CATEGORY_FILTERS, categorySearchPage } from "@/app/products/categories"
 export const TOPIC_PAGES_REWORDED = "2026-12-12";
 
 /**
+ * The day every product page's search data last changed: on 16 December 2026 each page with Google feed
+ * items began listing them as its colour and size variants, with the feed's ids and links. On 14 December
+ * the offers' shipping options took their current form (#288, #298) and each product kept one plain
+ * address (#302). Before
+ * that, from 8 December, every offer gained its return policy and shipping options, and on 11 December
+ * their delivery times (#214). A product's own catalog date mostly predates all of it (50 of 55 on
+ * 15 December), so without this day the sitemap told search engines those pages hadn't changed since
+ * October or November, and Google kept judging them by older reads. Move it to the day any later
+ * change to the product pages' search data (buildProductJsonLd in app/lib/agent-docs.ts) goes live,
+ * and only then: a fixed day, never the build time, as for TOPIC_PAGES_REWORDED above.
+ */
+export const PRODUCT_SEARCH_DATA_CHANGED = "2026-12-16";
+
+/** A product page's date: its own catalog date, or PRODUCT_SEARCH_DATA_CHANGED where that is newer. */
+export function productLastModified(product: { updatedAt?: string; createdAt?: string }): string {
+  const own = product.updatedAt || product.createdAt || "";
+  const day = dayOf(own);
+  return day && day > PRODUCT_SEARCH_DATA_CHANGED ? own : PRODUCT_SEARCH_DATA_CHANGED;
+}
+
+/**
  * The gift guide and the six topic pages, each with the very function its page draws its products
  * with, so the sitemap reads what the page shows and the two can't drift apart.
  */
@@ -108,7 +129,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
   const products = getAllProducts().map((product) => ({
     url: `${SITE_URL}/products/${product.handle}`,
-    lastModified: product.updatedAt || product.createdAt,
+    lastModified: productLastModified(product),
   }));
   return [...pages, ...products];
 }
