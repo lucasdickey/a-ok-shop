@@ -1,9 +1,11 @@
 import googleFeedPhotos from "@/app/data/google-feed-photos.json";
 import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
 import { fabricOf, type Fabric } from "@/app/lib/fabrics";
-import { listedForAgents } from "@/app/lib/fair-made";
+import { garmentFor, listedForAgents } from "@/app/lib/fair-made";
+import { MAKERS } from "@/app/lib/product-questions";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS } from "@/app/lib/shipping";
 import { absoluteUrl, SITE_URL } from "@/app/lib/site";
+import { GARMENTS as GARMENT_RECORDS, type GarmentKey } from "@/app/lib/size-charts";
 import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 
 /*
@@ -36,6 +38,10 @@ import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
  *
  * Every item of an AI-titled product (isAiTitled, below) carries custom_label_0 "ai-title", so a Shopping
  * campaign can be limited to them; other items carry no custom label. The ChatGPT feed doesn't take it.
+ *
+ * Every item carries product highlights and product details (googleHighlights and googleDetails, below), which
+ * Google shows on its free listing panels: the item's fabric, fit, how it is made and who makes the garment, each
+ * from the shop's own records, and left out where a record doesn't say. The ChatGPT feed doesn't take them.
  */
 
 export const GOOGLE_FEED_PATH = "/api/feed/google.xml";
@@ -79,6 +85,10 @@ export type GoogleFeedItem = {
   /** Google's pattern: "graphic print" on every printed tee, hoodie and sweatshirt; absent on the cap. */
   pattern?: typeof GRAPHIC_PRINT;
   size: string;
+  /** Google's product_highlight: 2 to 4 short facts on the item (googleHighlights, below). */
+  productHighlights: string[];
+  /** Google's product_detail: section, name and value facts on the item (googleDetails, below). */
+  productDetails: ProductDetail[];
   sizeSystem: "US";
   gender: "unisex";
   ageGroup: "adult";
@@ -243,6 +253,65 @@ export function isAiTitled(product: SimpleProduct): boolean {
   return AI_WORDS.test(rest);
 }
 
+/** One of Google's product_detail facts: "General", "Fit", "Regular fit". */
+export type ProductDetail = { section: string; name: string; value: string };
+
+/** Google's limits: a highlight up to 150 characters; a detail's section and name up to 140, its value up to 1000. */
+export const HIGHLIGHT_MAX = 150;
+export const DETAIL_NAME_MAX = 140;
+export const DETAIL_VALUE_MAX = 1000;
+
+/** "Fair Labor Association" → "the Fair Labor Association's"; "Fair Wear" → "Fair Wear's". */
+const groupsList = (group: string) => `${/association$/i.test(group) ? "the " : ""}${group}'s list`;
+
+/**
+ * The product highlights Google's feed gives an item, in the order a shopper scans them: its fabric and weight where
+ * its maker's word is on record (app/lib/fabrics.ts), its fit (app/lib/size-charts.ts), how it is made and on which
+ * garment, and the garment's maker with the labour group that lists it (MAKERS, as the product page's "Who makes it?"
+ * answer reads it). A fact no record gives is left out, never guessed: the Stanley/Stella hoodie, whose fabric isn't
+ * on record, gets three; the cap, one size with no fit or fabric on record, gets two.
+ * "100% Airlume combed and ring-spun cotton, 4.2 oz" · "Regular fit, unisex" ·
+ * "Printed to order on a Bella + Canvas 3001 tee" · "Made by Bella + Canvas, a maker on the Fair Labor Association's list"
+ */
+export function googleHighlights(garment: GarmentKey | null, fabric: Fabric | undefined): string[] {
+  if (!garment) return [];
+  const record = GARMENT_RECORDS[garment];
+  const maker = MAKERS[garment];
+  const made = record.decoration === "embroidered" ? "Embroidered" : "Printed";
+  return [
+    fabric ? `${fabric.words}, ${fabric.weight}` : "",
+    record.fit ? `${record.fit}, unisex` : "",
+    `${made} to order on a ${record.name}`,
+    maker ? `Made by ${maker.maker}, a maker on ${groupsList(maker.group)}` : "",
+  ]
+    .filter(Boolean)
+    .map((text) => text.slice(0, HIGHLIGHT_MAX));
+}
+
+/**
+ * The product details Google's feed gives an item, all under "General": the garment, how it is made, its fit, its
+ * fabric and weight, and the garment's maker with its labour group, from the same records as googleHighlights,
+ * each left out where its record doesn't say.
+ */
+export function googleDetails(garment: GarmentKey | null, fabric: Fabric | undefined): ProductDetail[] {
+  if (!garment) return [];
+  const record = GARMENT_RECORDS[garment];
+  const maker = MAKERS[garment];
+  const made = record.decoration === "embroidered" ? "Embroidered to order" : "Printed to order";
+  const facts: Array<[string, string | undefined]> = [
+    ["Garment", record.name],
+    ["Decoration", made],
+    ["Fit", record.fit],
+    ["Fabric", fabric?.words],
+    ["Fabric weight", fabric?.weight],
+    ["Garment maker", maker?.maker],
+    ["Maker's labour group", maker?.group],
+  ];
+  return facts
+    .filter((fact): fact is [string, string] => !!fact[1])
+    .map(([name, value]) => ({ section: "General", name, value: value.slice(0, DETAIL_VALUE_MAX) }));
+}
+
 /** Google's smallest photo, in px on each side, from 31 January 2027. */
 export const MIN_PHOTO_PX = 500;
 
@@ -308,6 +377,7 @@ function itemsFor(product: SimpleProduct, drawnMockups: boolean): GoogleFeedItem
   const colors = Array.from(new Set(onSale.map((node) => optionOf(node, "color"))));
   const description = plainText(product.description || product.descriptionHtml || product.title) || product.title;
   const label: Pick<GoogleFeedItem, "customLabel0"> = isAiTitled(product) ? { customLabel0: AI_TITLE_LABEL } : {};
+  const garmentKey = garmentFor(product);
   const items: GoogleFeedItem[] = [];
 
   for (const color of colors) {
@@ -357,6 +427,8 @@ function itemsFor(product: SimpleProduct, drawnMockups: boolean): GoogleFeedItem
         ...(fabric && printed ? { material: fabric.material } : {}),
         ...(printed ? { pattern: GRAPHIC_PRINT } : {}),
         size: size ?? ONE_SIZE,
+        productHighlights: googleHighlights(garmentKey, fabric),
+        productDetails: googleDetails(garmentKey, fabric),
         sizeSystem: "US",
         gender: "unisex",
         ageGroup: "adult",
@@ -431,6 +503,14 @@ function itemXml(item: GoogleFeedItem): string {
     tag("g:size_system", item.sizeSystem),
     tag("g:gender", item.gender),
     tag("g:age_group", item.ageGroup),
+    ...item.productHighlights.map((highlight) => tag("g:product_highlight", highlight)),
+    ...item.productDetails.map(
+      (detail) =>
+        `<g:product_detail>${tag("g:section_name", detail.section)}${tag("g:attribute_name", detail.name)}${tag(
+          "g:attribute_value",
+          detail.value
+        )}</g:product_detail>`
+    ),
     `<g:shipping>${tag("g:country", "US")}${tag("g:service", "Standard")}${tag("g:price", item.shippingPrice)}</g:shipping>`,
     `<g:free_shipping_threshold>${tag("g:country", "US")}${tag(
       "g:price_threshold",
