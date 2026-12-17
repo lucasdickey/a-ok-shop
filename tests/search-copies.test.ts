@@ -45,3 +45,13 @@ test("robots.txt lets crawlers read them, and the sitemap lists neither", () => 
     assert.doesNotMatch(url, /\.md$|\/design-concepts\//, `sitemap lists ${url}`);
   }
 });
+
+test("robots.txt keeps crawlers off Vercel's visit counter, in the one group every crawler, Google too, reads", () => {
+  const rules = robots().rules;
+  const groups = Array.isArray(rules) ? rules : [rules];
+  assert.deepEqual(groups.map((group) => group.userAgent), ["*"]);
+  const disallowed = groups.flatMap((group) => group.disallow ?? []);
+  for (const page of ["/_vercel/insights/view", "/_vercel/insights/script.js"]) {
+    assert.ok(disallowed.some((prefix) => page.startsWith(prefix)), `robots.txt lets crawlers fetch ${page}`);
+  }
+});
