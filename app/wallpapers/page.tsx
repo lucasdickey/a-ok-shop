@@ -39,22 +39,28 @@ export default function WallpapersPage() {
 
   return (
     <WallpapersTracker sourceTag={WALLPAPERS_SOURCE_TAG}>
-      <div className="px-5 py-10 sm:px-8 lg:px-[4vw] lg:py-16">
-        <header className="mb-12 max-w-3xl">
-          <p className="micro">A–OK / Wallpapers</p>
-          <h1 className="display-heading mt-4 text-[clamp(56px,8vw,112px)]">
-            Free AI <span className="text-primary">wallpapers.</span>
-          </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed">
-            The ape from our shirts, for your phone and your desktop. Each one is made from the same print file as
-            the shirt or hoodie, set on a plain colour.
-          </p>
-          <p className="mt-4 max-w-xl text-lg leading-relaxed">
-            Open one, then save it: press and hold on a phone, right-click on a computer. Free for personal use.
-          </p>
+      <div className="px-5 py-10 sm:px-8 lg:px-[4vw] lg:pb-16 lg:pt-10">
+        {/* On a wide screen the words sit beside the heading and five cards share a row, so the first row of
+            wallpapers shows whole before any scrolling (a laptop at 1440 x 900 included). */}
+        <header className="mb-12 max-w-3xl lg:mb-8 lg:grid lg:max-w-none lg:grid-cols-[auto_minmax(0,36rem)] lg:items-end lg:gap-x-12">
+          <div>
+            <p className="micro">A–OK / Wallpapers</p>
+            <h1 className="display-heading mt-4 text-[clamp(56px,8vw,112px)] lg:text-[clamp(56px,6vw,88px)]">
+              Free AI <span className="text-primary">wallpapers.</span>
+            </h1>
+          </div>
+          <div>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed lg:mt-0 lg:text-base lg:leading-relaxed">
+              The ape from our shirts, for your phone and your desktop. Each one is made from the same print file as
+              the shirt or hoodie, set on a plain colour.
+            </p>
+            <p className="mt-4 max-w-xl text-lg leading-relaxed lg:text-base lg:leading-relaxed">
+              Open one, then save it: press and hold on a phone, right-click on a computer. Free for personal use.
+            </p>
+          </div>
         </header>
 
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4 xl:grid-cols-5">
           {wallpapers.map(({ design, product }) => (
             <li key={design.id} className="flex flex-col">
               <a
@@ -71,7 +77,7 @@ export default function WallpapersPage() {
                   width={PREVIEW_WIDTH}
                   height={PREVIEW_HEIGHT}
                   unoptimized
-                  sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 45vw"
+                  sizes="(min-width: 1280px) 17vw, (min-width: 1024px) 22vw, (min-width: 640px) 30vw, 45vw"
                   className="h-auto w-full rounded-[18px] border-2 border-dark"
                 />
               </a>
