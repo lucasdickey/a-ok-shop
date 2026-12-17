@@ -232,7 +232,7 @@ test("product links stay plain, and a click keeps the page's visit tag, which ne
   assert.equal(parseSourceTag(WALLPAPERS_SOURCE_TAG), WALLPAPERS_SOURCE_TAG);
   assert.ok(IN_SHOP_SOURCE_TAGS.has(WALLPAPERS_SOURCE_TAG));
   assert.match(page, /<WallpapersTracker sourceTag=\{WALLPAPERS_SOURCE_TAG\}>/);
-  assert.match(page, /<ProductLink handle=\{product\.handle\}>\{product\.title\}<\/ProductLink>/);
+  assert.match(page, /<ProductLink handle=\{product\.handle\}>\{keepBrandWhole\(product\.title\)\}<\/ProductLink>/);
   assert.doesNotMatch(page, /[?&]src=|withSourceTag|[?&]color=/);
   assert.match(tracker, /if \(href\.startsWith\('\/products'\)\) \{\s*rememberSourceTagIfNone\(sourceTag\);/);
   assert.match(tracker, /trackOnceStarted\('wallpapers_viewed', \{\}\)/);
