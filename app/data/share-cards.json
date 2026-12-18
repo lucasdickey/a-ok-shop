@@ -470,6 +470,16 @@
       "photo": "/images/products/a-ok-scaled-up-tee-red.webp",
       "sizes": "XS–2XL"
     },
+    "a-ok-self-replicating-tee": {
+      "file": "/images/share/a-ok-self-replicating-tee.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Self-Replicating",
+      "line": "",
+      "price": "$30",
+      "photo": "/images/products/a-ok-self-replicating-tee-white.webp",
+      "sizes": "XS–2XL"
+    },
     "a-ok-serverless-tee": {
       "file": "/images/share/a-ok-serverless-tee.jpg",
       "width": 1200,
