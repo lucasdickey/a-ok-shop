@@ -88,6 +88,32 @@ export function joinsASet(lines: readonly SetLine[], kind: SetKind, unitCents: n
 }
 
 /**
+ * What one more item of `kind` does to a cart's sets, for a suggestion that offers it: what it would
+ * pair with (a tee or the cap already in the cart), or null when it makes no new set, and the cart's
+ * whole set saving once it is in, in cents, so the suggestion's free-shipping sum is the one checkout
+ * charges.
+ */
+export function addingToSets(
+  lines: readonly SetLine[],
+  kind: SetKind,
+  unitCents: number
+): { partner: SetKind | null; savingCents: number } {
+  const after = [...lines, { kind, unitCents, quantity: 1 }];
+  const savingCents = setSaving(after).cents;
+  if (!joinsASet(lines, kind, unitCents)) return { partner: null, savingCents };
+  const before = itemsInSets(lines);
+  const now = itemsInSets(after);
+  const joined = lines.findIndex((line, index) => now[index] > before[index]);
+  // A cart whose sets only reshuffle still has a partner of the same kind (two tees).
+  return { partner: joined >= 0 ? (lines[joined].kind ?? kind) : kind, savingCents };
+}
+
+/** The suggestion's line when the item it offers makes a set: "With your tee it's a set: 10% off both." */
+export function setOfferLine(partner: SetKind): string {
+  return `With your ${partner} it's a set: ${SET_PERCENT_OFF}% off both.`;
+}
+
+/**
  * The product page's line on sets, beside its shipping line. Plain, with no timer and no pressure.
  * `capOnSale` leaves the cap out of a tee's line while it isn't sold. In the US and Canada a set
  * always ships free: two tees or a tee and the cap come to more than the free-shipping mark even at
