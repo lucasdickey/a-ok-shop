@@ -131,6 +131,16 @@
 640,
 1080
 ],
+"a-ok-black-box-tee-black.webp": [
+384,
+640,
+1080
+],
+"a-ok-black-box-tee-white.webp": [
+384,
+640,
+1080
+],
 "a-ok-blueprint-sweatshirt-team-royal-front.png": [
 384,
 640,
@@ -1009,6 +1019,16 @@
 640,
 1080
 ],
+"a-ok-self-replicating-tee-black.webp": [
+384,
+640,
+1080
+],
+"a-ok-self-replicating-tee-white.webp": [
+384,
+640,
+1080
+],
 "a-ok-serverless-tee-black.webp": [
 384,
 640,
@@ -1089,6 +1109,11 @@
 640,
 1080
 ],
+"a-ok-sovereign-tee-black.webp": [
+384,
+640,
+1080
+],
 "a-ok-sovereign-tee-red.webp": [
 384,
 640,
@@ -1154,7 +1179,8 @@
 ],
 "a-ok-transformer-unit-exploded-view-tee-2.webp": [
 384,
-640
+640,
+1080
 ],
 "a-ok-virtual-machine-tee-white.webp": [
 384,

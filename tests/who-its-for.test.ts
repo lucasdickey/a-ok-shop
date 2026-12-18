@@ -41,13 +41,13 @@ test("the fair-made line counts the catalog with the shared rule, and names only
   for (const record of Object.values(MAKERS)) {
     if (!makers.has(record!.maker)) assert.ok(!line.includes(record!.maker), `${record!.maker} sells nothing today`);
   }
-  // Each maker sits under its own labour group. Stanley/Stella's only piece, the Operator Turnaround hoodie, is off
-  // sale until its art is redrawn, so the Fair Wear part comes and goes with it.
+  // Each maker sits under its own labour group, a member as a member and Comfort Colors as a Gildan brand, as the
+  // press page's Plain facts says (tests/press.test.ts). Stanley/Stella's only piece, the Operator Turnaround hoodie,
+  // is off sale until its art is redrawn, so the Fair Wear part comes and goes with it.
+  const fla = "Bella \\+ Canvas and Gildan, member companies of the Fair Labor Association, and Comfort Colors, a Gildan brand";
   assert.match(
     line,
-    makers.has("Stanley/Stella")
-      ? /Bella \+ Canvas, Gildan and Comfort Colors \(Fair Labor Association\), and Stanley\/Stella \(Fair Wear\)\.$/
-      : /Bella \+ Canvas, Gildan and Comfort Colors \(Fair Labor Association\)\.$/
+    new RegExp(makers.has("Stanley/Stella") ? `${fla}; and Stanley/Stella, a member of Fair Wear\\.$` : `${fla}\\.$`)
   );
   // The count takes in the Comfort Colors cap, which is embroidered, so the line can't say only "printed".
   assert.match(line, / pieces on sale are printed or embroidered on garments /, line);

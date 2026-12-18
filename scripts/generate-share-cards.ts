@@ -13,7 +13,8 @@
  *   npm run share-cards -- topic-pages  just the machine learning, AI researcher and software engineer shirts pages' cards
  *
  * Run it after adding a product or changing a price, name, first photo or the sizes on sale: until then the
- * product page shows the site-wide card, and `npm test` says which cards are out of date.
+ * product page shows the site-wide card, and `npm test` says which cards are out of date. A first photo
+ * replaced under the same file name counts too: the record keeps a fingerprint of the photo's bytes.
  * Uses the image tools that ship inside Next.js (no extra packages). Fonts come from Google
  * Fonts, like the site's own, and are kept in node_modules/.cache/share-cards.
  */
@@ -41,6 +42,7 @@ import { LLM_SHIRTS_SHARE_IMAGE } from "@/app/lib/share";
 import { AGENT_SHIRTS_SHARE_IMAGE } from "@/app/lib/share";
 import { DATA_SCIENTISTS_SHARE_IMAGE } from "@/app/lib/share";
 import { TOPIC_PAGES, type TopicPageId } from "@/app/lib/topic-pages";
+import { readPublicPhoto, sharePhotoHash } from "@/scripts/share-photo-hash";
 
 const require = createRequire(import.meta.url);
 // Next's own image codecs (WebP in, PNG and JPEG out); the card renderer can't read WebP.
@@ -76,14 +78,19 @@ async function loadFont(font: (typeof FONTS)[number]): Promise<ArrayBuffer> {
   return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
 }
 
-/** The product's first photo as a PNG data address, at a width the card can use. */
-async function photoData(url: string): Promise<string> {
-  const source = url.startsWith("/")
-    ? readFileSync(path.join(root, "public", decodeURIComponent(url)))
-    : Buffer.from(await (await fetch(url)).arrayBuffer());
+/** A photo's bytes: a file in public/, or fetched when its address is a full one. */
+async function photoBytes(url: string): Promise<Buffer> {
+  return url.startsWith("/") ? readPublicPhoto(url) : Buffer.from(await (await fetch(url)).arrayBuffer());
+}
+
+/** A photo as a PNG data address, at a width the card can use. */
+async function pngData(source: Buffer): Promise<string> {
   const png = await processBuffer(source, [{ type: "resize", width: 640 }], "png", 100);
   return `data:image/png;base64,${png.toString("base64")}`;
 }
+
+/** A page card's photo as a PNG data address. */
+const photoData = async (url: string) => pngData(await photoBytes(url));
 
 const h = React.createElement;
 
@@ -379,6 +386,8 @@ async function main() {
     const file = shareCardPath(product.handle);
     const placement = findCatalogVariant(product.variants.edges[0]?.node.id ?? "")?.product.printful?.placement;
     const sizes = shareCardSizeRange(product);
+    // The record keeps a fingerprint of the very bytes drawn, so a photo replaced under the same name shows up.
+    const source = await photoBytes(facts.photo);
     const jpeg = await draw(
       {
         kind: facts.kind,
@@ -387,11 +396,20 @@ async function main() {
         slipTop: [shareCardMadeLine(placement), sizes],
         slipBottom: `1 × ${facts.kind}`,
         big: facts.price,
-        photo: await photoData(facts.photo),
+        photo: await pngData(source),
       },
       file
     );
-    cards[product.handle] = { file, ...SHARE_CARD_SIZE, name: facts.name, line: facts.line, price: facts.price, photo: facts.photo, sizes };
+    cards[product.handle] = {
+      file,
+      ...SHARE_CARD_SIZE,
+      name: facts.name,
+      line: facts.line,
+      price: facts.price,
+      photo: facts.photo,
+      photoHash: sharePhotoHash(source),
+      sizes,
+    };
     console.log(`${file}  ${Math.round(jpeg.length / 1024)} KB  ${facts.name}, ${facts.price}`);
   }
 

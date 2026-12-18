@@ -8,6 +8,8 @@ Web page: https://a-ok.ai/
 
 ## Featured
 
+- [A-OK Black Box Tee](https://a-ok.ai/products/a-ok-black-box-tee.md): $30.00, 2 colors
+- [A-OK Self-Replicating Tee](https://a-ok.ai/products/a-ok-self-replicating-tee.md): $30.00, 2 colors
 - [A-OK Deepfake Long Sleeve Tee](https://a-ok.ai/products/a-ok-deepfake-long-sleeve-tee.md): $40.00, 5 colors
 - [A-OK Long-Running Long Sleeve Tee](https://a-ok.ai/products/a-ok-long-running-long-sleeve-tee.md): $40.00, 3 colors
 - [A-OK Long Context Long Sleeve Tee](https://a-ok.ai/products/a-ok-long-context-long-sleeve-tee.md): $40.00, 4 colors
@@ -16,7 +18,7 @@ Web page: https://a-ok.ai/
 - [A-OK Backprop Tee](https://a-ok.ai/products/a-ok-backprop-tee.md): $30.00, 1 color
 - [A-OK Distilled Tee](https://a-ok.ai/products/a-ok-distilled-tee.md): $30.00, 3 colors
 - [A-OK Refusal Tee](https://a-ok.ai/products/a-ok-refusal-tee.md): $30.00, 4 colors
-- [A-OK Sovereign Tee](https://a-ok.ai/products/a-ok-sovereign-tee.md): $30.00, 3 colors
+- [A-OK Sovereign Tee](https://a-ok.ai/products/a-ok-sovereign-tee.md): $30.00, 4 colors
 - [A-OK Full Pads Tee](https://a-ok.ai/products/a-ok-full-pads-tee.md): $30.00, 4 colors
 - [A-OK Auto-Compact Tee](https://a-ok.ai/products/a-ok-auto-compact-tee.md): $30.00, 3 colors
 - [A-OK Embodied Tee](https://a-ok.ai/products/a-ok-embodied-tee.md): $30.00, 2 colors
@@ -24,19 +26,19 @@ Web page: https://a-ok.ai/
 
 All products: https://a-ok.ai/llms.txt
 
-## Latest Chaos Monkeys (Oct 20, 2026)
+## Latest Chaos Monkeys (Dec 17, 2026)
 
-A new batch of AI-made apes every day. Shoppers can ask us to print one as a tee.
+The newest apes in Chaos Monkeys, a series of AI-made ape posters. Shoppers can ask us to print one as a tee.
 
-### #0014: INFERENCE ENGINE
+### #0015: FAST TAKEOFF
 
-Oct 20, 2026. "FOUR CYLINDERS. ONE CONCLUSION."
+Dec 17, 2026. "FLAT FOR AGES. THEN STRAIGHT UP."
 
-The ape's inference engine is literally a four-cylinder engine in his chest, belted up to his head.
+The AI 'fast takeoff' curve is drawn as a skate quarter-pipe, and the ape has just launched straight up off its vertical end.
 
-![Technical manual cutaway of the A-OK ape at a keyboard with a window in his chest revealing a small engine with red pistons and a belt running to his head, with numbered callouts 1 to 4; no words.](https://a-ok.ai/chaos-monkeys/0014.webp)
+![The A-OK ape in a red APES ON KEYS hoodie hangs in the air above a red exponential curve drawn as a skate quarter-pipe on graph paper, one hand grabbing his board, stunned; no words.](https://a-ok.ai/chaos-monkeys/0015.webp)
 
-Page: https://a-ok.ai/chaos-monkeys#n0014
+Page: https://a-ok.ai/chaos-monkeys#n0015
 
 All of them: https://a-ok.ai/chaos-monkeys.md
 

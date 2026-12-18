@@ -96,6 +96,8 @@ test("delivery, shipping and returns read as the site's own pages state them", (
   assert.ok(text.includes(`](${SITE_URL}/returns)`), "links the Return Policy page");
   assert.match(text, /ship to the US and Canada/);
   assert.match(text, /maker on an independent labour group's list: .*Fair Labor Association/);
+  // Comfort Colors is named as a Gildan brand, as the press page's Plain facts says, never grouped with the members.
+  assert.match(text, /member companies of the Fair Labor Association, and Comfort Colors, a Gildan brand/);
 });
 
 test("it links the agent catalog feeds and the press page, each a route on the site", () => {

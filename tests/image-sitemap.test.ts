@@ -7,6 +7,7 @@ import { IMAGE_SITEMAP_PATH, imageSitemapXml, productImageEntries } from "@/app/
 import { productShareMetadata, shareMetadata, SITE_NAME } from "@/app/lib/share";
 import { SITE_URL } from "@/app/lib/site";
 import { SITE_DISPLAY_NAME } from "@/app/lib/site-jsonld";
+import { wallpaperImageEntries } from "@/app/lib/wallpapers";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { GET } from "@/app/sitemap-images.xml/route";
@@ -93,6 +94,7 @@ test("the route serves the image sitemap as XML, and robots.txt lists it beside 
   const xml = await response.text();
   const first = productImageEntries()[0];
   assert.ok(xml.includes(`<loc>${first.url}</loc>`));
-  assert.equal((xml.match(/<url>/g) ?? []).length, productImageEntries().length);
+  // The product pages, and the free wallpapers page (tests/wallpapers.test.ts).
+  assert.equal((xml.match(/<url>/g) ?? []).length, productImageEntries().length + wallpaperImageEntries().length);
   assert.deepEqual(robots().sitemap, [`${SITE_URL}/sitemap.xml`, `${SITE_URL}${IMAGE_SITEMAP_PATH}`]);
 });

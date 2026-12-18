@@ -1,10 +1,10 @@
 # A-OK
 
-> A-OK (Apes On Keys) sells nerd streetwear "for the confidently incorrect": print-on-demand tees and hoodies, plus Chaos Monkeys, a daily series of AI-made ape posters that shoppers can ask us to print. Prices are in US dollars, checkout runs on Stripe, and orders ship to the US and Canada.
+> A-OK (Apes On Keys) sells nerd streetwear "for the confidently incorrect": print-on-demand tees and hoodies, plus Chaos Monkeys, a series of AI-made ape posters, each dated, that shoppers can ask us to print. Prices are in US dollars, checkout runs on Stripe, and orders ship to the US and Canada.
 
 Every tee and hoodie is printed when it's ordered, in sizes XS, S, M, L, XL, 2XL (some start at S: each item's page lists its own sizes), in the colors listed on its page. Because each item is made to order and we hold no stock, there are no returns or exchanges; an item that arrives damaged, misprinted or wrong is refunded when the buyer emails a photo of it.
 
-Every product listed here is printed or embroidered on a garment from a maker on an independent labour group's list: Bella + Canvas, Gildan and Comfort Colors (Fair Labor Association).
+Every product listed here is printed or embroidered on a garment from a maker on an independent labour group's list: Bella + Canvas and Gildan, member companies of the Fair Labor Association, and Comfort Colors, a Gildan brand.
 
 We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US and 6-9 in Canada. In all, allow up to 12 business days in the US and 11 in Canada.
 
@@ -42,11 +42,13 @@ Each lists the products above as JSON, with only the sizes checkout sells.
 
 - [A-OK Deepfake Long Sleeve Tee](https://a-ok.ai/products/a-ok-deepfake-long-sleeve-tee.md): $40.00; 5 colors; sizes S, M, L, XL, 2XL; White and Red ship to the US only; web page https://a-ok.ai/products/a-ok-deepfake-long-sleeve-tee
 - [A-OK Long-Running Long Sleeve Tee](https://a-ok.ai/products/a-ok-long-running-long-sleeve-tee.md): $40.00; 3 colors; sizes S, M, L, XL, 2XL; Red ships to the US only; web page https://a-ok.ai/products/a-ok-long-running-long-sleeve-tee
+- [A-OK Black Box Tee](https://a-ok.ai/products/a-ok-black-box-tee.md): $30.00; 2 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-black-box-tee
 - [A-OK Long Context Long Sleeve Tee](https://a-ok.ai/products/a-ok-long-context-long-sleeve-tee.md): $40.00; 4 colors; sizes S, M, L, XL, 2XL; White ships to the US only; web page https://a-ok.ai/products/a-ok-long-context-long-sleeve-tee
+- [A-OK Self-Replicating Tee](https://a-ok.ai/products/a-ok-self-replicating-tee.md): $30.00; 2 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-self-replicating-tee
 - [A-OK Backprop Tee](https://a-ok.ai/products/a-ok-backprop-tee.md): $30.00; 1 color; sizes S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-backprop-tee
 - [A-OK Distilled Tee](https://a-ok.ai/products/a-ok-distilled-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-distilled-tee
 - [A-OK Refusal Tee](https://a-ok.ai/products/a-ok-refusal-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-refusal-tee
-- [A-OK Sovereign Tee](https://a-ok.ai/products/a-ok-sovereign-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-sovereign-tee
+- [A-OK Sovereign Tee](https://a-ok.ai/products/a-ok-sovereign-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-sovereign-tee
 - [A-OK Full Pads Tee](https://a-ok.ai/products/a-ok-full-pads-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-full-pads-tee
 - [A-OK Long-Running Tee](https://a-ok.ai/products/a-ok-long-running-tee.md): $30.00; 5 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-long-running-tee
 - [A-OK Auto-Compact Tee](https://a-ok.ai/products/a-ok-auto-compact-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-auto-compact-tee
@@ -110,5 +112,5 @@ Each lists the products above as JSON, with only the sizes checkout sells.
 - [Returns policy](https://a-ok.ai/returns)
 - [Terms](https://a-ok.ai/terms)
 - [Privacy](https://a-ok.ai/privacy)
-- [The game](https://a-ok.ai/game): a Pac-Man and Snake mashup; winners get a discount code
+- [The game](https://a-ok.ai/game): a retro maze chase (dodge the apes, grab the UBI credits); winners get a discount code
 - [Art archive](https://a-ok.ai/gallery)

@@ -2,7 +2,7 @@
 
 - Price: $30.00
 - Category: Tees
-- Colors: Red, Yellow, White
+- Colors: Red, Yellow, White, Black
 - Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
 - Yellow comes in S, M, L, XL, 2XL only (XS not available in Yellow right now)
 - White comes in S, M, L, XL, 2XL only (XS not available in White right now)
@@ -16,6 +16,7 @@ Our Apes on Keys ape sits crowned on a single server rack, stunned by owning the
 ![Red A-OK Sovereign Tee, worn by a model](https://a-ok.ai/images/products/a-ok-sovereign-tee-red.webp) (Red)
 ![Yellow A-OK Sovereign Tee, worn by a model](https://a-ok.ai/images/products/a-ok-sovereign-tee-yellow.webp) (Yellow)
 ![White A-OK Sovereign Tee, worn by a model](https://a-ok.ai/images/products/a-ok-sovereign-tee-white.webp) (White)
+![Drawn mockup of the Black A-OK Sovereign Tee, not a photo](https://a-ok.ai/images/products/a-ok-sovereign-tee-black.webp) (Black)
 
 ## How to buy
 
@@ -45,3 +46,9 @@ Our Apes on Keys ape sits crowned on a single server rack, stunned by owning the
 | gid://a-ok/ProductVariant/47200000000945 | White | L | yes |
 | gid://a-ok/ProductVariant/47200000000946 | White | XL | yes |
 | gid://a-ok/ProductVariant/47200000000947 | White | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000005028 | Black | XS | yes |
+| gid://a-ok/ProductVariant/47200000005029 | Black | S | yes |
+| gid://a-ok/ProductVariant/47200000005030 | Black | M | yes |
+| gid://a-ok/ProductVariant/47200000005031 | Black | L | yes |
+| gid://a-ok/ProductVariant/47200000005032 | Black | XL | yes |
+| gid://a-ok/ProductVariant/47200000005033 | Black | 2XL | yes |

@@ -93,6 +93,7 @@ const TRACKERS: ReadonlyArray<[string, string]> = [
   ["app/gifts-for-data-scientists/DataScientistsTracker.tsx", "/products/"],
   ["app/components/TopicPageTracker.tsx", "/products/"],
   ["app/press/PressTracker.tsx", "/products/"],
+  ["app/wallpapers/WallpapersTracker.tsx", "/products"],
   ["app/agents/AgentsPageTracker.tsx", "/products"],
   ["app/team-orders/TeamOrdersTracker.tsx", "/products"],
 ];

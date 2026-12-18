@@ -214,7 +214,7 @@ export function buildLlmsTxt(): string {
 
   return `# A-OK
 
-> A-OK (Apes On Keys) sells nerd streetwear "for the confidently incorrect": print-on-demand tees and hoodies, plus Chaos Monkeys, a daily series of AI-made ape posters that shoppers can ask us to print. Prices are in US dollars, checkout runs on Stripe, and ${ordersShipTo()}.
+> A-OK (Apes On Keys) sells nerd streetwear "for the confidently incorrect": print-on-demand tees and hoodies, plus Chaos Monkeys, a series of AI-made ape posters, each dated, that shoppers can ask us to print. Prices are in US dollars, checkout runs on Stripe, and ${ordersShipTo()}.
 
 Every tee and hoodie is printed when it's ordered, ${clothingSizesWords()}, in the colors listed on its page. Because each item is made to order and we hold no stock, there are no returns or exchanges; an item that arrives damaged, misprinted or wrong is refunded when the buyer emails a photo of it.
 
@@ -247,7 +247,7 @@ ${sections.join("\n\n")}
 - [Returns policy](${SITE_URL}/returns)
 - [Terms](${SITE_URL}/terms)
 - [Privacy](${SITE_URL}/privacy)
-- [The game](${SITE_URL}/game): a Pac-Man and Snake mashup; winners get a discount code
+- [The game](${SITE_URL}/game): a retro maze chase (dodge the apes, grab the UBI credits); winners get a discount code
 - [Art archive](${SITE_URL}/gallery)
 `;
 }
@@ -284,7 +284,7 @@ All products: ${SITE_URL}/llms.txt
 
 ## Latest Chaos Monkeys${latest[0] ? ` (${formatDropDate(latest[0].date)})` : ""}
 
-A new batch of AI-made apes every day. Shoppers can ask us to print one as a tee.
+The newest apes in Chaos Monkeys, a series of AI-made ape posters. Shoppers can ask us to print one as a tee.
 
 ${latest.map(monkeyBlock).join("\n\n")}
 
@@ -299,7 +299,7 @@ export function buildChaosMonkeysMarkdown(): string {
   const monkeys = getChaosMonkeys();
   return `# Chaos Monkeys
 
-A daily series of AI-made ape posters from A-OK. ${monkeys.length} so far, newest first. Shoppers can ask us to print any of them as a tee with the "Print this" button on the page, or the \`request_print\` tool in a WebMCP browser.
+A series of AI-made ape posters from A-OK, each with the date it was published. ${monkeys.length} so far, newest first. Shoppers can ask us to print any of them as a tee with the "Print this" button on the page, or the \`request_print\` tool in a WebMCP browser.
 
 Web page: ${SITE_URL}/chaos-monkeys
 

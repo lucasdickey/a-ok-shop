@@ -1,5 +1,5 @@
 import { AGENT_ONLY_TAG, findCatalogVariant, getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
-import { MAKERS } from "@/app/lib/product-questions";
+import { LABOUR_GROUPS, MAKERS, type LabourGroup } from "@/app/lib/product-questions";
 import { garmentOf, type GarmentKey } from "@/app/lib/size-charts";
 import { isClothing } from "@/app/lib/sizes";
 
@@ -49,8 +49,14 @@ export function listedForAgents<T extends SimpleProduct>(products: readonly T[],
 }
 
 /** "a, b and c" */
-function listWords(words: readonly string[]): string {
+export function listWords(words: readonly string[]): string {
   return words.length <= 1 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+}
+
+/** The pieces on sale, and the fair-made ones among them. */
+function fairMadeOnSale(all: readonly SimpleProduct[]): { onSale: SimpleProduct[]; fairMade: SimpleProduct[] } {
+  const onSale = all.filter((product) => product.variants.edges.some(({ node }) => node.availableForSale));
+  return { onSale, fairMade: onSale.filter((product) => isFairMade(product, all)) };
 }
 
 /**
@@ -59,40 +65,88 @@ function listWords(words: readonly string[]): string {
  * piece on sale fails the check, and names only makers the shop's record lists. Null when none passes.
  */
 export function fairMadeLine(all: readonly SimpleProduct[] = getAllProducts()): string | null {
-  const onSale = all.filter((product) => product.variants.edges.some(({ node }) => node.availableForSale));
-  const fairMade = onSale.filter((product) => isFairMade(product, all));
+  const { onSale, fairMade } = fairMadeOnSale(all);
   const named = fairMakersWords(fairMade, all);
   if (named === null) return null;
   const share = fairMade.length === onSale.length ? `All ${onSale.length}` : `${fairMade.length} of the ${onSale.length}`;
-  return `${share} pieces on sale are printed or embroidered on garments from makers on an independent labour group's list: ${named}.`;
+  const lists = fairMakerGroups(fairMade, all).length === 1 ? "an independent labour group's list" : "independent labour groups' lists";
+  return `${share} pieces on sale are printed or embroidered on garments from makers on ${lists}: ${named}.`;
+}
+
+/** One labour group and the makers of these products' garments it lists, as MAKERS records them. */
+type FairMakerGroup = { group: LabourGroup; makers: Array<{ maker: string; brandOf?: string }> };
+
+/**
+ * The makers of these products' garments, by labour group, the group and maker with the most pieces first.
+ * Products that aren't fair-made are skipped.
+ */
+function fairMakerGroups(products: readonly SimpleProduct[], all: readonly SimpleProduct[]): FairMakerGroup[] {
+  const counts = new Map<LabourGroup, { pieces: number; makers: Map<string, { brandOf?: string; pieces: number }> }>();
+  for (const product of products.filter((p) => isFairMade(p, all))) {
+    const { maker, group, brandOf } = MAKERS[garmentFor(product, all)!]!;
+    const entry = counts.get(group) ?? { pieces: 0, makers: new Map() };
+    entry.pieces += 1;
+    entry.makers.set(maker, { brandOf, pieces: (entry.makers.get(maker)?.pieces ?? 0) + 1 });
+    counts.set(group, entry);
+  }
+  return Array.from(counts)
+    .sort((a, b) => b[1].pieces - a[1].pieces)
+    .map(([group, { makers }]) => ({
+      group,
+      makers: Array.from(makers)
+        .sort((a, b) => b[1].pieces - a[1].pieces)
+        .map(([maker, { brandOf }]) => (brandOf ? { maker, brandOf } : { maker })),
+    }));
 }
 
 /**
- * The makers of these products' garments, by labour group, the group and maker with the most pieces first:
- * "Bella + Canvas, Gildan and Comfort Colors (Fair Labor Association), and Stanley/Stella (Fair Wear)".
- * Products that aren't fair-made are skipped. Null when none is.
+ * The makers of these products' garments, by labour group, the group and maker with the most pieces first, each
+ * named as the group lists it, in the same words as the press page's Plain facts (fairMakersFact): a member
+ * company as a member, and a maker the group lists as another's brand as that brand, never as a member.
+ * "Bella + Canvas and Gildan, member companies of the Fair Labor Association, and Comfort Colors, a Gildan brand;
+ * and Stanley/Stella, a member of Fair Wear". Products that aren't fair-made are skipped. Null when none is.
  */
 export function fairMakersWords(
   products: readonly SimpleProduct[],
   all: readonly SimpleProduct[] = getAllProducts()
 ): string | null {
-  const fairMade = products.filter((product) => isFairMade(product, all));
-  if (fairMade.length === 0) return null;
+  const groups = fairMakerGroups(products, all).map(({ group, makers }) => {
+    const { name, member, members } = LABOUR_GROUPS[group];
+    const named = makers.filter((m) => !m.brandOf).map((m) => m.maker);
+    // A brand whose company sells nothing here names that company as the member, as the maker's own line does.
+    const brands = makers
+      .filter((m) => m.brandOf)
+      .map((m) => `${m.maker}, a ${m.brandOf} brand${named.includes(m.brandOf!) ? "" : ` (${m.brandOf} is ${member} of ${name})`}`);
+    if (named.length === 0) return listWords(brands);
+    const membership = `${listWords(named)}, ${named.length === 1 ? member : members} of ${name}`;
+    return brands.length === 0 ? membership : `${membership}, and ${listWords(brands)}`;
+  });
+  if (groups.length === 0) return null;
+  return groups.length <= 1 ? groups.join("") : `${groups.slice(0, -1).join("; ")}; and ${groups.at(-1)}`;
+}
 
-  // Each labour group with its makers, the group and maker with the most pieces first.
-  const counts = new Map<string, { group: string; pieces: number; makers: Map<string, number> }>();
-  for (const product of fairMade) {
-    const { maker, group } = MAKERS[garmentFor(product, all)!]!;
-    const entry = counts.get(group) ?? { group, pieces: 0, makers: new Map<string, number>() };
-    entry.pieces += 1;
-    entry.makers.set(maker, (entry.makers.get(maker) ?? 0) + 1);
-    counts.set(group, entry);
-  }
-  const groups = Array.from(counts.values())
-    .sort((a, b) => b.pieces - a.pieces)
-    .map(({ group, makers }) => {
-      const names = Array.from(makers).sort((a, b) => b[1] - a[1]).map(([maker]) => maker);
-      return `${listWords(names)} (${group})`;
-    });
-  return groups.length <= 1 ? groups.join("") : `${groups.slice(0, -1).join(", ")}, and ${groups.at(-1)}`;
+/**
+ * The press page's Plain facts line on garment makers: the same makers, from the same pieces on sale, as
+ * fairMadeLine names, saying what each labour group is once, and naming a maker the group lists as another's
+ * brand as that brand, never as a member. "Garment makers: Bella + Canvas and Gildan are member companies of
+ * the Fair Labor Association, an independent group that checks working conditions in its members' factories,
+ * and Comfort Colors is a Gildan brand." While a piece on sale fails the check, it opens "Garment makers for
+ * 54 of the 55 pieces on sale:". Null when no piece on sale passes.
+ */
+export function fairMakersFact(all: readonly SimpleProduct[] = getAllProducts()): string | null {
+  const { onSale, fairMade } = fairMadeOnSale(all);
+  const groups = fairMakerGroups(fairMade, all).map(({ group, makers }) => {
+    const { name, member, members, about } = LABOUR_GROUPS[group];
+    const brands = makers.filter((m) => m.brandOf);
+    const named = makers.filter((m) => !m.brandOf).map((m) => m.maker);
+    // A brand's company is named as the member even when none of its own garments is on sale.
+    const companies = [...named, ...brands.map((m) => m.brandOf!).filter((c, i, list) => !named.includes(c) && list.indexOf(c) === i)];
+    const membership = `${listWords(companies)} ${companies.length === 1 ? `is ${member}` : `are ${members}`} of ${name}, ${about}`;
+    if (brands.length === 0) return membership;
+    const brandWords = listWords(brands.map((m) => `${m.maker} is a ${m.brandOf} brand`));
+    return named.length > 0 ? `${membership}, and ${brandWords}` : `${brandWords}, and ${membership}`;
+  });
+  if (groups.length === 0) return null;
+  const lead = fairMade.length === onSale.length ? "Garment makers" : `Garment makers for ${fairMade.length} of the ${onSale.length} pieces on sale`;
+  return `${lead}: ${groups.join("; ")}.`;
 }

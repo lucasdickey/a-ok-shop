@@ -1981,7 +1981,7 @@
           "availableForSale": true,
           "createdAt": "2026-12-09T05:00:00.000Z",
           "updatedAt": "2026-12-09T05:00:00.000Z",
-          "publishedAt": "2026-12-09T05:00:00.000Z"
+          "publishedAt": "2026-12-10T08:30:34.000Z"
         }
       },
       {
@@ -2850,8 +2850,8 @@
           "id": "gid://a-ok/Product/8756070973659",
           "handle": "a-ok-12mm-monkeys",
           "title": "12MM MONKEYS TEE",
-          "description": "12 Million Monkeys. One Keyboard. Infinite Outputs. In a timeline gone sideways (or maybe right on track), this charcoal-gray tee immortalizes the moment generative chaos met beat production. Front and center: the A-OK simian commander, laser-focused at the keys, flanked by mini-monkeys mashing input like their next output might save the future. It probably won’t. But it might slap. Graffiti-styled 12MM MONKEYS tags the top like a broken time loop meets an underground mixtape drop, while the pixel-font A-OK badge below reminds you this is still very much part of the neural underground. The red splatter? Either paint. Or a corrupted gradient. Either way, it hits. Printed on soft charcoal cotton—dark enough to hide existential sweat Keyboard warriors and mini-monkeys rendered in gritty, dystopian cartoon clarity Red accents nod to graffiti, glitch, and underground neural network logs Pixel-style A-OK branding for that retro-future hacker energy For time travelers, producers, or anyone training 12 million agents on one GPU Homage to “12 Monkeys.” Engineered for 12M+ hallucinations. Prompt responsibly. Monkey on.",
-          "descriptionHtml": "<p class=\"p1\"><strong><i>12 Million Monkeys. One Keyboard. Infinite Outputs.</i></strong></p>\n<p class=\"p1\">In a timeline gone sideways (or maybe right on track), this charcoal-gray tee immortalizes the moment generative chaos met beat production. Front and center: the A-OK simian commander, laser-focused at the keys, flanked by mini-monkeys mashing input like their next output might save the future. It probably won’t. But it might slap.</p>\n<p class=\"p1\">Graffiti-styled <span class=\"s1\"><b>12MM MONKEYS</b></span> tags the top like a broken time loop meets an underground mixtape drop, while the pixel-font <span class=\"s1\"><b>A-OK</b></span> badge below reminds you this is still very much part of the neural underground. The red splatter? Either paint. Or a corrupted gradient. Either way, it hits.</p>\n<ul>\n<li>\n<p class=\"p1\">Printed on soft charcoal cotton—dark enough to hide existential sweat</p>\n</li>\n<li>\n<p class=\"p1\">Keyboard warriors and mini-monkeys rendered in gritty, dystopian cartoon clarity</p>\n</li>\n<li>\n<p class=\"p1\">Red accents nod to graffiti, glitch, and underground neural network logs</p>\n</li>\n<li>\n<p class=\"p1\">Pixel-style A-OK branding for that retro-future hacker energy</p>\n</li>\n<li>\n<p class=\"p1\">For time travelers, producers, or anyone training 12 million agents on one GPU</p>\n</li>\n</ul>\n<p class=\"p4\"><b>Homage to “12 Monkeys.” Engineered for 12M+ hallucinations.</b></p>\n<p class=\"p1\">Prompt responsibly. Monkey on.</p>",
+          "description": "12 Million Monkeys. One Keyboard. Infinite Outputs. In a timeline gone sideways (or maybe right on track), this charcoal-gray tee immortalizes the moment generative chaos met beat production. Front and center: the A-OK simian commander, laser-focused at the keys, flanked by mini-monkeys mashing input like their next output might save the future. It probably won’t. But it might slap. Graffiti-styled 12MM MONKEYS tags the top like a broken time loop meets an underground mixtape drop, while the pixel-font A-OK badge below reminds you this is still very much part of the neural underground. The red splatter? Either paint. Or a corrupted gradient. Either way, it hits. Printed on soft charcoal cotton—dark enough to hide existential sweat Keyboard warriors and mini-monkeys rendered in gritty, dystopian cartoon clarity Red accents nod to graffiti, glitch, and underground neural network logs Pixel-style A-OK branding for that retro-future hacker energy For time travelers, producers, or anyone training 12 million agents on one GPU Homage to the infinite-monkey theorem. Engineered for 12M+ hallucinations. Prompt responsibly. Monkey on.",
+          "descriptionHtml": "<p class=\"p1\"><strong><i>12 Million Monkeys. One Keyboard. Infinite Outputs.</i></strong></p>\n<p class=\"p1\">In a timeline gone sideways (or maybe right on track), this charcoal-gray tee immortalizes the moment generative chaos met beat production. Front and center: the A-OK simian commander, laser-focused at the keys, flanked by mini-monkeys mashing input like their next output might save the future. It probably won’t. But it might slap.</p>\n<p class=\"p1\">Graffiti-styled <span class=\"s1\"><b>12MM MONKEYS</b></span> tags the top like a broken time loop meets an underground mixtape drop, while the pixel-font <span class=\"s1\"><b>A-OK</b></span> badge below reminds you this is still very much part of the neural underground. The red splatter? Either paint. Or a corrupted gradient. Either way, it hits.</p>\n<ul>\n<li>\n<p class=\"p1\">Printed on soft charcoal cotton—dark enough to hide existential sweat</p>\n</li>\n<li>\n<p class=\"p1\">Keyboard warriors and mini-monkeys rendered in gritty, dystopian cartoon clarity</p>\n</li>\n<li>\n<p class=\"p1\">Red accents nod to graffiti, glitch, and underground neural network logs</p>\n</li>\n<li>\n<p class=\"p1\">Pixel-style A-OK branding for that retro-future hacker energy</p>\n</li>\n<li>\n<p class=\"p1\">For time travelers, producers, or anyone training 12 million agents on one GPU</p>\n</li>\n</ul>\n<p class=\"p4\"><b>Homage to the infinite-monkey theorem. Engineered for 12M+ hallucinations.</b></p>\n<p class=\"p1\">Prompt responsibly. Monkey on.</p>",
           "productType": "T-Shirts",
           "vendor": "My Store",
           "tags": [
@@ -5862,16 +5862,16 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Beige": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-print.png",
-              "White": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-print.png",
-              "Gray": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-print.png",
-              "Navy": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-print-light-ink.png"
+              "Beige": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-print.png",
+              "White": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-print.png",
+              "Gray": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-print.png",
+              "Navy": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-print-light-ink.png"
             },
             "backFiles": {
-              "Beige": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-back-print.png",
-              "White": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-back-print.png",
-              "Gray": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-back-print.png",
-              "Navy": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-back-print-light-ink.png"
+              "Beige": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-back-print.png",
+              "White": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-back-print.png",
+              "Gray": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-back-print.png",
+              "Navy": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-back-print-light-ink.png"
             }
           }
         }
@@ -8462,9 +8462,9 @@
           "printful": {
             "placement": "front",
             "files": {
-              "White": "merch/legacy-a-ok-all-angles-tee/a-ok-all-angles-tee-print.png",
-              "Natural": "merch/legacy-a-ok-all-angles-tee/a-ok-all-angles-tee-print.png",
-              "Yellow": "merch/legacy-a-ok-all-angles-tee/a-ok-all-angles-tee-print.png"
+              "White": "merch/legacy-a-ok-all-angles-tee/a-ok-all-angles-tee-print-clean.png",
+              "Natural": "merch/legacy-a-ok-all-angles-tee/a-ok-all-angles-tee-print-clean.png",
+              "Yellow": "merch/legacy-a-ok-all-angles-tee/a-ok-all-angles-tee-print-clean.png"
             }
           }
         }
@@ -8737,7 +8737,7 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Black": "merch/legacy-a-ok-transformer-unit-exploded-view-tee/a-ok-transformer-unit-exploded-view-tee-print.png"
+              "Black": "merch/legacy-a-ok-transformer-unit-exploded-view-tee/a-ok-transformer-unit-exploded-view-tee-print-clean.png"
             }
           }
         }
@@ -12445,7 +12445,7 @@
           "availableForSale": true,
           "createdAt": "2026-10-06T23:00:00Z",
           "updatedAt": "2026-10-06T23:00:00Z",
-          "publishedAt": "2026-10-06T23:00:00Z",
+          "publishedAt": "2026-10-07T20:57:30Z",
           "stripeProductId": "prod_VRYtqj761RqFx2",
           "printful": {
             "placement": "front",
@@ -13570,7 +13570,7 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Black": "merch/2026-10-07-apparel-10/a-ok-temperature-zero-tee-print.png"
+              "Black": "merch/2026-10-07-apparel-10/a-ok-temperature-zero-tee-print-clean.png"
             }
           }
         }
@@ -23724,11 +23724,11 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Red": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print.png",
-              "Yellow": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print.png",
-              "Green": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print.png",
-              "Black": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print-light-ink.png",
-              "White": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print.png"
+              "Red": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print-clean.png",
+              "Yellow": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print-clean.png",
+              "Green": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print-clean.png",
+              "Black": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print-light-ink-clean.png",
+              "White": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print-clean.png"
             }
           }
         }
@@ -28996,9 +28996,9 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Yellow": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print.png",
-              "Black": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print.png",
-              "White": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print.png"
+              "Yellow": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print-clean.png",
+              "Black": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print-clean.png",
+              "White": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print-clean.png"
             }
           }
         }
@@ -31392,10 +31392,10 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Red": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print.png",
-              "Yellow": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print.png",
-              "Black": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print.png",
-              "White": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print.png"
+              "Red": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print-clean.png",
+              "Yellow": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print-clean.png",
+              "Black": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print-clean.png",
+              "White": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print-clean.png"
             }
           }
         }
@@ -36111,7 +36111,7 @@
           "handle": "a-ok-sovereign-tee",
           "title": "A-OK Sovereign Tee",
           "description": "Our Apes on Keys ape sits crowned on a single server rack, stunned by owning the whole stack. A red, black and cream torn wheat-paste poster print, centered on a Bella + Canvas 3001 tee.",
-          "descriptionHtml": "<p><strong>His model. His rack. His borders.</strong></p><p>Every nation wants its own AI now. Its own model, its own data center, its own borders around both.</p><p>The ape got all three, plus one server rack to sit on and a crown to sit under. The coronation went fine. Nobody wrote down what happens next.</p><p>The <strong>Sovereign Tee</strong> puts our Apes on Keys operator on a single-rack throne: red crown over the A-OK cap, headphones on, hands on knees, mouth open at the size of the responsibility. Printed as a torn wheat-paste poster.</p><p>For anyone who has been handed the whole stack and is still waiting for the first prompt.</p><p><strong>Fully sovereign. Mildly alarmed. A-OK.</strong></p><ul><li>Torn wheat-paste poster graphic of the crowned ape enthroned on a server rack, about 8.8 inches wide.</li><li>Red, black and cream artwork with A-OK and Apes on Keys details.</li><li>Center-front print on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: Red, Yellow and White.</li></ul>",
+          "descriptionHtml": "<p><strong>His model. His rack. His borders.</strong></p><p>Every nation wants its own AI now. Its own model, its own data center, its own borders around both.</p><p>The ape got all three, plus one server rack to sit on and a crown to sit under. The coronation went fine. Nobody wrote down what happens next.</p><p>The <strong>Sovereign Tee</strong> puts our Apes on Keys operator on a single-rack throne: red crown over the A-OK cap, headphones on, hands on knees, mouth open at the size of the responsibility. Printed as a torn wheat-paste poster.</p><p>For anyone who has been handed the whole stack and is still waiting for the first prompt.</p><p><strong>Fully sovereign. Mildly alarmed. A-OK.</strong></p><ul><li>Torn wheat-paste poster graphic of the crowned ape enthroned on a server rack, about 8.8 inches wide.</li><li>Red, black and cream artwork with A-OK and Apes on Keys details.</li><li>Center-front print on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: Red, Yellow, White and Black.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -36126,12 +36126,13 @@
           ],
           "seo": {
             "title": "A-OK Sovereign Tee | Sovereign AI Ape on a Server Rack",
-            "description": "A crowned ape on a one-rack throne. Sovereign AI satire as a red, black and cream wheat-paste print on a Bella + Canvas 3001 tee in Red, Yellow or White."
+            "description": "A crowned ape on a one-rack throne. Sovereign AI satire as a red, black and cream wheat-paste print on a Bella + Canvas 3001 tee in Red, Yellow, White or Black."
           },
           "swatches": {
             "Red": "#d0071e",
             "Yellow": "#ffd667",
-            "White": "#ffffff"
+            "White": "#ffffff",
+            "Black": "#0c0c0c"
           },
           "priceRange": {
             "minVariantPrice": {
@@ -36183,6 +36184,16 @@
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000303",
+                  "url": "/images/products/a-ok-sovereign-tee-black.webp",
+                  "altText": "Drawn mockup of the Black A-OK Sovereign Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
                 }
               }
             ]
@@ -36620,6 +36631,144 @@
                   ],
                   "stripePriceId": "price_1UaniqKcMygrnU2DhTccWILQ"
                 }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005028",
+                  "title": "Black / XS",
+                  "sku": "printful-9527",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005029",
+                  "title": "Black / S",
+                  "sku": "printful-4016",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005030",
+                  "title": "Black / M",
+                  "sku": "printful-4017",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005031",
+                  "title": "Black / L",
+                  "sku": "printful-4018",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005032",
+                  "title": "Black / XL",
+                  "sku": "printful-4019",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005033",
+                  "title": "Black / 2XL",
+                  "sku": "printful-4020",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
               }
             ]
           },
@@ -36630,7 +36779,8 @@
               "values": [
                 "Red",
                 "Yellow",
-                "White"
+                "White",
+                "Black"
               ]
             },
             {
@@ -36660,7 +36810,8 @@
             "files": {
               "Red": "merch/2026-11-10-ipo-15/a-ok-sovereign-tee-print.png",
               "Yellow": "merch/2026-11-10-ipo-15/a-ok-sovereign-tee-print.png",
-              "White": "merch/2026-11-10-ipo-15/a-ok-sovereign-tee-print.png"
+              "White": "merch/2026-11-10-ipo-15/a-ok-sovereign-tee-print.png",
+              "Black": "merch/2026-11-10-ipo-15/a-ok-sovereign-tee-print.png"
             }
           }
         }
@@ -37354,7 +37505,7 @@
           "availableForSale": true,
           "createdAt": "2026-12-08T23:30:00.000Z",
           "updatedAt": "2026-12-08T23:30:00.000Z",
-          "publishedAt": "2026-12-08T23:30:00.000Z"
+          "publishedAt": "2026-12-14T03:24:31.000Z"
         }
       },
       {
@@ -37895,7 +38046,7 @@
           "availableForSale": true,
           "createdAt": "2026-12-08T23:30:00.000Z",
           "updatedAt": "2026-12-08T23:30:00.000Z",
-          "publishedAt": "2026-12-08T23:30:00.000Z"
+          "publishedAt": "2026-12-14T03:24:31.000Z"
         }
       },
       {
@@ -38274,7 +38425,7 @@
           "availableForSale": true,
           "createdAt": "2026-12-08T23:30:00.000Z",
           "updatedAt": "2026-12-08T23:30:00.000Z",
-          "publishedAt": "2026-12-08T23:30:00.000Z"
+          "publishedAt": "2026-12-14T03:24:31.000Z"
         }
       },
       {
@@ -38624,7 +38775,787 @@
           "availableForSale": true,
           "createdAt": "2026-12-08T23:30:00.000Z",
           "updatedAt": "2026-12-08T23:30:00.000Z",
-          "publishedAt": "2026-12-08T23:30:00.000Z"
+          "publishedAt": "2026-12-14T03:24:31.000Z"
+        }
+      },
+      {
+        "node": {
+          "id": "gid://a-ok/Product/8940000000061",
+          "handle": "a-ok-self-replicating-tee",
+          "title": "A-OK Self-Replicating Tee",
+          "description": "Our Apes on Keys ape sprays a red stencil copy of himself, and the copy is already holding a can of its own: self-replication, one coat at a time. A black, bone and red spray-stencil print on a Bella + Canvas 3001 tee.",
+          "descriptionHtml": "<p><strong>Makes a copy. Copy makes a copy.</strong></p><p>Self-replication is one of the capabilities AI safety tests check for: can a model copy itself, and can the copy do it again?</p><p>The ape checked with a spray can.</p><p>The <strong>Self-Replicating Tee</strong> is a two-figure street stencil. Our Apes on Keys operator, in black, with his A-OK cap, red headphones, APES ON KEYS hoodie and plain sneakers, sprays a perfect red copy of himself onto the wall beside him. The copy stands in the same pose, holding the same can, with a fresh puff of red at the nozzle and the paint still running. One pose and one can away from forever.</p><p>Nobody asked the copy to stop.</p><p><strong>Copied. Copying. A-OK.</strong></p><ul><li>Two-figure spray-stencil graphic, about 11 inches wide, centered on the chest.</li><li>Black, bone and red artwork with A-OK and Apes on Keys details; on Black, the black ape gets a bone outline and his spray prints in bone.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: White and Black.</li></ul>",
+          "productType": "T-Shirts",
+          "vendor": "A-OK Shop",
+          "tags": [
+            "T-shirts",
+            "A-OK",
+            "Apes on Keys",
+            "self-replication",
+            "AI safety",
+            "spray stencil",
+            "street art",
+            "AI satire"
+          ],
+          "seo": {
+            "title": "A-OK Self-Replicating Tee | Self-Replication Stencil T-Shirt",
+            "description": "An ape sprays a stencil copy of himself, and the copy holds a can too. Self-replication satire in spray stencil on a Bella + Canvas 3001 tee, White or Black."
+          },
+          "swatches": {
+            "White": "#ffffff",
+            "Black": "#0c0c0c"
+          },
+          "printful": {
+            "placement": "front",
+            "files": {
+              "White": "merch/2026-12-08-5/a-ok-self-replicating-tee-print.png",
+              "Black": "merch/2026-12-08-5/a-ok-self-replicating-tee-print-light-ink.png"
+            }
+          },
+          "priceRange": {
+            "minVariantPrice": {
+              "amount": "30.0",
+              "currencyCode": "USD"
+            },
+            "maxVariantPrice": {
+              "amount": "30.0",
+              "currencyCode": "USD"
+            }
+          },
+          "compareAtPriceRange": {
+            "minVariantPrice": {
+              "amount": "0.0",
+              "currencyCode": "USD"
+            },
+            "maxVariantPrice": {
+              "amount": "0.0",
+              "currencyCode": "USD"
+            }
+          },
+          "images": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000304",
+                  "url": "/images/products/a-ok-self-replicating-tee-white.webp",
+                  "altText": "Drawn mockup of the White A-OK Self-Replicating Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000305",
+                  "url": "/images/products/a-ok-self-replicating-tee-black.webp",
+                  "altText": "Drawn mockup of the Black A-OK Self-Replicating Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              }
+            ]
+          },
+          "variants": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005034",
+                  "title": "White / XS",
+                  "sku": "printful-9526",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": false,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005035",
+                  "title": "White / S",
+                  "sku": "printful-4011",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005036",
+                  "title": "White / M",
+                  "sku": "printful-4012",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005037",
+                  "title": "White / L",
+                  "sku": "printful-4013",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005038",
+                  "title": "White / XL",
+                  "sku": "printful-4014",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005039",
+                  "title": "White / 2XL",
+                  "sku": "printful-4015",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005040",
+                  "title": "Black / XS",
+                  "sku": "printful-9527",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005041",
+                  "title": "Black / S",
+                  "sku": "printful-4016",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005042",
+                  "title": "Black / M",
+                  "sku": "printful-4017",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005043",
+                  "title": "Black / L",
+                  "sku": "printful-4018",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005044",
+                  "title": "Black / XL",
+                  "sku": "printful-4019",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005045",
+                  "title": "Black / 2XL",
+                  "sku": "printful-4020",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "options": [
+            {
+              "id": "gid://a-ok/ProductOption/89400000005003",
+              "name": "Color",
+              "values": [
+                "White",
+                "Black"
+              ]
+            },
+            {
+              "id": "gid://a-ok/ProductOption/89400000005004",
+              "name": "Size",
+              "values": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "2XL"
+              ]
+            }
+          ],
+          "collections": {
+            "edges": []
+          },
+          "onlineStoreUrl": "",
+          "availableForSale": true,
+          "createdAt": "2026-12-18T13:15:00.000Z",
+          "updatedAt": "2026-12-18T13:15:00.000Z",
+          "publishedAt": "2026-12-18T13:16:00.000Z"
+        }
+      },
+      {
+        "node": {
+          "id": "gid://a-ok/Product/8940000000062",
+          "handle": "a-ok-black-box-tee",
+          "title": "A-OK Black Box Tee",
+          "description": "Our Apes on Keys ape opens the hatch in his own chest and finds a smaller ape inside, turning a crank on one big gear. A black, bone, tan and red torn wheat-paste poster print on a Bella + Canvas 3001 tee.",
+          "descriptionHtml": "<p><strong>Opaque outside. One ape inside.</strong></p><p>Nobody can say exactly how a large model gets from question to answer. Engineers call it a black box: input goes in, output comes out, and the middle stays dark.</p><p>The ape opened his.</p><p>The <strong>Black Box Tee</strong> is a torn wheat-paste street poster. Our Apes on Keys operator, in his A-OK cap, red headphones and APES ON KEYS hoodie, holds open a small hinged hatch in his own chest. Inside there is one big gear, and a smaller ape in the same cap and hoodie, turning its crank by hand. That is the whole mechanism.</p><p>Interpretability, solved. Sort of.</p><p><strong>Opened. Inspected. A-OK.</strong></p><ul><li>Torn wheat-paste poster graphic, about 10 inches wide and 12 inches tall, centered on the chest.</li><li>Black, bone, tan and red artwork with A-OK and Apes on Keys details, printed on its own bone paper, so the poster reads the same on both colors.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: Black and White.</li></ul>",
+          "productType": "T-Shirts",
+          "vendor": "A-OK Shop",
+          "tags": [
+            "T-shirts",
+            "A-OK",
+            "Apes on Keys",
+            "black box",
+            "interpretability",
+            "wheat-paste poster",
+            "clockwork",
+            "AI satire"
+          ],
+          "seo": {
+            "title": "A-OK Black Box Tee | Black Box AI Wheat-Paste T-Shirt",
+            "description": "An ape opens the hatch in his chest and finds a smaller ape cranking a gear. Black-box AI satire as a torn wheat-paste print on a Bella + Canvas 3001 tee."
+          },
+          "swatches": {
+            "Black": "#0c0c0c",
+            "White": "#ffffff"
+          },
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Black": "merch/2026-12-05-2/a-ok-black-box-tee-print-light-ink.png",
+              "White": "merch/2026-12-05-2/a-ok-black-box-tee-print.png"
+            }
+          },
+          "priceRange": {
+            "minVariantPrice": {
+              "amount": "30.0",
+              "currencyCode": "USD"
+            },
+            "maxVariantPrice": {
+              "amount": "30.0",
+              "currencyCode": "USD"
+            }
+          },
+          "compareAtPriceRange": {
+            "minVariantPrice": {
+              "amount": "0.0",
+              "currencyCode": "USD"
+            },
+            "maxVariantPrice": {
+              "amount": "0.0",
+              "currencyCode": "USD"
+            }
+          },
+          "images": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000306",
+                  "url": "/images/products/a-ok-black-box-tee-black.webp",
+                  "altText": "Drawn mockup of the Black A-OK Black Box Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000307",
+                  "url": "/images/products/a-ok-black-box-tee-white.webp",
+                  "altText": "Drawn mockup of the White A-OK Black Box Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              }
+            ]
+          },
+          "variants": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005046",
+                  "title": "Black / XS",
+                  "sku": "printful-9527",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005047",
+                  "title": "Black / S",
+                  "sku": "printful-4016",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005048",
+                  "title": "Black / M",
+                  "sku": "printful-4017",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005049",
+                  "title": "Black / L",
+                  "sku": "printful-4018",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005050",
+                  "title": "Black / XL",
+                  "sku": "printful-4019",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005051",
+                  "title": "Black / 2XL",
+                  "sku": "printful-4020",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005052",
+                  "title": "White / XS",
+                  "sku": "printful-9526",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": false,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005053",
+                  "title": "White / S",
+                  "sku": "printful-4011",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005054",
+                  "title": "White / M",
+                  "sku": "printful-4012",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005055",
+                  "title": "White / L",
+                  "sku": "printful-4013",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005056",
+                  "title": "White / XL",
+                  "sku": "printful-4014",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005057",
+                  "title": "White / 2XL",
+                  "sku": "printful-4015",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "options": [
+            {
+              "id": "gid://a-ok/ProductOption/89400000005005",
+              "name": "Color",
+              "values": [
+                "Black",
+                "White"
+              ]
+            },
+            {
+              "id": "gid://a-ok/ProductOption/89400000005006",
+              "name": "Size",
+              "values": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "2XL"
+              ]
+            }
+          ],
+          "collections": {
+            "edges": []
+          },
+          "onlineStoreUrl": "",
+          "availableForSale": true,
+          "createdAt": "2026-12-18T14:45:00.000Z",
+          "updatedAt": "2026-12-18T14:45:00.000Z",
+          "publishedAt": "2026-12-18T14:46:00.000Z"
         }
       }
     ]

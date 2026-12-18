@@ -23,6 +23,10 @@
     "day": "2026-12-14",
     "fingerprint": "978664f86a75"
   },
+  "a-ok-black-box-tee": {
+    "day": "2026-12-18",
+    "fingerprint": "53e40cda0ee7"
+  },
   "a-ok-blueprint-sweatshirt": {
     "day": "2026-12-15",
     "fingerprint": "c20ddde3c60f"
@@ -167,6 +171,10 @@
     "day": "2026-12-14",
     "fingerprint": "ddf76f9a41d7"
   },
+  "a-ok-self-replicating-tee": {
+    "day": "2026-12-18",
+    "fingerprint": "6e5b9f54c40d"
+  },
   "a-ok-serverless-tee": {
     "day": "2026-12-14",
     "fingerprint": "b42f4f8ce16d"
@@ -184,8 +192,8 @@
     "fingerprint": "1b551ee91d16"
   },
   "a-ok-sovereign-tee": {
-    "day": "2026-12-14",
-    "fingerprint": "312a7cc457af"
+    "day": "2026-12-18",
+    "fingerprint": "3b40561e56b5"
   },
   "a-ok-temperature-zero-tee": {
     "day": "2026-10-08",

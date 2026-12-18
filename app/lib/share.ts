@@ -116,9 +116,13 @@ export function formatPrice(amount: string | number, currency = "USD"): string {
  * What a product's card shows. The card's record keeps the same facts, so a card drawn
  * before a change of price, name, photo or sizes is never served.
  */
-/** The share card's size range, "XS–2XL", from the sizes on sale (sizesOnSale); "" for a product without sizes. */
-export function shareCardSizeRange(product: SizedProduct): string {
-  const sizes = sizesOnSale(product);
+/**
+ * The share card's size range, "XS–2XL": the sizes on sale (sizesOnSale) in the color the card's
+ * photo shows, the product's first. A White tee whose White XS is off sale says "S–2XL" even when
+ * Black XS sells. "" for a product without sizes.
+ */
+export function shareCardSizeRange(product: SizedProduct & { images?: { edges: readonly { node: { color?: string } }[] } }): string {
+  const sizes = sizesOnSale(product, product.images?.edges[0]?.node.color);
   return sizes.length > 1 ? `${sizes[0]}–${sizes[sizes.length - 1]}` : sizes[0] ?? "";
 }
 
@@ -147,8 +151,24 @@ export function shareCardMadeLine(placement: string | null | undefined): string 
   return placement === "embroidery_front" ? "Embroidered when you order" : "Printed when you order";
 }
 
-/** What a drawn card shows, as it was drawn: `sizes` is the size range on its slip (shareCardSizeRange). */
-export type ShareCardRecord = { file: string; width: number; height: number; name: string; line: string; price: string; photo: string; sizes: string };
+/**
+ * What a drawn card shows, as it was drawn: `sizes` is the size range on its slip (shareCardSizeRange),
+ * `photoHash` a fingerprint of the photo file's bytes (scripts/share-photo-hash.ts). A photo replaced
+ * under the same name keeps its path, so only the fingerprint shows the card is out of date: the shop
+ * test compares it, not this file, so serving a page never reads a photo. Cards left in place for
+ * products no longer on sale were drawn before fingerprints were kept, and have none.
+ */
+export type ShareCardRecord = {
+  file: string;
+  width: number;
+  height: number;
+  name: string;
+  line: string;
+  price: string;
+  photo: string;
+  photoHash?: string;
+  sizes: string;
+};
 
 const CARDS = (shareCards as { cards: Record<string, ShareCardRecord> }).cards;
 

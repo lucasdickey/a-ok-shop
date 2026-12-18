@@ -46,11 +46,24 @@ test("the clothing in the catalog all comes in sizes, every one checked below", 
   for (const product of clothing) assert.ok(onSale(product).length > 0, `${product.handle} sells no size`);
 });
 
-test("each share card's size range runs from the first to the last size on sale", () => {
+test("each share card's size range runs from the first to the last size on sale in the color its photo shows", () => {
   for (const product of clothing) {
-    const sizes = onSale(product);
+    const color = product.images.edges[0]?.node.color;
+    // A photo with no color can't say which sizes it shows: every clothing card's photo names one.
+    assert.ok(color, `${product.handle}'s first photo names its color`);
+    const sizes = onSale(product, color);
+    assert.ok(sizes.length > 0, `${product.handle}'s first photo shows ${color}, which sells no size`);
     assert.equal(shareCardSizeRange(product), `${sizes[0]}–${sizes[sizes.length - 1]}`, product.handle);
   }
+});
+
+test("the Self-Replicating Tee's card, which shows White, says S–2XL though Black sells XS", () => {
+  // Its card once said XS–2XL beside the White tee, whose White XS is off sale.
+  const tee = getProductByHandle("a-ok-self-replicating-tee");
+  assert.ok(tee, "the Self-Replicating Tee is in the catalog");
+  assert.equal(tee.images.edges[0]?.node.color, "White");
+  assert.deepEqual(onSale(tee, "Black"), CLOTHING_SIZES);
+  assert.equal(shareCardSizeRange(tee), "S–2XL");
 });
 
 test("each agent page lists exactly the sizes on sale, and says every size is available only when each color has it", () => {
