@@ -4041,16 +4041,16 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Beige": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-print.png",
-              "White": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-print.png",
-              "Gray": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-print.png",
-              "Navy": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-print-light-ink.png"
+              "Beige": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-print.png",
+              "White": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-print.png",
+              "Gray": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-print.png",
+              "Navy": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-print-light-ink.png"
             },
             "backFiles": {
-              "Beige": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-back-print.png",
-              "White": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-back-print.png",
-              "Gray": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-back-print.png",
-              "Navy": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-back-print-light-ink.png"
+              "Beige": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-back-print.png",
+              "White": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-back-print.png",
+              "Gray": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-back-print.png",
+              "Navy": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-back-print-light-ink.png"
             }
           }
         }
@@ -27175,9 +27175,9 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Yellow": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print.png",
-              "Black": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print.png",
-              "White": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print.png"
+              "Yellow": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print-clean.png",
+              "Black": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print-clean.png",
+              "White": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print-clean.png"
             }
           }
         }
