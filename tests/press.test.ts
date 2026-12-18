@@ -203,6 +203,32 @@ test("Plain facts names every maker the intro names, and says what each labour g
   assert.doesNotMatch(page, /\{listedBy\}/);
 });
 
+test("the intro and the home page's maker line say what Plain facts says: a brand sits beside the members, never among them", () => {
+  const intro = fairMadeLine()!;
+  assert.ok(
+    intro.endsWith(
+      "on garments from makers on an independent labour group's list: Bella + Canvas and Gildan, member companies of the " +
+        "Fair Labor Association, and Comfort Colors, a Gildan brand."
+    ),
+    intro
+  );
+  // The older grouped wording read as if every maker in the brackets were a member in its own right.
+  assert.doesNotMatch(intro, /\((Fair Labor Association|Fair Wear)\)/);
+  for (const record of Object.values(MAKERS)) {
+    if (!record!.brandOf || !intro.includes(record!.maker)) continue;
+    assert.ok(intro.includes(`${record!.maker}, a ${record!.brandOf} brand`), record!.maker);
+    assert.doesNotMatch(intro, new RegExp(`${record!.maker}[^.;]*member`), `${record!.maker} is never called a member`);
+  }
+  // The home page prints the same line as the press page, from the same rule (tests/who-its-for.test.ts).
+  for (const source of [read("app/page.tsx"), page]) assert.match(source, /const fairMade = fairMadeLine\(\);/);
+  // A brand on sale without its company's own garments still names the company as the member.
+  const cap = all.filter((product) => product.handle === "a-ok-cap");
+  assert.match(
+    fairMadeLine(cap)!,
+    /: Comfort Colors, a Gildan brand \(Gildan is a member company of the Fair Labor Association\)\.$/
+  );
+});
+
 test("the group words are the record's own: each maker's line is built from them, and a brand is never called a member", () => {
   for (const record of Object.values(MAKERS)) {
     const { name, member, about } = LABOUR_GROUPS[record!.group];
