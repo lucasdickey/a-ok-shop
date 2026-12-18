@@ -141,8 +141,8 @@ export default function PressPage() {
               </li>
               {/* Only this page's photos are cleared: product pages show some whose origin no record states. */}
               <li>
-                Please use only these. For any other photo, email <a href="mailto:info@a-ok.ai">info@a-ok.ai</a>{" "}
-                first.
+                Please use only the photos on this page. For any other photo, email{" "}
+                <a href="mailto:info@a-ok.ai">info@a-ok.ai</a> first.
               </li>
             </ul>
           </section>
