@@ -107,5 +107,5 @@ Each lists the products above as JSON, with only the sizes checkout sells.
 - [Returns policy](https://a-ok.ai/returns)
 - [Terms](https://a-ok.ai/terms)
 - [Privacy](https://a-ok.ai/privacy)
-- [The game](https://a-ok.ai/game): a Pac-Man and Snake mashup; winners get a discount code
+- [The game](https://a-ok.ai/game): a retro maze chase (dodge the apes, grab the UBI credits); winners get a discount code
 - [Art archive](https://a-ok.ai/gallery)
