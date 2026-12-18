@@ -16,6 +16,7 @@ import {
   withSourceTag,
 } from "@/app/lib/source-tag";
 import {
+  OTHER_COMPANY_MARK_HANDLES,
   WALLPAPER_BACKGROUNDS,
   WALLPAPER_DESIGNS,
   WALLPAPER_DIR,
@@ -121,27 +122,9 @@ test("one design per product and file name, each on one of the brand's three col
 });
 
 test("designs whose print file draws another company's shoe or staging stay off the page", () => {
-  // From the brand checks of December 2026: a toe cap and sole band like Converse's (Embodied, Sovereign), a
-  // well-known basketball shoe's colour blocking with a black panel where its logo goes (Serverless), a curved
-  // white band on each shoe's side close to a skate shoe's side stripe (Neural Net), stripes or a swoosh the
-  // shop's print file still has (Singularity, Similarity Search, FLOPS, Temperature 0.0, All Angles,
-  // Transformer, Drip), and Apple's 1984 ad (2034 Prophecy). Add one only once the shop prints a file with
-  // plain shoes, and the whole picture is judged again against BRAND.md.
-  const kept = [
-    "a-ok-embodied-tee",
-    "a-ok-sovereign-tee",
-    "a-ok-serverless-tee",
-    "a-ok-neural-net-tee",
-    "a-ok-singularity-tee",
-    "a-ok-similarity-search-tee",
-    "a-ok-flops-tee",
-    "a-ok-temperature-zero-tee",
-    "a-ok-all-angles-tee",
-    "a-ok-transformer-unit-exploded-view-tee",
-    "ape-ocalypse-drip-dress-for-the-unknown",
-    "1984-ape",
-  ];
-  for (const design of WALLPAPER_DESIGNS) assert.ok(!kept.includes(design.handle), design.handle);
+  // The list and why each is on it: OTHER_COMPANY_MARK_HANDLES in app/lib/wallpapers.ts.
+  assert.ok(OTHER_COMPANY_MARK_HANDLES.includes("a-ok-transformer-unit-exploded-view-tee"), "the list is the brand checks' own");
+  for (const design of WALLPAPER_DESIGNS) assert.ok(!OTHER_COMPANY_MARK_HANDLES.includes(design.handle), design.handle);
 });
 
 test("every file is there, at the size the page says, and nothing else is in the folder", () => {

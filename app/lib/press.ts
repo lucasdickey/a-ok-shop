@@ -5,6 +5,7 @@ import { garmentFor } from "@/app/lib/fair-made";
 import { GIFT_GUIDE_GROUPS, sectionsFromGroups, type GiftGuideGroup, type GiftGuideSection } from "@/app/lib/gift-guide";
 import { LLM_SHIRTS_GROUPS } from "@/app/lib/llm-shirts";
 import { MAKERS } from "@/app/lib/product-questions";
+import { OTHER_COMPANY_MARK_HANDLES } from "@/app/lib/wallpapers";
 
 /*
  * The press page (/press): one page for writers, newsletter authors and podcasters who hear about
@@ -55,13 +56,20 @@ export function topicLineFor(handle: string): string {
   return pick.joke;
 }
 
+/**
+ * Products the page never features: the page offers its photos for coverage, so none may show another
+ * company's mark. The wallpapers page's list (OTHER_COMPANY_MARK_HANDLES), and Long Context, whose photos
+ * show a red pointed patch on each sneaker's side, close to a streetwear brand's side star.
+ */
+export const PRESS_LEFT_OUT: readonly string[] = [...OTHER_COMPANY_MARK_HANDLES, "a-ok-long-context-tee"];
+
 /** The handles the page features, in its order. */
 export const PRESS_PICK_HANDLES: readonly string[] = [
   "hallucination-club-2026-edition",
-  "a-ok-sovereign-tee",
-  "a-ok-long-context-tee",
-  "a-ok-temperature-zero-tee",
-  "a-ok-transformer-unit-exploded-view-tee",
+  "a-ok-inpainting-tee",
+  "a-ok-voice-mode-tee",
+  "a-ok-insert-token-tee",
+  "a-ok-deepfake-hoodie",
   "a-ok-march-of-the-agents-tee",
   "a-ok-auto-compact-tee",
   "a-ok-local-minimum-tee",

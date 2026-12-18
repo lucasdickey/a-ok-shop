@@ -77,6 +77,30 @@ export type WallpaperDesign = {
   alt: string;
 };
 
+/**
+ * Products whose print file draws another company's shoe or staging, from the brand checks of December 2026:
+ * a toe cap and sole band like Converse's (Embodied, Sovereign), a well-known basketball shoe's colour blocking
+ * with a black panel where its logo goes (Serverless), a curved white band on each shoe's side close to a skate
+ * shoe's side stripe (Neural Net), stripes or a swoosh the shop's print file still has (Singularity, Similarity
+ * Search, FLOPS, Temperature 0.0, All Angles, Transformer, Drip), and Apple's 1984 ad (2034 Prophecy). They stay
+ * off this page and the press page's featured shirts (app/lib/press.ts). Remove one only once the shop prints a
+ * file with plain shoes, its photos show them, and the whole picture is judged again against BRAND.md.
+ */
+export const OTHER_COMPANY_MARK_HANDLES: readonly string[] = [
+  "a-ok-embodied-tee",
+  "a-ok-sovereign-tee",
+  "a-ok-serverless-tee",
+  "a-ok-neural-net-tee",
+  "a-ok-singularity-tee",
+  "a-ok-similarity-search-tee",
+  "a-ok-flops-tee",
+  "a-ok-temperature-zero-tee",
+  "a-ok-all-angles-tee",
+  "a-ok-transformer-unit-exploded-view-tee",
+  "ape-ocalypse-drip-dress-for-the-unknown",
+  "1984-ape",
+];
+
 /** The designs, in the page's order: colours alternate so neighbours differ. */
 export const WALLPAPER_DESIGNS: readonly WallpaperDesign[] = [
   {

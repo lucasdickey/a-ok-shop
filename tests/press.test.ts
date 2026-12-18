@@ -13,6 +13,7 @@ import { ownerAlertEmail, toOrder } from "@/app/lib/paid-orders";
 import {
   PRESS_DESCRIPTION,
   PRESS_GROUPS,
+  PRESS_LEFT_OUT,
   PRESS_PATH,
   PRESS_PICK_HANDLES,
   PRESS_SOURCE_TAG,
@@ -26,7 +27,7 @@ import { MAKERS } from "@/app/lib/product-questions";
 import { isDrawnMockup } from "@/app/lib/google-feed";
 import { sizesOnSale } from "@/app/lib/sizes";
 import { SITE_LEGAL_NAME } from "@/app/lib/site-jsonld";
-import { wallpapersOnSale } from "@/app/lib/wallpapers";
+import { OTHER_COMPANY_MARK_HANDLES, wallpapersOnSale } from "@/app/lib/wallpapers";
 import { SITE_SHARE_IMAGE, shareMetadata } from "@/app/lib/share";
 import { SITE_URL } from "@/app/lib/site";
 import { paceClaimInSource } from "./support/pace-claims";
@@ -65,6 +66,17 @@ test("every shirt is on sale today, with a delivery time on record, and none app
   assert.equal(new Set(PRESS_PICK_HANDLES).size, PRESS_PICK_HANDLES.length, "a shirt appears twice");
   const shown = pressSections().flatMap((section) => section.items.map((item) => item.product.handle));
   assert.deepEqual(shown, [...PRESS_PICK_HANDLES], "every pick shows today, in order");
+});
+
+test("no featured shirt's photos show another company's mark: writers are told they may use them", () => {
+  // The wallpapers page's list of designs with another company's shoe or staging, plus the press page's own.
+  for (const handle of OTHER_COMPANY_MARK_HANDLES) assert.ok(PRESS_LEFT_OUT.includes(handle), `${handle} is left out`);
+  for (const handle of ["a-ok-transformer-unit-exploded-view-tee", "a-ok-temperature-zero-tee", "a-ok-sovereign-tee", "a-ok-long-context-tee"]) {
+    assert.ok(PRESS_LEFT_OUT.includes(handle), `${handle} is left out`);
+  }
+  for (const handle of PRESS_PICK_HANDLES) assert.ok(!PRESS_LEFT_OUT.includes(handle), `${handle} shows another company's mark: replace it`);
+  const shown = pressSections().flatMap((section) => section.items.map((item) => item.product.handle));
+  for (const handle of shown) assert.ok(!PRESS_LEFT_OUT.includes(handle), handle);
 });
 
 test("every product shown is on sale in at least one size, and every photo it shows is a real photo, not a drawn mockup", () => {
