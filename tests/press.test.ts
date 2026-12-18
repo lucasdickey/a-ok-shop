@@ -251,6 +251,11 @@ test("it says which offered photos an image model made, matching the mark in eac
   assert.match(page, /Some photos, people included, are made by an image model\. Each says so under its shirt, and in its\s+file\./);
   assert.match(page, /Please say so if you use one\./);
   assert.match(page, /\{aiNote \? <p[^>]*>\{aiNote\}<\/p> : null\}/, "each shirt shows its note under its photo links");
+  // Writers must not skim past it: body-text size and full ink, never the small faint grey.
+  const noteClass = page.match(/\{aiNote \? <p className="([^"]*)">/)?.[1] ?? "";
+  assert.match(noteClass, /\btext-sm\b/, "the note is body-text size");
+  assert.match(noteClass, /\btext-dark\b(?!-)/, "the note is in full ink");
+  assert.doesNotMatch(noteClass, /\btext-xs\b|text-dark-light|opacity-/, "the note is not small or faint");
 
   // The note names exactly the AI-made photos: all, some, one, or none.
   const shirt = pressSections().flatMap((section) => section.items)[0].product;
