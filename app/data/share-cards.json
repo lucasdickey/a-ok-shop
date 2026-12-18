@@ -28,7 +28,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-all-angles-tee-yellow-front.webp",
-      "sizes": "XS–2XL"
+      "sizes": "S–2XL"
     },
     "a-ok-auto-compact-tee": {
       "file": "/images/share/a-ok-auto-compact-tee.jpg",
@@ -48,7 +48,7 @@
       "line": "Little Operator",
       "price": "$30",
       "photo": "/images/products/a-ok-baby-ape-little-operator-0.webp",
-      "sizes": "XS–2XL"
+      "sizes": "S–2XL"
     },
     "a-ok-backprop-tee": {
       "file": "/images/share/a-ok-backprop-tee.jpg",
@@ -478,7 +478,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-self-replicating-tee-white.webp",
-      "sizes": "XS–2XL"
+      "sizes": "S–2XL"
     },
     "a-ok-serverless-tee": {
       "file": "/images/share/a-ok-serverless-tee.jpg",
@@ -508,7 +508,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-similarity-search-tee-yellow.webp",
-      "sizes": "XS–2XL"
+      "sizes": "S–2XL"
     },
     "a-ok-singularity-tee": {
       "file": "/images/share/a-ok-singularity-tee.jpg",
@@ -628,7 +628,7 @@
       "line": "Finetuned Personalities",
       "price": "$40",
       "photo": "/images/products/mixture-of-apes-finetuned-personalities-tee-0.png",
-      "sizes": "XS–2XL"
+      "sizes": "S–2XL"
     },
     "same-vibes-but-more": {
       "file": "/images/share/same-vibes-but-more.jpg",
