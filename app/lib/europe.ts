@@ -270,6 +270,8 @@ export const EUROPE_COLORS: Readonly<Record<string, readonly string[]>> = {
   "a-ok-distilled-tee": ["Red", "Green", "White"],
   "a-ok-backprop-tee": ["White"],
   "a-ok-bubble-hoodie": ["Bone", "White"],
+  // Self-Replicating (18 Dec 2026): 3001 White and Black, the same variants as the tees above.
+  "a-ok-self-replicating-tee": ["White", "Black"],
 };
 
 /**
