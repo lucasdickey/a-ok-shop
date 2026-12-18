@@ -18,6 +18,9 @@ import {
   PRESS_PICK_HANDLES,
   PRESS_SOURCE_TAG,
   PRESS_TITLE,
+  AI_MADE_WORDS,
+  isAiMadePhoto,
+  pressAiPhotoNote,
   pressMakers,
   pressPhotoLabel,
   pressSections,
@@ -31,6 +34,7 @@ import { OTHER_COMPANY_MARK_HANDLES, wallpapersOnSale } from "@/app/lib/wallpape
 import { SITE_SHARE_IMAGE, shareMetadata } from "@/app/lib/share";
 import { SITE_URL } from "@/app/lib/site";
 import { paceClaimInSource } from "./support/pace-claims";
+import { digitalSourceType } from "../scripts/chaos-monkeys/lib/ai-photo";
 import {
   IN_SHOP_SOURCE_TAGS,
   SOURCE_TAG_STORAGE_KEY,
@@ -223,6 +227,47 @@ test("photos are the catalog's own files, offered for coverage only, with no oth
   assert.ok(existsSync(path.join(root, "public/images/a-ok-suprised.jpg")));
   assert.match(page, /may be used for coverage of Apes On Keys\./);
   for (const text of [page, lib]) assert.doesNotMatch(text, /licen[cs]e|copyright|royalty|creative commons|attribution/i);
+});
+
+test("it says which offered photos an image model made, matching the mark in each photo's own file", () => {
+  // Writers are told they may use these photos; one who prints an AI-made photo as a real one would be misled.
+  // The page reads the catalog's description; the file's IPTC mark (scripts/chaos-monkeys/lib/ai-photo.ts) is
+  // the record, so the two must agree for every photo offered.
+  let made = 0;
+  for (const { product } of pressSections().flatMap((section) => section.items)) {
+    product.images.edges.forEach(({ node }, i) => {
+      const marked = digitalSourceType(readFileSync(path.join(root, "public", node.url))) !== null;
+      assert.equal(isAiMadePhoto(node), marked, `${product.handle} photo ${i + 1} (${node.url}): page and file disagree`);
+      if (marked) {
+        made++;
+        assert.ok(pressPhotoLabel(product, i).endsWith(`, ${AI_MADE_WORDS}`), `${product.handle} photo ${i + 1}'s link says so`);
+      }
+    });
+    const note = pressAiPhotoNote(product);
+    if (product.images.edges.some(({ node }) => isAiMadePhoto(node))) assert.match(note ?? "", /made by an image model\. The person in (them|it) is not real\./);
+    else assert.equal(note, null, `${product.handle} has no AI-made photo, so no note`);
+  }
+  assert.ok(made > 0, "today the page offers AI-made photos");
+  assert.match(page, /Some photos, people included, are made by an image model\. Each says so under its shirt, and in its\s+file\./);
+  assert.match(page, /Please say so if you use one\./);
+  assert.match(page, /\{aiNote \? <p[^>]*>\{aiNote\}<\/p> : null\}/, "each shirt shows its note under its photo links");
+
+  // The note names exactly the AI-made photos: all, some, one, or none.
+  const shirt = pressSections().flatMap((section) => section.items)[0].product;
+  const withPhotos = (alts: string[]) => ({
+    ...shirt,
+    images: { edges: alts.map((altText, i) => ({ node: { ...shirt.images.edges[0].node, url: `/images/x-${i}.webp`, altText } })) },
+  });
+  const model = "Red Tee, worn by a model";
+  assert.equal(pressAiPhotoNote(withPhotos([model, model])), "All made by an image model. The person in them is not real.");
+  assert.equal(pressAiPhotoNote(withPhotos([model])), "This photo is made by an image model. The person in it is not real.");
+  assert.equal(pressAiPhotoNote(withPhotos(["Red Tee, front", model])), "Photo 2 is made by an image model. The person in it is not real.");
+  assert.equal(
+    pressAiPhotoNote(withPhotos([model, "Tee artwork", model, model])),
+    "Photos 1, 3 and 4 are made by an image model. The person in them is not real.",
+  );
+  assert.equal(pressAiPhotoNote(withPhotos(["Red Tee, front"])), null);
+  assert.ok(isAiMadePhoto({ altText: "Red Drip Hoodie, all-over print on a model" }));
 });
 
 test("each photo link names its shirt colour from the catalog, and is a comfortable tap on a phone", () => {

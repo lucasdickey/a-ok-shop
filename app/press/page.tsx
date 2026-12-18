@@ -3,7 +3,7 @@ import ProductCard from "@/app/components/product/ProductCard";
 import { toCardProduct } from "@/app/lib/card-product";
 import { europeAlsoSentence, openEuropeCountries } from "@/app/lib/europe";
 import { fairMadeLine } from "@/app/lib/fair-made";
-import { PRESS_DESCRIPTION, PRESS_PATH, PRESS_SOURCE_TAG, PRESS_TITLE, pressMakers, pressPhotoLabel, pressSections } from "@/app/lib/press";
+import { PRESS_DESCRIPTION, PRESS_PATH, PRESS_SOURCE_TAG, PRESS_TITLE, pressAiPhotoNote, pressMakers, pressPhotoLabel, pressSections } from "@/app/lib/press";
 import { shareMetadata } from "@/app/lib/share";
 import { SHIPPING_REGION } from "@/app/lib/shipping";
 import { SITE_LEGAL_NAME } from "@/app/lib/site-jsonld";
@@ -16,6 +16,7 @@ import PressTracker from "./PressTracker";
  * Every fact is one the site already states (the shipping region, the maker record, the Return Policy
  * page, the wallpapers page's count and its personal-use line, the Terms' legal name, the footer's contact
  * lines). It gives no delivery time: the product pages and checkout say that, and keep it current.
+ * Photos an image model made say so under their shirt and in their link's label (pressAiPhotoNote).
  * The share card is the site's own until one is drawn for this page.
  */
 
@@ -78,6 +79,7 @@ export default function PressPage() {
             <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
               {section.items.map((item) => {
                 const index = position++;
+                const aiNote = pressAiPhotoNote(item.product);
                 return (
                   <li key={item.product.id} className="flex flex-col">
                     <ProductCard
@@ -110,6 +112,7 @@ export default function PressPage() {
                         </span>
                       ))}
                     </p>
+                    {aiNote ? <p className="mt-1 text-xs text-dark-light">{aiNote}</p> : null}
                   </li>
                 );
               })}
@@ -124,6 +127,10 @@ export default function PressPage() {
             </h2>
             <ul className="mt-4 space-y-3 text-sm leading-relaxed">
               <li>The product photos on this page may be used for coverage of Apes On Keys.</li>
+              <li>
+                Some photos, people included, are made by an image model. Each says so under its shirt, and in its
+                file. Please say so if you use one.
+              </li>
               <li>
                 The ape&apos;s face is the brand&apos;s logo:{" "}
                 <a href="/images/a-ok-suprised.jpg" target="_blank" rel="noopener">
