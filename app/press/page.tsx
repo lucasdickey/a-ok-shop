@@ -139,9 +139,10 @@ export default function PressPage() {
                 </a>
                 .
               </li>
+              {/* Only this page's photos are cleared: product pages show some whose origin no record states. */}
               <li>
-                Every product, with more photos, is in <Link href="/products">the shop</Link>; the art series is on{" "}
-                <Link href="/chaos-monkeys">Chaos Monkeys</Link>.
+                Please use only these. For any other photo, email <a href="mailto:info@a-ok.ai">info@a-ok.ai</a>{" "}
+                first.
               </li>
             </ul>
           </section>

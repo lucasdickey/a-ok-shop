@@ -303,6 +303,21 @@ test("it offers no photo of a person whose origin no record states, and the prod
   assert.equal(withPressPhotos(plain), plain, "a shirt with nothing to leave out is passed through as it is");
 });
 
+test("the Photos box sends writers to no other page for photos: only these, and email for more", () => {
+  // Product pages show photos the press page leaves out (PRESS_UNRECORDED_PHOTOS), so the box must not point there.
+  const box = page.match(/aria-labelledby="photos"[\s\S]*?<\/section>/)?.[0]?.replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
+  assert.ok(box, "the page has a Photos box");
+  assert.doesNotMatch(box, /<(Link|a)\s[^>]*href="\/(products|chaos-monkeys)/, "the Photos box links to pages with other photos");
+  assert.doesNotMatch(box, /more photos|in the shop|product pages?\b|on the site/i, "the Photos box invites writers to take photos from elsewhere");
+  assert.match(box, /use only these/);
+  assert.match(box, /href="mailto:info@a-ok\.ai"/, "the box asks writers to write in, at the page's own address");
+  // Search and agent text name the press page alone for photos.
+  assert.doesNotMatch(PRESS_DESCRIPTION, /product pages?\b|in the shop|more photos/i);
+  assert.match(read("app/lib/agent-docs.ts"), /\[Press\]\(\$\{SITE_URL\}\/press\): about Apes On Keys, photos and facts/);
+  // The shirts still link to their pages, for reading about or buying one.
+  assert.match(page, /<ProductCard/);
+});
+
 test("each photo link names its shirt colour from the catalog, and is a comfortable tap on a phone", () => {
   for (const section of pressSections()) {
     for (const { product } of section.items) {
