@@ -6641,9 +6641,9 @@
           "printful": {
             "placement": "front",
             "files": {
-              "White": "merch/legacy-a-ok-all-angles-tee/a-ok-all-angles-tee-print.png",
-              "Natural": "merch/legacy-a-ok-all-angles-tee/a-ok-all-angles-tee-print.png",
-              "Yellow": "merch/legacy-a-ok-all-angles-tee/a-ok-all-angles-tee-print.png"
+              "White": "merch/legacy-a-ok-all-angles-tee/a-ok-all-angles-tee-print-clean.png",
+              "Natural": "merch/legacy-a-ok-all-angles-tee/a-ok-all-angles-tee-print-clean.png",
+              "Yellow": "merch/legacy-a-ok-all-angles-tee/a-ok-all-angles-tee-print-clean.png"
             }
           }
         }
@@ -6916,7 +6916,7 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Black": "merch/legacy-a-ok-transformer-unit-exploded-view-tee/a-ok-transformer-unit-exploded-view-tee-print.png"
+              "Black": "merch/legacy-a-ok-transformer-unit-exploded-view-tee/a-ok-transformer-unit-exploded-view-tee-print-clean.png"
             }
           }
         }
@@ -11749,7 +11749,7 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Black": "merch/2026-10-07-apparel-10/a-ok-temperature-zero-tee-print.png"
+              "Black": "merch/2026-10-07-apparel-10/a-ok-temperature-zero-tee-print-clean.png"
             }
           }
         }
@@ -21903,11 +21903,11 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Red": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print.png",
-              "Yellow": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print.png",
-              "Green": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print.png",
-              "Black": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print-light-ink.png",
-              "White": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print.png"
+              "Red": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print-clean.png",
+              "Yellow": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print-clean.png",
+              "Green": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print-clean.png",
+              "Black": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print-light-ink-clean.png",
+              "White": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print-clean.png"
             }
           }
         }
@@ -29571,10 +29571,10 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Red": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print.png",
-              "Yellow": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print.png",
-              "Black": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print.png",
-              "White": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print.png"
+              "Red": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print-clean.png",
+              "Yellow": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print-clean.png",
+              "Black": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print-clean.png",
+              "White": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print-clean.png"
             }
           }
         }
