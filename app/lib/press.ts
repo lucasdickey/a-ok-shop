@@ -38,14 +38,41 @@ export const PRESS_DESCRIPTION =
 /**
  * What a screen reader says for the page's full-size photo link `index` (from 0) of `product`: the
  * catalog's own description when it has one, else the photo's shirt colour from the catalog and the
- * shirt's name, else the name and the photo's number. The catalog fills a missing description with the
- * product's title, so that title counts as none.
+ * shirt's name, else the name and the photo's number, ending "made by an image model" when one made it. The
+ * catalog fills a missing description with the product's title, so that title counts as none.
  */
 export function pressPhotoLabel(product: SimpleProduct, index: number): string {
   const photo = product.images.edges[index]?.node;
-  if (photo?.altText && photo.altText !== product.title) return photo.altText;
-  if (photo?.color) return `${photo.color} ${product.title}, photo ${index + 1}`;
-  return `${product.title}, photo ${index + 1}`;
+  const made = photo && isAiMadePhoto(photo) ? `, ${AI_MADE_WORDS}` : "";
+  if (photo?.altText && photo.altText !== product.title) return `${photo.altText}${made}`;
+  if (photo?.color) return `${photo.color} ${product.title}, photo ${index + 1}${made}`;
+  return `${product.title}, photo ${index + 1}${made}`;
+}
+
+/** How the page says a photo is AI-made. */
+export const AI_MADE_WORDS = "made by an image model";
+
+/**
+ * Whether an image model made this photo. The design tool's model photos are the shop's AI-made photos, and the
+ * catalog describes each as "<colour> <title>, worn by a model" (all-over prints: "… on a model"). The same photos
+ * carry IPTC's mark for AI-made pictures in their files, which tests/press.test.ts checks this against.
+ */
+export function isAiMadePhoto(photo: { altText?: string | null }): boolean {
+  return /, (worn by a model|[^,]* on a model)$/.test(photo.altText ?? "");
+}
+
+/** The note under a shirt's full-size photo links saying which are AI-made, or null when none is. */
+export function pressAiPhotoNote(product: SimpleProduct): string | null {
+  const edges = product.images.edges;
+  const numbers = edges.flatMap(({ node }, i) => (isAiMadePhoto(node) ? [i + 1] : []));
+  if (numbers.length === 0) return null;
+  const person = "The person in them is not real.";
+  if (numbers.length === edges.length) {
+    return edges.length === 1 ? `This photo is ${AI_MADE_WORDS}. The person in it is not real.` : `All ${AI_MADE_WORDS}. ${person}`;
+  }
+  if (numbers.length === 1) return `Photo ${numbers[0]} is ${AI_MADE_WORDS}. The person in it is not real.`;
+  const list = `${numbers.slice(0, -1).join(", ")} and ${numbers[numbers.length - 1]}`;
+  return `Photos ${list} are ${AI_MADE_WORDS}. ${person}`;
 }
 
 /** The line a topic page already gives `handle`, read from the first page that lists it. */
@@ -85,9 +112,32 @@ export const PRESS_GROUPS: readonly GiftGuideGroup[] = [
   },
 ];
 
-/** The page's shirts as they stand in the catalog today, filtered by the topic pages' shared rule. */
+/**
+ * Photos of a person the page does not offer, though their shirts stay on it: they carry no AI-made mark, and no
+ * record says how they were made. Hallucination Club's are copies of mockups supplied for the shop (0d6ab066), March
+ * of the Agents' came over from the old store (d9301bac); neither the history, the files nor the print archive says
+ * whether a camera or an image model made them. A writer would print them as real photos of a real person, so the
+ * page leaves them out until their origin is known: then mark them (scripts/chaos-monkeys/lib/ai-photo.ts) and take
+ * them off this list. The product pages keep them.
+ */
+export const PRESS_UNRECORDED_PHOTOS: ReadonlySet<string> = new Set([
+  "/images/products/hallucination-club-2026-edition-0.webp",
+  "/images/products/hallucination-club-2026-edition-1.webp",
+  "/images/products/hallucination-club-2026-edition-2.webp",
+  "/images/products/a-ok-march-of-the-agents-tee-0.png",
+  "/images/products/a-ok-march-of-the-agents-tee-2.png",
+  "/images/products/a-ok-march-of-the-agents-tee-3.png",
+]);
+
+/** `product` with only the photos the page offers: its card and full-size links show no other. */
+export function withPressPhotos(product: SimpleProduct): SimpleProduct {
+  const edges = product.images.edges.filter(({ node }) => !PRESS_UNRECORDED_PHOTOS.has(node.url));
+  return edges.length === product.images.edges.length ? product : { ...product, images: { ...product.images, edges } };
+}
+
+/** The page's shirts as they stand in the catalog today, filtered by the topic pages' shared rule, with the photos it offers. */
 export function pressSections(products: readonly SimpleProduct[] = getAllProducts()): GiftGuideSection[] {
-  return sectionsFromGroups(PRESS_GROUPS, products);
+  return sectionsFromGroups(PRESS_GROUPS, products.map(withPressPhotos));
 }
 
 /** The makers of the garments the page features, each with the labour group's listing, from the shop's maker record. */

@@ -5,9 +5,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type Stripe from "stripe";
 import sitemap from "@/app/sitemap";
-import { getAllProducts } from "@/app/lib/catalog";
+import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { NO_DELIVERY_TIME } from "@/app/lib/christmas-delivery";
-import { garmentFor, isFairMade } from "@/app/lib/fair-made";
+import { fairMadeLine, fairMakersFact, garmentFor, isFairMade } from "@/app/lib/fair-made";
 import { buildCheckoutLabels } from "@/app/lib/checkout-labels";
 import { ownerAlertEmail, toOrder } from "@/app/lib/paid-orders";
 import {
@@ -18,12 +18,17 @@ import {
   PRESS_PICK_HANDLES,
   PRESS_SOURCE_TAG,
   PRESS_TITLE,
+  PRESS_UNRECORDED_PHOTOS,
+  AI_MADE_WORDS,
+  isAiMadePhoto,
+  pressAiPhotoNote,
   pressMakers,
   pressPhotoLabel,
   pressSections,
   topicLineFor,
+  withPressPhotos,
 } from "@/app/lib/press";
-import { MAKERS } from "@/app/lib/product-questions";
+import { LABOUR_GROUPS, MAKERS } from "@/app/lib/product-questions";
 import { isDrawnMockup } from "@/app/lib/google-feed";
 import { sizesOnSale } from "@/app/lib/sizes";
 import { SITE_LEGAL_NAME } from "@/app/lib/site-jsonld";
@@ -31,6 +36,7 @@ import { OTHER_COMPANY_MARK_HANDLES, wallpapersOnSale } from "@/app/lib/wallpape
 import { SITE_SHARE_IMAGE, shareMetadata } from "@/app/lib/share";
 import { SITE_URL } from "@/app/lib/site";
 import { paceClaimInSource } from "./support/pace-claims";
+import { digitalSourceType } from "../scripts/chaos-monkeys/lib/ai-photo";
 import {
   IN_SHOP_SOURCE_TAGS,
   SOURCE_TAG_STORAGE_KEY,
@@ -154,7 +160,7 @@ test("only fair-made shirts: each maker is on a labour group's list, by the topi
   }
   // The page reads its shirts through the same filter as every topic page, so a product whose maker
   // leaves the list, or that goes off sale, drops out on its own.
-  assert.match(lib, /sectionsFromGroups\(PRESS_GROUPS, products\)/);
+  assert.match(lib, /sectionsFromGroups\(PRESS_GROUPS, products\.map\(withPressPhotos\)\)/);
   const withoutFirst = all.filter((product) => product.handle !== PRESS_PICK_HANDLES[0]);
   assert.ok(!pressSections(withoutFirst).some((s) => s.items.some((i) => i.product.handle === PRESS_PICK_HANDLES[0])));
 });
@@ -167,7 +173,109 @@ test("the makers named are the shop's own record for the shirts shown", () => {
   for (const { maker, listedBy } of makers) {
     assert.ok(Object.values(MAKERS).some((record) => record?.maker === maker && record.listedBy === listedBy), maker);
   }
-  assert.match(page, /\{maker\}, \{listedBy\}/);
+  // The box names them by name after the shop-wide makers line, which says what each labour group is.
+  assert.match(page, /The shirts on this page are printed on \$\{listWords\(makers\.map\(\(\{ maker \}\) => maker\)\)\} garments\./);
+});
+
+/** The makers the intro's fair-made line names: the record's makers that appear in it. */
+const makersIn = (line: string) =>
+  new Set(Object.values(MAKERS).flatMap((record) => (record && line.includes(record.maker) ? [record.maker] : [])));
+const occurrences = (text: string, part: string) => text.split(part).length - 1;
+
+test("Plain facts names every maker the intro names, and says what each labour group is once", () => {
+  const intro = fairMadeLine();
+  const fact = fairMakersFact();
+  assert.ok(intro && fact);
+  assert.deepEqual(makersIn(fact), makersIn(intro), fact);
+  assert.ok(makersIn(intro).has("Comfort Colors"), "the cap's maker is on sale today");
+  for (const { name, about } of Object.values(LABOUR_GROUPS)) {
+    assert.ok(occurrences(fact, about) <= 1, `${name}'s description is said once`);
+    assert.equal(occurrences(fact, about), occurrences(fact, name), `${name} is named once, with its description`);
+  }
+  assert.equal(
+    fact,
+    "Garment makers: Bella + Canvas and Gildan are member companies of the Fair Labor Association, an independent group " +
+      "that checks working conditions in its members' factories, and Comfort Colors is a Gildan brand."
+  );
+  // The page prints it from the shared rule, beside the intro's line, not a copy.
+  assert.match(page, /const makersFact = fairMakersFact\(\);/);
+  assert.match(page, /\{makersFact\}/);
+  assert.doesNotMatch(page, /\{listedBy\}/);
+});
+
+test("the intro and the home page's maker line say what Plain facts says: a brand sits beside the members, never among them", () => {
+  const intro = fairMadeLine()!;
+  assert.ok(
+    intro.endsWith(
+      "on garments from makers on an independent labour group's list: Bella + Canvas and Gildan, member companies of the " +
+        "Fair Labor Association, and Comfort Colors, a Gildan brand."
+    ),
+    intro
+  );
+  // The older grouped wording read as if every maker in the brackets were a member in its own right.
+  assert.doesNotMatch(intro, /\((Fair Labor Association|Fair Wear)\)/);
+  for (const record of Object.values(MAKERS)) {
+    if (!record!.brandOf || !intro.includes(record!.maker)) continue;
+    assert.ok(intro.includes(`${record!.maker}, a ${record!.brandOf} brand`), record!.maker);
+    assert.doesNotMatch(intro, new RegExp(`${record!.maker}[^.;]*member`), `${record!.maker} is never called a member`);
+  }
+  // The home page prints the same line as the press page, from the same rule (tests/who-its-for.test.ts).
+  for (const source of [read("app/page.tsx"), page]) assert.match(source, /const fairMade = fairMadeLine\(\);/);
+  // A brand on sale without its company's own garments still names the company as the member.
+  const cap = all.filter((product) => product.handle === "a-ok-cap");
+  assert.match(
+    fairMadeLine(cap)!,
+    /: Comfort Colors, a Gildan brand \(Gildan is a member company of the Fair Labor Association\)\.$/
+  );
+});
+
+test("the group words are the record's own: each maker's line is built from them, and a brand is never called a member", () => {
+  for (const record of Object.values(MAKERS)) {
+    const { name, member, about } = LABOUR_GROUPS[record!.group];
+    const own = `${member} of ${name}, ${about}`;
+    if (!record!.brandOf) {
+      assert.equal(record!.listedBy, own, record!.maker);
+      continue;
+    }
+    assert.equal(record!.listedBy, `a ${record!.brandOf} brand, and ${record!.brandOf} is ${own}`, record!.maker);
+    // The company whose brand it is sits in the record as a member of the same group, not as another brand.
+    const company = Object.values(MAKERS).find((r) => r!.maker === record!.brandOf);
+    assert.ok(company && company.group === record!.group && !company.brandOf, record!.maker);
+  }
+  // A brand on sale without its company's own garments still names the company as the member.
+  const cap = all.filter((product) => product.handle === "a-ok-cap");
+  assert.equal(
+    fairMakersFact(cap),
+    "Garment makers: Comfort Colors is a Gildan brand, and Gildan is a member company of the Fair Labor Association, " +
+      "an independent group that checks working conditions in its members' factories."
+  );
+});
+
+test("Plain facts follows the catalog: a second labour group gets its own words once, and a count while a piece fails the check", () => {
+  // Read off-sale records as if back on sale: the Stanley/Stella hoodie, and the Cotton Heritage sweatshirt, whose maker is on no list.
+  const backOnSale = (handle: string) => {
+    const product = getProductByHandle(handle, { includeArchived: true })!;
+    return {
+      ...product,
+      variants: { ...product.variants, edges: product.variants.edges.map(({ node }) => ({ node: { ...node, availableForSale: true } })) },
+    };
+  };
+  const chaser = backOnSale("a-ok-operator-turnaround-hoodie");
+  const withChaser = [...all, chaser];
+  const fact = fairMakersFact(withChaser)!;
+  assert.deepEqual(makersIn(fact), makersIn(fairMadeLine(withChaser)!));
+  assert.match(
+    fact,
+    /; Stanley\/Stella is a member of Fair Wear, an independent group that checks working conditions in the factories that make its members' clothes\.$/
+  );
+  for (const { about } of Object.values(LABOUR_GROUPS)) assert.equal(occurrences(fact, about), 1);
+
+  const fuzzy = backOnSale("a-ok-fuzzy-spectrum-sweatshirt");
+  const withUnlisted = [...all, fuzzy];
+  const onSaleCount = withUnlisted.filter((p) => p.variants.edges.some(({ node }) => node.availableForSale)).length;
+  assert.match(fairMakersFact(withUnlisted)!, new RegExp(`^Garment makers for ${onSaleCount - 1} of the ${onSaleCount} pieces on sale: `));
+  assert.doesNotMatch(fairMakersFact(withUnlisted)!, /Cotton Heritage/);
+  assert.equal(fairMakersFact([fuzzy]), null);
 });
 
 test("each shirt's line is the one a topic page already gives it", () => {
@@ -225,6 +333,96 @@ test("photos are the catalog's own files, offered for coverage only, with no oth
   for (const text of [page, lib]) assert.doesNotMatch(text, /licen[cs]e|copyright|royalty|creative commons|attribution/i);
 });
 
+test("it says which offered photos an image model made, matching the mark in each photo's own file", () => {
+  // Writers are told they may use these photos; one who prints an AI-made photo as a real one would be misled.
+  // The page reads the catalog's description; the file's IPTC mark (scripts/chaos-monkeys/lib/ai-photo.ts) is
+  // the record, so the two must agree for every photo offered.
+  let made = 0;
+  for (const { product } of pressSections().flatMap((section) => section.items)) {
+    product.images.edges.forEach(({ node }, i) => {
+      const marked = digitalSourceType(readFileSync(path.join(root, "public", node.url))) !== null;
+      assert.equal(isAiMadePhoto(node), marked, `${product.handle} photo ${i + 1} (${node.url}): page and file disagree`);
+      if (marked) {
+        made++;
+        assert.ok(pressPhotoLabel(product, i).endsWith(`, ${AI_MADE_WORDS}`), `${product.handle} photo ${i + 1}'s link says so`);
+      }
+    });
+    const note = pressAiPhotoNote(product);
+    if (product.images.edges.some(({ node }) => isAiMadePhoto(node))) assert.match(note ?? "", /made by an image model\. The person in (them|it) is not real\./);
+    else assert.equal(note, null, `${product.handle} has no AI-made photo, so no note`);
+  }
+  assert.ok(made > 0, "today the page offers AI-made photos");
+  assert.match(page, /Some photos, people included, are made by an image model\. Each says so under its shirt, and in its\s+file\./);
+  assert.match(page, /Please say so if you use one\./);
+  assert.match(page, /\{aiNote \? <p[^>]*>\{aiNote\}<\/p> : null\}/, "each shirt shows its note under its photo links");
+  // Writers must not skim past it: body-text size and full ink, never the small faint grey.
+  const noteClass = page.match(/\{aiNote \? <p className="([^"]*)">/)?.[1] ?? "";
+  assert.match(noteClass, /\btext-sm\b/, "the note is body-text size");
+  assert.match(noteClass, /\btext-dark\b(?!-)/, "the note is in full ink");
+  assert.doesNotMatch(noteClass, /\btext-xs\b|text-dark-light|opacity-/, "the note is not small or faint");
+
+  // The note names exactly the AI-made photos: all, some, one, or none.
+  const shirt = pressSections().flatMap((section) => section.items)[0].product;
+  const withPhotos = (alts: string[]) => ({
+    ...shirt,
+    images: { edges: alts.map((altText, i) => ({ node: { ...shirt.images.edges[0].node, url: `/images/x-${i}.webp`, altText } })) },
+  });
+  const model = "Red Tee, worn by a model";
+  assert.equal(pressAiPhotoNote(withPhotos([model, model])), "All made by an image model. The person in them is not real.");
+  assert.equal(pressAiPhotoNote(withPhotos([model])), "This photo is made by an image model. The person in it is not real.");
+  assert.equal(pressAiPhotoNote(withPhotos(["Red Tee, front", model])), "Photo 2 is made by an image model. The person in it is not real.");
+  assert.equal(
+    pressAiPhotoNote(withPhotos([model, "Tee artwork", model, model])),
+    "Photos 1, 3 and 4 are made by an image model. The person in them is not real.",
+  );
+  assert.equal(pressAiPhotoNote(withPhotos(["Red Tee, front"])), null);
+  assert.ok(isAiMadePhoto({ altText: "Red Drip Hoodie, all-over print on a model" }));
+});
+
+test("it offers no photo of a person whose origin no record states, and the product pages keep them", () => {
+  // A writer prints an offered photo as it is: one of a person with no AI-made mark must be known to be real, or
+  // stay off the page. These six have no record either way, so their shirts are shown with their artwork alone.
+  const offered = new Set(pressSections().flatMap((section) => section.items.flatMap((item) => item.product.images.edges.map(({ node }) => node.url))));
+  assert.equal(PRESS_UNRECORDED_PHOTOS.size, 6);
+  for (const url of PRESS_UNRECORDED_PHOTOS) {
+    assert.ok(!offered.has(url), `${url} is offered on the press page`);
+    // Each is still a photo of a pick in the catalog, so the list can't go stale and hide nothing.
+    const owner = PRESS_PICK_HANDLES.map((handle) => onSale.get(handle)).find((product) => product?.images.edges.some(({ node }) => node.url === url));
+    assert.ok(owner, `${url} is no longer a photo of a featured shirt: take it off PRESS_UNRECORDED_PHOTOS`);
+    assert.ok(!isAiMadePhoto(owner.images.edges.find(({ node }) => node.url === url)!.node), `${url} is marked AI-made now: offer it`);
+  }
+  // Both shirts stay on the page, each with its artwork, and only the press page's copy changes.
+  const shown = new Map(pressSections().flatMap((section) => section.items.map((item) => [item.product.handle, item.product])));
+  for (const [handle, artwork] of [
+    ["hallucination-club-2026-edition", "/images/products/hallucination-club-2026-edition-3.webp"],
+    ["a-ok-march-of-the-agents-tee", "/images/products/a-ok-march-of-the-agents-tee-1.png"],
+  ] as const) {
+    assert.deepEqual(shown.get(handle)?.images.edges.map(({ node }) => node.url), [artwork], `${handle} offers its artwork alone`);
+    assert.equal(onSale.get(handle)?.images.edges.length, 4, `${handle}'s product page keeps its four photos`);
+  }
+  const plain = onSale.get("a-ok-inpainting-tee");
+  assert.ok(plain);
+  assert.equal(withPressPhotos(plain), plain, "a shirt with nothing to leave out is passed through as it is");
+});
+
+test("the Photos box sends writers to no other page for photos: only the photos on this page, and email for more", () => {
+  // Product pages show photos the press page leaves out (PRESS_UNRECORDED_PHOTOS), so the box must not point there.
+  const box = page.match(/aria-labelledby="photos"[\s\S]*?<\/section>/)?.[0]?.replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
+  assert.ok(box, "the page has a Photos box");
+  assert.doesNotMatch(box, /<(Link|a)\s[^>]*href="\/(products|chaos-monkeys)/, "the Photos box links to pages with other photos");
+  assert.doesNotMatch(box, /more photos|in the shop|product pages?\b|on the site/i, "the Photos box invites writers to take photos from elsewhere");
+  // "Only these" left a writer to guess which photos; the line names the photos on this page.
+  const text = box.replace(/\{" "\}/g, " ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+  assert.match(text, /Please use only the photos on this page\. For any other photo, email info@a-ok\.ai first\./);
+  assert.doesNotMatch(text, /only these\b/i, "the box says \"only these\" without naming which photos");
+  assert.match(box, /href="mailto:info@a-ok\.ai"/, "the box asks writers to write in, at the page's own address");
+  // Search and agent text name the press page alone for photos.
+  assert.doesNotMatch(PRESS_DESCRIPTION, /product pages?\b|in the shop|more photos/i);
+  assert.match(read("app/lib/agent-docs.ts"), /\[Press\]\(\$\{SITE_URL\}\/press\): about Apes On Keys, photos and facts/);
+  // The shirts still link to their pages, for reading about or buying one.
+  assert.match(page, /<ProductCard/);
+});
+
 test("each photo link names its shirt colour from the catalog, and is a comfortable tap on a phone", () => {
   for (const section of pressSections()) {
     for (const { product } of section.items) {
@@ -244,16 +442,19 @@ test("each photo link names its shirt colour from the catalog, and is a comforta
     march.product.images.edges.map((_, i) => pressPhotoLabel(march.product, i)),
     march.product.images.edges.map(({ node }) => node.altText),
   );
-  // A photo the catalog left undescribed (its description is then the title) gets its colour and number.
+  // A photo the catalog left undescribed (its description is then the title) gets its colour and number. The
+  // catalog's own March of the Agents, with all four photos (the page offers only its artwork, PRESS_UNRECORDED_PHOTOS).
+  const marchInCatalog = onSale.get("a-ok-march-of-the-agents-tee");
+  assert.ok(marchInCatalog, "March of the Agents is in the catalog");
   const undescribed = {
-    ...march.product,
+    ...marchInCatalog,
     images: {
-      edges: march.product.images.edges.map(({ node }) => ({ node: { ...node, altText: march.product.title } })),
+      edges: marchInCatalog.images.edges.map(({ node }) => ({ node: { ...node, altText: marchInCatalog.title } })),
     },
   };
   assert.deepEqual(
     undescribed.images.edges.map((_, i) => pressPhotoLabel(undescribed, i)),
-    ["Red ", "", "Blue ", "White "].map((colour, i) => `${colour}${march.product.title}, photo ${i + 1}`),
+    ["Red ", "", "Blue ", "White "].map((colour, i) => `${colour}${marchInCatalog.title}, photo ${i + 1}`),
   );
   assert.match(page, /aria-label=\{pressPhotoLabel\(item\.product, i\)\}/);
   assert.match(page, /min-h-11 min-w-11[^"]*sm:min-h-0 sm:min-w-0/, "photo links are 44px tap targets on phones");

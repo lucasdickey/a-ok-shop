@@ -12,6 +12,7 @@ import { shareCardSizeRange } from "@/app/lib/share";
 import { SITE_URL } from "@/app/lib/site";
 import { isUsOnly } from "@/app/lib/us-only";
 import { LAUNCH_LINKS, pathOf } from "@/scripts/launch-links";
+import { readPublicPhoto, sharePhotoChanged, sharePhotoHash } from "@/scripts/share-photo-hash";
 
 // A shared link to the shop should unfold into a card: a picture that loads, at its stated
 // size, with a title and a description. These tests read the catalog, the cards' record and
@@ -55,7 +56,14 @@ function assertPictureLoads(image: { url: string; width: number; height: number 
 }
 
 test("every product on sale has a card drawn from it as it is now", () => {
-  const stale = getAllProducts().filter((product) => !currentShareCard(product)).map((p) => p.handle);
+  // Out of date: another name, line, price, photo path or size range (currentShareCard), or the
+  // same photo path with other bytes in the file, as when a photo is replaced under its own name.
+  const stale = getAllProducts()
+    .filter((product) => {
+      const card = currentShareCard(product);
+      return !card || sharePhotoChanged(card);
+    })
+    .map((p) => p.handle);
   assert.deepEqual(stale, [], `Run "npm run share-cards -- ${stale.join(" ")}" to draw these cards`);
   for (const product of getAllProducts()) {
     const card = currentShareCard(product)!;
@@ -91,6 +99,23 @@ test("a card drawn before a price change is never shown", () => {
   assert.notEqual(productShareImage(product), SITE_SHARE_IMAGE);
   const repriced = { ...product, priceRange: { minVariantPrice: { amount: "31.00", currencyCode: "USD" } } };
   assert.equal(productShareImage(repriced), SITE_SHARE_IMAGE);
+});
+
+test("a photo replaced under the same file name makes its card out of date", () => {
+  // The Mixture of Apes tee's photo was replaced on 10 Dec under the same name, and its share
+  // card kept showing the old, paler shirt for a week: the path matched, so the card passed.
+  const product = getProductByHandle("a-ok-long-context-tee") as SimpleProduct;
+  const card = currentShareCard(product)!;
+  assert.ok(card, "the Long Context Tee's card should be current today");
+  const photo = readPublicPhoto(card.photo);
+  assert.equal(card.photoHash, sharePhotoHash(photo));
+  assert.equal(sharePhotoChanged(card), false);
+  // The same path, now holding other bytes: one pixel's worth of change is enough.
+  const replaced = Buffer.from(photo);
+  replaced[replaced.length - 1] ^= 0xff;
+  assert.equal(sharePhotoChanged(card, () => replaced), true);
+  // A record drawn before fingerprints were kept counts as out of date too.
+  assert.equal(sharePhotoChanged({ photo: card.photo }), true);
 });
 
 test("a card drawn before a change of sizes on sale is never shown", () => {

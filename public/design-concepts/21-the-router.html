@@ -103,7 +103,7 @@
 
 <section class="intro" id="top">
   <div>
-    <p class="eyebrow">Apes On Keys · 24 experts · 1 router</p>
+    <p class="eyebrow">Apes On Keys · <span data-experts>22</span> experts · 1 router</p>
     <h1>You are the prompt.<br><em>Pick your tokens.</em></h1>
     <p>Every shirt in the shop was written for someone. Tap the lines that are true about you. The router sends you to the two experts that fit. Then you get dressed.</p>
   </div>
@@ -155,6 +155,8 @@
   const picked = new Set();
   const DEFAULT = 'hallucination-club-inference-error-edition';
   const chips = document.getElementById('chips');
+  // The router sends people only to pieces in stock: say as many experts as it can route to.
+  document.querySelector('[data-experts]').textContent = products.filter((p) => p.variants.some((v) => v.available)).length;
 
   chips.innerHTML = Object.entries(traits)
     .map(([k, label]) => `<button type="button" class="chip" data-t="${k}" aria-pressed="false">${C.esc(label)}</button>`)

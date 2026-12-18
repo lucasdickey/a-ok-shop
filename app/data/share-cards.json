@@ -8,6 +8,7 @@
       "line": "",
       "price": "$75",
       "photo": "/images/products/1984-ape-0.png",
+      "photoHash": "4dd52160b7b674a6",
       "sizes": "S–2XL"
     },
     "a-ok-ai-powered-tee": {
@@ -18,6 +19,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-ai-powered-tee-red.webp",
+      "photoHash": "0b9ed2d422401185",
       "sizes": "XS–2XL"
     },
     "a-ok-all-angles-tee": {
@@ -28,7 +30,8 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-all-angles-tee-yellow-front.webp",
-      "sizes": "XS–2XL"
+      "photoHash": "adac9a34e89971de",
+      "sizes": "S–2XL"
     },
     "a-ok-auto-compact-tee": {
       "file": "/images/share/a-ok-auto-compact-tee.jpg",
@@ -38,6 +41,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-auto-compact-tee-black.webp",
+      "photoHash": "e87631d577cf3f68",
       "sizes": "XS–2XL"
     },
     "a-ok-baby-ape-little-operator": {
@@ -48,7 +52,8 @@
       "line": "Little Operator",
       "price": "$30",
       "photo": "/images/products/a-ok-baby-ape-little-operator-0.webp",
-      "sizes": "XS–2XL"
+      "photoHash": "da1a571703cb47d5",
+      "sizes": "S–2XL"
     },
     "a-ok-backprop-tee": {
       "file": "/images/share/a-ok-backprop-tee.jpg",
@@ -58,7 +63,19 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-backprop-tee-white.webp",
+      "photoHash": "8f99e8ff3d8134bb",
       "sizes": "S–2XL"
+    },
+    "a-ok-black-box-tee": {
+      "file": "/images/share/a-ok-black-box-tee.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Black Box",
+      "line": "",
+      "price": "$30",
+      "photo": "/images/products/a-ok-black-box-tee-black.webp",
+      "photoHash": "a4ecf4907c4afead",
+      "sizes": "XS–2XL"
     },
     "a-ok-blueprint-sweatshirt": {
       "file": "/images/share/a-ok-blueprint-sweatshirt.jpg",
@@ -68,6 +85,7 @@
       "line": "",
       "price": "$75",
       "photo": "/images/products/a-ok-blueprint-sweatshirt-team-royal-front.png",
+      "photoHash": "16361a36e3e1df9d",
       "sizes": "S–2XL"
     },
     "a-ok-bubble-hoodie": {
@@ -78,6 +96,7 @@
       "line": "",
       "price": "$60",
       "photo": "/images/products/a-ok-bubble-hoodie-bone.webp",
+      "photoHash": "e0bc7bcfe01c9b66",
       "sizes": "S–2XL"
     },
     "a-ok-cap": {
@@ -88,6 +107,7 @@
       "line": "",
       "price": "$32",
       "photo": "/images/products/a-ok-cap-ivory.webp",
+      "photoHash": "a45472834dfa64bf",
       "sizes": ""
     },
     "a-ok-caps-lock-tee": {
@@ -118,6 +138,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-deep-learning-tee-red.webp",
+      "photoHash": "27dc7fbff427966e",
       "sizes": "XS–2XL"
     },
     "a-ok-deepfake-hoodie": {
@@ -128,6 +149,7 @@
       "line": "",
       "price": "$60",
       "photo": "/images/products/a-ok-deepfake-hoodie-red.webp",
+      "photoHash": "a553876012feece4",
       "sizes": "S–2XL"
     },
     "a-ok-deepfake-tee": {
@@ -138,6 +160,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-deepfake-tee-red.webp",
+      "photoHash": "181d9f278b712cb8",
       "sizes": "XS–2XL"
     },
     "a-ok-distilled-tee": {
@@ -148,6 +171,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-distilled-tee-red.webp",
+      "photoHash": "bbe46058301e0d29",
       "sizes": "XS–2XL"
     },
     "a-ok-drag-and-drop-tee": {
@@ -158,6 +182,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-drag-and-drop-tee-black.webp",
+      "photoHash": "65d7b25385c6e465",
       "sizes": "XS–2XL"
     },
     "a-ok-drift-hoodie": {
@@ -168,6 +193,7 @@
       "line": "",
       "price": "$60",
       "photo": "/images/products/a-ok-drift-hoodie-red.webp",
+      "photoHash": "600da0743e68039d",
       "sizes": "S–2XL"
     },
     "a-ok-drift-tee": {
@@ -178,6 +204,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-drift-tee-red.webp",
+      "photoHash": "6c1fc500ea6e61e6",
       "sizes": "XS–2XL"
     },
     "a-ok-embodied-tee": {
@@ -188,6 +215,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-embodied-tee-red.webp",
+      "photoHash": "dabe49334b051d32",
       "sizes": "XS–2XL"
     },
     "a-ok-escape-key-hoodie": {
@@ -198,6 +226,7 @@
       "line": "",
       "price": "$60",
       "photo": "/images/products/a-ok-escape-key-hoodie-black.webp",
+      "photoHash": "62549172cb34b281",
       "sizes": "S–2XL"
     },
     "a-ok-fine-tuning-tee": {
@@ -208,6 +237,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-fine-tuning-tee-red.webp",
+      "photoHash": "faba1a334c67f228",
       "sizes": "XS–2XL"
     },
     "a-ok-flops-tee": {
@@ -218,6 +248,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-flops-tee-red.webp",
+      "photoHash": "abbaf676f40a5f0c",
       "sizes": "XS–2XL"
     },
     "a-ok-for-america": {
@@ -228,6 +259,7 @@
       "line": "",
       "price": "$60",
       "photo": "/images/products/a-ok-for-america-biz-rendered.png",
+      "photoHash": "4d79d28937031441",
       "sizes": "S–2XL"
     },
     "a-ok-full-pads-tee": {
@@ -238,6 +270,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-full-pads-tee-red.webp",
+      "photoHash": "863d24a50894b128",
       "sizes": "XS–2XL"
     },
     "a-ok-fuzzy-spectrum-sweatshirt": {
@@ -268,6 +301,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-inpainting-tee-red.webp",
+      "photoHash": "c4c44570df864f84",
       "sizes": "XS–2XL"
     },
     "a-ok-insert-token-tee": {
@@ -278,6 +312,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-insert-token-tee-red.webp",
+      "photoHash": "5b29e800a74b0efe",
       "sizes": "XS–2XL"
     },
     "a-ok-key-rotation-tee": {
@@ -288,6 +323,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-key-rotation-tee-red.webp",
+      "photoHash": "7564caff716da28a",
       "sizes": "XS–2XL"
     },
     "a-ok-knowledge-graph-tee": {
@@ -298,6 +334,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-knowledge-graph-tee-red.webp",
+      "photoHash": "b6eb41008106c1ac",
       "sizes": "XS–2XL"
     },
     "a-ok-local-minimum-tee": {
@@ -308,6 +345,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-local-minimum-tee-red.webp",
+      "photoHash": "1837946edb07072c",
       "sizes": "XS–2XL"
     },
     "a-ok-long-context-tee": {
@@ -318,6 +356,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-long-context-tee-black.webp",
+      "photoHash": "eef3c3ec37b35b6e",
       "sizes": "XS–2XL"
     },
     "a-ok-long-running-tee": {
@@ -328,6 +367,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-long-running-tee-red.webp",
+      "photoHash": "1161909676a7beac",
       "sizes": "XS–2XL"
     },
     "a-ok-march-of-the-agents-tee": {
@@ -338,6 +378,7 @@
       "line": "",
       "price": "$40",
       "photo": "/images/products/a-ok-march-of-the-agents-tee-0.png",
+      "photoHash": "09352137a537c267",
       "sizes": "XS–2XL"
     },
     "a-ok-mechanical-tee": {
@@ -348,6 +389,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-mechanical-tee-red.webp",
+      "photoHash": "17ece3908f57d173",
       "sizes": "XS–2XL"
     },
     "a-ok-multithreaded-hoodie": {
@@ -378,6 +420,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-neural-net-tee-yellow.webp",
+      "photoHash": "1e174da0cc31db7e",
       "sizes": "S–2XL"
     },
     "a-ok-operator-turnaround-hoodie": {
@@ -398,6 +441,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-out-of-distribution-tee-red.webp",
+      "photoHash": "b2502a1c03f326c6",
       "sizes": "XS–2XL"
     },
     "a-ok-paperclip-maximizer-hoodie": {
@@ -418,6 +462,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-pinned-tee-red.webp",
+      "photoHash": "735326fb24d665fa",
       "sizes": "XS–2XL"
     },
     "a-ok-recursive-monk-tee": {
@@ -428,6 +473,7 @@
       "line": "",
       "price": "$75",
       "photo": "/images/products/a-ok-recursive-monk-tee-0.png",
+      "photoHash": "ffe96faa27ff16e9",
       "sizes": "S–2XL"
     },
     "a-ok-refusal-tee": {
@@ -438,6 +484,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-refusal-tee-green.webp",
+      "photoHash": "c3d713592dd7de90",
       "sizes": "XS–2XL"
     },
     "a-ok-resharded-tee": {
@@ -448,6 +495,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-resharded-tee-red.webp",
+      "photoHash": "af6af379a721872f",
       "sizes": "XS–2XL"
     },
     "a-ok-runtime-tee": {
@@ -458,6 +506,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-runtime-tee-red.webp",
+      "photoHash": "43ddef4731a4e0c9",
       "sizes": "XS–2XL"
     },
     "a-ok-scaled-up-tee": {
@@ -468,7 +517,19 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-scaled-up-tee-red.webp",
+      "photoHash": "872cabea4c366099",
       "sizes": "XS–2XL"
+    },
+    "a-ok-self-replicating-tee": {
+      "file": "/images/share/a-ok-self-replicating-tee.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Self-Replicating",
+      "line": "",
+      "price": "$30",
+      "photo": "/images/products/a-ok-self-replicating-tee-white.webp",
+      "photoHash": "763c4a0c75964420",
+      "sizes": "S–2XL"
     },
     "a-ok-serverless-tee": {
       "file": "/images/share/a-ok-serverless-tee.jpg",
@@ -478,6 +539,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-serverless-tee-red.webp",
+      "photoHash": "1cbc378dd90d706a",
       "sizes": "XS–2XL"
     },
     "a-ok-sharded-tee": {
@@ -488,6 +550,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-sharded-tee-red.webp",
+      "photoHash": "7da3f0523eae5f22",
       "sizes": "XS–2XL"
     },
     "a-ok-similarity-search-tee": {
@@ -498,7 +561,8 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-similarity-search-tee-yellow.webp",
-      "sizes": "XS–2XL"
+      "photoHash": "5a277ac5b7bbb128",
+      "sizes": "S–2XL"
     },
     "a-ok-singularity-tee": {
       "file": "/images/share/a-ok-singularity-tee.jpg",
@@ -508,6 +572,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-singularity-tee-red.webp",
+      "photoHash": "072355f3eb33396c",
       "sizes": "XS–2XL"
     },
     "a-ok-sovereign-tee": {
@@ -518,6 +583,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-sovereign-tee-red.webp",
+      "photoHash": "59ada8788d6e1138",
       "sizes": "XS–2XL"
     },
     "a-ok-temperature-zero-tee": {
@@ -528,6 +594,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-temperature-zero-tee-black.webp",
+      "photoHash": "0d5c712992a43d64",
       "sizes": "XS–2XL"
     },
     "a-ok-the-typewriter": {
@@ -538,6 +605,7 @@
       "line": "",
       "price": "$50",
       "photo": "/images/products/a-ok-the-typewriter-0.png",
+      "photoHash": "67240761c2e25a3c",
       "sizes": "XS–2XL"
     },
     "a-ok-transformer-unit-exploded-view-tee": {
@@ -548,6 +616,7 @@
       "line": "Exploded View",
       "price": "$30",
       "photo": "/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp",
+      "photoHash": "6c58a593e2ddb0ac",
       "sizes": "XS–2XL"
     },
     "a-ok-virtual-machine-tee": {
@@ -558,6 +627,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-virtual-machine-tee-white.webp",
+      "photoHash": "0f639ea4de29b1eb",
       "sizes": "S–2XL"
     },
     "a-ok-voice-mode-tee": {
@@ -568,6 +638,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-voice-mode-tee-red.webp",
+      "photoHash": "3a2437c88b2c639f",
       "sizes": "XS–2XL"
     },
     "a-ok-world-model-tee": {
@@ -578,6 +649,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-world-model-tee-red.webp",
+      "photoHash": "9ebfa423a9cfbd3c",
       "sizes": "XS–2XL"
     },
     "ape-ocalypse-drip-dress-for-the-unknown": {
@@ -588,6 +660,7 @@
       "line": "Dress for the Unknown",
       "price": "$75",
       "photo": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-0.png",
+      "photoHash": "6fea27feaba7c8c4",
       "sizes": "S–2XL"
     },
     "hallucination-club-2026-edition": {
@@ -598,6 +671,7 @@
       "line": "2026 Edition",
       "price": "$30",
       "photo": "/images/products/hallucination-club-2026-edition-2.webp",
+      "photoHash": "2da151d88f4f7f44",
       "sizes": "XS–2XL"
     },
     "hallucination-club-inference-error-edition": {
@@ -608,6 +682,7 @@
       "line": "Inference Error Edition",
       "price": "$45",
       "photo": "/images/products/hallucination-club-inference-error-edition-0.png",
+      "photoHash": "aee267cbbd16a30d",
       "sizes": "XS–2XL"
     },
     "mixture-of-apes-finetuned-personalities-tee": {
@@ -618,7 +693,8 @@
       "line": "Finetuned Personalities",
       "price": "$40",
       "photo": "/images/products/mixture-of-apes-finetuned-personalities-tee-0.png",
-      "sizes": "XS–2XL"
+      "photoHash": "f23ff84b801e535d",
+      "sizes": "S–2XL"
     },
     "same-vibes-but-more": {
       "file": "/images/share/same-vibes-but-more.jpg",
@@ -628,6 +704,7 @@
       "line": "",
       "price": "$75",
       "photo": "/images/products/same-vibes-but-more-0.png",
+      "photoHash": "3f4381ffa8b352bf",
       "sizes": "S–2XL"
     }
   }

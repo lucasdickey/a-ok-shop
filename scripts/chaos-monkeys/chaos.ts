@@ -98,6 +98,7 @@ import {
   type Mockup,
   type ShopColor,
 } from "./lib/merch.ts";
+import { putOnSale } from "./lib/on-sale.ts";
 import { ensureFonts, openRenderer, type Renderer } from "./lib/renderer.ts";
 import { fetchTopic } from "./lib/zingers.ts";
 import {
@@ -1416,6 +1417,13 @@ async function sell(options: Options): Promise<void> {
     "",
     "Print files, model photos and copy by `chaos print`; photos by GPT-6-Astra, copy by Claude.",
   ].join("\n");
+  // Straight to main, this commit is what puts the products on sale, so it carries their launch time for the news
+  // feed: now, after lint, build and Stripe, so later than createdAt. To another branch it goes without one, and the
+  // pull request that puts them on sale sets publishedAt to its merge time (the shop's tests fail until it does).
+  if (branch === "main") {
+    for (const { node } of added) putOnSale(node);
+    writeCatalog();
+  }
   const sha = await commitAndPush(paths, message, branch, push);
   for (const { merch, product, node } of added) {
     product.sold = { handle: node.handle, stripeProductId: node.stripeProductId ?? null, sha: push ? sha : null, at: now };
