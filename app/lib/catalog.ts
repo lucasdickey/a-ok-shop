@@ -1,5 +1,6 @@
 import catalogData from "../../product-catalog.json";
 import { absoluteUrl } from "./site";
+import { isAgentOnly } from "./agent-only";
 
 // Types reflecting the static product catalog JSON bundled with the app
 export type Product = {
@@ -24,6 +25,11 @@ export type Product = {
   supportedSizes?: string[];
   /** How Printful prints this product, for orders sent to it automatically (app/lib/printful.ts). Server-only. */
   printful?: PrintfulDesign;
+  /**
+   * A download's file (a product tagged "digital"), as a site path under public/: what a paid order hands
+   * the buyer, as a link in its confirmation (orderDownloads).
+   */
+  download?: string;
   priceRange: {
     minVariantPrice: {
       amount: string;
@@ -243,21 +249,8 @@ export function isSameId(a: string, b: string): boolean {
   return n > 0 && n === getNumericProductId(b);
 }
 
-/**
- * Tag marking a SKU that exists for machine buyers only.
- *
- * The machine-payable sticker is priced at $0.05 so an MPP settlement can be
- * demonstrated for pennies. That price makes no sense on the human storefront —
- * checkout would add $9.99 of freight to a five-cent digital download — so
- * tagged products are served to agents and hidden from people.
- */
-export const AGENT_ONLY_TAG = "agent-only";
-
-function isAgentOnly(product: { tags?: string[] }): boolean {
-  return (product.tags ?? []).some(
-    (tag) => tag.toLowerCase() === AGENT_ONLY_TAG
-  );
-}
+// The agent-only tag and its check live in app/lib/agent-only.ts, which the browser can load too.
+export { AGENT_ONLY_TAG } from "./agent-only";
 
 // Every product, agent-only and archived ones included, sorted newest first.
 function loadMappedProducts(): SimpleProduct[] {
@@ -392,6 +385,16 @@ export function getProductByHandle(handle: string, options: { includeArchived?: 
 }
 
 /**
+ * When a product went on sale: its catalog record's publishedAt, else its createdAt. The two differ for
+ * a design drafted ahead of its launch, such as a drop held for the owner's pick: createdAt stays the
+ * drafting day, and publishedAt is the moment the merge that put it on sale reached main. Set
+ * publishedAt so when such a drop merges. The news feed dates designs by this; nothing else reads it.
+ */
+export function onSaleDate(product: { handle: string; createdAt: string }): string {
+  return loadProducts().find((record) => record.handle === product.handle)?.publishedAt || product.createdAt;
+}
+
+/**
  * The product and variant a paid order line refers to, archived and agent-only products included,
  * with the server-only fields (such as `printful`) that `SimpleProduct` leaves out.
  */
@@ -402,6 +405,26 @@ export function findCatalogVariant(variantId: string): { product: Product; varia
     if (variant) return { product, variant };
   }
   return null;
+}
+
+/** A file a paid order hands over: the product it comes with, and the file's full address. */
+export type OrderDownload = { handle: string; title: string; url: string };
+
+/**
+ * The files a paid order hands over, once per product, in the order's order: one for each item whose
+ * product has a `download` (the machine-payable sticker). Archived and agent-only products count, so
+ * the answer to a repeat of an old order still carries its file. Empty when nothing in it is a download.
+ *
+ * The link is open, not tied to the order: the sticker's file is its product photo, already public, so
+ * a signed link would add a secret to keep and protect nothing.
+ */
+export function orderDownloads(items: ReadonlyArray<{ handle: string }>): OrderDownload[] {
+  const products = loadProducts();
+  const handles = Array.from(new Set(items.map((item) => item.handle)));
+  return handles.flatMap((handle) => {
+    const product = products.find((candidate) => candidate.handle === handle);
+    return product?.download ? [{ handle, title: product.title, url: absoluteUrl(product.download) }] : [];
+  });
 }
 
 // Get featured products (sorted by featuredOrder)

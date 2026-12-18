@@ -2,17 +2,21 @@ import Link from "next/link";
 import ProductCard from "@/app/components/product/ProductCard";
 import { toCardProduct } from "@/app/lib/card-product";
 import { europeAlsoSentence, openEuropeCountries } from "@/app/lib/europe";
-import { fairMadeLine } from "@/app/lib/fair-made";
-import { PRESS_DESCRIPTION, PRESS_PATH, PRESS_SOURCE_TAG, PRESS_TITLE, pressMakers, pressPhotoLabel, pressSections } from "@/app/lib/press";
+import { fairMadeLine, fairMakersFact, listWords } from "@/app/lib/fair-made";
+import { PRESS_DESCRIPTION, PRESS_PATH, PRESS_SOURCE_TAG, PRESS_TITLE, pressAiPhotoNote, pressMakers, pressPhotoLabel, pressSections } from "@/app/lib/press";
 import { shareMetadata } from "@/app/lib/share";
 import { SHIPPING_REGION } from "@/app/lib/shipping";
+import { SITE_LEGAL_NAME } from "@/app/lib/site-jsonld";
+import { WALLPAPERS_PATH, wallpapersOnSale } from "@/app/lib/wallpapers";
 import PressTracker from "./PressTracker";
 
 /*
- * The press page: what Apes On Keys is, the shirts to feature, photos writers may use, plain facts and
- * how to get in touch. Shirts, their lines and the makers: app/lib/press.ts. Every fact is one the site
- * already states (the shipping region, the maker record, the Return Policy page, the footer's contact
+ * The press page: what Apes On Keys is, the shirts to feature, photos writers may use, the free
+ * wallpapers, plain facts and how to get in touch. Shirts, their lines and the makers: app/lib/press.ts.
+ * Every fact is one the site already states (the shipping region, the maker record, the Return Policy
+ * page, the wallpapers page's count and its personal-use line, the Terms' legal name, the footer's contact
  * lines). It gives no delivery time: the product pages and checkout say that, and keep it current.
+ * Photos an image model made say so under their shirt and in their link's label (pressAiPhotoNote).
  * The share card is the site's own until one is drawn for this page.
  */
 
@@ -26,6 +30,8 @@ export default function PressPage() {
   const sections = pressSections();
   const makers = pressMakers(sections);
   const fairMade = fairMadeLine();
+  const makersFact = fairMakersFact();
+  const wallpaperCount = wallpapersOnSale().length;
   let position = 0;
 
   return (
@@ -44,7 +50,7 @@ export default function PressPage() {
           {fairMade && <p className="mt-4 max-w-xl text-lg leading-relaxed">{fairMade}</p>}
           <p className="mt-4 max-w-xl text-lg leading-relaxed">
             The ape is always the same character: a chimpanzee in a red-and-white A-OK cap and red headphones, a
-            little overwhelmed by the future and doing his best. New apes arrive most days in the{" "}
+            little overwhelmed by the future and doing his best. More apes are in the{" "}
             <Link href="/chaos-monkeys">Chaos Monkeys</Link> series, the shop&apos;s self-replicating art
             experiment: each is written and art-directed by one AI model, illustrated by another, and picked by a
             person before it ships. Made by people and models, joking about models.
@@ -53,6 +59,13 @@ export default function PressPage() {
             The shop is built to be read by AI agents as well as people. An agent can find a shirt and open
             checkout, and the person pays (<Link href="/agents">how that works</Link>).
           </p>
+          {wallpaperCount > 0 && (
+            <p className="mt-4 max-w-xl text-lg leading-relaxed">
+              There are also <Link href={WALLPAPERS_PATH}>free wallpapers</Link> for phones and desktops:{" "}
+              {wallpaperCount} designs, made from the same print files as the shirts and free for personal use. A
+              reader can take one without buying anything.
+            </p>
+          )}
         </header>
 
         {sections.map((section) => (
@@ -67,13 +80,13 @@ export default function PressPage() {
             <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
               {section.items.map((item) => {
                 const index = position++;
+                const aiNote = pressAiPhotoNote(item.product);
                 return (
                   <li key={item.product.id} className="flex flex-col">
                     <ProductCard
                       product={toCardProduct(item.product)}
                       index={index}
                       priority={false}
-                      sourceTag={PRESS_SOURCE_TAG}
                     />
                     <p className="mt-4 text-sm leading-relaxed">{item.joke}</p>
                     {item.shippingNote ? <p className="mt-2 text-xs text-dark-light">{item.shippingNote}</p> : null}
@@ -100,6 +113,8 @@ export default function PressPage() {
                         </span>
                       ))}
                     </p>
+                    {/* Body-text size and full ink, so a writer skimming the photos can't miss it. */}
+                    {aiNote ? <p className="mt-2 text-sm font-semibold leading-relaxed text-dark">{aiNote}</p> : null}
                   </li>
                 );
               })}
@@ -115,15 +130,20 @@ export default function PressPage() {
             <ul className="mt-4 space-y-3 text-sm leading-relaxed">
               <li>The product photos on this page may be used for coverage of Apes On Keys.</li>
               <li>
+                Some photos, people included, are made by an image model. Each says so under its shirt, and in its
+                file. Please say so if you use one.
+              </li>
+              <li>
                 The ape&apos;s face is the brand&apos;s logo:{" "}
                 <a href="/images/a-ok-suprised.jpg" target="_blank" rel="noopener">
                   the A-OK badge
                 </a>
                 .
               </li>
+              {/* Only this page's photos are cleared: product pages show some whose origin no record states. */}
               <li>
-                Every product, with more photos, is in <Link href="/products">the shop</Link>; the art series is on{" "}
-                <Link href="/chaos-monkeys">Chaos Monkeys</Link>.
+                Please use only the photos on this page. For any other photo, email{" "}
+                <a href="mailto:info@a-ok.ai">info@a-ok.ai</a> first.
               </li>
             </ul>
           </section>
@@ -141,22 +161,20 @@ export default function PressPage() {
                   : "A few pieces don't ship to Canada; each product page says which."}
                 {europeAlsoSentence() ? ` ${europeAlsoSentence()}` : ""}
               </li>
-              {makers.length > 0 ? (
+              {makersFact ? (
                 <li>
-                  The shirts on this page are printed on garments from makers that an independent labour group lists:{" "}
-                  {makers.map(({ maker, listedBy }, i) => (
-                    <span key={maker}>
-                      {i > 0 ? "; " : null}
-                      {maker}, {listedBy}
-                    </span>
-                  ))}
-                  .
+                  {makersFact}
+                  {makers.length > 0 ? ` The shirts on this page are printed on ${listWords(makers.map(({ maker }) => maker))} garments.` : null}
                 </li>
               ) : null}
               <li>
                 Because each piece is made for its order, there are no returns or exchanges, only a refund if it arrives
                 damaged, misprinted or wrong and the buyer emails a photo of it
                 (<Link href="/returns">Return Policy</Link>).
+              </li>
+              <li>
+                The shop is run by {SITE_LEGAL_NAME}, doing business as <span className="whitespace-nowrap">A-OK</span>{" "}
+                (<Link href="/terms">Terms</Link>).
               </li>
             </ul>
           </section>

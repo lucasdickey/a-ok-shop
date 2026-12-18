@@ -310,7 +310,12 @@ export type CatalogNode = {
   availableForSale: boolean;
   createdAt: string;
   updatedAt: string;
-  publishedAt: string;
+  /**
+   * When it went on sale, which the news feed dates it by. Left out of a new record: `chaos sell` sets it with
+   * putOnSale() (./on-sale.ts) right before its commit when it sells straight to main; sold to another branch, that branch's pull
+   * request sets it to its merge time (the shop's tests fail until it is).
+   */
+  publishedAt?: string;
 };
 export type Catalog = { products: { edges: Array<Edge<CatalogNode>> } };
 
@@ -405,7 +410,6 @@ export function catalogNode(options: {
     availableForSale: true,
     createdAt: now,
     updatedAt: now,
-    publishedAt: now,
   };
 }
 

@@ -19,9 +19,8 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
 import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
 
 /*
- * No record names the monthly deal hoodie's blank, so nobody knows whether it reaches Canada
- * within two weeks. Like the other products with an unknown blank, it ships to US addresses
- * only, in every color, on the only checkout that sells it.
+ * The monthly deal is a US-only offer (app/lib/us-only.ts): it ships to US addresses only,
+ * in every color, on the only checkout that sells it.
  */
 
 function dealLine(color: string, size = "M"): CartItemInput {

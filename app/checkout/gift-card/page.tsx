@@ -15,6 +15,7 @@ import {
   type GiftCodeAnswer,
 } from "@/app/lib/gift-code";
 import PrintButton from "@/app/gift/[ref]/PrintButton";
+import ForgetSourceTag from "./ForgetSourceTag";
 
 /*
  * The page Stripe sends a gift card buyer to: the code, on a card to print, in the gift note's
@@ -116,6 +117,8 @@ function GiftCodeCard({ card }: { card: GiftCode }) {
   return (
     <div className="gift-page px-5 py-12 sm:px-8 lg:py-16">
       <style>{PRINT_CSS}</style>
+      {/* Only a paid card reaches here: its order carried the post's tag, so the device forgets it. */}
+      <ForgetSourceTag />
       <div className="mx-auto max-w-xl print:max-w-none">
         <div className="mb-8 space-y-4 print:hidden">
           <p className="micro">A–OK / Gift card receipt</p>

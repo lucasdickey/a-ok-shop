@@ -1,12 +1,14 @@
+import feedPhotos from "@/app/data/feed-photos.json";
+import { getAllProducts } from "@/app/lib/catalog";
 import { googleFeedItems, type GoogleFeedItem } from "@/app/lib/google-feed";
-import { SITE_URL } from "@/app/lib/site";
+import { absoluteUrl, SITE_URL } from "@/app/lib/site";
 
 /*
  * The product feed for ChatGPT shopping, in OpenAI's product feed format
  * (https://developers.openai.com/commerce/specs/file-upload/products.md), served as JSONL, one row
  * per line, at /api/feed/chatgpt.jsonl. The owner points ChatGPT's Business Hub at that address.
  *
- * Each row is one item of the Google feed (app/lib/google-feed.ts): one colour and size a US shopper
+ * Each row is one item of the Google feed (app/lib/google-feed.ts), drawn mockups kept: one colour and size a US shopper
  * can buy, read the way checkout reads them, at the variant's own price, with the colour's own photo
  * and US shipping for one item. Only the fair-made products are listed (listedForAgents), and only
  * sizes on sale, so every row is in stock. tests/chatgpt-feed.test.ts prices every row through checkout.
@@ -15,6 +17,9 @@ import { SITE_URL } from "@/app/lib/site";
  * them. Shoppers pay on the shop's own Stripe page, so in-chat checkout is off. There are no returns,
  * since every piece is made to order: the returns page says what happens when one arrives damaged.
  * No gtin or mpn (print on demand has none, and OpenAI asks not to invent one), and no reviews.
+ *
+ * Photos are JPEG or PNG, the formats OpenAI names: a WebP photo is shown as its JPEG copy of the same size, made by
+ * scripts/make-feed-photos.ts (npm run feed-photos). Google's feed keeps the WebP photos, which Google takes.
  *
  * The older JSON feed at /api/feed/products.json (app/lib/product-feed.ts) stays as it is for other agents.
  */
@@ -67,6 +72,17 @@ export type ChatGptFeedRow = {
   seller_tos: string;
 };
 
+const PRODUCT_WEBP = /\/images\/products\/([^/?#]+)\.webp$/;
+
+/**
+ * The photo in a format OpenAI names: a product photo in WebP becomes its JPEG copy
+ * (/images/feed-photos/<name>.jpg) once scripts/make-feed-photos.ts has made one; any other photo is shown as it is.
+ */
+export function chatGptPhoto(url: string): string {
+  const name = PRODUCT_WEBP.exec(url)?.[1];
+  return name && `${name}.webp` in feedPhotos ? absoluteUrl(`/images/feed-photos/${name}.jpg`) : url;
+}
+
 /** One Google feed item as a ChatGPT feed row. */
 export function chatGptRow(item: GoogleFeedItem): ChatGptFeedRow {
   const variant: ChatGptFeedRow["variant_dict"] = {
@@ -81,7 +97,7 @@ export function chatGptRow(item: GoogleFeedItem): ChatGptFeedRow {
     url: item.link,
     brand: item.brand,
     seller_name: SELLER_NAME,
-    image_url: item.imageLink,
+    image_url: chatGptPhoto(item.imageLink),
     availability: item.availability,
     price: item.price,
     target_countries: [...TARGET_COUNTRIES],
@@ -89,7 +105,7 @@ export function chatGptRow(item: GoogleFeedItem): ChatGptFeedRow {
     group_id: item.itemGroupId,
     listing_has_variations: true,
     variant_dict: variant,
-    additional_image_urls: item.additionalImageLinks,
+    additional_image_urls: item.additionalImageLinks.map(chatGptPhoto),
     condition: item.condition,
     product_category: item.googleProductCategory,
     ...(item.color ? { color: item.color } : {}),
@@ -106,8 +122,13 @@ export function chatGptRow(item: GoogleFeedItem): ChatGptFeedRow {
   };
 }
 
+/** The Google feed's items this feed lists: all of them, drawn mockups kept (Google's feed leaves those out). */
+export function chatGptFeedItems(): GoogleFeedItem[] {
+  return googleFeedItems(getAllProducts(), { drawnMockups: true });
+}
+
 /** Every row of the ChatGPT feed, newest product first. */
-export function chatGptFeedRows(items: readonly GoogleFeedItem[] = googleFeedItems()): ChatGptFeedRow[] {
+export function chatGptFeedRows(items: readonly GoogleFeedItem[] = chatGptFeedItems()): ChatGptFeedRow[] {
   return items.map(chatGptRow);
 }
 

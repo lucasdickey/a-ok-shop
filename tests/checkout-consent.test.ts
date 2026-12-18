@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type Stripe from "stripe";
+import Stripe from "stripe";
 import { getProductByHandle } from "@/app/lib/catalog";
 import { createStoreCheckoutSession, type CartItemInput } from "@/app/lib/store-checkout";
 
@@ -16,14 +16,33 @@ assert.ok(variant, "the Sovereign Tee has a variant for sale");
 const color = variant.selectedOptions?.find((option) => option.name.toLowerCase() === "color")?.value;
 const oneTee = (): CartItemInput[] => [{ variantId: variant.id, quantity: 1, size: "M", color }];
 
-/** Stands in for Stripe. With `refuseConsent`, it rejects the box as Stripe does on accounts that can't show it. */
-function fakeStripe(refuseConsent = false) {
+/**
+ * Stripe's refusal on the live account (14 Dec 2026), word for word: the account hasn't accepted
+ * Stripe's terms for the box. It names no `param`, only the field in its message.
+ */
+const TERMS_REFUSAL =
+  "To set `consent_collection.promotions`, please visit https://dashboard.stripe.com/settings/checkout to agree to the Terms of Service.";
+
+/**
+ * Stands in for Stripe. `refuseConsent` rejects the box as Stripe does on accounts that can't show
+ * it: true with the field named in `param`, "terms" with the live account's refusal, which names
+ * none. `failWith` rejects every session with that error instead.
+ */
+function fakeStripe(refuseConsent: boolean | "terms" = false, failWith?: Error) {
   const created: Stripe.Checkout.SessionCreateParams[] = [];
   const sessions: Stripe.Checkout.Session[] = [];
   const stripe = {
     checkout: {
       sessions: {
         create: async (params: Stripe.Checkout.SessionCreateParams) => {
+          if (failWith) throw failWith;
+          if (refuseConsent === "terms" && params.consent_collection) {
+            throw new Stripe.errors.StripeInvalidRequestError({
+              type: "invalid_request_error",
+              message: TERMS_REFUSAL,
+              statusCode: 400,
+            });
+          }
           if (refuseConsent && params.consent_collection) {
             throw Object.assign(new Error("consent_collection is not available"), {
               param: "consent_collection[promotions]",
@@ -102,6 +121,39 @@ test("if Stripe refuses the box, checkout opens without it and keeps its labels"
   assert.equal(fake.created[0].consent_collection, undefined);
   assert.equal(fake.created[0].metadata?.channel, "site");
   assert.ok(fake.created[0].metadata?.cart_fingerprint);
+});
+
+test("if Stripe refuses the box because the account hasn't accepted its terms, checkout still opens", async () => {
+  // The live refusal names no param: checking `param` alone let it through, and every checkout failed.
+  const fake = fakeStripe("terms");
+  const errors = console.error;
+  console.error = () => {};
+  try {
+    const result = await createStoreCheckoutSession(fake.stripe, oneTee(), { ...options, collectPromotionsConsent: true });
+    assert.ok(!("error" in result));
+    assert.equal(result.reused, false);
+    assert.match(result.session.url ?? "", /^https:\/\/checkout\.stripe\.com\//);
+  } finally {
+    console.error = errors;
+  }
+  assert.equal(fake.created.length, 1);
+  assert.equal(fake.created[0].consent_collection, undefined);
+  assert.equal(fake.created[0].metadata?.channel, "site");
+  assert.ok(fake.created[0].metadata?.cart_fingerprint);
+});
+
+test("any other refusal from Stripe still stops checkout, box or not", async () => {
+  const other = new Stripe.errors.StripeInvalidRequestError({
+    type: "invalid_request_error",
+    message: "Invalid currency: xyz",
+    statusCode: 400,
+  });
+  const fake = fakeStripe(false, other);
+  await assert.rejects(
+    createStoreCheckoutSession(fake.stripe, oneTee(), { ...options, collectPromotionsConsent: true }),
+    other
+  );
+  assert.equal(fake.created.length, 0);
 });
 
 test("without the setting, as for agent checkout, no box is asked for", async () => {

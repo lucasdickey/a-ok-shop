@@ -1,8 +1,20 @@
-import { getProductByHandle, isSameId } from '@/app/lib/catalog';
+import { getProductByHandle, isSameId, orderDownloads } from '@/app/lib/catalog';
 import { getStripeClient } from '@/app/lib/stripe-client';
 import { createStripePaymentFromSPT, parsePaymentAuthorization } from '@/app/lib/mpp-payment-verifier';
 import { getOrder, saveOrder, type MPPOrder } from '@/app/lib/mpp-order-store';
 import { errorForLog } from '@/app/lib/log-safe';
+import { MAX_AGENT_ORDER_LINES, MAX_ITEM_ID_LENGTH } from '@/app/lib/mpp-items-metadata';
+import {
+  PROBLEM_TYPES,
+  canonicalJson,
+  isWholeChallenge,
+  issueChallenge,
+  paymentReceipt,
+  verifyChallenge,
+  wwwAuthenticate,
+  type Problem,
+} from '@/app/lib/mpp-challenge';
+import { SITE_URL } from '@/app/lib/site';
 import { createHash } from 'crypto';
 import { getClothingSizes, isClothing, sizesInColor } from '@/app/lib/sizes';
 import { SHIPPING_COUNTRIES } from '@/app/lib/store-checkout';
@@ -314,12 +326,20 @@ function parsePurchaseRequest(raw: unknown): MPPPurchaseRequest | { error: strin
     error: `\`items\` must be a non-empty array of { handle, variantId, quantity (1-${MAX_QUANTITY_PER_ITEM}), size }; tees and hoodies need a size`,
   };
   if (!Array.isArray(items) || items.length === 0) return shapeError;
+  // Stripe keeps the order's lines with its payment, one key each for a long order (mpp-items-metadata.ts).
+  if (items.length > MAX_AGENT_ORDER_LINES) {
+    return { error: `An order can have at most ${MAX_AGENT_ORDER_LINES} lines. Nothing was charged.` };
+  }
 
   const parsedItems: MPPItem[] = [];
   for (const entry of items) {
     if (!entry || typeof entry !== 'object') return shapeError;
     const { handle, variantId, quantity, size } = entry as Record<string, unknown>;
     if (typeof handle !== 'string' || !handle || typeof variantId !== 'string' || !variantId) return shapeError;
+    // Real handles and variant ids are far shorter: a longer one is no product of ours.
+    if (handle.length > MAX_ITEM_ID_LENGTH || variantId.length > MAX_ITEM_ID_LENGTH) {
+      return { error: `\`handle\` and \`variantId\` are at most ${MAX_ITEM_ID_LENGTH} characters, as the catalog gives them. Nothing was charged.` };
+    }
     if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY_PER_ITEM) {
       return shapeError;
     }
@@ -452,27 +472,44 @@ export async function POST(request: NextRequest) {
     } catch {
       body = null;
     }
+    // Listing checks (MPPScan) probe with an empty POST and expect the 402 before any check of
+    // the body. An empty order gets a sample payment request, for one machine-payable sticker.
+    const sample = !request.headers.get('Authorization') && isEmptyOrder(rawBody, body) ? sampleOrder() : null;
+    if (sample) body = sample;
+    // Listing checks follow MPPScan's spec: "Registration probes must reach a 402 challenge before
+    // body/query validation rejects the request". A probe may send a made-up order built from the
+    // schema (handle "string"). So an order that names no product the shop has ever listed, sent
+    // with no credential and no dry run, is refused with the sample payment request, which names
+    // the refusal. A credential sent back with that order meets the same refusal before any charge,
+    // and a dry run gets it as before. An order naming a product of ours, archived ones included,
+    // is a shopper's: its refusals stay a 400 or 404 that says what to change.
+    const unpaidProbe =
+      !request.headers.get('Authorization') &&
+      !namesAProductOfOurs(body) &&
+      readDryRun(rawBody, isObject(body) ? body : {}, request.nextUrl.searchParams, request.headers) !== true;
+    const refuseOrder = async (error: string, status: 400 | 404) =>
+      (unpaidProbe ? await sampleChallengeFor(error) : null) ?? NextResponse.json({ error }, { status });
     const parsed = parsePurchaseRequest(body);
     if ('error' in parsed) {
-      return NextResponse.json({ error: parsed.error }, { status: 400 });
+      return refuseOrder(parsed.error, 400);
     }
 
     // Before anything else: a test flag the shop can't read, or misses, must never turn
     // into a real charge.
     const dryRun = readDryRun(rawBody, body as Record<string, unknown>, request.nextUrl.searchParams, request.headers);
     if (typeof dryRun === 'object') {
-      return NextResponse.json({ error: dryRun.error }, { status: 400 });
+      return refuseOrder(dryRun.error, 400);
     }
     // Then any other field it doesn't read: a guessed test field must not be ignored and paid.
     const unknown = refuseUnknownFields(body, request.nextUrl.searchParams);
     if (unknown) {
-      return NextResponse.json({ error: unknown.error }, { status: 400 });
+      return refuseOrder(unknown.error, 400);
     }
     // Then the extras it accepts but doesn't need: a currency other than USD, or a color that
     // isn't the variant's, would mislead the agent about what it pays for.
     const extras = readExtras(body as Record<string, unknown>);
     if ('error' in extras) {
-      return NextResponse.json({ error: extras.error }, { status: 400 });
+      return refuseOrder(extras.error, 400);
     }
     const { items, agentId = 'unknown-agent', email } = parsed;
     let { shipping } = parsed;
@@ -482,7 +519,7 @@ export async function POST(request: NextRequest) {
     // Validate items and calculate total
     let totalAmount = 0;
     const lineItems: PricedLine[] = [];
-    // Digital goods have nothing to ship. Tracked so a five-cent download
+    // Digital goods have nothing to ship. Tracked so a fifty-cent download
     // doesn't get $9.99 of freight bolted onto it (see the shipping rule below).
     let requiresShipping = false;
     // Where each line can ship, from the catalog's product and variant color (us-only.ts).
@@ -496,7 +533,7 @@ export async function POST(request: NextRequest) {
       const product = getProductByHandle(item.handle);
       if (!product) {
         console.warn('[MPP] Product not found:', item.handle);
-        return NextResponse.json({ error: `Product not found: ${item.handle}` }, { status: 404 });
+        return refuseOrder(`Product not found: ${item.handle}`, 404);
       }
 
       let variant = product.variants?.edges?.find(
@@ -505,7 +542,7 @@ export async function POST(request: NextRequest) {
 
       if (!variant) {
         console.warn('[MPP] Variant not found:', item.variantId);
-        return NextResponse.json({ error: `Variant not found: ${item.variantId}` }, { status: 404 });
+        return refuseOrder(`Variant not found: ${item.variantId}`, 404);
       }
 
       const clash = colorClash(product, variant, extras.colors[items.indexOf(item)], item.size, items.indexOf(item));
@@ -606,8 +643,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Add shipping. Orders that are entirely digital ship nothing and are
-    // charged nothing for freight — otherwise the $0.05 machine-payable sticker
-    // would settle at $10.04 and stop being a cheap way to exercise the protocol.
+    // charged nothing for freight — otherwise the $0.50 machine-payable sticker
+    // would settle at $10.49 and stop being a cheap way to exercise the protocol.
     // A physical order without an address can't be fulfilled; digital orders don't keep one.
     if (requiresShipping && !shipping) {
       return NextResponse.json({ error: `This order ships, so it needs a shipping address. ${shippingError()}` }, { status: 400 });
@@ -649,23 +686,76 @@ export async function POST(request: NextRequest) {
 
     // First step: return 402 Payment Required with payment challenge
     console.log('[MPP] Returning 402 Payment Required challenge');
-    return handlePaymentChallenge(items, totalAmount, shippingCost, amountInCents, agentId);
+    return handlePaymentChallenge(items, amountInCents, agentId, sample ? SAMPLE_PROBLEM : undefined);
   } catch (error) {
     console.error('[MPP] Error in purchase endpoint:', errorForLog(error));
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
+/** The sticker a sample payment request is for: the cheapest thing an agent can buy. */
+const SAMPLE_HANDLE = 'a-ok-machine-payable-sticker';
+
+const SAMPLE_PROBLEM: Problem = {
+  type: PROBLEM_TYPES.paymentRequired,
+  title: 'Payment Required',
+  detail: `No order was sent, so this is a sample payment request, for one A-OK Machine-Payable Sticker. To buy, send your order: { "items": [{ "handle", "variantId", "quantity", "size" }], "email", "shipping" }, with products from ${SITE_URL}/api/mpp/products. Add "dry_run": true to price it without paying.`,
+};
+
+/** An order with nothing in it: no body, or an empty JSON object. */
+function isEmptyOrder(rawBody: string, body: unknown): boolean {
+  if (!rawBody.trim()) return true;
+  return Boolean(body && typeof body === 'object' && !Array.isArray(body) && Object.keys(body).length === 0);
+}
+
+/** The order a sample payment request is for, or null if the sticker is off sale. */
+function sampleOrder(): MPPPurchaseRequest | null {
+  const variant = getProductByHandle(SAMPLE_HANDLE)?.variants.edges.find((edge) => edge.node.availableForSale)?.node;
+  return variant ? { items: [{ handle: SAMPLE_HANDLE, variantId: variant.id, quantity: 1 }] } : null;
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
+/** Whether any line of the body names, by its handle, a product the shop sells or once sold. */
+function namesAProductOfOurs(body: unknown): boolean {
+  const items = isObject(body) && Array.isArray(body.items) ? body.items : [];
+  return items.some(
+    (item) => isObject(item) && typeof item.handle === 'string' && getProductByHandle(item.handle, { includeArchived: true }) !== null
+  );
+}
+
 /**
- * Handle initial payment challenge (402 response)
- * Returns proper MPP protocol response with WWW-Authenticate header
+ * The sample payment request, for one sticker, sent in place of a refusal to an order without a
+ * credential (see unpaidProbe in POST). Its detail, and `error`, say why the order itself was
+ * refused. The sticker is a download, so its price is the whole charge, as for an empty POST.
+ * Null if the sticker is off sale, or no payment request can be made (Stripe not set up): the
+ * refusal is then sent as it is.
+ */
+async function sampleChallengeFor(error: string): Promise<NextResponse | null> {
+  const sample = sampleOrder();
+  const variant = sample && getProductByHandle(SAMPLE_HANDLE)?.variants.edges.find((edge) => isSameId(edge.node.id, sample.items[0].variantId))?.node;
+  if (!sample || !variant) return null;
+  const refusal = /Nothing was charged\.?$/.test(error) ? error : `${error.replace(/\.?$/, '.')} Nothing was charged.`;
+  const challenge = await handlePaymentChallenge(sample.items, Math.round(parseFloat(variant.price.amount) * 100), 'unknown-agent', {
+    type: PROBLEM_TYPES.paymentRequired,
+    title: 'Payment Required',
+    detail: `This order can't be bought as sent: ${refusal} So this is a sample payment request, for one A-OK Machine-Payable Sticker. It pays for nothing else: sent back with the order above, a credential meets the same refusal and nothing is charged. Products and their variant ids are at ${SITE_URL}/api/mpp/products; add "dry_run": true to check an order without paying.`,
+    error: refusal,
+  });
+  return challenge.status === 402 ? challenge : null;
+}
+
+/**
+ * The 402 answer: a new payment request for this order (mpp-challenge.ts), in WWW-Authenticate and
+ * in an RFC 9457 problem body that also carries its fields. Also the answer to a credential whose
+ * payment request is bad (`problem` says why), so the agent can pay the new one. Nothing is charged.
  */
 async function handlePaymentChallenge(
   items: MPPPurchaseRequest['items'],
-  subtotal: number,
-  shipping: number,
   amountInCents: number,
-  agentId: string
+  agentId: string,
+  problem?: Problem & { error?: string }
 ) {
   try {
     const stripe = await getStripeClient();
@@ -676,9 +766,6 @@ async function handlePaymentChallenge(
 
     const amount = amountInCents;
 
-    // Create a payment reference ID
-    const paymentId = `pi_mpp_${Date.now()}_${Math.random().toString(36).substring(7)}`;
-
     // Get Stripe network ID (required for link-cli mpp decode to work properly)
     const networkId = process.env.STRIPE_NETWORK_ID?.trim();
     if (!networkId) {
@@ -686,35 +773,48 @@ async function handlePaymentChallenge(
       return NextResponse.json({ error: 'Server misconfiguration: STRIPE_NETWORK_ID not set' }, { status: 500 });
     }
 
-    // Prepare request details for base64url encoding
-    // Include methodDetails with networkId so link-cli mpp decode can extract it from the request
+    const description = `Purchase ${items.length} item(s) from a-ok.ai`;
+    // The charge request: amount in cents as a string, currency, and the Stripe network ID that
+    // link-cli mpp decode reads. The items say what is being paid for; the shop prices them itself.
+    // Nothing here changes between two 402s for the same order: wallets such as link-cli fetch a
+    // fresh one after their owner approves and refuse to pay if anything but id and expires
+    // differs. Freshness is the signed expires; each 402 still gets its own id, bound to it.
     const requestDetails = {
-      id: paymentId,
-      amount: amount.toString(), // link-cli expects amount as string
+      amount: amount.toString(),
       currency: 'usd',
-      description: `Purchase ${items.length} item(s) from a-ok.ai`,
+      // Who is paid. A Stripe charge's payee is the seller's Stripe network profile, the networkId
+      // below: Stripe's link-cli names it the payee in its spending checks. The core draft's
+      // recipient field is optional for Stripe; MPPScan's check asks for it, so it names the same.
+      recipient: networkId,
+      description,
       items,
       agentId,
-      timestamp: Date.now().toString(), // link-cli expects timestamp as string
       methodDetails: {
         networkId,
         paymentMethodTypes: ['card'],
       },
     };
 
-    // Encode request details in base64url (not base64)
-    const base64Request = Buffer.from(JSON.stringify(requestDetails)).toString('base64');
-    // Convert base64 to base64url: replace +/= with -_
-    const base64urlRequest = base64Request.replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+    const challenge = issueChallenge(requestDetails);
+    if (!challenge) {
+      console.error('[MPP] STRIPE_SECRET_KEY not set: cannot sign a payment request');
+      return NextResponse.json({ error: 'Stripe not configured' }, { status: 500 });
+    }
 
-    // Create the payment challenge response
-    // Note: methodDetails.networkId is now in the base64url-encoded request for link-cli mpp decode to read
-    const challenge: MPPPaymentChallenge = {
-      id: paymentId,
-      request: base64urlRequest,
+    const why = problem ?? {
+      type: PROBLEM_TYPES.paymentRequired,
+      title: 'Payment Required',
+      detail: `Pay ${(amount / 100).toFixed(2)} USD for this order, then send it again with an Authorization: Payment credential that echoes this payment request.`,
+    };
+    const body: MPPPaymentChallenge & Problem & { status: 402; expires?: string; error?: string } = {
+      ...why,
+      status: 402,
+      id: challenge.id,
+      request: challenge.request,
+      expires: challenge.expires,
       amount,
       currency: 'USD',
-      description: `Purchase ${items.length} item(s) from a-ok.ai`,
+      description,
       paymentMethods: {
         stripe: {
           method: 'stripe',
@@ -723,23 +823,40 @@ async function handlePaymentChallenge(
       },
     };
 
-    console.log('[MPP] Payment challenge created:', paymentId, 'networkId:', networkId);
+    console.log('[MPP] Payment challenge created:', challenge.id, 'networkId:', networkId);
 
-    // Build WWW-Authenticate header per MPP spec with realm and base64url request
-    const wwwAuthenticateHeader = `Payment realm="a-ok.ai", id="${paymentId}", method="stripe", intent="charge", request="${base64urlRequest}"`;
-
-    // Return 402 with proper MPP headers
-    return NextResponse.json(challenge, {
+    return NextResponse.json(body, {
       status: 402,
       headers: {
-        'WWW-Authenticate': wwwAuthenticateHeader,
-        'Content-Type': 'application/json',
+        'WWW-Authenticate': wwwAuthenticate(challenge),
+        'Cache-Control': 'no-store',
+        'Content-Type': 'application/problem+json',
       },
     });
   } catch (error) {
     console.error('[MPP] Error creating payment challenge:', errorForLog(error));
     return NextResponse.json({ error: 'Failed to create payment challenge' }, { status: 500 });
   }
+}
+
+/**
+ * Why a payment request echoed whole can't pay for this order, or null if it can: it must be one
+ * this shop issued, unaltered and unexpired (mpp-challenge.ts), and issued for these very items
+ * at this total. So one payment request pays for one order, once: a repeat of the same order is
+ * the same order, which is never charged twice.
+ */
+function challengeProblem(echo: Record<string, unknown>, items: MPPPurchaseRequest['items'], amountInCents: number): Problem | null {
+  const check = verifyChallenge(echo);
+  if (!check.ok) return check.problem;
+  const { request } = check;
+  if (request.amount !== String(amountInCents) || request.currency !== 'usd' || canonicalJson(request.items) !== canonicalJson(items)) {
+    return {
+      type: PROBLEM_TYPES.invalidChallenge,
+      title: 'Invalid Challenge',
+      detail: 'This payment request was issued for another order (other items or another total).',
+    };
+  }
+  return null;
 }
 
 /**
@@ -757,7 +874,7 @@ async function handlePaymentAuthorization(
 ): Promise<NextResponse> {
   try {
     // Parse the SPT from base64url-encoded Authorization header
-    const { method, spt, challengeId } = parsePaymentAuthorization(authHeader);
+    const { method, spt, challengeId, challenge } = parsePaymentAuthorization(authHeader);
 
     if (method !== 'stripe-link' || !spt) {
       console.warn('[MPP] Invalid authorization method or missing SPT:', method);
@@ -765,6 +882,18 @@ async function handlePaymentAuthorization(
     }
 
     console.log('[MPP] Processing SPT payment for agent:', agentId);
+
+    // A payment request echoed whole, as the protocol has it, is checked before any charge, and a
+    // bad one is answered with a new one. An agent that echoes only the id is taken as before: the
+    // shop prices every order itself, so no echo can change what is charged.
+    if (isWholeChallenge(challenge)) {
+      const problem = challengeProblem(challenge, items, amountInCents);
+      if (problem) {
+        console.warn('[MPP] Payment request refused:', problem.type);
+        const detail = `${problem.detail} Nothing was charged: pay the new payment request in this answer.`;
+        return handlePaymentChallenge(items, amountInCents, agentId, { ...problem, detail });
+      }
+    }
 
     const refusal = needsPaymentRequestId(challengeId, email, shipping);
     if (refusal) {
@@ -782,7 +911,7 @@ async function handlePaymentAuthorization(
     const existing = await getOrder(orderId);
     if (existing && existing.status === 'completed') {
       console.log('[MPP] Repeat of a completed order, not charging again:', orderId);
-      return orderConfirmation(orderId, existing.paymentIntentId, existing.amount, existing.items, {
+      return orderConfirmation(orderId, existing.paymentIntentId, existing.amount, existing.items, Date.parse(existing.createdAt) || Date.now(), {
         repeat: true,
         message: challengeId
           ? 'Already paid: this is the order from your first try. Nothing new was charged.'
@@ -852,7 +981,7 @@ async function handlePaymentAuthorization(
       console.error('[MPP] Charged but could not save order record:', orderId, errorForLog(saveError));
     }
 
-    return orderConfirmation(orderId, paymentResult.paymentId, amountInCents, items);
+    return orderConfirmation(orderId, paymentResult.paymentId, amountInCents, items, paymentResult.timestamp);
   } catch (error) {
     console.error('[MPP] Error processing payment authorization:', errorForLog(error));
     return NextResponse.json({ error: 'Payment processing failed' }, { status: 500 });
@@ -901,8 +1030,13 @@ function orderConfirmation(
   paymentId: string,
   amountInCents: number,
   items: MPPPurchaseRequest['items'],
+  paidAtMs: number,
   repeat?: { repeat: true; message: string }
 ): NextResponse {
+  // A download (the machine-payable sticker) is handed over here, in the first answer and in every
+  // repeat of it: the link to its file, in `downloads` and in the message.
+  const downloads = orderDownloads(items);
+  const message = repeat?.message ?? 'Order completed successfully.';
   const confirmation: MPPOrderConfirmation = {
     orderId,
     status: 'completed',
@@ -911,14 +1045,17 @@ function orderConfirmation(
     paymentMethod: 'stripe-spt',
     paymentId,
     items,
-    message: repeat?.message ?? 'Order completed successfully',
+    message: downloads.length > 0 ? `${message} Download: ${downloads.map((file) => file.url).join(' ')}` : message,
     ...(repeat ? { repeat: true } : {}),
+    ...(downloads.length > 0 ? { downloads } : {}),
   };
 
   return NextResponse.json(confirmation, {
     status: 200,
     headers: {
-      'Payment-Receipt': `receipt-${orderId}`,
+      // base64url JSON: method, reference (the PaymentIntent), status and timestamp.
+      'Payment-Receipt': paymentReceipt(paymentId, paidAtMs),
+      'Cache-Control': 'private',
       'Content-Type': 'application/json',
     },
   });
@@ -967,7 +1104,7 @@ function dryRunAnswer(
     });
   }
 
-  const { method, spt, challengeId } = parsePaymentAuthorization(authHeader);
+  const { method, spt, challengeId, challenge } = parsePaymentAuthorization(authHeader);
   const refusal = method === 'stripe-link' && spt ? needsPaymentRequestId(challengeId, email, shipping) : null;
   if (refusal) {
     return NextResponse.json({ dry_run: true, error: refusal }, { status: 400 });
@@ -980,6 +1117,12 @@ function dryRunAnswer(
       },
       { status: 400 }
     );
+  }
+
+  // A payment request echoed whole is checked as the real payment would check it.
+  const problem = isWholeChallenge(challenge) ? challengeProblem(challenge, items, amountInCents) : null;
+  if (problem) {
+    return NextResponse.json({ dry_run: true, error: problem.detail, problem: problem.type }, { status: 400 });
   }
 
   return NextResponse.json({

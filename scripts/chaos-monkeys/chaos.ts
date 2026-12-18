@@ -61,6 +61,7 @@ import {
 } from "./lib/config.ts";
 import { distillTaste, judgeDrafts, judgeKeying, judgeLightInk, judgeMockups, writeBriefs, writeProductCopy, type FeedbackLine, type Redo, type StyleScores } from "./lib/claude.ts";
 import { AstraUnavailable, allOverMockup, illustrate, lightInk, mockup } from "./lib/astra.ts";
+import { AI_GENERATED, markPhoto } from "./lib/ai-photo.ts";
 import { allMerch, printfulDesign, syncToArchive, type ArchiveWork } from "./lib/printfiles.ts";
 import { upscale } from "./lib/upscale.ts";
 import {
@@ -97,6 +98,7 @@ import {
   type Mockup,
   type ShopColor,
 } from "./lib/merch.ts";
+import { putOnSale } from "./lib/on-sale.ts";
 import { ensureFonts, openRenderer, type Renderer } from "./lib/renderer.ts";
 import { fetchTopic } from "./lib/zingers.ts";
 import {
@@ -115,6 +117,8 @@ import {
 /** The checkout this copy of the tool lives in; reference art is read from its public/ folder. */
 const CHECKOUT = path.resolve(TOOL_DIR, "..", "..");
 const BADGE = "images/a-ok-suprised.jpg";
+/** Each product's sitemap date, as `npm run product-dates` writes it (PRODUCT_CHANGES_FILE in app/lib/product-changes.ts). */
+const PRODUCT_DATES_PATH = "app/data/product-changes.json";
 const LAUNCHD_LABEL = "shop.a-ok.chaos-monkeys";
 const PLIST = path.join(os.homedir(), "Library", "LaunchAgents", `${LAUNCHD_LABEL}.plist`);
 const SKILL_TARGET = path.join(os.homedir(), ".claude", "skills", "chaos-monkeys", "SKILL.md");
@@ -871,7 +875,8 @@ async function printAllOver(record: Run, pick: { d: Draft; garments: GarmentKind
     for (const { p, photo } of shots) {
       if (!photo.image) continue;
       photo.web = `web/allover-${p.garment}-${photo.view}.webp`;
-      fs.writeFileSync(path.join(dir, photo.web), await renderer.render({ kind: "cover", image: `/merch/${merchId}/${photo.image}`, ...PHOTO, format: "webp", quality: 0.9, focusY: 0.35 }));
+      // Drawn by GPT-6-Astra, so marked as made by an image model, as Google Merchant Center asks (lib/ai-photo.ts).
+      fs.writeFileSync(path.join(dir, photo.web), markPhoto(await renderer.render({ kind: "cover", image: `/merch/${merchId}/${photo.image}`, ...PHOTO, format: "webp", quality: 0.9, focusY: 0.35 }), AI_GENERATED));
     }
     const needCopy = allOver.filter((p) => !p.copy && !p.sold);
     if (needCopy.length) {
@@ -1206,7 +1211,8 @@ async function printMerch(options: Options): Promise<void> {
       for (const m of merch.products.flatMap((p) => p.mockups.map((x) => ({ p, x })))) {
         if (!m.x.image || !(m.p.colors ?? SHOP_COLORS).includes(m.x.color)) continue;
         m.x.web = `web/${m.p.garment}-${m.x.color.toLowerCase()}.webp`;
-        fs.writeFileSync(path.join(dir, m.x.web), await renderer.render({ kind: "cover", image: `/merch/${merch.id}/${m.x.image}`, ...PHOTO, format: "webp", quality: 0.9, focusY: 0.35 }));
+        // Drawn by GPT-6-Astra, so marked as made by an image model, as Google Merchant Center asks (lib/ai-photo.ts).
+        fs.writeFileSync(path.join(dir, m.x.web), markPhoto(await renderer.render({ kind: "cover", image: `/merch/${merch.id}/${m.x.image}`, ...PHOTO, format: "webp", quality: 0.9, focusY: 0.35 }), AI_GENERATED));
       }
       const needCopy = merch.products.filter((p) => !p.copy && !p.sold);
       if (needCopy.length) {
@@ -1270,8 +1276,8 @@ async function printMerch(options: Options): Promise<void> {
 
 /**
  * Puts printed drafts on the shop: photos into public/images/products (with their phone-sized copies), products into
- * product-catalog.json, then a Stripe product with a price per variant, then lint, build, commit, push, and wait for
- * Vercel, like `ship`.
+ * product-catalog.json with their sitemap dates (app/data/product-changes.json), then a Stripe product with a price
+ * per variant, then lint, build, commit, push, and wait for Vercel, like `ship`.
  */
 async function sell(options: Options): Promise<void> {
   const ids = options.positional;
@@ -1331,7 +1337,8 @@ async function sell(options: Options): Promise<void> {
       const images = product.mockups.filter((m) => (product.colors ?? SHOP_COLORS).includes(m.color)).map((m) => {
         const relative = `${PRODUCT_IMAGE_DIR}/${copy.handle}-${m.color.toLowerCase()}.webp`;
         fs.mkdirSync(path.dirname(path.join(SITE_DIR, relative)), { recursive: true });
-        fs.copyFileSync(path.join(merchDir(merch.id), m.web as string), path.join(SITE_DIR, relative));
+        // Marked here too, for photos printed before chaos print marked them; a marked photo is copied as it is.
+        fs.writeFileSync(path.join(SITE_DIR, relative), markPhoto(fs.readFileSync(path.join(merchDir(merch.id), m.web as string)), AI_GENERATED));
         paths.push(relative);
         return { color: m.color, url: `/${relative.replace(/^public\//, "")}`, ...PHOTO };
       });
@@ -1349,7 +1356,7 @@ async function sell(options: Options): Promise<void> {
       const images = product.photos.map((photo) => {
         const relative = `${PRODUCT_IMAGE_DIR}/${copy.handle}-${photo.view}.webp`;
         fs.mkdirSync(path.dirname(path.join(SITE_DIR, relative)), { recursive: true });
-        fs.copyFileSync(path.join(merchDir(merch.id), photo.web as string), path.join(SITE_DIR, relative));
+        fs.writeFileSync(path.join(SITE_DIR, relative), markPhoto(fs.readFileSync(path.join(merchDir(merch.id), photo.web as string)), AI_GENERATED));
         paths.push(relative);
         return { color: ALL_OVER_COLOR, url: `/${relative.replace(/^public\//, "")}`, ...PHOTO, alt: `${copy.title}, all-over print, ${photo.view} on a model` };
       });
@@ -1367,6 +1374,12 @@ async function sell(options: Options): Promise<void> {
   try {
     // Phone-sized copies of the new photos go in the same commit; the build fails on a photo without current ones.
     paths.push(...(await makePhoneCopies()));
+    // So does each new product's sitemap date (app/data/product-changes.json): today, which is the day it goes live
+    // when this commit goes straight to main, as by default. The shop's tests fail a catalog change without it.
+    // Stripe's ids, added below, don't move it.
+    log("dating the new products for the sitemap…");
+    await runOrThrow("npm", ["run", "--silent", "product-dates"], { cwd: SITE_DIR, timeoutMs: 5 * 60_000 });
+    paths.push(PRODUCT_DATES_PATH);
     await verifySite();
     if (dryRun) {
       await discardChanges([IMAGE_DIR, PRODUCT_IMAGE_DIR]);
@@ -1404,6 +1417,13 @@ async function sell(options: Options): Promise<void> {
     "",
     "Print files, model photos and copy by `chaos print`; photos by GPT-6-Astra, copy by Claude.",
   ].join("\n");
+  // Straight to main, this commit is what puts the products on sale, so it carries their launch time for the news
+  // feed: now, after lint, build and Stripe, so later than createdAt. To another branch it goes without one, and the
+  // pull request that puts them on sale sets publishedAt to its merge time (the shop's tests fail until it does).
+  if (branch === "main") {
+    for (const { node } of added) putOnSale(node);
+    writeCatalog();
+  }
   const sha = await commitAndPush(paths, message, branch, push);
   for (const { merch, product, node } of added) {
     product.sold = { handle: node.handle, stripeProductId: node.stripeProductId ?? null, sha: push ? sha : null, at: now };

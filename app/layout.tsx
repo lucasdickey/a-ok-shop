@@ -6,6 +6,8 @@ import "./globals.css";
 import SiteChrome from "./components/layout/SiteChrome";
 import CartProvider from "./components/cart/CartProvider";
 import CartDrawer from "./components/cart/CartDrawer";
+import { GiftCardsOnProvider } from "./components/GiftCardOffer";
+import { giftCardsOn } from "./lib/gift-code";
 import GameModal from "./components/game/GameModal";
 import WebMcpTools from "./components/WebMcpTools";
 import { SITE_URL } from "./lib/site";
@@ -13,6 +15,8 @@ import { setKindsByHandle } from "./lib/sets-server";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_SHARE_DESCRIPTION, SITE_SHARE_IMAGE, SITE_SHARE_TITLE, SITE_TITLE } from "./lib/share";
 import PostHogInit from "./components/analytics/PostHogInit";
 import SourceTagInit from "./components/analytics/SourceTagInit";
+import { KEEP_SERVER_PAGE_SCRIPT } from "./lib/keep-server-page";
+import { NEWS_FEED_PATH, NEWS_FEED_TITLE } from "./lib/news-feed";
 
 const spaceGrotesk = Space_Grotesk({ 
   subsets: ["latin"],
@@ -69,20 +73,29 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        {/* If a script file fails to load, the page the server sent stays on screen instead of the
+            error screen, for Google and shoppers alike (app/lib/keep-server-page.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: KEEP_SERVER_PAGE_SCRIPT }} />
         {/* Fonts come from next/font above, served from this site. No Google Fonts stylesheet here:
             it blocked the first paint on phones (about 0.7 s) and loaded Space Grotesk a second time. */}
         {WEBMCP_TRIAL_TOKENS.map((token) => (
           <meta key={token} httpEquiv="origin-trial" content={token} />
         ))}
+        {/* The news feed, for feed readers (app/lib/news-feed.ts). Here, not in metadata.alternates: a page's
+            own alternates (its canonical address, app/lib/share.ts) replace the layout's, feed link and all. */}
+        <link rel="alternate" type="application/rss+xml" title={NEWS_FEED_TITLE} href={`${SITE_URL}${NEWS_FEED_PATH}`} />
       </head>
       <body className={`${spaceGrotesk.className} ${spaceGrotesk.variable} ${barlowCondensed.variable}`}>
         {/* Which products go in a set (app/lib/sets.ts), worked out from the catalog here for the cart. */}
-        <CartProvider setKinds={setKindsByHandle()}>
-          <SiteChrome>{children}</SiteChrome>
-          <CartDrawer />
-          <GameModal />
-          <WebMcpTools />
-        </CartProvider>
+        {/* Whether gift cards are on sale (SELL_GIFT_CARDS, read here on the server), for the Christmas notices. */}
+        <GiftCardsOnProvider on={giftCardsOn()}>
+          <CartProvider setKinds={setKindsByHandle()}>
+            <SiteChrome>{children}</SiteChrome>
+            <CartDrawer />
+            <GameModal />
+            <WebMcpTools />
+          </CartProvider>
+        </GiftCardsOnProvider>
         <PostHogInit />
         <SourceTagInit />
         <Analytics />

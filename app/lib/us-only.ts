@@ -51,8 +51,9 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
   // Read 2026-12-10 at 2XL: Sage 10-12; its Gray (Asphalt), Yellow and Red 5-8, so they ship to Canada.
   "mixture-of-apes-finetuned-personalities-tee": { colors: ["Green"], why: "Bella + Canvas 3001 Sage: 10-12 business days to Canada" },
   // On the Gildan 18500 since its Printful link (Beige as Sand, White, Navy); White and Navy read 6-9 to
-  // Canada at S and 2XL. Gray has no Printful grey linked, so its Canada time is unknown.
-  "ape-ocalypse-drip-dress-for-the-unknown": { colors: ["Beige", "Gray"], why: "Gildan 18500 Sand: 10-12 business days to Canada; Gray: blank not linked" },
+  // Canada at S and 2XL. Gray as Sport Grey (5610-5614) since 14 December 2026: stocked in Canada and 4-7
+  // business days there at S to XL, 5-9 at 2XL (read that day on Printful's page for product 146), so it ships to Canada.
+  "ape-ocalypse-drip-dress-for-the-unknown": { colors: ["Beige"], why: "Gildan 18500 Sand: 10-12 business days to Canada" },
 
   // On the 3001 since 14 December 2026 (#261). Its Black ships to Canada like every other 3001 Black (6-9).
   // Soft Cream (the shop's Beige) in S to 2XL (Printful variants 4151-4155) is stocked in Canada and reaches it in
@@ -67,10 +68,10 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
   // three reach Canada in 6-9 business days (read 2026-12-08 for the 18500), so it isn't here.
 
   // The monthly deal (app/lib/monthly-deal.ts), not a catalog product: its key is MONTHLY_DEAL_HANDLE.
-  // No record names its blank. If it is the Gildan 18500 like the catalog's Day 2 Monkey hoodie,
-  // Black and Navy reach Canada in 6-9 business days, but "Heather Grey" is not a Gildan color:
-  // Sport Grey and Dark Heather take 6-9, Ash, Graphite Heather and Charcoal 15-18.
-  "monthly-deal": { colors: "all", why: "Monthly deal hoodie: blank unknown" },
+  // Since 14 December 2026 it is linked to the Gildan 18500 like the catalog's Day 2 Monkey hoodie
+  // (MONTHLY_DEAL_PRINTFUL): Black, Navy, and Heather Grey as Sport Grey, which all reach Canada in 6-9
+  // business days (Sport Grey 4-9). It stays US only all the same: the deal is a US offer.
+  "monthly-deal": { colors: "all", why: "Monthly deal hoodie: a US-only offer" },
 };
 
 /*

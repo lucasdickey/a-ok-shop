@@ -242,5 +242,24 @@
       "product": "Inference engines were the reasoning core of early AI: facts in, conclusions out. Open the ape up and you'll find an actual one, four cylinders driving a belt straight up to his head. Appliance-manual cutaway on the front of a white crewneck, pistons in red.",
       "marketing": "Four cylinders, one belt, one conclusion. We opened him up so you don't have to."
     }
+  },
+  {
+    "id": "0015",
+    "date": "2026-12-17",
+    "title": "FAST TAKEOFF",
+    "slogan": "FLAT FOR AGES. THEN STRAIGHT UP.",
+    "joke": "The AI 'fast takeoff' curve is drawn as a skate quarter-pipe, and the ape has just launched straight up off its vertical end.",
+    "alt": "The A-OK ape in a red APES ON KEYS hoodie hangs in the air above a red exponential curve drawn as a skate quarter-pipe on graph paper, one hand grabbing his board, stunned; no words.",
+    "image": "/chaos-monkeys/0015.webp",
+    "width": 1200,
+    "height": 1200,
+    "engine": "astra",
+    "credit": "Illustrated by GPT-6-Astra from a brief by Claude",
+    "parents": [],
+    "style": "skate-zine",
+    "copy": {
+      "product": "The forecasters still argue over whether takeoff will be slow or fast. Meanwhile someone built the ramp, and it looks exactly like the chart. A back print on a white tee: a photocopied ape launching off the top of an exponential curve, red line and all.",
+      "marketing": "Slow, slow, slow, airborne. Everyone saw the curve. Nobody saw the ramp."
+    }
   }
 ]

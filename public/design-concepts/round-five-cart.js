@@ -4,6 +4,10 @@
 // Checkout re-prices every line on the server by variantId, so prices here are display only.
 (function () {
   const DATA = window.AOK5;
+  // Hidden from every round five mockup: its print parodies a campaign slogan, and BRAND.md bars partisan politics.
+  // The entry stays in the generated round-five-data.js; this only keeps it off the pages.
+  const HIDDEN = new Set(['make-america-go-a-ok']);
+  DATA.products = DATA.products.filter((p) => !HIDDEN.has(p.handle));
   const KEY = 'cart';
   const listeners = new Set();
   // Every tee and hoodie is printed on demand in these sizes. Same list as app/lib/sizes.ts.

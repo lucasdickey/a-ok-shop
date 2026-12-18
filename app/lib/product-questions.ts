@@ -31,6 +31,29 @@ export type ProductQuestion = {
   link?: { href: string; label: string };
 };
 
+/** The independent labour groups whose lists MAKERS reads. */
+export type LabourGroup = "Fair Labor Association" | "Fair Wear";
+
+/**
+ * Each labour group as the makers' lines in MAKERS word it: its name in a sentence, what it calls one member and
+ * several, and what it does. tests/press.test.ts checks every listedBy is built from these words, so a line that
+ * names several makers at once (the press page's Plain facts) says the same as each maker's own line.
+ */
+export const LABOUR_GROUPS: Readonly<Record<LabourGroup, { name: string; member: string; members: string; about: string }>> = {
+  "Fair Labor Association": {
+    name: "the Fair Labor Association",
+    member: "a member company",
+    members: "member companies",
+    about: "an independent group that checks working conditions in its members' factories",
+  },
+  "Fair Wear": {
+    name: "Fair Wear",
+    member: "a member",
+    members: "members",
+    about: "an independent group that checks working conditions in the factories that make its members' clothes",
+  },
+};
+
 /**
  * The maker of each garment the shop prints on, and the independent labour group that lists that
  * maker (read on the groups' and makers' own pages, 9 December 2026; Comfort Colors, for the cap, on the
@@ -41,7 +64,18 @@ export type ProductQuestion = {
  * is on neither list.
  */
 export const MAKERS: Readonly<
-  Partial<Record<GarmentKey, { maker: string; listedBy: string; group: "Fair Labor Association" | "Fair Wear" }>>
+  Partial<
+    Record<
+      GarmentKey,
+      {
+        maker: string;
+        listedBy: string;
+        group: LabourGroup;
+        /** The member company whose brand this maker is, when the group lists the maker under it. */
+        brandOf?: string;
+      }
+    >
+  >
 > = {
   bc3001: {
     maker: "Bella + Canvas",
@@ -61,6 +95,7 @@ export const MAKERS: Readonly<
   ccCap: {
     maker: "Comfort Colors",
     group: "Fair Labor Association",
+    brandOf: "Gildan",
     listedBy:
       "a Gildan brand, and Gildan is a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories",
   },
@@ -87,7 +122,28 @@ export type ProductQuestionsInput = {
   now: Date;
   /** Open European countries; the shop's settings by default. */
   openEurope?: readonly EuropeCountry[];
+  /** A download that ships nothing (shipsNothing in shipping.ts): no delivery date, shipping or returns answers. */
+  download?: boolean;
 };
+
+/**
+ * A download's questions: how it arrives and how an agent buys it, as the purchase route sells it
+ * (no shipping charged, no address needed). Nothing is printed, so the printed-goods answers on
+ * delivery time, shipping and returns don't apply, and none is on record for a download.
+ */
+const DOWNLOAD_QUESTIONS: readonly ProductQuestion[] = [
+  {
+    id: "arrive",
+    question: "How does it arrive?",
+    answer: "As a download: nothing is printed, packed or shipped, so there is no shipping charge and no delivery date.",
+  },
+  {
+    id: "agent",
+    question: "Can my AI agent buy it?",
+    answer:
+      "Yes. An AI agent buys it with the machine-payment purchase (POST /api/mpp/purchase), paying with a Stripe shared payment token. Nothing ships, so no address is needed.",
+  },
+];
 
 const capitalise = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
@@ -149,6 +205,7 @@ function shippingAnswer(input: ProductQuestionsInput): string {
 
 /** The questions for one product, in the order the page shows them. */
 export function productQuestions(input: ProductQuestionsInput): ProductQuestion[] {
+  if (input.download) return [...DOWNLOAD_QUESTIONS];
   const questions: ProductQuestion[] = [{ id: "arrive", question: "When will it arrive?", answer: arriveAnswer(input) }];
   if (input.isClothing && input.sizeChart) {
     questions.push({ id: "fit", question: "How does it fit?", answer: fitAnswer(input.sizeChart) });

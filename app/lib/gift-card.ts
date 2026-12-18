@@ -5,6 +5,7 @@ import { listAllLineItems } from "@/app/lib/paid-orders";
 import { SITE_URL } from "@/app/lib/site";
 import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
 import { giftMessageFromSession } from "@/app/lib/gift-message";
+import { agentItemsFromMetadata } from "@/app/lib/mpp-items-metadata";
 
 export { giftCardPath, isOrderRef };
 
@@ -98,16 +99,9 @@ function linesFromLineItems(lineItems: Stripe.LineItem[]): Line[] {
   });
 }
 
-/** The lines of an agent order, from the items saved on its PaymentIntent. */
-function linesFromAgentItems(rawItems: string | undefined): Line[] {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(rawItems ?? "[]");
-  } catch {
-    return [];
-  }
-  if (!Array.isArray(parsed)) return [];
-  return parsed
+/** The lines of an agent order, from the items saved on its PaymentIntent (app/lib/mpp-items-metadata.ts). */
+function linesFromAgentItems(metadata: Stripe.Metadata | null | undefined): Line[] {
+  return agentItemsFromMetadata(metadata)
     .map((entry): Line | null => {
       if (!entry || typeof entry !== "object") return null;
       const { handle, variantId, quantity } = entry as Record<string, unknown>;
@@ -125,9 +119,9 @@ export function giftCardItemsFromLineItems(lineItems: Stripe.LineItem[]): GiftCa
   return knownItems(linesFromLineItems(lineItems));
 }
 
-/** Card items for an agent order, from the items saved on its PaymentIntent. */
-export function giftCardItemsFromAgentItems(rawItems: string | undefined): GiftCardItem[] {
-  return knownItems(linesFromAgentItems(rawItems));
+/** Card items for an agent order, from the items saved on its PaymentIntent's metadata. */
+export function giftCardItemsFromAgentItems(metadata: Stripe.Metadata | null | undefined): GiftCardItem[] {
+  return knownItems(linesFromAgentItems(metadata));
 }
 
 type StripeReader = {
@@ -188,7 +182,7 @@ export async function loadPaidOrderLines(
     // Only the shop's own agent orders are PaymentIntents without a Checkout Session.
     if (paymentIntent.status !== "succeeded" || paymentIntent.metadata?.source !== "mpp-agent") return null;
     if (isRefundedOrCancelled(paymentIntent)) return null;
-    return { lines: linesFromAgentItems(paymentIntent.metadata?.items), country: paymentIntent.shipping?.address?.country || null };
+    return { lines: linesFromAgentItems(paymentIntent.metadata), country: paymentIntent.shipping?.address?.country || null };
   } catch (error) {
     // Stripe answers an unknown id with an error: the order simply isn't found.
     const code = (error as { code?: string; statusCode?: number })?.code;

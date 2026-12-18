@@ -107,13 +107,13 @@
 <div class="review"><a href="/concepts" target="_top">← Concept gallery</a><span>Round 05 / 23 · Model Card</span><span>Adds to the real bag</span></div>
 <header>
   <a class="logo" href="#top">A–OK <span>Model Zoo</span></a>
-  <input class="search" id="q" type="search" placeholder="Search 24 checkpoints (try “founder” or “hallucinate”)" aria-label="Search pieces">
+  <input class="search" id="q" type="search" placeholder="Search 23 checkpoints (try “founder” or “hallucinate”)" aria-label="Search pieces">
   <a class="bag" href="/products" target="_top">Bag · <span data-count>0</span></a>
 </header>
 
 <section class="hero" id="top">
   <div>
-    <h1>24 checkpoints.<br><em>All fine-tuned on the same ape.</em></h1>
+    <h1><span data-checkpoints>23</span> checkpoints.<br><em>All fine-tuned on the same ape.</em></h1>
     <p>Every piece ships with its full model card: what it’s for, what it’s not for, known limitations, and training data. Read it. Deploy it. Wear it.</p>
   </div>
   <div class="filters" role="group" aria-label="Category">
@@ -144,6 +144,9 @@
   const all = window.AOK5.products;
   let cat = 'all', byPrice = false, query = '';
   let current = all.find((p) => p.handle === location.hash.slice(1)) || C.byHandle('hallucination-club-inference-error-edition');
+  // Say as many checkpoints as the zoo lists, so the count stays true when products come and go.
+  document.querySelector('[data-checkpoints]').textContent = all.length;
+  document.getElementById('q').placeholder = `Search ${all.length} checkpoints (try “founder” or “hallucinate”)`;
 
   function list() {
     const q = query.toLowerCase();

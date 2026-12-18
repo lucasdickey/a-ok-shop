@@ -1,6 +1,7 @@
 import { getStripeClient } from './stripe-client';
 import type { MPPItem, MPPShipping } from '@/app/types/mpp';
 import { errorForLog } from '@/app/lib/log-safe';
+import { agentItemsMetadata } from '@/app/lib/mpp-items-metadata';
 
 /**
  * MPP Payment Verifier
@@ -77,7 +78,8 @@ export async function createStripePaymentFromSPT(
           orderId,
           customerEmail: email || '',
           itemCount: items?.length.toString() || '0',
-          items: items ? JSON.stringify(items) : '',
+          // One Stripe value holds at most 500 characters: a long list goes one line per key.
+          ...(items ? agentItemsMetadata(items) : { items: '' }),
         },
         receipt_email: email,
         // Stripe's own field, so the address shows on the payment in the Dashboard
@@ -169,6 +171,7 @@ export function parsePaymentAuthorization(authHeader: string): {
   spt?: string; // Shared Payment Token for SPT flow
   payload?: string; // Raw payload for fallback
   challengeId?: string; // The id of our 402 payment request, echoed back by the agent
+  challenge?: unknown; // The payment request as echoed: its id alone, or the whole request (mpp-challenge.ts)
 } {
   if (!authHeader || !authHeader.startsWith('Payment ')) {
     return { method: 'unknown' };
@@ -190,13 +193,13 @@ export function parsePaymentAuthorization(authHeader: string): {
     // Check for proper credential envelope with payload.spt (Stripe SPT)
     if (credential.payload?.spt && credential.payload.spt.startsWith('spt_')) {
       console.log('[MPP] Extracted SPT from credential envelope');
-      return { method: 'stripe-link', spt: credential.payload.spt, challengeId };
+      return { method: 'stripe-link', spt: credential.payload.spt, challengeId, challenge: credential.challenge };
     }
 
     // Fallback: check for direct SPT field (for backwards compatibility)
     if (credential.spt && credential.spt.startsWith('spt_')) {
       console.log('[MPP] Extracted SPT from direct field');
-      return { method: 'stripe-link', spt: credential.spt, challengeId };
+      return { method: 'stripe-link', spt: credential.spt, challengeId, challenge: credential.challenge };
     }
 
     // Check for Tempo transaction hash

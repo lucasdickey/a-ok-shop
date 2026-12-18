@@ -15,10 +15,11 @@ import SizeChart from '@/app/components/product/SizeChart';
 import type { GoesWithCard } from '@/app/lib/goes-with-card';
 import type { SizeChart as SizeChartData } from '@/app/lib/size-charts';
 import { productShippingLine } from '@/app/lib/free-shipping';
-import { regionName } from '@/app/lib/shipping';
+import { regionName, shipsNothing } from '@/app/lib/shipping';
 import { cartLineFor, optionOf } from '@/app/lib/cart-line';
 import { choiceStorage, saveChoice, savedChoice } from '@/app/lib/product-choice';
 import { withDetailsHeading } from '@/app/lib/description-heading';
+import { AGENT_ONLY_NOTICE, isAgentOnly } from '@/app/lib/agent-only';
 
 type ProductImage = {
   url: string;
@@ -195,6 +196,7 @@ export function ProductDetails({
   onColorChange,
   sizeChart,
   setLine = null,
+  initialSize,
   restoreChoice = false,
 }: {
   product: any;
@@ -213,6 +215,8 @@ export function ProductDetails({
    * as after Stripe's Back arrow. False when the address names a colour, which then wins.
    */
   restoreChoice?: boolean;
+  /** The size the address names, chosen from the start where the colour sells it (a Google feed item's own size). */
+  initialSize?: string;
   selectedImageIndex: number;
   selectedColor: string | null;
   /** Called when a color is chosen, so the gallery can show that color's photo. */
@@ -222,7 +226,7 @@ export function ProductDetails({
   /** The line on sets (app/lib/sets.ts), for a product that goes in one; null otherwise. */
   setLine?: string | null;
 }) {
-  const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [selectedSize, setSelectedSize] = useState<string | null>(initialSize ?? null);
 
   const handleSizeSelect = (size: string) => {
     setSelectedSize(size);
@@ -310,39 +314,47 @@ export function ProductDetails({
         <span className="micro">Price, before the good decisions</span>
         <p className="text-3xl font-bold">${price.toFixed(2)}</p>
       </div>
-      <ShippingNotice
-        className="mt-2"
-        countries={shipsUsOnly ? ['US'] : undefined}
-        alsoTo={alsoTo}
-        limit={shippingLimit}
-      />
-      {/* What checkout charges (app/lib/shipping.ts): a lone $30 tee pays the flat rate. It names the
-          US and Canada only when a European country's line follows. */}
-      <p className="mt-1 text-xs text-dark-light">
-        {productShippingLine(
-          Math.round(price * 100),
-          alsoTo.length > 0 ? regionName(shipsUsOnly ? ['US'] : ['US', 'CA']) : undefined
-        )}
-      </p>
-      {/* Paid express to US addresses, as checkout offers it: not for the cap, nor a product with no delivery time on record. */}
-      {expressFor([product.handle]) && (
-        <p className="mt-1 text-xs text-dark-light">{expressShortLine()}</p>
+      {/* A download (shipsNothing, app/lib/shipping.ts) ships nothing: no countries, shipping price or
+          delivery date, just that. */}
+      {shipsNothing(product) ? (
+        <p className="mt-2 text-xs text-dark-light">A download: nothing is printed or shipped.</p>
+      ) : (
+        <>
+          <ShippingNotice
+            className="mt-2"
+            countries={shipsUsOnly ? ['US'] : undefined}
+            alsoTo={alsoTo}
+            limit={shippingLimit}
+          />
+          {/* What checkout charges (app/lib/shipping.ts): a lone $30 tee pays the flat rate. It names the
+              US and Canada only when a European country's line follows. */}
+          <p className="mt-1 text-xs text-dark-light">
+            {productShippingLine(
+              Math.round(price * 100),
+              alsoTo.length > 0 ? regionName(shipsUsOnly ? ['US'] : ['US', 'CA']) : undefined
+            )}
+          </p>
+          {/* Paid express to US addresses, as checkout offers it: not for the cap, nor a product with no delivery time on record. */}
+          {expressFor([product.handle]) && (
+            <p className="mt-1 text-xs text-dark-light">{expressShortLine()}</p>
+          )}
+          {/* Sets (app/lib/sets.ts): this item with a second tee, or a tee with the cap, 10% off both. */}
+          {setLine && <p className="mt-1 text-xs text-dark-light">{setLine}</p>}
+          {/* Each open European country's charge and time; nothing while every country is closed. */}
+          {alsoTo.map((country) => (
+            <p key={country} className="mt-1 text-xs text-dark-light">
+              {europeShortLine(country)}
+            </p>
+          ))}
+          <ChristmasOrderBy
+            placement="product_page"
+            className="mt-1"
+            expressOffered={expressFor([product.handle])}
+            lines={[{ handle: product.handle, color: selectedColor, size: chosenSize }]}
+            countries={shipsUsOnly ? ['US'] : undefined}
+          />
+        </>
       )}
-      {/* Sets (app/lib/sets.ts): this item with a second tee, or a tee with the cap, 10% off both. */}
-      {setLine && <p className="mt-1 text-xs text-dark-light">{setLine}</p>}
-      {/* Each open European country's charge and time; nothing while every country is closed. */}
-      {alsoTo.map((country) => (
-        <p key={country} className="mt-1 text-xs text-dark-light">
-          {europeShortLine(country)}
-        </p>
-      ))}
-      <ChristmasOrderBy
-        placement="product_page"
-        className="mt-1"
-        expressOffered={expressFor([product.handle])}
-        lines={[{ handle: product.handle, color: selectedColor, size: chosenSize }]}
-        countries={shipsUsOnly ? ['US'] : undefined}
-      />
 
       {/* Color selector for products with color options */}
       {hasColorOptions && colorOptions && (
@@ -394,22 +406,43 @@ export function ProductDetails({
         </div>
       )}
 
-      {/* Add to cart button for all products */}
+      {/* Add to cart button for all products but agent-only ones (app/lib/agent-only.ts): the people's
+          checkout leaves those out, so the page says how an AI agent buys them instead. */}
       <div className="mt-6">
-        <AddToCartButton
-          product={cartLine}
-          // The bar at the bottom of a phone's screen shows the size and lets the shopper change it there,
-          // so it never adds a size the shopper hasn't seen.
-          sizePicker={
-            isClothingItem && hasSizeOptions && colorSizes.length > 0
-              ? { sizes: colorSizes, value: chosenSize, onChange: handleSizeSelect }
-              : undefined
-          }
-          barLabel={{ name: product.title, color: selectedColor || undefined }}
-          showSizeWarning={isClothingItem && hasSizeOptions && !chosenSize}
-          showColorWarning={hasColorOptions && !selectedColor}
-          unavailable={!selectedVariant}
-        />
+        {isAgentOnly(product) ? (
+          <div className="border-2 border-dark bg-club-yellow p-4" data-testid="agent-only-notice">
+            <p className="micro">{AGENT_ONLY_NOTICE.heading}</p>
+            <p className="mt-2 text-sm">{AGENT_ONLY_NOTICE.body}</p>
+            <p className="mt-2 break-all font-mono text-xs">{AGENT_ONLY_NOTICE.purchase}</p>
+            <p className="mt-2 text-sm">
+              {AGENT_ONLY_NOTICE.guideIntro}{' '}
+              {AGENT_ONLY_NOTICE.guides.map((guide, index) => (
+                <span key={guide.href}>
+                  {index > 0 && ' and '}
+                  <a href={guide.href} className="font-mono underline">
+                    {guide.label}
+                  </a>
+                </span>
+              ))}
+              .
+            </p>
+          </div>
+        ) : (
+          <AddToCartButton
+            product={cartLine}
+            // The bar at the bottom of a phone's screen shows the size and lets the shopper change it there,
+            // so it never adds a size the shopper hasn't seen.
+            sizePicker={
+              isClothingItem && hasSizeOptions && colorSizes.length > 0
+                ? { sizes: colorSizes, value: chosenSize, onChange: handleSizeSelect }
+                : undefined
+            }
+            barLabel={{ name: product.title, color: selectedColor || undefined }}
+            showSizeWarning={isClothingItem && hasSizeOptions && !chosenSize}
+            showColorWarning={hasColorOptions && !selectedColor}
+            unavailable={!selectedVariant}
+          />
+        )}
       </div>
 
       <div className="receipt-slip mt-10">
@@ -463,6 +496,7 @@ export function ProductPageContent({
   colorOptions,
   colorAvailability,
   requestedColor,
+  requestedSize,
   goesWith = [],
   sizeChart = null,
   setLine = null,
@@ -480,6 +514,8 @@ export function ProductPageContent({
   colorAvailability: Record<string, boolean>;
   /** Color to open on, e.g. the one a shop tile showed (?color=Blue). */
   requestedColor?: string;
+  /** Size to open on, as a Google feed item's link names it (?size=XS); one not sold in the colour is ignored. */
+  requestedSize?: string;
   /** Other products that go with this one (app/lib/goes-with.ts). */
   goesWith?: GoesWithCard[];
   /** Printful's measurements for this garment, when it is known (app/lib/size-charts.ts). */
@@ -593,6 +629,7 @@ export function ProductPageContent({
           onColorChange={showColor}
           sizeChart={sizeChart}
           setLine={setLine}
+          initialSize={requestedSize}
           restoreChoice={!(requestedColor && colorOptions?.includes(requestedColor))}
         />
       </div>

@@ -1,14 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import sharp from "sharp";
 import { getAllProducts } from "@/app/lib/catalog";
-import { buildChatGptFeedJsonl, CHATGPT_FEED_PATH, chatGptFeedRows, type ChatGptFeedRow } from "@/app/lib/chatgpt-feed";
+import {
+  buildChatGptFeedJsonl,
+  CHATGPT_FEED_PATH,
+  chatGptFeedItems,
+  chatGptFeedRows,
+  type ChatGptFeedRow,
+} from "@/app/lib/chatgpt-feed";
 import { isFairMade, listedForAgents } from "@/app/lib/fair-made";
-import { googleFeedItems } from "@/app/lib/google-feed";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS } from "@/app/lib/shipping";
 import { SITE_URL } from "@/app/lib/site";
 import { sizesOnSale } from "@/app/lib/sizes";
 import { quoteStoreCheckout } from "@/app/lib/store-checkout";
 import { GET as chatGptFeed } from "@/app/api/feed/chatgpt.jsonl/route";
+import { checkFeedPhotos, copyPath, jpegCopy } from "../scripts/make-feed-photos";
 
 /*
  * The ChatGPT feed must meet OpenAI's product feed format
@@ -65,11 +73,11 @@ function variantOf(row: ChatGptFeedRow) {
   return (size && inColor.find((node) => optionOf(node, "size") === size)) || inColor.find((node) => node.availableForSale) || inColor[0];
 }
 
-test("the feed has a row for every colour and size the Google feed lists, and no more", () => {
+test("the feed has a row for every colour and size the Google feed lists, drawn mockups kept, and no more", () => {
   assert.ok(rows.length > 100, `${rows.length} rows`);
   assert.deepEqual(
     rows.map((row) => row.item_id),
-    googleFeedItems().map((item) => item.id)
+    chatGptFeedItems().map((item) => item.id)
   );
 });
 
@@ -86,7 +94,7 @@ test("every row carries each field OpenAI requires, with a value OpenAI accepts"
     assert.ok(row.description.length > 0 && row.description.length <= 5000, `${row.title}: description fits 5000 characters`);
     assert.ok(!/<[^>]+>/.test(row.description), `${row.title}: description is plain text`);
     assert.doesNotMatch(row.description, /[a-z][.!?][A-Z]/, `${row.title}: sentences keep their spaces`);
-    assert.match(row.url, /^https:\/\/[^/]+\/products\/[a-z0-9-]+\?color=[^&]+$/, `${row.title}: url`);
+    assert.match(row.url, /^https:\/\/[^/]+\/products\/[a-z0-9-]+\?color=[^&]+(&size=[^&]+)?$/, `${row.title}: url`);
     assert.ok(row.url.startsWith(`${SITE_URL}/products/${productOf(row)!.handle}?color=`), `${row.title}: url is its own page`);
     assert.match(row.image_url, /^https:\/\/\S+$/, `${row.title}: image_url`);
     assert.ok(Array.isArray(row.additional_image_urls), `${row.title}: additional_image_urls is an array`);
@@ -226,4 +234,60 @@ test("the route serves JSONL: one row per line, each a JSON object, the file end
     assert.ok(!Array.isArray(parsed));
     assert.deepEqual(parsed, rows[index]);
   });
+});
+
+/** The file a shop photo URL serves, under public/. */
+const servedFile = (url: string) => `public${new URL(url).pathname}`;
+
+test("every photo is a JPEG or PNG, the formats OpenAI names, and the file it links is that format", async () => {
+  const files = new Set(rows.flatMap((row) => [row.image_url, ...row.additional_image_urls]).map(servedFile));
+  for (const file of files) {
+    assert.match(file, /\.(jpg|png)$/, `${file}: JPEG or PNG`);
+    assert.ok(fs.existsSync(file), `${file}: the file is there`);
+    const { format } = await sharp(file).metadata();
+    assert.equal(format, file.endsWith(".png") ? "png" : "jpeg", `${file}: its bytes are ${format}`);
+  }
+});
+
+test("each WebP photo is shown as its own JPEG copy, at the size Google's feed gives it; Google's feed keeps the WebP", async () => {
+  const items = chatGptFeedItems();
+  assert.equal(items.length, rows.length);
+  const checked = new Set<string>();
+  for (const [index, row] of rows.entries()) {
+    const item = items[index];
+    const pairs = [[item.imageLink, row.image_url], ...item.additionalImageLinks.map((url, i) => [url, row.additional_image_urls[i]])];
+    assert.equal(row.additional_image_urls.length, item.additionalImageLinks.length, `${row.title}: same number of photos`);
+    for (const [google, chatGpt] of pairs) {
+      if (google.endsWith(".png")) {
+        assert.equal(chatGpt, google, `${row.title}: a PNG photo is shown as it is`);
+        continue;
+      }
+      const name = new URL(google).pathname.split("/").pop()!;
+      assert.equal(chatGpt, `${SITE_URL}/${copyPath(name).replace(/^public\//, "")}`, `${row.title}: ${name} shown as its JPEG copy`);
+      if (checked.has(name)) continue;
+      checked.add(name);
+      const [photo, copy] = await Promise.all([sharp(servedFile(google)).metadata(), sharp(servedFile(chatGpt)).metadata()]);
+      assert.deepEqual([copy.width, copy.height], [photo.width, photo.height], `${name}: the copy keeps the photo's size`);
+    }
+  }
+  assert.ok(checked.size > 0);
+});
+
+test("the JPEG copies are current: none missing, made from an older photo, or left over (else run npm run feed-photos)", () => {
+  assert.deepEqual(checkFeedPhotos("."), []);
+});
+
+test("a JPEG copy shows a see-through background as white", async () => {
+  const clear = await sharp({ create: { width: 8, height: 8, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).webp({ lossless: true }).toBuffer();
+  const copy = await jpegCopy(clear);
+  const { data, info } = await sharp(copy).raw().toBuffer({ resolveWithObject: true });
+  assert.equal(info.channels, 3);
+  assert.ok(data.every((level) => level >= 250), "white, not black");
+});
+
+test("chaos sell makes the JPEG copies with the phone copies, so a new product's photos reach the feed as JPEG", () => {
+  const publish = fs.readFileSync("scripts/chaos-monkeys/lib/publish.ts", "utf8");
+  const make = publish.slice(publish.indexOf("export async function makePhoneCopies("));
+  assert.ok(make.indexOf('"feed-photos"') > 0 && make.indexOf('"feed-photos"') < make.indexOf("\n}\n"));
+  assert.match(publish, /PHONE_PHOTO_PATHS = \[[^\]]*"public\/images\/feed-photos",\s*"app\/data\/feed-photos\.json"/);
 });

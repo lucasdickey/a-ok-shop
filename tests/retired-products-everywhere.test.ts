@@ -12,6 +12,7 @@ import { GET as mppProducts } from "@/app/api/mpp/products/route";
 import { GET as chatGptFeed } from "@/app/api/feed/chatgpt.jsonl/route";
 import { GET as productsFeed } from "@/app/api/feed/products.json/route";
 import { GET as googleFeed } from "@/app/api/feed/google.xml/route";
+import { GET as microsoftFeed } from "@/app/api/feed/microsoft.xml/route";
 import { GET as imageSitemap } from "@/app/sitemap-images.xml/route";
 import { GET as llmsTxt } from "@/app/llms.txt/route";
 import { GET as agentsMd } from "@/app/agents.md/route";
@@ -84,6 +85,7 @@ test("no agent catalog, feed, sitemap or Markdown page lists either", async () =
     ["/api/feed/chatgpt.jsonl", () => chatGptFeed()],
     ["/api/feed/products.json", () => productsFeed()],
     ["/api/feed/google.xml", () => googleFeed()],
+    ["/api/feed/microsoft.xml", () => microsoftFeed()],
     ["/sitemap-images.xml", () => imageSitemap()],
     ["/llms.txt", () => llmsTxt()],
     ["/agents.md", () => agentsMd()],
