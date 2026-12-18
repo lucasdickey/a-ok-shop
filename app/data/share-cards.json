@@ -60,6 +60,16 @@
       "photo": "/images/products/a-ok-backprop-tee-white.webp",
       "sizes": "S–2XL"
     },
+    "a-ok-black-box-tee": {
+      "file": "/images/share/a-ok-black-box-tee.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Black Box",
+      "line": "",
+      "price": "$30",
+      "photo": "/images/products/a-ok-black-box-tee-black.webp",
+      "sizes": "XS–2XL"
+    },
     "a-ok-blueprint-sweatshirt": {
       "file": "/images/share/a-ok-blueprint-sweatshirt.jpg",
       "width": 1200,
