@@ -146,8 +146,24 @@ export function shareCardMadeLine(placement: string | null | undefined): string 
   return placement === "embroidery_front" ? "Embroidered when you order" : "Printed when you order";
 }
 
-/** What a drawn card shows, as it was drawn: `sizes` is the size range on its slip (shareCardSizeRange). */
-export type ShareCardRecord = { file: string; width: number; height: number; name: string; line: string; price: string; photo: string; sizes: string };
+/**
+ * What a drawn card shows, as it was drawn: `sizes` is the size range on its slip (shareCardSizeRange),
+ * `photoHash` a fingerprint of the photo file's bytes (scripts/share-photo-hash.ts). A photo replaced
+ * under the same name keeps its path, so only the fingerprint shows the card is out of date: the shop
+ * test compares it, not this file, so serving a page never reads a photo. Cards left in place for
+ * products no longer on sale were drawn before fingerprints were kept, and have none.
+ */
+export type ShareCardRecord = {
+  file: string;
+  width: number;
+  height: number;
+  name: string;
+  line: string;
+  price: string;
+  photo: string;
+  photoHash?: string;
+  sizes: string;
+};
 
 const CARDS = (shareCards as { cards: Record<string, ShareCardRecord> }).cards;
 
