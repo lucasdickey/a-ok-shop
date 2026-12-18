@@ -63,8 +63,15 @@ const NAMED_JOIN_CODES: Record<string, string> = {
   UnderBar: "_",
 };
 
-/** An HTML code: named ("&ndash;"), decimal ("&#8211;") or hex ("&#x2013;"). */
-const HTML_CODE = /&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([A-Za-z][A-Za-z0-9]*));?/g;
+/** An HTML code: named ("&ndash;"), decimal ("&#8211;") or hex ("&#x2013;"), and whether a semicolon closes it. */
+const HTML_CODE = /&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([A-Za-z][A-Za-z0-9]*))(;?)/g;
+
+/**
+ * The space and dash codes a browser reads with no semicolon, even glued to the next letter
+ * ("Twelve&nbspMonkeys" shows as "Twelve Monkeys"): the only two of them on HTML's short list of
+ * old codes that need none.
+ */
+const LEGACY_JOIN_CODE = /^(nbsp|shy)/;
 
 /**
  * Writes out the HTML codes for spaces, hyphens and dashes ("Pac&ndash;Man", "Twelve&nbsp;Monkeys",
@@ -72,10 +79,15 @@ const HTML_CODE = /&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([A-Za-z][A-Za-z0-9]*));?/g;
  * codes ("&amp;", "&copy;") stay as written, and so does a code written out as text ("&amp;ndash;").
  */
 function withJoinCodesWrittenOut(text: string): string {
-  return text.replace(HTML_CODE, (code, decimal?: string, hex?: string, name?: string) => {
+  return text.replace(HTML_CODE, (code, decimal?: string, hex?: string, name?: string, semicolon = "") => {
     let char: string | undefined;
     if (name !== undefined) {
-      char = Object.hasOwn(NAMED_JOIN_CODES, name) ? NAMED_JOIN_CODES[name] : undefined;
+      if (Object.hasOwn(NAMED_JOIN_CODES, name)) {
+        char = NAMED_JOIN_CODES[name];
+      } else {
+        const legacy = name.match(LEGACY_JOIN_CODE)?.[1];
+        if (legacy) return NAMED_JOIN_CODES[legacy] + name.slice(legacy.length) + semicolon;
+      }
     } else {
       const point = decimal !== undefined ? Number.parseInt(decimal, 10) : Number.parseInt(hex ?? "", 16);
       char = point <= 0x10ffff ? String.fromCodePoint(point) : undefined;
@@ -83,6 +95,26 @@ function withJoinCodesWrittenOut(text: string): string {
     return char !== undefined && JOIN_CHAR.test(char) ? char : code;
   });
 }
+
+/**
+ * A JavaScript escape: "\u0050", "\u{50}" or "\x50", after an even number of backslashes, so an
+ * escaped backslash ("\\u0050", which shows as the text "\u0050") is left as written.
+ */
+const JS_ESCAPE = /(?<!\\)((?:\\\\)*)\\(?:u([0-9a-fA-F]{4})|u\{([0-9a-fA-F]+)\}|x([0-9a-fA-F]{2}))/g;
+
+/**
+ * Writes out JavaScript escapes in strings ("P\u0061c-Man", "Pac\u2013Man", "\x4E\x69\x6B\x65"),
+ * as the page shows them, so a name spelled with them is caught like any other.
+ */
+function withEscapesWrittenOut(text: string): string {
+  return text.replace(JS_ESCAPE, (escape, backslashes: string, four?: string, braced?: string, two?: string) => {
+    const point = Number.parseInt(four ?? braced ?? two ?? "", 16);
+    return point <= 0x10ffff ? backslashes + String.fromCodePoint(point) : escape;
+  });
+}
+
+/** A text as a reader sees it: JavaScript escapes, then HTML codes for spaces and dashes, written out. */
+const asShown = (text: string) => withJoinCodesWrittenOut(withEscapesWrittenOut(text));
 
 /** Builds a name pattern from its parts, with JOIN between them. */
 const parts = (...words: string[]) => words.join(JOIN);
@@ -138,9 +170,9 @@ const SENTENCE_START = /(^|[.!?:;"“'‘(\[>•·|—–])\s*$/;
  */
 const PUBLIC_ONLY_NAMES = new RegExp(String.raw`\b(OpenAI|${parts("Chat", "GPT")}|${parts("GPT", String.raw`\d\w*`)})`, "i");
 
-/** The first other company's name in a text, or undefined. HTML codes for spaces and dashes count as written out. */
+/** The first other company's name in a text, or undefined. Escapes and HTML codes count as written out. */
 function otherBrandIn(written: string, extra?: RegExp): string | undefined {
-  const text = withJoinCodesWrittenOut(written);
+  const text = asShown(written);
   const name =
     text.match(NAMES)?.[0] ?? text.match(TITLED_NAMES)?.[0] ?? (extra ? text.match(extra)?.[0] : undefined);
   if (name) return name;
@@ -288,6 +320,46 @@ test("the matcher catches names whose dashes or spaces are HTML codes, and leave
   }
 });
 
+test("the matcher catches names spelled with JavaScript escapes or a loose &nbsp, and leaves look-alikes alone", () => {
+  for (const text of [
+    // JavaScript escapes in a string, for a letter, the whole name or the dash between its parts.
+    'title: "P\\u0061c-Man maze"',
+    'title: "\\u0050\\u0061\\u0063\\u002D\\u004D\\u0061\\u006E"',
+    'title: "Pac\\u2013Man"',
+    'title: "Pac\\u{2013}Man"',
+    'title: "Twelve\\u00A0Monkeys"',
+    "copy: '\\x4E\\x69\\x6B\\x65 drop'",
+    'copy: "Air\\u00a0Jordans"',
+    'copy: "\\\\\\u0050ac-Man"', // an escaped backslash, then an escape: the name is still shown
+    'blurb: "Pac\\u0026ndash;Man"', // an escape that spells out an HTML code
+    'blurb: "the Bard in \\u0053upreme hoodies"',
+    // A no-break space or soft hyphen code with no semicolon, glued to the next word.
+    "Homage to Twelve&nbspMonkeys.",
+    "a Pac&nbspMan nod",
+    "a Donkey&nbspKong barrel",
+    "a Pac&shyMan nod",
+    "Twelve&nbspMonkeys&nbsp;tee",
+    "a Pac&nbsp;&nbspMan nod",
+  ]) {
+    assert.ok(otherBrandIn(text), `"${text}" is caught`);
+  }
+  assert.ok(otherBrandIn('drawn by "Chat\\u0047PT"', PUBLIC_ONLY_NAMES), "an escaped chatbot name is caught in public/");
+  assert.ok(PARTISAN_SLOGANS.test(asShown("Make&nbspAmerica")), "a loose &nbsp in the slogan is caught");
+  assert.ok(PARTISAN_SLOGANS.test(asShown('"\\u004Dake America"')), "an escaped slogan is caught");
+  for (const text of [
+    'label: "\\\\u0050ac-Man"', // an escaped backslash: the page shows the text "\u0050ac-Man"
+    'pattern: /[\\u0000-\\u001f]/',
+    'quote: "it\\u2019s a retro maze chase"',
+    "twelve&nbspmonkeys at twelve&nbspkeyboards",
+    "supreme&nbspcomfort",
+    "a donkey&shyking",
+    "Pac&nbspy;Man", // "&nbsp" then "y;": the name is not there
+    "Pac&ndashMan", // no semicolon, and not one of the old codes a browser reads without one
+  ]) {
+    assert.equal(otherBrandIn(text, PUBLIC_ONLY_NAMES), undefined, `"${text}" is left alone`);
+  }
+});
+
 test("the README and the catalog name no other company's brand", () => {
   for (const path of ["README.md", "product-catalog.json"]) {
     assert.equal(otherBrandIn(readFileSync(path, "utf8")), undefined, `${path} names another brand`);
@@ -337,7 +409,7 @@ const PARTISAN_SLOGANS = /\bMAGA\b|\bMake\s+America\b/i;
 
 test("the matcher catches the campaign slogan, and leaves the shop's own America line alone", () => {
   for (const text of ["Step aside, MAGA.", "Slogan: “Make America Go MAS-OK”", "maga hats", "Make&nbsp;America"]) {
-    assert.ok(PARTISAN_SLOGANS.test(withJoinCodesWrittenOut(text)), `"${text}" is caught`);
+    assert.ok(PARTISAN_SLOGANS.test(asShown(text)), `"${text}" is caught`);
   }
   for (const text of ["A-OK For America", "/images/products/make-america-go-a-ok-0.png", "Go MAS-OK", "magazine"]) {
     assert.equal(PARTISAN_SLOGANS.test(text), false, `"${text}" is left alone`);
@@ -353,7 +425,7 @@ test("the README, the catalog, app/ and public/ carry no partisan slogan", () =>
   ];
   assert.ok(files.includes(join("public", "design-concepts", "round-five-data.js")), "the mockups' product copy is read");
   for (const path of files) {
-    const text = withJoinCodesWrittenOut(readFileSync(path, "utf8"));
+    const text = asShown(readFileSync(path, "utf8"));
     assert.equal(text.match(PARTISAN_SLOGANS)?.[0], undefined, `${path} carries a partisan slogan`);
   }
 });
