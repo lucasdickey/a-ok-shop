@@ -2,7 +2,7 @@ import Link from "next/link";
 import ProductCard from "@/app/components/product/ProductCard";
 import { toCardProduct } from "@/app/lib/card-product";
 import { europeAlsoSentence, openEuropeCountries } from "@/app/lib/europe";
-import { fairMadeLine } from "@/app/lib/fair-made";
+import { fairMadeLine, fairMakersFact, listWords } from "@/app/lib/fair-made";
 import { PRESS_DESCRIPTION, PRESS_PATH, PRESS_SOURCE_TAG, PRESS_TITLE, pressAiPhotoNote, pressMakers, pressPhotoLabel, pressSections } from "@/app/lib/press";
 import { shareMetadata } from "@/app/lib/share";
 import { SHIPPING_REGION } from "@/app/lib/shipping";
@@ -30,6 +30,7 @@ export default function PressPage() {
   const sections = pressSections();
   const makers = pressMakers(sections);
   const fairMade = fairMadeLine();
+  const makersFact = fairMakersFact();
   const wallpaperCount = wallpapersOnSale().length;
   let position = 0;
 
@@ -160,16 +161,10 @@ export default function PressPage() {
                   : "A few pieces don't ship to Canada; each product page says which."}
                 {europeAlsoSentence() ? ` ${europeAlsoSentence()}` : ""}
               </li>
-              {makers.length > 0 ? (
+              {makersFact ? (
                 <li>
-                  The shirts on this page are printed on garments from makers that an independent labour group lists:{" "}
-                  {makers.map(({ maker, listedBy }, i) => (
-                    <span key={maker}>
-                      {i > 0 ? "; " : null}
-                      {maker}, {listedBy}
-                    </span>
-                  ))}
-                  .
+                  {makersFact}
+                  {makers.length > 0 ? ` The shirts on this page are printed on ${listWords(makers.map(({ maker }) => maker))} garments.` : null}
                 </li>
               ) : null}
               <li>
