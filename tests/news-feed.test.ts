@@ -218,30 +218,64 @@ test("a design is dated by the day it went on sale, not the day its record was d
 });
 
 /**
- * The launch-day guard. onSaleDate() falls back to createdAt when a record has no publishedAt, and
- * createdAt is the drafting day: a drop held for the owner's pick merged without publishedAt would show
- * in the feed as days-old news (as Refusal, Distilled, Backprop and Bubble did, drafted 8 Dec, on sale
- * 14 Dec). So every product on sale must say when it went on sale, and not before its record was
- * written. Archived products are off sale and not judged.
+ * Records written from this moment on must go on sale strictly after they were written. A record is
+ * always written before the merge that puts it on sale, so an honest publishedAt is later than its
+ * createdAt; one equal to it was copied from the drafting day, as Refusal, Distilled, Backprop and
+ * Bubble's were (drafted 8 Dec, on sale 14 Dec, dated 8 Dec until #357). Older records were written and
+ * put on sale in one commit, or came from the shop's earlier platform, so their equal dates are true and
+ * kept as they are.
  */
-test("every product on sale has a publishedAt the feed can trust", () => {
-  const catalog = JSON.parse(readFileSync("product-catalog.json", "utf8")) as {
-    products: { edges: Array<{ node: { handle: string; createdAt: string; publishedAt?: string; archived?: boolean } }> };
-  };
-  const onSale = catalog.products.edges.map(({ node }) => node).filter((record) => !record.archived);
-  assert.ok(onSale.length > 0, "the catalog has products on sale");
+const LAUNCH_AFTER_DRAFT_FROM = "2026-12-01T00:00:00Z";
+
+type CatalogDates = { handle: string; createdAt: string; publishedAt?: string; archived?: boolean };
+
+/**
+ * Why a catalog's products on sale lack a launch day the news feed can trust, one line each; none when
+ * all is well. onSaleDate() falls back to createdAt, the drafting day, so a held drop merged without a
+ * true publishedAt would show in the feed as days-old news. Archived products are off sale and not judged.
+ */
+function launchDayProblems(records: CatalogDates[]): string[] {
   const howToFix =
     'Set "publishedAt" in its record in product-catalog.json to when it goes on sale: the time the merge that ' +
     "puts it on sale reaches main, in UTC (for example 2026-12-14T03:24:31Z). Leave createdAt as it is. For a " +
     "drop held for a pick, set it in that pull request right before it merges.";
-  for (const { handle, createdAt, publishedAt } of onSale) {
-    assert.ok(publishedAt, `${handle} is on sale with no publishedAt, so the news feed would date it by its drafting day (${createdAt}). ${howToFix}`);
-    assert.ok(!Number.isNaN(Date.parse(publishedAt)), `${handle}'s publishedAt "${publishedAt}" is not a date. ${howToFix}`);
-    assert.ok(
-      Date.parse(publishedAt) >= Date.parse(createdAt),
-      `${handle}'s publishedAt (${publishedAt}) is before its createdAt (${createdAt}); it can't go on sale before its record was written. ${howToFix}`
-    );
+  const problems: string[] = [];
+  for (const { handle, createdAt, publishedAt, archived } of records) {
+    if (archived) continue;
+    if (!publishedAt) {
+      problems.push(`${handle} is on sale with no publishedAt, so the news feed would date it by its drafting day (${createdAt}). ${howToFix}`);
+    } else if (Number.isNaN(Date.parse(publishedAt))) {
+      problems.push(`${handle}'s publishedAt "${publishedAt}" is not a date. ${howToFix}`);
+    } else if (Date.parse(publishedAt) < Date.parse(createdAt)) {
+      problems.push(`${handle}'s publishedAt (${publishedAt}) is before its createdAt (${createdAt}); it can't go on sale before its record was written. ${howToFix}`);
+    } else if (Date.parse(createdAt) >= Date.parse(LAUNCH_AFTER_DRAFT_FROM) && Date.parse(publishedAt) === Date.parse(createdAt)) {
+      problems.push(`${handle}'s publishedAt is its createdAt (${createdAt}), the day its record was drafted, not the day it went on sale. ${howToFix}`);
+    }
   }
+  return problems;
+}
+
+const catalogDates = (text: string): CatalogDates[] =>
+  (JSON.parse(text) as { products: { edges: Array<{ node: CatalogDates }> } }).products.edges.map(({ node }) => node);
+
+test("every product on sale has a publishedAt the feed can trust", () => {
+  const records = catalogDates(readFileSync("product-catalog.json", "utf8"));
+  assert.ok(records.some((record) => !record.archived), "the catalog has products on sale");
+  assert.deepEqual(launchDayProblems(records), []);
+});
+
+test("the launch-day guard catches a missing date and a date copied from the drafting day", () => {
+  const draft = { handle: "a-held-tee", createdAt: "2026-12-08T23:30:00.000Z" };
+  assert.equal(launchDayProblems([draft]).length, 1, "no publishedAt");
+  assert.equal(launchDayProblems([{ ...draft, publishedAt: "" }]).length, 1, "an empty publishedAt");
+  assert.equal(launchDayProblems([{ ...draft, publishedAt: "soon" }]).length, 1, "a publishedAt that isn't a date");
+  assert.equal(launchDayProblems([{ ...draft, publishedAt: "2026-12-07T00:00:00Z" }]).length, 1, "on sale before it was written");
+  // The 8 December mistake: the record's own drafting time copied into publishedAt (as the merch tool used to write it).
+  assert.match(launchDayProblems([{ ...draft, publishedAt: "2026-12-08T23:30:00Z" }])[0] ?? "", /is its createdAt/);
+  assert.deepEqual(launchDayProblems([{ ...draft, publishedAt: "2026-12-14T03:24:31Z" }]), [], "the merge time passes");
+  assert.deepEqual(launchDayProblems([{ ...draft, archived: true }]), [], "an archived product is off sale and not judged");
+  const october = { handle: "an-october-tee", createdAt: "2026-10-21T06:25:43.023Z" };
+  assert.deepEqual(launchDayProblems([{ ...october, publishedAt: october.createdAt }]), [], "older records written and put on sale in one commit keep their dates");
 });
 
 test("every page's head links the feed, so readers and browsers find it", () => {

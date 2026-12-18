@@ -310,7 +310,11 @@ export type CatalogNode = {
   availableForSale: boolean;
   createdAt: string;
   updatedAt: string;
-  publishedAt: string;
+  /**
+   * When it went on sale, which the news feed dates it by. Left out of a new record: it is set to the time of
+   * the merge that puts it on sale, in that pull request (the shop's tests fail until it is).
+   */
+  publishedAt?: string;
 };
 export type Catalog = { products: { edges: Array<Edge<CatalogNode>> } };
 
@@ -405,7 +409,6 @@ export function catalogNode(options: {
     availableForSale: true,
     createdAt: now,
     updatedAt: now,
-    publishedAt: now,
   };
 }
 
