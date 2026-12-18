@@ -3,7 +3,7 @@
     "edges": [
       {
         "node": {
-          "id": "gid://a-ok/Product/8940000000061",
+          "id": "gid://a-ok/Product/8940000000066",
           "handle": "a-ok-long-context-long-sleeve-tee",
           "title": "A-OK Long Context Long Sleeve Tee",
           "description": "Our Apes on Keys operator holds both ends of a long red scroll. The ends got read. The blank middle sags to the floor. The Long Context design on a Bella + Canvas 3501 long-sleeve tee in Black, Navy, Heather Grey and White.",
@@ -605,12 +605,12 @@
           "availableForSale": true,
           "createdAt": "2026-12-10T21:00:00.000Z",
           "updatedAt": "2026-12-10T21:00:00.000Z",
-          "publishedAt": "2026-12-10T21:00:00.000Z"
+          "publishedAt": "2026-12-18T15:47:10Z"
         }
       },
       {
         "node": {
-          "id": "gid://a-ok/Product/8940000000062",
+          "id": "gid://a-ok/Product/8940000000067",
           "handle": "a-ok-long-running-long-sleeve-tee",
           "title": "A-OK Long-Running Long Sleeve Tee",
           "description": "Our Apes on Keys operator as a pixel endless-runner sprite, 72 hours into the session with the stamina bar still full. The Long-Running design on a Bella + Canvas 3501 long-sleeve tee in Black, Navy and Red.",
@@ -1084,7 +1084,7 @@
           "availableForSale": true,
           "createdAt": "2026-12-10T21:00:00.000Z",
           "updatedAt": "2026-12-10T21:00:00.000Z",
-          "publishedAt": "2026-12-10T21:00:00.000Z"
+          "publishedAt": "2026-12-18T15:47:10Z"
         }
       },
       {
@@ -1819,7 +1819,7 @@
           "availableForSale": true,
           "createdAt": "2026-12-10T21:00:00.000Z",
           "updatedAt": "2026-12-10T21:00:00.000Z",
-          "publishedAt": "2026-12-10T21:00:00.000Z"
+          "publishedAt": "2026-12-18T15:47:10Z"
         }
       },
       {
