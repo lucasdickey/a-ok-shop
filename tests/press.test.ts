@@ -5,9 +5,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type Stripe from "stripe";
 import sitemap from "@/app/sitemap";
-import { getAllProducts } from "@/app/lib/catalog";
+import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { NO_DELIVERY_TIME } from "@/app/lib/christmas-delivery";
-import { garmentFor, isFairMade } from "@/app/lib/fair-made";
+import { fairMadeLine, fairMakersFact, garmentFor, isFairMade } from "@/app/lib/fair-made";
 import { buildCheckoutLabels } from "@/app/lib/checkout-labels";
 import { ownerAlertEmail, toOrder } from "@/app/lib/paid-orders";
 import {
@@ -28,7 +28,7 @@ import {
   topicLineFor,
   withPressPhotos,
 } from "@/app/lib/press";
-import { MAKERS } from "@/app/lib/product-questions";
+import { LABOUR_GROUPS, MAKERS } from "@/app/lib/product-questions";
 import { isDrawnMockup } from "@/app/lib/google-feed";
 import { sizesOnSale } from "@/app/lib/sizes";
 import { SITE_LEGAL_NAME } from "@/app/lib/site-jsonld";
@@ -173,7 +173,83 @@ test("the makers named are the shop's own record for the shirts shown", () => {
   for (const { maker, listedBy } of makers) {
     assert.ok(Object.values(MAKERS).some((record) => record?.maker === maker && record.listedBy === listedBy), maker);
   }
-  assert.match(page, /\{maker\}, \{listedBy\}/);
+  // The box names them by name after the shop-wide makers line, which says what each labour group is.
+  assert.match(page, /The shirts on this page are printed on \$\{listWords\(makers\.map\(\(\{ maker \}\) => maker\)\)\} garments\./);
+});
+
+/** The makers the intro's fair-made line names: the record's makers that appear in it. */
+const makersIn = (line: string) =>
+  new Set(Object.values(MAKERS).flatMap((record) => (record && line.includes(record.maker) ? [record.maker] : [])));
+const occurrences = (text: string, part: string) => text.split(part).length - 1;
+
+test("Plain facts names every maker the intro names, and says what each labour group is once", () => {
+  const intro = fairMadeLine();
+  const fact = fairMakersFact();
+  assert.ok(intro && fact);
+  assert.deepEqual(makersIn(fact), makersIn(intro), fact);
+  assert.ok(makersIn(intro).has("Comfort Colors"), "the cap's maker is on sale today");
+  for (const { name, about } of Object.values(LABOUR_GROUPS)) {
+    assert.ok(occurrences(fact, about) <= 1, `${name}'s description is said once`);
+    assert.equal(occurrences(fact, about), occurrences(fact, name), `${name} is named once, with its description`);
+  }
+  assert.equal(
+    fact,
+    "Garment makers: Bella + Canvas and Gildan are member companies of the Fair Labor Association, an independent group " +
+      "that checks working conditions in its members' factories, and Comfort Colors is a Gildan brand."
+  );
+  // The page prints it from the shared rule, beside the intro's line, not a copy.
+  assert.match(page, /const makersFact = fairMakersFact\(\);/);
+  assert.match(page, /\{makersFact\}/);
+  assert.doesNotMatch(page, /\{listedBy\}/);
+});
+
+test("the group words are the record's own: each maker's line is built from them, and a brand is never called a member", () => {
+  for (const record of Object.values(MAKERS)) {
+    const { name, member, about } = LABOUR_GROUPS[record!.group];
+    const own = `${member} of ${name}, ${about}`;
+    if (!record!.brandOf) {
+      assert.equal(record!.listedBy, own, record!.maker);
+      continue;
+    }
+    assert.equal(record!.listedBy, `a ${record!.brandOf} brand, and ${record!.brandOf} is ${own}`, record!.maker);
+    // The company whose brand it is sits in the record as a member of the same group, not as another brand.
+    const company = Object.values(MAKERS).find((r) => r!.maker === record!.brandOf);
+    assert.ok(company && company.group === record!.group && !company.brandOf, record!.maker);
+  }
+  // A brand on sale without its company's own garments still names the company as the member.
+  const cap = all.filter((product) => product.handle === "a-ok-cap");
+  assert.equal(
+    fairMakersFact(cap),
+    "Garment makers: Comfort Colors is a Gildan brand, and Gildan is a member company of the Fair Labor Association, " +
+      "an independent group that checks working conditions in its members' factories."
+  );
+});
+
+test("Plain facts follows the catalog: a second labour group gets its own words once, and a count while a piece fails the check", () => {
+  // Read off-sale records as if back on sale: the Stanley/Stella hoodie, and the Cotton Heritage sweatshirt, whose maker is on no list.
+  const backOnSale = (handle: string) => {
+    const product = getProductByHandle(handle, { includeArchived: true })!;
+    return {
+      ...product,
+      variants: { ...product.variants, edges: product.variants.edges.map(({ node }) => ({ node: { ...node, availableForSale: true } })) },
+    };
+  };
+  const chaser = backOnSale("a-ok-operator-turnaround-hoodie");
+  const withChaser = [...all, chaser];
+  const fact = fairMakersFact(withChaser)!;
+  assert.deepEqual(makersIn(fact), makersIn(fairMadeLine(withChaser)!));
+  assert.match(
+    fact,
+    /; Stanley\/Stella is a member of Fair Wear, an independent group that checks working conditions in the factories that make its members' clothes\.$/
+  );
+  for (const { about } of Object.values(LABOUR_GROUPS)) assert.equal(occurrences(fact, about), 1);
+
+  const fuzzy = backOnSale("a-ok-fuzzy-spectrum-sweatshirt");
+  const withUnlisted = [...all, fuzzy];
+  const onSaleCount = withUnlisted.filter((p) => p.variants.edges.some(({ node }) => node.availableForSale)).length;
+  assert.match(fairMakersFact(withUnlisted)!, new RegExp(`^Garment makers for ${onSaleCount - 1} of the ${onSaleCount} pieces on sale: `));
+  assert.doesNotMatch(fairMakersFact(withUnlisted)!, /Cotton Heritage/);
+  assert.equal(fairMakersFact([fuzzy]), null);
 });
 
 test("each shirt's line is the one a topic page already gives it", () => {

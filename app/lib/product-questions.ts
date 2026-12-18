@@ -31,6 +31,29 @@ export type ProductQuestion = {
   link?: { href: string; label: string };
 };
 
+/** The independent labour groups whose lists MAKERS reads. */
+export type LabourGroup = "Fair Labor Association" | "Fair Wear";
+
+/**
+ * Each labour group as the makers' lines in MAKERS word it: its name in a sentence, what it calls one member and
+ * several, and what it does. tests/press.test.ts checks every listedBy is built from these words, so a line that
+ * names several makers at once (the press page's Plain facts) says the same as each maker's own line.
+ */
+export const LABOUR_GROUPS: Readonly<Record<LabourGroup, { name: string; member: string; members: string; about: string }>> = {
+  "Fair Labor Association": {
+    name: "the Fair Labor Association",
+    member: "a member company",
+    members: "member companies",
+    about: "an independent group that checks working conditions in its members' factories",
+  },
+  "Fair Wear": {
+    name: "Fair Wear",
+    member: "a member",
+    members: "members",
+    about: "an independent group that checks working conditions in the factories that make its members' clothes",
+  },
+};
+
 /**
  * The maker of each garment the shop prints on, and the independent labour group that lists that
  * maker (read on the groups' and makers' own pages, 9 December 2026; Comfort Colors, for the cap, on the
@@ -41,7 +64,18 @@ export type ProductQuestion = {
  * is on neither list.
  */
 export const MAKERS: Readonly<
-  Partial<Record<GarmentKey, { maker: string; listedBy: string; group: "Fair Labor Association" | "Fair Wear" }>>
+  Partial<
+    Record<
+      GarmentKey,
+      {
+        maker: string;
+        listedBy: string;
+        group: LabourGroup;
+        /** The member company whose brand this maker is, when the group lists the maker under it. */
+        brandOf?: string;
+      }
+    >
+  >
 > = {
   bc3001: {
     maker: "Bella + Canvas",
@@ -61,6 +95,7 @@ export const MAKERS: Readonly<
   ccCap: {
     maker: "Comfort Colors",
     group: "Fair Labor Association",
+    brandOf: "Gildan",
     listedBy:
       "a Gildan brand, and Gildan is a member company of the Fair Labor Association, an independent group that checks working conditions in its members' factories",
   },
