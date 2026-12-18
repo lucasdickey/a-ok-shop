@@ -217,6 +217,33 @@ test("a design is dated by the day it went on sale, not the day its record was d
   assert.equal(onSaleDate(unknown), unknown.createdAt, "with no record, the date is createdAt");
 });
 
+/**
+ * The launch-day guard. onSaleDate() falls back to createdAt when a record has no publishedAt, and
+ * createdAt is the drafting day: a drop held for the owner's pick merged without publishedAt would show
+ * in the feed as days-old news (as Refusal, Distilled, Backprop and Bubble did, drafted 8 Dec, on sale
+ * 14 Dec). So every product on sale must say when it went on sale, and not before its record was
+ * written. Archived products are off sale and not judged.
+ */
+test("every product on sale has a publishedAt the feed can trust", () => {
+  const catalog = JSON.parse(readFileSync("product-catalog.json", "utf8")) as {
+    products: { edges: Array<{ node: { handle: string; createdAt: string; publishedAt?: string; archived?: boolean } }> };
+  };
+  const onSale = catalog.products.edges.map(({ node }) => node).filter((record) => !record.archived);
+  assert.ok(onSale.length > 0, "the catalog has products on sale");
+  const howToFix =
+    'Set "publishedAt" in its record in product-catalog.json to when it goes on sale: the time the merge that ' +
+    "puts it on sale reaches main, in UTC (for example 2026-12-14T03:24:31Z). Leave createdAt as it is. For a " +
+    "drop held for a pick, set it in that pull request right before it merges.";
+  for (const { handle, createdAt, publishedAt } of onSale) {
+    assert.ok(publishedAt, `${handle} is on sale with no publishedAt, so the news feed would date it by its drafting day (${createdAt}). ${howToFix}`);
+    assert.ok(!Number.isNaN(Date.parse(publishedAt)), `${handle}'s publishedAt "${publishedAt}" is not a date. ${howToFix}`);
+    assert.ok(
+      Date.parse(publishedAt) >= Date.parse(createdAt),
+      `${handle}'s publishedAt (${publishedAt}) is before its createdAt (${createdAt}); it can't go on sale before its record was written. ${howToFix}`
+    );
+  }
+});
+
 test("every page's head links the feed, so readers and browsers find it", () => {
   const layout = readFileSync("app/layout.tsx", "utf8");
   assert.match(layout, /<link rel="alternate" type="application\/rss\+xml" title=\{NEWS_FEED_TITLE\} href=\{`\$\{SITE_URL\}\$\{NEWS_FEED_PATH\}`\} \/>/);
