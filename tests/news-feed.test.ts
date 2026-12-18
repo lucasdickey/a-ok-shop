@@ -296,7 +296,7 @@ test("a design the tool sells straight to main carries a launch time the guard a
   assert.deepEqual(launchDayProblems([node]), []);
 
   // Even on a clock that hasn't moved, the launch time is later than the drafting time.
-  const sameMoment = { handle: "a-ok-same-moment-tee", createdAt };
+  const sameMoment: { handle: string; createdAt: string; publishedAt?: string } = { handle: "a-ok-same-moment-tee", createdAt };
   putOnSale(sameMoment, createdAt);
   assert.ok(Date.parse(sameMoment.publishedAt!) > Date.parse(createdAt));
   assert.deepEqual(launchDayProblems([sameMoment]), []);

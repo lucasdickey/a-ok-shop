@@ -384,7 +384,7 @@ test("it offers no photo of a person whose origin no record states, and the prod
   // stay off the page. These six have no record either way, so their shirts are shown with their artwork alone.
   const offered = new Set(pressSections().flatMap((section) => section.items.flatMap((item) => item.product.images.edges.map(({ node }) => node.url))));
   assert.equal(PRESS_UNRECORDED_PHOTOS.size, 6);
-  for (const url of PRESS_UNRECORDED_PHOTOS) {
+  for (const url of Array.from(PRESS_UNRECORDED_PHOTOS)) {
     assert.ok(!offered.has(url), `${url} is offered on the press page`);
     // Each is still a photo of a pick in the catalog, so the list can't go stale and hide nothing.
     const owner = PRESS_PICK_HANDLES.map((handle) => onSale.get(handle)).find((product) => product?.images.edges.some(({ node }) => node.url === url));
