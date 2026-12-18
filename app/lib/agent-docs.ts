@@ -247,7 +247,7 @@ ${sections.join("\n\n")}
 - [Returns policy](${SITE_URL}/returns)
 - [Terms](${SITE_URL}/terms)
 - [Privacy](${SITE_URL}/privacy)
-- [The game](${SITE_URL}/game): a Pac-Man and Snake mashup; winners get a discount code
+- [The game](${SITE_URL}/game): a retro maze chase (dodge the apes, grab the UBI credits); winners get a discount code
 - [Art archive](${SITE_URL}/gallery)
 `;
 }

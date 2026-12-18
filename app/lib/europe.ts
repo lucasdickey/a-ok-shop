@@ -263,13 +263,15 @@ export const EUROPE_COLORS: Readonly<Record<string, readonly string[]>> = {
   "a-ok-auto-compact-tee": ["Black", "White", "Navy"],
   "a-ok-long-running-tee": ["Red", "Green", "Black", "White", "Navy"],
   "a-ok-full-pads-tee": ["Red", "Yellow", "Green", "White"],
-  "a-ok-sovereign-tee": ["Red", "Yellow", "White"],
+  "a-ok-sovereign-tee": ["Red", "Yellow", "White", "Black"],
   // The next drop: Bella + Canvas 3001 and Gildan 18500 variants already read for Europe. Backprop's
   // Bone (3001 Heather Natural) wasn't read, so it stays out.
   "a-ok-refusal-tee": ["Green", "Red", "Black", "Navy"],
   "a-ok-distilled-tee": ["Red", "Green", "White"],
   "a-ok-backprop-tee": ["White"],
   "a-ok-bubble-hoodie": ["Bone", "White"],
+  // Self-Replicating (18 Dec 2026): 3001 White and Black, the same variants as the tees above.
+  "a-ok-self-replicating-tee": ["White", "Black"],
   // The January drop: Bella + Canvas 3001 White and Yellow, variants already read for Europe.
   "a-ok-cron-job-tee": ["White", "Yellow"],
   "a-ok-ape-in-the-middle-tee": ["White"],

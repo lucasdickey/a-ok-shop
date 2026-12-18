@@ -67,12 +67,12 @@ export default function MonkeyTheorem() {
           <span className="font-bold text-primary">The E/ACC Monkey Theorem</span> states that if you give an
           infinite number of AI models an infinite amount of compute, they will eventually generate every
           possible text, image, video, and piece of code – including all of Shakespeare&apos;s works, their
-          various HBO adaptations, and at least 47 different AI-generated musicals where Hamlet raps.
+          various anime adaptations, and at least 47 different AI-generated musicals where Hamlet raps.
         </p>
         <div data-diff className="diff-add mb-4 border-l-4 border-dark p-3">
           <p className="micro mb-1 text-[10px]">+ Added in PR #238 (Oct 2025)</p>
           <p>
-            Since the Q3 2025 introduction of Anthropic&apos;s Claude Haiku and OpenAI&apos;s GPT-5-mini,
+            Since the Q3 2025 arrival of a dozen small, cheap &quot;mini&quot; models,
             we&apos;ve observed a 300% increase in AI-generated Shakespearean sonnets about blockchain
             technology. The new multimodal capabilities have also resulted in an explosion of AI-generated
             Renaissance paintings featuring historical figures wearing VR headsets and &quot;Web3
@@ -82,7 +82,7 @@ export default function MonkeyTheorem() {
         <p data-diff className="diff-del mb-4">
           <del className="diff-strike">
             However, they&apos;ll also generate an infinite number of hallucinated Shakespeare quotes about
-            cryptocurrency, several million images of the Bard wearing Supreme hoodies, and countless variations
+            cryptocurrency, several million images of the Bard wearing AI-made hoodies, and countless variations
             of &quot;To yeet or not to yeet.&quot; The models will perpetually insist they&apos;re unsure about
             events after their training cutoff date&quot; even when discussing events from the 16th century.
           </del>
@@ -91,7 +91,7 @@ export default function MonkeyTheorem() {
           <p className="micro mb-1 text-[10px]">+ Replaced in PR #238 (Oct 2025)</p>
           <p>
             However, they&apos;ll also generate an infinite number of hallucinated Shakespeare quotes about
-            cryptocurrency, several million images of the Bard wearing Supreme hoodies, and countless variations
+            cryptocurrency, several million images of the Bard wearing AI-made hoodies, and countless variations
             of &quot;To yeet or not to yeet.&quot; Despite the late 2025 introduction of &quot;temporal
             awareness&quot; features, the models still perpetually insist they&apos;re &quot;unsure about
             events after their training cutoff date&quot; even when discussing events from the 16th century or

@@ -19,6 +19,7 @@ import {
   presetPickSize,
 } from '@/app/lib/goes-with-card';
 import { cartLineHandle } from '@/app/lib/monthly-deal';
+import { addingToSets, setOfferLine } from '@/app/lib/sets';
 import { sizesInColor } from '@/app/lib/sizes';
 import { isUsOnly, usOnlyPlace } from '@/app/lib/us-only';
 
@@ -58,7 +59,7 @@ export default function FreeShippingPick({
   express?: boolean;
   onState?: (state: SuggestionState) => void;
 }) {
-  const { cart, subtotal, isOpen, addToCart, closeCart } = useCart();
+  const { cart, subtotal, isOpen, addToCart, closeCart, setKinds, setSaving } = useCart();
   const { country, known: countryKnown } = useVisitorCountryLookup();
   const subtotalCents = toCents(subtotal);
   const wanted =
@@ -133,7 +134,22 @@ export default function FreeShippingPick({
   const canAdd = Boolean(variant);
 
   const price = formatCents(pick.priceCents);
-  const left = freeShippingProgress(subtotalCents + pick.priceCents).remainingCents;
+  // A tee that makes a set with a tee or the cap in the cart says so, as the cap's line does (app/lib/sets.ts).
+  // The sum below is at set prices, as checkout charges them; a set always reaches free shipping.
+  const pickKind = setKinds[pick.handle];
+  const sets = pickKind
+    ? addingToSets(
+        cart.map((item) => ({
+          kind: item.handle ? setKinds[item.handle] : undefined,
+          unitCents: Math.round(item.price * 100),
+          quantity: item.quantity,
+        })),
+        pickKind,
+        pick.priceCents
+      )
+    : null;
+  const addedSavingCents = sets ? sets.savingCents - setSaving.cents : 0;
+  const left = freeShippingProgress(subtotalCents + pick.priceCents - addedSavingCents).remainingCents;
 
   const add = () => {
     if (!variant) return;
@@ -162,6 +178,7 @@ export default function FreeShippingPick({
           </Link>{' '}
           (<span className="font-mono">{price}</span>)
           {left === 0 ? ' and this order ships free.' : ` and you are ${formatCents(left)} from free shipping.`}
+          {sets?.partner && ` ${setOfferLine(sets.partner)}`}
         </p>
         <div className="mt-1.5 flex items-center gap-2">
           {needsSize && (

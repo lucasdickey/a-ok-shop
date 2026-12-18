@@ -4,11 +4,13 @@ import type Stripe from "stripe";
 import { findCatalogVariant, getAllProducts, getProductByHandle, type SimpleProduct } from "@/app/lib/catalog";
 import { isFairMade } from "@/app/lib/fair-made";
 import {
+  addingToSets,
   cartSetLine,
   itemsInSets,
   joinsASet,
   productSetLine,
   setSaving,
+  setOfferLine,
   setUnitCents,
   SET_PERCENT_OFF,
   type SetKind,
@@ -172,6 +174,47 @@ describe("the set rule", () => {
     assert.equal(joinsASet(oneTee, "tee", 3000), true);
     assert.equal(joinsASet([], "cap", 3200), false);
     assert.equal(joinsASet([{ kind: "tee" as SetKind, unitCents: 3000, quantity: 2 }], "cap", 3200), false);
+  });
+
+  it("tells a suggestion what its item pairs with, and the saving once it is in", () => {
+    const tee = (unitCents: number, quantity = 1) => ({ kind: "tee" as SetKind, unitCents, quantity });
+    const cap = { kind: "cap" as SetKind, unitCents: 3200, quantity: 1 };
+    // A tee added to a lone tee or a lone cap makes a set: 10% off both.
+    assert.deepEqual(addingToSets([tee(3000)], "tee", 3000), { partner: "tee", savingCents: 600 });
+    assert.deepEqual(addingToSets([cap], "tee", 3000), { partner: "cap", savingCents: 620 });
+    // No set: an empty cart, a cart whose tees are already a set, a tee and the cap already a set,
+    // and an item in no set (a hoodie) beside a tee.
+    assert.deepEqual(addingToSets([], "tee", 3000), { partner: null, savingCents: 0 });
+    assert.deepEqual(addingToSets([tee(3000, 2)], "tee", 3000), { partner: null, savingCents: 600 });
+    assert.deepEqual(addingToSets([tee(3000), cap], "tee", 3000), { partner: null, savingCents: 620 });
+    assert.deepEqual(addingToSets([{ kind: undefined, unitCents: 4500, quantity: 1 }], "tee", 3000), {
+      partner: null,
+      savingCents: 0,
+    });
+    // The saving is the cart's whole saving after the add, as the cart's subtotal takes it off.
+    const after = addingToSets([tee(3000, 3)], "tee", 3000);
+    assert.equal(after.partner, "tee");
+    assert.equal(after.savingCents, setSaving([tee(3000, 4)]).cents);
+    assert.equal(setOfferLine("tee"), `With your tee it's a set: ${SET_PERCENT_OFF}% off both.`);
+    assert.equal(setOfferLine("cap"), `With your cap it's a set: ${SET_PERCENT_OFF}% off both.`);
+  });
+
+  it("keeps a set tee suggestion's free-shipping promise at set prices", () => {
+    // The cheapest set tee with the cheapest partner, both at set prices, still reaches free shipping.
+    const kinds = setKindsByHandle();
+    const cents = (kind: SetKind) =>
+      Math.min(
+        ...getAllProducts()
+          .filter((product) => kinds[product.handle] === kind)
+          .map((product) => Math.round(parseFloat(product.priceRange.minVariantPrice.amount) * 100))
+      );
+    const tee = cents("tee");
+    for (const partner of ["tee", "cap"] as SetKind[]) {
+      const lines = [{ kind: partner, unitCents: cents(partner), quantity: 1 }];
+      const { partner: joined, savingCents } = addingToSets(lines, "tee", tee);
+      assert.equal(joined, partner);
+      assert.ok(cents(partner) + tee - savingCents >= FREE_SHIPPING_THRESHOLD_CENTS, partner);
+    }
   });
 
   it("speaks plainly: no timers, no pressure", () => {

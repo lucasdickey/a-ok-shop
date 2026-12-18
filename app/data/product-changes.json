@@ -13,7 +13,7 @@
   },
   "a-ok-ape-in-the-middle-tee": {
     "day": "2026-12-18",
-    "fingerprint": "9dee288670ce"
+    "fingerprint": "a67aa80e34a0"
   },
   "a-ok-auto-compact-tee": {
     "day": "2026-12-14",
@@ -26,6 +26,10 @@
   "a-ok-backprop-tee": {
     "day": "2026-12-14",
     "fingerprint": "978664f86a75"
+  },
+  "a-ok-black-box-tee": {
+    "day": "2026-12-18",
+    "fingerprint": "53e40cda0ee7"
   },
   "a-ok-blueprint-sweatshirt": {
     "day": "2026-12-15",
@@ -41,7 +45,7 @@
   },
   "a-ok-cron-job-tee": {
     "day": "2026-12-18",
-    "fingerprint": "10d76e2e29d6"
+    "fingerprint": "18e20934afa0"
   },
   "a-ok-deep-learning-tee": {
     "day": "2026-12-14",
@@ -163,6 +167,10 @@
     "day": "2026-12-14",
     "fingerprint": "ddf76f9a41d7"
   },
+  "a-ok-self-replicating-tee": {
+    "day": "2026-12-18",
+    "fingerprint": "6e5b9f54c40d"
+  },
   "a-ok-serverless-tee": {
     "day": "2026-12-14",
     "fingerprint": "b42f4f8ce16d"
@@ -180,8 +188,8 @@
     "fingerprint": "1b551ee91d16"
   },
   "a-ok-sovereign-tee": {
-    "day": "2026-12-14",
-    "fingerprint": "312a7cc457af"
+    "day": "2026-12-18",
+    "fingerprint": "3b40561e56b5"
   },
   "a-ok-temperature-zero-tee": {
     "day": "2026-10-08",

@@ -23,9 +23,9 @@ Two tin-can telephones, one string each, both running straight into the A-OK ape
 
 | Variant ID | Color | Size | Available |
 | --- | --- | --- | --- |
-| gid://a-ok/ProductVariant/47200000005040 | White | XS | no |
-| gid://a-ok/ProductVariant/47200000005041 | White | S | yes |
-| gid://a-ok/ProductVariant/47200000005042 | White | M | yes |
-| gid://a-ok/ProductVariant/47200000005043 | White | L | yes |
-| gid://a-ok/ProductVariant/47200000005044 | White | XL | yes |
-| gid://a-ok/ProductVariant/47200000005045 | White | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000006013 | White | XS | no |
+| gid://a-ok/ProductVariant/47200000006014 | White | S | yes |
+| gid://a-ok/ProductVariant/47200000006015 | White | M | yes |
+| gid://a-ok/ProductVariant/47200000006016 | White | L | yes |
+| gid://a-ok/ProductVariant/47200000006017 | White | XL | yes |
+| gid://a-ok/ProductVariant/47200000006018 | White | 2XL | yes |

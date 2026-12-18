@@ -24,15 +24,15 @@ A plain cuckoo clock strikes twelve and the A-OK ape bursts out of the little do
 
 | Variant ID | Color | Size | Available |
 | --- | --- | --- | --- |
-| gid://a-ok/ProductVariant/47200000005028 | White | XS | no |
-| gid://a-ok/ProductVariant/47200000005029 | White | S | yes |
-| gid://a-ok/ProductVariant/47200000005030 | White | M | yes |
-| gid://a-ok/ProductVariant/47200000005031 | White | L | yes |
-| gid://a-ok/ProductVariant/47200000005032 | White | XL | yes |
-| gid://a-ok/ProductVariant/47200000005033 | White | 2XL | yes |
-| gid://a-ok/ProductVariant/47200000005034 | Yellow | XS | no |
-| gid://a-ok/ProductVariant/47200000005035 | Yellow | S | yes |
-| gid://a-ok/ProductVariant/47200000005036 | Yellow | M | yes |
-| gid://a-ok/ProductVariant/47200000005037 | Yellow | L | yes |
-| gid://a-ok/ProductVariant/47200000005038 | Yellow | XL | yes |
-| gid://a-ok/ProductVariant/47200000005039 | Yellow | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000006001 | White | XS | no |
+| gid://a-ok/ProductVariant/47200000006002 | White | S | yes |
+| gid://a-ok/ProductVariant/47200000006003 | White | M | yes |
+| gid://a-ok/ProductVariant/47200000006004 | White | L | yes |
+| gid://a-ok/ProductVariant/47200000006005 | White | XL | yes |
+| gid://a-ok/ProductVariant/47200000006006 | White | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000006007 | Yellow | XS | no |
+| gid://a-ok/ProductVariant/47200000006008 | Yellow | S | yes |
+| gid://a-ok/ProductVariant/47200000006009 | Yellow | M | yes |
+| gid://a-ok/ProductVariant/47200000006010 | Yellow | L | yes |
+| gid://a-ok/ProductVariant/47200000006011 | Yellow | XL | yes |
+| gid://a-ok/ProductVariant/47200000006012 | Yellow | 2XL | yes |

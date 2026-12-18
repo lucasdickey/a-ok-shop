@@ -91,15 +91,17 @@ export type SizedProduct = {
 /**
  * The sizes a garment is on sale in, in any color: its blank's sizes less any size that is off sale
  * in every color, as checkout checks them. Empty for a product that takes no size. The agent pages,
- * /llms.txt and the share cards name these, so none offers a size that checkout refuses.
+ * /llms.txt and the share cards name these, so none offers a size that checkout refuses. Given a
+ * `color`, only the sizes on sale in that color (sizesInColor), as a share card names for the color
+ * its photo shows: White XS on the Bella + Canvas 3001 is off sale while Black XS sells.
  */
-export function sizesOnSale(product: SizedProduct): string[] {
+export function sizesOnSale(product: SizedProduct, color?: string | null): string[] {
   if (!isClothing(product.productType, product.tags ?? [])) return [];
   const variants = product.variants.edges.map(({ node }) => {
     const option = (name: string) => node.selectedOptions?.find((o) => o.name.toLowerCase() === name)?.value;
     return { color: option("color"), size: option("size"), available: node.availableForSale };
   });
-  return sizesInColor(getClothingSizes(product), variants);
+  return sizesInColor(getClothingSizes(product), variants, color);
 }
 
 /** What withSizesOnSale reads and returns: a sized product with its options and each variant's sale flag. */
