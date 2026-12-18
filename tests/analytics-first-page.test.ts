@@ -218,3 +218,16 @@ test("the thank-you and unsubscribe pages pass on only the site's address as ref
   }
   assert.match(read("app/gift/[ref]/share.ts"), /referrer: "no-referrer",/);
 });
+
+test("a visit from Google's free listings has Google's click id masked, and the shop's src tag kept", () => {
+  const record = firstVisitRecord(
+    "https://a-ok.ai/products/a-ok-long-context-tee?srsltid=AfmBOoq1Xy2Zclickid&src=team-check",
+    "https://www.google.com/"
+  );
+  assert.ok(record, "PostHog doesn't start on a page reached from a Google listing");
+  assert.ok(!JSON.stringify(record).includes("AfmBOoq1Xy2Zclickid"), "PostHog would keep Google's click id");
+  assert.equal(
+    record.props.$initial_current_url,
+    "https://a-ok.ai/products/a-ok-long-context-tee?srsltid=<masked>&src=team-check"
+  );
+});

@@ -1,6 +1,7 @@
 import { getAllProducts, getFeaturedProducts, getProductByHandle, getProductsByCategory, type SimpleProduct } from "@/app/lib/catalog";
 import { formatDropDate, getChaosMonkeys, getLatestDrop, type ChaosMonkey } from "@/app/lib/chaos-monkeys";
 import { absoluteUrl, SITE_URL } from "@/app/lib/site";
+import { noReturnsPolicyJsonLd } from "@/app/lib/site-jsonld";
 import { EXPRESS_COUNTRY, EXPRESS_SHIPPING_CENTS, FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_COUNTRIES, shipsNothing } from "@/app/lib/shipping";
 import { CLOTHING_SIZES, isClothing, showsOneSize, sizesInColor, sizesOnSale } from "@/app/lib/sizes";
 import { isUsOnly, usOnlyPlace } from "@/app/lib/us-only";
@@ -16,6 +17,7 @@ import {
 } from "@/app/lib/delivery-time";
 import { fairMakersWords, isFairMade } from "@/app/lib/fair-made";
 import { formatCents } from "@/app/lib/free-shipping";
+import { googleFeedItems, type GoogleFeedItem } from "@/app/lib/google-feed";
 import {
   EUROPE,
   europeCountriesFor,
@@ -212,7 +214,7 @@ export function buildLlmsTxt(): string {
 
   return `# A-OK
 
-> A-OK (Apes On Keys) sells nerd streetwear "for the confidently incorrect": print-on-demand tees and hoodies, plus Chaos Monkeys, a daily series of AI-made ape posters that shoppers can ask us to print. Prices are in US dollars, checkout runs on Stripe, and ${ordersShipTo()}.
+> A-OK (Apes On Keys) sells nerd streetwear "for the confidently incorrect": print-on-demand tees and hoodies, plus Chaos Monkeys, a series of AI-made ape posters, each dated, that shoppers can ask us to print. Prices are in US dollars, checkout runs on Stripe, and ${ordersShipTo()}.
 
 Every tee and hoodie is printed when it's ordered, ${clothingSizesWords()}, in the colors listed on its page. Because each item is made to order and we hold no stock, there are no returns or exchanges; an item that arrives damaged, misprinted or wrong is refunded when the buyer emails a photo of it.
 
@@ -282,7 +284,7 @@ All products: ${SITE_URL}/llms.txt
 
 ## Latest Chaos Monkeys${latest[0] ? ` (${formatDropDate(latest[0].date)})` : ""}
 
-A new batch of AI-made apes every day. Shoppers can ask us to print one as a tee.
+The newest apes in Chaos Monkeys, a series of AI-made ape posters. Shoppers can ask us to print one as a tee.
 
 ${latest.map(monkeyBlock).join("\n\n")}
 
@@ -297,7 +299,7 @@ export function buildChaosMonkeysMarkdown(): string {
   const monkeys = getChaosMonkeys();
   return `# Chaos Monkeys
 
-A daily series of AI-made ape posters from A-OK. ${monkeys.length} so far, newest first. Shoppers can ask us to print any of them as a tee with the "Print this" button on the page, or the \`request_print\` tool in a WebMCP browser.
+A series of AI-made ape posters from A-OK, each with the date it was published. ${monkeys.length} so far, newest first. Shoppers can ask us to print any of them as a tee with the "Print this" button on the page, or the \`request_print\` tool in a WebMCP browser.
 
 Web page: ${SITE_URL}/chaos-monkeys
 
@@ -417,14 +419,15 @@ function variantRows<V extends { color?: string }>(variants: readonly V[], color
   return variants.filter((v) => !v.color || colors.includes(v.color));
 }
 
-/** schema.org Product data for a product page, so search engines and agents read the price and stock. */
-export function buildProductJsonLd(product: SimpleProduct) {
-  const { price, currency, colors, images } = describeProduct(product);
-  const available = product.variants.edges.some(({ node }) => node.availableForSale);
+/**
+ * The shipping options and return policy of one offer: the product's, or one colour's (colors names it alone),
+ * at that offer's own price.
+ */
+function offerTerms(product: SimpleProduct, colors: readonly string[], priceCents: number) {
   // Canada too when any color on sale ships there (us-only.ts); the rate is the checkout's for this one item.
   const toCanada = colors.length > 0 ? colors.some((color) => !isUsOnly(product.handle, color)) : !isUsOnly(product.handle);
   const countries = SHIPPING_COUNTRIES.filter((country) => country === "US" || toCanada);
-  const shippingCents = Math.round(price * 100) >= FREE_SHIPPING_THRESHOLD_CENTS ? 0 : FLAT_SHIPPING_CENTS;
+  const shippingCents = priceCents >= FREE_SHIPPING_THRESHOLD_CENTS ? 0 : FLAT_SHIPPING_CENTS;
   // One entry per country, as Google takes one delivery time per entry (app/lib/delivery-time.ts).
   const homeShipping = countries.map((country) => ({
     "@type": "OfferShippingDetails",
@@ -456,37 +459,148 @@ export function buildProductJsonLd(product: SimpleProduct) {
     "@type": "OfferShippingDetails",
     shippingRate: {
       "@type": "MonetaryAmount",
-      value: (europeShippingCents(country, Math.round(price * 100)) / 100).toFixed(2),
+      value: (europeShippingCents(country, priceCents) / 100).toFixed(2),
       currency: "USD",
     },
     shippingDestination: [{ "@type": "DefinedRegion", addressCountry: country }],
     deliveryTime: deliveryTimeJsonLd(country),
   }));
   return {
-    "@context": "https://schema.org",
-    "@type": "Product",
+    // A download (shipsNothing) has no shipping rate or delivery time to give.
+    shippingDetails: shipsNothing(product) ? [] : [...homeShipping, ...expressShipping, ...europeShipping],
+    // Made to order, so no returns; an item that arrives damaged, misprinted or wrong is refunded on a photo (see /returns).
+    hasMerchantReturnPolicy: noReturnsPolicyJsonLd([...countries, ...europe]),
+  };
+}
+
+const IN_STOCK = "https://schema.org/InStock";
+const NEW_CONDITION = "https://schema.org/NewCondition";
+
+/**
+ * schema.org data for a product page, so search engines and agents read the price, stock and shipping.
+ *
+ * A product with items in Google's feed (app/lib/google-feed.ts) is a ProductGroup, as Google describes
+ * product variants chosen on one page: one variant per feed item, with the feed's own id as its sku, the
+ * feed's item_group_id as productGroupID, and the feed's link (the page with that colour and size chosen,
+ * ?color=Green&size=XS) as its offer's url. Merchant Center pairs a page's variant with a feed item by
+ * sku, so the shop's pages and feed items are read as the same products, not counted twice.
+ * Only the feed's items are listed: a colour Google's feed leaves out (shown only in a drawn mockup) is
+ * left out here too, so no variant names an id the feed doesn't have.
+ *
+ * A product with no feed items (a drawn-mockup-only one, or anything not apparel) stays one Product at its
+ * plain address, at its lowest price.
+ */
+export function buildProductJsonLd(product: SimpleProduct): ProductJsonLd | ProductGroupJsonLd {
+  const { price, currency, colors, images } = describeProduct(product);
+  const shared = {
     name: product.title,
     description: product.description.slice(0, 5000),
     url: productUrl(product.handle),
     image: images.slice(0, 10).map((image) => image.url),
     brand: { "@type": "Brand", name: "A-OK" },
-    ...(colors.length > 0 ? { color: colors.join(", ") } : {}),
-    offers: {
-      "@type": "Offer",
-      url: productUrl(product.handle),
-      price: price.toFixed(2),
-      priceCurrency: currency,
-      availability: available ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-      itemCondition: "https://schema.org/NewCondition",
-      // A download (shipsNothing) has no shipping rate or delivery time to give.
-      shippingDetails: shipsNothing(product) ? [] : [...homeShipping, ...expressShipping, ...europeShipping],
-      // Made to order, so no returns; an item that arrives damaged, misprinted or wrong is refunded on a photo (see /returns).
-      hasMerchantReturnPolicy: {
-        "@type": "MerchantReturnPolicy",
-        applicableCountry: [...countries, ...europe],
-        returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
-        url: `${SITE_URL}/returns`,
+  } as const;
+
+  const items = googleFeedItems([product]);
+  if (items.length === 0) {
+    const available = product.variants.edges.some(({ node }) => node.availableForSale);
+    return {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      ...shared,
+      ...(colors.length > 0 ? { color: colors.join(", ") } : {}),
+      offers: {
+        "@type": "Offer",
+        url: productUrl(product.handle),
+        price: price.toFixed(2),
+        priceCurrency: currency,
+        availability: available ? IN_STOCK : "https://schema.org/OutOfStock",
+        itemCondition: NEW_CONDITION,
+        ...offerTerms(product, colors, Math.round(price * 100)),
       },
-    },
+    };
+  }
+
+  const priceOf = new Map(product.variants.edges.map(({ node }) => [node.id, node.price]));
+  const varies = (pick: (item: GoogleFeedItem) => string | undefined) => new Set(items.map(pick)).size > 1;
+  const productGroupID = items[0].itemGroupId;
+  return {
+    "@context": "https://schema.org",
+    "@type": "ProductGroup",
+    ...shared,
+    productGroupID,
+    variesBy: [
+      ...(varies((item) => item.color) ? ["https://schema.org/color"] : []),
+      ...(varies((item) => item.size) ? ["https://schema.org/size"] : []),
+    ],
+    hasVariant: items.map((item) => {
+      // The feed only lists variants with a US dollar price, so the catalog's price is there.
+      const { amount, currencyCode } = priceOf.get(item.checkout.variantId)!;
+      const cents = Math.round(parseFloat(amount) * 100);
+      return {
+        "@type": "Product",
+        sku: item.id,
+        inProductGroupWithID: productGroupID,
+        name: item.title,
+        image: [item.imageLink, ...item.additionalImageLinks],
+        ...(item.color ? { color: item.color } : {}),
+        size: item.size,
+        offers: {
+          "@type": "Offer",
+          url: item.link,
+          price: (cents / 100).toFixed(2),
+          priceCurrency: currencyCode,
+          availability: IN_STOCK,
+          itemCondition: NEW_CONDITION,
+          ...offerTerms(product, item.color ? [item.color] : colors, cents),
+        },
+      };
+    }),
   };
+}
+
+/** One offer as a product page's search data gives it. */
+export type ProductOfferJsonLd = {
+  "@type": "Offer";
+  url: string;
+  price: string;
+  priceCurrency: string;
+  availability: string;
+  itemCondition: string;
+} & ReturnType<typeof offerTerms>;
+
+type SharedJsonLd = {
+  "@context": "https://schema.org";
+  name: string;
+  description: string;
+  url: string;
+  image: string[];
+  brand: { "@type": "Brand"; name: string };
+};
+
+/** A product with no colour and size items in Google's feed: one offer at its plain address. */
+export type ProductJsonLd = SharedJsonLd & { "@type": "Product"; color?: string; offers: ProductOfferJsonLd };
+
+/** One colour and size: a feed item. */
+export type ProductVariantJsonLd = {
+  "@type": "Product";
+  sku: string;
+  inProductGroupWithID: string;
+  name: string;
+  image: string[];
+  color?: string;
+  size: string;
+  offers: ProductOfferJsonLd;
+};
+
+/** A product whose colours and sizes are in Google's feed, one variant per feed item. */
+export type ProductGroupJsonLd = SharedJsonLd & {
+  "@type": "ProductGroup";
+  productGroupID: string;
+  variesBy: string[];
+  hasVariant: ProductVariantJsonLd[];
+};
+
+/** Every offer in a product page's search data: the product's one, or each variant's. */
+export function productJsonLdOffers(data: ProductJsonLd | ProductGroupJsonLd): ProductOfferJsonLd[] {
+  return data["@type"] === "Product" ? [data.offers] : data.hasVariant.map((variant) => variant.offers);
 }

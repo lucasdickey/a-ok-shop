@@ -116,6 +116,8 @@ import {
 /** The checkout this copy of the tool lives in; reference art is read from its public/ folder. */
 const CHECKOUT = path.resolve(TOOL_DIR, "..", "..");
 const BADGE = "images/a-ok-suprised.jpg";
+/** Each product's sitemap date, as `npm run product-dates` writes it (PRODUCT_CHANGES_FILE in app/lib/product-changes.ts). */
+const PRODUCT_DATES_PATH = "app/data/product-changes.json";
 const LAUNCHD_LABEL = "shop.a-ok.chaos-monkeys";
 const PLIST = path.join(os.homedir(), "Library", "LaunchAgents", `${LAUNCHD_LABEL}.plist`);
 const SKILL_TARGET = path.join(os.homedir(), ".claude", "skills", "chaos-monkeys", "SKILL.md");
@@ -1273,8 +1275,8 @@ async function printMerch(options: Options): Promise<void> {
 
 /**
  * Puts printed drafts on the shop: photos into public/images/products (with their phone-sized copies), products into
- * product-catalog.json, then a Stripe product with a price per variant, then lint, build, commit, push, and wait for
- * Vercel, like `ship`.
+ * product-catalog.json with their sitemap dates (app/data/product-changes.json), then a Stripe product with a price
+ * per variant, then lint, build, commit, push, and wait for Vercel, like `ship`.
  */
 async function sell(options: Options): Promise<void> {
   const ids = options.positional;
@@ -1371,6 +1373,12 @@ async function sell(options: Options): Promise<void> {
   try {
     // Phone-sized copies of the new photos go in the same commit; the build fails on a photo without current ones.
     paths.push(...(await makePhoneCopies()));
+    // So does each new product's sitemap date (app/data/product-changes.json): today, which is the day it goes live
+    // when this commit goes straight to main, as by default. The shop's tests fail a catalog change without it.
+    // Stripe's ids, added below, don't move it.
+    log("dating the new products for the sitemap…");
+    await runOrThrow("npm", ["run", "--silent", "product-dates"], { cwd: SITE_DIR, timeoutMs: 5 * 60_000 });
+    paths.push(PRODUCT_DATES_PATH);
     await verifySite();
     if (dryRun) {
       await discardChanges([IMAGE_DIR, PRODUCT_IMAGE_DIR]);

@@ -6,8 +6,10 @@ import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
 import { DATA_SCIENTISTS_PATH, dataScientistsSections } from "@/app/lib/data-scientist-gifts";
 import { GIFT_GUIDE_PATH, giftGuideSections, type GiftGuideSection } from "@/app/lib/gift-guide";
 import { LLM_SHIRTS_PATH, llmShirtsSections } from "@/app/lib/llm-shirts";
+import { productChangedDay } from "@/app/lib/product-changes";
 import { SITE_URL } from "@/app/lib/site";
 import { TOPIC_PAGES, topicPageSections } from "@/app/lib/topic-pages";
+import { WALLPAPERS_CHANGED, WALLPAPERS_PATH } from "@/app/lib/wallpapers";
 import { CATEGORY_FILTERS, categorySearchPage } from "@/app/products/categories";
 
 /*
@@ -19,6 +21,31 @@ import { CATEGORY_FILTERS, categorySearchPage } from "@/app/products/categories"
  * apart (LIST_CHANGED below), and a newer product moves its pages too (listPageLastModified).
  */
 export const TOPIC_PAGES_REWORDED = "2026-12-12";
+
+/**
+ * The day every product page's search data last changed: on 16 December 2026 each page with Google feed
+ * items began listing them as its colour and size variants, with the feed's ids and links. On 14 December
+ * the offers' shipping options took their current form (#288, #298) and each product kept one plain
+ * address (#302). Before
+ * that, from 8 December, every offer gained its return policy and shipping options, and on 11 December
+ * their delivery times (#214). A product's own catalog date mostly predates all of it (50 of 55 on
+ * 15 December), so without this day the sitemap told search engines those pages hadn't changed since
+ * October or November, and Google kept judging them by older reads. Move it to the day any later
+ * change to the product pages' search data (buildProductJsonLd in app/lib/agent-docs.ts) goes live,
+ * and only then: a fixed day, never the build time, as for TOPIC_PAGES_REWORDED above.
+ */
+export const PRODUCT_SEARCH_DATA_CHANGED = "2026-12-16";
+
+/**
+ * A product page's date: the day its own catalog record last changed (productChangedDay, stored in
+ * app/data/product-changes.json, as the catalog's updatedAt never moves), or PRODUCT_SEARCH_DATA_CHANGED
+ * where that is newer. A product with no stored day falls back to its catalog dates.
+ */
+export function productLastModified(product: { handle?: string; updatedAt?: string; createdAt?: string }): string {
+  const own = (product.handle && productChangedDay(product.handle)) || product.updatedAt || product.createdAt || "";
+  const day = dayOf(own);
+  return day && day > PRODUCT_SEARCH_DATA_CHANGED ? own : PRODUCT_SEARCH_DATA_CHANGED;
+}
 
 /**
  * The gift guide and the six topic pages, each with the very function its page draws its products
@@ -76,7 +103,10 @@ function dayOf(date: string): string | null {
 
 /**
  * A list page's date: the newest of its wording (TOPIC_PAGES_REWORDED), its list (LIST_CHANGED) and
- * the products it lists (each product's updatedAt, or createdAt, as its product entry below uses).
+ * the products it lists, each by its catalog updatedAt, or createdAt. Those are the days a product came
+ * in, and never move after, so a newly listed product moves the page, but a later edit to a listed
+ * product, like a new title or photo, doesn't. That is not the day the product's own entry below uses
+ * (productLastModified: the day its record last changed, from app/data/product-changes.json).
  */
 export function listPageLastModified(path: string, sections: readonly GiftGuideSection[]): string {
   const days = [TOPIC_PAGES_REWORDED, LIST_CHANGED[path]?.day ?? TOPIC_PAGES_REWORDED];
@@ -102,6 +132,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/chaos-monkeys`, lastModified: latestMonkey },
     { url: `${SITE_URL}/game` },
     { url: `${SITE_URL}/press` },
+    { url: `${SITE_URL}${WALLPAPERS_PATH}`, lastModified: WALLPAPERS_CHANGED.day },
     { url: `${SITE_URL}/shipping` },
     { url: `${SITE_URL}/returns` },
     { url: `${SITE_URL}/terms` },
@@ -109,7 +140,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
   const products = getAllProducts().map((product) => ({
     url: `${SITE_URL}/products/${product.handle}`,
-    lastModified: product.updatedAt || product.createdAt,
+    lastModified: productLastModified(product),
   }));
   return [...pages, ...products];
 }

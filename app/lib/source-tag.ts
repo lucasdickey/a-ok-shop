@@ -7,6 +7,9 @@
  * for SOURCE_TAG_KEEP_DAYS, so a visitor who closes the tab and comes back later to buy (the
  * cart itself is kept in local storage) still credits it.
  *
+ * A visit from Google's free listings, which carry no tag of ours, gets GOOGLE_FREE_SOURCE_TAG
+ * from the mark Google adds to the link (hasGoogleListingMark).
+ *
  * Only the tag is kept, with the time it was kept: a short code of letters, digits, dashes and
  * underscores. Nothing about the visitor, no cookie, and nothing is sent anywhere but the shop's
  * own checkout.
@@ -45,6 +48,21 @@ export function parseSourceTag(value: unknown): string | null {
 export function sourceTagFromSearch(search: string): string | null {
   const params = new URLSearchParams(search);
   return parseSourceTag(params.get("src")) ?? parseSourceTag(params.get("utm_content"));
+}
+
+/** The tag a visit from Google's free listings gets, written on the Stripe session like any other. */
+export const GOOGLE_FREE_SOURCE_TAG = "google-free";
+
+/**
+ * Whether the address carries Google's free-listing mark: `srsltid`, which Merchant Center's
+ * auto-tagging adds to a click on a product in Google's free listings
+ * (https://support.google.com/merchants/answer/15191080). Its value is Google's id for the click and
+ * is never kept: only that the visit came from Google. An address that also has a paid ad's `gclid`
+ * isn't counted, so a paid click never shows as a free one.
+ */
+export function hasGoogleListingMark(search: string): boolean {
+  const params = new URLSearchParams(search);
+  return (params.get("srsltid") ?? "").trim() !== "" && !params.has("gclid");
 }
 
 /** The same tag, from the search params Next hands a server page (`src`, else `utm_content`). */
@@ -139,8 +157,9 @@ export function forgetLastingSourceTag(lasting: TagStorage | null = deviceStore(
  * (LLM_SHIRTS_SOURCE_TAG in app/lib/llm-shirts.ts), the AI agent shirts page's
  * (AGENT_SHIRTS_SOURCE_TAG in app/lib/agent-shirts.ts), the gifts for data scientists page's
  * (DATA_SCIENTISTS_SOURCE_TAG in app/lib/data-scientist-gifts.ts), the machine learning, AI researcher
- * and software engineer shirts pages' (each page's id in app/lib/topic-pages.ts), and the press page's
- * (PRESS_SOURCE_TAG in app/lib/press.ts). They credit the shop's own page only when
+ * and software engineer shirts pages' (each page's id in app/lib/topic-pages.ts), the press page's
+ * (PRESS_SOURCE_TAG in app/lib/press.ts), and the free wallpapers page's (WALLPAPERS_SOURCE_TAG in
+ * app/lib/wallpapers.ts). They credit the shop's own page only when
  * no post or ad brought the visitor: they never replace a tag the visit already has, on a click,
  * a reload, or a new tab that starts with this tab's storage.
  */
@@ -155,6 +174,7 @@ export const IN_SHOP_SOURCE_TAGS: ReadonlySet<string> = new Set([
   "ai-researcher-shirts",
   "software-engineer-shirts",
   "press",
+  "wallpaper",
 ]);
 
 /** Whether `tag` is one of the shop's own link tags rather than a post's or ad's. */
@@ -167,7 +187,10 @@ export function isInShopSourceTag(tag: string): boolean {
  * ad's tag on the device for SOURCE_TAG_KEEP_DAYS. A later post's or ad's link with its own tag
  * replaces it; a page without one leaves it as it is. A tag from the shop's own links
  * (IN_SHOP_SOURCE_TAGS) is kept only for this visit, and only when it has none yet, so reloading a
- * page reached from the gift guide doesn't take a post's credit away.
+ * page reached from the gift guide doesn't take a post's credit away. An address with no tag but
+ * Google's free-listing mark keeps GOOGLE_FREE_SOURCE_TAG the same way as a post's tag, except that
+ * a post's or ad's tag the visit or device already has (such as the team's own `team-check`) wins:
+ * Google adds its mark by itself, so it never takes the credit of a link someone chose.
  */
 export function rememberSourceTag(
   search: string,
@@ -176,11 +199,26 @@ export function rememberSourceTag(
   now: number = Date.now()
 ): void {
   const tag = sourceTagFromSearch(search);
-  if (!tag) return;
+  if (!tag) {
+    if (hasGoogleListingMark(search)) rememberGoogleListingVisit(storage, lasting, now);
+    return;
+  }
   if (isInShopSourceTag(tag)) {
     rememberSourceTagIfNone(tag, storage);
     return;
   }
+  keepPostTag(tag, storage, lasting, now);
+}
+
+/** Keeps GOOGLE_FREE_SOURCE_TAG unless a post's or ad's tag is already kept; a shop page's own tag gives way to it. */
+function rememberGoogleListingVisit(storage: TagStorage | null, lasting: TagStorage | null, now: number): void {
+  const kept = getSourceTag(storage, lasting, now);
+  if (kept && kept !== GOOGLE_FREE_SOURCE_TAG && !isInShopSourceTag(kept)) return;
+  keepPostTag(GOOGLE_FREE_SOURCE_TAG, storage, lasting, now);
+}
+
+/** Keeps a post's or ad's tag for this visit and on the device. */
+function keepPostTag(tag: string, storage: TagStorage | null, lasting: TagStorage | null, now: number): void {
   keepLasting(tag, lasting, now);
   if (!storage) return;
   try {

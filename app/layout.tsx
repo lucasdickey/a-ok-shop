@@ -15,6 +15,7 @@ import { setKindsByHandle } from "./lib/sets-server";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_SHARE_DESCRIPTION, SITE_SHARE_IMAGE, SITE_SHARE_TITLE, SITE_TITLE } from "./lib/share";
 import PostHogInit from "./components/analytics/PostHogInit";
 import SourceTagInit from "./components/analytics/SourceTagInit";
+import { KEEP_SERVER_PAGE_SCRIPT } from "./lib/keep-server-page";
 
 const spaceGrotesk = Space_Grotesk({ 
   subsets: ["latin"],
@@ -71,6 +72,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        {/* If a script file fails to load, the page the server sent stays on screen instead of the
+            error screen, for Google and shoppers alike (app/lib/keep-server-page.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: KEEP_SERVER_PAGE_SCRIPT }} />
         {/* Fonts come from next/font above, served from this site. No Google Fonts stylesheet here:
             it blocked the first paint on phones (about 0.7 s) and loaded Space Grotesk a second time. */}
         {WEBMCP_TRIAL_TOKENS.map((token) => (

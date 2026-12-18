@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { getAllProducts, getProductsByCategory, type SimpleProduct } from "@/app/lib/catalog";
 import { newTileSeed } from "@/app/lib/tileColors";
 import ProductBrowser from "./ProductBrowser";
@@ -57,10 +56,11 @@ export default async function ProductsPage({
           <p className="mt-2 text-sm">Please try again or contact support if the issue persists.</p>
         </div>
       ) : null}
-      {/* ProductBrowser reads the category from the address, which needs a Suspense boundary. */}
-      <Suspense fallback={<p className="micro px-5 py-10 sm:px-8 lg:px-[4vw]">Loading products...</p>}>
-        <ProductBrowser products={products.map(toCardProduct)} categoryIds={categoryIds} tileSeed={newTileSeed()} />
-      </Suspense>
+      {/* ProductBrowser reads the category from the address. The page is drawn on each visit
+          (force-dynamic), so the server sends the whole grid and needs no Suspense placeholder. None on
+          purpose: if the grid's script file failed to load, a placeholder would replace the server's
+          grid with its "Loading" line, leaving Google no product links (app/lib/keep-server-page.ts). */}
+      <ProductBrowser products={products.map(toCardProduct)} categoryIds={categoryIds} tileSeed={newTileSeed()} />
     </>
   );
 }

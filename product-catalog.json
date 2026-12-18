@@ -6627,7 +6627,7 @@
           "updatedAt": "2026-10-04T19:21:13Z",
           "publishedAt": "2026-10-01T03:30:00Z",
           "seo": {
-            "title": "A-OK All Angles Tee | Apes on Keys",
+            "title": "A-OK All Angles Tee | Ape Character Turnaround T-Shirt",
             "description": "The A-OK operator from the front, side and back. A red-hoodie ape graphic tee with three perspectives and no additional certainty."
           },
           "featured": true,
@@ -6641,9 +6641,9 @@
           "printful": {
             "placement": "front",
             "files": {
-              "White": "merch/legacy-a-ok-all-angles-tee/a-ok-all-angles-tee-print.png",
-              "Natural": "merch/legacy-a-ok-all-angles-tee/a-ok-all-angles-tee-print.png",
-              "Yellow": "merch/legacy-a-ok-all-angles-tee/a-ok-all-angles-tee-print.png"
+              "White": "merch/legacy-a-ok-all-angles-tee/a-ok-all-angles-tee-print-clean.png",
+              "Natural": "merch/legacy-a-ok-all-angles-tee/a-ok-all-angles-tee-print-clean.png",
+              "Yellow": "merch/legacy-a-ok-all-angles-tee/a-ok-all-angles-tee-print-clean.png"
             }
           }
         }
@@ -6902,7 +6902,7 @@
           "updatedAt": "2026-10-01T03:30:00Z",
           "publishedAt": "2026-10-01T03:30:00Z",
           "seo": {
-            "title": "A-OK Transformer Unit Tee | Apes on Keys",
+            "title": "A-OK Transformer Unit Tee | Exploded View Ape Diagram",
             "description": "The A-OK ape, taken apart. An exploded-view graphic tee with a red hoodie, transformer core and 18 technical callouts. Understanding sold separately.",
             "socialTitle": "A-OK Transformer Unit — Exploded View Tee",
             "socialDescription": "Every part accounted for. Understanding sold separately. The Apes on Keys operator, documented down to the optional keychain eyelet."
@@ -6916,7 +6916,7 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Black": "merch/legacy-a-ok-transformer-unit-exploded-view-tee/a-ok-transformer-unit-exploded-view-tee-print.png"
+              "Black": "merch/legacy-a-ok-transformer-unit-exploded-view-tee/a-ok-transformer-unit-exploded-view-tee-print-clean.png"
             }
           }
         }
@@ -7341,7 +7341,7 @@
           "updatedAt": "2026-10-01T03:30:00Z",
           "publishedAt": "2026-10-01T03:30:00Z",
           "seo": {
-            "title": "Little Operator Baby Ape Graphic Tee | A-OK",
+            "title": "A-OK Little Operator Adult Tee | Baby Ape Graphic T-Shirt",
             "description": "Small model. Big plans. Meet Little Operator, the A-OK baby ape graphic tee with oversized headphones, a red hoodie, and suspicious amounts of confidence."
           },
           "featured": true,
@@ -10618,7 +10618,7 @@
             "Team Royal": "#1d50a4"
           },
           "seo": {
-            "title": "A-OK Blueprint Sweatshirt | Apes on Keys",
+            "title": "A-OK Blueprint Sweatshirt | Ape Engineering Drawing",
             "description": "The A-OK operator in pale-blue technical linework on a Team Royal Gildan 18000 crewneck sweatshirt. Blueprint views, measurements and head detail. Sizes S–2XL."
           },
           "availableForSale": true,
@@ -11749,7 +11749,7 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Black": "merch/2026-10-07-apparel-10/a-ok-temperature-zero-tee-print.png"
+              "Black": "merch/2026-10-07-apparel-10/a-ok-temperature-zero-tee-print-clean.png"
             }
           }
         }
@@ -21903,11 +21903,11 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Red": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print.png",
-              "Yellow": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print.png",
-              "Green": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print.png",
-              "Black": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print-light-ink.png",
-              "White": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print.png"
+              "Red": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print-clean.png",
+              "Yellow": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print-clean.png",
+              "Green": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print-clean.png",
+              "Black": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print-light-ink-clean.png",
+              "White": "merch/2026-10-18-apparel-4/a-ok-flops-tee-print-clean.png"
             }
           }
         }
@@ -29571,10 +29571,10 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Red": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print.png",
-              "Yellow": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print.png",
-              "Black": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print.png",
-              "White": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print.png"
+              "Red": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print-clean.png",
+              "Yellow": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print-clean.png",
+              "Black": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print-clean.png",
+              "White": "merch/2026-10-27-apparel-2/a-ok-singularity-tee-print-clean.png"
             }
           }
         }
