@@ -111,9 +111,13 @@ export function formatPrice(amount: string | number, currency = "USD"): string {
  * What a product's card shows. The card's record keeps the same facts, so a card drawn
  * before a change of price, name, photo or sizes is never served.
  */
-/** The share card's size range, "XS–2XL", from the sizes on sale (sizesOnSale); "" for a product without sizes. */
-export function shareCardSizeRange(product: SizedProduct): string {
-  const sizes = sizesOnSale(product);
+/**
+ * The share card's size range, "XS–2XL": the sizes on sale (sizesOnSale) in the color the card's
+ * photo shows, the product's first. A White tee whose White XS is off sale says "S–2XL" even when
+ * Black XS sells. "" for a product without sizes.
+ */
+export function shareCardSizeRange(product: SizedProduct & { images?: { edges: readonly { node: { color?: string } }[] } }): string {
+  const sizes = sizesOnSale(product, product.images?.edges[0]?.node.color);
   return sizes.length > 1 ? `${sizes[0]}–${sizes[sizes.length - 1]}` : sizes[0] ?? "";
 }
 
