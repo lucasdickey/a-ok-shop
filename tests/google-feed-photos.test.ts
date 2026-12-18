@@ -116,6 +116,32 @@ test("in Google's XML, a replaced photo has a new address and every other photo 
   for (const link of green) assert.match(link, /\?v=[0-9a-f]{12}$/);
 });
 
+test("the photos replaced on 13-14 Dec 2026, before the record began, go to Google with a new address", () => {
+  // Google's feed went live on 11 Dec; these pictures changed under the same name on 13-14 Dec (#240, #245, #254,
+  // #262, #274), before #320 made the record. On 18 Dec Merchant Center still showed the old Blueprint Team Royal and
+  // 2034 Prophecy pictures. Typewriter Beige (#262) already showed its new picture, so it keeps its address.
+  const replacedBeforeRecord = [
+    "1984-ape-0.png",
+    "1984-ape-black-front.webp",
+    "1984-ape-white-front.webp",
+    "a-ok-all-angles-tee-natural-front.webp",
+    "a-ok-all-angles-tee-white-front.webp",
+    "a-ok-all-angles-tee-yellow-front.webp",
+    "a-ok-baby-ape-little-operator-0.webp",
+    "a-ok-baby-ape-little-operator-1.webp",
+    "a-ok-blueprint-sweatshirt-team-royal-front.png",
+    "a-ok-key-rotation-tee-white.webp",
+    "ape-ocalypse-drip-dress-for-the-unknown-navy-back.webp",
+    "ape-ocalypse-drip-dress-for-the-unknown-navy-front.webp",
+  ].map((name) => `/images/products/${name}`);
+  const sent = new Set(googleFeedPhotoPaths());
+  for (const photo of replacedBeforeRecord) {
+    if (!sent.has(photo)) continue; // a colour taken off sale no longer goes to Google
+    assert.ok(record.replaced.includes(photo), `${photo} is marked replaced`);
+  }
+  assert.ok(replacedBeforeRecord.some((photo) => sent.has(photo)));
+});
+
 test("a photo replaced under the same name is marked replaced, and each replacement changes its address", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "google-feed-photos-"));
   fs.mkdirSync(path.join(root, "public/images/products"), { recursive: true });
