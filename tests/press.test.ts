@@ -18,6 +18,7 @@ import {
   PRESS_PICK_HANDLES,
   PRESS_SOURCE_TAG,
   PRESS_TITLE,
+  PRESS_UNRECORDED_PHOTOS,
   AI_MADE_WORDS,
   isAiMadePhoto,
   pressAiPhotoNote,
@@ -25,6 +26,7 @@ import {
   pressPhotoLabel,
   pressSections,
   topicLineFor,
+  withPressPhotos,
 } from "@/app/lib/press";
 import { MAKERS } from "@/app/lib/product-questions";
 import { isDrawnMockup } from "@/app/lib/google-feed";
@@ -158,7 +160,7 @@ test("only fair-made shirts: each maker is on a labour group's list, by the topi
   }
   // The page reads its shirts through the same filter as every topic page, so a product whose maker
   // leaves the list, or that goes off sale, drops out on its own.
-  assert.match(lib, /sectionsFromGroups\(PRESS_GROUPS, products\)/);
+  assert.match(lib, /sectionsFromGroups\(PRESS_GROUPS, products\.map\(withPressPhotos\)\)/);
   const withoutFirst = all.filter((product) => product.handle !== PRESS_PICK_HANDLES[0]);
   assert.ok(!pressSections(withoutFirst).some((s) => s.items.some((i) => i.product.handle === PRESS_PICK_HANDLES[0])));
 });
@@ -275,6 +277,32 @@ test("it says which offered photos an image model made, matching the mark in eac
   assert.ok(isAiMadePhoto({ altText: "Red Drip Hoodie, all-over print on a model" }));
 });
 
+test("it offers no photo of a person whose origin no record states, and the product pages keep them", () => {
+  // A writer prints an offered photo as it is: one of a person with no AI-made mark must be known to be real, or
+  // stay off the page. These six have no record either way, so their shirts are shown with their artwork alone.
+  const offered = new Set(pressSections().flatMap((section) => section.items.flatMap((item) => item.product.images.edges.map(({ node }) => node.url))));
+  assert.equal(PRESS_UNRECORDED_PHOTOS.size, 6);
+  for (const url of PRESS_UNRECORDED_PHOTOS) {
+    assert.ok(!offered.has(url), `${url} is offered on the press page`);
+    // Each is still a photo of a pick in the catalog, so the list can't go stale and hide nothing.
+    const owner = PRESS_PICK_HANDLES.map((handle) => onSale.get(handle)).find((product) => product?.images.edges.some(({ node }) => node.url === url));
+    assert.ok(owner, `${url} is no longer a photo of a featured shirt: take it off PRESS_UNRECORDED_PHOTOS`);
+    assert.ok(!isAiMadePhoto(owner.images.edges.find(({ node }) => node.url === url)!.node), `${url} is marked AI-made now: offer it`);
+  }
+  // Both shirts stay on the page, each with its artwork, and only the press page's copy changes.
+  const shown = new Map(pressSections().flatMap((section) => section.items.map((item) => [item.product.handle, item.product])));
+  for (const [handle, artwork] of [
+    ["hallucination-club-2026-edition", "/images/products/hallucination-club-2026-edition-3.webp"],
+    ["a-ok-march-of-the-agents-tee", "/images/products/a-ok-march-of-the-agents-tee-1.png"],
+  ] as const) {
+    assert.deepEqual(shown.get(handle)?.images.edges.map(({ node }) => node.url), [artwork], `${handle} offers its artwork alone`);
+    assert.equal(onSale.get(handle)?.images.edges.length, 4, `${handle}'s product page keeps its four photos`);
+  }
+  const plain = onSale.get("a-ok-inpainting-tee");
+  assert.ok(plain);
+  assert.equal(withPressPhotos(plain), plain, "a shirt with nothing to leave out is passed through as it is");
+});
+
 test("each photo link names its shirt colour from the catalog, and is a comfortable tap on a phone", () => {
   for (const section of pressSections()) {
     for (const { product } of section.items) {
@@ -294,16 +322,19 @@ test("each photo link names its shirt colour from the catalog, and is a comforta
     march.product.images.edges.map((_, i) => pressPhotoLabel(march.product, i)),
     march.product.images.edges.map(({ node }) => node.altText),
   );
-  // A photo the catalog left undescribed (its description is then the title) gets its colour and number.
+  // A photo the catalog left undescribed (its description is then the title) gets its colour and number. The
+  // catalog's own March of the Agents, with all four photos (the page offers only its artwork, PRESS_UNRECORDED_PHOTOS).
+  const marchInCatalog = onSale.get("a-ok-march-of-the-agents-tee");
+  assert.ok(marchInCatalog, "March of the Agents is in the catalog");
   const undescribed = {
-    ...march.product,
+    ...marchInCatalog,
     images: {
-      edges: march.product.images.edges.map(({ node }) => ({ node: { ...node, altText: march.product.title } })),
+      edges: marchInCatalog.images.edges.map(({ node }) => ({ node: { ...node, altText: marchInCatalog.title } })),
     },
   };
   assert.deepEqual(
     undescribed.images.edges.map((_, i) => pressPhotoLabel(undescribed, i)),
-    ["Red ", "", "Blue ", "White "].map((colour, i) => `${colour}${march.product.title}, photo ${i + 1}`),
+    ["Red ", "", "Blue ", "White "].map((colour, i) => `${colour}${marchInCatalog.title}, photo ${i + 1}`),
   );
   assert.match(page, /aria-label=\{pressPhotoLabel\(item\.product, i\)\}/);
   assert.match(page, /min-h-11 min-w-11[^"]*sm:min-h-0 sm:min-w-0/, "photo links are 44px tap targets on phones");
