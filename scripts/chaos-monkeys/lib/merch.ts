@@ -311,8 +311,9 @@ export type CatalogNode = {
   createdAt: string;
   updatedAt: string;
   /**
-   * When it went on sale, which the news feed dates it by. Left out of a new record: it is set to the time of
-   * the merge that puts it on sale, in that pull request (the shop's tests fail until it is).
+   * When it went on sale, which the news feed dates it by. Left out of a new record: `chaos sell` sets it with
+   * putOnSale() (./on-sale.ts) right before its commit when it sells straight to main; sold to another branch, that branch's pull
+   * request sets it to its merge time (the shop's tests fail until it is).
    */
   publishedAt?: string;
 };

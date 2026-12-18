@@ -18,6 +18,7 @@ import {
 } from "@/app/lib/news-feed";
 import { SITE_URL } from "@/app/lib/site";
 import { GET as newsFeed } from "@/app/feed.xml/route";
+import { putOnSale } from "../scripts/chaos-monkeys/lib/on-sale";
 
 /*
  * The news feed (/feed.xml) is what a feed reader shows of the shop: the newest designs and Chaos
@@ -276,6 +277,36 @@ test("the launch-day guard catches a missing date and a date copied from the dra
   assert.deepEqual(launchDayProblems([{ ...draft, archived: true }]), [], "an archived product is off sale and not judged");
   const october = { handle: "an-october-tee", createdAt: "2026-10-21T06:25:43.023Z" };
   assert.deepEqual(launchDayProblems([{ ...october, publishedAt: october.createdAt }]), [], "older records written and put on sale in one commit keep their dates");
+});
+
+test("a design the tool sells straight to main carries a launch time the guard accepts", () => {
+  // A record as `chaos sell` builds it (catalogNode in its merch library): createdAt and updatedAt are the moment it
+  // was written, and there is no publishedAt yet.
+  const merch = readFileSync("scripts/chaos-monkeys/lib/merch.ts", "utf8");
+  const built = merch.split("export function catalogNode(")[1]?.split("\n}\n")[0] ?? "";
+  assert.match(built, /createdAt: now,/, "catalogNode dates the record by the moment it was written");
+  assert.doesNotMatch(built, /publishedAt/, "a new record says nothing about its launch until it goes on sale");
+  const createdAt = "2026-12-20T10:00:00.000Z";
+  const node: { handle: string; createdAt: string; publishedAt?: string } = { handle: "a-ok-new-tee", createdAt };
+  assert.equal(launchDayProblems([node]).length, 1, "sold to a branch, its pull request must set publishedAt");
+
+  // Sold straight to main: putOnSale stamps the moment of the commit, after lint, build and Stripe.
+  putOnSale(node, "2026-12-20T10:04:31.000Z");
+  assert.equal(node.publishedAt, "2026-12-20T10:04:31.000Z");
+  assert.deepEqual(launchDayProblems([node]), []);
+
+  // Even on a clock that hasn't moved, the launch time is later than the drafting time.
+  const sameMoment = { handle: "a-ok-same-moment-tee", createdAt };
+  putOnSale(sameMoment, createdAt);
+  assert.ok(Date.parse(sameMoment.publishedAt!) > Date.parse(createdAt));
+  assert.deepEqual(launchDayProblems([sameMoment]), []);
+
+  // And `chaos sell` does so only when it sells straight to main, before the commit (the step itself needs Stripe).
+  const sell = readFileSync("scripts/chaos-monkeys/chaos.ts", "utf8").split("async function sell(")[1] ?? "";
+  const stamp = sell.indexOf('if (branch === "main") {\n    for (const { node } of added) putOnSale(node);\n    writeCatalog();');
+  assert.ok(stamp > 0, "sell stamps the launch time when it sells to main");
+  assert.ok(stamp < sell.indexOf("await commitAndPush("), "and does so before it commits");
+  assert.equal(sell.split("putOnSale(").length, 2, "and nowhere else");
 });
 
 test("every page's head links the feed, so readers and browsers find it", () => {
