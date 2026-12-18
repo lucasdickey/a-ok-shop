@@ -38,7 +38,7 @@ const PREVIEW_HEIGHT = Math.round((PREVIEW_WIDTH * WALLPAPER_SIZES.phone.height)
 /*
  * A laptop's browser window is shorter than its screen: about 790, 720 or 660 px tall on 900, 800 and 768 px
  * screens. In a wide window under 900 px tall the heading block is lower (lower still under 660 px), and where the
- * usual row would end below the window, a row holds five (1152-1279 px wide, up to 949 px tall) or seven smaller
+ * usual row would end below the window, a row holds five (1152-1279 px wide, up to 949 px tall) or six smaller
  * cards, so a whole card with its Phone, Desktop and product links shows before any scrolling. The ranges don't
  * overlap, as Tailwind doesn't order these rules by width. Phones, tablets in portrait and taller windows
  * (1440 x 900 included) keep the layout above.
@@ -51,12 +51,12 @@ const SHORT_HEADING =
   "[@media(min-width:1024px)_and_(max-height:899px)]:mt-2 [@media(min-width:1024px)_and_(max-height:899px)]:text-[clamp(48px,4vw,64px)]";
 const SHORT_INTRO =
   "[@media(min-width:1024px)_and_(max-height:899px)]:max-w-none [@media(min-width:1024px)_and_(max-height:899px)]:text-sm [@media(min-width:1024px)_and_(max-height:899px)]:leading-relaxed";
-// Seven a row puts every design in one row; six would leave the seventh alone on a second row.
+// Six a row puts every design in one row; five would leave the sixth alone on a second row.
 const SHORT_GRID = [
   "[@media(min-width:1152px)_and_(max-width:1279px)_and_(min-height:770px)_and_(max-height:949px)]:grid-cols-5",
-  "[@media(min-width:1152px)_and_(max-width:1279px)_and_(max-height:769px)]:grid-cols-7",
-  "[@media(min-width:1280px)_and_(max-width:1399px)_and_(max-height:779px)]:grid-cols-7",
-  "[@media(min-width:1400px)_and_(max-height:819px)]:grid-cols-7",
+  "[@media(min-width:1152px)_and_(max-width:1279px)_and_(max-height:769px)]:grid-cols-6",
+  "[@media(min-width:1280px)_and_(max-width:1399px)_and_(max-height:779px)]:grid-cols-6",
+  "[@media(min-width:1400px)_and_(max-height:819px)]:grid-cols-6",
 ].join(" ");
 
 /* A line may break after any hyphen, so in a narrow card the brand could end one line with "A-" and start the

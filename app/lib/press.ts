@@ -58,10 +58,9 @@ export function topicLineFor(handle: string): string {
 
 /**
  * Products the page never features: the page offers its photos for coverage, so none may show another
- * company's mark. The wallpapers page's list (OTHER_COMPANY_MARK_HANDLES), and Long Context, whose photos
- * show a red pointed patch on each sneaker's side, close to a streetwear brand's side star.
+ * company's mark: the wallpapers page's list (OTHER_COMPANY_MARK_HANDLES), Long Context included.
  */
-export const PRESS_LEFT_OUT: readonly string[] = [...OTHER_COMPANY_MARK_HANDLES, "a-ok-long-context-tee"];
+export const PRESS_LEFT_OUT: readonly string[] = [...OTHER_COMPANY_MARK_HANDLES];
 
 /** The handles the page features, in its order. */
 export const PRESS_PICK_HANDLES: readonly string[] = [
