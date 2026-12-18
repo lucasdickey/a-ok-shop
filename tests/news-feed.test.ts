@@ -18,6 +18,7 @@ import {
 } from "@/app/lib/news-feed";
 import { SITE_URL } from "@/app/lib/site";
 import { GET as newsFeed } from "@/app/feed.xml/route";
+import { putOnSale } from "../scripts/chaos-monkeys/lib/on-sale";
 
 /*
  * The news feed (/feed.xml) is what a feed reader shows of the shop: the newest designs and Chaos
@@ -215,6 +216,97 @@ test("a design is dated by the day it went on sale, not the day its record was d
   }
   const unknown = { handle: "not-in-the-catalog", createdAt: "2026-01-02T00:00:00Z" };
   assert.equal(onSaleDate(unknown), unknown.createdAt, "with no record, the date is createdAt");
+});
+
+/**
+ * Records written from this moment on must go on sale strictly after they were written. A record is
+ * always written before the merge that puts it on sale, so an honest publishedAt is later than its
+ * createdAt; one equal to it was copied from the drafting day, as Refusal, Distilled, Backprop and
+ * Bubble's were (drafted 8 Dec, on sale 14 Dec, dated 8 Dec until #357). Older records were written and
+ * put on sale in one commit, or came from the shop's earlier platform, so their equal dates are true and
+ * kept as they are.
+ */
+const LAUNCH_AFTER_DRAFT_FROM = "2026-12-01T00:00:00Z";
+
+type CatalogDates = { handle: string; createdAt: string; publishedAt?: string; archived?: boolean };
+
+/**
+ * Why a catalog's products on sale lack a launch day the news feed can trust, one line each; none when
+ * all is well. onSaleDate() falls back to createdAt, the drafting day, so a held drop merged without a
+ * true publishedAt would show in the feed as days-old news. Archived products are off sale and not judged.
+ */
+function launchDayProblems(records: CatalogDates[]): string[] {
+  const howToFix =
+    'Set "publishedAt" in its record in product-catalog.json to when it goes on sale: the time the merge that ' +
+    "puts it on sale reaches main, in UTC (for example 2026-12-14T03:24:31Z). Leave createdAt as it is. For a " +
+    "drop held for a pick, set it in that pull request right before it merges.";
+  const problems: string[] = [];
+  for (const { handle, createdAt, publishedAt, archived } of records) {
+    if (archived) continue;
+    if (!publishedAt) {
+      problems.push(`${handle} is on sale with no publishedAt, so the news feed would date it by its drafting day (${createdAt}). ${howToFix}`);
+    } else if (Number.isNaN(Date.parse(publishedAt))) {
+      problems.push(`${handle}'s publishedAt "${publishedAt}" is not a date. ${howToFix}`);
+    } else if (Date.parse(publishedAt) < Date.parse(createdAt)) {
+      problems.push(`${handle}'s publishedAt (${publishedAt}) is before its createdAt (${createdAt}); it can't go on sale before its record was written. ${howToFix}`);
+    } else if (Date.parse(createdAt) >= Date.parse(LAUNCH_AFTER_DRAFT_FROM) && Date.parse(publishedAt) === Date.parse(createdAt)) {
+      problems.push(`${handle}'s publishedAt is its createdAt (${createdAt}), the day its record was drafted, not the day it went on sale. ${howToFix}`);
+    }
+  }
+  return problems;
+}
+
+const catalogDates = (text: string): CatalogDates[] =>
+  (JSON.parse(text) as { products: { edges: Array<{ node: CatalogDates }> } }).products.edges.map(({ node }) => node);
+
+test("every product on sale has a publishedAt the feed can trust", () => {
+  const records = catalogDates(readFileSync("product-catalog.json", "utf8"));
+  assert.ok(records.some((record) => !record.archived), "the catalog has products on sale");
+  assert.deepEqual(launchDayProblems(records), []);
+});
+
+test("the launch-day guard catches a missing date and a date copied from the drafting day", () => {
+  const draft = { handle: "a-held-tee", createdAt: "2026-12-08T23:30:00.000Z" };
+  assert.equal(launchDayProblems([draft]).length, 1, "no publishedAt");
+  assert.equal(launchDayProblems([{ ...draft, publishedAt: "" }]).length, 1, "an empty publishedAt");
+  assert.equal(launchDayProblems([{ ...draft, publishedAt: "soon" }]).length, 1, "a publishedAt that isn't a date");
+  assert.equal(launchDayProblems([{ ...draft, publishedAt: "2026-12-07T00:00:00Z" }]).length, 1, "on sale before it was written");
+  // The 8 December mistake: the record's own drafting time copied into publishedAt (as the merch tool used to write it).
+  assert.match(launchDayProblems([{ ...draft, publishedAt: "2026-12-08T23:30:00Z" }])[0] ?? "", /is its createdAt/);
+  assert.deepEqual(launchDayProblems([{ ...draft, publishedAt: "2026-12-14T03:24:31Z" }]), [], "the merge time passes");
+  assert.deepEqual(launchDayProblems([{ ...draft, archived: true }]), [], "an archived product is off sale and not judged");
+  const october = { handle: "an-october-tee", createdAt: "2026-10-21T06:25:43.023Z" };
+  assert.deepEqual(launchDayProblems([{ ...october, publishedAt: october.createdAt }]), [], "older records written and put on sale in one commit keep their dates");
+});
+
+test("a design the tool sells straight to main carries a launch time the guard accepts", () => {
+  // A record as `chaos sell` builds it (catalogNode in its merch library): createdAt and updatedAt are the moment it
+  // was written, and there is no publishedAt yet.
+  const merch = readFileSync("scripts/chaos-monkeys/lib/merch.ts", "utf8");
+  const built = merch.split("export function catalogNode(")[1]?.split("\n}\n")[0] ?? "";
+  assert.match(built, /createdAt: now,/, "catalogNode dates the record by the moment it was written");
+  assert.doesNotMatch(built, /publishedAt/, "a new record says nothing about its launch until it goes on sale");
+  const createdAt = "2026-12-20T10:00:00.000Z";
+  const node: { handle: string; createdAt: string; publishedAt?: string } = { handle: "a-ok-new-tee", createdAt };
+  assert.equal(launchDayProblems([node]).length, 1, "sold to a branch, its pull request must set publishedAt");
+
+  // Sold straight to main: putOnSale stamps the moment of the commit, after lint, build and Stripe.
+  putOnSale(node, "2026-12-20T10:04:31.000Z");
+  assert.equal(node.publishedAt, "2026-12-20T10:04:31.000Z");
+  assert.deepEqual(launchDayProblems([node]), []);
+
+  // Even on a clock that hasn't moved, the launch time is later than the drafting time.
+  const sameMoment = { handle: "a-ok-same-moment-tee", createdAt };
+  putOnSale(sameMoment, createdAt);
+  assert.ok(Date.parse(sameMoment.publishedAt!) > Date.parse(createdAt));
+  assert.deepEqual(launchDayProblems([sameMoment]), []);
+
+  // And `chaos sell` does so only when it sells straight to main, before the commit (the step itself needs Stripe).
+  const sell = readFileSync("scripts/chaos-monkeys/chaos.ts", "utf8").split("async function sell(")[1] ?? "";
+  const stamp = sell.indexOf('if (branch === "main") {\n    for (const { node } of added) putOnSale(node);\n    writeCatalog();');
+  assert.ok(stamp > 0, "sell stamps the launch time when it sells to main");
+  assert.ok(stamp < sell.indexOf("await commitAndPush("), "and does so before it commits");
+  assert.equal(sell.split("putOnSale(").length, 2, "and nowhere else");
 });
 
 test("every page's head links the feed, so readers and browsers find it", () => {
