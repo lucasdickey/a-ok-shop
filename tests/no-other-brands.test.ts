@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { GET as llmsTxt } from "@/app/llms.txt/route";
 import { GET as agentsMd } from "@/app/agents.md/route";
 import { GET as indexMd } from "@/app/index.md/route";
+import { GET as newsFeed } from "@/app/feed.xml/route";
 
 /*
  * The brand rules (scripts/chaos-monkeys/BRAND.md) keep other companies' names and marks out of the
@@ -386,11 +387,12 @@ test("no page, script or data file in public/, the design mockups included, name
   }
 });
 
-test("the agent text pages, as served, name no other company's brand", async () => {
+test("the agent text pages and the news feed, as served, name no other company's brand", async () => {
   const pages = [
     ["llms.txt", llmsTxt],
     ["agents.md", agentsMd],
     ["index.md", indexMd],
+    ["feed.xml", newsFeed],
   ] as const;
   for (const [name, get] of pages) {
     const response = await get();

@@ -16,6 +16,7 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_SHARE_DESCRIPTION, SITE_SHARE_IMAGE, 
 import PostHogInit from "./components/analytics/PostHogInit";
 import SourceTagInit from "./components/analytics/SourceTagInit";
 import { KEEP_SERVER_PAGE_SCRIPT } from "./lib/keep-server-page";
+import { NEWS_FEED_PATH, NEWS_FEED_TITLE } from "./lib/news-feed";
 
 const spaceGrotesk = Space_Grotesk({ 
   subsets: ["latin"],
@@ -80,6 +81,9 @@ export default function RootLayout({
         {WEBMCP_TRIAL_TOKENS.map((token) => (
           <meta key={token} httpEquiv="origin-trial" content={token} />
         ))}
+        {/* The news feed, for feed readers (app/lib/news-feed.ts). Here, not in metadata.alternates: a page's
+            own alternates (its canonical address, app/lib/share.ts) replace the layout's, feed link and all. */}
+        <link rel="alternate" type="application/rss+xml" title={NEWS_FEED_TITLE} href={`${SITE_URL}${NEWS_FEED_PATH}`} />
       </head>
       <body className={`${spaceGrotesk.className} ${spaceGrotesk.variable} ${barlowCondensed.variable}`}>
         {/* Which products go in a set (app/lib/sets.ts), worked out from the catalog here for the cart. */}
