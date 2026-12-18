@@ -104,6 +104,11 @@ export const MAKERS: Readonly<
     group: "Fair Wear",
     listedBy: "a member of Fair Wear, an independent group that checks working conditions in the factories that make its members' clothes",
   },
+  ssBeanie: {
+    maker: "Stanley/Stella",
+    group: "Fair Wear",
+    listedBy: "a member of Fair Wear, an independent group that checks working conditions in the factories that make its members' clothes",
+  },
 };
 
 export type ProductQuestionsInput = {

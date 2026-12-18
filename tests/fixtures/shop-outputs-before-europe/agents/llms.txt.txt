@@ -4,7 +4,7 @@
 
 Every tee and hoodie is printed when it's ordered, in sizes XS, S, M, L, XL, 2XL (some start at S: each item's page lists its own sizes), in the colors listed on its page. Because each item is made to order and we hold no stock, there are no returns or exchanges; an item that arrives damaged, misprinted or wrong is refunded when the buyer emails a photo of it.
 
-Every product listed here is printed or embroidered on a garment from a maker on an independent labour group's list: Bella + Canvas and Gildan, member companies of the Fair Labor Association, and Comfort Colors, a Gildan brand.
+Every product listed here is printed or embroidered on a garment from a maker on an independent labour group's list: Bella + Canvas and Gildan, member companies of the Fair Labor Association, and Comfort Colors, a Gildan brand; and Stanley/Stella, a member of Fair Wear.
 
 We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US and 6-9 in Canada. In all, allow up to 12 business days in the US and 11 in Canada.
 
@@ -102,6 +102,7 @@ Each lists the products above as JSON, with only the sizes checkout sells.
 
 ## Hats
 
+- [A-OK Beanie](https://a-ok.ai/products/a-ok-beanie.md): $36.00; 2 colors; one size; ships to the US only; web page https://a-ok.ai/products/a-ok-beanie
 - [A-OK Cap](https://a-ok.ai/products/a-ok-cap.md): $32.00; 3 colors; one size; ships to the US only; web page https://a-ok.ai/products/a-ok-cap
 
 ## Optional

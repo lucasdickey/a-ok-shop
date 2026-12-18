@@ -11,7 +11,7 @@
  * browser only the rows it shows.
  */
 
-export type GarmentKey = "bc3001" | "gildan18500" | "gildan18000" | "m2480" | "chaser" | "aopTee" | "aopHoodie" | "ccCap";
+export type GarmentKey = "bc3001" | "gildan18500" | "gildan18000" | "m2480" | "chaser" | "aopTee" | "aopHoodie" | "ccCap" | "ssBeanie";
 
 /** One size's measurements: [inches, centimetres]. */
 type Measure = readonly [number, number];
@@ -135,6 +135,12 @@ export const GARMENTS: Readonly<Record<GarmentKey, Garment>> = {
     decoration: "embroidered",
     sizes: {},
   },
+  ssBeanie: {
+    // The A-OK Beanie's blank, as its own record names it. One size: no chart.
+    name: "Stanley/Stella Rib Knit Beanie 2.0",
+    decoration: "embroidered",
+    sizes: {},
+  },
 };
 
 /** What the product page needs to draw a chart. Plain data, so the server can hand it to the browser. */
@@ -165,6 +171,7 @@ function namedGarment(product: ProductForGarment, placement?: string): GarmentKe
   if (/Cotton Heritage/i.test(text)) return "m2480";
   if (/Stanley\/Stella Chaser/i.test(text)) return "chaser";
   if (/\b(hats?|caps?)\b/i.test(product.productType) && /Comfort Colors/i.test(text)) return "ccCap";
+  if (/\b(hats?|beanies?)\b/i.test(product.productType) && /Stanley\/Stella Rib Knit Beanie/i.test(text)) return "ssBeanie";
   return null;
 }
 

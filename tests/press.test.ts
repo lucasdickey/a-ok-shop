@@ -195,7 +195,8 @@ test("Plain facts names every maker the intro names, and says what each labour g
   assert.equal(
     fact,
     "Garment makers: Bella + Canvas and Gildan are member companies of the Fair Labor Association, an independent group " +
-      "that checks working conditions in its members' factories, and Comfort Colors is a Gildan brand."
+      "that checks working conditions in its members' factories, and Comfort Colors is a Gildan brand; Stanley/Stella is a " +
+      "member of Fair Wear, an independent group that checks working conditions in the factories that make its members' clothes."
   );
   // The page prints it from the shared rule, beside the intro's line, not a copy.
   assert.match(page, /const makersFact = fairMakersFact\(\);/);
@@ -207,8 +208,8 @@ test("the intro and the home page's maker line say what Plain facts says: a bran
   const intro = fairMadeLine()!;
   assert.ok(
     intro.endsWith(
-      "on garments from makers on an independent labour group's list: Bella + Canvas and Gildan, member companies of the " +
-        "Fair Labor Association, and Comfort Colors, a Gildan brand."
+      "on garments from makers on independent labour groups' lists: Bella + Canvas and Gildan, member companies of the " +
+        "Fair Labor Association, and Comfort Colors, a Gildan brand; and Stanley/Stella, a member of Fair Wear."
     ),
     intro
   );
