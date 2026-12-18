@@ -23,9 +23,66 @@ import { GET as indexMd } from "@/app/index.md/route";
 
 /**
  * What may stand between a name's parts: nothing, spaces, or any hyphen or dash ("Pac–Man" with an
- * en dash, "Donkey-Kong", "Mac Book", a non-breaking hyphen, a minus sign).
+ * en dash, "Donkey-Kong", "Mac Book", a non-breaking hyphen, a minus sign, a zero-width space).
  */
-const JOIN = String.raw`[\s\u00AD\u2010-\u2015\u2212_-]*`;
+const JOIN_CHARS = String.raw`\s\u00AD\u200B\u2010-\u2015\u2060\u2212_-`;
+const JOIN = `[${JOIN_CHARS}]*`;
+const JOIN_CHAR = new RegExp(`^[${JOIN_CHARS}]$`);
+
+/** The named HTML codes for a space, hyphen or dash ("&nbsp;", "&ndash;"), case as HTML spells them. */
+const NAMED_JOIN_CODES: Record<string, string> = {
+  Tab: "\t",
+  NewLine: "\n",
+  nbsp: "\u00A0",
+  NonBreakingSpace: "\u00A0",
+  shy: "\u00AD",
+  ensp: "\u2002",
+  emsp: "\u2003",
+  emsp13: "\u2004",
+  emsp14: "\u2005",
+  numsp: "\u2007",
+  puncsp: "\u2008",
+  thinsp: "\u2009",
+  ThinSpace: "\u2009",
+  hairsp: "\u200A",
+  VeryThinSpace: "\u200A",
+  ZeroWidthSpace: "\u200B",
+  NegativeVeryThinSpace: "\u200B",
+  NegativeThinSpace: "\u200B",
+  NegativeMediumSpace: "\u200B",
+  NegativeThickSpace: "\u200B",
+  hyphen: "\u2010",
+  dash: "\u2010",
+  ndash: "\u2013",
+  mdash: "\u2014",
+  horbar: "\u2015",
+  MediumSpace: "\u205F",
+  NoBreak: "\u2060",
+  minus: "\u2212",
+  lowbar: "_",
+  UnderBar: "_",
+};
+
+/** An HTML code: named ("&ndash;"), decimal ("&#8211;") or hex ("&#x2013;"). */
+const HTML_CODE = /&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([A-Za-z][A-Za-z0-9]*));?/g;
+
+/**
+ * Writes out the HTML codes for spaces, hyphens and dashes ("Pac&ndash;Man", "Twelve&nbsp;Monkeys",
+ * "Pac&#x2013;Man"), as a browser shows them, so a name split by one is caught like any other. Other
+ * codes ("&amp;", "&copy;") stay as written, and so does a code written out as text ("&amp;ndash;").
+ */
+function withJoinCodesWrittenOut(text: string): string {
+  return text.replace(HTML_CODE, (code, decimal?: string, hex?: string, name?: string) => {
+    let char: string | undefined;
+    if (name !== undefined) {
+      char = Object.hasOwn(NAMED_JOIN_CODES, name) ? NAMED_JOIN_CODES[name] : undefined;
+    } else {
+      const point = decimal !== undefined ? Number.parseInt(decimal, 10) : Number.parseInt(hex ?? "", 16);
+      char = point <= 0x10ffff ? String.fromCodePoint(point) : undefined;
+    }
+    return char !== undefined && JOIN_CHAR.test(char) ? char : code;
+  });
+}
 
 /** Builds a name pattern from its parts, with JOIN between them. */
 const parts = (...words: string[]) => words.join(JOIN);
@@ -81,8 +138,9 @@ const SENTENCE_START = /(^|[.!?:;"“'‘(\[>•·|—–])\s*$/;
  */
 const PUBLIC_ONLY_NAMES = new RegExp(String.raw`\b(OpenAI|${parts("Chat", "GPT")}|${parts("GPT", String.raw`\d\w*`)})`, "i");
 
-/** The first other company's name in a text, or undefined. */
-function otherBrandIn(text: string, extra?: RegExp): string | undefined {
+/** The first other company's name in a text, or undefined. HTML codes for spaces and dashes count as written out. */
+function otherBrandIn(written: string, extra?: RegExp): string | undefined {
+  const text = withJoinCodesWrittenOut(written);
   const name =
     text.match(NAMES)?.[0] ?? text.match(TITLED_NAMES)?.[0] ?? (extra ? text.match(extra)?.[0] : undefined);
   if (name) return name;
@@ -166,6 +224,70 @@ test("the matcher catches other companies' names in any capitals, and leaves eve
   assert.equal(otherBrandIn("the gpt partition table", PUBLIC_ONLY_NAMES), undefined, "a GPT with no version is left alone");
 });
 
+test("the matcher catches names whose dashes or spaces are HTML codes, and leaves ordinary coded text alone", () => {
+  const codes = [
+    ...["&ndash;", "&#8211;", "&#x2013;", "&#X2013;", "&#x02013;"],
+    ...["&mdash;", "&#8212;", "&#x2014;", "&horbar;", "&minus;", "&#x2212;"],
+    ...["&hyphen;", "&dash;", "&#8208;", "&#8209;", "&#x2011;", "&#45;", "&#x2D;", "&#x2d;", "&shy;", "&#173;"],
+    ...["&nbsp;", "&#160;", "&#xA0;", "&#xa0;", "&NonBreakingSpace;", "&#32;", "&#x20;"],
+    ...["&ensp;", "&emsp;", "&thinsp;", "&hairsp;", "&numsp;", "&#8239;", "&MediumSpace;"],
+    ...["&ZeroWidthSpace;", "&#8203;", "&NoBreak;", "&lowbar;", "&#95;", "&Tab;", "&NewLine;", "&#10;"],
+    ...[" &ndash; ", "&nbsp;&mdash;&nbsp;", "&nbsp; "],
+  ];
+  // Every name of more than one part that the matcher knows.
+  const names = [
+    ["Pac", "Man"],
+    ["PAC", "MAN"],
+    ["Pac", "Mans"],
+    ["Air", "Jordans"],
+    ["Bored", "Ape"],
+    ["Planet", "of", "the", "Apes"],
+    ["Donkey", "Kong"],
+    ["12", "Monkeys"],
+    ["Twelve", "Monkeys"],
+    ["TWELVE", "MONKEYS"],
+    ["Mac", "Book"],
+  ];
+  for (const code of codes) {
+    for (const name of names) {
+      const text = `a ${name.join(code)} nod`;
+      assert.ok(otherBrandIn(text), `"${text}" is caught`);
+    }
+    for (const name of [["Chat", "GPT"], ["GPT", "4o"], ["gpt", "4.1"]]) {
+      const text = `drawn by ${name.join(code)}`;
+      assert.ok(otherBrandIn(text, PUBLIC_ONLY_NAMES), `"${text}" is caught in public/`);
+    }
+  }
+  for (const text of [
+    "<p>Play our Pac&ndash;Man game</p>",
+    "Homage to “Twelve&nbsp;Monkeys.”",
+    "a Donkey&#45;Kong barrel",
+    "a Pac&#8211Man nod", // a browser reads a number code with no closing semicolon too
+    "the Bard&nbsp;in Supreme&nbsp;hoodies", // a capitalised everyday-word name after a coded space
+  ]) {
+    assert.ok(otherBrandIn(text), `"${text}" is caught`);
+  }
+  for (const text of [
+    "twelve&nbsp;monkeys at twelve&nbsp;keyboards",
+    "Twelve&nbsp;monkeys, one keyboard.",
+    "a donkey&mdash;a king",
+    "pacing&nbsp;mantra",
+    "supreme&nbsp;comfort",
+    "Tees.&nbsp;Vans are not involved.",
+    "Supreme&nbsp;comfort &mdash; every day.",
+    "&mdash;&nbsp;Converse with the apes",
+    "a mac,&nbsp;a book",
+    "bored,&#160;apex predator",
+    "Fish &amp; chips &copy; 2026 A&#8209;OK",
+    "Pac&amp;ndash;Man", // a code written out as text shows as "&ndash;", so the name is not there
+    "Pac&#99999999;Man", // not a character at all
+    "Pac&ndashMan", // not a code a browser reads
+    "the gpt&nbsp;partition table",
+  ]) {
+    assert.equal(otherBrandIn(text, PUBLIC_ONLY_NAMES), undefined, `"${text}" is left alone`);
+  }
+});
+
 test("the README and the catalog name no other company's brand", () => {
   for (const path of ["README.md", "product-catalog.json"]) {
     assert.equal(otherBrandIn(readFileSync(path, "utf8")), undefined, `${path} names another brand`);
@@ -214,8 +336,8 @@ test("the agent text pages, as served, name no other company's brand", async () 
 const PARTISAN_SLOGANS = /\bMAGA\b|\bMake\s+America\b/i;
 
 test("the matcher catches the campaign slogan, and leaves the shop's own America line alone", () => {
-  for (const text of ["Step aside, MAGA.", "Slogan: “Make America Go MAS-OK”", "maga hats"]) {
-    assert.ok(PARTISAN_SLOGANS.test(text), `"${text}" is caught`);
+  for (const text of ["Step aside, MAGA.", "Slogan: “Make America Go MAS-OK”", "maga hats", "Make&nbsp;America"]) {
+    assert.ok(PARTISAN_SLOGANS.test(withJoinCodesWrittenOut(text)), `"${text}" is caught`);
   }
   for (const text of ["A-OK For America", "/images/products/make-america-go-a-ok-0.png", "Go MAS-OK", "magazine"]) {
     assert.equal(PARTISAN_SLOGANS.test(text), false, `"${text}" is left alone`);
@@ -231,6 +353,7 @@ test("the README, the catalog, app/ and public/ carry no partisan slogan", () =>
   ];
   assert.ok(files.includes(join("public", "design-concepts", "round-five-data.js")), "the mockups' product copy is read");
   for (const path of files) {
-    assert.equal(readFileSync(path, "utf8").match(PARTISAN_SLOGANS)?.[0], undefined, `${path} carries a partisan slogan`);
+    const text = withJoinCodesWrittenOut(readFileSync(path, "utf8"));
+    assert.equal(text.match(PARTISAN_SLOGANS)?.[0], undefined, `${path} carries a partisan slogan`);
   }
 });
