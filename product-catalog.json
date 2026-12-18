@@ -34290,7 +34290,7 @@
           "handle": "a-ok-sovereign-tee",
           "title": "A-OK Sovereign Tee",
           "description": "Our Apes on Keys ape sits crowned on a single server rack, stunned by owning the whole stack. A red, black and cream torn wheat-paste poster print, centered on a Bella + Canvas 3001 tee.",
-          "descriptionHtml": "<p><strong>His model. His rack. His borders.</strong></p><p>Every nation wants its own AI now. Its own model, its own data center, its own borders around both.</p><p>The ape got all three, plus one server rack to sit on and a crown to sit under. The coronation went fine. Nobody wrote down what happens next.</p><p>The <strong>Sovereign Tee</strong> puts our Apes on Keys operator on a single-rack throne: red crown over the A-OK cap, headphones on, hands on knees, mouth open at the size of the responsibility. Printed as a torn wheat-paste poster.</p><p>For anyone who has been handed the whole stack and is still waiting for the first prompt.</p><p><strong>Fully sovereign. Mildly alarmed. A-OK.</strong></p><ul><li>Torn wheat-paste poster graphic of the crowned ape enthroned on a server rack, about 8.8 inches wide.</li><li>Red, black and cream artwork with A-OK and Apes on Keys details.</li><li>Center-front print on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: Red, Yellow and White.</li></ul>",
+          "descriptionHtml": "<p><strong>His model. His rack. His borders.</strong></p><p>Every nation wants its own AI now. Its own model, its own data center, its own borders around both.</p><p>The ape got all three, plus one server rack to sit on and a crown to sit under. The coronation went fine. Nobody wrote down what happens next.</p><p>The <strong>Sovereign Tee</strong> puts our Apes on Keys operator on a single-rack throne: red crown over the A-OK cap, headphones on, hands on knees, mouth open at the size of the responsibility. Printed as a torn wheat-paste poster.</p><p>For anyone who has been handed the whole stack and is still waiting for the first prompt.</p><p><strong>Fully sovereign. Mildly alarmed. A-OK.</strong></p><ul><li>Torn wheat-paste poster graphic of the crowned ape enthroned on a server rack, about 8.8 inches wide.</li><li>Red, black and cream artwork with A-OK and Apes on Keys details.</li><li>Center-front print on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: Red, Yellow, White and Black.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -34305,12 +34305,13 @@
           ],
           "seo": {
             "title": "A-OK Sovereign Tee | Sovereign AI Ape on a Server Rack",
-            "description": "A crowned ape on a one-rack throne. Sovereign AI satire as a red, black and cream wheat-paste print on a Bella + Canvas 3001 tee in Red, Yellow or White."
+            "description": "A crowned ape on a one-rack throne. Sovereign AI satire as a red, black and cream wheat-paste print on a Bella + Canvas 3001 tee in Red, Yellow, White or Black."
           },
           "swatches": {
             "Red": "#d0071e",
             "Yellow": "#ffd667",
-            "White": "#ffffff"
+            "White": "#ffffff",
+            "Black": "#0c0c0c"
           },
           "priceRange": {
             "minVariantPrice": {
@@ -34362,6 +34363,16 @@
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000303",
+                  "url": "/images/products/a-ok-sovereign-tee-black.webp",
+                  "altText": "Drawn mockup of the Black A-OK Sovereign Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
                 }
               }
             ]
@@ -34799,6 +34810,144 @@
                   ],
                   "stripePriceId": "price_1UaniqKcMygrnU2DhTccWILQ"
                 }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005028",
+                  "title": "Black / XS",
+                  "sku": "printful-9527",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005029",
+                  "title": "Black / S",
+                  "sku": "printful-4016",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005030",
+                  "title": "Black / M",
+                  "sku": "printful-4017",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005031",
+                  "title": "Black / L",
+                  "sku": "printful-4018",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005032",
+                  "title": "Black / XL",
+                  "sku": "printful-4019",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000005033",
+                  "title": "Black / 2XL",
+                  "sku": "printful-4020",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
               }
             ]
           },
@@ -34809,7 +34958,8 @@
               "values": [
                 "Red",
                 "Yellow",
-                "White"
+                "White",
+                "Black"
               ]
             },
             {
@@ -34839,7 +34989,8 @@
             "files": {
               "Red": "merch/2026-11-10-ipo-15/a-ok-sovereign-tee-print.png",
               "Yellow": "merch/2026-11-10-ipo-15/a-ok-sovereign-tee-print.png",
-              "White": "merch/2026-11-10-ipo-15/a-ok-sovereign-tee-print.png"
+              "White": "merch/2026-11-10-ipo-15/a-ok-sovereign-tee-print.png",
+              "Black": "merch/2026-11-10-ipo-15/a-ok-sovereign-tee-print.png"
             }
           }
         }

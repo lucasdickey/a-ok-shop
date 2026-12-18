@@ -610,8 +610,8 @@ test("a color that isn't the variant's is refused, naming the variant to send, w
     },
     {
       label: "a color the tee doesn't come in",
-      request: () => post(order({}, { ...item, color: "Black" } as never), credential("spt_clash")),
-      error: /comes in Red, Yellow, White; "Black" isn't one of them/,
+      request: () => post(order({}, { ...item, color: "Navy" } as never), credential("spt_clash")),
+      error: /comes in Red, Yellow, White, Black; "Navy" isn't one of them/,
     },
     {
       label: "a color on the digital sticker",
@@ -619,7 +619,7 @@ test("a color that isn't the variant's is refused, naming the variant to send, w
       error: /has no color to choose: leave out items\[0\]\.color/,
     },
     { label: "a color that isn't text", request: () => post(order({}, { ...item, color: 7 } as never), credential("spt_clash")), error: /items\[0\]\.color must be a color name/ },
-    { label: "a color on a dry run", request: () => post(order({ dry_run: true }, { ...item, color: "Black" } as never)), error: /"Black" isn't one of them/ },
+    { label: "a color on a dry run", request: () => post(order({ dry_run: true }, { ...item, color: "Navy" } as never)), error: /"Navy" isn't one of them/ },
   ]);
 });
 
