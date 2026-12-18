@@ -1,4 +1,4 @@
-import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
+import { getAllProducts, onSaleDate, type SimpleProduct } from "@/app/lib/catalog";
 import { getChaosMonkeys, type ChaosMonkey } from "@/app/lib/chaos-monkeys";
 import { absoluteUrl, SITE_URL } from "@/app/lib/site";
 
@@ -9,7 +9,8 @@ import { absoluteUrl, SITE_URL } from "@/app/lib/site";
  * colour and size for Merchant Center.
  *
  * Dates are the ones the records hold, never the build time:
- * - a design's is its catalog record's createdAt, set once when the product came into the catalog;
+ * - a design's is the day it went on sale (onSaleDate: its catalog record's publishedAt, else createdAt),
+ *   so a design drafted days before its launch still reads as new to a feed reader;
  * - a Chaos Monkey's is its publication day in app/data/chaos-monkeys.json, which has no time of day,
  *   so it is written as that day at 00:00 GMT.
  *
@@ -91,7 +92,7 @@ export function productItem(product: SimpleProduct): NewsFeedItem {
     link: taggedLink(`/products/${encodeURIComponent(product.handle)}`),
     guid: absoluteUrl(`/products/${encodeURIComponent(product.handle)}`),
     guidIsPermaLink: true,
-    date: new Date(product.createdAt),
+    date: new Date(onSaleDate(product)),
     category: product.productType,
     image: photo?.width && photo.height ? imageOf(photo.url, photo.width, photo.height) : undefined,
   };

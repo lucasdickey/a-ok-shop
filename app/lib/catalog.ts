@@ -385,6 +385,16 @@ export function getProductByHandle(handle: string, options: { includeArchived?: 
 }
 
 /**
+ * When a product went on sale: its catalog record's publishedAt, else its createdAt. The two differ for
+ * a design drafted ahead of its launch, such as a drop held for the owner's pick: createdAt stays the
+ * drafting day, and publishedAt is the moment the merge that put it on sale reached main. Set
+ * publishedAt so when such a drop merges. The news feed dates designs by this; nothing else reads it.
+ */
+export function onSaleDate(product: { handle: string; createdAt: string }): string {
+  return loadProducts().find((record) => record.handle === product.handle)?.publishedAt || product.createdAt;
+}
+
+/**
  * The product and variant a paid order line refers to, archived and agent-only products included,
  * with the server-only fields (such as `printful`) that `SimpleProduct` leaves out.
  */

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { getAllProducts } from "@/app/lib/catalog";
+import { getAllProducts, getProductByHandle, onSaleDate } from "@/app/lib/catalog";
 import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
 import {
   buildNewsFeedXml,
@@ -11,6 +11,7 @@ import {
   NEWS_FEED_PATH,
   NEWS_FEED_TAGS,
   newsFeedItems,
+  productItem,
   shorten,
   taggedLink,
   type NewsFeedItem,
@@ -146,7 +147,7 @@ test("the served feed: valid RSS 2.0, newest designs and monkeys first, every li
   const expected = Math.min(NEWS_FEED_MAX_ITEMS, getAllProducts().length + getChaosMonkeys().length);
   assert.equal(items.length, expected);
 
-  const productDates = new Map(getAllProducts().map((p) => [`${SITE_URL}/products/${p.handle}`, new Date(p.createdAt).toUTCString()]));
+  const productDates = new Map(getAllProducts().map((p) => [`${SITE_URL}/products/${p.handle}`, new Date(onSaleDate(p)).toUTCString()]));
   const monkeyDates = new Map(getChaosMonkeys().map((m) => [`a-ok-chaos-monkey-${m.id}`, new Date(`${m.date}T00:00:00Z`).toUTCString()]));
   let previous = Infinity;
   let monkeys = 0;
@@ -181,6 +182,39 @@ test("the served feed: valid RSS 2.0, newest designs and monkeys first, every li
   assert.ok(monkeys > 0, "the newest Chaos Monkeys are in the feed");
   assert.ok(designs > 0, "the newest designs are in the feed");
   assert.equal(fieldOf(xml, "lastBuildDate"), fieldOf(items[0] ?? "", "pubDate"), "the feed's date is its newest item's, not the build time");
+});
+
+/**
+ * Designs whose catalog record was written before they went on sale, and the moment each did: the
+ * merge on main that first listed it on the storefront. A feed reader sorts by date, so a design dated
+ * by its drafting day would sink below older news and read as stale.
+ */
+const ON_SALE: ReadonlyArray<{ handle: string; at: string; merge: string }> = [
+  // Drafted 8 Dec (#125), held for the owner's pick, on sale with #269.
+  { handle: "a-ok-refusal-tee", at: "2026-12-14T03:24:31Z", merge: "437bc9e (#269)" },
+  { handle: "a-ok-distilled-tee", at: "2026-12-14T03:24:31Z", merge: "437bc9e (#269)" },
+  { handle: "a-ok-backprop-tee", at: "2026-12-14T03:24:31Z", merge: "437bc9e (#269)" },
+  { handle: "a-ok-bubble-hoodie", at: "2026-12-14T03:24:31Z", merge: "437bc9e (#269)" },
+  // Written 9 Dec, on sale with #126.
+  { handle: "a-ok-cap", at: "2026-12-10T08:30:34Z", merge: "82c09cb (#126)" },
+  // Written 6 Oct, on sale with #62.
+  { handle: "a-ok-blueprint-sweatshirt", at: "2026-10-07T20:57:30Z", merge: "a338386 (#62)" },
+];
+
+test("a design is dated by the day it went on sale, not the day its record was drafted", () => {
+  for (const { handle, at, merge } of ON_SALE) {
+    const product = getProductByHandle(handle);
+    assert.ok(product, `${handle} is on sale`);
+    assert.equal(new Date(onSaleDate(product!)).toISOString(), new Date(at).toISOString(), `${handle} went on sale with ${merge}`);
+    assert.equal(productItem(product!).date.toISOString(), new Date(at).toISOString(), `the feed dates ${handle} by ${merge}`);
+    assert.ok(Date.parse(product!.createdAt) < Date.parse(at), `${handle}'s record keeps its own, earlier createdAt`);
+  }
+  for (const product of getAllProducts()) {
+    assert.ok(!Number.isNaN(Date.parse(onSaleDate(product))), `${product.handle} has an on-sale date`);
+    assert.ok(Date.parse(onSaleDate(product)) >= Date.parse(product.createdAt), `${product.handle} can't go on sale before its record was written`);
+  }
+  const unknown = { handle: "not-in-the-catalog", createdAt: "2026-01-02T00:00:00Z" };
+  assert.equal(onSaleDate(unknown), unknown.createdAt, "with no record, the date is createdAt");
 });
 
 test("every page's head links the feed, so readers and browsers find it", () => {
