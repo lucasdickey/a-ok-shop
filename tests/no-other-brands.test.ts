@@ -21,9 +21,48 @@ import { GET as indexMd } from "@/app/index.md/route";
  * credited on Chaos Monkeys are not on the list: those must be named.
  */
 
-/** Names that are never an everyday word: caught in any capitals ("pacman", "PAC-MAN", "Pac Man"). */
-const NAMES =
-  /\b(HBO|Nike|Air Jordans?|Adidas|Netflix|Disney|Pac[- ]?Man|Bored Apes?|Planet of the Apes|Donkey Kong|Suno|Udio|12 Monkeys|MacBooks?|Docker)\b/i;
+/**
+ * What may stand between a name's parts: nothing, spaces, or any hyphen or dash ("Pac–Man" with an
+ * en dash, "Donkey-Kong", "Mac Book", a non-breaking hyphen, a minus sign).
+ */
+const JOIN = String.raw`[\s\u00AD\u2010-\u2015\u2212_-]*`;
+
+/** Builds a name pattern from its parts, with JOIN between them. */
+const parts = (...words: string[]) => words.join(JOIN);
+
+/**
+ * Names that are never an everyday word: caught in any capitals ("pacman", "PAC-MAN", "Pac Man"),
+ * with their plurals where the name takes one ("Nikes", "MacBooks"). A possessive ("Nike's",
+ * "Disney’s") ends at the apostrophe, so the name before it is caught as it stands.
+ */
+const NAMES = new RegExp(
+  String.raw`\b(` +
+    [
+      "HBO",
+      "Nikes?",
+      parts("Air", "Jordans?"),
+      "Adidas",
+      "Netflix",
+      "Disney",
+      parts("Pac", "Mans?"),
+      parts("Bored", "Apes?"),
+      parts("Planet", "of", "the", "Apes"),
+      parts("Donkey", "Kongs?"),
+      "Suno",
+      "Udio",
+      parts("12", "Monkeys"),
+      parts("Mac", "Books?"),
+      "Docker",
+    ].join("|") +
+    String.raw`)\b`,
+  "i"
+);
+
+/**
+ * Names whose words are also everyday words in lower case ("twelve monkeys at twelve keyboards"):
+ * caught written as a title ("Twelve Monkeys", "TWELVE MONKEYS"), where only the film would be.
+ */
+const TITLED_NAMES = new RegExp(String.raw`\b(${parts("(?:Twelve|TWELVE)", "(?:Monkeys|MONKEYS)")})\b`);
 
 /**
  * Names that are also everyday words ("supreme comfort", "delivery vans", "to converse", "an apple"):
@@ -36,13 +75,16 @@ const SENTENCE_START = /(^|[.!?:;"“'‘(\[>•·|—–])\s*$/;
 
 /**
  * The AI products the mockups used to joke about. The shop's own app names some of them as services
- * it sells through (the ChatGPT shopping feed), so only public/, which needs none, is held to these.
+ * it sells through (the ChatGPT shopping feed), and the Chaos Monkeys and the concept gallery credit
+ * the image model that drew them (GPT-6), so only public/, which needs none, is held to these. Any
+ * version is caught: "GPT-4o", "GPT 4.1", "gpt4o".
  */
-const PUBLIC_ONLY_NAMES = /\b(OpenAI|ChatGPT|GPT-\d+)\b/i;
+const PUBLIC_ONLY_NAMES = new RegExp(String.raw`\b(OpenAI|${parts("Chat", "GPT")}|${parts("GPT", String.raw`\d\w*`)})`, "i");
 
 /** The first other company's name in a text, or undefined. */
 function otherBrandIn(text: string, extra?: RegExp): string | undefined {
-  const name = text.match(NAMES)?.[0] ?? (extra ? text.match(extra)?.[0] : undefined);
+  const name =
+    text.match(NAMES)?.[0] ?? text.match(TITLED_NAMES)?.[0] ?? (extra ? text.match(extra)?.[0] : undefined);
   if (name) return name;
   for (const match of text.matchAll(EVERYDAY_WORD_NAMES)) {
     const before = text.slice(Math.max(0, match.index - 20), match.index);
@@ -74,8 +116,31 @@ test("the matcher catches other companies' names in any capitals, and leaves eve
     "Homage to “12 Monkeys.”",
     "the iconic 1984 Apple ad",
     "a 16” macbook",
+    // Plurals, possessives, and any dash or space between a name's parts.
+    "laced like a pair of Nikes",
+    "Nike's swoosh",
+    "Disney’s castle",
+    "NIKES",
+    "a Pac–Man maze", // en dash
+    "a Pac—Man maze", // em dash
+    "a pac‑man maze", // non-breaking hyphen
+    "Pac-Mans everywhere",
+    "a Donkey-Kong barrel",
+    "DONKEY–KONG",
+    "donkeykong",
+    "Homage to Twelve Monkeys.",
+    "TWELVE MONKEYS",
+    "Twelve-Monkeys",
+    "12-Monkeys",
+    "Air-Jordans",
+    "Bored-Ape yacht",
+    "Planet-of-the-Apes",
+    "a Mac Book Pro",
   ]) {
     assert.ok(otherBrandIn(text), `"${text}" is caught`);
+  }
+  for (const text of ["rendered by GPT-4o", "GPT 4o", "gpt4o", "GPT–4.1", "Chat GPT", "Chat-GPT"]) {
+    assert.ok(otherBrandIn(text, PUBLIC_ONLY_NAMES), `"${text}" is caught in public/`);
   }
   for (const text of [
     "supreme comfort",
@@ -87,11 +152,18 @@ test("the matcher catches other companies' names in any capitals, and leaves eve
     "an apple a day",
     "the infinite-monkey theorem",
     "a retro maze chase",
+    "twelve monkeys at twelve keyboards",
+    "Twelve monkeys, one keyboard.",
+    "a donkey, a king",
+    "pacing mantra",
+    "bored, apex predator",
+    "a mac, a book",
   ]) {
     assert.equal(otherBrandIn(text), undefined, `"${text}" is left alone`);
   }
   assert.equal(otherBrandIn("the ChatGPT shopping feed"), undefined, "a service the app sells through is allowed in app/");
   assert.ok(otherBrandIn("the ChatGPT of hoodies", PUBLIC_ONLY_NAMES), "public/ holds no chatbot product names");
+  assert.equal(otherBrandIn("the gpt partition table", PUBLIC_ONLY_NAMES), undefined, "a GPT with no version is left alone");
 });
 
 test("the README and the catalog name no other company's brand", () => {
