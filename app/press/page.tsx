@@ -112,7 +112,8 @@ export default function PressPage() {
                         </span>
                       ))}
                     </p>
-                    {aiNote ? <p className="mt-1 text-xs text-dark-light">{aiNote}</p> : null}
+                    {/* Body-text size and full ink, so a writer skimming the photos can't miss it. */}
+                    {aiNote ? <p className="mt-2 text-sm font-semibold leading-relaxed text-dark">{aiNote}</p> : null}
                   </li>
                 );
               })}
