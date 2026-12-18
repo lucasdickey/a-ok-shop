@@ -707,5 +707,142 @@
       "photoHash": "3f4381ffa8b352bf",
       "sizes": "S–2XL"
     }
+  },
+  "pages": {
+    "agent-shirts": {
+      "file": "/images/share/agent-shirts.jpg",
+      "photo": "/images/products/a-ok-long-running-tee-black.webp",
+      "photoHash": "4ae8edc2beb0a584",
+      "kind": "AI agent shirts",
+      "name": "AI agent shirts",
+      "line": "For people who build agents.",
+      "slipTop": [
+        "Printed to order",
+        "a-ok.ai/ai-agent-shirts"
+      ],
+      "slipBottom": "Each joke explained",
+      "big": "A–OK",
+      "fit": "contain"
+    },
+    "agents": {
+      "file": "/images/share/agents.jpg",
+      "photo": "/images/products/a-ok-march-of-the-agents-tee-0.png",
+      "photoHash": "09352137a537c267",
+      "kind": "For AI agents",
+      "name": "Send your agent",
+      "line": "Copy one prompt. You pay.",
+      "slipTop": [
+        "It opens checkout",
+        "a-ok.ai/agents"
+      ],
+      "slipBottom": "Printed when you order",
+      "big": "A–OK",
+      "fit": "contain"
+    },
+    "ai-researcher-shirts": {
+      "file": "/images/share/ai-researcher-shirts.jpg",
+      "photo": "/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp",
+      "photoHash": "6c58a593e2ddb0ac",
+      "kind": "AI researcher t-shirts",
+      "name": "AI researcher shirts",
+      "line": "Transformers, scale, what's inside.",
+      "slipTop": [
+        "Printed to order",
+        "Tees and a hoodie"
+      ],
+      "slipBottom": "Each joke explained",
+      "big": "A–OK",
+      "fit": "contain"
+    },
+    "data-scientists": {
+      "file": "/images/share/data-scientists.jpg",
+      "photo": "/images/products/a-ok-out-of-distribution-tee-black.webp",
+      "photoHash": "8ae616f44075276a",
+      "kind": "Gifts for data scientists",
+      "name": "For data scientists",
+      "line": "Drift, missing values, loss curves.",
+      "slipTop": [
+        "Printed to order",
+        "Tees and a hoodie"
+      ],
+      "slipBottom": "Each joke explained",
+      "big": "A–OK",
+      "fit": "contain"
+    },
+    "game": {
+      "file": "/images/share/game.jpg",
+      "photo": "/images/a-ok-8bit-retro.png",
+      "photoHash": "4cfc6a46dcee5f33",
+      "kind": "Game",
+      "name": "Run, Human, Run!",
+      "line": "Collect the credits. Dodge the apes.",
+      "slipTop": [
+        "Win the game",
+        "Humans only"
+      ],
+      "slipBottom": "Prize",
+      "big": "25% off",
+      "fit": "cover"
+    },
+    "gift-guide": {
+      "file": "/images/share/gift-guide.jpg",
+      "photo": "/images/products/a-ok-long-context-tee-black.webp",
+      "photoHash": "eef3c3ec37b35b6e",
+      "kind": "Gift guide",
+      "name": "Gift guide",
+      "line": "For someone who works in AI. Each joke explained.",
+      "slipTop": [
+        "Printed when you order",
+        "a-ok.ai/gift-guide"
+      ],
+      "slipBottom": "Grouped by who they suit",
+      "big": "A–OK",
+      "fit": "contain"
+    },
+    "llm-shirts": {
+      "file": "/images/share/llm-shirts.jpg",
+      "photo": "/images/products/a-ok-temperature-zero-tee-black.webp",
+      "photoHash": "0d5c712992a43d64",
+      "kind": "LLM shirts",
+      "name": "LLM shirts",
+      "line": "Tees about how language models work and fail.",
+      "slipTop": [
+        "Printed when you order",
+        "a-ok.ai/llm-shirts"
+      ],
+      "slipBottom": "Each joke explained",
+      "big": "A–OK",
+      "fit": "contain"
+    },
+    "machine-learning-shirts": {
+      "file": "/images/share/machine-learning-shirts.jpg",
+      "photo": "/images/products/a-ok-local-minimum-tee-black.webp",
+      "photoHash": "4e0f3581b224f383",
+      "kind": "Machine learning t-shirts",
+      "name": "ML shirts",
+      "line": "Layers, loss curves, drift.",
+      "slipTop": [
+        "Printed to order",
+        "Tees and a hoodie"
+      ],
+      "slipBottom": "Each joke explained",
+      "big": "A–OK",
+      "fit": "contain"
+    },
+    "software-engineer-shirts": {
+      "file": "/images/share/software-engineer-shirts.jpg",
+      "photo": "/images/products/a-ok-serverless-tee-black.webp",
+      "photoHash": "8eab60186c28af20",
+      "kind": "Software engineer t-shirts",
+      "name": "Engineer shirts",
+      "line": "Servers, keys, pinned versions.",
+      "slipTop": [
+        "Printed to order",
+        "Tees and a hoodie"
+      ],
+      "slipBottom": "Each joke explained",
+      "big": "A–OK",
+      "fit": "contain"
+    }
   }
 }
