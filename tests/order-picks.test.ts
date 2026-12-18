@@ -124,12 +124,13 @@ test("an order shipping outside the US never gets a pick, or a pick's colour, th
   // Real cases from the catalog, so this isn't checking nothing: the Hallucinated Keystrokes tee's US picks
   // include the US-only embroidered cap, and the Drift tee's include the Drift hoodie, whose Yellow is US-only. (The
   // Blueprint sweatshirt's included the US-only Fuzzy Spectrum sweatshirt until it was archived, 14 December 2026.)
-  // The Self-Replicating tee (18 December 2026) ties the cap on colour and wins as the newer, so the cap's case is
-  // checked on the catalog without it.
+  // The Self-Replicating and Black Box tees (18 December 2026) each tie the cap on colour and win as the newer, so
+  // the cap's case is checked on the catalog without them.
   const keystrokes = [byHandle("a-ok-the-typewriter")];
-  const withoutSelfReplicating = catalog.filter((product) => product.handle !== "a-ok-self-replicating-tee");
+  const newerTees = new Set(["a-ok-self-replicating-tee", "a-ok-black-box-tee"]);
+  const withoutNewerTees = catalog.filter((product) => !newerTees.has(product.handle));
   assert.ok(
-    pickForOrder(keystrokes, "US", withoutSelfReplicating).some((pick) => isUsOnly(pick.handle)),
+    pickForOrder(keystrokes, "US", withoutNewerTees).some((pick) => isUsOnly(pick.handle)),
     "US orders may get US-only picks"
   );
   const drift = [byHandle("a-ok-drift-tee")];
