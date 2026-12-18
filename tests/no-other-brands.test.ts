@@ -133,3 +133,32 @@ test("the agent text pages, as served, name no other company's brand", async () 
     assert.equal(otherBrandIn(body), undefined, `${name} names another brand`);
   }
 });
+
+/*
+ * The brand rules also keep partisan politics out. The "Go MAS-OK" mockup once opened with
+ * "Step aside, MAGA" and was titled after the campaign slogan. "A-OK For America" and the old
+ * product's file names ("make-america-go-a-ok-0.png") are not slogans, and are left alone.
+ */
+const PARTISAN_SLOGANS = /\bMAGA\b|\bMake\s+America\b/i;
+
+test("the matcher catches the campaign slogan, and leaves the shop's own America line alone", () => {
+  for (const text of ["Step aside, MAGA.", "Slogan: “Make America Go MAS-OK”", "maga hats"]) {
+    assert.ok(PARTISAN_SLOGANS.test(text), `"${text}" is caught`);
+  }
+  for (const text of ["A-OK For America", "/images/products/make-america-go-a-ok-0.png", "Go MAS-OK", "magazine"]) {
+    assert.equal(PARTISAN_SLOGANS.test(text), false, `"${text}" is left alone`);
+  }
+});
+
+test("the README, the catalog, app/ and public/ carry no partisan slogan", () => {
+  const files = [
+    "README.md",
+    "product-catalog.json",
+    ...filesUnder("app", /\.(tsx?|json|md)$/),
+    ...filesUnder("public", /\.(html|js|json|txt|md)$/),
+  ];
+  assert.ok(files.includes(join("public", "design-concepts", "round-five-data.js")), "the mockups' product copy is read");
+  for (const path of files) {
+    assert.equal(readFileSync(path, "utf8").match(PARTISAN_SLOGANS)?.[0], undefined, `${path} carries a partisan slogan`);
+  }
+});

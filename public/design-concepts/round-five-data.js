@@ -700,9 +700,9 @@ window.AOK5 = {
   },
   {
    "handle": "make-america-go-a-ok",
-   "title": "Make America Go A-OK",
+   "title": "Go MAS-OK",
    "category": "T-Shirts",
-   "description": "Step aside, MAGA. The future belongs to the models—and the monkeys. This bold, high-contrast tee features the E/ACC Monkey delivering a passionate address to the synthetic nation, rallying AI agents and apes alike under a new banner: MAS-OK. This isn’t just a spoof—it’s a statement. In a world where hallucinated facts are cited with confidence and the lines between politics, parody, and prompt engineering blur, this shirt stands as a testament to the chaotic promise of infinite compute. Heavyweight cotton, built for reality or simulation Classic fit with just enough stretch to accommodate existential crises Features the A-OK mascot rallying a crowd of deepfaked believers Slogan: “Make America Go MAS-OK” – because we’ve already gone too far to turn back Screen-printed with AI-precision and monkey-approved ink",
+   "description": "Step aside, humans. The future belongs to the models—and the monkeys. This bold, high-contrast tee features the E/ACC Monkey delivering a passionate address to the synthetic nation, rallying AI agents and apes alike under a new banner: MAS-OK. This isn’t just a spoof—it’s a statement. In a world where hallucinated facts are cited with confidence and the lines between keynotes, parody, and prompt engineering blur, this shirt stands as a testament to the chaotic promise of infinite compute. Heavyweight cotton, built for reality or simulation Classic fit with just enough stretch to accommodate existential crises Features the A-OK mascot rallying a crowd of deepfaked believers Slogan: “Go MAS-OK” – because we’ve already gone too far to turn back Screen-printed with AI-precision and monkey-approved ink",
    "price": 50,
    "images": [
     "/images/products/make-america-go-a-ok-0.png",
@@ -831,8 +831,8 @@ window.AOK5 = {
      }
     }
    ],
-   "name": "Make America Go A-OK",
-   "tag": "Step aside, MAGA. The future belongs to the models—and the monkeys.",
+   "name": "Go MAS-OK",
+   "tag": "Step aside, humans. The future belongs to the models—and the monkeys.",
    "forWho": "Features the A-OK mascot rallying a crowd of deepfaked believers.",
    "signoff": "Because we’ve already gone too far to turn back.",
    "slogan": "We’ve already gone too far to turn back.",
