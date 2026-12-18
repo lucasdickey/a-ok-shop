@@ -263,7 +263,7 @@ export const EUROPE_COLORS: Readonly<Record<string, readonly string[]>> = {
   "a-ok-auto-compact-tee": ["Black", "White", "Navy"],
   "a-ok-long-running-tee": ["Red", "Green", "Black", "White", "Navy"],
   "a-ok-full-pads-tee": ["Red", "Yellow", "Green", "White"],
-  "a-ok-sovereign-tee": ["Red", "Yellow", "White"],
+  "a-ok-sovereign-tee": ["Red", "Yellow", "White", "Black"],
   // The next drop: Bella + Canvas 3001 and Gildan 18500 variants already read for Europe. Backprop's
   // Bone (3001 Heather Natural) wasn't read, so it stays out.
   "a-ok-refusal-tee": ["Green", "Red", "Black", "Navy"],
