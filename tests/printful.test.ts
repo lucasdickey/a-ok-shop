@@ -284,7 +284,7 @@ describe("mapping a paid order to a Printful order", () => {
     const paths = item.files!.map((f) => new URL(linkOf(f)).searchParams.get("path"));
     // Navy takes the light-ink files: black ink is hard to see on it.
     assert.deepEqual(paths, [
-      "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-print-light-ink.png",
+      "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-plain-print-light-ink.png",
       "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-back-print-light-ink.png",
     ]);
     // A light colour keeps the black-ink files.
@@ -294,7 +294,7 @@ describe("mapping a paid order to a Printful order", () => {
     assert.deepEqual(
       white.request.items[0].files!.map((f) => new URL(linkOf(f)).searchParams.get("path")),
       [
-        "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-print.png",
+        "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-plain-print.png",
         "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-back-print.png",
       ]
     );
@@ -320,7 +320,7 @@ describe("mapping a paid order to a Printful order", () => {
     assert.deepEqual(
       gray.request.items[0].files!.map((f) => new URL(linkOf(f)).searchParams.get("path")),
       [
-        "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-print.png",
+        "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-plain-print.png",
         "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-back-print.png",
       ]
     );
