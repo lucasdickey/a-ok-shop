@@ -61,7 +61,7 @@ test("the cart's express rules leave downloads out, as checkout does", () => {
  * The Terms' words on downloads (app/terms/page.tsx, sections 2, 6 and 7). Selling a download is the owner's
  * call, and so are the Terms, so a download may be on sale only once these words are in them.
  */
-const TERMS_DOWNLOAD_WORDS = ["Some items are downloads", "for your own personal use"];
+const TERMS_DOWNLOAD_WORDS = ["Some items are downloads", "for your own use"];
 
 test("no download is on sale before the Terms cover downloads", () => {
   const onSale = shopDownloads().filter((product) => product.variants.edges.some(({ node }) => node.availableForSale));

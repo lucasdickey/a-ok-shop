@@ -18,7 +18,7 @@ export default function TermsOfService() {
 
       <div className="prose prose-lg max-w-none">
         <p className="text-gray-600 mb-6">
-          <strong>Effective Date:</strong> December 13, 2026
+          <strong>Effective Date:</strong> December 19, 2026
         </p>
 
         <p className="mb-6">
@@ -49,6 +49,11 @@ export default function TermsOfService() {
             <li>Product availability is subject to change</li>
             <li>We reserve the right to limit quantities on any product</li>
           </ul>
+          <p className="mb-4">
+            <strong>Downloads:</strong> Some items are downloads: you get a link on the page right after you
+            pay, and by email. Nothing is printed or shipped, and no shipping is charged for them. Downloads
+            are sold to buyers in {SHIPPING_REGION}.
+          </p>
         </section>
 
         <section className="mb-8">
@@ -84,8 +89,9 @@ export default function TermsOfService() {
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">5. Shipping and Delivery</h2>
           <p className="mb-4">
-            We currently ship to {SHIPPING_REGION}. Every item is printed or
-            embroidered when you order it, and the delivery times below include that.
+            We currently ship to {SHIPPING_REGION}. Every item we ship is printed or
+            embroidered when you order it, and the delivery times below include that. Downloads
+            aren&apos;t shipped: you get a link to the file instead (see section 2).
           </p>
           {/* The same sentence as the checkout note and order email, from app/lib/delivery-time.ts.
               If its figures change, move the last-updated line at the end of these terms too. */}
@@ -117,10 +123,14 @@ export default function TermsOfService() {
             for complete details. In summary:
           </p>
           <ul className="list-disc pl-6 mb-4 space-y-2">
-            <li>No returns or exchanges: each item is printed to order, and we hold no stock</li>
+            <li>No returns or exchanges: each printed item is made to order, and we hold no stock</li>
             <li>
               If an item arrives damaged or misprinted, or isn&apos;t the item you ordered, email a photo
               of it and we&apos;ll refund it
+            </li>
+            <li>
+              Downloads can&apos;t be returned. If a file won&apos;t download or open, email us at
+              returns@a-ok.ai and we&apos;ll send you a working copy, or refund it if we can&apos;t
             </li>
             <li>Refunds issued to original payment method</li>
           </ul>
@@ -135,6 +145,12 @@ export default function TermsOfService() {
           <p className="mb-4">
             You may not use, reproduce, or distribute any content from our site without written
             permission.
+          </p>
+          <p className="mb-4">
+            A download is for your own use, at home or at work, or for the one person you give it to.
+            That includes using the backgrounds and wallpapers on your own devices, and adding the emoji
+            to chats you belong to, such as your team&apos;s chat. You may not resell it, share the files
+            publicly, or print it on anything.
           </p>
         </section>
 
@@ -244,7 +260,7 @@ export default function TermsOfService() {
 
         <div className="mt-12 border-t-2 border-dashed border-dark pt-8">
           <p className="text-sm text-gray-500">
-            These terms of service were last updated on December 13, 2026.
+            These terms of service were last updated on December 19, 2026.
           </p>
           <p className="text-sm text-gray-500 mt-2">
             By using A-OK, you acknowledge that you have read, understood, and agree to be bound
