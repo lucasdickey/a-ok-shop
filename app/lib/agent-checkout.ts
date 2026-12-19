@@ -76,7 +76,7 @@ export function checkAgentCheckout(
     };
   }
 
-  const quote = quoteStoreCheckout(items, { country: deliveryCountry, shipTo: options.shipTo });
+  const quote = quoteStoreCheckout(items, { country: deliveryCountry, shipTo: options.shipTo, buyerCountry: options.visitorCountry });
   if ("error" in quote) return { ok: false, error: quote.error };
   const shippingCountries = quote.shipping_countries;
   const region = regionName(shippingCountries);

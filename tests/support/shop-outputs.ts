@@ -140,7 +140,7 @@ export async function shopOutputs(): Promise<Record<string, string>> {
     for (const { color, item } of oneLinePerColour(product)) {
       // A product with no colour (the Desk Kit, a download) is saved under "one".
       const key = `${product.handle}:${color || "one"}`;
-      out[`quote:${key}`] = fingerprint(quoteStoreCheckout([item], { country: null }));
+      out[`quote:${key}`] = fingerprint(quoteStoreCheckout([item], { country: null, buyerCountry: "US" }));
       const { stripe, sent } = capturingStripe();
       // A US shopper, as the shop's own cart says (a download is sold only to a buyer the shop places in the US or Canada).
       await createStoreCheckoutSession(stripe, [item], { baseUrl: "https://a-ok.ai", buyerCountry: "US" });

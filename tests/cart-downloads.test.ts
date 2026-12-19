@@ -4,11 +4,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import type Stripe from "stripe";
 import { getAllProducts, getProductByHandle, getProductsByCategory, isShopOnlyDownload } from "@/app/lib/catalog";
 import { isPickable } from "@/app/lib/goes-with";
 import { buildProductMarkdown } from "@/app/lib/agent-docs";
 import { shareCardMadeLine } from "@/app/lib/share";
-import { DOWNLOAD_HANDLES, cartShipsNothing, expressCartCents, shipsNothing } from "@/app/lib/shipping";
+import {
+  DOWNLOAD_COUNTRY_NOTE,
+  DOWNLOAD_HANDLES,
+  DOWNLOAD_SHOP_ONLY_NOTE,
+  cartShipsNothing,
+  expressCartCents,
+  lineQuantityLimit,
+  shipsNothing,
+} from "@/app/lib/shipping";
+import { MAX_QUANTITY_PER_ITEM, priceStoreCart, quoteStoreCheckout } from "@/app/lib/store-checkout";
+import { giftCardItemsFromLineItems } from "@/app/lib/gift-card";
 import { expressFor } from "@/app/lib/delivery-time";
 import { isArchiveDownloadPath } from "@/app/lib/downloads";
 import { isAgentOnly } from "@/app/lib/agent-only";
@@ -52,14 +63,16 @@ test("a storefront download sits in no clothing category, and no clothing list o
   for (const handle of Array.from(DOWNLOAD_HANDLES)) assert.equal(isPickable(getProductByHandle(handle)!), false, `${handle} is offered as a pick`);
 });
 
-test("a storefront download's agent page names no color, shipping, agent checkout or variant, and sends the person to its web page", () => {
+test("a storefront download's agent page names no color, shipping, agent checkout or variant, and says how to buy it on this website", () => {
   for (const handle of Array.from(DOWNLOAD_HANDLES)) {
     const guide = buildProductMarkdown(handle)!;
     assert.ok(guide, `${handle} has an agent page`);
     assert.match(guide, /A download: nothing is printed or shipped\. Sold to buyers in the US and Canada\./);
-    assert.ok(guide.includes("It is sold through the shop's own cart only"), `${handle}'s agent page says it is sold in the shop only`);
-    assert.ok(guide.includes(`Give the person the web page with the tag, https://a-ok.ai/products/${handle}?src=agents`), `${handle}'s agent page links its web page`);
-    for (const absent of ["Ships to", "Colors:", "Category:", "/api/acp/checkout", "add_to_cart", "Variant ID", "pick a color"]) {
+    assert.ok(guide.includes("It is sold through this website's own cart only"), `${handle}'s agent page says it is sold in the shop only`);
+    assert.ok(guide.includes(`- On the web page: open https://a-ok.ai/products/${handle}?src=agents`), `${handle}'s agent page links its web page`);
+    // An agent in the shopper's browser can buy it with the site's own tools, as the product page says.
+    assert.ok(guide.includes(`- In a WebMCP browser: open https://a-ok.ai/products/${handle}?src=agents, then \`add_to_cart\` with \`{"handle":"${handle}"}\``), `${handle}'s agent page names the in-page tools`);
+    for (const absent of ["Ships to", "Colors:", "Category:", "/api/acp/checkout", "Variant ID", "pick a color"]) {
       assert.ok(!guide.includes(absent), `${handle}'s agent page says "${absent}"`);
     }
   }
@@ -124,4 +137,48 @@ test("the cart and the thank-you page read the download rules", () => {
   assert.ok(page.includes("{lookupFailed && ("), "the page says what to do when the lookup fails");
   const agent = readFileSync("app/api/mpp/purchase/route.ts", "utf8");
   assert.ok(agent.includes("if (isShopOnlyDownload(item.handle)) {"), "the agent purchase refuses a shop download");
+});
+
+/** A storefront download's cart line: one copy of its only variant. */
+const downloadLine = (product: ReturnType<typeof shopDownloads>[number], quantity = 1) => ({
+  variantId: product.variants.edges[0].node.id,
+  quantity,
+});
+
+test("a download is one file: a cart line holds one copy, and checkout refuses more", () => {
+  assert.ok(shopDownloads().length > 0, "a download is on the storefront");
+  for (const product of shopDownloads()) {
+    assert.equal(lineQuantityLimit(product.handle, MAX_QUANTITY_PER_ITEM), 1, product.handle);
+    assert.ok(!("error" in priceStoreCart([downloadLine(product)])), `${product.handle}: one copy prices`);
+    for (const cart of [[downloadLine(product, 2)], [downloadLine(product), downloadLine(product)]]) {
+      const refused = priceStoreCart(cart);
+      assert.ok("error" in refused, `${product.handle}: two copies are refused`);
+      assert.equal(refused.error, `${product.title} is one file, so an order holds one copy. Change its quantity to 1.`);
+    }
+  }
+  const printed = getAllProducts().find((product) => !shipsNothing(product))!;
+  assert.equal(lineQuantityLimit(printed.handle, MAX_QUANTITY_PER_ITEM), MAX_QUANTITY_PER_ITEM);
+});
+
+test("the dry run refuses a download where the real checkout does, and says nothing ships where it sells", () => {
+  for (const product of shopDownloads()) {
+    const items = [downloadLine(product)];
+    // The ChatGPT (ACP) dry run passes no buyer country, as its real checkout doesn't.
+    assert.deepEqual(quoteStoreCheckout(items, { country: null }), { error: DOWNLOAD_SHOP_ONLY_NOTE });
+    assert.deepEqual(quoteStoreCheckout(items, { country: "GB", buyerCountry: "GB" }), { error: DOWNLOAD_COUNTRY_NOTE });
+    const quote = quoteStoreCheckout(items, { country: "US", buyerCountry: "US" });
+    assert.ok(!("error" in quote), `${product.handle}: the shop's own dry run sells it`);
+    assert.match(quote.note, /Nothing in this cart ships: the download link is on the page right after the shopper pays/);
+    assert.doesNotMatch(quote.note, /ships to addresses/);
+  }
+});
+
+test("the gift note lists what's on its way, so it leaves a download out", () => {
+  const printed = getAllProducts().find((product) => !shipsNothing(product) && product.variants.edges.length > 0)!;
+  const line = (variantId: string) =>
+    ({ quantity: 1, price: { product: { deleted: false, metadata: { variantId } } } }) as unknown as Stripe.LineItem;
+  for (const product of shopDownloads()) {
+    const items = giftCardItemsFromLineItems([line(printed.variants.edges[0].node.id), line(downloadLine(product).variantId)]);
+    assert.deepEqual(items.map((item) => item.name), [printed.title], product.handle);
+  }
 });

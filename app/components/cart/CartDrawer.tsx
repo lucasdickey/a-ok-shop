@@ -29,7 +29,7 @@ import {
   type EuropeCountry,
 } from '@/app/lib/europe';
 import { deliveryTime, expressCartLine, expressFor } from '@/app/lib/delivery-time';
-import { DOWNLOAD_CART_NOTE, cartShipsNothing, expressCartCents, isDownloadHandle } from '@/app/lib/shipping';
+import { DOWNLOAD_CART_NOTE, cartShipsNothing, expressCartCents, isDownloadHandle, lineQuantityLimit } from '@/app/lib/shipping';
 import { cartTotal, expressCartShippingLine, formatCents, toCents } from '@/app/lib/free-shipping';
 
 /** European countries open for orders (app/lib/europe.ts): fixed when the site is built, empty while all are off. */
@@ -430,7 +430,7 @@ export default function CartDrawer() {
                         <span className="px-2 text-xs">{item.quantity}</span>
                         <button
                           onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                          disabled={item.quantity >= MAX_QUANTITY_PER_ITEM}
+                          disabled={item.quantity >= lineQuantityLimit(cartLineHandle(item), MAX_QUANTITY_PER_ITEM)}
                           className="min-h-[40px] min-w-[40px] text-xs hover:bg-club-yellow disabled:cursor-not-allowed disabled:opacity-40"
                           aria-label="Increase quantity"
                         >

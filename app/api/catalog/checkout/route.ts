@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     const { shipTo } = destination;
 
     if (isDryRun(body?.dry_run)) {
-      const quote = quoteStoreCheckout(items, { country, shipTo });
+      const quote = quoteStoreCheckout(items, { country, shipTo, buyerCountry: country });
       if ("error" in quote) {
         return NextResponse.json({ error: quote.error }, { status: 400 });
       }

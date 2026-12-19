@@ -19,5 +19,5 @@
   ],
   "visitor_country": null,
   "ships_to_visitor_country": null,
-  "note": "Dry run: no Stripe session was created and nothing was charged. Send the same request without dry_run to get a checkout link. This cart ships to addresses in the US and Canada; the shopper enters the address on Stripe's page. Tax and promotion codes are applied there too."
+  "note": "Dry run: no Stripe session was created and nothing was charged. Send the same request without dry_run to get a checkout link. Nothing in this cart ships: the download link is on the page right after the shopper pays, and in their email. Downloads are sold to buyers in the US and Canada. Tax and promotion codes are applied on Stripe's page."
 }

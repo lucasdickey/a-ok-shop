@@ -433,7 +433,10 @@ ${images.map((image) => `![${label(image.altText || product.title)}](${image.url
 
 ## How to buy
 
-It is sold through the shop's own cart only: the ACP checkout and the agent payment route don't sell it. Give the person the web page with the tag, ${taggedUrl} (the tag tells us an agent sent them). They add it to the cart and pay with Stripe there, and their download link is on the page right after they pay, and in their email.
+It is sold through this website's own cart only: the ACP checkout and the agent payment route don't sell it. The person pays with Stripe, and their download link is on the page right after they pay, and in their email. A cart holds one copy: it is one file.
+
+- On the web page: open ${taggedUrl} (the tag in the address tells us an agent made the sale), add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open ${taggedUrl}, then \`add_to_cart\` with \`{"handle":"${product.handle}"}\`, then \`view_cart\` and remove anything the shopper didn't choose (\`update_cart_item\` with quantity 0), then \`begin_checkout\`.
 `;
 }
 

@@ -166,12 +166,13 @@ const SHOP_DOWNLOAD_QUESTIONS: readonly ProductQuestion[] = [
   {
     id: "agent",
     question: "Can my AI agent buy it?",
-    answer: "No. It's sold through this site's own checkout only, to buyers in the US and Canada.",
+    answer:
+      "Not through ChatGPT or an agent payment. An agent using this website can add it to your cart for you to pay for. It's sold to buyers in the US and Canada.",
   },
   {
     id: "returns",
     question: "Can I return it?",
-    answer: `No. Downloads can't be returned. If the file won't download or open, email ${DOWNLOAD_HELP_EMAIL} and we'll fix it or refund it.`,
+    answer: `No. Downloads can't be returned. If the file won't download or open, email ${DOWNLOAD_HELP_EMAIL} and we'll send you a working copy, or refund it if we can't.`,
     link: { href: "/returns", label: "Return policy" },
   },
 ];

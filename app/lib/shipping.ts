@@ -39,6 +39,11 @@ export function isDownloadHandle(handle: string | null | undefined): boolean {
   return Boolean(handle) && DOWNLOAD_HANDLES.has(handle!);
 }
 
+/** A download is one file, so its cart line holds one copy; any other line holds up to `limit`. */
+export function lineQuantityLimit(handle: string | null | undefined, limit: number): number {
+  return isDownloadHandle(handle) ? 1 : limit;
+}
+
 /** True for a cart holding downloads alone: no shipping charge, no address, nothing to wait for. */
 export function cartShipsNothing(handles: readonly (string | null | undefined)[]): boolean {
   return handles.length > 0 && handles.every(isDownloadHandle);
