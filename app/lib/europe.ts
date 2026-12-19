@@ -65,8 +65,8 @@ export type EuropeRule = {
  * Shipping charges, from what Printful charges the shop to send there (first item / each extra item,
  * read 9 December 2026), against the US (tee $4.95 / $2.20, hoodie $8.79 / $2.50):
  * - UK: tee $4.79 / $1.50, hoodie or sweatshirt $7.29 / $2.40. Netherlands and Germany: tee $4.99 /
- *   $1.45, hoodie or sweatshirt $7.29 / $2.40. No dearer than the US, so the US rule: $9.99 under
- *   $50, free from $50.
+ *   $1.45, hoodie or sweatshirt $7.29 / $2.40. No dearer than the US, so the rule the US had until
+ *   19 December 2026: $9.99 under $50, free from $50 (closed for now; not moved to the US's $30 line).
  * - Norway: tee $10.39 / $1.10, hoodie or sweatshirt $11.39 / $2.20, and Printful adds Norway's 25%
  *   VAT on the retail shipping charge as well as the price. $15.99 on every order: after that VAT
  *   ($4.00) and the card fee (about $0.70) about $11.29 is left, which pays Printful's charge for one

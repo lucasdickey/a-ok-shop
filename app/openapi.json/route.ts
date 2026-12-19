@@ -1,6 +1,6 @@
 import { getAgentProducts, getProductByHandle } from "@/app/lib/catalog";
 import { EUROPE } from "@/app/lib/europe";
-import { FLAT_SHIPPING_CENTS } from "@/app/lib/shipping";
+import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS } from "@/app/lib/shipping";
 import { SITE_URL } from "@/app/lib/site";
 import { CLOTHING_SIZES } from "@/app/lib/sizes";
 import { MAX_AGENT_ORDER_LINES } from "@/app/lib/mpp-items-metadata";
@@ -145,7 +145,7 @@ function buildDocument() {
                 method: "stripe",
                 amount: null,
                 currency: "usd",
-                description: "The order's total: its items, plus $9.99 shipping on physical orders under $50.",
+                description: `The order's total: its items, plus $${(FLAT_SHIPPING_CENTS / 100).toFixed(2)} shipping on physical orders under $${FREE_SHIPPING_THRESHOLD_CENTS / 100}.`,
               },
             ],
           },

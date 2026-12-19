@@ -11,8 +11,15 @@ export const SHIPPING_COUNTRIES = ["US", "CA"] as const;
 
 export type ShippingCountry = (typeof SHIPPING_COUNTRIES)[number];
 
-/** Orders from this subtotal ship free (US dollars, in cents). */
-export const FREE_SHIPPING_THRESHOLD_CENTS = 5000;
+/**
+ * Orders from this subtotal ship free (US dollars, in cents), to the US and Canada alike: one Stripe
+ * checkout takes both, at one rate. $30 is the price of the cheapest garment, so every garment on sale
+ * shows free shipping, in the shop and in Google's listings. Each order still keeps a profit after
+ * Printful's item and shipping (to 19 December 2026: US tee $4.95, hoodie or sweatshirt $8.79, cap $4.69
+ * a parcel; Canada tee $8.59, hoodie $10.59) and Stripe's fee: a lone 2XL $30 tee keeps about $9 in the
+ * US and $5.50 to Canada. Until 19 December 2026 the line was $50.
+ */
+export const FREE_SHIPPING_THRESHOLD_CENTS = 3000;
 
 /** Flat shipping on smaller orders (US dollars, in cents). */
 export const FLAT_SHIPPING_CENTS = 999;
