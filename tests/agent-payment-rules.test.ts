@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 import { readFileSync } from "node:fs";
 import { getAgentProducts, getProductByHandle } from "@/app/lib/catalog";
-import { shipsNothing } from "@/app/lib/shipping";
+import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, shipsNothing } from "@/app/lib/shipping";
 import { buildProductJsonLd, productJsonLdOffers } from "@/app/lib/agent-docs";
 import { productQuestions } from "@/app/lib/product-questions";
 import { getStripeClient } from "@/app/lib/stripe-client";
@@ -363,8 +363,11 @@ test("a download ships nothing: the purchase charges no shipping and its page na
 
   const quote = async (order: object) =>
     (await (await quietly(() => POST(post({ ...order, dry_run: true })))).json()) as { shipping_cents: number };
+  // At $0.50 the sticker is under the free-shipping line, so only being a download keeps shipping off it.
+  assert.ok(Math.round(Number(stickerProduct.priceRange.minVariantPrice.amount) * 100) < FREE_SHIPPING_THRESHOLD_CENTS);
   assert.equal((await quote(stickerOrder)).shipping_cents, 0);
-  assert.ok((await quote(teeOrder)).shipping_cents > 0, "a tee alone pays shipping");
+  const teeCents = Math.round(Number(tee.priceRange.minVariantPrice.amount) * 100);
+  assert.equal((await quote(teeOrder)).shipping_cents, teeCents < FREE_SHIPPING_THRESHOLD_CENTS ? FLAT_SHIPPING_CENTS : 0, "a tee pays the shop's own rule");
 
   // The page puts the shipping notice, shipping price and Christmas note behind shipsNothing.
   const page = readFileSync("app/products/[handle]/ProductPageClient.tsx", "utf8");

@@ -89,7 +89,7 @@ test("Google's feed is byte for byte what it was before Microsoft's feed: the sa
     "  <g:product_highlight>Printed to order</g:product_highlight>",
     "  <g:product_detail><g:section_name>General</g:section_name><g:attribute_name>Fit</g:attribute_name><g:attribute_value>Unisex</g:attribute_value></g:product_detail>",
     "  <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>9.99 USD</g:price></g:shipping>",
-    "  <g:free_shipping_threshold><g:country>US</g:country><g:price_threshold>50.00 USD</g:price_threshold></g:free_shipping_threshold>",
+    "  <g:free_shipping_threshold><g:country>US</g:country><g:price_threshold>30.00 USD</g:price_threshold></g:free_shipping_threshold>",
     "</item>",
     "</channel>",
     "</rss>",

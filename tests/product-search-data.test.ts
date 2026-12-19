@@ -86,13 +86,13 @@ test("every product's shipping options each name one country, a price and a deli
   }
 });
 
-test("a tee under the free-shipping line: US and Canada standard, then US express", () => {
+test("a $30 tee, at the free-shipping line: US and Canada standard free, then US express", () => {
   const details = detailsOf("a-ok-sovereign-tee");
   assert.deepEqual(
     details.map((d) => [d.shippingDestination[0].addressCountry, d.shippingRate.value]),
     [
-      ["US", "9.99"],
-      ["CA", "9.99"],
+      ["US", "0.00"],
+      ["CA", "0.00"],
       ["US", "12.99"],
     ]
   );

@@ -14,6 +14,7 @@ import { isUsOnly } from "@/app/lib/us-only";
 import { LAUNCH_LINKS, pathOf } from "@/scripts/launch-links";
 import { readPublicPhoto, sharePhotoChanged, sharePhotoHash } from "@/scripts/share-photo-hash";
 import { PAGE_CARD_RECORDS, PAGE_CARDS, pageCardChanged } from "@/scripts/share-page-cards";
+import { FREE_SHIPPING_THRESHOLD_CENTS } from "@/app/lib/shipping";
 
 // A shared link to the shop should unfold into a card: a picture that loads, at its stated
 // size, with a title and a description. These tests read the catalog, the cards' record and
@@ -205,7 +206,7 @@ test("product search data matches the catalog's price and the checkout's shippin
       assert.equal(offer.priceCurrency, product.priceRange.minVariantPrice.currencyCode);
       // The US rate comes first, then Canada where the colour goes there, then express and any open European country.
       const home = offer.shippingDetails[0];
-      assert.equal(home.shippingRate.value, price >= 50 ? "0.00" : "9.99", at);
+      assert.equal(home.shippingRate.value, price * 100 >= FREE_SHIPPING_THRESHOLD_CENTS ? "0.00" : "9.99", at);
       const countries = offer.shippingDetails.map((d) => d.shippingDestination[0].addressCountry);
       assert.equal(countries[0], "US", at);
       const canadaPossible = color

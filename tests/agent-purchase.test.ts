@@ -5,6 +5,7 @@ import { mock, test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 import { getProductByHandle } from "@/app/lib/catalog";
+import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS } from "@/app/lib/shipping";
 
 // @types/node 20 doesn't describe mock.module yet (Node 22.3+, --experimental-test-module-mocks).
 const mockModule = (mock as unknown as {
@@ -249,8 +250,8 @@ test("dry run: prices the order like the payment request, and calls nothing", as
   assert.equal(quote.dry_run, true);
   assert.equal(quote.would_create, "payment_request");
   assert.equal(quote.subtotal_cents, tee.cents);
-  // Shipping as the purchase charges it today: $9.99 under $50.
-  assert.equal(quote.shipping_cents, tee.cents < 5000 ? 999 : 0);
+  // Shipping as the purchase charges it today: the flat rate under the free-shipping line.
+  assert.equal(quote.shipping_cents, tee.cents < FREE_SHIPPING_THRESHOLD_CENTS ? FLAT_SHIPPING_CENTS : 0);
   assert.equal(quote.total_cents, quote.subtotal_cents + quote.shipping_cents);
   assert.equal(quote.line_items[0].size, "M");
   // The route uses the variant of the size chosen (#185), here M in the tee's own color.
