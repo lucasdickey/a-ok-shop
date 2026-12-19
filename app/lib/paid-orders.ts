@@ -8,7 +8,7 @@ import { EXPRESS_COUNTRY, EXPRESS_SPEED, SHIPPING_SPEED_KEY, phoneFromSession } 
 import { PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS, addBusinessDays, shopToday } from "@/app/lib/christmas-delivery";
 import { EXPRESS_BUSINESS_DAYS, expressLongestBusinessDays } from "@/app/lib/delivery-time";
 import { downloadOwnerLines } from "@/app/lib/downloads";
-import { archiveKeyOwnerLine, printFilesNeedKey, type ArchiveKeyCheck } from "@/app/lib/archive-file";
+import { archiveKeyOwnerLine, printFilePage, printFilesNeedKey, printFilesRepo, type ArchiveKeyCheck } from "@/app/lib/archive-file";
 
 /*
  * A paid order as the Stripe webhook (app/api/stripe/webhook/route.ts) sees it, and the emails
@@ -322,21 +322,6 @@ function dayWords(day: string): string {
 
 /* ------------------------------------------------------------------ print files */
 
-/** The print-files archive the shop's print files come from: the same one app/api/printful/print-file reads. */
-function printFilesRepo(env: Record<string, string | undefined> = process.env): string {
-  const repo = env.PRINT_FILES_REPO?.trim();
-  return repo && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo) ? repo : "lucasdickey/a-ok-print-files";
-}
-
-/**
- * A print file's page on the archive's main branch. The archive is private, so it opens after the
- * owner signs in to GitHub. Never the signed link Printful fetches (app/lib/printful.ts, printFileUrl):
- * that one lets anyone holding it download the file, so it stays out of email.
- */
-export function printFilePage(path: string, env?: Record<string, string | undefined>): string {
-  return `https://github.com/${printFilesRepo(env)}/blob/main/${path.split("/").map(encodeURIComponent).join("/")}`;
-}
-
 /** The archive's list of products on the shop, each with its folder of print files. */
 function printFilesList(env?: Record<string, string | undefined>): string {
   return `https://github.com/${printFilesRepo(env)}/blob/main/README.md#on-the-shop`;
@@ -512,6 +497,17 @@ function printFilesHtml(items: ItemPrintFiles[], detail: PrintFilesDetail): stri
         .join("")}`;
 }
 
+/**
+ * One of the email's Printful lines as HTML: escaped, with the GitHub page of a file in the print-files
+ * archive (a download's, from downloadOwnerLines) made a link, as each print file's page is. Any other
+ * address, such as one in Printful's error text, stays plain text.
+ */
+function actionLineHtml(line: string): string {
+  const prefix = `https://github.com/${printFilesRepo()}/blob/main/`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const archivePages = new RegExp(`${prefix}\\S+`, "g");
+  return escapeHtml(line).replace(archivePages, (page) => `<a href="${page}">${page}</a>`);
+}
+
 function orderEmail(
   order: Order,
   subject: string,
@@ -571,7 +567,7 @@ function orderEmail(
       }
       <h1 style="font-size: 20px;">${escapeHtml(heading)}</h1>
       <h2 style="font-size: 16px;">Printful</h2>
-      <p>${actionLines.map(escapeHtml).join("<br/>")}</p>
+      <p>${actionLines.map(actionLineHtml).join("<br/>")}</p>
       ${printFilesHtml(printFiles, detail)}
       ${order.giftMessage ? giftNoteHtml(order.giftMessage) : ""}
       <p>Placed: ${escapeHtml(order.createdAt.toISOString())}<br/>
@@ -608,15 +604,28 @@ export function ownerAlertEmail(
   archiveKey?: ArchiveKeyCheck
 ): OwnerEmail {
   const { headline, lines, detail } = printfulPart(order, result, retryUntil, now, archiveKey);
-  const keyWarning = archiveKey ? archiveKeyOwnerLine(archiveKey, now) : null;
   return orderEmail(
     order,
     `New A-OK order: ${headline} — ${formatAmount(order.amountTotal)} — ${who(order)}`,
     `New paid order — ${headline}`,
-    // A download (app/lib/downloads.ts): how the buyer gets it, or that the owner has to send it.
-    [...lines, ...downloadOwnerLines(order.items.map((item) => item.variantId), process.env, archiveKey), ...(keyWarning ? [keyWarning] : [])],
+    withDownloadsAndKey(order, lines, now, archiveKey),
     detail
   );
+}
+
+/**
+ * An order email's Printful lines, then what the owner needs to know about the rest: each download
+ * (app/lib/downloads.ts: how the buyer gets it, or that the owner has to send it) and the print-files
+ * key warning. The same in the first order email and the "now with Printful" retry email, so either one,
+ * read alone, says what to do.
+ */
+function withDownloadsAndKey(order: Order, lines: string[], now: Date, archiveKey: ArchiveKeyCheck | undefined): string[] {
+  const keyWarning = archiveKey ? archiveKeyOwnerLine(archiveKey, now) : null;
+  return [
+    ...lines,
+    ...downloadOwnerLines(order.items.map((item) => item.variantId), process.env, archiveKey),
+    ...(keyWarning ? [keyWarning] : []),
+  ];
 }
 
 /**
@@ -676,8 +685,15 @@ export function printfulRecoveredEmail(
   retryUntil: Date,
   archiveKey?: ArchiveKeyCheck
 ): OwnerEmail {
-  const { headline, lines, detail } = printfulPart(order, result, retryUntil, new Date(), archiveKey);
-  return orderEmail(order, `A-OK order now with Printful: ${headline} — ${who(order)}`, "This order reached Printful on a retry", lines, detail);
+  const now = new Date();
+  const { headline, lines, detail } = printfulPart(order, result, retryUntil, now, archiveKey);
+  return orderEmail(
+    order,
+    `A-OK order now with Printful: ${headline} — ${who(order)}`,
+    "This order reached Printful on a retry",
+    withDownloadsAndKey(order, lines, now, archiveKey),
+    detail
+  );
 }
 
 /**

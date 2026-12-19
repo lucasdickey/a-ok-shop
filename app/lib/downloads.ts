@@ -3,7 +3,7 @@ import { findCatalogVariant } from "@/app/lib/catalog";
 import { isOrderRef } from "@/app/lib/gift-card-link";
 import { DOWNLOAD_HELP_EMAIL } from "@/app/lib/shipping";
 import { absoluteUrl } from "@/app/lib/site";
-import type { ArchiveKeyCheck } from "@/app/lib/archive-file";
+import { printFilePage, type ArchiveKeyCheck } from "@/app/lib/archive-file";
 
 /*
  * Downloads a person buys in the shop's cart: a product tagged "digital" whose catalog `download` is a
@@ -176,10 +176,14 @@ export function downloadOwnerLines(
   if (downloads.length === 0) return [];
   const named = downloads.map((download) => download.title).join(", ");
   const files = `the file from the print-files archive (${downloads.map((download) => download.path).join(", ")})`;
+  // Each file's GitHub page, which opens with the owner's own sign-in whatever happens to the shop's key.
+  // Never a signed download link (downloadLink): anyone holding one could fetch the file.
+  const pages = downloads.map((download) => `${download.path} on GitHub: ${printFilePage(download.path, env)}`);
   if (!downloadLinkSecret(env)) {
     return [
       `Download: ${named}. The shop can't make download links, because PRINT_FILES_GITHUB_TOKEN isn't set, so the buyer can't get it.`,
       `Email the buyer ${files}.`,
+      ...pages,
     ];
   }
   if (archiveKey?.kind === "refused") {
@@ -188,6 +192,7 @@ export function downloadOwnerLines(
     return [
       `Download: ${named}. The buyer can't get it yet: their order page gives them a download link, but it fails while GitHub refuses the print-files key. Once the key works again, the same page works.`,
       `To get it to them sooner, email the buyer ${files}.`,
+      ...pages,
     ];
   }
   return [`Download: ${named}. The buyer gets it from their order page, and the shop emails them a link to that page.`];

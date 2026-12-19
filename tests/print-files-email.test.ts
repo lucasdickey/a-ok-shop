@@ -1,10 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { findCatalogVariant } from "../app/lib/catalog";
+import { printFilePage } from "../app/lib/archive-file";
 import {
   itemPrintFiles,
   ownerAlertEmail,
-  printFilePage,
   printfulGaveUpEmail,
   printfulRecoveredEmail,
   type Order,
@@ -288,6 +288,16 @@ describe("Printful has the order but GitHub refused the print-files key: the own
     const email = printfulRecoveredEmail(twoItems, draft, retryUntil, refused);
     assert.match(email.subject, /^A-OK order now with Printful: Printful #123 needs its print files — /);
     assert.ok(email.text.includes(printFilePage(TEE_FILE)));
+    // The key's warning, as in the first email, so this email alone says what to fix.
+    assert.match(email.text, /^PRINT-FILES KEY REFUSED: /m);
+    assert.match(email.html, /PRINT-FILES KEY REFUSED: /);
+    // Only the archive's own pages become links: an address in Printful's error text stays plain.
+    const failed: FulfilmentResult = { status: "failed", externalId: "pi_print_files", reason: "see https://www.printful.com/help", retry: false };
+    const gaveUp = printfulGaveUpEmail(twoItems, failed, retryUntil).html;
+    assert.ok(gaveUp.includes("see https://www.printful.com/help"));
+    assert.ok(!gaveUp.includes('<a href="https://www.printful.com'));
+    // With a working key and no download in the order, nothing is added.
+    assert.doesNotMatch(printfulRecoveredEmail(twoItems, draft, retryUntil, { kind: "works", ends: "never" }).text, /PRINT-FILES KEY|Download: /);
     assertNoSecrets(email);
   });
 

@@ -26,7 +26,8 @@ import {
   isArchiveDownloadPath,
 } from "@/app/lib/downloads";
 import { loadOrderSummary } from "@/app/lib/order-summary";
-import { ownerAlertEmail, type Order } from "@/app/lib/paid-orders";
+import { ownerAlertEmail, printfulRecoveredEmail, type Order } from "@/app/lib/paid-orders";
+import { printFilePage } from "@/app/lib/archive-file";
 import { signPrintFilePath, sendToPrintful } from "@/app/lib/printful";
 import { fairMadeLine } from "@/app/lib/fair-made";
 import { productQuestions } from "@/app/lib/product-questions";
@@ -305,15 +306,24 @@ test("the owner's order email names the download, and says when the buyer can't 
   const stuck = downloadOwnerLines([VARIANT], {});
   assert.match(stuck.join(" "), /PRINT_FILES_GITHUB_TOKEN isn't set/);
   assert.match(stuck.join(" "), new RegExp(FILE));
+  // The file's GitHub page, as the print files get, which opens with the owner's own sign-in.
+  assert.equal(stuck[2], `${FILE} on GitHub: https://github.com/lucasdickey/a-ok-print-files/blob/main/${FILE}`);
+  assert.equal(downloadOwnerLines([VARIANT], { PRINT_FILES_REPO: "owner/archive" })[2], `${FILE} on GitHub: ${printFilePage(FILE, { PRINT_FILES_REPO: "owner/archive" })}`);
+  // A download the buyer gets by themselves needs no page.
+  assert.doesNotMatch(ready.join(" "), /github\.com/);
 });
 
 test("with GitHub refusing the key, the owner's email says the buyer's download fails and how to send it", (t) => {
   const refused = { kind: "refused", status: 401 } as const;
   const stuck = downloadOwnerLines([VARIANT], { PRINT_FILES_GITHUB_TOKEN: SECRET }, refused);
-  assert.equal(stuck.length, 2);
+  assert.equal(stuck.length, 3);
   assert.match(stuck[0], /^Download: Test Desk Download\. The buyer can't get it yet: .*download link, but it fails while GitHub refuses the print-files key/);
   assert.doesNotMatch(stuck.join(" "), /The buyer gets it from their order page/);
   assert.match(stuck[1], new RegExp(`email the buyer the file from the print-files archive \\(${FILE}\\)\\.$`));
+  assert.equal(stuck[2], `${FILE} on GitHub: ${printFilePage(FILE)}`);
+  // Never the buyer's signed link, which works for anyone holding it, nor the key.
+  assert.doesNotMatch(stuck.join(" "), /\/api\/download|sig=/);
+  assert.ok(!stuck.join(" ").includes(SECRET));
   // A key that works, or a check GitHub didn't answer, says nothing about the download: the usual line.
   for (const check of [{ kind: "works", ends: "never" } as const, { kind: "no-answer", why: "timed-out" } as const, undefined]) {
     assert.match(downloadOwnerLines([VARIANT], { PRINT_FILES_GITHUB_TOKEN: SECRET }, check).join(" "), /The buyer gets it from their order page/);
@@ -347,6 +357,63 @@ test("with GitHub refusing the key, the owner's email says the buyer's download 
   assert.match(email.text, /PRINT-FILES KEY REFUSED: .*buyers' downloads fail/);
   assert.ok(!email.text.includes(SECRET) && !email.html.includes(SECRET), "the key is in the email");
   assert.match(ownerAlertEmail(order, { status: "nothing-to-ship" }, NOW, NOW).text, /The buyer gets it from their order page/);
+});
+
+test("the 'now with Printful' retry email says about the download and the key what the first email says", (t) => {
+  process.env.PRINT_FILES_GITHUB_TOKEN = SECRET;
+  t.after(() => delete process.env.PRINT_FILES_GITHUB_TOKEN);
+  const tee = teeLine();
+  const order: Order = {
+    sessionId: ORDER,
+    paymentIntentId: "pi_retry",
+    source: "a-ok-shop-catalog",
+    createdAt: NOW,
+    customerName: "Ada Buyer",
+    customerEmail: "ada@example.com",
+    customerPhone: "",
+    shippingName: "Ada Buyer",
+    shippingAddress: { line1: "1 Main St", line2: null, city: "Portland", state: "OR", postal_code: "97201", country: "US" },
+    items: [
+      { name: "A-OK Long Context Tee - Black / M", quantity: 1, size: "M", color: "Black", variantId: tee.variantId, sku: "", amountTotal: 3000 },
+      { name: "Test Desk Download", quantity: 1, size: "", color: "", variantId: VARIANT, sku: "", amountTotal: 1000 },
+    ],
+    amountSubtotal: 4000,
+    amountShipping: 500,
+    amountTax: 0,
+    amountTotal: 4500,
+    livemode: true,
+  };
+  const sent = { status: "sent", externalId: "pi_retry", printfulId: 123, printfulStatus: "draft", alreadyThere: true } as const;
+  const retryUntil = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const owed = (text: string) => text.split("\n").filter((line) => /^(Download: |To get it to them sooner|Email the buyer|downloads\/.* on GitHub: |PRINT-FILES KEY )/.test(line));
+
+  const refused = { kind: "refused", status: 401 } as const;
+  const endsSoon = { kind: "works", ends: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000) } as const;
+  for (const check of [refused, endsSoon, { kind: "works", ends: "never" } as const, { kind: "no-answer", why: "timed-out" } as const, undefined]) {
+    const first = ownerAlertEmail(order, sent, retryUntil, new Date(), check);
+    const retry = printfulRecoveredEmail(order, sent, retryUntil, check);
+    assert.ok(owed(first.text).length > 0, JSON.stringify(check));
+    assert.deepEqual(owed(retry.text), owed(first.text), JSON.stringify(check));
+    const htmlWords = retry.html.replace(/<a href="[^"]*">([^<]*)<\/a>/g, "$1");
+    for (const line of owed(retry.text)) assert.ok(htmlWords.includes(line.replace(/'/g, "&#39;")), line);
+    for (const body of [retry.text, retry.html]) {
+      assert.ok(!body.includes(SECRET), "the key is in the email");
+      assert.doesNotMatch(body, /\/api\/download|\/api\/printful\/print-file|[?&]sig=/);
+    }
+  }
+
+  // With the key refused: the buyer's download fails, the owner gets the file's page, and the key warning.
+  const retry = printfulRecoveredEmail(order, sent, retryUntil, refused).text;
+  assert.match(retry, /^This order reached Printful on a retry$/m);
+  assert.match(retry, /The buyer can't get it yet/);
+  assert.ok(retry.includes(`${FILE} on GitHub: ${printFilePage(FILE)}`));
+  // In the HTML version the page is a link, as each print file's page is.
+  const html = printfulRecoveredEmail(order, sent, retryUntil, refused).html;
+  assert.ok(html.includes(`${FILE} on GitHub: <a href="${printFilePage(FILE)}">${printFilePage(FILE)}</a>`));
+  assert.match(retry, /^PRINT-FILES KEY REFUSED: /m);
+  // The key's warning when it ends soon; the usual download line when it works.
+  assert.match(printfulRecoveredEmail(order, sent, retryUntil, endsSoon).text, /^PRINT-FILES KEY ENDS /m);
+  assert.match(printfulRecoveredEmail(order, sent, retryUntil, { kind: "works", ends: "never" }).text, /The buyer gets it from their order page/);
 });
 
 test("an order of downloads alone is 'nothing to ship' even with Printful's settings off", async () => {
