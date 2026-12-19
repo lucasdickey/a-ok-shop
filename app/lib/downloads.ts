@@ -3,6 +3,7 @@ import { findCatalogVariant } from "@/app/lib/catalog";
 import { isOrderRef } from "@/app/lib/gift-card-link";
 import { DOWNLOAD_HELP_EMAIL } from "@/app/lib/shipping";
 import { absoluteUrl } from "@/app/lib/site";
+import { printFilePage, type ArchiveKeyCheck } from "@/app/lib/archive-file";
 
 /*
  * Downloads a person buys in the shop's cart: a product tagged "digital" whose catalog `download` is a
@@ -163,16 +164,35 @@ export function downloadEmail(input: { order: string; titles: readonly string[];
 
 /**
  * What the owner's order email says about the downloads in an order: that the buyer gets them from their
- * order page, or, when no link can be made, that the owner has to send the file. Empty for no download.
+ * order page, or, when no link can be made or GitHub refused the key as the order came in (`archiveKey`,
+ * the webhook's look at it), that the owner has to send the file. Empty for no download.
  */
-export function downloadOwnerLines(variantIds: readonly string[], env: Env = process.env): string[] {
+export function downloadOwnerLines(
+  variantIds: readonly string[],
+  env: Env = process.env,
+  archiveKey?: ArchiveKeyCheck
+): string[] {
   const downloads = cartDownloads(variantIds);
   if (downloads.length === 0) return [];
   const named = downloads.map((download) => download.title).join(", ");
+  const files = `the file from the print-files archive (${downloads.map((download) => download.path).join(", ")})`;
+  // Each file's GitHub page, which opens with the owner's own sign-in whatever happens to the shop's key.
+  // Never a signed download link (downloadLink): anyone holding one could fetch the file.
+  const pages = downloads.map((download) => `${download.path} on GitHub: ${printFilePage(download.path, env)}`);
   if (!downloadLinkSecret(env)) {
     return [
       `Download: ${named}. The shop can't make download links, because PRINT_FILES_GITHUB_TOKEN isn't set, so the buyer can't get it.`,
-      `Email the buyer the file from the print-files archive (${downloads.map((download) => download.path).join(", ")}).`,
+      `Email the buyer ${files}.`,
+      ...pages,
+    ];
+  }
+  if (archiveKey?.kind === "refused") {
+    // The order page still makes a link, but the download route (app/api/download/route.ts) asks GitHub
+    // with the same key, so the link ends on "The download isn't available right now".
+    return [
+      `Download: ${named}. The buyer can't get it yet: their order page gives them a download link, but it fails while GitHub refuses the print-files key. Once the key works again, the same page works.`,
+      `To get it to them sooner, email the buyer ${files}.`,
+      ...pages,
     ];
   }
   return [`Download: ${named}. The buyer gets it from their order page, and the shop emails them a link to that page.`];

@@ -30,6 +30,7 @@ import { PLACING_BUSINESS_DAYS } from "@/app/lib/placing";
 import { cartShippingCountries } from "@/app/lib/us-only";
 import { isEuropeCountry } from "@/app/lib/europe";
 import { cartDownloads, cartDownloadsOnly, downloadEmail } from "@/app/lib/downloads";
+import { checkArchiveKey, type ArchiveKeyCheck } from "@/app/lib/archive-file";
 
 export const runtime = "nodejs";
 // Room for the Stripe, Printful and email calls; a run cut short is retried by Stripe and is safe to repeat.
@@ -236,11 +237,16 @@ async function recordCheckoutOptIn(session: Stripe.Checkout.Session) {
 async function fulfilPaidOrder(order: Order, paidAt: Date) {
   const retryUntil = new Date(paidAt.getTime() + PRINTFUL_RETRY_HOURS * 60 * 60 * 1000);
 
-  // A run that finds the lock taken throws here (no email), and Stripe retries it later.
-  const result = await sendToPrintful(order, {
-    lock: (key, fn) => withLock(key, PRINTFUL_LOCK_SECONDS, fn),
-    handedOff: async () => (await hasRunOnce(handedOffKey(order))) === true,
-  });
+  // A run that finds the lock taken throws here (no email), and Stripe retries it later. Meanwhile, one
+  // read-only look at the print-files key (never throws, a few seconds at most), so the owner's email
+  // warns when GitHub refuses it or it ends soon.
+  const [result, archiveKey] = await Promise.all([
+    sendToPrintful(order, {
+      lock: (key, fn) => withLock(key, PRINTFUL_LOCK_SECONDS, fn),
+      handedOff: async () => (await hasRunOnce(handedOffKey(order))) === true,
+    }),
+    checkArchiveKey().catch((): ArchiveKeyCheck => ({ kind: "no-answer", why: "unreachable" })),
+  ]);
   // Printful's error text can quote the order back, so mask any email in it.
   console.log(maskEmails(`Printful for ${order.sessionId}: ${describeResult(result)}`));
 
@@ -256,7 +262,7 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
   if (tellsOwnerToPlaceByHand(result, retryUntil, now)) await recordHandOff(order);
 
   await runOnce(`order-alert:${order.sessionId}`, () =>
-    sendOwnerEmail(ownerAlertEmail(order, result, retryUntil, now), `order-alert-${order.sessionId}`, order.customerEmail)
+    sendOwnerEmail(ownerAlertEmail(order, result, retryUntil, now, archiveKey), `order-alert-${order.sessionId}`, order.customerEmail)
   );
 
   if (retrying) {
@@ -269,7 +275,7 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
   const followUp = printfulFollowUp(result, toldRetrying);
   if (followUp === "recovered") {
     await runOnce(`printful-recovered:${order.sessionId}`, () =>
-      sendOwnerEmail(printfulRecoveredEmail(order, result, retryUntil), `printful-recovered-${order.sessionId}`)
+      sendOwnerEmail(printfulRecoveredEmail(order, result, retryUntil, archiveKey), `printful-recovered-${order.sessionId}`)
     );
   }
   if (followUp === "gave-up") {
