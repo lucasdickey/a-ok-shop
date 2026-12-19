@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sitemap from "@/app/sitemap";
@@ -57,4 +57,23 @@ test("it states no refund rule or delivery time of its own, only links to the pa
   assert.match(page, /<Link href="\/returns">Return Policy<\/Link>/);
   assert.match(page, /<Link href="\/shipping">Shipping<\/Link>/);
   assert.doesNotMatch(shown, /\d+\s*(-|–|to)\s*\d+\s+(business )?days|\$\d|30-day|exchange/i);
+});
+
+test("every page and component gives shoppers only the addresses the policy pages publish", () => {
+  // Google asks for the same contact details everywhere; an address shown nowhere else reads as a stray.
+  const files: string[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const full = path.join(dir, name);
+      if (statSync(full).isDirectory()) walk(full);
+      else if (name.endsWith(".tsx")) files.push(full);
+    }
+  };
+  walk(path.join(root, "app"));
+  const shownAddresses = new Set<string>();
+  for (const file of files) {
+    for (const match of Array.from(readFileSync(file, "utf8").matchAll(/[a-z0-9._-]+@a-ok\.ai/g))) shownAddresses.add(match[0]);
+  }
+  assert.deepEqual(Array.from(shownAddresses).sort(), ["info@a-ok.ai", "privacy@a-ok.ai", "returns@a-ok.ai"]);
+  assert.match(read("app/monthly-deals/success/page.tsx"), /href=\{`mailto:\$\{SITE_CONTACT_EMAIL\}`\}/);
 });

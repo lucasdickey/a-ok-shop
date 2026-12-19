@@ -59,9 +59,8 @@ export default function ContactPage() {
             <Link href="/terms">Terms of Service</Link>).
           </p>
           <p className="mb-4">
-            Every piece is printed or embroidered for its order by our print partner, who ships it to you. We hold no
-            stock. Where we ship, what it costs and how long it takes are on the <Link href="/shipping">Shipping</Link>{" "}
-            page.
+            Every piece we ship is printed or embroidered for its order by our print partner. We hold no stock. Where
+            we ship, what it costs and how long it takes are on the <Link href="/shipping">Shipping</Link> page.
           </p>
         </section>
       </div>
