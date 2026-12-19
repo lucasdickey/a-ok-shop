@@ -132,6 +132,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/game` },
     { url: `${SITE_URL}/press` },
     { url: `${SITE_URL}${WALLPAPERS_PATH}`, lastModified: WALLPAPERS_CHANGED.day },
+    { url: `${SITE_URL}/contact` },
     { url: `${SITE_URL}/shipping` },
     { url: `${SITE_URL}/returns` },
     { url: `${SITE_URL}/terms` },
