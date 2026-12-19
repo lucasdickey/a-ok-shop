@@ -15,7 +15,7 @@ export default function ReturnPolicy() {
 
       <div className="prose prose-lg max-w-none">
         <p className="text-gray-600 mb-6">
-          <strong>Effective Date:</strong> December 10, 2026
+          <strong>Effective Date:</strong> December 19, 2026
         </p>
 
         <p className="mb-6">
@@ -63,6 +63,14 @@ export default function ReturnPolicy() {
         </section>
 
         <section className="mb-8">
+          <h2 className="text-2xl font-semibold mb-4">Downloads</h2>
+          <p className="mb-4">
+            Downloads can&apos;t be returned. If a file won&apos;t download or open, email info@a-ok.ai with your
+            order number and we&apos;ll fix it or refund it.
+          </p>
+        </section>
+
+        <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">AI-Powered Purchases</h2>
           <p className="mb-4">
             If you purchased through an AI assistant (like ChatGPT):
@@ -107,7 +115,7 @@ export default function ReturnPolicy() {
 
         <div className="mt-12 border-t-2 border-dashed border-dark pt-8">
           <p className="text-sm text-gray-500">
-            This return policy was last updated on December 10, 2026.
+            This return policy was last updated on December 19, 2026.
           </p>
           <p className="text-sm text-gray-500 mt-2">
             We reserve the right to refuse a refund request that doesn&apos;t meet this policy.
