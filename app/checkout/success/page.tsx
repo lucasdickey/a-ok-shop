@@ -3,8 +3,8 @@
 import { Suspense, useEffect, useState } from "react";
 import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
 import { thankYouDeliverySteps, type DeliveryCountry } from "@/app/lib/delivery-time";
-import { fetchOrderDelivery } from "@/app/lib/order-ships-to";
-import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
+import { fetchOrderDelivery, type OrderDownloadLink } from "@/app/lib/order-ships-to";
+import { DOWNLOAD_HELP_EMAIL, SHIPPING_COUNTRIES } from "@/app/lib/shipping";
 import { forgetLastingSourceTag } from "@/app/lib/source-tag";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -21,12 +21,51 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
  * place the order is the server's figure for this order (app/lib/placing-days.ts); unknown, it is
  * the wait for placing it by hand.
  */
-function nextSteps(shipsTo: readonly DeliveryCountry[] | null, placingDays: number | null): string[] {
+function nextSteps(shipsTo: readonly DeliveryCountry[] | null, placingDays: number | null, downloadsOnly: boolean): string[] {
+  // Downloads alone: nothing is printed, shipped or tracked.
+  if (downloadsOnly) {
+    return ["Your download is above, ready now", "You'll receive an email with a link back to this page"];
+  }
   return [
     "You'll receive an email confirmation shortly",
     ...thankYouDeliverySteps(placingDays ?? undefined, shipsTo ?? SHIPPING_COUNTRIES),
     "You'll receive tracking information once shipped",
   ];
+}
+
+/**
+ * The order's downloads (app/lib/downloads.ts): a button for each, whose link works for an hour. An
+ * expired one comes back here, where the lookup makes a new one. A null link means the shop couldn't
+ * make one, and the buyer is told whom to write to.
+ */
+function Downloads({ downloads, orderId }: { downloads: readonly OrderDownloadLink[]; orderId: string }) {
+  return (
+    <div className="mt-6 border-t-2 border-dashed border-dark pt-4">
+      <h2 className="micro font-normal">Your download</h2>
+      <ul className="mt-3 space-y-3">
+        {downloads.map((download) =>
+          download.url ? (
+            <li key={download.title}>
+              <a href={download.url} className="btn btn-primary w-full justify-between gap-6">
+                Download {download.title} <span aria-hidden="true">↓</span>
+              </a>
+            </li>
+          ) : (
+            <li key={download.title}>
+              <p>
+                Your link to {download.title} couldn&apos;t be made just now. Please email{" "}
+                <a href={`mailto:${DOWNLOAD_HELP_EMAIL}`} className="underline">{DOWNLOAD_HELP_EMAIL}</a> with your order ID,{" "}
+                {orderId}, and we&apos;ll sort it out.
+              </p>
+            </li>
+          )
+        )}
+      </ul>
+      <p className="mt-3 text-sm">
+        One ZIP file. Each link works for an hour; open this page again, or the link in your email, for a fresh one.
+      </p>
+    </div>
+  );
 }
 
 function Processing({ label }: { label: string }) {
@@ -44,6 +83,8 @@ function CheckoutSuccessContent() {
   const [loading, setLoading] = useState(true);
   const [shipsTo, setShipsTo] = useState<DeliveryCountry[] | null>(null);
   const [placingDays, setPlacingDays] = useState<number | null>(null);
+  const [downloads, setDownloads] = useState<OrderDownloadLink[]>([]);
+  const [downloadsOnly, setDownloadsOnly] = useState(false);
 
   useEffect(() => {
     if (!sessionId) {
@@ -62,6 +103,8 @@ function CheckoutSuccessContent() {
       if (cancelled || !found) return;
       if (found.shipsTo) setShipsTo(found.shipsTo);
       if (found.placingDays !== null) setPlacingDays(found.placingDays);
+      setDownloads(found.downloads);
+      setDownloadsOnly(found.downloadsOnly);
     });
     Promise.all([wait(1000), Promise.race([countries, wait(COUNTRIES_WAIT_MS)])]).then(() => {
       if (!cancelled) setLoading(false);
@@ -113,11 +156,13 @@ function CheckoutSuccessContent() {
             <span>{sessionId.slice(-12)}</span>
           </div>
 
+          {downloads.length > 0 && <Downloads downloads={downloads} orderId={sessionId.slice(-12)} />}
+
           <h2 className="micro mt-6 border-t-2 border-dashed border-dark pt-4 font-normal">
             What happens next?
           </h2>
           <ul>
-            {nextSteps(shipsTo, placingDays).map((step) => (
+            {nextSteps(shipsTo, placingDays, downloadsOnly).map((step) => (
               <li key={step} className="receipt-line">
                 <span>{step}</span>
                 <span className="text-primary" aria-hidden="true">✓</span>
@@ -125,7 +170,8 @@ function CheckoutSuccessContent() {
             ))}
           </ul>
 
-          {isOrderRef(sessionId) && (
+          {/* Nothing is on its way for an order of downloads alone. */}
+          {isOrderRef(sessionId) && !downloadsOnly && (
             <div className="mt-6 border-t-2 border-dashed border-dark pt-4">
               <h2 className="micro font-normal">Giving it as a gift?</h2>
               <p className="mt-2">

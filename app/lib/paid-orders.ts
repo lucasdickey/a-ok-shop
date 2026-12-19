@@ -7,6 +7,7 @@ import { giftMessageFromSession } from "@/app/lib/gift-message";
 import { EXPRESS_COUNTRY, EXPRESS_SPEED, SHIPPING_SPEED_KEY, phoneFromSession } from "@/app/lib/shipping";
 import { PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS, addBusinessDays, shopToday } from "@/app/lib/christmas-delivery";
 import { EXPRESS_BUSINESS_DAYS, expressLongestBusinessDays } from "@/app/lib/delivery-time";
+import { downloadOwnerLines } from "@/app/lib/downloads";
 
 /*
  * A paid order as the Stripe webhook (app/api/stripe/webhook/route.ts) sees it, and the emails
@@ -600,7 +601,8 @@ export function ownerAlertEmail(order: Order, result: FulfilmentResult, retryUnt
     order,
     `New A-OK order: ${headline} — ${formatAmount(order.amountTotal)} — ${who(order)}`,
     `New paid order — ${headline}`,
-    lines,
+    // A download (app/lib/downloads.ts): how the buyer gets it, or that the owner has to send it.
+    [...lines, ...downloadOwnerLines(order.items.map((item) => item.variantId))],
     printFilesDetail(result, retryUntil, now)
   );
 }

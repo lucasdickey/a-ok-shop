@@ -29,6 +29,7 @@ import { orderPlacingDays } from "@/app/lib/placing-days";
 import { PLACING_BUSINESS_DAYS } from "@/app/lib/placing";
 import { cartShippingCountries } from "@/app/lib/us-only";
 import { isEuropeCountry } from "@/app/lib/europe";
+import { cartDownloads, cartDownloadsOnly, downloadEmail } from "@/app/lib/downloads";
 
 export const runtime = "nodejs";
 // Room for the Stripe, Printful and email calls; a run cut short is retried by Stripe and is safe to repeat.
@@ -171,6 +172,12 @@ async function handlePaidCheckoutSession(stripeClient: Stripe, sessionId: string
   // Receipt first so a misconfigured owner alert never blocks the customer's email.
   await runOnce(`order-receipt:${order.sessionId}`, () =>
     ensureCustomerReceipt(stripeClient, session)
+  );
+  // A download (app/lib/downloads.ts): the buyer is emailed a link to their order page, once. A failed send
+  // is logged and doesn't hold up the order; the next retry, if there is one, tries it again. The owner's
+  // order email names the download either way, and says if no download link can be made.
+  await runOnce(`download-email:${order.sessionId}`, () => sendDownloadEmail(order)).catch((error) =>
+    console.error(`Download email for ${order.sessionId} not sent:`, errorForLog(error))
   );
   await fulfilPaidOrder(order, paidAt);
 
@@ -424,6 +431,46 @@ function generateOrderEmailHTML(orderData: any, storeName: string) {
       ${orderData.downloadsOnly ? "" : `<p>${orderEmailDeliveryLine(orderData.placingDays, orderData.shipsTo)}</p>`}
     </div>
   `;
+}
+
+/**
+ * Emails a cart order's buyer where to get their download: a link to their order page (downloadEmail).
+ * Nothing for an order without one. Throws if Resend refuses it, or isn't set up, so the caller logs it.
+ */
+async function sendDownloadEmail(order: Order) {
+  const variantIds = order.items.map((item) => item.variantId);
+  const downloads = cartDownloads(variantIds);
+  if (downloads.length === 0) return;
+  if (!order.customerEmail) {
+    console.warn(`Download email for ${order.sessionId} not sent: no email on the order`);
+    return;
+  }
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) throw new Error("RESEND_API_KEY is not configured");
+  const email = downloadEmail({
+    order: order.sessionId,
+    titles: downloads.map((download) => download.title),
+    downloadsOnly: cartDownloadsOnly(variantIds),
+  });
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      // Resend drops a repeat within 24 hours, should a retry get past runOnce.
+      "Idempotency-Key": `download-email-${order.sessionId}`,
+    },
+    body: JSON.stringify({
+      from: process.env.ORDER_EMAIL_FROM || "A-OK <orders@a-ok.ai>",
+      to: order.customerEmail,
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
+    }),
+  });
+  if (response.status === 409) return; // already sent with this idempotency key
+  if (!response.ok) throw new Error(`Resend download email failed: ${response.status} ${await response.text()}`);
+  console.log(`Download email sent for ${order.sessionId}: ${downloads.length} download(s)`);
 }
 
 /** Emails the agent's customer their order confirmation. Throws if Resend refuses it. */
