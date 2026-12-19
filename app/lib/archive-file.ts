@@ -16,6 +16,22 @@ function archiveRepo(env: Env): string {
   return env.PRINT_FILES_REPO?.trim() || DEFAULT_REPO;
 }
 
+/** The print-files archive the shop's print files come from: the same one app/api/printful/print-file reads. */
+export function printFilesRepo(env: Record<string, string | undefined> = process.env): string {
+  const repo = env.PRINT_FILES_REPO?.trim();
+  return repo && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo) ? repo : "lucasdickey/a-ok-print-files";
+}
+
+/**
+ * A file's page on the archive's main branch: a print file, or a download under downloads/. The archive
+ * is private, so it opens after the owner signs in to GitHub. Never the signed link Printful fetches
+ * (app/lib/printful.ts, printFileUrl): that one lets anyone holding it download the file, so it stays
+ * out of email.
+ */
+export function printFilePage(path: string, env?: Record<string, string | undefined>): string {
+  return `https://github.com/${printFilesRepo(env)}/blob/main/${path.split("/").map(encodeURIComponent).join("/")}`;
+}
+
 const GITHUB_HEADERS = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
 
 /** GitHub's download address for the file, or why there is none: 404 for no such file, 502 when GitHub fails. */
