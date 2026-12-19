@@ -157,9 +157,14 @@ function endWords(ends: Date, now: Date): string {
   return `${day} at ${time} UTC (${when})`;
 }
 
+/** Whether Printful fetches print files through this key: always, unless PRINTFUL_FILE_BASE_URL serves them. */
+export function printFilesNeedKey(env: Env = process.env): boolean {
+  return !env.PRINTFUL_FILE_BASE_URL?.trim();
+}
+
 /** What stops when the key does: buyers' downloads, and Printful's print files unless PRINTFUL_FILE_BASE_URL serves them. */
 function whatStops(env: Env): string {
-  return env.PRINTFUL_FILE_BASE_URL?.trim() ? "buyers' downloads fail" : "Printful can't fetch print files and buyers' downloads fail";
+  return printFilesNeedKey(env) ? "Printful can't fetch print files and buyers' downloads fail" : "buyers' downloads fail";
 }
 
 /** Why GitHub refused the key, in a few words, where its status says. */

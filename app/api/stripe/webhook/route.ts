@@ -275,7 +275,7 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
   const followUp = printfulFollowUp(result, toldRetrying);
   if (followUp === "recovered") {
     await runOnce(`printful-recovered:${order.sessionId}`, () =>
-      sendOwnerEmail(printfulRecoveredEmail(order, result, retryUntil), `printful-recovered-${order.sessionId}`)
+      sendOwnerEmail(printfulRecoveredEmail(order, result, retryUntil, archiveKey), `printful-recovered-${order.sessionId}`)
     );
   }
   if (followUp === "gave-up") {
