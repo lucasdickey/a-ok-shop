@@ -152,6 +152,11 @@ export default function Footer() {
                 Find us on X
               </Link>
             </li>
+            <li>
+              <Link href="/contact" className={linkClass}>
+                All contact details
+              </Link>
+            </li>
           </ul>
         </div>
         <div>
@@ -199,11 +204,14 @@ export default function Footer() {
 
       <div className="micro flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t-2 border-dashed border-dark pt-3 lg:gap-4 lg:pt-5">
         <span>*** KEEP THIS RECEIPT. ***</span>
-        {/* On a phone the six links get their own line and may wrap: at 320px wide they don't fit on one. */}
+        {/* On a phone the seven links get their own line and may wrap: at 320px wide they don't fit on one. */}
         <nav
           aria-label="Footer navigation"
           className="order-3 flex w-full flex-wrap gap-x-4 gap-y-2 sm:order-none sm:w-auto sm:gap-x-6"
         >
+          <Link href="/contact" className={linkClass}>
+            Contact
+          </Link>
           <Link href="/shipping" className={linkClass}>
             Shipping
           </Link>

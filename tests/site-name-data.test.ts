@@ -5,7 +5,16 @@ import path from "node:path";
 import { jsonLdText } from "@/app/lib/item-list";
 import { SITE_TITLE } from "@/app/lib/share";
 import { SITE_URL } from "@/app/lib/site";
-import { SITE_ALTERNATE_NAMES, SITE_DISPLAY_NAME, SITE_LEGAL_NAME, SITE_LOGO_PATH, SITE_PROFILES, siteJsonLd } from "@/app/lib/site-jsonld";
+import {
+  CONTACT_PATH,
+  SITE_ALTERNATE_NAMES,
+  SITE_CONTACT_EMAIL,
+  SITE_DISPLAY_NAME,
+  SITE_LEGAL_NAME,
+  SITE_LOGO_PATH,
+  SITE_PROFILES,
+  siteJsonLd,
+} from "@/app/lib/site-jsonld";
 
 /*
  * The home page tells Google the site's name and the store behind it (schema.org WebSite and
@@ -76,6 +85,22 @@ test("sameAs names only profiles the site's own footer already links", () => {
   assert.deepEqual(nodeOf("OnlineStore")!.sameAs, [...SITE_PROFILES]);
   // The footer may link a tab of the profile, like a channel's videos.
   for (const profile of SITE_PROFILES) assert.ok(footer.includes(`"${profile}"`) || footer.includes(`"${profile}/`), profile);
+});
+
+test("the store gives the footer's email and the contact page as its customer support contact", () => {
+  const store = nodeOf("OnlineStore")!;
+  assert.equal(store.email, SITE_CONTACT_EMAIL);
+  assert.deepEqual(store.contactPoint, {
+    "@type": "ContactPoint",
+    contactType: "customer support",
+    email: SITE_CONTACT_EMAIL,
+    url: `${SITE_URL}${CONTACT_PATH}`,
+  });
+  // The same address the footer shows on every page.
+  assert.ok(read("app/components/layout/Footer.tsx").includes(`"mailto:${SITE_CONTACT_EMAIL}"`));
+  // The shop publishes no phone number or street address, so its data gives neither.
+  assert.equal(store.telephone, undefined);
+  assert.equal(store.address, undefined);
 });
 
 test("the data is on the home page and on no other page", () => {

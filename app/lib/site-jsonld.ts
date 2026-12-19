@@ -22,6 +22,10 @@ import { absoluteUrl, SITE_URL } from "@/app/lib/site";
  * (noReturnsPolicyJsonLd below): Google reads a store's policy for any offer that lacks its own. Here it
  * also gives `merchantReturnLink`, the field Google's return-policy guide names for the policy's page.
  * `hasShippingService` is the shop's standard shipping for the whole store (storeShippingJsonLd below).
+ * `email` and `contactPoint` are how shoppers reach the shop: the address the footer, the Terms and the
+ * shipping page already give, and the contact page that lists every address. Google's Organization guide
+ * recommends them, and Merchant Center's trust rules ask that a shop's contact details be easy to find and
+ * the same everywhere. The shop publishes no phone number or street address, so the data gives neither.
  *
  * Google's guides put a store's return and shipping policies on its Organization, on one page, and rank
  * them below a product's own offer and below the settings in Merchant Center or Search Console. So this
@@ -32,6 +36,10 @@ export const SITE_DISPLAY_NAME = "A-OK";
 export const SITE_ALTERNATE_NAMES = ["Apes On Keys", "a-ok.ai"] as const;
 export const SITE_LEGAL_NAME = "One-Off Dev, Inc";
 export const SITE_LOGO_PATH = "/images/a-ok-suprised.jpg";
+/** The shop's general address for shoppers: the footer's, the Terms' and the shipping page's. */
+export const SITE_CONTACT_EMAIL = "info@a-ok.ai";
+/** The page that lists every way to reach the shop and who runs it. */
+export const CONTACT_PATH = "/contact";
 export const SITE_PROFILES = [
   "https://x.com/apesonkeys",
   "https://www.youtube.com/@apesonkeys",
@@ -121,6 +129,13 @@ export function siteJsonLd() {
         url: home,
         logo: absoluteUrl(SITE_LOGO_PATH),
         sameAs: [...SITE_PROFILES],
+        email: SITE_CONTACT_EMAIL,
+        contactPoint: {
+          "@type": "ContactPoint",
+          contactType: "customer support",
+          email: SITE_CONTACT_EMAIL,
+          url: `${SITE_URL}${CONTACT_PATH}`,
+        },
         // Every place the shop ships: the US and Canada, and a European country once its setting is on.
         hasMerchantReturnPolicy: {
           ...noReturnsPolicyJsonLd([...SHIPPING_COUNTRIES, ...openEuropeCountries()]),
