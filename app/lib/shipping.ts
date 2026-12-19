@@ -60,7 +60,7 @@ export const DOWNLOAD_COUNTRY_NOTE =
 export const DOWNLOAD_HELP_EMAIL = "info@a-ok.ai";
 
 /** Why the AI-agent, ChatGPT and monthly-deal checkouts refuse a download. */
-export const DOWNLOAD_SHOP_ONLY_NOTE = "Downloads are sold on a-ok.ai only. Remove the download to check out here.";
+export const DOWNLOAD_SHOP_ONLY_NOTE = "Downloads are sold through the shop's own cart only. Remove the download to check out here.";
 
 /**
  * Express shipping, to US addresses only (US dollars, in cents): EXPRESS_SHIPPING_CENTS for the first
