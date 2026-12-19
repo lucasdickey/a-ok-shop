@@ -26,6 +26,7 @@ import {
   isArchiveDownloadPath,
 } from "@/app/lib/downloads";
 import { loadOrderSummary } from "@/app/lib/order-summary";
+import { ownerAlertEmail, type Order } from "@/app/lib/paid-orders";
 import { signPrintFilePath, sendToPrintful } from "@/app/lib/printful";
 import { fairMadeLine } from "@/app/lib/fair-made";
 import { productQuestions } from "@/app/lib/product-questions";
@@ -304,6 +305,48 @@ test("the owner's order email names the download, and says when the buyer can't 
   const stuck = downloadOwnerLines([VARIANT], {});
   assert.match(stuck.join(" "), /PRINT_FILES_GITHUB_TOKEN isn't set/);
   assert.match(stuck.join(" "), new RegExp(FILE));
+});
+
+test("with GitHub refusing the key, the owner's email says the buyer's download fails and how to send it", (t) => {
+  const refused = { kind: "refused", status: 401 } as const;
+  const stuck = downloadOwnerLines([VARIANT], { PRINT_FILES_GITHUB_TOKEN: SECRET }, refused);
+  assert.equal(stuck.length, 2);
+  assert.match(stuck[0], /^Download: Test Desk Download\. The buyer can't get it yet: .*download link, but it fails while GitHub refuses the print-files key/);
+  assert.doesNotMatch(stuck.join(" "), /The buyer gets it from their order page/);
+  assert.match(stuck[1], new RegExp(`email the buyer the file from the print-files archive \\(${FILE}\\)\\.$`));
+  // A key that works, or a check GitHub didn't answer, says nothing about the download: the usual line.
+  for (const check of [{ kind: "works", ends: "never" } as const, { kind: "no-answer", why: "timed-out" } as const, undefined]) {
+    assert.match(downloadOwnerLines([VARIANT], { PRINT_FILES_GITHUB_TOKEN: SECRET }, check).join(" "), /The buyer gets it from their order page/);
+  }
+  // An unset key is still named as such, whatever the check says.
+  assert.match(downloadOwnerLines([VARIANT], {}, refused).join(" "), /PRINT_FILES_GITHUB_TOKEN isn't set/);
+
+  // The whole email for an order of the download alone.
+  process.env.PRINT_FILES_GITHUB_TOKEN = SECRET;
+  t.after(() => delete process.env.PRINT_FILES_GITHUB_TOKEN);
+  const order: Order = {
+    sessionId: ORDER,
+    paymentIntentId: null,
+    source: "a-ok-shop-catalog",
+    createdAt: NOW,
+    customerName: "Ada Buyer",
+    customerEmail: "ada@example.com",
+    customerPhone: "",
+    shippingName: "",
+    shippingAddress: null,
+    items: [{ name: "Test Desk Download", quantity: 1, size: "", color: "", variantId: VARIANT, sku: "", amountTotal: 1000 }],
+    amountSubtotal: 1000,
+    amountShipping: 0,
+    amountTax: 0,
+    amountTotal: 1000,
+    livemode: true,
+  };
+  const email = ownerAlertEmail(order, { status: "nothing-to-ship" }, NOW, NOW, refused);
+  assert.match(email.text, /The buyer can't get it yet/);
+  assert.doesNotMatch(email.text, /The buyer gets it from their order page/);
+  assert.match(email.text, /PRINT-FILES KEY REFUSED: .*buyers' downloads fail/);
+  assert.ok(!email.text.includes(SECRET) && !email.html.includes(SECRET), "the key is in the email");
+  assert.match(ownerAlertEmail(order, { status: "nothing-to-ship" }, NOW, NOW).text, /The buyer gets it from their order page/);
 });
 
 test("an order of downloads alone is 'nothing to ship' even with Printful's settings off", async () => {

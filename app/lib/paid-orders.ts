@@ -614,10 +614,17 @@ export function ownerAlertEmail(
     `New A-OK order: ${headline} — ${formatAmount(order.amountTotal)} — ${who(order)}`,
     `New paid order — ${headline}`,
     // A download (app/lib/downloads.ts): how the buyer gets it, or that the owner has to send it.
-    [...lines, ...downloadOwnerLines(order.items.map((item) => item.variantId)), ...(keyWarning ? [keyWarning] : [])],
+    [...lines, ...downloadOwnerLines(order.items.map((item) => item.variantId), process.env, archiveKey), ...(keyWarning ? [keyWarning] : [])],
     detail
   );
 }
+
+/**
+ * Printful statuses of an order whose files can still be put in before Printful makes it: a draft; a
+ * confirmed order not yet started ("pending"), which Printful puts back as "failed" when it can't fetch a
+ * file; and "failed". Past these (in process, fulfilled, canceled and the rest) the email stays as before.
+ */
+const STILL_TAKES_FILES = new Set(["draft", "pending", "failed"]);
 
 /**
  * What the owner's email says about Printful: what happened, what to do and how much about print files.
@@ -630,7 +637,9 @@ function printfulPart(
   now: Date,
   archiveKey: ArchiveKeyCheck | undefined
 ): { headline: string; lines: string[]; detail: PrintFilesDetail } {
-  if (result.status === "sent" && printfulLacksFiles(order, archiveKey)) return { ...printFilesMissing(result), detail: "full" };
+  if (result.status === "sent" && STILL_TAKES_FILES.has(result.printfulStatus) && printfulLacksFiles(order, archiveKey)) {
+    return { ...printFilesMissing(result), detail: "full" };
+  }
   return { ...describeFulfilment(result, retryUntil, now), detail: printFilesDetail(result, retryUntil, now) };
 }
 
@@ -652,7 +661,9 @@ function printFilesMissing(result: Extract<FulfilmentResult, { status: "sent" }>
   return {
     headline: `Printful #${result.printfulId} needs its print files`,
     lines: [
-      `${ref} was made${result.alreadyThere ? " by an earlier attempt" : ""}, with the colour, size and address filled in, but Printful can't fetch its print files: GitHub refused the shop's print-files key when the shop sent it.`,
+      `${ref} was made${result.alreadyThere ? " by an earlier attempt" : ""}, with the colour, size and address filled in, but Printful can't fetch its print files: GitHub refused the shop's print-files key when the shop sent it.${
+        result.shippingMethod ? ` It ships by Printful's ${result.shippingMethod}.` : ""
+      }`,
       `In Printful, open order #${result.printfulId}, put in each item's print file named below, then confirm it. If Printful shows it as failed, do the same and confirm it again. Printful doesn't make or charge for an order until it's confirmed.`,
     ],
   };
