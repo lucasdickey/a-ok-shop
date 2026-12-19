@@ -5,14 +5,23 @@ import { buildProductJsonLd, productJsonLdOffers, productUrl, type ProductOfferJ
 import { googleFeedItems, isDrawnMockup } from "@/app/lib/google-feed";
 import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import {
+  deliveryTimeJsonLd,
   expressFor,
   expressLongestBusinessDays,
   longestBusinessDays,
   EXPRESS_BUSINESS_DAYS,
   FASTEST_BUSINESS_DAYS,
 } from "@/app/lib/delivery-time";
-import { EXPRESS_SHIPPING_CENTS, FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, shipsNothing } from "@/app/lib/shipping";
-import { siteJsonLd } from "@/app/lib/site-jsonld";
+import { EUROPE_COUNTRIES, europeShippingCents } from "@/app/lib/europe";
+import { standardShippingCents } from "@/app/lib/free-shipping";
+import {
+  EXPRESS_SHIPPING_CENTS,
+  FLAT_SHIPPING_CENTS,
+  FREE_SHIPPING_THRESHOLD_CENTS,
+  SHIPPING_COUNTRIES,
+  shipsNothing,
+} from "@/app/lib/shipping";
+import { siteJsonLd, storeShippingJsonLd } from "@/app/lib/site-jsonld";
 import { SITE_URL } from "@/app/lib/site";
 import { productShareMetadata } from "@/app/lib/share";
 import { offSaleProductPath } from "@/app/products/categories";
@@ -173,14 +182,108 @@ test("every product that ships gives a shipping option and delivery time for eac
   }
 });
 
-test("the home page names the same no-returns policy for the whole shop, US and Canada", () => {
-  const store = siteJsonLd()["@graph"].find((node) => node["@type"] === "OnlineStore") as { hasMerchantReturnPolicy?: Policy };
-  assert.deepEqual(store.hasMerchantReturnPolicy, {
+/*
+ * The home page's store data also carries the whole shop's policies, where Google's return-policy and
+ * shipping-policy guides put them (the Organization, on one page). Google ranks them below each offer's
+ * own data and below Merchant Center's settings; these pin that they say what checkout and /returns do.
+ */
+
+type Period = { "@type": string; duration: Range; businessDays: string[] };
+type Band = {
+  "@type": string;
+  shippingDestination: { addressCountry: string }[];
+  orderValue?: { minValue: number; maxValue?: number; currency: string };
+  shippingRate: { value: number; currency: string };
+  transitTime: Period;
+};
+type Service = { "@type": string; "@id": string; fulfillmentType: string; handlingTime: Period; shippingConditions: Band[] };
+type Store = { hasMerchantReturnPolicy: Policy & { merchantReturnLink: string }; hasShippingService: Service };
+const storeData = () => siteJsonLd()["@graph"].find((node) => node["@type"] === "OnlineStore") as unknown as Store;
+const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+
+test("the home page names the same no-returns policy for the whole shop, US and Canada, with its page as Google's link", () => {
+  assert.deepEqual(storeData().hasMerchantReturnPolicy, {
     "@type": "MerchantReturnPolicy",
     applicableCountry: ["US", "CA"],
     returnPolicyCategory: NO_RETURNS,
     url: `${SITE_URL}/returns`,
+    merchantReturnLink: `${SITE_URL}/returns`,
   });
+});
+
+/** A band's order values in cents, and the rate it names. */
+const centsOf = (band: Band) => ({
+  lowest: Math.round(band.orderValue!.minValue * 100),
+  highest: band.orderValue!.maxValue === undefined ? null : Math.round(band.orderValue!.maxValue * 100),
+  rate: Math.round(band.shippingRate.value * 100),
+});
+
+test("the home page's standard shipping charges, by order subtotal, what checkout charges, to the US and Canada", () => {
+  const service = storeData().hasShippingService;
+  assert.equal(service["@type"], "ShippingService");
+  assert.equal(service["@id"], `${SITE_URL}/#standard-shipping`);
+  assert.equal(service.fulfillmentType, "https://schema.org/FulfillmentTypeDelivery");
+  // With every European setting off (the default), the bands cover the US and Canada alone, as the return policy does.
+  const countries = new Set(service.shippingConditions.map((band) => band.shippingDestination[0].addressCountry));
+  assert.deepEqual(Array.from(countries), [...SHIPPING_COUNTRIES]);
+  assert.deepEqual(Array.from(countries), storeData().hasMerchantReturnPolicy.applicableCountry);
+  for (const country of SHIPPING_COUNTRIES) {
+    const bands = service.shippingConditions.filter((band) => band.shippingDestination[0].addressCountry === country);
+    // The flat rate below the free-shipping line, $0.00 from it: no gap and no overlap between the two.
+    assert.deepEqual(bands.map(centsOf), [
+      { lowest: 0, highest: FREE_SHIPPING_THRESHOLD_CENTS - 1, rate: FLAT_SHIPPING_CENTS },
+      { lowest: FREE_SHIPPING_THRESHOLD_CENTS, highest: null, rate: 0 },
+    ]);
+    for (const band of bands) {
+      const { lowest, highest, rate } = centsOf(band);
+      // Checkout's own rule charges each band's rate at both its ends.
+      assert.equal(standardShippingCents(lowest), rate, `${country} from ${lowest}`);
+      if (highest !== null) assert.equal(standardShippingCents(highest), rate, `${country} to ${highest}`);
+      assert.equal(band.orderValue!.currency, "USD");
+      assert.equal(band.shippingRate.currency, "USD");
+    }
+  }
+});
+
+test("the home page's standard shipping gives the same handling and transit days as each product's offer", () => {
+  const service = storeData().hasShippingService;
+  const sameDays = (period: Period, range: Range, what: string) => {
+    assert.equal(period["@type"], "ServicePeriod", what);
+    assert.deepEqual(
+      [period.duration.minValue, period.duration.maxValue, period.duration.unitCode],
+      [range.minValue, range.maxValue, "DAY"],
+      what
+    );
+    assert.deepEqual(period.businessDays, WEEKDAYS, what);
+  };
+  sameDays(service.handlingTime, deliveryTimeJsonLd("US").handlingTime, "handling");
+  for (const band of service.shippingConditions) {
+    const country = band.shippingDestination[0].addressCountry as (typeof SHIPPING_COUNTRIES)[number];
+    sameDays(band.transitTime, deliveryTimeJsonLd(country).transitTime, `${country} transit`);
+  }
+  // A product's offer names the same five days, in its own form.
+  assert.deepEqual(
+    detailsOf(getAllProducts().find((product) => !shipsNothing(product))!.handle)[0].deliveryTime.businessDays.dayOfWeek,
+    WEEKDAYS.map((day) => `https://schema.org/${day}`)
+  );
+});
+
+test("an open European country joins the home page's standard shipping at its own rate and time", () => {
+  const service = storeShippingJsonLd(EUROPE_COUNTRIES);
+  for (const country of EUROPE_COUNTRIES) {
+    const bands = service.shippingConditions.filter((band) => band.shippingDestination[0].addressCountry === country);
+    assert.ok(bands.length === 1 || bands.length === 2, country);
+    for (const band of bands) {
+      // A country with no free line has one band, with no order values: its rate applies to every order.
+      const lowest = band.orderValue ? Math.round(band.orderValue.minValue * 100) : 0;
+      assert.equal(Math.round(band.shippingRate.value * 100), europeShippingCents(country, lowest), country);
+      if (band.orderValue?.maxValue !== undefined) {
+        assert.equal(Math.round(band.shippingRate.value * 100), europeShippingCents(country, Math.round(band.orderValue.maxValue * 100)), country);
+      }
+      const { minValue, maxValue } = deliveryTimeJsonLd(country).transitTime;
+      assert.deepEqual([band.transitTime.duration.minValue, band.transitTime.duration.maxValue], [minValue, maxValue], country);
+    }
+  }
 });
 
 test("the sitemap dates no product page before its search data last changed", () => {

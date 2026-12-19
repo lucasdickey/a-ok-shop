@@ -313,3 +313,27 @@ export function deliveryTimeJsonLd(country: DeliveryCountry, placingDays: number
 export function expressDeliveryTimeJsonLd(placingDays: number = PLACING_BUSINESS_DAYS) {
   return deliveryTimeData(EXPRESS_BUSINESS_DAYS.fastest, EXPRESS_BUSINESS_DAYS.slowest, placingDays);
 }
+
+/**
+ * A span of business days as the store-wide shipping policy gives it (schema.org ServicePeriod). Google's
+ * shipping-policy guide lists the days as plain day names, where a product's offer wraps them in opening
+ * hours (BUSINESS_DAYS above): the same Monday to Friday.
+ */
+function servicePeriod(minValue: number, maxValue: number) {
+  return {
+    "@type": "ServicePeriod",
+    duration: dayRange(minValue, maxValue),
+    businessDays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+  } as const;
+}
+
+/** The wait before an order is placed, for the store-wide shipping policy: the handling time each offer gives. */
+export function storeHandlingTimeJsonLd(placingDays: number = PLACING_BUSINESS_DAYS) {
+  const { minValue, maxValue } = deliveryTimeData(0, 0, placingDays).handlingTime;
+  return servicePeriod(minValue, maxValue);
+}
+
+/** Standard transit to one country, for the store-wide shipping policy: the transit time each offer gives. */
+export function storeTransitTimeJsonLd(country: DeliveryCountry) {
+  return servicePeriod(fastestDays(country), slowestDays(country));
+}
