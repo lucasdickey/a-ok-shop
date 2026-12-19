@@ -4,7 +4,7 @@ import type Stripe from "stripe";
 import { NextRequest } from "next/server";
 import { buildProductMarkdown } from "@/app/lib/agent-docs";
 import { AGENTS_SOURCE_TAG, buildAgentsGuide } from "@/app/lib/agents-page";
-import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
+import { getAllProducts, isShopOnlyDownload, type SimpleProduct } from "@/app/lib/catalog";
 import { buildCheckoutLabels } from "@/app/lib/checkout-labels";
 import { getSourceTag, parseSourceTag, rememberSourceTag, sourceTagFromSearch } from "@/app/lib/source-tag";
 import { createStoreCheckoutSession } from "@/app/lib/store-checkout";
@@ -43,7 +43,9 @@ function guideUsOnly(markdown: string, handle: string): "all" | string[] {
   return named ? named[1].split(/, | and /) : [];
 }
 
-const withGuides = getAllProducts().filter((product) => buildProductMarkdown(product.handle));
+// A download sold in the shop's own cart only (the Desk Kit) has a guide with no colors, shipping or agent
+// checkout, by design: tests/cart-downloads.test.ts reads it.
+const withGuides = getAllProducts().filter((product) => !isShopOnlyDownload(product.handle) && buildProductMarkdown(product.handle));
 
 test("every product guide names exactly the colors the US-only rule keeps to the US", () => {
   assert.ok(withGuides.length > 10);

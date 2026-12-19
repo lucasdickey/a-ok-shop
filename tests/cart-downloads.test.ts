@@ -4,7 +4,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { getAllProducts, getProductByHandle, isShopOnlyDownload } from "@/app/lib/catalog";
+import { getAllProducts, getProductByHandle, getProductsByCategory, isShopOnlyDownload } from "@/app/lib/catalog";
+import { isPickable } from "@/app/lib/goes-with";
+import { buildProductMarkdown } from "@/app/lib/agent-docs";
+import { shareCardMadeLine } from "@/app/lib/share";
 import { DOWNLOAD_HANDLES, cartShipsNothing, expressCartCents, shipsNothing } from "@/app/lib/shipping";
 import { expressFor } from "@/app/lib/delivery-time";
 import { isArchiveDownloadPath } from "@/app/lib/downloads";
@@ -38,6 +41,37 @@ test("a storefront download keeps its file in the private archive; an agent-only
   for (const record of records.filter((r) => r.download && !r.tags.some((tag) => tag.toLowerCase() === "digital"))) {
     assert.fail(`${record.handle} has a download file but isn't tagged "digital"`);
   }
+});
+
+test("a storefront download sits in no clothing category, and no clothing list or pick offers it", () => {
+  // Categories match words in the type and tags ("hat" is in "chat"), so a download's tags must name none.
+  for (const category of ["t-shirts", "hoodies", "hats"]) {
+    const listed = getProductsByCategory(category).map((product) => product.handle);
+    for (const handle of Array.from(DOWNLOAD_HANDLES)) assert.ok(!listed.includes(handle), `${handle} is listed under ${category}`);
+  }
+  for (const handle of Array.from(DOWNLOAD_HANDLES)) assert.equal(isPickable(getProductByHandle(handle)!), false, `${handle} is offered as a pick`);
+});
+
+test("a storefront download's agent page names no color, shipping, agent checkout or variant, and sends the person to its web page", () => {
+  for (const handle of Array.from(DOWNLOAD_HANDLES)) {
+    const guide = buildProductMarkdown(handle)!;
+    assert.ok(guide, `${handle} has an agent page`);
+    assert.match(guide, /A download: nothing is printed or shipped\. Sold to buyers in the US and Canada\./);
+    assert.ok(guide.includes("It is sold through the shop's own cart only"), `${handle}'s agent page says it is sold in the shop only`);
+    assert.ok(guide.includes(`Give the person the web page with the tag, https://a-ok.ai/products/${handle}?src=agents`), `${handle}'s agent page links its web page`);
+    for (const absent of ["Ships to", "Colors:", "Category:", "/api/acp/checkout", "add_to_cart", "Variant ID", "pick a color"]) {
+      assert.ok(!guide.includes(absent), `${handle}'s agent page says "${absent}"`);
+    }
+  }
+});
+
+test("the home page's hero shows a printed piece, never a download, with its \"Choose your options\" ticket", () => {
+  assert.match(readFileSync("app/page.tsx", "utf8"), /const heroProduct = productsToShow\.find\(\(product\) => !shipsNothing\(product\)\) \?\? productsToShow\[0\];/);
+});
+
+test("a download's share card says it comes right after paying, not that it is printed", () => {
+  assert.equal(shareCardMadeLine(undefined, { download: true }), "Download right after you pay");
+  assert.match(readFileSync("scripts/generate-share-cards.ts", "utf8"), /shareCardMadeLine\(placement, \{ download: shipsNothing\(product\) \}\)/);
 });
 
 test("the cart's express rules leave downloads out, as checkout does", () => {

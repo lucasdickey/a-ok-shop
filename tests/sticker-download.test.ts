@@ -7,7 +7,8 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { NextRequest } from "next/server";
-import { getAgentProducts, orderDownloads } from "@/app/lib/catalog";
+import { AGENT_ONLY_TAG, getAgentProducts, orderDownloads } from "@/app/lib/catalog";
+import { isArchiveDownloadPath } from "@/app/lib/downloads";
 import { absoluteUrl } from "@/app/lib/site";
 import { agentItemsMetadata } from "@/app/lib/mpp-items-metadata";
 import { isClothing } from "@/app/lib/sizes";
@@ -142,7 +143,7 @@ async function paidEmail(id: string, items: MPPItem[], shipping: unknown = null)
   return email;
 }
 
-test("every download in the catalog names its file, and the file is in public/", () => {
+test("every download in the catalog names its file: in public/, or in the private archive for one sold in the shop", () => {
   const products = catalogData.products.edges.map(({ node }) => node as { handle: string; tags: string[]; download?: string });
   for (const product of products) {
     const digital = product.tags.some((tag) => tag.toLowerCase() === "digital");
@@ -151,6 +152,12 @@ test("every download in the catalog names its file, and the file is in public/",
       continue;
     }
     const file = product.download;
+    // A download sold in the shop's own cart (the Desk Kit) names its file in the private print-files archive, which
+    // no one opens without a signed, expiring link (app/lib/downloads.ts); an agent-only one (the sticker) is in public/.
+    if (file && isArchiveDownloadPath(file)) {
+      assert.ok(!product.tags.some((tag) => tag.toLowerCase() === AGENT_ONLY_TAG), `${product.handle}: an archive file is for the shop's own cart`);
+      continue;
+    }
     assert.ok(file && file.startsWith("/"), `${product.handle} names the site path of its file`);
     assert.ok(existsSync(path.join(process.cwd(), "public", file)), `${file} is served from public/`);
   }

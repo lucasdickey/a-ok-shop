@@ -4031,6 +4031,13 @@
           },
           "featured": true,
           "featuredOrder": 7,
+          "supportedSizes": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL"
+          ],
           "printful": {
             "placement": "front",
             "files": {
@@ -37745,12 +37752,12 @@
             "Apes on Keys",
             "download",
             "video-call backgrounds",
-            "team-chat emoji",
+            "emoji",
             "wallpapers"
           ],
           "download": "downloads/desk-kit/a-ok-desk-kit-v1.zip",
           "seo": {
-            "title": "A-OK Desk Kit | Ape Video-Call Backgrounds, Emoji and Wallpapers",
+            "title": "A-OK Desk Kit | Video-Call Backgrounds, Emoji, Wallpapers",
             "description": "Eleven A-OK designs as video-call backgrounds, team-chat emoji and wallpapers for phone, desktop, ultrawide and two screens. A $10 download: nothing ships."
           },
           "priceRange": {
@@ -37779,18 +37786,18 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000900",
                   "url": "/images/products/a-ok-desk-kit.webp",
-                  "altText": "The A-OK Desk Kit's video-call backgrounds, two-screen wallpapers and team-chat emoji, as the files look",
+                  "altText": "A-OK Desk Kit (Download): its video-call backgrounds, two-screen wallpapers and team-chat emoji, as the files look",
                   "width": 1600,
-                  "height": 2000
+                  "height": 1600
                 }
               },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000901",
                   "url": "/images/products/a-ok-desk-kit-contents.webp",
-                  "altText": "Everything in the A-OK Desk Kit: 59 files from 11 designs, by size",
+                  "altText": "A-OK Desk Kit (Download): its phone, laptop and ultrawide wallpapers, as the files look",
                   "width": 1600,
-                  "height": 3738
+                  "height": 1600
                 }
               }
             ]
@@ -37834,7 +37841,7 @@
           "availableForSale": true,
           "createdAt": "2026-12-19T05:40:00.000Z",
           "updatedAt": "2026-12-19T05:40:00.000Z",
-          "publishedAt": "2026-12-19T05:40:00.000Z"
+          "publishedAt": "2026-12-19T05:44:30.000Z"
         }
       }
     ]

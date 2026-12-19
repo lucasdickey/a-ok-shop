@@ -163,6 +163,17 @@
       "photoHash": "181d9f278b712cb8",
       "sizes": "XS–2XL"
     },
+    "a-ok-desk-kit": {
+      "file": "/images/share/a-ok-desk-kit.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Desk Kit (Download)",
+      "line": "",
+      "price": "$10",
+      "photo": "/images/products/a-ok-desk-kit.webp",
+      "photoHash": "04d7895385aa168d",
+      "sizes": ""
+    },
     "a-ok-distilled-tee": {
       "file": "/images/share/a-ok-distilled-tee.jpg",
       "width": 1200,

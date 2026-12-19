@@ -10,7 +10,7 @@ import { GET as storefront } from "@/app/api/storefront/route";
 import { buildLlmsTxt, productMarkdownUrl, productUrl } from "@/app/lib/agent-docs";
 import { AGENT_SHIRTS_GROUPS } from "@/app/lib/agent-shirts";
 import { agentsDeliveryLines, buildAgentsGuide } from "@/app/lib/agents-page";
-import { AGENT_ONLY_TAG, getAgentProducts, getAllProducts, getProductByHandle } from "@/app/lib/catalog";
+import { AGENT_ONLY_TAG, getAgentProducts, getAllProducts, getProductByHandle, isShopOnlyDownload } from "@/app/lib/catalog";
 import { DATA_SCIENTISTS_GROUPS } from "@/app/lib/data-scientist-gifts";
 import { garmentFor, isFairMade, listedForAgents } from "@/app/lib/fair-made";
 import { generateProductFeed } from "@/app/lib/product-feed";
@@ -27,6 +27,9 @@ import { TOPIC_PAGES } from "@/app/lib/topic-pages";
 
 const all = getAllProducts();
 const byHandle = new Map(all.map((product) => [product.handle, product]));
+// Downloads sold in the shop's own cart only (the Desk Kit): nothing is made, so no maker is checked, and no agent
+// route sells them, so every agent list leaves them out. They are not "off the lists" for their maker.
+const SHOP_ONLY = all.filter((product) => isShopOnlyDownload(product.handle)).map((product) => product.handle);
 
 const PAGES: ReadonlyArray<{ name: string; file: string; groups: readonly GiftGuideGroup[] }> = [
   { name: "gift guide", file: "app/lib/gift-guide.ts", groups: GIFT_GUIDE_GROUPS },
@@ -120,14 +123,14 @@ test("a page's shared builder drops a pick whose maker is on no list, even if on
 test("the agent-readable guide offers every fair-made product and no other", () => {
   const llms = buildLlmsTxt();
   const guide = buildAgentsGuide(new Date("2026-12-10T17:00:00Z"));
-  const notFair = all.filter((product) => !isFairMade(product));
+  const notFair = all.filter((product) => !isFairMade(product) && !SHOP_ONLY.includes(product.handle));
   // None today (OFF_THE_LISTS): every product on sale must be listed, and any that leaves the lists must not be.
   assert.deepEqual(notFair.map((product) => product.handle).sort(), [...OFF_THE_LISTS].sort());
   for (const product of all) {
     const listed = llms.includes(`(${productMarkdownUrl(product.handle)})`);
     assert.equal(listed, isFairMade(product), `${product.handle} ${listed ? "is" : "isn't"} listed in llms.txt`);
   }
-  for (const product of notFair) {
+  for (const product of [...notFair, ...SHOP_ONLY.map((handle) => byHandle.get(handle)!)]) {
     for (const address of [productMarkdownUrl(product.handle), productUrl(product.handle)]) {
       assert.ok(!guide.includes(address), `/agents.md names ${product.handle}, whose maker is on no labour list`);
     }
@@ -183,7 +186,7 @@ test("the products moved onto fair-made blanks count as fair-made, on their new 
 
 test("the product feed, the ACP and MPP catalogs and the in-browser agent's search list fair-made products only", async () => {
   const fairHandles = all.filter((product) => isFairMade(product)).map((product) => product.handle).sort();
-  const notFairHandles = all.filter((product) => !isFairMade(product)).map((product) => product.handle).sort();
+  const notFairHandles = all.filter((product) => !isFairMade(product) && !SHOP_ONLY.includes(product.handle)).map((product) => product.handle).sort();
   assert.deepEqual(notFairHandles, [...OFF_THE_LISTS].sort(), "the products off the lists are those this test names");
 
   const handleOf = new Map(getAgentProducts().map((product) => [product.id, product.handle]));
@@ -197,6 +200,7 @@ test("the product feed, the ACP and MPP catalogs and the in-browser agent's sear
   };
   for (const [name, handles] of Object.entries(lists)) {
     for (const handle of OFF_THE_LISTS) assert.ok(!handles.includes(handle), `the ${name} lists ${handle}, whose maker we can't show is on a labour list`);
+    for (const handle of SHOP_ONLY) assert.ok(!handles.includes(handle), `the ${name} lists ${handle}, which is sold in the shop's own cart only`);
     // Every fair-made product stays listed; the MPP lists also keep their agent-only items, which are no garment.
     for (const handle of fairHandles) assert.ok(handles.includes(handle), `the ${name} dropped ${handle}, which is fair-made`);
   }
@@ -211,7 +215,8 @@ test("the product feed, the ACP and MPP catalogs and the in-browser agent's sear
 
 test("an agent that already names one of those off the lists gets it, marked as such, and can still buy it", async () => {
   const { unlisted } = (await (await storefront()).json()) as { unlisted: Array<{ handle: string; listed: boolean; url: string }> };
-  assert.deepEqual(unlisted.map((p) => p.handle).sort(), [...OFF_THE_LISTS].sort());
+  // The in-browser agent shops in the shopper's own cart, so it can still find a shop-only download by its handle.
+  assert.deepEqual(unlisted.map((p) => p.handle).sort(), [...OFF_THE_LISTS, ...SHOP_ONLY].sort());
   for (const product of unlisted) {
     assert.equal(product.listed, false, product.handle);
     assert.equal(product.url, `/products/${product.handle}`);

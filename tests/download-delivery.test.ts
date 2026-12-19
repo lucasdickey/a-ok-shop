@@ -5,6 +5,7 @@
 // its own process, so no other test sees it).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import type Stripe from "stripe";
 import { NextRequest } from "next/server";
 import catalogData from "../product-catalog.json";
@@ -324,7 +325,7 @@ test("an order of downloads alone is 'nothing to ship' even with Printful's sett
   assert.deepEqual(result, { status: "nothing-to-ship" });
 });
 
-test("a shop download's page says how it arrives and that agents can't buy it; the fair-made count leaves it out", () => {
+test("a shop download's page says how it arrives, that agents can't buy it and that it can't be returned; the fair-made count leaves it out", () => {
   const questions = productQuestions({
     handle: HANDLE,
     priceCents: 1000,
@@ -336,9 +337,13 @@ test("a shop download's page says how it arrives and that agents can't buy it; t
     download: true,
     shopDownload: true,
   });
-  assert.deepEqual(questions.map((q) => q.id), ["arrive", "agent"]);
+  assert.deepEqual(questions.map((q) => q.id), ["arrive", "agent", "returns"]);
   assert.match(questions[0].answer, /right after you pay/);
   assert.match(questions[1].answer, /^No\./);
+  // The Terms' and the Return Policy page's rule for downloads (app/terms/page.tsx, app/returns/page.tsx).
+  assert.match(questions[2].answer, /^No\. Downloads can't be returned\. If the file won't download or open, email info@a-ok\.ai and we'll fix it or refund it\.$/);
+  assert.equal(questions[2].link?.href, "/returns");
+  assert.match(readFileSync("app/returns/page.tsx", "utf8"), /Downloads can&apos;t be returned\. If a file won&apos;t download or open, email info@a-ok\.ai/);
   const all = getAllProducts();
   assert.equal(fairMadeLine(all), fairMadeLine(all.filter((product) => product.handle !== HANDLE)));
 });

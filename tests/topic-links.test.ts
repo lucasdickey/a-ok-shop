@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { agentShirtsSections } from "@/app/lib/agent-shirts";
-import { getAllProducts } from "@/app/lib/catalog";
+import { getAllProducts, isShopOnlyDownload } from "@/app/lib/catalog";
 import { dataScientistsSections } from "@/app/lib/data-scientist-gifts";
 import { giftGuideSections } from "@/app/lib/gift-guide";
 import { llmShirtsSections } from "@/app/lib/llm-shirts";
@@ -114,9 +114,12 @@ test("a product the pages drop loses its links, and an unknown product gets none
   assert.deepEqual(topicLinksFor("no-such-product"), []);
 });
 
-test("every product on sale links to the agent page, which sends an agent to the whole shop", () => {
+test("every product on sale links to the agent page, which sends an agent to the whole shop, bar a shop-only download", () => {
   for (const product of getAllProducts()) {
-    assert.equal(topicLinksFor(product.handle).at(-1)?.href, "/agents", product.handle);
+    // The Desk Kit is sold in the shop's own cart only: no agent route sells it, so its page doesn't send one there.
+    const agentLink = topicLinksFor(product.handle).some((link) => link.href === "/agents");
+    assert.equal(agentLink, !isShopOnlyDownload(product.handle), product.handle);
+    if (agentLink) assert.equal(topicLinksFor(product.handle).at(-1)?.href, "/agents", product.handle);
   }
 });
 

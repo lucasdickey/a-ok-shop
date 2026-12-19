@@ -3,7 +3,7 @@ import { christmasOrderByLine } from "@/app/lib/christmas-delivery";
 import { deliveryTime } from "@/app/lib/delivery-time";
 import { EUROPE, europeCountriesFor, europeShippingWords, openEuropeCountries, type EuropeCountry } from "@/app/lib/europe";
 import { productShippingLine } from "@/app/lib/free-shipping";
-import { SHIPPING_COUNTRIES, regionName, type ShippingCountry } from "@/app/lib/shipping";
+import { DOWNLOAD_HELP_EMAIL, SHIPPING_COUNTRIES, regionName, type ShippingCountry } from "@/app/lib/shipping";
 import { GARMENTS, type GarmentKey, type SizeChart } from "@/app/lib/size-charts";
 import { isUsOnly, usOnlyColors, usOnlyPlace } from "@/app/lib/us-only";
 
@@ -152,7 +152,9 @@ const DOWNLOAD_QUESTIONS: readonly ProductQuestion[] = [
 
 /**
  * The questions for a download sold through the shop's own checkout: how it arrives (a link on the
- * thank-you page and by email), and that AI agents can't buy it (people in the US and Canada can).
+ * thank-you page and by email), that AI agents can't buy it (people in the US and Canada can), and that
+ * it can't be returned but a file that won't download or open is fixed or refunded, as the Terms and
+ * the Return Policy page say.
  */
 const SHOP_DOWNLOAD_QUESTIONS: readonly ProductQuestion[] = [
   {
@@ -165,6 +167,12 @@ const SHOP_DOWNLOAD_QUESTIONS: readonly ProductQuestion[] = [
     id: "agent",
     question: "Can my AI agent buy it?",
     answer: "No. It's sold through this site's own checkout only, to buyers in the US and Canada.",
+  },
+  {
+    id: "returns",
+    question: "Can I return it?",
+    answer: `No. Downloads can't be returned. If the file won't download or open, email ${DOWNLOAD_HELP_EMAIL} and we'll fix it or refund it.`,
+    link: { href: "/returns", label: "Return policy" },
   },
 ];
 

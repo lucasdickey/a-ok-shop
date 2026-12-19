@@ -22,6 +22,7 @@ import {
   buildAgentsGuide,
 } from "@/app/lib/agents-page";
 import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
+import { isFairMade } from "@/app/lib/fair-made";
 import { PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS } from "@/app/lib/christmas-delivery";
 import { thankYouDeliverySteps } from "@/app/lib/delivery-time";
 import { ownerAlertEmail, toOrder } from "@/app/lib/paid-orders";
@@ -189,7 +190,8 @@ test("the tag is a valid shop tag that never takes a post's credit", () => {
 
 test("the guide walks the shop's own agent routes, with a real example product", async () => {
   const guide = buildAgentsGuide(new Date("2026-12-10T12:00:00Z"));
-  const example = getAllProducts()[0];
+  // The guide's example is the first product it offers: fair-made ones only (app/lib/agents-page.ts).
+  const example = getAllProducts().filter((product) => isFairMade(product))[0];
   assert.ok(guide.includes(`${SITE_URL}/products/${example.handle}.md`));
   for (const address of [`${SITE_URL}/llms.txt`, `${SITE_URL}/api/acp/checkout`, `${SITE_URL}/api/feed/products.json`, agentsShopUrl()]) {
     assert.ok(guide.includes(address), `the guide links ${address}`);
@@ -216,7 +218,8 @@ test("the page promises only what each kind of assistant can do, and says who ty
 
 test("the guide tells an agent that can only read pages what to do, and not to make up a link", () => {
   const guide = buildAgentsGuide(new Date("2026-12-10T12:00:00Z"));
-  const example = getAllProducts()[0];
+  // The guide's example is the first product it offers: fair-made ones only (app/lib/agents-page.ts).
+  const example = getAllProducts().filter((product) => isFairMade(product))[0];
   assert.match(guide, /## If you can only read pages/);
   assert.ok(guide.includes(`${SITE_URL}/products/${example.handle}?src=${AGENTS_SOURCE_TAG}`));
   assert.match(guide, /Don't make up a checkout link/);
