@@ -1,6 +1,7 @@
 import type { CaptureResult, PostHog, PostHogConfig } from 'posthog-js';
 
 import type { GoesWithReasonKind } from './goes-with-card';
+import type { SiteSignupSource } from './newsletter';
 import type { BeforeSendEvent } from '@vercel/analytics/next';
 import { hasOrderRef, hideOrderRefs } from './gift-card-link';
 
@@ -60,8 +61,8 @@ type AnalyticsEvents = {
   discount_code_failed: { reason: string };
   print_request_changed: { monkey_id: string; wanted: boolean };
   // Mailing list. The email address itself is never sent to PostHog.
-  newsletter_signed_up: { source: 'footer' | 'checkout_success' };
-  newsletter_signup_failed: { source: 'footer' | 'checkout_success'; reason: string };
+  newsletter_signed_up: { source: SiteSignupSource };
+  newsletter_signup_failed: { source: SiteSignupSource; reason: string };
 };
 
 /**

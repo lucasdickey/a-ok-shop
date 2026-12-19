@@ -144,7 +144,8 @@ test("no delivery line types its own time: each reads app/lib/delivery-time.ts",
   assert.deepEqual(typed, []);
 
   const uses: Array<[string, string]> = [
-    ["app/lib/store-checkout.ts", "message: checkoutDeliveryNote(placingDays, shippingCountries, expressOrder)"],
+    // A cart of downloads alone has nothing to deliver, so its line says where the link comes instead.
+    ["app/lib/store-checkout.ts", "message: downloadsOnly ? DOWNLOAD_CHECKOUT_NOTE : checkoutDeliveryNote(placingDays, shippingCountries, expressOrder)"],
     ["app/api/stripe/webhook/route.ts", 'lines.push("", orderEmailDeliveryLine(orderData.placingDays, orderData.shipsTo));'],
     ["app/api/stripe/webhook/route.ts", "<p>${orderEmailDeliveryLine(orderData.placingDays, orderData.shipsTo)}</p>"],
     ["app/checkout/success/page.tsx", "...thankYouDeliverySteps(placingDays ?? undefined, shipsTo ?? SHIPPING_COUNTRIES)"],

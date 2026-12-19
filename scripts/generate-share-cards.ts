@@ -1,20 +1,20 @@
 /*
  * Draws the card a shared product link shows: 1200×630, the product's photo, its name and
  * its price, in the site's Club Receipt look. One JPEG per product in public/images/share/,
- * and their record in app/data/share-cards.json.
+ * and their record in app/data/share-cards.json. Draws the shop's own pages' cards too
+ * (scripts/share-page-cards.ts), recorded under "pages".
  *
- *   npm run share-cards                 every product on sale, and the game's and gift guide's cards
- *   npm run share-cards -- <handle>...  just these
- *   npm run share-cards -- gift-guide   just the gift guide's card
- *   npm run share-cards -- agents       just the "Send your agent" page's card
- *   npm run share-cards -- llm-shirts   just the LLM shirts page's card
- *   npm run share-cards -- agent-shirts just the AI agent shirts page's card
- *   npm run share-cards -- data-scientists just the gifts for data scientists page's card
+ *   npm run share-cards                 every product on sale, and every page's card
+ *   npm run share-cards -- <handle>...  just these products
+ *   npm run share-cards -- gift-guide   just the gift guide's card; any page card's id works, and
+ *                                       words and handles mix: agents, llm-shirts, agent-shirts,
+ *                                       data-scientists, game, machine-learning-shirts, ...
  *   npm run share-cards -- topic-pages  just the machine learning, AI researcher and software engineer shirts pages' cards
  *
  * Run it after adding a product or changing a price, name, first photo or the sizes on sale: until then the
  * product page shows the site-wide card, and `npm test` says which cards are out of date. A first photo
  * replaced under the same file name counts too: the record keeps a fingerprint of the photo's bytes.
+ * The same goes for a page card: `npm test` fails when its words or its photo's bytes change, until it is redrawn.
  * Uses the image tools that ship inside Next.js (no extra packages). Fonts come from Google
  * Fonts, like the site's own, and are kept in node_modules/.cache/share-cards.
  */
@@ -26,7 +26,6 @@ import React from "react";
 import { ImageResponse } from "next/dist/compiled/@vercel/og/index.node.js";
 import { findCatalogVariant, getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
 import {
-  GAME_SHARE_IMAGE,
   productCardFacts,
   shareCardMadeLine,
   shareCardSizeRange,
@@ -35,13 +34,7 @@ import {
   type ShareCardRecord,
 } from "@/app/lib/share";
 
-// Kept on its own line so it merges beside other changes to the import above.
-import { GIFT_GUIDE_SHARE_IMAGE } from "@/app/lib/share";
-import { AGENTS_SHARE_IMAGE } from "@/app/lib/share";
-import { LLM_SHIRTS_SHARE_IMAGE } from "@/app/lib/share";
-import { AGENT_SHIRTS_SHARE_IMAGE } from "@/app/lib/share";
-import { DATA_SCIENTISTS_SHARE_IMAGE } from "@/app/lib/share";
-import { TOPIC_PAGES, type TopicPageId } from "@/app/lib/topic-pages";
+import { PAGE_CARDS, pageCardRecord, type PageCardRecord } from "@/scripts/share-page-cards";
 import { readPublicPhoto, sharePhotoHash } from "@/scripts/share-photo-hash";
 
 const require = createRequire(import.meta.url);
@@ -89,44 +82,7 @@ async function pngData(source: Buffer): Promise<string> {
   return `data:image/png;base64,${png.toString("base64")}`;
 }
 
-/** A page card's photo as a PNG data address. */
-const photoData = async (url: string) => pngData(await photoBytes(url));
-
 const h = React.createElement;
-
-/** The "Send your agent" card's photo: the March of the Agents tee. */
-const AGENTS_PHOTO = "/images/products/a-ok-march-of-the-agents-tee-0.png";
-
-/** The gift guide card's photo: the Long Context Tee, one of the guide's picks. */
-const GIFT_GUIDE_PHOTO = "/images/products/a-ok-long-context-tee-black.webp";
-
-/** The LLM shirts card's photo: the Temperature 0.0 Tee, one of the page's picks. */
-const LLM_SHIRTS_PHOTO = "/images/products/a-ok-temperature-zero-tee-black.webp";
-
-/** The AI agent shirts card's photo: the Long-Running Tee, one of the page's picks. */
-const AGENT_SHIRTS_PHOTO = "/images/products/a-ok-long-running-tee-black.webp";
-
-/** The gifts for data scientists card's photo: the Out of Distribution Tee, one of the page's picks. */
-const DATA_SCIENTISTS_PHOTO = "/images/products/a-ok-out-of-distribution-tee-black.webp";
-
-/** The topic pages' cards (app/lib/topic-pages.ts): a short line and a photo of one of each page's picks. */
-const TOPIC_PAGE_CARDS: Readonly<Record<TopicPageId, { name: string; line: string; photo: string }>> = {
-  "machine-learning-shirts": {
-    name: "ML shirts",
-    line: "Layers, loss curves, drift.",
-    photo: "/images/products/a-ok-local-minimum-tee-black.webp",
-  },
-  "ai-researcher-shirts": {
-    name: "AI researcher shirts",
-    line: "Transformers, scale, what's inside.",
-    photo: "/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp",
-  },
-  "software-engineer-shirts": {
-    name: "Engineer shirts",
-    line: "Servers, keys, pinned versions.",
-    photo: "/images/products/a-ok-serverless-tee-black.webp",
-  },
-};
 
 /** Headline size by length, so short names fill the space and long ones still fit in three lines. */
 function headlineSize(name: string): number {
@@ -230,21 +186,19 @@ function card(spec: CardSpec) {
 
 async function main() {
   const args = process.argv.slice(2);
-  const giftGuideOnly = args.length === 1 && args[0] === "gift-guide";
-  const agentsOnly = args.length === 1 && args[0] === "agents";
-  const llmShirtsOnly = args.length === 1 && args[0] === "llm-shirts";
-  const agentShirtsOnly = args.length === 1 && args[0] === "agent-shirts";
-  const dataScientistsOnly = args.length === 1 && args[0] === "data-scientists";
-  const topicPagesOnly = args.length === 1 && args[0] === "topic-pages";
-  const pageOnly = giftGuideOnly || agentsOnly || llmShirtsOnly || agentShirtsOnly || dataScientistsOnly || topicPagesOnly;
-  const wanted = pageOnly ? [] : args;
-  const products = pageOnly ? [] : getAllProducts().filter((p) => wanted.length === 0 || wanted.includes(p.handle));
+  // A page card's id or group (topic-pages) draws those page cards; any other word is a product's handle.
+  const isPageWord = (word: string) => PAGE_CARDS.some((c) => c.id === word || c.group === word);
+  const pageWords = args.filter(isPageWord);
+  const wanted = args.filter((word) => !isPageWord(word));
+  const pages = PAGE_CARDS.filter((c) => args.length === 0 || pageWords.includes(c.id) || (c.group !== undefined && pageWords.includes(c.group)));
+  const products = args.length > 0 && wanted.length === 0 ? [] : getAllProducts().filter((p) => wanted.length === 0 || wanted.includes(p.handle));
   if (wanted.length > 0 && products.length !== wanted.length) {
     throw new Error(`Not on sale or not found: ${wanted.filter((w) => !products.some((p) => p.handle === w)).join(", ")}`);
   }
   const fonts = await Promise.all(FONTS.map(async (font) => ({ name: font.name, weight: font.weight, style: "normal" as const, data: await loadFont(font) })));
   const manifest = existsSync(MANIFEST) ? JSON.parse(readFileSync(MANIFEST, "utf8")) : { cards: {} };
   const cards: Record<string, ShareCardRecord> = manifest.cards ?? {};
+  const pageRecords: Record<string, PageCardRecord> = manifest.pages ?? {};
   mkdirSync(path.join(root, "public/images/share"), { recursive: true });
 
   const draw = async (spec: CardSpec, file: string) => {
@@ -254,127 +208,12 @@ async function main() {
     return jpeg;
   };
 
-  if (wanted.length === 0 && !giftGuideOnly && !llmShirtsOnly && !agentShirtsOnly && !dataScientistsOnly && !topicPagesOnly) {
-    // The "Send your agent" page's card (app/agents): no price, so it never needs redrawing for one.
-    await draw(
-      {
-        kind: "For AI agents",
-        name: "Send your agent",
-        line: "Copy one prompt. You pay.",
-        slipTop: ["It opens checkout", "a-ok.ai/agents"],
-        slipBottom: "Printed when you order",
-        big: "A–OK",
-        photo: await photoData(AGENTS_PHOTO),
-      },
-      AGENTS_SHARE_IMAGE.url
-    );
-    console.log(`${AGENTS_SHARE_IMAGE.url}  the agents page`);
-  }
-
-  if (wanted.length === 0 && !agentsOnly && !llmShirtsOnly && !agentShirtsOnly && !dataScientistsOnly && !topicPagesOnly) {
-    // The gift guide's card (app/gift-guide): no price, so it never needs redrawing for one.
-    await draw(
-      {
-        kind: "Gift guide",
-        name: "Gift guide",
-        line: "For someone who works in AI. Each joke explained.",
-        slipTop: ["Printed when you order", "a-ok.ai/gift-guide"],
-        slipBottom: "Grouped by who they suit",
-        big: "A–OK",
-        photo: await photoData(GIFT_GUIDE_PHOTO),
-      },
-      GIFT_GUIDE_SHARE_IMAGE.url
-    );
-    console.log(`${GIFT_GUIDE_SHARE_IMAGE.url}  the gift guide`);
-  }
-
-  if (wanted.length === 0 && !agentsOnly && !giftGuideOnly && !agentShirtsOnly && !dataScientistsOnly && !topicPagesOnly) {
-    // The LLM shirts page's card (app/llm-shirts): no price, so it never needs redrawing for one.
-    await draw(
-      {
-        kind: "LLM shirts",
-        name: "LLM shirts",
-        line: "Tees about how language models work and fail.",
-        slipTop: ["Printed when you order", "a-ok.ai/llm-shirts"],
-        slipBottom: "Each joke explained",
-        big: "A–OK",
-        photo: await photoData(LLM_SHIRTS_PHOTO),
-      },
-      LLM_SHIRTS_SHARE_IMAGE.url
-    );
-    console.log(`${LLM_SHIRTS_SHARE_IMAGE.url}  the LLM shirts page`);
-  }
-
-  if (wanted.length === 0 && !agentsOnly && !giftGuideOnly && !llmShirtsOnly && !dataScientistsOnly && !topicPagesOnly) {
-    // The AI agent shirts page's card (app/ai-agent-shirts): no price, so it never needs redrawing for one.
-    await draw(
-      {
-        kind: "AI agent shirts",
-        name: "AI agent shirts",
-        line: "For people who build agents.",
-        slipTop: ["Printed to order", "a-ok.ai/ai-agent-shirts"],
-        slipBottom: "Each joke explained",
-        big: "A–OK",
-        photo: await photoData(AGENT_SHIRTS_PHOTO),
-      },
-      AGENT_SHIRTS_SHARE_IMAGE.url
-    );
-    console.log(`${AGENT_SHIRTS_SHARE_IMAGE.url}  the AI agent shirts page`);
-  }
-
-  if (wanted.length === 0 && !agentsOnly && !giftGuideOnly && !llmShirtsOnly && !agentShirtsOnly && !topicPagesOnly) {
-    // The gifts for data scientists page's card (app/gifts-for-data-scientists): no price, so it never needs redrawing for one.
-    await draw(
-      {
-        kind: "Gifts for data scientists",
-        name: "For data scientists",
-        line: "Drift, missing values, loss curves.",
-        slipTop: ["Printed to order", "Tees and a hoodie"],
-        slipBottom: "Each joke explained",
-        big: "A–OK",
-        photo: await photoData(DATA_SCIENTISTS_PHOTO),
-      },
-      DATA_SCIENTISTS_SHARE_IMAGE.url
-    );
-    console.log(`${DATA_SCIENTISTS_SHARE_IMAGE.url}  the gifts for data scientists page`);
-  }
-
-  if (wanted.length === 0 && (!pageOnly || topicPagesOnly)) {
-    // The topic pages' cards (app/lib/topic-pages.ts): no price, so they never need redrawing for one.
-    for (const page of TOPIC_PAGES) {
-      const spec = TOPIC_PAGE_CARDS[page.id];
-      await draw(
-        {
-          kind: page.name,
-          name: spec.name,
-          line: spec.line,
-          slipTop: ["Printed to order", "Tees and a hoodie"],
-          slipBottom: "Each joke explained",
-          big: "A–OK",
-          photo: await photoData(spec.photo),
-        },
-        page.shareImage.url
-      );
-      console.log(`${page.shareImage.url}  the ${page.name} page`);
-    }
-  }
-
-  if (wanted.length === 0 && !pageOnly) {
-    // The game's card: its prize is the 25% code the game gives on a win (app/api/discount).
-    await draw(
-      {
-        kind: "Game",
-        name: "Run, Human, Run!",
-        line: "Collect the credits. Dodge the apes.",
-        slipTop: ["Win the game", "Humans only"],
-        slipBottom: "Prize",
-        big: "25% off",
-        photo: await photoData("/images/a-ok-8bit-retro.png"),
-        fit: "cover",
-      },
-      GAME_SHARE_IMAGE.url
-    );
-    console.log(`${GAME_SHARE_IMAGE.url}  the game`);
+  for (const page of pages) {
+    // The record keeps the words drawn and a fingerprint of the very photo bytes drawn.
+    const source = await photoBytes(page.photo);
+    await draw({ ...page, photo: await pngData(source) }, page.file);
+    pageRecords[page.id] = pageCardRecord(page, sharePhotoHash(source));
+    console.log(`${page.file}  the ${page.id} page`);
   }
 
   for (const product of products) {
@@ -414,7 +253,8 @@ async function main() {
   }
 
   const sorted = Object.fromEntries(Object.keys(cards).sort().map((key) => [key, cards[key]]));
-  writeFileSync(MANIFEST, `${JSON.stringify({ cards: sorted }, null, 2)}\n`);
+  const sortedPages = Object.fromEntries(Object.keys(pageRecords).sort().map((key) => [key, pageRecords[key]]));
+  writeFileSync(MANIFEST, `${JSON.stringify({ cards: sorted, pages: sortedPages }, null, 2)}\n`);
   const onSale = new Set(getAllProducts().map((p) => p.handle));
   const extra = Object.keys(sorted).filter((handle) => !onSale.has(handle));
   if (extra.length > 0) console.log(`Cards for products no longer on sale (left in place): ${extra.join(", ")}`);

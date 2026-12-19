@@ -26,8 +26,10 @@ export type Product = {
   /** How Printful prints this product, for orders sent to it automatically (app/lib/printful.ts). Server-only. */
   printful?: PrintfulDesign;
   /**
-   * A download's file (a product tagged "digital"), as a site path under public/: what a paid order hands
-   * the buyer, as a link in its confirmation (orderDownloads).
+   * A download's file (a product tagged "digital"). Either a site path under public/ ("/images/..."), handed
+   * to AI agents as an open link in their confirmation (orderDownloads), or a path in the private print-files
+   * archive ("downloads/<folder>/<name>.zip"), sold through the shop's own checkout and handed over by a
+   * signed link that runs out (app/lib/downloads.ts).
    */
   download?: string;
   priceRange: {
@@ -423,8 +425,18 @@ export function orderDownloads(items: ReadonlyArray<{ handle: string }>): OrderD
   const handles = Array.from(new Set(items.map((item) => item.handle)));
   return handles.flatMap((handle) => {
     const product = products.find((candidate) => candidate.handle === handle);
-    return product?.download ? [{ handle, title: product.title, url: absoluteUrl(product.download) }] : [];
+    // Only a public site file has an open link; a file in the private archive never gets one.
+    return product?.download?.startsWith("/") ? [{ handle, title: product.title, url: absoluteUrl(product.download) }] : [];
   });
+}
+
+/**
+ * True for a download whose file is in the private archive (its `download` isn't a site path): sold only
+ * through the shop's own checkout, never to an AI agent's purchase (app/api/mpp/purchase/route.ts).
+ */
+export function isShopOnlyDownload(handle: string): boolean {
+  const download = loadProducts().find((product) => product.handle === handle)?.download;
+  return Boolean(download) && !download!.startsWith("/");
 }
 
 // Get featured products (sorted by featuredOrder)

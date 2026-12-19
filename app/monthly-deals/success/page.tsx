@@ -8,6 +8,7 @@ import OrderPicks from "@/app/components/OrderPicks";
 import { deliveryTime } from "@/app/lib/delivery-time";
 import type { ShippingCountry } from "@/app/lib/shipping";
 import { forgetLastingSourceTag } from "@/app/lib/source-tag";
+import { SITE_CONTACT_EMAIL } from "@/app/lib/site-jsonld";
 
 // What the order lookup answers (app/lib/order-summary.ts): items and amounts, nothing about the buyer.
 type OrderSummary = {
@@ -213,7 +214,10 @@ function MonthlyDealsSuccessContent() {
         {/* Support */}
         <div className="mt-12 pt-8 border-t border-gray-200">
           <p className="text-gray-500 text-sm">
-            Questions about your order? Contact us at support@a-ok.ai
+            Questions about your order? Contact us at{" "}
+            <a href={`mailto:${SITE_CONTACT_EMAIL}`} className="underline">
+              {SITE_CONTACT_EMAIL}
+            </a>
           </p>
         </div>
       </div>

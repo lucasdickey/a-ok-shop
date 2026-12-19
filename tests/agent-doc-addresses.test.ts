@@ -21,6 +21,7 @@ const AGENT_DOCS = [
   "MPP_X402_IMPLEMENTATION.md",
   "scripts/test-mpp-flow.js",
   "app/lib/agent-docs.ts",
+  "app/lib/agent-builders-page.ts",
 ];
 
 /** Does a route under app/ serve this path? Folders like [handle] match any one segment. */

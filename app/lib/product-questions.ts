@@ -129,6 +129,11 @@ export type ProductQuestionsInput = {
   openEurope?: readonly EuropeCountry[];
   /** A download that ships nothing (shipsNothing in shipping.ts): no delivery date, shipping or returns answers. */
   download?: boolean;
+  /**
+   * A download sold through the shop's own checkout, whose file is handed over on the thank-you page
+   * (isShopOnlyDownload in catalog.ts, app/lib/downloads.ts), rather than to AI agents like the sticker.
+   */
+  shopDownload?: boolean;
 };
 
 /**
@@ -147,6 +152,24 @@ const DOWNLOAD_QUESTIONS: readonly ProductQuestion[] = [
     question: "Can my AI agent buy it?",
     answer:
       "Yes. An AI agent buys it with the machine-payment purchase (POST /api/mpp/purchase), paying with a Stripe shared payment token. Nothing ships, so no address is needed.",
+  },
+];
+
+/**
+ * The questions for a download sold through the shop's own checkout: how it arrives (a link on the
+ * thank-you page and by email), and that AI agents can't buy it (people in the US and Canada can).
+ */
+const SHOP_DOWNLOAD_QUESTIONS: readonly ProductQuestion[] = [
+  {
+    id: "arrive",
+    question: "How does it arrive?",
+    answer:
+      "As a download. Your link is on the page right after you pay, and in your email. Nothing is printed or shipped, so there's no shipping charge and nothing to wait for.",
+  },
+  {
+    id: "agent",
+    question: "Can my AI agent buy it?",
+    answer: "No. It's sold through this site's own checkout only, to buyers in the US and Canada.",
   },
 ];
 
@@ -210,7 +233,7 @@ function shippingAnswer(input: ProductQuestionsInput): string {
 
 /** The questions for one product, in the order the page shows them. */
 export function productQuestions(input: ProductQuestionsInput): ProductQuestion[] {
-  if (input.download) return [...DOWNLOAD_QUESTIONS];
+  if (input.download) return input.shopDownload ? [...SHOP_DOWNLOAD_QUESTIONS] : [...DOWNLOAD_QUESTIONS];
   const questions: ProductQuestion[] = [{ id: "arrive", question: "When will it arrive?", answer: arriveAnswer(input) }];
   if (input.isClothing && input.sizeChart) {
     questions.push({ id: "fit", question: "How does it fit?", answer: fitAnswer(input.sizeChart) });
