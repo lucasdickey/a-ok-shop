@@ -30,7 +30,7 @@ import { PLACING_BUSINESS_DAYS } from "@/app/lib/placing";
 import { cartShippingCountries } from "@/app/lib/us-only";
 import { isEuropeCountry } from "@/app/lib/europe";
 import { cartDownloads, cartDownloadsOnly, downloadEmail } from "@/app/lib/downloads";
-import { checkArchiveKey } from "@/app/lib/archive-file";
+import { checkArchiveKey, type ArchiveKeyCheck } from "@/app/lib/archive-file";
 
 export const runtime = "nodejs";
 // Room for the Stripe, Printful and email calls; a run cut short is retried by Stripe and is safe to repeat.
@@ -245,7 +245,7 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
       lock: (key, fn) => withLock(key, PRINTFUL_LOCK_SECONDS, fn),
       handedOff: async () => (await hasRunOnce(handedOffKey(order))) === true,
     }),
-    checkArchiveKey(),
+    checkArchiveKey().catch((): ArchiveKeyCheck => ({ kind: "no-answer", why: "unreachable" })),
   ]);
   // Printful's error text can quote the order back, so mask any email in it.
   console.log(maskEmails(`Printful for ${order.sessionId}: ${describeResult(result)}`));

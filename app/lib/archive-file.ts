@@ -73,12 +73,14 @@ export async function archiveFileUrl(
  * What one read-only look at the archive with PRINT_FILES_GITHUB_TOKEN showed. GitHub sends the key's
  * end date back to whoever uses it (its GitHub-Authentication-Token-Expiration header), so this is the
  * one place the shop can learn it: the date is otherwise only on the owner's GitHub settings page.
+ * "refused" is GitHub saying no to the key itself; "no-answer" is GitHub not answering, or busy or down
+ * (its status then), which says nothing about the key.
  */
 export type ArchiveKeyCheck =
   | { kind: "unset" }
   | { kind: "works"; ends: Date | "never" | "unreadable" }
   | { kind: "refused"; status: number }
-  | { kind: "no-answer"; timedOut: boolean };
+  | { kind: "no-answer"; why: "timed-out" | "unreachable" | number };
 
 /** Short, so the build and the paid-order webhook never wait long on it. */
 export const ARCHIVE_KEY_TIMEOUT_MS = 5_000;
@@ -87,11 +89,18 @@ export const ARCHIVE_KEY_WARN_DAYS = 14;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** A refusal of the key, not GitHub being busy: 401, 404, or a 403 that isn't a rate limit. */
+function refusesKey(response: Response): boolean {
+  if (response.status === 401 || response.status === 404) return true;
+  return response.status === 403 && response.headers.get("x-ratelimit-remaining") !== "0" && !response.headers.has("retry-after");
+}
+
 /**
- * Asks GitHub for the archive's own record (GET /repos/<archive>), which reads nothing in it and changes
- * nothing anywhere; any key that can read the archive may read this. Never throws, and never waits past
- * the timeout, even on a fetch that ignores its signal. The answer holds nothing GitHub wrote except a
- * status number and a parsed date, and never the key, so it is safe in any log or email.
+ * Asks GitHub for the list of files at the top of the archive (GET /repos/<archive>/contents), which
+ * needs the same "read contents" right as the shop's print-file and download routes, and changes
+ * nothing anywhere. Never throws, and never waits past the timeout, even on a fetch that ignores its
+ * signal. The answer holds nothing GitHub wrote except a status number and a parsed date, and never the
+ * key, so it is safe in any log or email.
  */
 export async function checkArchiveKey(
   env: Env = process.env,
@@ -108,22 +117,22 @@ export async function checkArchiveKey(
       reject(new Error("timed out"));
     }, options.timeoutMs ?? ARCHIVE_KEY_TIMEOUT_MS);
   });
-  try {
-    const response = await Promise.race([
-      fetchImpl(`https://api.github.com/repos/${archiveRepo(env)}`, {
-        method: "GET",
-        headers: { Authorization: `Bearer ${token}`, ...GITHUB_HEADERS },
-        cache: "no-store",
-        signal: stop.signal,
-      }),
-      timeUp,
-    ]);
-    // Only the status and one header matter; don't download the record.
+  const ask = async (): Promise<ArchiveKeyCheck> => {
+    const response = await fetchImpl(`https://api.github.com/repos/${archiveRepo(env)}/contents`, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}`, ...GITHUB_HEADERS },
+      cache: "no-store",
+      signal: stop.signal,
+    });
+    // Only the status and two headers matter; don't download the list.
     await response.body?.cancel().catch(() => {});
-    if (!response.ok) return { kind: "refused", status: response.status };
-    return { kind: "works", ends: keyEndDate(response.headers.get("github-authentication-token-expiration")) };
+    if (response.ok) return { kind: "works", ends: keyEndDate(response.headers.get("github-authentication-token-expiration")) };
+    return refusesKey(response) ? { kind: "refused", status: response.status } : { kind: "no-answer", why: response.status };
+  };
+  try {
+    return await Promise.race([ask(), timeUp]);
   } catch {
-    return { kind: "no-answer", timedOut: stop.signal.aborted };
+    return { kind: "no-answer", why: stop.signal.aborted ? "timed-out" : "unreachable" };
   } finally {
     clearTimeout(timer);
   }
@@ -148,6 +157,18 @@ function endWords(ends: Date, now: Date): string {
   return `${day} at ${time} UTC (${when})`;
 }
 
+/** What stops when the key does: buyers' downloads, and Printful's print files unless PRINTFUL_FILE_BASE_URL serves them. */
+function whatStops(env: Env): string {
+  return env.PRINTFUL_FILE_BASE_URL?.trim() ? "buyers' downloads fail" : "Printful can't fetch print files and buyers' downloads fail";
+}
+
+/** Why GitHub refused the key, in a few words, where its status says. */
+function refusalWords(status: number, env: Env): string {
+  if (status === 401) return ": the key is wrong, revoked or has ended";
+  if (status === 403 || status === 404) return `: the key can't read ${archiveRepo(env)} (check PRINT_FILES_REPO and the key's access)`;
+  return "";
+}
+
 const KEY = "Print-files key (PRINT_FILES_GITHUB_TOKEN)";
 
 /** One plain line for the build log: whether the key works and when it ends. Never the key. */
@@ -159,19 +180,12 @@ export function archiveKeyLine(check: ArchiveKeyCheck, now: Date = new Date(), e
       if (check.ends === "never") return `${KEY}: works, no end date.`;
       if (check.ends === "unreadable") return `${KEY}: works; GitHub's end date for it couldn't be read.`;
       return `${KEY}: works, ends ${endWords(check.ends, now)}.`;
-    case "refused": {
-      const why =
-        check.status === 401
-          ? ": the key is wrong, revoked or has ended"
-          : check.status === 404
-            ? `: the key can't see ${archiveRepo(env)}`
-            : "";
-      return `${KEY}: GitHub refused it (${check.status})${why}. Printful can't fetch print files and buyers can't download until it's replaced.`;
-    }
+    case "refused":
+      return `${KEY}: GitHub refused it (${check.status})${refusalWords(check.status, env)}. Until that's fixed, ${whatStops(env)}.`;
     case "no-answer":
-      return check.timedOut
-        ? `${KEY}: couldn't check, GitHub didn't answer within ${ARCHIVE_KEY_TIMEOUT_MS / 1000} seconds.`
-        : `${KEY}: couldn't check, GitHub couldn't be reached.`;
+      if (check.why === "timed-out") return `${KEY}: couldn't check, GitHub didn't answer within ${ARCHIVE_KEY_TIMEOUT_MS / 1000} seconds.`;
+      if (check.why === "unreachable") return `${KEY}: couldn't check, GitHub couldn't be reached.`;
+      return `${KEY}: couldn't check, GitHub was busy or down (${check.why}).`;
   }
 }
 
@@ -180,14 +194,15 @@ export function archiveKeyLine(check: ArchiveKeyCheck, now: Date = new Date(), e
  * key just now, or it ends within ARCHIVE_KEY_WARN_DAYS. An unset key is already named by the email's
  * other lines, and a check that got no answer says nothing about the key, so neither warns.
  */
-export function archiveKeyOwnerLine(check: ArchiveKeyCheck, now: Date = new Date()): string | null {
+export function archiveKeyOwnerLine(check: ArchiveKeyCheck, now: Date = new Date(), env: Env = process.env): string | null {
   const renew =
     "Renew it on GitHub (Settings, Developer settings, Fine-grained tokens), put the new key in Vercel's PRINT_FILES_GITHUB_TOKEN, then redeploy.";
   if (check.kind === "refused") {
-    return `PRINT-FILES KEY REFUSED: GitHub refused the shop's key (${check.status}) as this order came in, so Printful can't fetch print files and download links fail. ${renew}`;
+    const fix = check.status === 401 ? renew : `Check PRINT_FILES_REPO in Vercel and that the key is allowed to read ${archiveRepo(env)}.`;
+    return `PRINT-FILES KEY REFUSED: GitHub refused the shop's key (${check.status}) as this order came in, so ${whatStops(env)}. ${fix}`;
   }
   if (check.kind === "works" && check.ends instanceof Date && check.ends.getTime() - now.getTime() < ARCHIVE_KEY_WARN_DAYS * DAY_MS) {
-    return `PRINT-FILES KEY ENDS ${endWords(check.ends, now)}: after that Printful can't fetch print files and download links fail. ${renew}`;
+    return `PRINT-FILES KEY ENDS ${endWords(check.ends, now)}: after that ${whatStops(env)}. ${renew}`;
   }
   return null;
 }

@@ -46,9 +46,9 @@ test("a working key: the build line gives its end date and how far away it is", 
     "Print-files key (PRINT_FILES_GITHUB_TOKEN): works, ends 13 January 2027 at 14:02 UTC (in 25 days)."
   );
 
-  // One read-only GET of the archive's own record, with the key, and nothing else.
+  // One read-only GET of the archive's top-level file list (needs "read contents", as the shop's routes do), and nothing else.
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].url, "https://api.github.com/repos/lucasdickey/a-ok-print-files");
+  assert.equal(calls[0].url, "https://api.github.com/repos/lucasdickey/a-ok-print-files/contents");
   assert.equal(calls[0].init?.method, "GET");
   assert.equal(calls[0].init?.body, undefined);
   assert.equal((calls[0].init?.headers as Record<string, string>).Authorization, `Bearer ${KEY}`);
@@ -58,7 +58,7 @@ test("a working key: the build line gives its end date and how far away it is", 
 test("the archive named in PRINT_FILES_REPO is the one checked", async () => {
   const calls: Call[] = [];
   await checkArchiveKey({ ...ENV, PRINT_FILES_REPO: " someone/other-archive " }, { fetch: answering(200, {}, calls) });
-  assert.equal(calls[0].url, "https://api.github.com/repos/someone/other-archive");
+  assert.equal(calls[0].url, "https://api.github.com/repos/someone/other-archive/contents");
 });
 
 test("GitHub's end date with an offset is read in UTC", async () => {
@@ -89,14 +89,37 @@ test("a refused key: the build line gives GitHub's status and what it means", as
   assert.deepEqual(wrong, { kind: "refused", status: 401 });
   assert.equal(
     archiveKeyLine(wrong, NOW, ENV),
-    "Print-files key (PRINT_FILES_GITHUB_TOKEN): GitHub refused it (401): the key is wrong, revoked or has ended. Printful can't fetch print files and buyers can't download until it's replaced."
+    "Print-files key (PRINT_FILES_GITHUB_TOKEN): GitHub refused it (401): the key is wrong, revoked or has ended. Until that's fixed, Printful can't fetch print files and buyers' downloads fail."
   );
 
-  const blind = await checkArchiveKey(ENV, { fetch: answering(404) });
-  assert.match(archiveKeyLine(blind, NOW, ENV), /GitHub refused it \(404\): the key can't see lucasdickey\/a-ok-print-files\./);
+  for (const status of [403, 404]) {
+    const blind = await checkArchiveKey(ENV, { fetch: answering(status) });
+    assert.deepEqual(blind, { kind: "refused", status });
+    assert.match(archiveKeyLine(blind, NOW, ENV), new RegExp(`GitHub refused it \\(${status}\\): the key can't read lucasdickey/a-ok-print-files \\(check PRINT_FILES_REPO`));
+  }
+});
 
-  const other = await checkArchiveKey(ENV, { fetch: answering(500) });
-  assert.match(archiveKeyLine(other, NOW, ENV), /GitHub refused it \(500\)\. Printful/);
+test("GitHub busy, rate-limited or down is not a refusal of the key, and the owner isn't told to renew it", async () => {
+  const busy = [
+    answering(500),
+    answering(503),
+    answering(429, { "retry-after": "60" }),
+    answering(403, { "x-ratelimit-remaining": "0" }),
+    answering(403, { "retry-after": "30" }),
+  ];
+  for (const fetch of busy) {
+    const check = await checkArchiveKey(ENV, { fetch });
+    assert.equal(check.kind, "no-answer", JSON.stringify(check));
+    assert.match(archiveKeyLine(check, NOW, ENV), /: couldn't check, GitHub was busy or down \(\d+\)\.$/);
+    assert.equal(archiveKeyOwnerLine(check, NOW, ENV), null);
+  }
+});
+
+test("with print files served from PRINTFUL_FILE_BASE_URL, only downloads are said to depend on the key", () => {
+  const env = { ...ENV, PRINTFUL_FILE_BASE_URL: "https://files.example/print" };
+  const refused: ArchiveKeyCheck = { kind: "refused", status: 401 };
+  assert.match(archiveKeyLine(refused, NOW, env), /Until that's fixed, buyers' downloads fail\.$/);
+  assert.doesNotMatch(archiveKeyOwnerLine(refused, NOW, env) ?? "", /Printful/);
 });
 
 test("no key set: nothing is asked of GitHub", async () => {
@@ -115,7 +138,7 @@ test("GitHub not answering in time ends the check, even when the fetch ignores i
   const started = Date.now();
   const check = await checkArchiveKey(ENV, { fetch: hangs, timeoutMs: 50 });
   assert.ok(Date.now() - started < 2_000, "the check stopped waiting");
-  assert.deepEqual(check, { kind: "no-answer", timedOut: true });
+  assert.deepEqual(check, { kind: "no-answer", why: "timed-out" });
   assert.equal(
     archiveKeyLine(check, NOW, ENV),
     `Print-files key (PRINT_FILES_GITHUB_TOKEN): couldn't check, GitHub didn't answer within ${ARCHIVE_KEY_TIMEOUT_MS / 1000} seconds.`
@@ -125,7 +148,7 @@ test("GitHub not answering in time ends the check, even when the fetch ignores i
   // A fetch that honours its signal, as the real one does, ends the same way.
   const honours = (_url: string, init?: RequestInit) =>
     new Promise<Response>((_, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal?.reason)));
-  assert.deepEqual(await checkArchiveKey(ENV, { fetch: honours, timeoutMs: 50 }), { kind: "no-answer", timedOut: true });
+  assert.deepEqual(await checkArchiveKey(ENV, { fetch: honours, timeoutMs: 50 }), { kind: "no-answer", why: "timed-out" });
 });
 
 test("the time limit is a few seconds, so a build never waits long", () => {
@@ -137,7 +160,7 @@ test("a network error never throws, and its text, even holding the key, is never
     throw new Error(`connect ECONNREFUSED: Authorization: Bearer ${KEY}`);
   };
   const check = await checkArchiveKey(ENV, { fetch: fails });
-  assert.deepEqual(check, { kind: "no-answer", timedOut: false });
+  assert.deepEqual(check, { kind: "no-answer", why: "unreachable" });
   assert.equal(archiveKeyLine(check, NOW, ENV), "Print-files key (PRINT_FILES_GITHUB_TOKEN): couldn't check, GitHub couldn't be reached.");
   for (const line of allLines(check)) assert.ok(!line.includes(KEY) && !line.includes("ECONNREFUSED"), line);
 });
@@ -163,12 +186,16 @@ test("the owner's email warns when the key ends within two weeks or GitHub refus
   assert.equal(archiveKeyOwnerLine(endsIn(25), NOW), null);
   assert.equal(
     archiveKeyOwnerLine(endsIn(13.5), NOW),
-    "PRINT-FILES KEY ENDS 1 January 2027 at 20:00 UTC (in 13 days): after that Printful can't fetch print files and download links fail. Renew it on GitHub (Settings, Developer settings, Fine-grained tokens), put the new key in Vercel's PRINT_FILES_GITHUB_TOKEN, then redeploy."
+    "PRINT-FILES KEY ENDS 1 January 2027 at 20:00 UTC (in 13 days): after that Printful can't fetch print files and buyers' downloads fail. Renew it on GitHub (Settings, Developer settings, Fine-grained tokens), put the new key in Vercel's PRINT_FILES_GITHUB_TOKEN, then redeploy."
   );
   assert.match(archiveKeyOwnerLine(endsIn(0.5), NOW) ?? "", /\(in less than a day\)/);
   assert.match(archiveKeyOwnerLine(endsIn(-1), NOW) ?? "", /\(already past\)/);
 
-  assert.match(archiveKeyOwnerLine({ kind: "refused", status: 401 }, NOW) ?? "", /^PRINT-FILES KEY REFUSED: GitHub refused the shop's key \(401\)/);
+  assert.match(archiveKeyOwnerLine({ kind: "refused", status: 401 }, NOW, ENV) ?? "", /^PRINT-FILES KEY REFUSED: GitHub refused the shop's key \(401\).*Renew it on GitHub/);
+  // A key that can't see the archive usually means the wrong archive or access, not an old key.
+  const blind = archiveKeyOwnerLine({ kind: "refused", status: 404 }, NOW, ENV) ?? "";
+  assert.match(blind, /Check PRINT_FILES_REPO in Vercel and that the key is allowed to read lucasdickey\/a-ok-print-files\.$/);
+  assert.doesNotMatch(blind, /Renew/);
 });
 
 test("the owner's order email carries the warning, and only when there is one", () => {
@@ -196,5 +223,25 @@ test("the owner's order email carries the warning, and only when there is one", 
 
   for (const quiet of [undefined, { kind: "works", ends: "never" } as const, { kind: "unset" } as const]) {
     assert.doesNotMatch(email(quiet).text, /PRINT-FILES KEY/);
+  }
+});
+
+test("a response whose body never finishes cancelling still ends within the time limit", async () => {
+  const stuckBody = async () => {
+    const body = new ReadableStream({ cancel: () => new Promise<void>(() => {}) });
+    return new Response(body, { status: 200 });
+  };
+  const started = Date.now();
+  assert.deepEqual(await checkArchiveKey(ENV, { fetch: stuckBody, timeoutMs: 50 }), { kind: "no-answer", why: "timed-out" });
+  assert.ok(Date.now() - started < 2_000);
+});
+
+test("GitHub's end date is read in its other written forms too", async () => {
+  for (const [header, iso] of [
+    ["2027-01-13T14:02:33Z", "2027-01-13T14:02:33Z"],
+    ["2027-01-13 15:02:33 +01:00", "2027-01-13T14:02:33Z"],
+  ]) {
+    const check = await checkArchiveKey(ENV, { fetch: answering(200, { "github-authentication-token-expiration": header }) });
+    assert.deepEqual(check, { kind: "works", ends: new Date(iso) }, header);
   }
 });
