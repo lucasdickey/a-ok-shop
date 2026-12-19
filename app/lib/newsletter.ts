@@ -12,8 +12,34 @@
  */
 
 /** Where a sign-up came from. Stored with the consent and sent to PostHog. */
-export const SIGNUP_SOURCES = ["footer", "checkout_success", "stripe_checkout"] as const;
+export const SIGNUP_SOURCES = ["footer", "checkout_success", "wallpapers", "press", "stripe_checkout"] as const;
 export type SignupSource = (typeof SIGNUP_SOURCES)[number];
+/** The sources the site's own form sends. Stripe's box is recorded by the Stripe webhook, never by the form. */
+export type SiteSignupSource = Exclude<SignupSource, "stripe_checkout">;
+
+/**
+ * The pages with free downloads (the wallpapers, and the press page's photos) show the form beside them,
+ * stored under their own source. Path to source. The footer's form steps aside on these pages, so a page
+ * shows one form.
+ */
+export const DOWNLOAD_PAGE_SIGNUPS: Readonly<Record<string, SiteSignupSource>> = {
+  "/wallpapers": "wallpapers",
+  "/press": "press",
+};
+
+/**
+ * The form's one line on those pages: what people get and how often. It says what CONSENT_TEXT says
+ * (designs and offers), so the box needs no new wording. The cap is a promise: keep the list to it.
+ */
+export const DOWNLOAD_PAGE_SIGNUP_LINE =
+  "New A-OK designs and the occasional discount code, by email. At most one email a month.";
+
+/** False on a page that shows the form beside its downloads. */
+export function footerSignupShown(pathname: string | null): boolean {
+  if (!pathname) return true;
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  return !Object.prototype.hasOwnProperty.call(DOWNLOAD_PAGE_SIGNUPS, path);
+}
 
 /** The words next to the site's box. Change CONSENT_VERSION whenever these change. */
 export const CONSENT_TEXT =
