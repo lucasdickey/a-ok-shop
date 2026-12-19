@@ -11,6 +11,7 @@ import {
   agentsDeliveryLines,
   agentsShippingLine,
 } from "@/app/lib/agents-page";
+import { BUILDERS_PAGE_PATH } from "@/app/lib/agent-builders-page";
 import { AGENTS_SHARE_IMAGE, shareMetadata } from "@/app/lib/share";
 import AgentsPageTracker from "./AgentsPageTracker";
 import CopyPrompt from "./CopyPrompt";
@@ -128,7 +129,11 @@ export default function AgentsPage() {
               llms.txt
             </a>
             . Testing an agent of your own? The agent checkout and the in-browser checkout tool take{" "}
-            <code>&quot;dry_run&quot;: true</code>, which returns the total and opens nothing.
+            <code>&quot;dry_run&quot;: true</code>, which returns the total and opens nothing. Building one?{" "}
+            <Link href={BUILDERS_PAGE_PATH} className={LINK}>
+              The page for developers
+            </Link>{" "}
+            has every address and a real test purchase.
           </p>
           <p className="mt-3">
             Rather shop yourself?{" "}
