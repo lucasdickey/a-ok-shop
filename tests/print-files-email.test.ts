@@ -255,6 +255,35 @@ describe("Printful has the order but GitHub refused the print-files key: the own
     assert.ok(email.text.includes(printFilePage(HOODIE_FILE)));
   });
 
+  it("an express order keeps the line naming Printful's express rate", () => {
+    const express: FulfilmentResult = { ...draft, shippingMethod: "Express (FedEx 2Day)" } as FulfilmentResult;
+    const email = ownerAlertEmail(twoItems, express, retryUntil, now, refused);
+    assert.match(email.subject, /needs its print files/);
+    assert.ok(email.text.includes("refused the shop's print-files key when the shop sent it. It ships by Printful's Express (FedEx 2Day)."));
+    assert.ok(email.html.includes("It ships by Printful&#39;s Express (FedEx 2Day)."));
+  });
+
+  it("an order Printful marked failed: put the files in and confirm it", () => {
+    const failed: FulfilmentResult = { ...draft, printfulStatus: "failed" } as FulfilmentResult;
+    const email = ownerAlertEmail(twoItems, failed, retryUntil, now, refused);
+    assert.match(email.subject, /Printful #123 needs its print files/);
+    assert.ok(email.text.includes(printFilePage(TEE_FILE)));
+  });
+
+  it("an order already past the file stage keeps the earlier wording: no advice to put files in", () => {
+    for (const printfulStatus of ["inprocess", "partial", "fulfilled", "canceled", "onhold", "archived"]) {
+      const past: FulfilmentResult = { ...draft, printfulStatus, alreadyThere: true } as FulfilmentResult;
+      const email = ownerAlertEmail(twoItems, past, retryUntil, now, refused);
+      const before = ownerAlertEmail(twoItems, past, retryUntil, now);
+      assert.equal(email.subject, before.subject, printfulStatus);
+      assert.ok(!email.text.includes("needs its print files"), printfulStatus);
+      assert.ok(!email.text.includes("put in each item's print file"), printfulStatus);
+      // The same email as with a working key, plus the key's own warning.
+      assert.equal(email.text.replace(/\nPRINT-FILES KEY REFUSED[^\n]*/, ""), before.text, printfulStatus);
+      assert.match(email.text, /PRINT-FILES KEY REFUSED/);
+    }
+  });
+
   it("the email when an order reaches Printful on a retry says the same", () => {
     const email = printfulRecoveredEmail(twoItems, draft, retryUntil, refused);
     assert.match(email.subject, /^A-OK order now with Printful: Printful #123 needs its print files — /);
