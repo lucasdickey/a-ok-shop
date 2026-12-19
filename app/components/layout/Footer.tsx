@@ -3,13 +3,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { FaYoutube, FaSpotify, FaGithub, FaSoundcloud } from 'react-icons/fa';
+import { usePathname } from "next/navigation";
 import NewsletterSignup from "@/app/components/NewsletterSignup";
+import { footerSignupShown } from "@/app/lib/newsletter";
 
 // Links are 44px tall below desktop so they are easy to tap.
 const linkClass =
   "inline-flex min-h-[44px] items-center no-underline decoration-2 underline-offset-4 hover:underline lg:min-h-0";
 
 export default function Footer() {
+  // The wallpapers and press pages show the form beside their downloads, so one form a page.
+  const signupShown = footerSignupShown(usePathname());
   return (
     <footer className="border-t-2 border-dark bg-club-yellow px-5 pb-6 pt-8 sm:px-8 lg:px-12">
       <div className="flex flex-wrap items-center gap-5 pb-8 lg:gap-11">
@@ -49,9 +53,11 @@ export default function Footer() {
         </Link>
       </div>
 
-      <div className="border-t-2 border-dashed border-dark py-8">
-        <NewsletterSignup source="footer" className="relative max-w-xl" />
-      </div>
+      {signupShown && (
+        <div className="border-t-2 border-dashed border-dark py-8">
+          <NewsletterSignup source="footer" className="relative max-w-xl" />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-8 border-t-2 border-dashed border-dark py-8 text-sm sm:grid-cols-2 lg:grid-cols-4">
         <div>
