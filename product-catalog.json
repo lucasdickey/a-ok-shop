@@ -4031,13 +4031,6 @@
           },
           "featured": true,
           "featuredOrder": 7,
-          "supportedSizes": [
-            "S",
-            "M",
-            "L",
-            "XL",
-            "2XL"
-          ],
           "printful": {
             "placement": "front",
             "files": {
@@ -37735,6 +37728,113 @@
           "createdAt": "2026-12-18T14:45:00.000Z",
           "updatedAt": "2026-12-18T14:45:00.000Z",
           "publishedAt": "2026-12-18T14:46:00.000Z"
+        }
+      },
+      {
+        "node": {
+          "id": "gid://a-ok/Product/8940000000090",
+          "handle": "a-ok-desk-kit",
+          "title": "A-OK Desk Kit (Download)",
+          "description": "More screens. Same ape. Eleven A-OK designs, made for the screens you look at all day: 11 video-call backgrounds (1920 × 1080), the ape off to one side and room for you; 10 team-chat emoji (128 × 128): the stunned face and the apes from our shirts; and wallpapers: 11 for phones (1290 × 2796), 11 for laptops and monitors (2560 × 1440), 11 for ultrawide monitors (3440 × 1440) and 5 for two screens side by side (5120 × 1440). Cut from the same art as our tees and hoodies. One ZIP file, 17.7 MB. Your download link is on the page right after you pay, and in your email. Nothing is printed or shipped, so it's a present that arrives today: forward the email. For your own use, at home or at work, or for the one person you give it to. Please don't resell it, share the files publicly, or print it on anything. Sold to buyers in the US and Canada.",
+          "descriptionHtml": "<p>More screens. Same ape.</p>\n<p>Eleven A-OK designs, made for the screens you look at all day:</p>\n<ul>\n<li>11 video-call backgrounds (1920 × 1080), the ape off to one side and room for you</li>\n<li>10 team-chat emoji (128 × 128): the stunned face and the apes from our shirts</li>\n<li>Wallpapers: 11 for phones (1290 × 2796), 11 for laptops and monitors (2560 × 1440), 11 for ultrawide monitors (3440 × 1440) and 5 for two screens side by side (5120 × 1440)</li>\n</ul>\n<p>Cut from the same art as our tees and hoodies. One ZIP file, 17.7 MB. Your download link is on the page right after you pay, and in your email. Nothing is printed or shipped, so it's a present that arrives today: forward the email.</p>\n<p>For your own use, at home or at work, or for the one person you give it to. Please don't resell it, share the files publicly, or print it on anything.</p>\n<p>Sold to buyers in the US and Canada.</p>",
+          "productType": "Downloads",
+          "vendor": "A-OK Shop",
+          "tags": [
+            "digital",
+            "A-OK",
+            "Apes on Keys",
+            "download",
+            "video-call backgrounds",
+            "team-chat emoji",
+            "wallpapers"
+          ],
+          "download": "downloads/desk-kit/a-ok-desk-kit-v1.zip",
+          "seo": {
+            "title": "A-OK Desk Kit | Ape Video-Call Backgrounds, Emoji and Wallpapers",
+            "description": "Eleven A-OK designs as video-call backgrounds, team-chat emoji and wallpapers for phone, desktop, ultrawide and two screens. A $10 download: nothing ships."
+          },
+          "priceRange": {
+            "minVariantPrice": {
+              "amount": "10.00",
+              "currencyCode": "USD"
+            },
+            "maxVariantPrice": {
+              "amount": "10.00",
+              "currencyCode": "USD"
+            }
+          },
+          "compareAtPriceRange": {
+            "minVariantPrice": {
+              "amount": "0.0",
+              "currencyCode": "USD"
+            },
+            "maxVariantPrice": {
+              "amount": "0.0",
+              "currencyCode": "USD"
+            }
+          },
+          "images": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000900",
+                  "url": "/images/products/a-ok-desk-kit.webp",
+                  "altText": "The A-OK Desk Kit's video-call backgrounds, two-screen wallpapers and team-chat emoji, as the files look",
+                  "width": 1600,
+                  "height": 2000
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000901",
+                  "url": "/images/products/a-ok-desk-kit-contents.webp",
+                  "altText": "Everything in the A-OK Desk Kit: 59 files from 11 designs, by size",
+                  "width": 1600,
+                  "height": 3738
+                }
+              }
+            ]
+          },
+          "options": [
+            {
+              "id": "gid://a-ok/ProductOption/89400000009001",
+              "name": "Format",
+              "values": [
+                "Digital"
+              ]
+            }
+          ],
+          "variants": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000009001",
+                  "title": "Digital",
+                  "sku": "AOK-DESK-KIT-V1",
+                  "price": {
+                    "amount": "10.00",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Format",
+                      "value": "Digital"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "collections": {
+            "edges": []
+          },
+          "onlineStoreUrl": "",
+          "availableForSale": true,
+          "createdAt": "2026-12-19T05:40:00.000Z",
+          "updatedAt": "2026-12-19T05:40:00.000Z",
+          "publishedAt": "2026-12-19T05:40:00.000Z"
         }
       }
     ]

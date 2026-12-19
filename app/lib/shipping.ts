@@ -32,7 +32,7 @@ export function shipsNothing(product: { tags?: readonly string[] }): boolean {
  * and the catalog is too big for the browser. Checkout reads the tag itself (priceStoreCart). A test
  * checks this list against the catalog (tests/cart-downloads.test.ts).
  */
-export const DOWNLOAD_HANDLES: ReadonlySet<string> = new Set<string>([]);
+export const DOWNLOAD_HANDLES: ReadonlySet<string> = new Set<string>(["a-ok-desk-kit"]);
 
 /** True for a cart line that is a download: it ships nothing and has no express. */
 export function isDownloadHandle(handle: string | null | undefined): boolean {
