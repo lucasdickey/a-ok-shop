@@ -13,6 +13,7 @@ import {
   EXPRESS_EXTRA_TEE_CENTS,
   EXPRESS_SHIPPING_CENTS,
   SHIPPING_COUNTRIES,
+  isDownloadHandle,
   type ShippingCountry,
 } from "@/app/lib/shipping";
 
@@ -204,11 +205,13 @@ export const NO_EXPRESS_HANDLES: ReadonlySet<string> = new Set([
 /**
  * Whether express can be offered for these products (a cart's lines, or one product): not for no
  * lines, a line with no Printful delivery time on record (app/lib/christmas-delivery.ts), where no
- * express time can be promised, or a line Printful won't ship express (NO_EXPRESS_HANDLES).
+ * express time can be promised, or a line Printful won't ship express (NO_EXPRESS_HANDLES). A download
+ * (isDownloadHandle) ships nothing, so it is left out: it neither offers express alone nor stops it.
  */
 export function expressFor(handles: readonly (string | null | undefined)[]): boolean {
-  if (handles.length === 0) return false;
-  return handles.every((handle) => Boolean(handle) && !NO_DELIVERY_TIME.has(handle!) && !NO_EXPRESS_HANDLES.has(handle!));
+  const shipped = handles.filter((handle) => !isDownloadHandle(handle));
+  if (shipped.length === 0) return false;
+  return shipped.every((handle) => Boolean(handle) && !NO_DELIVERY_TIME.has(handle!) && !NO_EXPRESS_HANDLES.has(handle!));
 }
 
 /** The longest an express order can take from payment: the wait to place it plus Printful's slowest express time. */

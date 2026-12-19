@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { buildProductJsonLd, productMarkdownUrl } from "@/app/lib/agent-docs";
-import { findCatalogVariant, getAllProducts, getProductByHandle } from "@/app/lib/catalog";
+import { findCatalogVariant, getAllProducts, getProductByHandle, isShopOnlyDownload } from "@/app/lib/catalog";
 import { offSaleProductPath } from "@/app/products/categories";
 import { keepSourceTag } from "@/app/lib/source-tag";
 import { offSaleColorRedirect } from "@/app/lib/product-link";
@@ -394,6 +394,7 @@ export default async function ProductPage({
           sizeChart,
           now: new Date(),
           download: shipsNothing(product),
+          shopDownload: isShopOnlyDownload(product.handle),
         })}
       />
       {/* The topic pages that list this product: the gift guide, LLM shirts, AI agent shirts, and the agent page. */}
