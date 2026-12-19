@@ -8,6 +8,7 @@ import { EXPRESS_COUNTRY, EXPRESS_SPEED, SHIPPING_SPEED_KEY, phoneFromSession } 
 import { PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS, addBusinessDays, shopToday } from "@/app/lib/christmas-delivery";
 import { EXPRESS_BUSINESS_DAYS, expressLongestBusinessDays } from "@/app/lib/delivery-time";
 import { downloadOwnerLines } from "@/app/lib/downloads";
+import { archiveKeyOwnerLine, type ArchiveKeyCheck } from "@/app/lib/archive-file";
 
 /*
  * A paid order as the Stripe webhook (app/api/stripe/webhook/route.ts) sees it, and the emails
@@ -594,15 +595,26 @@ function who(order: Order) {
   return order.shippingName || order.customerName || order.customerEmail;
 }
 
-/** The owner's one email per paid order: what happened with Printful, and the whole order. */
-export function ownerAlertEmail(order: Order, result: FulfilmentResult, retryUntil: Date, now: Date = new Date()): OwnerEmail {
+/**
+ * The owner's one email per paid order: what happened with Printful, and the whole order. `archiveKey`,
+ * the webhook's look at the print-files key as the order came in, adds a warning when GitHub refused
+ * the key or it ends soon (app/lib/archive-file.ts).
+ */
+export function ownerAlertEmail(
+  order: Order,
+  result: FulfilmentResult,
+  retryUntil: Date,
+  now: Date = new Date(),
+  archiveKey?: ArchiveKeyCheck
+): OwnerEmail {
   const { headline, lines } = describeFulfilment(result, retryUntil, now);
+  const keyWarning = archiveKey ? archiveKeyOwnerLine(archiveKey, now) : null;
   return orderEmail(
     order,
     `New A-OK order: ${headline} — ${formatAmount(order.amountTotal)} — ${who(order)}`,
     `New paid order — ${headline}`,
     // A download (app/lib/downloads.ts): how the buyer gets it, or that the owner has to send it.
-    [...lines, ...downloadOwnerLines(order.items.map((item) => item.variantId))],
+    [...lines, ...downloadOwnerLines(order.items.map((item) => item.variantId)), ...(keyWarning ? [keyWarning] : [])],
     printFilesDetail(result, retryUntil, now)
   );
 }
