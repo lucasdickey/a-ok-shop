@@ -229,6 +229,17 @@
       "photoHash": "dabe49334b051d32",
       "sizes": "XS–2XL"
     },
+    "a-ok-emergent-tee": {
+      "file": "/images/share/a-ok-emergent-tee.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Emergent",
+      "line": "",
+      "price": "$30",
+      "photo": "/images/products/a-ok-emergent-tee-black.webp",
+      "photoHash": "6951a230e05daaea",
+      "sizes": "XS–2XL"
+    },
     "a-ok-escape-key-hoodie": {
       "file": "/images/share/a-ok-escape-key-hoodie.jpg",
       "width": 1200,

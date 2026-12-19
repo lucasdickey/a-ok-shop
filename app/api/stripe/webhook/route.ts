@@ -29,6 +29,8 @@ import { orderPlacingDays } from "@/app/lib/placing-days";
 import { PLACING_BUSINESS_DAYS } from "@/app/lib/placing";
 import { cartShippingCountries } from "@/app/lib/us-only";
 import { isEuropeCountry } from "@/app/lib/europe";
+import { cartDownloads, cartDownloadsOnly, downloadEmail } from "@/app/lib/downloads";
+import { checkArchiveKey, type ArchiveKeyCheck } from "@/app/lib/archive-file";
 
 export const runtime = "nodejs";
 // Room for the Stripe, Printful and email calls; a run cut short is retried by Stripe and is safe to repeat.
@@ -172,10 +174,20 @@ async function handlePaidCheckoutSession(stripeClient: Stripe, sessionId: string
   await runOnce(`order-receipt:${order.sessionId}`, () =>
     ensureCustomerReceipt(stripeClient, session)
   );
+  // A download (app/lib/downloads.ts): the buyer is emailed a link to their order page, once. A failed send
+  // doesn't hold up the order: the rest of it is handled first, and then the run fails so Stripe retries it,
+  // which sends the email again (every step before it is done once only). The owner's order email names
+  // the download either way, and says if no download link can be made.
+  const downloadEmailError = await runOnce(`download-email:${order.sessionId}`, () => sendDownloadEmail(order)).then(
+    () => null,
+    (error: unknown) => error
+  );
+  if (downloadEmailError) console.error(`Download email for ${order.sessionId} not sent:`, errorForLog(downloadEmailError));
   await fulfilPaidOrder(order, paidAt);
 
   // Last, so it can never hold up the receipt, the owner's alert or the Printful order.
   await recordCheckoutOptIn(session);
+  if (downloadEmailError) throw new Error(`Download email for ${order.sessionId} not sent yet; Stripe will retry`);
 }
 
 const OPT_IN_SOURCES = new Set(["a-ok-shop-catalog", "monthly-deals"]);
@@ -225,11 +237,16 @@ async function recordCheckoutOptIn(session: Stripe.Checkout.Session) {
 async function fulfilPaidOrder(order: Order, paidAt: Date) {
   const retryUntil = new Date(paidAt.getTime() + PRINTFUL_RETRY_HOURS * 60 * 60 * 1000);
 
-  // A run that finds the lock taken throws here (no email), and Stripe retries it later.
-  const result = await sendToPrintful(order, {
-    lock: (key, fn) => withLock(key, PRINTFUL_LOCK_SECONDS, fn),
-    handedOff: async () => (await hasRunOnce(handedOffKey(order))) === true,
-  });
+  // A run that finds the lock taken throws here (no email), and Stripe retries it later. Meanwhile, one
+  // read-only look at the print-files key (never throws, a few seconds at most), so the owner's email
+  // warns when GitHub refuses it or it ends soon.
+  const [result, archiveKey] = await Promise.all([
+    sendToPrintful(order, {
+      lock: (key, fn) => withLock(key, PRINTFUL_LOCK_SECONDS, fn),
+      handedOff: async () => (await hasRunOnce(handedOffKey(order))) === true,
+    }),
+    checkArchiveKey().catch((): ArchiveKeyCheck => ({ kind: "no-answer", why: "unreachable" })),
+  ]);
   // Printful's error text can quote the order back, so mask any email in it.
   console.log(maskEmails(`Printful for ${order.sessionId}: ${describeResult(result)}`));
 
@@ -245,7 +262,7 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
   if (tellsOwnerToPlaceByHand(result, retryUntil, now)) await recordHandOff(order);
 
   await runOnce(`order-alert:${order.sessionId}`, () =>
-    sendOwnerEmail(ownerAlertEmail(order, result, retryUntil, now), `order-alert-${order.sessionId}`, order.customerEmail)
+    sendOwnerEmail(ownerAlertEmail(order, result, retryUntil, now, archiveKey), `order-alert-${order.sessionId}`, order.customerEmail)
   );
 
   if (retrying) {
@@ -258,7 +275,7 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
   const followUp = printfulFollowUp(result, toldRetrying);
   if (followUp === "recovered") {
     await runOnce(`printful-recovered:${order.sessionId}`, () =>
-      sendOwnerEmail(printfulRecoveredEmail(order, result, retryUntil), `printful-recovered-${order.sessionId}`)
+      sendOwnerEmail(printfulRecoveredEmail(order, result, retryUntil, archiveKey), `printful-recovered-${order.sessionId}`)
     );
   }
   if (followUp === "gave-up") {
@@ -424,6 +441,46 @@ function generateOrderEmailHTML(orderData: any, storeName: string) {
       ${orderData.downloadsOnly ? "" : `<p>${orderEmailDeliveryLine(orderData.placingDays, orderData.shipsTo)}</p>`}
     </div>
   `;
+}
+
+/**
+ * Emails a cart order's buyer where to get their download: a link to their order page (downloadEmail).
+ * Nothing for an order without one. Throws if Resend refuses it, or isn't set up, so the caller logs it.
+ */
+async function sendDownloadEmail(order: Order) {
+  const variantIds = order.items.map((item) => item.variantId);
+  const downloads = cartDownloads(variantIds);
+  if (downloads.length === 0) return;
+  if (!order.customerEmail) {
+    console.warn(`Download email for ${order.sessionId} not sent: no email on the order`);
+    return;
+  }
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) throw new Error("RESEND_API_KEY is not configured");
+  const email = downloadEmail({
+    order: order.sessionId,
+    titles: downloads.map((download) => download.title),
+    downloadsOnly: cartDownloadsOnly(variantIds),
+  });
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      // Resend drops a repeat within 24 hours, should a retry get past runOnce.
+      "Idempotency-Key": `download-email-${order.sessionId}`,
+    },
+    body: JSON.stringify({
+      from: process.env.ORDER_EMAIL_FROM || "A-OK <orders@a-ok.ai>",
+      to: order.customerEmail,
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
+    }),
+  });
+  if (response.status === 409) return; // already sent with this idempotency key
+  if (!response.ok) throw new Error(`Resend download email failed: ${response.status} ${await response.text()}`);
+  console.log(`Download email sent for ${order.sessionId}: ${downloads.length} download(s)`);
 }
 
 /** Emails the agent's customer their order confirmation. Throws if Resend refuses it. */

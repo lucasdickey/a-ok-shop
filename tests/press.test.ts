@@ -316,6 +316,8 @@ test("contact: only the routes the footer already shows, and no new address", ()
   for (const email of emails) assert.ok(footer.includes(email), `${email} is not in the footer`);
   const outside = (page.match(/https?:\/\/[^"\s]+/g) ?? []).filter((url) => !url.startsWith(SITE_URL));
   for (const url of outside) assert.ok(footer.includes(url), `${url} is not in the footer`);
+  // No contact form. The shop's own mailing-list form (<NewsletterSignup source="press" />) is not a way to
+  // reach anyone; tests/newsletter-download-pages.test.ts covers it.
   assert.doesNotMatch(page, /<form|<input/);
 });
 

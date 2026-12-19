@@ -1,4 +1,5 @@
 import Link from "next/link";
+import NewsletterSignup from "@/app/components/NewsletterSignup";
 import ProductCard from "@/app/components/product/ProductCard";
 import { toCardProduct } from "@/app/lib/card-product";
 import { europeAlsoSentence, openEuropeCountries } from "@/app/lib/europe";
@@ -179,7 +180,7 @@ export default function PressPage() {
             </ul>
           </section>
 
-          <section aria-labelledby="contact" className="receipt-slip lg:col-span-2">
+          <section aria-labelledby="contact" className="receipt-slip">
             <h2 id="contact" className="micro border-b border-dashed border-dark pb-3">
               Get in touch
             </h2>
@@ -193,6 +194,10 @@ export default function PressPage() {
               </li>
             </ul>
           </section>
+
+          {/* The shop's own sign-up, for readers who came for the photos or the wallpapers, stored as source
+              "press" (app/lib/newsletter.ts). */}
+          <NewsletterSignup source="press" className="receipt-slip" />
         </div>
       </div>
     </PressTracker>

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
+import NewsletterSignup from "@/app/components/NewsletterSignup";
 import ProductLink from "@/app/components/product/ProductLink";
 import { shareMetadata } from "@/app/lib/share";
 import {
@@ -155,7 +156,10 @@ export default function WallpapersPage() {
           ))}
         </ul>
 
-        <p className="mt-16 max-w-xl text-sm leading-relaxed text-dark-light">
+        {/* The shop's own sign-up, beside the downloads, stored as source "wallpapers" (app/lib/newsletter.ts). */}
+        <NewsletterSignup source="wallpapers" className="relative mt-16 max-w-xl border-2 border-dark bg-club-paper p-5" />
+
+        <p className="mt-10 max-w-xl text-sm leading-relaxed text-dark-light">
           Phone wallpapers are {WALLPAPER_SIZES.phone.width} × {WALLPAPER_SIZES.phone.height}; desktop wallpapers are{" "}
           {WALLPAPER_SIZES.desktop.width} × {WALLPAPER_SIZES.desktop.height}. They are free for personal use, not for
           resale or printing. More designs are in <Link href="/products">the shop</Link>.

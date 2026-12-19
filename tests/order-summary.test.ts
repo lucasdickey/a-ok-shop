@@ -127,6 +127,9 @@ test("a paid order answers with its items, sizes, colours and amounts, and nothi
       shipsTo: ["US"],
       // The monthly deal is always placed by hand (app/lib/placing-days.ts).
       placingDays: 2,
+      // Nothing in it is a download (app/lib/downloads.ts).
+      downloads: [],
+      downloadsOnly: false,
     },
   });
   assertNothingPrivate(answer.body);

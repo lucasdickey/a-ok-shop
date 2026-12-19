@@ -750,6 +750,11 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
   const fetchImpl = options.fetch ?? fetch;
   const lock = options.lock ?? (<T,>(_key: string, fn: () => Promise<T>) => fn());
 
+  // An order of downloads alone has nothing for Printful whatever its settings, so the owner's email
+  // never asks for it to be placed by hand.
+  const plan = planPrintfulOrder(order, settings);
+  if (plan.kind === "nothing-to-ship") return { status: "nothing-to-ship" };
+
   if (!settings.token) return { status: "off", reason: "PRINTFUL_API_TOKEN isn't set" };
   if (!settings.redis) {
     return { status: "off", reason: "REDIS_URL isn't set, and the shop needs Redis to keep track of each order it sends" };
@@ -758,8 +763,6 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
     return { status: "off", reason: "this is a Stripe test-mode order (PRINTFUL_SEND_TEST_ORDERS isn't on)" };
   }
 
-  const plan = planPrintfulOrder(order, settings);
-  if (plan.kind === "nothing-to-ship") return { status: "nothing-to-ship" };
   if (plan.kind === "by-hand") return { status: "by-hand", reasons: plan.reasons };
 
   const externalId = plan.request.external_id;

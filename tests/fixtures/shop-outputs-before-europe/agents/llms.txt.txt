@@ -14,7 +14,7 @@ Express shipping, for US addresses only, is $12.99 for the first piece, plus $2.
 
 ## For AI agents
 
-- **Markdown pages.** The home page, every product page and the Chaos Monkeys page have a markdown version: add `.md` to the address (for example https://a-ok.ai/index.md).
+- **Markdown pages.** The home page, the Chaos Monkeys page and the page of every product sold through the cart have a markdown version: add `.md` to the address (for example https://a-ok.ai/index.md). Items sold to agents only, such as the $0.50 sticker, have none: they are bought only through the machine-payment purchase, and https://a-ok.ai/api/mpp/products lists them.
 - **In the browser (WebMCP).** In a browser that supports WebMCP, every page offers tools: `search_products`, `get_product`, `add_to_cart`, `view_cart`, `update_cart_item`, `begin_checkout`, `list_chaos_monkeys`, `request_print` and `open_page`. Tees and hoodies need a size; ask the shopper rather than guessing. `begin_checkout` opens Stripe's checkout page, where the shopper enters shipping and payment.
 - **Testing an agent?** Use the dry run: `begin_checkout` with `{"dry_run":true}`, or `"dry_run":true` in the body of the ACP checkout or of the machine-payment purchase (POST https://a-ok.ai/api/mpp/purchase, products at https://a-ok.ai/api/mpp/products). It returns the price, shipping and the countries we ship to, and opens no checkout and charges nothing. On the machine-payment purchase it also checks a payment credential's form without using it. Send `dry_run` once, under that name: there, other test-flag names (`dryrun`, `test_mode`, `sandbox`...) and repeated values are refused before any charge, never ignored. Both the machine-payment purchase and the ACP checkout refuse any field they don't read, naming it, rather than ignoring it. We ship to the US and Canada only.
 - **Product data.** [Product feed (JSON)](https://a-ok.ai/api/feed/products.json), [ChatGPT shopping feed (JSONL)](https://a-ok.ai/api/feed/chatgpt.jsonl), [Agentic Commerce Protocol manifest](https://a-ok.ai/.well-known/acp.json).
@@ -26,6 +26,7 @@ Express shipping, for US addresses only, is $12.99 for the first piece, plus $2.
 - [Chaos Monkeys](https://a-ok.ai/chaos-monkeys.md): every monkey so far, newest first
 - [Shop](https://a-ok.ai/products): every product
 - [Buying for a person](https://a-ok.ai/agents.md): a short guide for an agent shopping on someone's behalf, from choosing to checkout
+- [For people building agents](https://a-ok.ai/agents/developers): how the shop takes agent orders, its addresses, and the $0.50 sticker as a real test purchase
 - [Shipping](https://a-ok.ai/shipping): costs, delivery times and where we ship
 - [Press](https://a-ok.ai/press): about Apes On Keys, photos and facts
 
@@ -40,6 +41,7 @@ Each lists the products above as JSON, with only the sizes checkout sells.
 
 ## Tees
 
+- [A-OK Emergent Tee](https://a-ok.ai/products/a-ok-emergent-tee.md): $30.00; 2 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-emergent-tee
 - [A-OK Black Box Tee](https://a-ok.ai/products/a-ok-black-box-tee.md): $30.00; 2 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-black-box-tee
 - [A-OK Self-Replicating Tee](https://a-ok.ai/products/a-ok-self-replicating-tee.md): $30.00; 2 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-self-replicating-tee
 - [A-OK Backprop Tee](https://a-ok.ai/products/a-ok-backprop-tee.md): $30.00; 1 color; sizes S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-backprop-tee

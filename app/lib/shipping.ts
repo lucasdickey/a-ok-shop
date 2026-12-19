@@ -27,6 +27,42 @@ export function shipsNothing(product: { tags?: readonly string[] }): boolean {
 }
 
 /**
+ * The downloads a person can put in the cart (products tagged "digital" that aren't agent-only), by
+ * handle, so the cart can leave them out of shipping and express: a cart line keeps no product tags,
+ * and the catalog is too big for the browser. Checkout reads the tag itself (priceStoreCart). A test
+ * checks this list against the catalog (tests/cart-downloads.test.ts).
+ */
+export const DOWNLOAD_HANDLES: ReadonlySet<string> = new Set<string>([]);
+
+/** True for a cart line that is a download: it ships nothing and has no express. */
+export function isDownloadHandle(handle: string | null | undefined): boolean {
+  return Boolean(handle) && DOWNLOAD_HANDLES.has(handle!);
+}
+
+/** True for a cart holding downloads alone: no shipping charge, no address, nothing to wait for. */
+export function cartShipsNothing(handles: readonly (string | null | undefined)[]): boolean {
+  return handles.length > 0 && handles.every(isDownloadHandle);
+}
+
+/** What the cart says in place of shipping for a cart of downloads alone. */
+export const DOWNLOAD_CART_NOTE =
+  "A download: nothing is printed or shipped. Your download link is on the page right after you pay, and in your email. Sold to buyers in the US and Canada.";
+
+/** The line above Stripe's Pay button for a checkout of downloads alone. */
+export const DOWNLOAD_CHECKOUT_NOTE =
+  "Your download link appears on the next page as soon as you pay, and comes by email too. Nothing is printed or shipped.";
+
+/** Why a checkout with a download is refused for a visitor outside the US and Canada, or whose country is unknown. */
+export const DOWNLOAD_COUNTRY_NOTE =
+  "Downloads are sold to buyers in the US and Canada only, and we couldn't confirm you're there. Remove the download from your cart to check out.";
+
+/** Where a buyer writes when a download won't download or open. */
+export const DOWNLOAD_HELP_EMAIL = "info@a-ok.ai";
+
+/** Why the AI-agent, ChatGPT and monthly-deal checkouts refuse a download. */
+export const DOWNLOAD_SHOP_ONLY_NOTE = "Downloads are sold through the shop's own cart only. Remove the download to check out here.";
+
+/**
  * Express shipping, to US addresses only (US dollars, in cents): EXPRESS_SHIPPING_CENTS for the first
  * piece, plus EXPRESS_EXTRA_TEE_CENTS for each further tee and EXPRESS_EXTRA_HEAVY_CENTS for each
  * further hoodie or sweatshirt (expressShippingCents). Always charged: free shipping from
@@ -90,10 +126,13 @@ export const EXPRESS_HEAVY_HANDLES: ReadonlySet<string> = new Set([
   "ape-ocalypse-drip-dress-for-the-unknown",
 ]);
 
-/** What express costs for a cart that can go express, from each line's handle: the sum checkout charges (expressShippingCents). */
+/**
+ * What express costs for a cart that can go express, from each line's handle: the sum checkout charges
+ * (expressShippingCents). A download ships nothing, so it adds nothing.
+ */
 export function expressCartCents(lines: readonly { handle?: string | null; quantity: number }[]): number {
   return expressShippingCents(
-    lines.map((line) => ({
+    lines.filter((line) => !isDownloadHandle(line.handle)).map((line) => ({
       productType: line.handle && EXPRESS_HEAVY_HANDLES.has(line.handle) ? "Hoodies" : TEE_TYPE,
       quantity: line.quantity,
     }))
