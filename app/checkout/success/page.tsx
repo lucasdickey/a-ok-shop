@@ -85,6 +85,8 @@ function CheckoutSuccessContent() {
   const [placingDays, setPlacingDays] = useState<number | null>(null);
   const [downloads, setDownloads] = useState<OrderDownloadLink[]>([]);
   const [downloadsOnly, setDownloadsOnly] = useState(false);
+  // True when the order lookup gave no answer: a download's button can't be shown, so the page says what to do.
+  const [lookupFailed, setLookupFailed] = useState(false);
 
   useEffect(() => {
     if (!sessionId) {
@@ -100,7 +102,11 @@ function CheckoutSuccessContent() {
     // alone. The spinner waits for it a little; an answer that comes later updates the steps, and with
     // none they name both countries, as before.
     const countries = fetchOrderDelivery(sessionId).then((found) => {
-      if (cancelled || !found) return;
+      if (cancelled) return;
+      if (!found) {
+        setLookupFailed(true);
+        return;
+      }
       if (found.shipsTo) setShipsTo(found.shipsTo);
       if (found.placingDays !== null) setPlacingDays(found.placingDays);
       setDownloads(found.downloads);
@@ -157,6 +163,12 @@ function CheckoutSuccessContent() {
           </div>
 
           {downloads.length > 0 && <Downloads downloads={downloads} orderId={sessionId.slice(-12)} />}
+          {lookupFailed && (
+            <p className="mt-4 text-sm">
+              Bought a download? Its button couldn&apos;t load just now. Reload this page in a minute, or use the link in
+              your order email.
+            </p>
+          )}
 
           <h2 className="micro mt-6 border-t-2 border-dashed border-dark pt-4 font-normal">
             What happens next?

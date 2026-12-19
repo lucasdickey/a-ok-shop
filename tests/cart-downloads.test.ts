@@ -83,7 +83,11 @@ test("the cart and the thank-you page read the download rules", () => {
   assert.ok(page.includes("{downloads.length > 0 && <Downloads downloads={downloads} orderId={sessionId.slice(-12)} />}"));
   assert.ok(page.includes("{isOrderRef(sessionId) && !downloadsOnly && ("), "no gift note for an order of downloads alone");
   const webhook = readFileSync("app/api/stripe/webhook/route.ts", "utf8");
-  assert.ok(webhook.includes("await runOnce(`download-email:${order.sessionId}`, () => sendDownloadEmail(order))"));
+  assert.ok(webhook.includes("const downloadEmailError = await runOnce(`download-email:${order.sessionId}`, () => sendDownloadEmail(order))"));
+  // A failed email is sent again: the run fails, after the rest of the order is handled, so Stripe retries it.
+  const fails = webhook.indexOf("if (downloadEmailError) throw new Error(");
+  assert.ok(fails > webhook.indexOf("await fulfilPaidOrder(order, paidAt);\n\n  // Last, so it can never hold up"), "the retry comes after the order is handled");
+  assert.ok(page.includes("{lookupFailed && ("), "the page says what to do when the lookup fails");
   const agent = readFileSync("app/api/mpp/purchase/route.ts", "utf8");
   assert.ok(agent.includes("if (isShopOnlyDownload(item.handle)) {"), "the agent purchase refuses a shop download");
 });

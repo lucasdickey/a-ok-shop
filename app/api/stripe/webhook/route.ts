@@ -174,15 +174,19 @@ async function handlePaidCheckoutSession(stripeClient: Stripe, sessionId: string
     ensureCustomerReceipt(stripeClient, session)
   );
   // A download (app/lib/downloads.ts): the buyer is emailed a link to their order page, once. A failed send
-  // is logged and doesn't hold up the order; the next retry, if there is one, tries it again. The owner's
-  // order email names the download either way, and says if no download link can be made.
-  await runOnce(`download-email:${order.sessionId}`, () => sendDownloadEmail(order)).catch((error) =>
-    console.error(`Download email for ${order.sessionId} not sent:`, errorForLog(error))
+  // doesn't hold up the order: the rest of it is handled first, and then the run fails so Stripe retries it,
+  // which sends the email again (every step before it is done once only). The owner's order email names
+  // the download either way, and says if no download link can be made.
+  const downloadEmailError = await runOnce(`download-email:${order.sessionId}`, () => sendDownloadEmail(order)).then(
+    () => null,
+    (error: unknown) => error
   );
+  if (downloadEmailError) console.error(`Download email for ${order.sessionId} not sent:`, errorForLog(downloadEmailError));
   await fulfilPaidOrder(order, paidAt);
 
   // Last, so it can never hold up the receipt, the owner's alert or the Printful order.
   await recordCheckoutOptIn(session);
+  if (downloadEmailError) throw new Error(`Download email for ${order.sessionId} not sent yet; Stripe will retry`);
 }
 
 const OPT_IN_SOURCES = new Set(["a-ok-shop-catalog", "monthly-deals"]);

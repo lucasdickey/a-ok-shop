@@ -156,7 +156,7 @@ test("a checkout of downloads alone asks for a billing address, offers no shippi
   assert.equal(params.billing_address_collection, "required");
   assert.equal(params.custom_fields, undefined, "no gift note: there is no packing slip");
   assert.equal(params.phone_number_collection, undefined);
-  assert.equal(params.custom_text?.submit?.message, DOWNLOAD_CHECKOUT_NOTE);
+  assert.equal((params.custom_text?.submit as { message?: string } | undefined)?.message, DOWNLOAD_CHECKOUT_NOTE);
   assert.equal(params.custom_text?.shipping_address, undefined);
 });
 
