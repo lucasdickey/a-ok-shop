@@ -78,9 +78,10 @@ test("no photo Google's feed sends carries the drawn-mockup stamp, whatever its 
 test("the stamp check finds the stamp on the catalog's stamped drawn mockups, and on a photo stamped like them", async () => {
   const found: string[] = [];
   for (const url of drawnMockups) if (await hasStamp(photoFile(url))) found.push(url);
-  // The cap's three drawings carry no stamp; the nine tees and hoodies of 17 Dec 2026 do.
+  // The cap's three drawings carry no stamp, and the long-sleeve tees' drawings say "Drawn mockup · not a photo" in small
+  // grey letters at the bottom instead; the nine tees and hoodies of 17 Dec 2026 carry the red stamp.
   assert.ok(found.length >= 9, `found ${found.length}: ${found.join(", ")}`);
-  for (const url of drawnMockups.filter((u) => !/-cap-/.test(u))) assert.ok(found.includes(url), url);
+  for (const url of drawnMockups.filter((u) => !/-cap-|-long-sleeve-tee-/.test(u))) assert.ok(found.includes(url), url);
 
   // A model photo with the stamp drawn over it, as a stamped file under another name or alt text would be.
   const clean = photoFile("/images/products/a-ok-refusal-tee-green.webp");

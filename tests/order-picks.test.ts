@@ -121,17 +121,32 @@ test("every order gets two to four picks, or none, and never something already i
 });
 
 test("an order shipping outside the US never gets a pick, or a pick's colour, that can't reach it in two weeks", () => {
-  // Real cases from the catalog, so this isn't checking nothing: the Hallucinated Keystrokes tee's US picks
-  // include the US-only embroidered cap, and the Drift tee's include the Drift hoodie, whose Yellow is US-only. (The
-  // Blueprint sweatshirt's included the US-only Fuzzy Spectrum sweatshirt until it was archived, 14 December 2026.)
-  // The Self-Replicating and Black Box tees (18 December 2026) each tie the cap on colour and win as the newer, so
-  // the cap's case is checked on the catalog without them.
+  // Real cases from the catalog, so this isn't checking nothing: some US order's picks hold a US-only product or
+  // colour (which one shifts as products come and go), and the Drift tee's include the Drift hoodie, whose Yellow is
+  // US-only.
+  assert.ok(
+    catalog
+      .filter(isPickable)
+      .some((product) =>
+        pickForOrder([product], "US").some((pick) => isUsOnly(pick.handle) || pick.colors.some((color) => isUsOnly(pick.handle, color)))
+      ),
+    "US orders may get US-only picks"
+  );
+  // And one named case: the Hallucinated Keystrokes tee's US picks include the US-only embroidered cap. The
+  // Self-Replicating and Black Box tees (18 December 2026) and the long-sleeve tees each tie the cap on colour and
+  // win as the newer, so the cap's case is checked on the catalog without them.
   const keystrokes = [byHandle("a-ok-the-typewriter")];
-  const newerTees = new Set(["a-ok-self-replicating-tee", "a-ok-black-box-tee"]);
+  const newerTees = new Set([
+    "a-ok-self-replicating-tee",
+    "a-ok-black-box-tee",
+    "a-ok-deepfake-long-sleeve-tee",
+    "a-ok-long-context-long-sleeve-tee",
+    "a-ok-long-running-long-sleeve-tee",
+  ]);
   const withoutNewerTees = catalog.filter((product) => !newerTees.has(product.handle));
   assert.ok(
     pickForOrder(keystrokes, "US", withoutNewerTees).some((pick) => isUsOnly(pick.handle)),
-    "US orders may get US-only picks"
+    "the Keystrokes tee's US picks hold the US-only cap"
   );
   const drift = [byHandle("a-ok-drift-tee")];
   const driftHoodieUs = pickForOrder(drift, "US").find((pick) => pick.handle === "a-ok-drift-hoodie");

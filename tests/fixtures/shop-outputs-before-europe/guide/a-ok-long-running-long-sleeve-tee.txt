@@ -1,0 +1,42 @@
+# A-OK Long-Running Long Sleeve Tee
+
+- Price: $40.00
+- Category: Tees
+- Colors: Black, Navy, Red
+- Sizes: S, M, L, XL, 2XL (printed to order, so every size is available)
+- Web page: https://a-ok.ai/products/a-ok-long-running-long-sleeve-tee
+- Ships to: the US and Canada, but Red ships to the US only, and so does any cart holding it (we can't yet promise delivery to Canada within two weeks)
+
+Our Apes on Keys operator as a pixel endless-runner sprite, 72 hours into the session with the stamina bar still full. The Long-Running design on a Bella + Canvas 3501 long-sleeve tee in Black, Navy and Red.
+
+## Photos
+
+![Drawn mockup of the Black A-OK Long-Running Long Sleeve Tee, not a photo](https://a-ok.ai/images/products/a-ok-long-running-long-sleeve-tee-black.webp) (Black)
+![Drawn mockup of the Navy A-OK Long-Running Long Sleeve Tee, not a photo](https://a-ok.ai/images/products/a-ok-long-running-long-sleeve-tee-navy.webp) (Navy)
+![Drawn mockup of the Red A-OK Long-Running Long Sleeve Tee, not a photo](https://a-ok.ai/images/products/a-ok-long-running-long-sleeve-tee-red.webp) (Red)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/a-ok-long-running-long-sleeve-tee?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/a-ok-long-running-long-sleeve-tee?src=agents, then `add_to_cart` with `{"handle":"a-ok-long-running-long-sleeve-tee","color":"Black","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/47200000003121 | Black | S | yes |
+| gid://a-ok/ProductVariant/47200000003122 | Black | M | yes |
+| gid://a-ok/ProductVariant/47200000003123 | Black | L | yes |
+| gid://a-ok/ProductVariant/47200000003124 | Black | XL | yes |
+| gid://a-ok/ProductVariant/47200000003125 | Black | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000003126 | Navy | S | yes |
+| gid://a-ok/ProductVariant/47200000003127 | Navy | M | yes |
+| gid://a-ok/ProductVariant/47200000003128 | Navy | L | yes |
+| gid://a-ok/ProductVariant/47200000003129 | Navy | XL | yes |
+| gid://a-ok/ProductVariant/47200000003130 | Navy | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000003136 | Red | S | yes |
+| gid://a-ok/ProductVariant/47200000003137 | Red | M | yes |
+| gid://a-ok/ProductVariant/47200000003138 | Red | L | yes |
+| gid://a-ok/ProductVariant/47200000003139 | Red | XL | yes |
+| gid://a-ok/ProductVariant/47200000003140 | Red | 2XL | yes |

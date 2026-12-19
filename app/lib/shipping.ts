@@ -76,7 +76,8 @@ export const DOWNLOAD_SHOP_ONLY_NOTE = "Downloads are sold through the shop's ow
  * prices cover each quote with the surcharge, and each further piece adds a little more than Printful's
  * step, so bigger, unquoted orders keep a small margin. Printful offers no express on the embroidered
  * cap or the Stanley/Stella Chaser hoodie, and the Fuzzy Spectrum sweatshirt, placed by hand, goes
- * standard only (delivery-time.ts, NO_EXPRESS_HANDLES).
+ * standard only, as do the Bella + Canvas 3501 long sleeves until Printful quotes their express
+ * (delivery-time.ts, NO_EXPRESS_HANDLES).
  */
 export const EXPRESS_SHIPPING_CENTS = 1299;
 
