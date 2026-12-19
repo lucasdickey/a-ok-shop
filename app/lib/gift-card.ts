@@ -6,6 +6,7 @@ import { SITE_URL } from "@/app/lib/site";
 import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
 import { giftMessageFromSession } from "@/app/lib/gift-message";
 import { agentItemsFromMetadata } from "@/app/lib/mpp-items-metadata";
+import { shipsNothing } from "@/app/lib/shipping";
 
 export { giftCardPath, isOrderRef };
 
@@ -63,7 +64,7 @@ function pickImage(
   return (match ?? images[0])?.node.url || undefined;
 }
 
-/** One card item from what the shop's own records say the line is. Null for a line the shop doesn't know. */
+/** One card item from what the shop's own records say the line is. Null for a line the shop doesn't know, or a download. */
 function toItem(line: Line): GiftCardItem | null {
   const quantity = Number.isInteger(line.quantity) && line.quantity > 0 ? line.quantity : 1;
 
@@ -75,6 +76,8 @@ function toItem(line: Line): GiftCardItem | null {
   const found = line.variantId ? findCatalogVariant(line.variantId) : null;
   const product = found?.product ?? (line.handle ? getProductByHandle(line.handle, { includeArchived: true }) : null);
   if (!product) return null;
+  // A download isn't on its way (the buyer has it once they pay), so the note, which lists what's coming, leaves it out.
+  if (shipsNothing(product)) return null;
 
   const variant =
     found?.variant ?? product.variants.edges.find((edge) => isSameId(edge.node.id, line.variantId))?.node;
@@ -195,7 +198,7 @@ export async function loadPaidOrderLines(
 /**
  * The card for an order reference, or null when there is no card to show: a malformed or unknown
  * reference, an order that isn't paid, one refunded in full or cancelled, or one with nothing the
- * shop recognises in it. All of these get the same "not found", so the page never tells which.
+ * shop recognises in it but downloads. All of these get the same "not found", so the page never tells which.
  */
 export async function loadGiftCard(stripe: StripeReader, ref: unknown): Promise<GiftCard | null> {
   const order = await loadPaidOrderLines(stripe, ref);

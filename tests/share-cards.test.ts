@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildProductJsonLd, productJsonLdOffers } from "@/app/lib/agent-docs";
 import { getAllProducts, getProductByHandle, type SimpleProduct } from "@/app/lib/catalog";
+import { shipsNothing } from "@/app/lib/shipping";
 import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
 import { currentShareCard, GAME_SHARE_IMAGE, productShareImage, productShareMetadata, SHARE_CARD_SIZE, SITE_SHARE_IMAGE } from "@/app/lib/share";
 // Kept on its own line so it merges beside other changes to the import above.
@@ -187,7 +188,8 @@ test("every launch link opens a page whose card picture loads", () => {
 });
 
 test("product search data matches the catalog's price and the checkout's shipping", () => {
-  for (const product of getAllProducts()) {
+  // A download ships nothing, so it has no shipping to match (tests/product-search-data.test.ts).
+  for (const product of getAllProducts().filter((p) => !shipsNothing(p))) {
     const data = buildProductJsonLd(product);
     const amount = Number(product.priceRange.minVariantPrice.amount);
     const colors = product.options?.find((o) => o.name.toLowerCase() === "color")?.values ?? [];

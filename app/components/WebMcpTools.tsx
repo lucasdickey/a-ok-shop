@@ -8,7 +8,7 @@ import { getAnalyticsId } from "@/app/lib/analytics";
 import { cartOfferField } from "@/app/lib/cap-offer";
 import { isDryRun } from "@/app/lib/checkout-labels";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, cartTotal, formatCents, toCents } from "@/app/lib/free-shipping";
-import { SHIPPING_COUNTRIES, cartShipsNothing } from "@/app/lib/shipping";
+import { SHIPPING_COUNTRIES, cartShipsNothing, isDownloadHandle, lineQuantityLimit } from "@/app/lib/shipping";
 import { cartLineHandle } from "@/app/lib/monthly-deal";
 import { chooseSize } from "@/app/lib/sizes";
 import { getSourceTag } from "@/app/lib/source-tag";
@@ -220,7 +220,9 @@ export default function WebMcpTools() {
             printed_on_demand: product.sizes.length > 0,
             ...(!product.listed && {
               in_search: false,
-              note: "Not in search or the shop's agent feeds: we list only products whose garment maker we can show is on an independent labour group's list, and we can't show that for this one yet. It is still on sale.",
+              note: isDownloadHandle(product.handle)
+                ? "A download: nothing is printed or shipped, so one copy is all a shopper needs. It isn't in search or the shop's agent feeds because it is sold through this website's own cart only, not through ChatGPT or an agent payment. You can add it to the cart here for the shopper to pay for; the download link is on the page right after they pay. Sold to buyers in the US and Canada."
+                : "Not in search or the shop's agent feeds: we list only products whose garment maker we can show is on an independent labour group's list, and we can't show that for this one yet. It is still on sale.",
             }),
           };
         },
@@ -262,8 +264,9 @@ export default function WebMcpTools() {
           }
 
           const count = quantity === undefined ? 1 : Number(quantity);
-          if (!Number.isInteger(count) || count < 1 || count > MAX_QUANTITY_PER_ITEM) {
-            return { error: `Quantity must be a whole number from 1 to ${MAX_QUANTITY_PER_ITEM}.` };
+          const limit = lineQuantityLimit(product.handle, MAX_QUANTITY_PER_ITEM);
+          if (!Number.isInteger(count) || count < 1 || count > limit) {
+            return { error: limit === 1 ? "This is a download: the cart holds one copy." : `Quantity must be a whole number from 1 to ${limit}.` };
           }
 
           // Same variant choice as the product page: match the color, prefer the chosen size.
@@ -287,7 +290,7 @@ export default function WebMcpTools() {
           return {
             added: { title: product.title, color: chosenColor ?? null, size: chosenSize ?? null, quantity: count },
             line_id: item.id,
-            quantity_in_cart: Math.min(MAX_QUANTITY_PER_ITEM, inCart + count),
+            quantity_in_cart: Math.min(limit, inCart + count),
           };
         },
       },
@@ -316,8 +319,9 @@ export default function WebMcpTools() {
           const line = cart.find((item) => item.id === line_id);
           if (!line) return { error: "No cart line with that line_id. Use view_cart to see the lines." };
           const count = Number(quantity);
-          if (!Number.isInteger(count) || count < 0 || count > MAX_QUANTITY_PER_ITEM) {
-            return { error: `Quantity must be a whole number from 0 to ${MAX_QUANTITY_PER_ITEM}.` };
+          const limit = lineQuantityLimit(cartLineHandle(line), MAX_QUANTITY_PER_ITEM);
+          if (!Number.isInteger(count) || count < 0 || count > limit) {
+            return { error: limit === 1 ? "This is a download: the cart holds one copy (0 removes it)." : `Quantity must be a whole number from 0 to ${limit}.` };
           }
           if (count === 0) removeFromCart(line.id);
           else updateQuantity(line.id, count);

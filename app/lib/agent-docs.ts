@@ -1,4 +1,4 @@
-import { getAllProducts, getFeaturedProducts, getProductByHandle, getProductsByCategory, type SimpleProduct } from "@/app/lib/catalog";
+import { getAllProducts, getFeaturedProducts, getProductByHandle, getProductsByCategory, isShopOnlyDownload, type SimpleProduct } from "@/app/lib/catalog";
 import { formatDropDate, getChaosMonkeys, getLatestDrop, type ChaosMonkey } from "@/app/lib/chaos-monkeys";
 import { absoluteUrl, SITE_URL } from "@/app/lib/site";
 import { noReturnsPolicyJsonLd } from "@/app/lib/site-jsonld";
@@ -354,6 +354,7 @@ const AGENT_SOURCE_TAG = "agents";
 export function buildProductMarkdown(handle: string): string | null {
   const product = getProductByHandle(handle);
   if (!product || !getAllProducts().some((p) => p.id === product.id)) return null;
+  if (isShopOnlyDownload(product.handle)) return buildDownloadMarkdown(product);
   const { price, currency, category, colors, sizes, sizesByColor, variants, images } = describeProduct(product);
   // Colors that lack a size the product is otherwise sold in (White XS while Printful is out of it).
   const shortColors = colors.filter((color) => sizesByColor[color].length < sizes.length);
@@ -407,6 +408,35 @@ ${images.map((image) => `![${label(image.altText || product.title)}](${image.url
 | Variant ID | Color | Size | Available |
 | --- | --- | --- | --- |
 ${variantRows(variants, colors).map((v) => `| ${v.id} | ${v.color ?? ""} | ${v.size ?? (sizes.length > 0 ? "any size listed above" : "")} | ${v.available ? "yes" : "no"} |`).join("\n")}
+`;
+}
+
+/**
+ * /products/<handle>.md for a download sold in the shop's own cart only (the Desk Kit): no colors, sizes,
+ * shipping or variant table, and no agent checkout, since the ACP checkout and the agent payment route
+ * refuse it. An agent gives the person the page; they buy it there.
+ */
+function buildDownloadMarkdown(product: SimpleProduct): string {
+  const { price, currency, images } = describeProduct(product);
+  const taggedUrl = withSourceTag(productUrl(product.handle), AGENT_SOURCE_TAG);
+  return `# ${product.title}
+
+- Price: ${money(price, currency)}
+- A download: nothing is printed or shipped. Sold to buyers in the US and Canada.
+- Web page: ${productUrl(product.handle)}
+
+${product.description.trim()}
+
+## Photos
+
+${images.map((image) => `![${label(image.altText || product.title)}](${image.url})`).join("\n")}
+
+## How to buy
+
+It is sold through this website's own cart only: the ACP checkout and the agent payment route don't sell it. The person pays with Stripe, and their download link is on the page right after they pay, and in their email. A cart holds one copy: it is one file.
+
+- On the web page: open ${taggedUrl} (the tag in the address tells us an agent made the sale), add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open ${taggedUrl}, then \`add_to_cart\` with \`{"handle":"${product.handle}"}\`, then \`view_cart\` and remove anything the shopper didn't choose (\`update_cart_item\` with quantity 0), then \`begin_checkout\`.
 `;
 }
 

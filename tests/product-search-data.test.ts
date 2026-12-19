@@ -48,6 +48,11 @@ const OFF_SALE = [
 
 test("every product's shipping options each name one country, a price and a delivery time", () => {
   for (const product of getAllProducts()) for (const offer of offersOf(product.handle)) {
+    // A download (the Desk Kit) ships nothing, so its search data names no shipping at all.
+    if (shipsNothing(product)) {
+      assert.deepEqual(offer.shippingDetails, [], product.handle);
+      continue;
+    }
     const details = offer.shippingDetails as Detail[];
     const priceCents = Math.round(Number(offer.price) * 100);
     const standard = (priceCents >= FREE_SHIPPING_THRESHOLD_CENTS ? 0 : FLAT_SHIPPING_CENTS) / 100;
@@ -146,7 +151,7 @@ type Policy = { "@type": string; applicableCountry: string[]; returnPolicyCatego
 const NO_RETURNS = "https://schema.org/MerchantReturnNotPermitted";
 
 test("the Terms and the returns page say what the search data says: no returns or exchanges", () => {
-  assert.match(readFileSync("app/terms/page.tsx", "utf8"), /No returns or exchanges: each item is printed to order/);
+  assert.match(readFileSync("app/terms/page.tsx", "utf8"), /No returns or exchanges: each printed item is made to order/);
   assert.match(readFileSync("app/returns/page.tsx", "utf8"), /We don&apos;t accept returns or exchanges\./);
 });
 

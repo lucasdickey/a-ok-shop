@@ -1,10 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useCart, CartItem } from '@/app/components/cart/CartProvider';
-
-// Checkout accepts at most this many of one item (see app/lib/store-checkout.ts).
-const MAX_QUANTITY = 20;
+import { MAX_QUANTITY_PER_ITEM, useCart, CartItem } from '@/app/components/cart/CartProvider';
+import { lineQuantityLimit } from '@/app/lib/shipping';
 
 type AddToCartButtonProps = {
   product: {
@@ -43,7 +41,9 @@ export default function AddToCartButton({
 }: AddToCartButtonProps) {
   const { addToCart } = useCart();
   const [isAdding, setIsAdding] = useState(false);
-  const [itemQuantity, setItemQuantity] = useState(quantity);
+  // Checkout accepts at most this many of one item, and one of a download (app/lib/shipping.ts).
+  const maxQuantity = lineQuantityLimit(product.handle, MAX_QUANTITY_PER_ITEM);
+  const [itemQuantity, setItemQuantity] = useState(Math.min(quantity, maxQuantity));
   const [showWarning, setShowWarning] = useState(false);
   const [warningMessage, setWarningMessage] = useState('');
   // Phones get a bar pinned to the bottom of the screen while the main button is scrolled away.
@@ -125,6 +125,7 @@ export default function AddToCartButton({
   return (
     <div>
       <div ref={mainRowRef} className="flex items-center gap-4">
+        {maxQuantity > 1 && (
         <div className="flex min-h-[48px] items-center border-2 border-dark bg-club-slip font-mono">
           <button
             onClick={() => setItemQuantity(prev => Math.max(1, prev - 1))}
@@ -135,14 +136,15 @@ export default function AddToCartButton({
           </button>
           <span className="px-3 py-2">{itemQuantity}</span>
           <button
-            onClick={() => setItemQuantity(prev => Math.min(MAX_QUANTITY, prev + 1))}
-            disabled={itemQuantity >= MAX_QUANTITY}
+            onClick={() => setItemQuantity(prev => Math.min(maxQuantity, prev + 1))}
+            disabled={itemQuantity >= maxQuantity}
             className="min-h-[44px] min-w-[44px] px-3.5 py-2 hover:bg-club-yellow disabled:cursor-not-allowed disabled:opacity-40"
             aria-label="Increase quantity"
           >
             +
           </button>
         </div>
+        )}
         
         <button
           onClick={handleAddToCart}
