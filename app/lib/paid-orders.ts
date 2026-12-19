@@ -8,7 +8,7 @@ import { EXPRESS_COUNTRY, EXPRESS_SPEED, SHIPPING_SPEED_KEY, phoneFromSession } 
 import { PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS, addBusinessDays, shopToday } from "@/app/lib/christmas-delivery";
 import { EXPRESS_BUSINESS_DAYS, expressLongestBusinessDays } from "@/app/lib/delivery-time";
 import { downloadOwnerLines } from "@/app/lib/downloads";
-import { archiveKeyOwnerLine, type ArchiveKeyCheck } from "@/app/lib/archive-file";
+import { archiveKeyOwnerLine, printFilesNeedKey, type ArchiveKeyCheck } from "@/app/lib/archive-file";
 
 /*
  * A paid order as the Stripe webhook (app/api/stripe/webhook/route.ts) sees it, and the emails
@@ -607,7 +607,7 @@ export function ownerAlertEmail(
   now: Date = new Date(),
   archiveKey?: ArchiveKeyCheck
 ): OwnerEmail {
-  const { headline, lines } = describeFulfilment(result, retryUntil, now);
+  const { headline, lines, detail } = printfulPart(order, result, retryUntil, now, archiveKey);
   const keyWarning = archiveKey ? archiveKeyOwnerLine(archiveKey, now) : null;
   return orderEmail(
     order,
@@ -615,20 +615,58 @@ export function ownerAlertEmail(
     `New paid order — ${headline}`,
     // A download (app/lib/downloads.ts): how the buyer gets it, or that the owner has to send it.
     [...lines, ...downloadOwnerLines(order.items.map((item) => item.variantId)), ...(keyWarning ? [keyWarning] : [])],
-    printFilesDetail(result, retryUntil, now)
+    detail
   );
 }
 
+/**
+ * What the owner's email says about Printful: what happened, what to do and how much about print files.
+ * When Printful has the order but can't fetch its files, that, with every file's archive link to put in.
+ */
+function printfulPart(
+  order: Order,
+  result: FulfilmentResult,
+  retryUntil: Date,
+  now: Date,
+  archiveKey: ArchiveKeyCheck | undefined
+): { headline: string; lines: string[]; detail: PrintFilesDetail } {
+  if (result.status === "sent" && printfulLacksFiles(order, archiveKey)) return { ...printFilesMissing(result), detail: "full" };
+  return { ...describeFulfilment(result, retryUntil, now), detail: printFilesDetail(result, retryUntil, now) };
+}
+
+/**
+ * Whether Printful has been sent links to print files it can't fetch: GitHub refused the shop's
+ * print-files key as the order came in, Printful's files come through that key, and at least one
+ * item's file goes by link (not a Printful template or library file, which need no key). Printful makes
+ * the order anyway and fetches its files afterwards; an order confirmed with a file Printful couldn't
+ * process goes back to "failed" until it is fixed and confirmed again (Printful's file library docs).
+ */
+function printfulLacksFiles(order: Order, archiveKey: ArchiveKeyCheck | undefined): boolean {
+  if (archiveKey?.kind !== "refused" || !printFilesNeedKey()) return false;
+  return order.items.some((item) => itemPrintFiles(item).lines.some((line) => Boolean(line.path)));
+}
+
+/** The owner's lines for a Printful order whose print files Printful can't fetch. */
+function printFilesMissing(result: Extract<FulfilmentResult, { status: "sent" }>): { headline: string; lines: string[] } {
+  const ref = `Printful order #${result.printfulId} (reference ${result.externalId})`;
+  return {
+    headline: `Printful #${result.printfulId} needs its print files`,
+    lines: [
+      `${ref} was made${result.alreadyThere ? " by an earlier attempt" : ""}, with the colour, size and address filled in, but Printful can't fetch its print files: GitHub refused the shop's print-files key when the shop sent it.`,
+      `In Printful, open order #${result.printfulId}, put in each item's print file named below, then confirm it. If Printful shows it as failed, do the same and confirm it again. Printful doesn't make or charge for an order until it's confirmed.`,
+    ],
+  };
+}
+
 /** Sent when an order that failed at first reaches Printful on a retry. */
-export function printfulRecoveredEmail(order: Order, result: FulfilmentResult, retryUntil: Date): OwnerEmail {
-  const { headline, lines } = describeFulfilment(result, retryUntil);
-  return orderEmail(
-    order,
-    `A-OK order now with Printful: ${headline} — ${who(order)}`,
-    "This order reached Printful on a retry",
-    lines,
-    printFilesDetail(result, retryUntil, new Date())
-  );
+export function printfulRecoveredEmail(
+  order: Order,
+  result: FulfilmentResult,
+  retryUntil: Date,
+  archiveKey?: ArchiveKeyCheck
+): OwnerEmail {
+  const { headline, lines, detail } = printfulPart(order, result, retryUntil, new Date(), archiveKey);
+  return orderEmail(order, `A-OK order now with Printful: ${headline} — ${who(order)}`, "This order reached Printful on a retry", lines, detail);
 }
 
 /**
