@@ -18,7 +18,7 @@ export default function TermsOfService() {
 
       <div className="prose prose-lg max-w-none">
         <p className="text-gray-600 mb-6">
-          <strong>Effective Date:</strong> December 13, 2026
+          <strong>Effective Date:</strong> December 19, 2026
         </p>
 
         <p className="mb-6">
@@ -244,7 +244,7 @@ export default function TermsOfService() {
 
         <div className="mt-12 border-t-2 border-dashed border-dark pt-8">
           <p className="text-sm text-gray-500">
-            These terms of service were last updated on December 13, 2026.
+            These terms of service were last updated on December 19, 2026.
           </p>
           <p className="text-sm text-gray-500 mt-2">
             By using A-OK, you acknowledge that you have read, understood, and agree to be bound
