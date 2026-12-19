@@ -383,7 +383,7 @@ test("the download route: a good link goes to GitHub, an old one back to the ord
     githubStatus = 500;
     const down = await call(downloadLink(ORDER, FILE, SECRET));
     assert.equal(down.status, 502);
-    assert.match(await down.text(), /info@a-ok\.ai/);
+    assert.match(await down.text(), /returns@a-ok\.ai/);
 
     delete process.env.PRINT_FILES_GITHUB_TOKEN;
     const keyless = await call(downloadLink(ORDER, FILE, SECRET));

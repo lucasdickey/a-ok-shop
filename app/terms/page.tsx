@@ -89,8 +89,9 @@ export default function TermsOfService() {
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">5. Shipping and Delivery</h2>
           <p className="mb-4">
-            We currently ship to {SHIPPING_REGION}. Every item is printed or
-            embroidered when you order it, and the delivery times below include that.
+            We currently ship to {SHIPPING_REGION}. Every item we ship is printed or
+            embroidered when you order it, and the delivery times below include that. Downloads
+            aren&apos;t shipped: you get a link to the file instead (see section 2).
           </p>
           {/* The same sentence as the checkout note and order email, from app/lib/delivery-time.ts.
               If its figures change, move the last-updated line at the end of these terms too. */}
@@ -122,14 +123,14 @@ export default function TermsOfService() {
             for complete details. In summary:
           </p>
           <ul className="list-disc pl-6 mb-4 space-y-2">
-            <li>No returns or exchanges: each item is printed to order, and we hold no stock</li>
+            <li>No returns or exchanges: each printed item is made to order, and we hold no stock</li>
             <li>
               If an item arrives damaged or misprinted, or isn&apos;t the item you ordered, email a photo
               of it and we&apos;ll refund it
             </li>
             <li>
-              Downloads can&apos;t be returned. If a file won&apos;t download or open, email us at info@a-ok.ai and
-              we&apos;ll fix it or refund it
+              Downloads can&apos;t be returned. If a file won&apos;t download or open, email us at
+              returns@a-ok.ai and we&apos;ll send you a working copy, or refund it if we can&apos;t
             </li>
             <li>Refunds issued to original payment method</li>
           </ul>
@@ -146,8 +147,10 @@ export default function TermsOfService() {
             permission.
           </p>
           <p className="mb-4">
-            A download is for your own personal use, at home or at work, or for the one person you give
-            it to. You may not resell it, share the files publicly, or print it on anything.
+            A download is for your own use, at home or at work, or for the one person you give it to.
+            That includes using the backgrounds and wallpapers on your own devices, and adding the emoji
+            to chats you belong to, such as your team&apos;s chat. You may not resell it, share the files
+            publicly, or print it on anything.
           </p>
         </section>
 
