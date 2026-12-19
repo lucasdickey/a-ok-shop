@@ -1,4 +1,4 @@
-import { getProductByHandle, isSameId, orderDownloads } from '@/app/lib/catalog';
+import { getProductByHandle, isSameId, isShopOnlyDownload, orderDownloads } from '@/app/lib/catalog';
 import { getStripeClient } from '@/app/lib/stripe-client';
 import { createStripePaymentFromSPT, parsePaymentAuthorization } from '@/app/lib/mpp-payment-verifier';
 import { getOrder, saveOrder, type MPPOrder } from '@/app/lib/mpp-order-store';
@@ -534,6 +534,11 @@ export async function POST(request: NextRequest) {
       if (!product) {
         console.warn('[MPP] Product not found:', item.handle);
         return refuseOrder(`Product not found: ${item.handle}`, 404);
+      }
+      // A download kept in the private archive is handed over on the shop's own thank-you page, after a
+      // checkout there (app/lib/downloads.ts): agents can't buy it, and its file has no open link to give.
+      if (isShopOnlyDownload(item.handle)) {
+        return refuseOrder(`${product.title} is sold on a-ok.ai only, through the shop's own checkout.`, 400);
       }
 
       let variant = product.variants?.edges?.find(

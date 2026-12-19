@@ -2,6 +2,7 @@ import { AGENT_ONLY_TAG, findCatalogVariant, getAllProducts, type SimpleProduct 
 import { LABOUR_GROUPS, MAKERS, type LabourGroup } from "@/app/lib/product-questions";
 import { garmentOf, type GarmentKey } from "@/app/lib/size-charts";
 import { isClothing } from "@/app/lib/sizes";
+import { shipsNothing } from "@/app/lib/shipping";
 
 /*
  * The owner's rule: no merchandise from sweatshops. The shop can stand behind a product only when
@@ -53,9 +54,12 @@ export function listWords(words: readonly string[]): string {
   return words.length <= 1 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
 }
 
-/** The pieces on sale, and the fair-made ones among them. */
+/**
+ * The pieces on sale, and the fair-made ones among them. A download (shipsNothing) isn't a piece: nothing
+ * is made, so no maker can be named, and it is left out of both counts.
+ */
 function fairMadeOnSale(all: readonly SimpleProduct[]): { onSale: SimpleProduct[]; fairMade: SimpleProduct[] } {
-  const onSale = all.filter((product) => product.variants.edges.some(({ node }) => node.availableForSale));
+  const onSale = all.filter((product) => !shipsNothing(product) && product.variants.edges.some(({ node }) => node.availableForSale));
   return { onSale, fairMade: onSale.filter((product) => isFairMade(product, all)) };
 }
 
