@@ -123,6 +123,8 @@ export async function POST(request: NextRequest) {
       shipTo,
       express: body?.express === true,
       giftMessage: true,
+      // A download is sold only to a visitor in the US or Canada (downloadCountryError, app/lib/store-checkout.ts).
+      buyerCountry: country,
     });
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: 400 });

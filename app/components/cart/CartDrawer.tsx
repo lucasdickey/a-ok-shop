@@ -29,7 +29,7 @@ import {
   type EuropeCountry,
 } from '@/app/lib/europe';
 import { deliveryTime, expressCartLine, expressFor } from '@/app/lib/delivery-time';
-import { expressCartCents } from '@/app/lib/shipping';
+import { DOWNLOAD_CART_NOTE, cartShipsNothing, expressCartCents, isDownloadHandle } from '@/app/lib/shipping';
 import { cartTotal, expressCartShippingLine, formatCents, toCents } from '@/app/lib/free-shipping';
 
 /** European countries open for orders (app/lib/europe.ts): fixed when the site is built, empty while all are off. */
@@ -47,6 +47,10 @@ export default function CartDrawer() {
   const usOnlyLines = cart
     .filter((item) => isUsOnly(cartLineHandle(item), item.color, item.size))
     .map((item) => usOnlyLineName(item.title, cartLineHandle(item), item.color, item.size));
+  // Downloads ship nothing (app/lib/shipping.ts, DOWNLOAD_HANDLES): a cart of them alone has no shipping,
+  // express, free-shipping lines or Christmas dates, and the lines that remain leave them out.
+  const downloadsOnly = cartShipsNothing(cart.map((item) => cartLineHandle(item)));
+  const shippedLines = cart.filter((item) => !isDownloadHandle(cartLineHandle(item)));
   // Whether this cart can go express: not with the cap or the Operator Turnaround hoodie in it.
   const cartExpress = expressFor(cart.map((item) => cartLineHandle(item)));
   // The shopper's Express choice. Stripe's page can't offer a rate to the US alone, so it is made here,
@@ -59,7 +63,7 @@ export default function CartDrawer() {
   // Where the order goes, once a European country is open (app/lib/europe.ts): '' is the US and
   // Canada, as always. It starts on the visitor's own country when that one is open, until the
   // shopper picks. The monthly deal has its own checkout and goes to the US only.
-  const offerEurope = EUROPE_OPEN.length > 0 && !isMonthlyDeals;
+  const offerEurope = EUROPE_OPEN.length > 0 && !isMonthlyDeals && !downloadsOnly;
   const [shipTo, setShipTo] = useState<EuropeCountry | ''>('');
   const picked = useRef(false);
   useEffect(() => {
@@ -80,9 +84,11 @@ export default function CartDrawer() {
   // when ticked. A promotion code is entered on Stripe's page, after this.
   const totals = cartTotal(
     toCents(subtotal),
-    express
-      ? expressCartCents(cart.map((item) => ({ handle: cartLineHandle(item), quantity: item.quantity })))
-      : undefined
+    downloadsOnly
+      ? 0
+      : express
+        ? expressCartCents(cart.map((item) => ({ handle: cartLineHandle(item), quantity: item.quantity })))
+        : undefined
   );
   // The cart shows one suggestion at a time (app/lib/cart-suggestion.ts): the cap's line or the free-shipping
   // pick where one fits, else one "goes with" pick. Both lines report here; neither shows with a European destination.
@@ -470,17 +476,19 @@ export default function CartDrawer() {
                     Express is charged on every order, so with it ticked neither line suggests anything for free shipping;
                     the pick covers the carts under the mark that the cap's line doesn't (Canada, a cart holding the cap).
                     The cap's line wins if both ever fit, so the cart never shows two. */}
-                {!destination && <CapOffer hidden={isMonthlyDeals || express} onState={setCapOfferState} />}
+                {!destination && <CapOffer hidden={isMonthlyDeals || express || downloadsOnly} onState={setCapOfferState} />}
                 {!destination && (
                   <FreeShippingPick
-                    hidden={isMonthlyDeals || suggestion === 'cap-offer'}
+                    hidden={isMonthlyDeals || downloadsOnly || suggestion === 'cap-offer'}
                     express={express}
                     onState={setFreeShippingPickState}
                   />
                 )}
                 {/* Norway pays its shipping on every order, so the free-shipping line is only for the rest. Express is
                     charged on every order too, so with it ticked the cart says what express costs instead. */}
-                {express ? (
+                {downloadsOnly ? (
+                  <p className="mt-1 text-xs text-dark-light">{DOWNLOAD_CART_NOTE}</p>
+                ) : express ? (
                   <p className="mb-3 text-sm font-semibold" aria-live="polite">
                     {expressCartShippingLine(totals.shippingCents, totals.subtotalCents)}
                   </p>
@@ -499,7 +507,7 @@ export default function CartDrawer() {
                       </p>
                     )}
                   </div>
-                ) : (
+                ) : downloadsOnly ? null : (
                   <>
                     <ShippingNotice
                       className="mt-1"
@@ -527,7 +535,7 @@ export default function CartDrawer() {
                       express={express}
                       expressOffered={offerExpress}
                       className="mt-1"
-                      lines={cart.map((item) => ({ handle: cartLineHandle(item), color: item.color, size: item.size }))}
+                      lines={shippedLines.map((item) => ({ handle: cartLineHandle(item), color: item.color, size: item.size }))}
                     />
                   </>
                 )}
@@ -555,7 +563,9 @@ export default function CartDrawer() {
                   </div>
                   <div className="flex justify-between text-sm">
                     <dt>{express ? 'Express shipping' : 'Shipping'}</dt>
-                    <dd className="font-mono">{totals.shippingCents === 0 ? 'Free' : formatCents(totals.shippingCents)}</dd>
+                    <dd className="font-mono">
+                      {downloadsOnly ? 'None' : totals.shippingCents === 0 ? 'Free' : formatCents(totals.shippingCents)}
+                    </dd>
                   </div>
                   <div className="mt-1 flex justify-between text-lg font-bold">
                     <dt>TOTAL</dt>
