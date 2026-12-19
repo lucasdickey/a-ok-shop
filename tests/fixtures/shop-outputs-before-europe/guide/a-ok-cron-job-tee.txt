@@ -1,0 +1,38 @@
+# A-OK Cron Job Tee
+
+- Price: $30.00
+- Category: Tees
+- Colors: White, Yellow
+- Sizes: S, M, L, XL, 2XL (printed to order, so every size is available)
+- Web page: https://a-ok.ai/products/a-ok-cron-job-tee
+- Ships to: the US and Canada, in every color
+
+A plain cuckoo clock strikes twelve and the A-OK ape bursts out of the little door, stunned, as he is every hour on the hour. A tall front print on a Bella + Canvas 3001 tee in White or Yellow.
+
+## Photos
+
+![Drawn mockup of the White A-OK Cron Job Tee, not a photo](https://a-ok.ai/images/products/a-ok-cron-job-tee-white.webp) (White)
+![Drawn mockup of the Yellow A-OK Cron Job Tee, not a photo](https://a-ok.ai/images/products/a-ok-cron-job-tee-yellow.webp) (Yellow)
+
+## How to buy
+
+- On the web page: open https://a-ok.ai/products/a-ok-cron-job-tee?src=agents (the tag in the address tells us an agent made the sale), pick a color and size, add it to the cart, open the cart and remove anything the shopper didn't choose, then check out with Stripe.
+- In a WebMCP browser: open https://a-ok.ai/products/a-ok-cron-job-tee?src=agents, then `add_to_cart` with `{"handle":"a-ok-cron-job-tee","color":"White","size":"<shopper's size>","quantity":1}`, then `view_cart` and remove anything the shopper didn't choose (`update_cart_item` with quantity 0), then `begin_checkout`.
+- Through the [ACP checkout](https://a-ok.ai/.well-known/openapi.json): POST https://a-ok.ai/api/acp/checkout with `{"cart":{"items":[{"variantId":"<a variant ID below>","size":"<shopper's size>","quantity":1}]},"metadata":{"source_tag":"agents"}}`, then send the shopper to the returned `checkout_session.url`. Keep `"metadata":{"source_tag":"agents"}`: it tells us an agent made the sale. Add `"dry_run":true` to test without opening a checkout.
+
+## Variants
+
+| Variant ID | Color | Size | Available |
+| --- | --- | --- | --- |
+| gid://a-ok/ProductVariant/47200000006001 | White | XS | no |
+| gid://a-ok/ProductVariant/47200000006002 | White | S | yes |
+| gid://a-ok/ProductVariant/47200000006003 | White | M | yes |
+| gid://a-ok/ProductVariant/47200000006004 | White | L | yes |
+| gid://a-ok/ProductVariant/47200000006005 | White | XL | yes |
+| gid://a-ok/ProductVariant/47200000006006 | White | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000006007 | Yellow | XS | no |
+| gid://a-ok/ProductVariant/47200000006008 | Yellow | S | yes |
+| gid://a-ok/ProductVariant/47200000006009 | Yellow | M | yes |
+| gid://a-ok/ProductVariant/47200000006010 | Yellow | L | yes |
+| gid://a-ok/ProductVariant/47200000006011 | Yellow | XL | yes |
+| gid://a-ok/ProductVariant/47200000006012 | Yellow | 2XL | yes |

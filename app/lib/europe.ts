@@ -272,6 +272,9 @@ export const EUROPE_COLORS: Readonly<Record<string, readonly string[]>> = {
   "a-ok-bubble-hoodie": ["Bone", "White"],
   // Self-Replicating (18 Dec 2026): 3001 White and Black, the same variants as the tees above.
   "a-ok-self-replicating-tee": ["White", "Black"],
+  // The January drop: Bella + Canvas 3001 White and Yellow, variants already read for Europe.
+  "a-ok-cron-job-tee": ["White", "Yellow"],
+  "a-ok-ape-in-the-middle-tee": ["White"],
 };
 
 /**
