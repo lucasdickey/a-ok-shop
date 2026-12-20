@@ -17,7 +17,7 @@ import {
 } from "@/app/lib/share";
 import { SITE_URL } from "@/app/lib/site";
 import { isFairMade } from "@/app/lib/fair-made";
-import { CATEGORY_FILTERS, categorySearchPage } from "@/app/products/categories";
+import { CATEGORY_FILTERS, SHOP_PAGE_TITLE, categoryPageTitle, categorySearchPage } from "@/app/products/categories";
 
 // What search engines read: titles and descriptions that say what the shop sells, in plain words,
 // and every page in the sitemap with its own title and address.
@@ -60,7 +60,33 @@ test("a shared home page link keeps the brand's upside-down mark; search doesn't
 });
 
 test("the shop page's title says what is sold", () => {
-  assert.match(read("app/products/page.tsx"), /title: "AI T-Shirts and Hoodies · A-OK",/);
+  assert.equal(SHOP_PAGE_TITLE, "AI T-Shirts and Hoodies · A-OK");
+  assert.equal(categoryPageTitle(""), SHOP_PAGE_TITLE);
+  assert.match(read("app/products/page.tsx"), /path: "\/products",\s+title: categoryPageTitle\(category\),/);
+});
+
+test("each category list names itself in the browser tab, on a fresh load and on a switch in place", () => {
+  // A fresh load of /products?category=hats said "AI T-Shirts and Hoodies", and a switch from Hoodies to Hats kept
+  // the Hoodies title (20 Dec 2026): the chips change the address without loading a page.
+  const lists = CATEGORY_FILTERS.filter((filter) => filter.category);
+  const titles = lists.map((filter) => categoryPageTitle(filter.category));
+  assert.equal(new Set([SHOP_PAGE_TITLE, ...titles]).size, lists.length + 1, `every list its own title: ${titles.join(" | ")}`);
+  for (const [index, title] of titles.entries()) {
+    assert.ok(title.length <= 60, `${title} is ${title.length} characters`);
+    assert.match(title, / · A-OK$/);
+    assert.doesNotMatch(title, /!|best\b|ultimate|funny/i);
+    assert.equal(categoryPageTitle(lists[index].category.toUpperCase()), title, "an address in capitals gets the same title");
+  }
+  assert.equal(categoryPageTitle("t-shirts"), "T-Shirts for People in AI · A-OK");
+  assert.equal(categoryPageTitle("hats"), "Hats for People in AI · A-OK");
+  // A list with its own search page keeps that title; an old link's category without a chip gets the shop's.
+  assert.equal(categoryPageTitle("hoodies"), categorySearchPage("hoodies")?.title);
+  assert.equal(categoryPageTitle("stickers"), SHOP_PAGE_TITLE);
+  // The server sends it on a fresh load (above); the browser sets it whenever the category in the address changes.
+  assert.match(
+    read("app/products/ProductBrowser.tsx"),
+    /useEffect\(\(\) => \{\s+document\.title = categoryPageTitle\(category\);\s+\}, \[category\]\);/
+  );
 });
 
 test("the gift guide speaks the words gift buyers search for", () => {
