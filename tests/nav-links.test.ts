@@ -54,3 +54,24 @@ test("the desktop menu and the phone menu both mark the entry for the address, c
   assert.match(navbar, /currentNavHref\(pathname, category\)/);
   assert.equal(navbar.match(/aria-current=\{link\.href === current \? "page" : undefined\}/g)?.length, 2);
 });
+
+test("the phone menu closes on any change of address, query included, but not when the header first appears", () => {
+  // Back from Tees to Hats changes only the query (/products?category=...), as does a chip on the shop
+  // page, so a close keyed to the path alone left the menu open over the page. And on a page built ahead
+  // of time the address watcher appears just after the Menu button works, so a close on its first run
+  // shut a menu the shopper had just tapped open.
+  const root = path.resolve(fileURLToPath(import.meta.url), "../..");
+  const navbar = readFileSync(path.join(root, "app/components/layout/Navbar.tsx"), "utf8");
+  const watcher = navbar.match(/function OnAddressChange\b[\s\S]*?\n}\n/)?.[0] ?? "";
+  assert.ok(watcher, "Navbar has an OnAddressChange watcher");
+  // The address it watches is the path and the whole query.
+  assert.match(watcher, /usePathname\(\)/);
+  assert.match(watcher, /useSearchParams\(\)\.toString\(\)/);
+  // It remembers the address and calls onChange only when the address differs from the last one seen.
+  assert.match(watcher, /useRef\(\s*address\s*\)/);
+  assert.match(watcher, /if\s*\(\s*seen\.current\s*===\s*address\s*\)\s*return;?\s*seen\.current\s*=\s*address;?\s*onChange\(\)/);
+  // The header passes it the menu's close, inside Suspense, and has no other close on navigation.
+  assert.match(navbar, /<Suspense fallback=\{null\}>\s*<OnAddressChange onChange=\{closeMenu\} \/>\s*<\/Suspense>/);
+  assert.match(navbar, /const closeMenu = useCallback\(\(\) => setMenuOpen\(false\), \[\]\);/);
+  assert.doesNotMatch(navbar, /\[pathname\]\)/);
+});
