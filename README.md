@@ -19,6 +19,8 @@ Each piece is printed or embroidered on demand when you order it. The six below 
 
 **[See everything at a-ok.ai](https://a-ok.ai/products)**
 
+Or from a terminal: `curl -L a-ok.ai` prints the catalog as plain text.
+
 This repository is the shop itself. Its code is open, and much of it was written with AI help.
 
 ---
@@ -28,6 +30,8 @@ This repository is the shop itself. Its code is open, and much of it was written
 A custom storefront for [Apes on Keys](https://www.apesonkeys.com), built with Next.js 14, TypeScript, and Tailwind CSS. Products come from a bundled catalog (`product-catalog.json`) and checkout runs on Stripe.
 
 Catalog garments may specify `supportedSizes` when their blank differs from the default XS–2XL range. Product pages, checkout, agent purchases, agent descriptions and Stripe synchronization use that restriction. The Cotton Heritage M2480 sweatshirts and the Gildan 18500 hoodies offer S–2XL.
+
+`middleware.ts` answers terminal clients (curl, Wget, HTTPie, xh) at `/` with the plain-text catalog at `/catalog.txt` (`buildTerminalCatalog` in `app/lib/agent-docs.ts`); browsers and crawlers get the normal home page.
 
 Paid orders can go to Printful with no one placing them by hand: each variant's SKU names its Printful blank, colour and size, and each product's `printful` field names its print files in the private print-files archive. See "What the Webhook Does" in `STRIPE_WEBHOOK_SETUP.md`. The original Printful mockup URLs and garment models for the October 2026 sweatshirt additions are recorded in `catalog-sources/printful-sweatshirts.json`.
 
