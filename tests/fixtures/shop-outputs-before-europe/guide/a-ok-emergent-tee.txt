@@ -2,7 +2,7 @@
 
 - Price: $30.00
 - Category: Tees
-- Colors: Black, White
+- Colors: Black, White, Navy
 - Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
 - White comes in S, M, L, XL, 2XL only (XS not available in White right now)
 - Web page: https://a-ok.ai/products/a-ok-emergent-tee
@@ -14,6 +14,7 @@ Our Apes on Keys ape breaks out of a red chrysalis hanging from a bare branch. A
 
 ![Drawn mockup of the Black A-OK Emergent Tee, not a photo](https://a-ok.ai/images/products/a-ok-emergent-tee-black.webp) (Black)
 ![Drawn mockup of the White A-OK Emergent Tee, not a photo](https://a-ok.ai/images/products/a-ok-emergent-tee-white.webp) (White)
+![Drawn mockup of the Navy A-OK Emergent Tee, not a photo](https://a-ok.ai/images/products/a-ok-emergent-tee-navy.webp) (Navy)
 
 ## How to buy
 
@@ -37,3 +38,9 @@ Our Apes on Keys ape breaks out of a red chrysalis hanging from a bare branch. A
 | gid://a-ok/ProductVariant/47200000010010 | White | L | yes |
 | gid://a-ok/ProductVariant/47200000010011 | White | XL | yes |
 | gid://a-ok/ProductVariant/47200000010012 | White | 2XL | yes |
+| gid://a-ok/ProductVariant/47200000010013 | Navy | XS | yes |
+| gid://a-ok/ProductVariant/47200000010014 | Navy | S | yes |
+| gid://a-ok/ProductVariant/47200000010015 | Navy | M | yes |
+| gid://a-ok/ProductVariant/47200000010016 | Navy | L | yes |
+| gid://a-ok/ProductVariant/47200000010017 | Navy | XL | yes |
+| gid://a-ok/ProductVariant/47200000010018 | Navy | 2XL | yes |

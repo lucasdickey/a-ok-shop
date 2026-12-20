@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { buildGoogleFeedXml } from "@/app/lib/google-feed";
+import { isDrawnMockup, needsDrawnMockupBadge } from "@/app/lib/drawn-mockup";
 import savedRecord from "@/app/data/google-feed-photos.json";
 import {
   checkGoogleFeedPhotos,
@@ -95,6 +96,20 @@ test("the stamp check finds the stamp on the catalog's stamped drawn mockups, an
   const stamped = path.join(dir, "stamped.png");
   await sharp(clean).composite([{ input: label }]).png().toFile(stamped);
   assert.equal(await hasStamp(stamped), true);
+});
+
+test("a product card's \"Drawn mockup\" badge goes on exactly the drawings with no stamp painted in", async () => {
+  // app/lib/drawn-mockup.ts lists the stamped drawings by address; a wrong entry would leave a drawing unlabelled on
+  // its card, or label a stamped one twice.
+  const drawings = Array.from(
+    new Map(catalogImages.filter((image) => isDrawnMockup(image)).map((image) => [image.url, image])).values()
+  );
+  assert.ok(drawings.length >= 21, `${drawings.length} drawings`);
+  const wrong: string[] = [];
+  for (const image of drawings) {
+    if ((await hasStamp(photoFile(image.url))) === needsDrawnMockupBadge(image)) wrong.push(image.url);
+  }
+  assert.deepEqual(wrong, [], "stamped drawings are listed in app/lib/drawn-mockup.ts, unstamped ones are not");
 });
 
 test("the record of Google's feed photos matches every photo the feed sends", () => {
