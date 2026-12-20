@@ -108,10 +108,12 @@ export default function Navbar() {
                   key={link.href}
                   href={link.href}
                   aria-current={link.href === current ? "page" : undefined}
+                  className="group flex justify-between border-b border-dashed border-dark/50 py-3 no-underline last:border-b-0"
                   onClick={() => setMenuOpen(false)}
-                  className="flex justify-between border-b border-dashed border-dark/50 py-3 no-underline decoration-2 underline-offset-[6px] last:border-b-0 aria-[current=page]:underline"
                 >
-                  {link.label} <span aria-hidden="true">↗</span>
+                  {/* Only the label is underlined on the current page, not the arrow. */}
+                  <span className="decoration-2 underline-offset-[6px] group-aria-[current=page]:underline">{link.label}</span>{" "}
+                  <span aria-hidden="true">↗</span>
                 </Link>
               ))
             }
