@@ -6,6 +6,7 @@ import type { CardProduct } from '@/app/lib/card-product';
 import { productCardLabel } from '@/app/products/categories';
 import PixelFade from '@/app/components/PixelFade';
 import ProductLink from '@/app/components/product/ProductLink';
+import DrawnMockupBadge from '@/app/components/product/DrawnMockupBadge';
 
 type ProductCardProps = {
   /** Only what the card shows: pass toCardProduct(product) from a server page (app/lib/card-product.ts). */
@@ -54,11 +55,18 @@ export default function ProductCard({
         // The title link below is the one keyboard and screen reader stop for this card.
         tabIndex={-1}
         aria-hidden="true"
-        className={`relative block overflow-hidden border-b-2 border-dark ${PHOTO_BACKGROUNDS[index % PHOTO_BACKGROUNDS.length]}`}
+        className={`relative block overflow-hidden border-b-2 border-dark [container-type:inline-size] ${PHOTO_BACKGROUNDS[index % PHOTO_BACKGROUNDS.length]}`}
       >
-        <span className="absolute left-2 top-2 z-[1] border border-dark bg-club-paper px-1.5 py-0.5 font-mono text-[10px] font-normal sm:left-3 sm:top-3 sm:px-2 sm:py-1">
+        {/* The drawn mockups carry a red "Drawn mockup · not a photo" label painted near their top
+            left, about 11% to 16% of the card's width down, so it shrinks with the card while this
+            number doesn't. On phones the number sits at the photo's foot. From sm the foot holds
+            "Choose options", so the number sits just under the label, at 16% of the card's width
+            plus 4px: no card in the shop is wide enough (about 408px, with the hover zoom lifting
+            the label) to fit both at the top. */}
+        <span className="absolute bottom-2 left-2 z-[1] border border-dark bg-club-paper px-1.5 py-0.5 font-mono text-[10px] font-normal sm:bottom-auto sm:left-3 sm:top-[calc(16cqw+4px)] sm:px-2 sm:py-1">
           ITEM / <b className="font-bold">{itemNumber}</b>
         </span>
+        <DrawnMockupBadge photo={photo} />
         <div className="relative aspect-[7/8] w-full">
           <ProductPhoto
             src={imageUrl}

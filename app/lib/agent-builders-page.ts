@@ -25,6 +25,9 @@ export const BUILDERS_PAGE_TITLE = "A real store to test agent checkout against 
 export const BUILDERS_PAGE_DESCRIPTION =
   "A-OK, a small print-on-demand shop, takes orders from AI agents: a 402 machine-payment route and a hosted Stripe checkout. A $0.50 sticker is the test buy.";
 
+/** The shop's catalog as plain text, from a terminal (middleware.ts); the README gives the same command. */
+export const TERMINAL_TRY = "curl -L a-ok.ai";
+
 /** The day the live site's agent addresses were last looked at (plain page loads only). */
 export const LIVE_CHECK_DAY = "19 December 2026";
 
