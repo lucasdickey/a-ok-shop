@@ -6,13 +6,14 @@
   "url": "https://a-ok.ai/products/a-ok-emergent-tee",
   "image": [
     "https://a-ok.ai/images/products/a-ok-emergent-tee-black.webp",
-    "https://a-ok.ai/images/products/a-ok-emergent-tee-white.webp"
+    "https://a-ok.ai/images/products/a-ok-emergent-tee-white.webp",
+    "https://a-ok.ai/images/products/a-ok-emergent-tee-navy.webp"
   ],
   "brand": {
     "@type": "Brand",
     "name": "A-OK"
   },
-  "color": "Black, White",
+  "color": "Black, White, Navy",
   "offers": {
     "@type": "Offer",
     "url": "https://a-ok.ai/products/a-ok-emergent-tee",

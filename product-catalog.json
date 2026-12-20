@@ -37743,7 +37743,7 @@
           "handle": "a-ok-emergent-tee",
           "title": "A-OK Emergent Tee",
           "description": "Our Apes on Keys ape breaks out of a red chrysalis hanging from a bare branch. A black, bone, tan and red torn wheat-paste poster print on a Bella + Canvas 3001 tee.",
-          "descriptionHtml": "<p><strong>Nobody trained this. Here it is.</strong></p><p>Make a model bigger and, now and then, it can suddenly do something nobody trained it to do. Researchers call these emergent abilities. Nobody can quite say which one shows up next, or when.</p><p>This one came out as an ape.</p><p>The <strong>Emergent Tee</strong> is a torn wheat-paste street poster. A red chrysalis hangs from a bare branch, split down the front, and our Apes on Keys operator is breaking out of it, A-OK cap, red headphones and APES ON KEYS hoodie already on, mouth open in the usual stunned O.</p><p>Fully formed. Slightly surprised.</p><p><strong>Unplanned. Unprompted. A-OK.</strong></p><ul><li>Torn wheat-paste poster graphic, about 11 inches wide and 12 inches tall, centered on the chest.</li><li>Black, bone, tan and red artwork with A-OK and Apes on Keys details, printed on its own bone paper, so the poster reads the same on both colors.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: Black and White.</li></ul>",
+          "descriptionHtml": "<p><strong>Nobody trained this. Here it is.</strong></p><p>Make a model bigger and, now and then, it can suddenly do something nobody trained it to do. Researchers call these emergent abilities. Nobody can quite say which one shows up next, or when.</p><p>This one came out as an ape.</p><p>The <strong>Emergent Tee</strong> is a torn wheat-paste street poster. A red chrysalis hangs from a bare branch, split down the front, and our Apes on Keys operator is breaking out of it, A-OK cap, red headphones and APES ON KEYS hoodie already on, mouth open in the usual stunned O.</p><p>Fully formed. Slightly surprised.</p><p><strong>Unplanned. Unprompted. A-OK.</strong></p><ul><li>Torn wheat-paste poster graphic, about 11 inches wide and 12 inches tall, centered on the chest.</li><li>Black, bone, tan and red artwork with A-OK and Apes on Keys details, printed on its own bone paper, so the poster reads the same on every color.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: Black, White and Navy.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -37762,13 +37762,15 @@
           },
           "swatches": {
             "Black": "#0c0c0c",
-            "White": "#ffffff"
+            "White": "#ffffff",
+            "Navy": "#212642"
           },
           "printful": {
             "placement": "front",
             "files": {
               "Black": "merch/2026-12-16-6/a-ok-emergent-tee-print.png",
-              "White": "merch/2026-12-16-6/a-ok-emergent-tee-print.png"
+              "White": "merch/2026-12-16-6/a-ok-emergent-tee-print.png",
+              "Navy": "merch/2026-12-16-6/a-ok-emergent-tee-print.png"
             }
           },
           "priceRange": {
@@ -37811,6 +37813,16 @@
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000001003",
+                  "url": "/images/products/a-ok-emergent-tee-navy.webp",
+                  "altText": "Drawn mockup of the Navy A-OK Emergent Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
                 }
               }
             ]
@@ -38092,6 +38104,144 @@
                     }
                   ]
                 }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000010013",
+                  "title": "Navy / XS",
+                  "sku": "printful-9546",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000010014",
+                  "title": "Navy / S",
+                  "sku": "printful-4111",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000010015",
+                  "title": "Navy / M",
+                  "sku": "printful-4112",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000010016",
+                  "title": "Navy / L",
+                  "sku": "printful-4113",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000010017",
+                  "title": "Navy / XL",
+                  "sku": "printful-4114",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000010018",
+                  "title": "Navy / 2XL",
+                  "sku": "printful-4115",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
               }
             ]
           },
@@ -38101,7 +38251,8 @@
               "name": "Color",
               "values": [
                 "Black",
-                "White"
+                "White",
+                "Navy"
               ]
             },
             {
@@ -38133,7 +38284,7 @@
           "handle": "a-ok-shape-mismatch-tee",
           "title": "A-OK Shape Mismatch Tee",
           "description": "Our Apes on Keys ape presses a cube onto the one round hole of a red shape sorter, and it won’t go in. A black, bone, tan and red torn wheat-paste poster print on a Bella + Canvas 3001 tee.",
-          "descriptionHtml": "<p><strong>Expected round. Got square. Pushing anyway.</strong></p><p>One of the most familiar errors in machine learning is a shape mismatch: the data you have doesn’t fit the slot it’s going into. Toddlers learn this with a wooden toy. Models learn it at 3 a.m.</p><p>The <strong>Shape Mismatch Tee</strong> is a torn wheat-paste street poster. Our Apes on Keys operator, A-OK cap, red headphones and APES ON KEYS hoodie on, holds a cube down over a red shape sorter with exactly one round hole, mouth open in the usual stunned O.</p><p>It is not going in. He is not stopping.</p><p><strong>Square peg. Round hole. A-OK.</strong></p><ul><li>Torn wheat-paste poster graphic, about 9 inches wide and 13 inches tall, centered on the chest.</li><li>Black, bone, tan and red artwork with A-OK and Apes on Keys details, printed on its own bone paper, so the poster reads the same on both colors.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: Black and White.</li></ul>",
+          "descriptionHtml": "<p><strong>Expected round. Got square. Pushing anyway.</strong></p><p>One of the most familiar errors in machine learning is a shape mismatch: the data you have doesn’t fit the slot it’s going into. Toddlers learn this with a wooden toy. Models learn it at 3 a.m.</p><p>The <strong>Shape Mismatch Tee</strong> is a torn wheat-paste street poster. Our Apes on Keys operator, A-OK cap, red headphones and APES ON KEYS hoodie on, holds a cube down over a red shape sorter with exactly one round hole, mouth open in the usual stunned O.</p><p>It is not going in. He is not stopping.</p><p><strong>Square peg. Round hole. A-OK.</strong></p><ul><li>Torn wheat-paste poster graphic, about 9 inches wide and 13 inches tall, centered on the chest.</li><li>Black, bone, tan and red artwork with A-OK and Apes on Keys details, printed on its own bone paper, so the poster reads the same on every color.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: Black, White and Navy.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -38152,13 +38303,15 @@
           },
           "swatches": {
             "Black": "#0c0c0c",
-            "White": "#ffffff"
+            "White": "#ffffff",
+            "Navy": "#212642"
           },
           "printful": {
             "placement": "front",
             "files": {
               "Black": "merch/2026-12-12-4/a-ok-shape-mismatch-tee-print-light-ink.png",
-              "White": "merch/2026-12-12-4/a-ok-shape-mismatch-tee-print.png"
+              "White": "merch/2026-12-12-4/a-ok-shape-mismatch-tee-print.png",
+              "Navy": "merch/2026-12-12-4/a-ok-shape-mismatch-tee-print-light-ink.png"
             }
           },
           "priceRange": {
@@ -38201,6 +38354,16 @@
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000001103",
+                  "url": "/images/products/a-ok-shape-mismatch-tee-navy.webp",
+                  "altText": "Drawn mockup of the Navy A-OK Shape Mismatch Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
                 }
               }
             ]
@@ -38482,6 +38645,144 @@
                     }
                   ]
                 }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011013",
+                  "title": "Navy / XS",
+                  "sku": "printful-9546",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011014",
+                  "title": "Navy / S",
+                  "sku": "printful-4111",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011015",
+                  "title": "Navy / M",
+                  "sku": "printful-4112",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011016",
+                  "title": "Navy / L",
+                  "sku": "printful-4113",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011017",
+                  "title": "Navy / XL",
+                  "sku": "printful-4114",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011018",
+                  "title": "Navy / 2XL",
+                  "sku": "printful-4115",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
               }
             ]
           },
@@ -38491,7 +38792,8 @@
               "name": "Color",
               "values": [
                 "Black",
-                "White"
+                "White",
+                "Navy"
               ]
             },
             {

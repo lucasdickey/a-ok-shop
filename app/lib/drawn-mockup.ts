@@ -32,6 +32,7 @@ const STAMPED_DRAWN_MOCKUPS: ReadonlySet<string> = new Set(
     "a-ok-distilled-tee-red",
     "a-ok-distilled-tee-white",
     "a-ok-emergent-tee-black",
+    "a-ok-emergent-tee-navy",
     "a-ok-emergent-tee-white",
     "a-ok-refusal-tee-black",
     "a-ok-refusal-tee-navy",
@@ -39,6 +40,7 @@ const STAMPED_DRAWN_MOCKUPS: ReadonlySet<string> = new Set(
     "a-ok-self-replicating-tee-black",
     "a-ok-self-replicating-tee-white",
     "a-ok-shape-mismatch-tee-black",
+    "a-ok-shape-mismatch-tee-navy",
     "a-ok-shape-mismatch-tee-white",
     "a-ok-sovereign-tee-black",
     // #368
