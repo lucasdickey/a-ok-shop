@@ -1,19 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import CartButton from "../cart/CartButton";
+import { NAV_LINKS, currentNavHref } from "@/app/lib/nav-links";
 
-const NAV_LINKS = [
-  { href: "/products", label: "The collection" },
-  { href: "/products?category=t-shirts", label: "Tees" },
-  { href: "/products?category=hoodies", label: "Hoodies" },
-  // The gift pages (the gift guide links on to the rest, such as gifts for data scientists).
-  { href: "/gift-guide", label: "Gifts" },
-  { href: "/chaos-monkeys", label: "Chaos Monkeys" },
-  { href: "/game", label: "Run, Human, Run!" },
-];
+/** Hands its children the menu entry for this address, category included (Tees on /products?category=t-shirts). */
+function AtAddress({ children }: { children: (current: string | null) => ReactNode }) {
+  const pathname = usePathname();
+  const category = useSearchParams().get("category");
+  return <>{children(currentNavHref(pathname, category))}</>;
+}
+
+/**
+ * The menu entry for this address, for marking it. A page built ahead of time (such as the terms) has no
+ * query when it is built, so Next.js wants the query read inside Suspense; until then the entry comes from
+ * the path alone, which is all such a page needs. The shop page is drawn on each visit, so its first HTML
+ * already marks Tees or Hoodies, and a category switch on that page (history.pushState) updates the mark.
+ */
+function CurrentEntry({ children }: { children: (current: string | null) => ReactNode }) {
+  const pathname = usePathname();
+  return (
+    <Suspense fallback={children(currentNavHref(pathname, null))}>
+      <AtAddress>{children}</AtAddress>
+    </Suspense>
+  );
+}
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -51,19 +64,20 @@ export default function Navbar() {
         </span>
 
         <nav aria-label="Main navigation" className="ml-auto hidden gap-4 text-sm lg:flex xl:gap-6">
-          {NAV_LINKS.map((link) => {
-            const isCurrent = !link.href.includes("?") && pathname === link.href;
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                aria-current={isCurrent ? "page" : undefined}
-                className="flex min-h-[44px] items-center no-underline decoration-2 underline-offset-[6px] hover:underline aria-[current=page]:underline"
-              >
-                {link.label}
-              </Link>
-            );
-          })}
+          <CurrentEntry>
+            {(current) =>
+              NAV_LINKS.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={link.href === current ? "page" : undefined}
+                  className="flex min-h-[44px] items-center no-underline decoration-2 underline-offset-[6px] hover:underline aria-[current=page]:underline"
+                >
+                  {link.label}
+                </Link>
+              ))
+            }
+          </CurrentEntry>
         </nav>
 
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
@@ -87,16 +101,23 @@ export default function Navbar() {
           // Drops over the page (instead of pushing it down) so nothing below moves.
           className="absolute inset-x-0 top-full border-y-2 border-dark bg-club-paper px-4 py-3 shadow-[0_6px_0_#22221E] lg:hidden"
         >
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              onClick={() => setMenuOpen(false)}
-              className="flex justify-between border-b border-dashed border-dark/50 py-3 no-underline last:border-b-0"
-            >
-              {link.label} <span aria-hidden="true">↗</span>
-            </Link>
-          ))}
+          <CurrentEntry>
+            {(current) =>
+              NAV_LINKS.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={link.href === current ? "page" : undefined}
+                  className="group flex justify-between border-b border-dashed border-dark/50 py-3 no-underline last:border-b-0"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {/* Only the label is underlined on the current page, not the arrow. */}
+                  <span className="decoration-2 underline-offset-[6px] group-aria-[current=page]:underline">{link.label}</span>{" "}
+                  <span aria-hidden="true">↗</span>
+                </Link>
+              ))
+            }
+          </CurrentEntry>
         </nav>
       )}
     </header>
