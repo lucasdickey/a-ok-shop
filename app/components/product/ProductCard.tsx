@@ -6,6 +6,7 @@ import type { CardProduct } from '@/app/lib/card-product';
 import { productCardLabel } from '@/app/products/categories';
 import PixelFade from '@/app/components/PixelFade';
 import ProductLink from '@/app/components/product/ProductLink';
+import DrawnMockupBadge from '@/app/components/product/DrawnMockupBadge';
 
 type ProductCardProps = {
   /** Only what the card shows: pass toCardProduct(product) from a server page (app/lib/card-product.ts). */
@@ -65,6 +66,7 @@ export default function ProductCard({
         <span className="absolute bottom-2 left-2 z-[1] border border-dark bg-club-paper px-1.5 py-0.5 font-mono text-[10px] font-normal sm:bottom-auto sm:left-3 sm:top-[calc(16cqw+4px)] sm:px-2 sm:py-1">
           ITEM / <b className="font-bold">{itemNumber}</b>
         </span>
+        <DrawnMockupBadge photo={photo} />
         <div className="relative aspect-[7/8] w-full">
           <ProductPhoto
             src={imageUrl}

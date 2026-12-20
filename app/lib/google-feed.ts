@@ -7,6 +7,7 @@ import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS } from "@/app/lib/sh
 import { absoluteUrl, SITE_URL } from "@/app/lib/site";
 import { GARMENTS as GARMENT_RECORDS, type GarmentKey } from "@/app/lib/size-charts";
 import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
+import { isDrawnMockup } from "@/app/lib/drawn-mockup";
 
 /*
  * The product feed for Google Merchant Center (free listings in Google's Shopping tab), served as
@@ -332,12 +333,8 @@ type Photo = SimpleProduct["images"]["edges"][number]["node"];
  */
 const largeEnough = (photo: Photo) => (photo.width ?? 0) >= MIN_PHOTO_PX && (photo.height ?? 0) >= MIN_PHOTO_PX;
 
-/**
- * A drawn mockup, as the catalog marks one in its alt text ("Drawn mockup of the Green A-OK Refusal Tee,
- * not a photo"). Most carry a burned-in "DRAWN MOCKUP · NOT A PHOTO" label, and Google's image rules turn
- * away text over a product photo, and drawings of products outside hardware and vehicle parts.
- */
-export const isDrawnMockup = (photo: { altText?: string | null }) => /^drawn mockup\b/i.test(photo.altText ?? "");
+/** A drawn mockup, by the catalog's alt text (app/lib/drawn-mockup.ts); Google's feed leaves these out. */
+export { isDrawnMockup };
 
 /**
  * The product's photo in this colour (as Stripe's page picks it), then its other photos in that colour,
