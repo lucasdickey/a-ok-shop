@@ -6,7 +6,7 @@
 
 **How the new titles were written.** Each opens with topic words that are true of that design, taken from what buyers searched in the 19 December study ("LLM", "machine learning", "AI agent", "AI safety", "cloud computing", "software engineer") or from the design's own subject ("corporate humor" for the executive ape), then the garment word Google needs, then the design's name or picture. No hype words, no sizes, no other company's or model's names, and every title is 63 characters or fewer with its longest colour (the feed's tests hold all titles to 70). "Unisex" is left out: the study found it rare among the listings Google names, and the gender field already says unisex. The brand is left out of these 15 titles; Google still gets it from the brand field.
 
-**How the 15 were chosen.** By a random draw with balance rules, not by hand, so that neither group starts ahead. The 51 pages were sorted by address and shuffled with a fixed seed (20261220); the first draw (the 60th) that met all of these rules was taken:
+**How the 15 were chosen.** By a random draw with balance rules, not by hand, so that neither group starts ahead. The 51 pages were sorted by address and shuffled (a Fisher-Yates shuffle driven by the mulberry32 random generator, seeded with 20261220), the first 15 forming a draw; the first draw that met all of these rules, the 60th, was taken. The script that made the draw, with its inputs, is `marketing/title-test-2026-12-20-draw.mjs`, beside this file: `node title-test-2026-12-20-draw.mjs` prints draw 60 and these 15 pages. The rules:
 
 - 3 of the 9 hoodie and sweatshirt pages (and so 12 of the 42 tee pages);
 - 3 of the 9 pages that got any showing from 16 to 20 December;
@@ -91,19 +91,19 @@ The Deepfake design is split across the groups: its tee (4 baseline showings) is
 
 ## When to read
 
-Google fetches the feed at 00:00 UTC each day. **Day 0 is the first 00:00 UTC fetch after the merge is deployed.** Merchant Center reports days in the account's own time zone and its counts lag a day or two, so take each read two days after its date, for the same range of days.
+Google fetches the feed at 00:00 UTC each day. **Day 0 is the first 00:00 UTC fetch after the merge is deployed: 21 December 2026.** The change was merged on 20 December at 12:45 UTC (pull request #390) and live on the shop from 12:46 UTC. Merchant Center reports days in the account's own time zone and its counts lag a day or two, so take each read two days after its date, for the same range of days.
 
 | Read | Date | Covers |
 |---|---|---|
-| 7-day read, which only reports | Day 0 + 9 days | Day 0 to day 6 |
-| 14-day read, which decides | Day 0 + 16 days | Day 0 to day 13 |
+| 7-day read, which only reports | 30 December 2026 (Day 0 + 9 days) | 21 to 27 December |
+| 14-day read, which decides | 6 January 2027 (Day 0 + 16 days) | 21 December 2026 to 3 January 2027 |
 
-Fill in the dates once merged. For example, a merge deployed on 21 December makes Day 0 22 December: the 7-day read covers 22 to 28 December and is taken on 31 December, and the 14-day read covers 22 December to 4 January and is taken on 7 January 2027. The second read lands before the paid ads planned for 19 to 31 January.
+The two extra days on each read allow for Merchant Center's lag. The 14-day read lands before the paid ads planned for 19 to 31 January.
 
 ## How to read
 
 1. In Merchant Center, read each item's free-listing showings and clicks for the window, as the 20 December read did, and add them up by page and then by group, using the two tables above. Count only these 51 pages: a product added during the test is in neither group.
-2. **Compare the group totals, not single items.** At this volume most items get no showing at all. Report for each group: showings, showings per 100 items, pages with any showing, and clicks. Showings bunch on a few pages (the Deepfake hoodie, a control, had 7 of the 23), so also give the totals without the single busiest page, and say if that changes the answer.
+2. **Compare the group totals, not single items.** At this volume most items get no showing at all. Report for each group: showings, showings per 100 items, pages with any showing, and clicks. Showings bunch on a few pages (the Deepfake hoodie, a control, had 7 of the 23), so also give the totals without the single busiest page: the one of the 51 with the most showings in the window, whichever group it is in, taken out of both groups' totals along with its items.
 3. **Changed titles go back through Google's review.** Report how many of the 270 test items are approved on each read. If more than 27 (10%) sat in review or were turned down for more than two days, extend the window by those days, for both groups, before deciding.
 4. If nothing changed, the test pages should get about 28% of all showings (their share of items; they had 26% in the baseline). The new titles have done better than chance only if their share is well above that. With a one-sided binomial test at 5%:
 
@@ -114,7 +114,9 @@ Fill in the dates once merged. For example, a merge deployed on 21 December make
 | 50 | 20 (40%) |
 | 100 | 37 (37%) |
 
-For any other total n, the threshold is `=BINOM.INV(n, 270/957, 0.95)+1` in a spreadsheet, which gives every row above. The test is set for one decision, at 14 days: the 7-day read reports the numbers but doesn't end the test or decide it, since deciding on an early look makes a chance result likelier.
+For any other total n, the threshold is `=BINOM.INV(n, 270/957, 0.95)+1` in a spreadsheet, which gives every row above.
+
+**The new titles win only if the bar is met twice:** with all 51 pages, and again with the single busiest page left out of both groups. For the second, n is the showings left, and the expected share is the test group's items divided by all items, both without that page's items: for example, without the Deepfake hoodie it is `=BINOM.INV(n, 270/932, 0.95)+1`, and without a test page of 28 items `=BINOM.INV(n, 242/929, 0.95)+1`. If the bar is met with all 51 pages but not without the busiest one, one page's burst carried the result, and the test can't decide. The test is set for one decision, at 14 days: the 7-day read reports the numbers but doesn't end the test or decide it, since deciding on an early look makes a chance result likelier.
 
 5. Fewer than 20 showings in all after 14 days means reach, not wording, is the limit, as the 19 December reports warned; then the test can't decide, and saying so is the result.
 6. Don't change any of the 51 titles during the 14 days. Anything else that changes in the feed in that time should be noted beside the read, since it reaches both groups.
