@@ -177,6 +177,43 @@ function paymentDashboardUrl(order: Order) {
 
 export type OwnerEmail = { subject: string; text: string; html: string };
 
+type Env = Record<string, string | undefined>;
+
+/** Where the owner's order emails go: ORDER_NOTIFICATION_EMAIL, one address or several split by commas. */
+export function ownerEmailRecipients(env: Env = process.env): string[] {
+  return (env.ORDER_NOTIFICATION_EMAIL ?? "")
+    .split(",")
+    .map((address) => address.trim())
+    .filter(Boolean);
+}
+
+/**
+ * The settings the owner's order emails still need (sendOwnerEmail in app/api/stripe/webhook/route.ts),
+ * by name only, never a value: none when they can be sent.
+ */
+export function missingOwnerEmailSettings(env: Env = process.env): string[] {
+  const missing: string[] = [];
+  if (!env.RESEND_API_KEY?.trim()) missing.push("RESEND_API_KEY");
+  if (ownerEmailRecipients(env).length === 0) missing.push("ORDER_NOTIFICATION_EMAIL");
+  return missing;
+}
+
+/**
+ * One plain line for the build log: whether the owner's order emails are set up, and if not, which
+ * settings are missing (names only). Without them, a paid order's webhook run fails before it can tell
+ * the owner, so Stripe retries it for up to three days; Printful gets the order either way.
+ */
+export function ownerEmailLine(env: Env = process.env): string {
+  const missing = missingOwnerEmailSettings(env);
+  if (missing.length === 0) {
+    return "Owner order emails (RESEND_API_KEY, ORDER_NOTIFICATION_EMAIL): set, so each paid order emails the owner what happened with Printful.";
+  }
+  return (
+    `Owner order emails: off, missing ${missing.join(" and ")}. Until that's fixed, the owner hears of no paid order: ` +
+    "each webhook run fails, Stripe retries it for up to 3 days, and only Stripe's own emails can tell anyone."
+  );
+}
+
 const CONFIRMED_STATUSES = new Set(["pending", "inprocess", "partial", "fulfilled"]);
 
 function formatTime(date: Date) {
