@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { buildGoogleFeedXml } from "@/app/lib/google-feed";
+import { isDrawnMockup, needsDrawnMockupBadge } from "@/app/lib/drawn-mockup";
 import savedRecord from "@/app/data/google-feed-photos.json";
 import {
   checkGoogleFeedPhotos,
@@ -96,24 +97,64 @@ test("the stamp check finds the stamp on the catalog's stamped drawn mockups, an
   assert.equal(await hasStamp(stamped), true);
 });
 
+test("a product card's \"Drawn mockup\" badge goes on exactly the drawings with no stamp painted in", async () => {
+  // app/lib/drawn-mockup.ts lists the stamped drawings by address; a wrong entry would leave a drawing unlabelled on
+  // its card, or label a stamped one twice.
+  const drawings = Array.from(
+    new Map(catalogImages.filter((image) => isDrawnMockup(image)).map((image) => [image.url, image])).values()
+  );
+  assert.ok(drawings.length >= 21, `${drawings.length} drawings`);
+  const wrong: string[] = [];
+  for (const image of drawings) {
+    if ((await hasStamp(photoFile(image.url))) === needsDrawnMockupBadge(image)) wrong.push(image.url);
+  }
+  assert.deepEqual(wrong, [], "stamped drawings are listed in app/lib/drawn-mockup.ts, unstamped ones are not");
+});
+
 test("the record of Google's feed photos matches every photo the feed sends", () => {
   assert.deepEqual(checkGoogleFeedPhotos("."), [], "run npm run google-feed-photos, then commit");
 });
 
+/**
+ * Google left the white Key Rotation tee's photo on "In progress" at its first new address (?v=4a5dbcdac171), so while
+ * its file is unchanged it has a second one: the next 12 characters of its hash.
+ */
+const REFETCHED = "/images/products/a-ok-key-rotation-tee-white.webp";
+const STUCK_HASH = "4a5dbcdac171d31865d7a04b29d077f07602b658df3c2d8883de693fe381a950";
+
+const feedPhotoLinks = () =>
+  Array.from(buildGoogleFeedXml().matchAll(/<g:(?:additional_)?image_link>([^<]+)<\/g:(?:additional_)?image_link>/g), (m) =>
+    m[1].replace(/&amp;/g, "&")
+  );
+
 test("in Google's XML, a replaced photo has a new address and every other photo its plain one", () => {
-  const xml = buildGoogleFeedXml();
-  const links = Array.from(xml.matchAll(/<g:(?:additional_)?image_link>([^<]+)<\/g:(?:additional_)?image_link>/g), (m) => m[1].replace(/&amp;/g, "&"));
+  const links = feedPhotoLinks();
   assert.ok(links.length > 0);
   for (const link of links) {
     const url = new URL(link);
     const hash = record.photos[url.pathname];
-    if (record.replaced.includes(url.pathname)) assert.equal(url.search, `?v=${hash.slice(0, 12)}`, link);
+    const version = hash === STUCK_HASH ? hash.slice(12, 24) : hash.slice(0, 12);
+    if (record.replaced.includes(url.pathname)) assert.equal(url.search, `?v=${version}`, link);
     else assert.equal(url.search, "", link);
   }
   // The Refusal tee's Green photo, a stamped drawn mockup until 15 Dec 2026, is one.
   const green = links.filter((link) => link.includes("/images/products/a-ok-refusal-tee-green.webp"));
   assert.ok(green.length >= 6, "each Refusal Green size shows its photo");
   for (const link of green) assert.match(link, /\?v=[0-9a-f]{12}$/);
+});
+
+test("the white Key Rotation tee's photo, stuck at Google under its first new address, goes with a second one", () => {
+  // Merchant Center showed "Missing image / In progress" for items …841 and …843 from the 19 Dec 2026 fetch to at least
+  // 20 Dec 01:07 UTC, with no warning, while 10 other photos given new addresses the same day showed within an hour.
+  const white = feedPhotoLinks().filter((link) => new URL(link).pathname === REFETCHED);
+  assert.ok(white.length >= 5, `${white.length} White items carry the photo`);
+  for (const link of white) {
+    assert.match(link, /\?v=[0-9a-f]{12}$/, "the same shape as every other new address");
+    assert.doesNotMatch(link, /\?v=4a5dbcdac171$/, "not the address Google left stuck");
+  }
+  // While the file is the one Google left stuck, that address is the next 12 characters of its hash. Once the picture
+  // is replaced, its new hash gives it the usual new address (checked for every photo in the test above).
+  if (record.photos[REFETCHED] === STUCK_HASH) for (const link of white) assert.ok(link.endsWith("?v=d31865d7a04b"), link);
 });
 
 test("the photos replaced on 13-14 Dec 2026, before the record began, go to Google with a new address", () => {

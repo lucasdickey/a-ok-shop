@@ -41,7 +41,8 @@ Each lists the products above as JSON, with only the sizes checkout sells.
 
 ## Tees
 
-- [A-OK Emergent Tee](https://a-ok.ai/products/a-ok-emergent-tee.md): $30.00; 2 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-emergent-tee
+- [A-OK Shape Mismatch Tee](https://a-ok.ai/products/a-ok-shape-mismatch-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-shape-mismatch-tee
+- [A-OK Emergent Tee](https://a-ok.ai/products/a-ok-emergent-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-emergent-tee
 - [A-OK Black Box Tee](https://a-ok.ai/products/a-ok-black-box-tee.md): $30.00; 2 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-black-box-tee
 - [A-OK Self-Replicating Tee](https://a-ok.ai/products/a-ok-self-replicating-tee.md): $30.00; 2 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-self-replicating-tee
 - [A-OK Backprop Tee](https://a-ok.ai/products/a-ok-backprop-tee.md): $30.00; 1 color; sizes S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-backprop-tee
