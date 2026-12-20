@@ -8,7 +8,8 @@ import { getAnalyticsId } from "@/app/lib/analytics";
 import { cartOfferField } from "@/app/lib/cap-offer";
 import { isDryRun } from "@/app/lib/checkout-labels";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, cartTotal, formatCents, toCents } from "@/app/lib/free-shipping";
-import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
+import { SHIPPING_COUNTRIES, cartShipsNothing } from "@/app/lib/shipping";
+import { cartLineHandle } from "@/app/lib/monthly-deal";
 import { chooseSize } from "@/app/lib/sizes";
 import { getSourceTag } from "@/app/lib/source-tag";
 import { isUsOnly } from "@/app/lib/us-only";
@@ -99,7 +100,8 @@ function cartView({ cart, subtotal, setSaving }: Pick<ReturnType<typeof useCart>
     line_total: Math.round(item.price * item.quantity * 100) / 100,
   }));
   // begin_checkout has no express, so the total is with standard shipping, as checkout charges it (app/lib/free-shipping.ts).
-  const totals = cartTotal(toCents(subtotal));
+  // A cart of downloads alone pays none (app/lib/shipping.ts, cartShipsNothing).
+  const totals = cartTotal(toCents(subtotal), cartShipsNothing(cart.map((item) => cartLineHandle(item))) ? 0 : undefined);
   const shippingNote = `The total is what checkout charges with standard shipping to the US or Canada: ${formatCents(FLAT_SHIPPING_CENTS)}, free on orders from ${formatCents(FREE_SHIPPING_THRESHOLD_CENTS)}. A promotion code, if the shopper has one, is entered on Stripe's page.`;
   return {
     items,

@@ -4,12 +4,17 @@ import { findCatalogVariant, getAllProducts, isSameId, type SimpleProduct } from
 import type { CheckoutLabels } from "@/app/lib/checkout-labels";
 import { createBrandedCheckoutSession } from "@/app/lib/checkout-branding";
 import {
+  DOWNLOAD_CHECKOUT_NOTE,
+  DOWNLOAD_COUNTRY_NOTE,
+  DOWNLOAD_SHOP_ONLY_NOTE,
   EXPRESS_COUNTRY,
   EXPRESS_SPEED,
   SHIPPING_COUNTRIES,
   SHIPPING_SPEED_KEY,
   expressShippingCents,
+  normaliseCountry,
   regionName,
+  shipsNothing,
   shipsTo,
   type ShippingCountry,
 } from "@/app/lib/shipping";
@@ -38,6 +43,13 @@ import { setKindOf } from "@/app/lib/sets-server";
  * one country only. An express checkout takes US addresses only, offers the express rate alone, and
  * turns on Stripe's own phone field, which Stripe requires; Printful's express needs a phone number.
  * Every other checkout offers standard shipping alone, with no phone field.
+ *
+ * A download (a product tagged "digital": shipsNothing) ships nothing, so it is left out of where the
+ * order ships, express and its price. A cart of downloads alone pays no shipping, and Stripe asks for a
+ * billing address instead of a shipping one; the buyer gets the file from the thank-you page
+ * (app/lib/downloads.ts). Downloads are sold only to visitors in the US and Canada, through the shop's
+ * own checkout, which passes `buyerCountry`; the AI-agent and monthly-deal checkouts don't, so they
+ * refuse them. A download counts toward the free-shipping subtotal, as the Terms' "item subtotal" says.
  */
 
 const MAX_QUANTITY_PER_ITEM = 20;
@@ -200,8 +212,15 @@ export type CheckoutOptions = {
   /**
    * Offer the optional gift note on Stripe's page (app/lib/gift-message.ts), printed on Printful's
    * packing slip. For checkouts a person fills in; off for the agent API, whose callers don't type one.
+   * Never on a cart of downloads alone: there is no packing slip.
    */
   giftMessage?: boolean;
+  /**
+   * The visitor's country, from their browser (checkout-labels.ts, visitorCountry), or null when unknown.
+   * A cart with a download opens only when it is the US or Canada. Leave it out where no person's browser
+   * is behind the call (the AI-agent and monthly-deal checkouts): a cart with a download is then refused.
+   */
+  buyerCountry?: string | null;
 };
 
 export type ServerPricedLine = {
@@ -238,6 +257,13 @@ export type PricedCart = {
   express: boolean;
   /** What express costs for this cart (app/lib/shipping.ts, expressShippingCents); 0 where it isn't offered. */
   expressCents: number;
+  /** How many download items the cart holds (shipsNothing): nothing is printed or shipped for them. */
+  downloads: number;
+  /**
+   * True for a cart of downloads alone: no shipping charge, no shipping address and no express.
+   * `shippingCountries` is then where the buyer may be (the US and Canada), not where anything goes.
+   */
+  downloadsOnly: boolean;
 };
 
 /**
@@ -292,6 +318,10 @@ export function priceStoreCart(
   const resolvedLines: Array<Resolved & { unitAmount: number; quantity: number }> = [];
   // Each line's garment type and count, for the express price.
   const pieces: Array<{ productType?: string; quantity: number }> = [];
+  // Download items ship nothing: they stay out of `shipping` and `pieces`, so where the order goes and
+  // what express costs are decided by the printed items alone.
+  let downloads = 0;
+  const downloadTitles: string[] = [];
 
   for (const item of items) {
     const resolved = resolveVariant(products, item);
@@ -324,11 +354,16 @@ export function priceStoreCart(
   resolvedLines.forEach(({ product, variant, size: resolvedSize, unitAmount, quantity }, index) => {
     const size = resolvedSize || "";
     const variantColor = getOption(variant, "color");
-    // The size Printful will make: some sizes reach Canada in time only in some colors (app/lib/us-only.ts).
-    shipping.push({ handle: product.handle, color: variantColor, size, title: product.title });
-    pieces.push({ productType: product.productType, quantity });
-    if (isUsOnly(product.handle, variantColor, size)) {
-      usOnlyItems.push(usOnlyLineName(product.title, product.handle, variantColor, size));
+    if (shipsNothing(product)) {
+      downloads += quantity;
+      downloadTitles.push(product.title);
+    } else {
+      // The size Printful will make: some sizes reach Canada in time only in some colors (app/lib/us-only.ts).
+      shipping.push({ handle: product.handle, color: variantColor, size, title: product.title });
+      pieces.push({ productType: product.productType, quantity });
+      if (isUsOnly(product.handle, variantColor, size)) {
+        usOnlyItems.push(usOnlyLineName(product.title, product.handle, variantColor, size));
+      }
     }
 
     const line = (unit: number, count: number): Stripe.Checkout.SessionCreateParams.LineItem => ({
@@ -379,10 +414,14 @@ export function priceStoreCart(
 
   if (shipTo) {
     // An order for one European country: every line must be one that may go there, by the product and
-    // color resolved here (never the client's word), and it pays that country's shipping.
-    const refused = shipping
-      .filter((line) => !shipsToEurope(shipTo, line.handle, line.color))
-      .map((line) => (line.color ? `${line.title} in ${line.color}` : line.title));
+    // color resolved here (never the client's word), and it pays that country's shipping. Downloads are
+    // sold in the US and Canada only, so none may go either.
+    const refused = [
+      ...shipping
+        .filter((line) => !shipsToEurope(shipTo, line.handle, line.color))
+        .map((line) => (line.color ? `${line.title} in ${line.color}` : line.title)),
+      ...downloadTitles,
+    ];
     if (refused.length > 0) return { error: europeNote(shipTo, refused) };
     return {
       lineItems,
@@ -394,6 +433,25 @@ export function priceStoreCart(
       setSavingCents,
       express: false,
       expressCents: 0,
+      downloads: 0,
+      downloadsOnly: false,
+    };
+  }
+
+  if (shipping.length === 0) {
+    // Downloads alone: nothing to ship, so no shipping charge and no express.
+    return {
+      lineItems,
+      subtotalCents,
+      shippingCents: 0,
+      shippingCountries: [...SHIPPING_COUNTRIES],
+      usOnlyItems: [],
+      setItems,
+      setSavingCents,
+      express: false,
+      expressCents: 0,
+      downloads,
+      downloadsOnly: true,
     };
   }
 
@@ -412,6 +470,8 @@ export function priceStoreCart(
     setSavingCents,
     express,
     expressCents: express ? expressShippingCents(pieces) : 0,
+    downloads,
+    downloadsOnly: false,
   };
 }
 
@@ -534,6 +594,21 @@ function lineVariantId(line: Stripe.Checkout.SessionCreateParams.LineItem): stri
   return typeof id === "string" ? id : "";
 }
 
+/** A cart of downloads alone ships nothing: Stripe asks for the billing address in place of a shipping one. */
+const DOWNLOADS_ONLY_ADDRESS: Partial<Stripe.Checkout.SessionCreateParams> = { billing_address_collection: "required" };
+
+/**
+ * Why a cart with downloads can't check out here, or null when it can (or holds none): downloads are
+ * sold only through the shop's own checkout (`buyerCountry` given), to visitors in the US and Canada.
+ * An unknown country is refused too.
+ */
+export function downloadCountryError(downloads: number, buyerCountry: string | null | undefined): string | null {
+  if (downloads === 0) return null;
+  if (buyerCountry === undefined) return DOWNLOAD_SHOP_ONLY_NOTE;
+  const country = normaliseCountry(buyerCountry);
+  return country && (SHIPPING_COUNTRIES as readonly string[]).includes(country) ? null : DOWNLOAD_COUNTRY_NOTE;
+}
+
 /**
  * Prices the cart from the server-side catalog (never from the client) and creates the
  * Stripe Checkout Session, or hands back the visitor's open one for the same cart (see
@@ -549,7 +624,9 @@ export async function createStoreCheckoutSession(
 
   const priced = priceStoreCart(items, options.serverPricedLines, options.shipTo, options.baseUrl);
   if ("error" in priced) return priced;
-  const { lineItems, shippingCents, shippingCountries, usOnlyItems, express, expressCents } = priced;
+  const { lineItems, shippingCents, shippingCountries, usOnlyItems, express, expressCents, downloadsOnly } = priced;
+  const downloadRefusal = downloadCountryError(priced.downloads, options.buyerCountry);
+  if (downloadRefusal) return { error: downloadRefusal };
   // Express, as chosen in the cart, and only for a cart that can go express.
   if (options.express && !express) {
     return { error: "Express isn't offered for this order. Untick Express in your cart to check out with standard shipping." };
@@ -560,7 +637,7 @@ export async function createStoreCheckoutSession(
   // is sent (checkoutPlacingDays, app/lib/placing-days.ts). The delivery note and the express estimate
   // both count it, so neither promises fewer days than the order takes.
   const placingDays = checkoutPlacingDays(lineItems.map(lineVariantId), expressOrder);
-  const customFields = [...(options.giftMessage ? [giftMessageField()] : [])];
+  const customFields = [...(options.giftMessage && !downloadsOnly ? [giftMessageField()] : [])];
   const addressNote = expressOrder
     ? `Express ships to US addresses only.${
         (shippingCountries as readonly string[]).includes("CA") ? " To send this order to Canada, go back to your cart and untick Express." : ""
@@ -569,20 +646,15 @@ export async function createStoreCheckoutSession(
       ? usOnlyNote(usOnlyItems)
       : null;
 
-  const params: Stripe.Checkout.SessionCreateParams = {
-    line_items: lineItems,
-    mode: "payment",
-    success_url:
-      options.successUrl || `${options.baseUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: options.cancelUrl || `${options.baseUrl}/products`,
-    // Stripe's address form offers only these countries, so a cart with a US-only color
-    // can't be sent to Canada, an express order goes to the US alone, and an order priced for a
-    // European country can't go anywhere else, whatever the browser said.
+  // Stripe's address form offers only these countries, so a cart with a US-only color can't be sent to
+  // Canada, an express order goes to the US alone, and an order priced for a European country can't go
+  // anywhere else, whatever the browser said. One rate: express where the cart chose it, else standard.
+  // The express estimate counts the wait to place the order, as every stated time does. A cart of
+  // downloads alone has neither: Stripe asks for the billing address instead.
+  const shippingParams = (): Partial<Stripe.Checkout.SessionCreateParams> => ({
     shipping_address_collection: {
       allowed_countries: expressOrder ? [EXPRESS_COUNTRY] : [...shippingCountries],
     },
-    // One rate: express where the cart chose it, else standard. The express estimate counts the wait
-    // to place the order, as every stated time does.
     shipping_options: [
       expressOrder
         ? {
@@ -605,6 +677,15 @@ export async function createStoreCheckoutSession(
             },
           },
     ],
+  });
+
+  const params: Stripe.Checkout.SessionCreateParams = {
+    line_items: lineItems,
+    mode: "payment",
+    success_url:
+      options.successUrl || `${options.baseUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: options.cancelUrl || `${options.baseUrl}/products`,
+    ...(downloadsOnly ? DOWNLOADS_ONLY_ADDRESS : shippingParams()),
     // Stripe's own phone field, which it requires, on express orders only: Printful's express needs a
     // phone number. Standard buyers aren't asked.
     ...(expressOrder && { phone_number_collection: { enabled: true } }),
@@ -636,7 +717,8 @@ export async function createStoreCheckoutSession(
         // A US-only cart reads the US time alone: nothing about Canada, where it can't go; a
         // European order reads its own country's time; an express order, the express time. The wait
         // to place the order drops out only when this cart can reach Printful with nobody placing it.
-        message: checkoutDeliveryNote(placingDays, shippingCountries, expressOrder),
+        // A cart of downloads alone has nothing to deliver: the line says where the link comes.
+        message: downloadsOnly ? DOWNLOAD_CHECKOUT_NOTE : checkoutDeliveryNote(placingDays, shippingCountries, expressOrder),
       },
     },
   };

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { MetadataRoute } from "next";
+import { BUILDERS_PAGE_PATH } from "@/app/lib/agent-builders-page";
 import { AGENT_SHIRTS_PATH, agentShirtsSections } from "@/app/lib/agent-shirts";
 import { getAllProducts } from "@/app/lib/catalog";
 import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
@@ -128,10 +129,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...LIST_PAGES.map((page) => ({ url: `${SITE_URL}${page.path}`, lastModified: listPageLastModified(page.path, page.sections()) })),
     { url: `${SITE_URL}/team-orders` },
     { url: `${SITE_URL}/agents` },
+    { url: `${SITE_URL}${BUILDERS_PAGE_PATH}` },
     { url: `${SITE_URL}/chaos-monkeys`, lastModified: latestMonkey },
     { url: `${SITE_URL}/game` },
     { url: `${SITE_URL}/press` },
     { url: `${SITE_URL}${WALLPAPERS_PATH}`, lastModified: WALLPAPERS_CHANGED.day },
+    { url: `${SITE_URL}/contact` },
     { url: `${SITE_URL}/shipping` },
     { url: `${SITE_URL}/returns` },
     { url: `${SITE_URL}/terms` },
