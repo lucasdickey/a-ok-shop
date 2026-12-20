@@ -7,7 +7,7 @@ The person chooses and pays. You find, explain and open the checkout.
 ## 1. Find a few options
 
 - Every product with its price: https://a-ok.ai/llms.txt
-- One product's colors, sizes, photos and variant IDs: add `.md` to its address, for example https://a-ok.ai/products/a-ok-black-box-tee.md
+- One product's colors, sizes, photos and variant IDs: add `.md` to its address, for example https://a-ok.ai/products/a-ok-shape-mismatch-tee.md
 - All of it as JSON: https://a-ok.ai/api/feed/products.json
 - One line per color and size on sale, in OpenAI's product feed format: https://a-ok.ai/api/feed/chatgpt.jsonl
 
@@ -37,7 +37,7 @@ Open https://a-ok.ai/products?src=agents (the tag in the address counts the orde
 
 ## If you can only read pages
 
-If you can't send the request above or use a browser, do steps 1 and 2, then give the person the product's web page with the tag, for example https://a-ok.ai/products/a-ok-black-box-tee?src=agents, and the color and size they chose. They check out there. Don't make up a checkout link: only the request in step 4 opens one.
+If you can't send the request above or use a browser, do steps 1 and 2, then give the person the product's web page with the tag, for example https://a-ok.ai/products/a-ok-shape-mismatch-tee?src=agents, and the color and size they chose. They check out there. Don't make up a checkout link: only the request in step 4 opens one.
 
 ## Tell the person before they pay
 

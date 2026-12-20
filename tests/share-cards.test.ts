@@ -13,6 +13,7 @@ import { SITE_URL } from "@/app/lib/site";
 import { isUsOnly } from "@/app/lib/us-only";
 import { LAUNCH_LINKS, pathOf } from "@/scripts/launch-links";
 import { readPublicPhoto, sharePhotoChanged, sharePhotoHash } from "@/scripts/share-photo-hash";
+import { PAGE_CARD_RECORDS, PAGE_CARDS, pageCardChanged } from "@/scripts/share-page-cards";
 
 // A shared link to the shop should unfold into a card: a picture that loads, at its stated
 // size, with a title and a description. These tests read the catalog, the cards' record and
@@ -116,6 +117,33 @@ test("a photo replaced under the same file name makes its card out of date", () 
   assert.equal(sharePhotoChanged(card, () => replaced), true);
   // A record drawn before fingerprints were kept counts as out of date too.
   assert.equal(sharePhotoChanged({ photo: card.photo }), true);
+});
+
+test("every page card is drawn from its page's words and photo as they are now", () => {
+  // Out of date: other words, another photo path, or the same path with other bytes in the file.
+  // On 18 Dec four topic page cards were found stale this way: photos replaced, pages renamed.
+  const stale = PAGE_CARDS.filter((card) => pageCardChanged(card, PAGE_CARD_RECORDS[card.id])).map((card) => card.id);
+  assert.deepEqual(stale, [], `Run "npm run share-cards -- ${stale.join(" ")}" to draw these cards`);
+  for (const card of PAGE_CARDS) assertPictureLoads({ url: card.file, ...SHARE_CARD_SIZE }, `${card.id} page card`);
+  assert.equal(new Set(PAGE_CARDS.map((card) => card.file)).size, PAGE_CARDS.length, "two page cards share a file");
+});
+
+test("a page card's replaced photo or changed words make it out of date", () => {
+  const card = PAGE_CARDS.find((c) => c.id === "gift-guide")!;
+  const record = PAGE_CARD_RECORDS[card.id];
+  assert.equal(pageCardChanged(card, record), false, "the gift guide's card should be current today");
+  // The same path, now holding other bytes.
+  const replaced = Buffer.from(readPublicPhoto(card.photo));
+  replaced[replaced.length - 1] ^= 0xff;
+  assert.equal(pageCardChanged(card, record, () => replaced), true);
+  // Any word drawn on it, as when a page is renamed.
+  assert.equal(pageCardChanged({ ...card, kind: "Gifts" }, record), true);
+  assert.equal(pageCardChanged({ ...card, line: `${card.line}!` }, record), true);
+  assert.equal(pageCardChanged({ ...card, slipTop: [card.slipTop[0], "a-ok.ai/gifts"] }, record), true);
+  assert.equal(pageCardChanged({ ...card, fit: "cover" }, record), true);
+  // Another photo, or no record at all.
+  assert.equal(pageCardChanged({ ...card, photo: "/images/products/a-ok-temperature-zero-tee-black.webp" }, record), true);
+  assert.equal(pageCardChanged(card, undefined), true);
 });
 
 test("a card drawn before a change of sizes on sale is never shown", () => {

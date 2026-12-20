@@ -12,7 +12,8 @@ import {
 import { newsletterStorageAvailable, recordConsent } from "@/app/lib/newsletter-store";
 
 // Mailing-list sign-up from the site's own form (components/NewsletterSignup.tsx).
-// Body: { email, consent: true, source: "footer" | "checkout_success", page: "/products", hp: "" }
+// Body: { email, consent: true, source: "footer" | "checkout_success" | "wallpapers" | "press", page: "/products", hp: "" }
+// Any other source, Stripe's included, is stored as "footer".
 export const dynamic = "force-dynamic";
 
 const SIGNUPS_PER_IP_PER_HOUR = 5;
