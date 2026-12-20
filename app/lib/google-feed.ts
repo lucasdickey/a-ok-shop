@@ -179,9 +179,37 @@ function designName(product: SimpleProduct): string {
 }
 
 /**
+ * The title test of 20 December 2026 (marketing/title-test-2026-12-20.md): 15 of the feed's 51 products, drawn
+ * at random with balance rules, open their Google title with the words buyers search for that are true of the
+ * design, then the garment, then the design, instead of with the brand, which Google reads as the phrase "a ok".
+ * The other 36 keep the title googleTitle builds below, as the control. Each value is the title before the colour,
+ * which googleTitle adds as for every product; the brand stays in the item's brand attribute. Google's free listings
+ * showings for the two groups are compared 7 and 14 days after this goes live, and the 14-day read decides whether
+ * this form goes to every product or this table goes. tests/google-feed.test.ts holds both groups to Google's rules.
+ */
+export const TITLE_TEST: Readonly<Record<string, string>> = {
+  "a-ok-baby-ape-little-operator": "Tech Graphic Adult T-Shirt, Baby Ape Little Operator",
+  "a-ok-deepfake-tee": "Deepfake AI Joke T-Shirt, Ape Holding a Mask of Himself",
+  "a-ok-drift-hoodie": "Machine Learning Joke Hoodie, Model Drift Ape",
+  "a-ok-drift-tee": "Machine Learning Joke T-Shirt, Data Drift Ape",
+  "a-ok-for-america": "Corporate Humor Hoodie, Executive Ape in a Suit",
+  "a-ok-insert-token-tee": "LLM Joke Pixel Art T-Shirt, Insert Token Ape",
+  "a-ok-out-of-distribution-tee": "Machine Learning 8-Bit T-Shirt, Out of Distribution",
+  "a-ok-recursive-monk-tee": "AI Agent Joke Hoodie, Recursive Monk Meditating Apes",
+  "a-ok-refusal-tee": "AI Safety Pixel Art T-Shirt, Refusal Shield Ape",
+  "a-ok-resharded-tee": "Software Engineer Joke T-Shirt, Resharded Ape",
+  "a-ok-serverless-tee": "Cloud Computing Joke T-Shirt, Serverless Ape Diagram",
+  "a-ok-sovereign-tee": "Sovereign AI T-Shirt, Crowned Ape on a Server Rack",
+  "a-ok-transformer-unit-exploded-view-tee": "AI Exploded View Diagram T-Shirt, Transformer Unit Ape",
+  "a-ok-world-model-tee": "Generative AI Pixel Art T-Shirt, World Model Ape",
+  "mixture-of-apes-finetuned-personalities-tee": "LLM Joke T-Shirt, Mixture of Experts Ape Lineup",
+};
+
+/**
  * The title Google's feed gives an item, which Google matches shopping searches on: brand, design, what the
  * item is, a short descriptive phrase where the catalog's SEO title gives one, then the colour. Never a size
- * (the size attribute carries it), and nothing the catalog doesn't say.
+ * (the size attribute carries it), and nothing the catalog doesn't say. A product in the title test (TITLE_TEST,
+ * above) gets its test title and the colour instead.
  *
  * Built from the SEO title ("A-OK Glitched Vectors Tee | Glitch Art AI Satire T-Shirt" → "A-OK Glitched
  * Vectors T-Shirt, Glitch Art AI Satire, Black"): its first part that names the product's own garment, and no
@@ -190,6 +218,8 @@ function designName(product: SimpleProduct): string {
  * Google's 150 characters. The ChatGPT feed keeps the plain item title.
  */
 export function googleTitle(product: SimpleProduct, color?: string): string {
+  const test = Object.hasOwn(TITLE_TEST, product.handle) ? TITLE_TEST[product.handle] : undefined;
+  if (test) return [test, color].filter(Boolean).join(", ").slice(0, 150);
   const garment = garmentOf(product);
   const parts = (product.seo?.title ?? "")
     .split("|")
