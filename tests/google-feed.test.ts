@@ -23,6 +23,7 @@ import {
   isDrawnMockup,
   MIN_PHOTO_PX,
   ONE_SIZE,
+  TITLE_TEST,
   type GoogleFeedItem,
 } from "@/app/lib/google-feed";
 import { MAKERS } from "@/app/lib/product-questions";
@@ -341,7 +342,13 @@ test("every Google title says what the item is, within Google's title rules", ()
     const product = productOf(item)!;
     assert.ok(title.length > 0 && title.length <= 150, `${title}: fits 150 characters`);
     assert.ok(title.length <= 70, `${title}: the part Google shows carries the whole title`);
-    assert.ok(title.startsWith("A-OK "), `${title}: brand first`);
+    if (Object.hasOwn(TITLE_TEST, product.handle)) {
+      // The title test's 15 products open with buyers' words, and the brand attribute carries the brand.
+      assert.ok(title.startsWith(`${TITLE_TEST[product.handle]}, `), `${title}: its test title`);
+      assert.doesNotMatch(title, /\bA-OK\b/, `${title}: no brand in a test title`);
+    } else {
+      assert.ok(title.startsWith("A-OK "), `${title}: brand first`);
+    }
     const garment = garmentFor(product.productType);
     assert.ok(garment, `${product.productType} has a garment word`);
     assert.match(title, new RegExp(`\\b${garment}\\b`), `${title}: says it is a ${garment}`);
@@ -379,7 +386,7 @@ test("Google titles come from the catalog's SEO titles", () => {
   };
   const examples: Array<[string, string, string]> = [
     // A product title with a dash and no brand: the SEO title's head and phrase replace it.
-    ["mixture-of-apes-finetuned-personalities-tee", "Yellow", "A-OK Mixture of Apes T-Shirt, Mixture of Experts Satire, Yellow"],
+    ["hallucination-club-inference-error-edition", "Green", "A-OK Hallucination Club v0.0 T-Shirt, Inference Error, Green"],
     // An adult tee with a baby-ape graphic says "Adult", so it doesn't read as a baby's shirt.
     ["a-ok-baby-ape-little-operator", "White", "A-OK Little Operator Adult T-Shirt, Baby Ape Graphic, White"],
     ["a-ok-the-typewriter", "Black", "A-OK Hallucinated Keystrokes T-Shirt, Typewriter AI Satire, Black"],
@@ -389,9 +396,29 @@ test("Google titles come from the catalog's SEO titles", () => {
     ["a-ok-escape-key-hoodie", "Black", "A-OK Escape Key Hoodie, AI Satire, Black"],
     ["a-ok-cap", "Khaki", "A-OK Cap, Embroidered Washed Cotton, Khaki"],
   ];
-  for (const [handle, color, expected] of examples) assert.equal(googleTitle(product(handle), color), expected, handle);
+  // The title the SEO title builds, as the title test's 36 controls get it; a tested product's own is in TITLE_TEST.
+  const built = (handle: string, color?: string) => googleTitle({ ...product(handle), handle: `${handle}-control` }, color);
+  for (const [handle, color, expected] of examples) assert.equal(built(handle, color), expected, handle);
+  assert.match(googleTitle(product("a-ok-baby-ape-little-operator"), "White"), /\bAdult T-Shirt\b/, "the tested baby-ape tee says Adult too");
   // A product sold in one colour only has no colour to add.
   assert.equal(googleTitle(product("a-ok-the-typewriter")), "A-OK Hallucinated Keystrokes T-Shirt, Typewriter AI Satire");
+});
+
+test("the title test changes the Google titles of 15 of the feed's products and no other", () => {
+  const handles = new Set(items.map((item) => productOf(item)!.handle));
+  const tested = Object.keys(TITLE_TEST);
+  assert.equal(tested.length, 15);
+  for (const handle of tested) assert.ok(handles.has(handle), `${handle}: a product in the feed`);
+  // A tested product keeps its control title everywhere but its Google title: the plain title is the catalog's.
+  const product = getAllProducts().find((candidate) => candidate.handle === "mixture-of-apes-finetuned-personalities-tee")!;
+  assert.equal(googleTitle(product, "Yellow"), "LLM Joke T-Shirt, Mixture of Experts Ape Lineup, Yellow");
+  assert.equal(
+    googleTitle({ ...product, handle: "not-in-the-test" }, "Yellow"),
+    "A-OK Mixture of Apes T-Shirt, Mixture of Experts Satire, Yellow"
+  );
+  for (const item of items) {
+    if (!(Object.hasOwn(TITLE_TEST, productOf(item)!.handle))) assert.ok(item.googleTitle.startsWith("A-OK "), item.googleTitle);
+  }
 });
 
 test("a product with no usable SEO title gets brand, name, garment and colour", () => {
