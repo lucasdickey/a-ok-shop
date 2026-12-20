@@ -175,6 +175,10 @@
     "day": "2026-12-14",
     "fingerprint": "b42f4f8ce16d"
   },
+  "a-ok-shape-mismatch-tee": {
+    "day": "2026-12-20",
+    "fingerprint": "bc89a52d40e7"
+  },
   "a-ok-sharded-tee": {
     "day": "2026-12-14",
     "fingerprint": "87b7efb30108"
