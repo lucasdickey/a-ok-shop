@@ -171,7 +171,7 @@ The storefront now exposes a draft implementation of the Agentic Commerce Protoc
 | `/api/acp/checkout` | `POST` | Creates a Stripe Checkout Session from ACP cart items (variant ID, quantity, size and color) and returns the hosted checkout URL, where the shopper enters shipping and payment. With `"dry_run": true` it returns a quote and creates nothing. |
 | `/api/acp/webhook` | `POST` | Mirrors the existing Stripe webhook handler for ACP checkout lifecycle events. |
 
-All POST endpoints accept an optional `Idempotency-Key` header which is forwarded to Stripe to guarantee safe retries.
+`POST /api/acp/checkout` accepts an optional `Idempotency-Key` header, passed to Stripe as the checkout session's idempotency key: the same request with the same key returns the same session (Stripe keeps keys for at least 24 hours). It is ignored with `dry_run`. The machine-payment purchase (`/api/mpp/purchase`) ignores the header; a retry with the same payment request is charged once.
 
 ### CORS Configuration
 
