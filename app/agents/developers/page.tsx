@@ -10,6 +10,7 @@ import {
   CHECKED_LOCALLY,
   NOT_SEEN_YET,
   PURCHASE_URL,
+  TERMINAL_TRY,
   challengeBodyExcerpt,
   curlPost,
   dryRunExcerpt,
@@ -61,6 +62,9 @@ export default function AgentBuildersPage() {
         </p>
         <p className="mt-4 max-w-xl text-lg leading-relaxed">
           The smallest real purchase is the {item.title}, {item.price}, sold to agents only.
+        </p>
+        <p className="mt-4 max-w-xl text-lg leading-relaxed">
+          Try: <code>{TERMINAL_TRY}</code> for the whole catalog as plain text.
         </p>
       </header>
 
