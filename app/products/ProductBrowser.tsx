@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import type { CardProduct } from "@/app/lib/card-product";
 import ProductCard from "@/app/components/product/ProductCard";
 import { pickTileColors } from "@/app/lib/tileColors";
-import { CATEGORY_FILTERS } from "./categories";
+import { CATEGORY_FILTERS, categoryPageTitle } from "./categories";
 
 const DELETE_MS = 28;
 const TYPE_MS = 45;
@@ -88,6 +88,11 @@ export default function ProductBrowser({
   const visible = ids ? products.filter((product) => ids.includes(product.id)) : products;
   const tileColors = pickTileColors(visible, tileSeed);
   const lineItems = `${visible.length} line ${visible.length === 1 ? "item" : "items"}`;
+
+  // A switch in place (below) loads no page, so the server's tab title would stay the last category's: name this one.
+  useEffect(() => {
+    document.title = categoryPageTitle(category);
+  }, [category]);
 
   // Switch categories in place: update the address (so back, sharing and new tabs work)
   // without reloading the page, so the title and cards can animate.

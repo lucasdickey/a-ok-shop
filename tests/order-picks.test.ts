@@ -133,8 +133,9 @@ test("an order shipping outside the US never gets a pick, or a pick's colour, th
     "US orders may get US-only picks"
   );
   // And one named case: the Hallucinated Keystrokes tee's US picks include the US-only embroidered cap. The
-  // Self-Replicating and Black Box tees (18 December 2026), the Emergent tee (19 December 2026) and the long-sleeve
-  // tees each tie the cap on colour and win as the newer, so the cap's case is checked on the catalog without them.
+  // Self-Replicating and Black Box tees (18 December 2026), the Emergent tee (19 December 2026), the Shape Mismatch
+  // tee (20 December 2026) and the long-sleeve tees each tie the cap on colour and win as the newer, so the cap's
+  // case is checked on the catalog without them.
   const keystrokes = [byHandle("a-ok-the-typewriter")];
   const newerTees = new Set([
     "a-ok-self-replicating-tee",
@@ -143,6 +144,7 @@ test("an order shipping outside the US never gets a pick, or a pick's colour, th
     "a-ok-deepfake-long-sleeve-tee",
     "a-ok-long-context-long-sleeve-tee",
     "a-ok-long-running-long-sleeve-tee",
+    "a-ok-shape-mismatch-tee",
   ]);
   const withoutNewerTees = catalog.filter((product) => !newerTees.has(product.handle));
   assert.ok(

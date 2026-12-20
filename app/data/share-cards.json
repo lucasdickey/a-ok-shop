@@ -586,6 +586,17 @@
       "photoHash": "1cbc378dd90d706a",
       "sizes": "XS–2XL"
     },
+    "a-ok-shape-mismatch-tee": {
+      "file": "/images/share/a-ok-shape-mismatch-tee.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Shape Mismatch",
+      "line": "",
+      "price": "$30",
+      "photo": "/images/products/a-ok-shape-mismatch-tee-black.webp",
+      "photoHash": "fc9bbaac1fce7ffa",
+      "sizes": "XS–2XL"
+    },
     "a-ok-sharded-tee": {
       "file": "/images/share/a-ok-sharded-tee.jpg",
       "width": 1200,
