@@ -24,7 +24,8 @@ export type CapOfferProduct = {
   title: string;
   /** One cap, in cents. */
   priceCents: number;
-  variants: Array<{ id: string; color: string; image: string }>;
+  /** Each colour on sale, with its picture and that picture's alt text (which marks a drawn mockup). */
+  variants: Array<{ id: string; color: string; image: string; imageAlt?: string }>;
 };
 
 /**

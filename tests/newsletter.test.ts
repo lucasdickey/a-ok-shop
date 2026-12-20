@@ -24,6 +24,8 @@ test("emails are trimmed and lower-cased; junk is refused", () => {
 test("only known sources count", () => {
   assert.ok(isSignupSource("footer"));
   assert.ok(isSignupSource("checkout_success"));
+  assert.ok(isSignupSource("wallpapers"));
+  assert.ok(isSignupSource("press"));
   assert.equal(isSignupSource("popup"), false);
 });
 

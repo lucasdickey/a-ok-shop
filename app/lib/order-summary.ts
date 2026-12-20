@@ -8,6 +8,7 @@ import { placingBusinessDays } from "@/app/lib/placing-days";
 import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
 import { EUROPE_COUNTRIES } from "@/app/lib/europe";
 import type { DeliveryCountry } from "@/app/lib/delivery-time";
+import { cartDownloads, cartDownloadsOnly, downloadLink, downloadLinkSecret } from "@/app/lib/downloads";
 
 /*
  * What the monthly-deal thank-you page (app/monthly-deals/success/page.tsx) shows about an order,
@@ -17,7 +18,12 @@ import type { DeliveryCountry } from "@/app/lib/delivery-time";
  * ship to (so the page names the US time alone for a US-only order). Never the buyer's name, email,
  * phone or address: Stripe's own receipt carries those. It is built field by field, so nothing
  * else from the Stripe order can slip through, and only for a Checkout Session that is paid and not
- * refunded in full or cancelled (the same rule as the gift card, app/lib/gift-card.ts).
+ * refunded in full or cancelled (the same rule as the gift card, app/lib/gift-card.ts). An order a code
+ * brought to $0 counts as paid: Stripe marks it "no payment required".
+ *
+ * For an order holding a download (app/lib/downloads.ts), the answer adds a fresh download link for each,
+ * good for an hour and only for that order's file: the shop's thank-you page shows them as its Download
+ * buttons. Whoever has the order reference can download the file, as with any download shop.
  */
 
 export type OrderSummaryLine = {
@@ -43,7 +49,16 @@ export type OrderSummary = {
   shipsTo: DeliveryCountry[];
   /** Business days to allow for placing this order with Printful (app/lib/placing-days.ts): 0 when nobody has to. */
   placingDays: number;
+  /**
+   * The downloads in this order, each with a fresh link (a path on this site), or a null link when the shop
+   * can't make one (PRINT_FILES_GITHUB_TOKEN isn't set). Empty for an order with none.
+   */
+  downloads: OrderSummaryDownload[];
+  /** True when the order holds downloads alone: nothing to print, ship or track. */
+  downloadsOnly: boolean;
 };
+
+export type OrderSummaryDownload = { title: string; url: string | null };
 
 type SessionReader = {
   checkout: {
@@ -100,13 +115,21 @@ function toLine(lineItem: Stripe.LineItem): OrderSummaryLine {
  * which. The payment and its charge come back in the same Stripe call, so the refund check costs
  * nothing.
  */
-export async function loadOrderSummary(stripe: SessionReader, ref: unknown): Promise<OrderSummary | null> {
+export async function loadOrderSummary(
+  stripe: SessionReader,
+  ref: unknown,
+  now: Date = new Date(),
+  env: Record<string, string | undefined> = process.env
+): Promise<OrderSummary | null> {
   if (!isOrderRef(ref) || !ref.startsWith("cs_")) return null;
   try {
     const session = await stripe.checkout.sessions.retrieve(ref, { expand: ["payment_intent.latest_charge"] });
-    if (session.status !== "complete" || session.payment_status !== "paid") return null;
+    if (session.status !== "complete") return null;
+    if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") return null;
     if (isRefundedOrCancelled(session.payment_intent)) return null;
     const lineItems = await listAllLineItems(stripe, ref);
+    const variantIds = lineItems.map((lineItem) => lineMetadata(lineItem).variantId ?? "");
+    const secret = downloadLinkSecret(env);
     return {
       lines: lineItems.map(toLine),
       currency: typeof session.currency === "string" ? session.currency : "usd",
@@ -115,7 +138,12 @@ export async function loadOrderSummary(stripe: SessionReader, ref: unknown): Pro
       amountTax: cents(session.total_details?.amount_tax),
       amountTotal: cents(session.amount_total),
       shipsTo: offeredCountries(session),
-      placingDays: placingBusinessDays(lineItems.map((lineItem) => lineMetadata(lineItem).variantId ?? "")),
+      placingDays: placingBusinessDays(variantIds),
+      downloads: cartDownloads(variantIds).map((download) => ({
+        title: download.title,
+        url: secret ? downloadLink(ref, download.path, secret, now) : null,
+      })),
+      downloadsOnly: cartDownloadsOnly(variantIds),
     };
   } catch (error) {
     // Stripe answers an unknown id with an error: the order simply isn't found.

@@ -104,8 +104,9 @@ test("while every setting is off, ship_to is ignored, whatever it says", async (
 
 test("the cart offers no Ship to choice and looks nothing up while every country is closed", () => {
   const cart = readFileSync("app/components/cart/CartDrawer.tsx", "utf8");
-  // The choice shows only with an open country, outside the monthly deal; the visitor lookup waits for one too.
-  assert.ok(cart.includes("const offerEurope = EUROPE_OPEN.length > 0 && !isMonthlyDeals;"));
+  // The choice shows only with an open country, outside the monthly deal and a cart of downloads alone; the visitor
+  // lookup waits for one too.
+  assert.ok(cart.includes("const offerEurope = EUROPE_OPEN.length > 0 && !isMonthlyDeals && !downloadsOnly;"));
   assert.ok(cart.includes("if (EUROPE_OPEN.length === 0) return;"));
   assert.ok(cart.includes("{offerEurope && ("));
   // The request body gains ship_to only for a chosen European country.

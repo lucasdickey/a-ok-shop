@@ -3,10 +3,9 @@
 import { useId, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CONSENT_TEXT } from "@/app/lib/newsletter";
+import { CONSENT_TEXT, DOWNLOAD_PAGE_SIGNUP_LINE, DOWNLOAD_PAGE_SIGNUPS, type SiteSignupSource } from "@/app/lib/newsletter";
 import { track } from "@/app/lib/analytics";
 
-type Source = "footer" | "checkout_success";
 type State = { kind: "idle" } | { kind: "sending" } | { kind: "done" } | { kind: "error"; message: string };
 
 const ERRORS: Record<string, string> = {
@@ -19,15 +18,17 @@ const FALLBACK_ERROR = "Couldn't save that just now. Try again later.";
 /**
  * Mailing-list sign-up. The box starts unticked and must be ticked by the person; the server
  * stores the address with this exact wording, the time and the page (app/api/newsletter).
- * Never a pop-up: it sits in the page where it's placed.
+ * Never a pop-up: it sits in the page where it's placed. Beside a page's downloads it says what people get
+ * and how often in one line (DOWNLOAD_PAGE_SIGNUP_LINE), under no headline.
  */
-export default function NewsletterSignup({ source, className = "" }: { source: Source; className?: string }) {
+export default function NewsletterSignup({ source, className = "" }: { source: SiteSignupSource; className?: string }) {
   const id = useId();
   const pathname = usePathname();
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [trap, setTrap] = useState(""); // hidden field; only bots fill it in
   const [state, setState] = useState<State>({ kind: "idle" });
+  const besideDownloads = Object.values(DOWNLOAD_PAGE_SIGNUPS).includes(source);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -73,8 +74,14 @@ export default function NewsletterSignup({ source, className = "" }: { source: S
   return (
     <form onSubmit={submit} className={className} noValidate>
       <p className="micro">A–OK / Mailing list</p>
-      <p className="mt-2 text-lg font-bold leading-tight">Low frequency. High signal.</p>
-      <p className="mt-1 text-sm">New designs when they drop, the odd discount code. No countdown timers.</p>
+      {besideDownloads ? (
+        <p className="mt-2 text-sm font-semibold leading-relaxed">{DOWNLOAD_PAGE_SIGNUP_LINE}</p>
+      ) : (
+        <>
+          <p className="mt-2 text-lg font-bold leading-tight">Low frequency. High signal.</p>
+          <p className="mt-1 text-sm">New designs when they drop, the odd discount code. No countdown timers.</p>
+        </>
+      )}
 
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <label htmlFor={`${id}-email`} className="sr-only">

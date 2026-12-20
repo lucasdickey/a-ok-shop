@@ -1,6 +1,7 @@
 import { getAllProducts, getFeaturedProducts, getProductByHandle, getProductsByCategory, type SimpleProduct } from "@/app/lib/catalog";
 import { formatDropDate, getChaosMonkeys, getLatestDrop, type ChaosMonkey } from "@/app/lib/chaos-monkeys";
 import { absoluteUrl, SITE_URL } from "@/app/lib/site";
+import { BUILDERS_PAGE_URL, testItem } from "@/app/lib/agent-builders-page";
 import { noReturnsPolicyJsonLd } from "@/app/lib/site-jsonld";
 import { EXPRESS_COUNTRY, EXPRESS_SHIPPING_CENTS, FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_COUNTRIES, shipsNothing } from "@/app/lib/shipping";
 import { CLOTHING_SIZES, isClothing, showsOneSize, sizesInColor, sizesOnSale } from "@/app/lib/sizes";
@@ -157,7 +158,7 @@ function llmsDeliveryLines(): string[] {
 
 const HOW_AGENTS_CAN_SHOP = `## For AI agents
 
-- **Markdown pages.** The home page, every product page and the Chaos Monkeys page have a markdown version: add \`.md\` to the address (for example ${SITE_URL}/index.md).
+- **Markdown pages.** The home page, the Chaos Monkeys page and the page of every product sold through the cart have a markdown version: add \`.md\` to the address (for example ${SITE_URL}/index.md). Items sold to agents only, such as the $0.50 sticker, have none: they are bought only through the machine-payment purchase, and ${SITE_URL}/api/mpp/products lists them.
 - **In the browser (WebMCP).** In a browser that supports WebMCP, every page offers tools: \`search_products\`, \`get_product\`, \`add_to_cart\`, \`view_cart\`, \`update_cart_item\`, \`begin_checkout\`, \`list_chaos_monkeys\`, \`request_print\` and \`open_page\`. Tees and hoodies need a size; ask the shopper rather than guessing. \`begin_checkout\` opens Stripe's checkout page, where the shopper enters shipping and payment.
 - **Testing an agent?** Use the dry run: \`begin_checkout\` with \`{"dry_run":true}\`, or \`"dry_run":true\` in the body of the ACP checkout or of the machine-payment purchase (POST ${SITE_URL}/api/mpp/purchase, products at ${SITE_URL}/api/mpp/products). It returns the price, shipping and the countries we ship to, and opens no checkout and charges nothing. On the machine-payment purchase it also checks a payment credential's form without using it. Send \`dry_run\` once, under that name: there, other test-flag names (\`dryrun\`, \`test_mode\`, \`sandbox\`...) and repeated values are refused before any charge, never ignored. Both the machine-payment purchase and the ACP checkout refuse any field they don't read, naming it, rather than ignoring it. We ship to the US and Canada only.
 - **Product data.** [Product feed (JSON)](${SITE_URL}/api/feed/products.json), [ChatGPT shopping feed (JSONL)](${SITE_URL}/api/feed/chatgpt.jsonl), [Agentic Commerce Protocol manifest](${SITE_URL}/.well-known/acp.json).
@@ -228,6 +229,7 @@ ${howAgentsCanShop()}
 - [Chaos Monkeys](${SITE_URL}/chaos-monkeys.md): every monkey so far, newest first
 - [Shop](${SITE_URL}/products): every product
 - [Buying for a person](${SITE_URL}/agents.md): a short guide for an agent shopping on someone's behalf, from choosing to checkout
+- [For people building agents](${BUILDERS_PAGE_URL}): how the shop takes agent orders, its addresses, and the $0.50 sticker as a real test purchase
 - [Shipping](${SITE_URL}/shipping): costs, delivery times and where we ship
 - [Press](${SITE_URL}/press): about Apes On Keys, photos and facts
 
@@ -249,6 +251,91 @@ ${sections.join("\n\n")}
 - [Privacy](${SITE_URL}/privacy)
 - [The game](${SITE_URL}/game): a retro maze chase (dodge the apes, grab the UBI credits); winners get a discount code
 - [Art archive](${SITE_URL}/gallery)
+`;
+}
+
+/**
+ * The visit tag on the terminal catalog's links, so an order that started from `curl -L a-ok.ai` shows
+ * `terminal` as its source in Stripe. Not one of the shop's own page tags (IN_SHOP_SOURCE_TAGS): like a
+ * post's tag, it comes from outside the site.
+ */
+export const TERMINAL_SOURCE_TAG = "terminal";
+
+/** Headers for the terminal catalog: plain text, not listed by search engines, never cached (middleware.ts). */
+export const TERMINAL_HEADERS = {
+  "Content-Type": "text/plain; charset=utf-8",
+  "X-Robots-Tag": "noindex",
+  "Cache-Control": "no-store",
+  Vary: "User-Agent, Accept",
+};
+
+const TERMINAL_WIDTH = 76;
+
+/** Wraps a paragraph at TERMINAL_WIDTH, each line starting with `indent`. */
+function wrapText(text: string, indent = ""): string {
+  const lines: string[] = [];
+  let line = indent;
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    if (line.trim() && `${line} ${word}`.length > TERMINAL_WIDTH) {
+      lines.push(line);
+      line = indent + word;
+    } else {
+      line = line.trim() ? `${line} ${word}` : indent + word;
+    }
+  }
+  if (line.trim()) lines.push(line);
+  return lines.join("\n");
+}
+
+/** "XS-2XL" for an unbroken run of clothing sizes, else the list; "one size", or "" when none applies. */
+function terminalSizes(product: SimpleProduct, sizes: readonly string[]): string {
+  if (sizes.length === 0) return showsOneSize(product, product.variants.edges.map(({ node }) => node)) ? "one size" : "";
+  const start = CLOTHING_SIZES.indexOf(sizes[0] as (typeof CLOTHING_SIZES)[number]);
+  const unbroken = start >= 0 && sizes.every((size, i) => CLOTHING_SIZES[start + i] === size);
+  return unbroken && sizes.length > 1 ? `${sizes[0]}-${sizes[sizes.length - 1]}` : sizes.join(", ");
+}
+
+/**
+ * One product in the terminal catalog: name, price and the sizes on sale in any color (sizesOnSale, as
+ * checkout sells them), its page with the terminal tag, and a note when a color ships to the US only.
+ */
+function terminalProductLines(product: SimpleProduct): string {
+  const { price, currency, colors, sizes } = describeProduct(product);
+  const head = `  ${product.title.padEnd(52)} ${money(price, currency).padStart(7)}`;
+  const sizeWords = terminalSizes(product, sizes);
+  const usOnly = usOnlyWords(product.handle, colors);
+  return [
+    sizeWords ? `${head}  ${sizeWords}` : head,
+    `    ${withSourceTag(productUrl(product.handle), TERMINAL_SOURCE_TAG)}`,
+    ...(usOnly ? [wrapText(`${usOnly[0].toUpperCase()}${usOnly.slice(1)}.`, "    ")] : []),
+  ].join("\n");
+}
+
+/**
+ * The home page for terminals (`curl -L a-ok.ai`, served at /catalog.txt; middleware.ts sends curl, Wget,
+ * HTTPie and xh there from /): every product /llms.txt lists, with price, sizes and its page, then the
+ * agent-only sticker that the agent builders' page offers as a test purchase.
+ */
+export function buildTerminalCatalog(): string {
+  const sections = CATEGORIES.map((category) => ({ category, products: llmsProducts(getProductsByCategory(category.id)) }))
+    .filter(({ products }) => products.length > 0)
+    .map(({ category, products }) => `${category.label.toUpperCase()}\n\n${products.map(terminalProductLines).join("\n\n")}`);
+  const shipping = `Shipping is free from ${formatCents(FREE_SHIPPING_THRESHOLD_CENTS)}, and ${formatCents(FLAT_SHIPPING_CENTS)} below that.`;
+
+  return `A-OK (Apes On Keys)
+Clothes for humans who make things with machines.
+For the confidently incorrect. The creatively misaligned.
+
+${wrapText(`Plain text, since you came by terminal. Prices are in US dollars. Everything is printed when you order, and ${ordersShipTo()}. ${shipping} Because each item is made to order, there are no returns or exchanges; an item that arrives damaged, misprinted or wrong is refunded when you email a photo of it. Sizes are those on sale in any color; some colors lack one, as each page shows.`)}
+
+${sections.join("\n\n")}
+
+BUILDING AN AI SHOPPING AGENT?
+
+${wrapText(`A ${testItem().price} sticker is sold to agents only, as a real test purchase through a 402 machine payment. The requests, and a dry run that charges nothing: ${BUILDERS_PAGE_URL}`, "  ")}
+
+Photos and checkout: ${SITE_URL}/ in a browser.
+For AI agents: ${SITE_URL}/llms.txt
 `;
 }
 
