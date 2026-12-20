@@ -2,6 +2,7 @@
 
 import ProductPhoto from '@/app/components/ProductPhoto';
 import ProductLink from '@/app/components/product/ProductLink';
+import DrawnMockupBadge from '@/app/components/product/DrawnMockupBadge';
 import { track } from '@/app/lib/analytics';
 import { describeReason, pickColor, pickImage, type GoesWithCard } from '@/app/lib/goes-with-card';
 
@@ -66,6 +67,7 @@ export default function GoesWith({
                       className="object-cover transition-transform duration-300 group-hover:scale-[1.035] motion-reduce:transition-none"
                     />
                   )}
+                  {image && <DrawnMockupBadge photo={{ url: image.url, altText: image.alt }} />}
                 </ProductLink>
                 <div className="flex flex-1 flex-col bg-club-slip p-3">
                   <p className="micro text-[10px] text-primary">{describeReason(pick.reason)}</p>

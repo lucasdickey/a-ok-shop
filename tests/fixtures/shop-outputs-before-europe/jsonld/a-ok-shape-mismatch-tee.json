@@ -2,17 +2,18 @@
   "@context": "https://schema.org",
   "@type": "Product",
   "name": "A-OK Shape Mismatch Tee",
-  "description": "Our Apes on Keys ape calmly presses a cube into the round hole of a red shape sorter. A black, bone, tan and red torn wheat-paste poster print on a Bella + Canvas 3001 tee.",
+  "description": "Our Apes on Keys ape presses a cube onto the one round hole of a red shape sorter, and it won’t go in. A black, bone, tan and red torn wheat-paste poster print on a Bella + Canvas 3001 tee.",
   "url": "https://a-ok.ai/products/a-ok-shape-mismatch-tee",
   "image": [
     "https://a-ok.ai/images/products/a-ok-shape-mismatch-tee-black.webp",
-    "https://a-ok.ai/images/products/a-ok-shape-mismatch-tee-white.webp"
+    "https://a-ok.ai/images/products/a-ok-shape-mismatch-tee-white.webp",
+    "https://a-ok.ai/images/products/a-ok-shape-mismatch-tee-navy.webp"
   ],
   "brand": {
     "@type": "Brand",
     "name": "A-OK"
   },
-  "color": "Black, White",
+  "color": "Black, White, Navy",
   "offers": {
     "@type": "Offer",
     "url": "https://a-ok.ai/products/a-ok-shape-mismatch-tee",
