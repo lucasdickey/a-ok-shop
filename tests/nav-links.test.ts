@@ -54,3 +54,14 @@ test("the desktop menu and the phone menu both mark the entry for the address, c
   assert.match(navbar, /currentNavHref\(pathname, category\)/);
   assert.equal(navbar.match(/aria-current=\{link\.href === current \? "page" : undefined\}/g)?.length, 2);
 });
+
+test("the phone menu closes on any change of address, query included (Back between two lists)", () => {
+  // Back from Tees to Hats changes only the query (/products?category=...), as does a chip on the shop
+  // page, so a close keyed to the path alone left the menu open over the page.
+  const root = path.resolve(fileURLToPath(import.meta.url), "../..");
+  const navbar = readFileSync(path.join(root, "app/components/layout/Navbar.tsx"), "utf8");
+  assert.match(navbar, /const query = useSearchParams\(\)\.toString\(\);/);
+  assert.match(navbar, /useEffect\(\(\) => onChange\(\), \[pathname, query, onChange\]\);/);
+  assert.match(navbar, /<OnAddressChange onChange=\{closeMenu\} \/>/);
+  assert.match(navbar, /const closeMenu = useCallback\(\(\) => setMenuOpen\(false\), \[\]\);/);
+});

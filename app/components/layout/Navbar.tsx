@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import CartButton from "../cart/CartButton";
@@ -28,14 +28,21 @@ function CurrentEntry({ children }: { children: (current: string | null) => Reac
   );
 }
 
-export default function Navbar() {
+/**
+ * Calls onChange whenever the address changes, query included: a link, Back or Forward, or a list switch
+ * on the shop page, which changes only the query (/products?category=hats to ?category=t-shirts). Placed
+ * inside Suspense, as CurrentEntry is, because it reads the query.
+ */
+function OnAddressChange({ onChange }: { onChange: () => void }) {
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const query = useSearchParams().toString();
+  useEffect(() => onChange(), [pathname, query, onChange]);
+  return null;
+}
 
-  // Close the phone menu after navigating.
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
+export default function Navbar() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -48,6 +55,10 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b-2 border-dark bg-club-yellow">
+      {/* Close the phone menu whenever the page changes. */}
+      <Suspense fallback={null}>
+        <OnAddressChange onChange={closeMenu} />
+      </Suspense>
       {/* Under 360px wide, the logo and gaps shrink a little so the row still fits on one line. */}
       <div className="flex items-center gap-4 px-4 py-4 max-[359px]:gap-2 max-[359px]:px-3 sm:px-6 lg:gap-5 lg:px-8 lg:py-5 xl:gap-7 xl:px-10">
         <Link
