@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { getAllProducts } from "@/app/lib/catalog";
+import { getCapOffer } from "@/app/lib/cap-offer-server";
 import { isDrawnMockup, needsDrawnMockupBadge } from "@/app/lib/drawn-mockup";
 
 /*
@@ -41,4 +43,39 @@ test("a drawing added without a stamp gets the badge by itself", () => {
     })
   );
   assert.equal(needsDrawnMockupBadge({ url: "/images/products/x.webp", altText: null }), false);
+});
+
+test("the cart's cap offer carries each colour's alt text, so its line tags every cap drawing", () => {
+  const offer = getCapOffer();
+  assert.ok(offer, "the cap is on sale");
+  assert.ok(offer.variants.length >= 3, `${offer.variants.length} cap colours`);
+  for (const variant of offer.variants) {
+    assert.ok(needsDrawnMockupBadge({ url: variant.image, altText: variant.imageAlt }), variant.image);
+  }
+});
+
+/*
+ * Every other place a product picture can show one of these drawings tags it too (checked 20 Dec 2026): the cart's
+ * cap offer, its free-shipping pick and its goes-with picks (under their 48-56px thumbnails, too small to hold the
+ * badge), and the thank-you page's picks. The gift guide's cards are product cards; the product page prints the alt
+ * text under its photo.
+ */
+const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+test("the product cards and every pick beside the cart and the order show the badge", () => {
+  for (const path of [
+    "app/components/product/ProductCard.tsx",
+    "app/components/product/GoesWith.tsx",
+    "app/components/OrderPicks.tsx",
+  ]) {
+    assert.match(source(path), /<DrawnMockupBadge photo=/, path);
+  }
+  for (const path of [
+    "app/components/cart/CapOffer.tsx",
+    "app/components/cart/FreeShippingPick.tsx",
+    "app/components/cart/GoesWithCart.tsx",
+  ]) {
+    assert.match(source(path), /<DrawnMockupBadge photo=\{[^}]+\}\} placement="below" \/>/, path);
+  }
+  assert.match(source("app/gift-guide/GiftPickCard.tsx"), /<ProductCard /);
 });

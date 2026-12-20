@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCart, type CartItem } from './CartProvider';
+import DrawnMockupBadge from '@/app/components/product/DrawnMockupBadge';
 import { useVisitorCountry } from '@/app/components/ShippingNotice';
 import { track } from '@/app/lib/analytics';
 import { goesWithInCart } from '@/app/lib/cart-suggestion';
@@ -159,8 +160,11 @@ function GoesWithRow({
 
   return (
     <li className="mt-3 flex gap-3 border-t border-dashed border-dark pt-3 text-sm first:mt-2 first:border-t-0 first:pt-0">
-      <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden border-2 border-dark bg-club-yellow">
-        {image && <Image src={image.url} alt="" fill className="object-cover" sizes="56px" />}
+      <div className="w-14 flex-shrink-0">
+        <div className="relative h-14 w-14 overflow-hidden border-2 border-dark bg-club-yellow">
+          {image && <Image src={image.url} alt="" fill className="object-cover" sizes="56px" />}
+        </div>
+        {image && <DrawnMockupBadge photo={{ url: image.url, altText: image.alt }} placement="below" />}
       </div>
       <div className="min-w-0 flex-1">
         <p className="micro text-[10px] text-primary">{describeReason(pick.reason)}</p>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import ProductPhoto from '@/app/components/ProductPhoto';
+import DrawnMockupBadge from '@/app/components/product/DrawnMockupBadge';
 import Link from 'next/link';
 import { track } from '@/app/lib/analytics';
 import { describeReason, pickColor, pickImage, pickPageHref, type GoesWithCard } from '@/app/lib/goes-with-card';
@@ -82,6 +83,7 @@ export default function OrderPicks({ orderRef }: { orderRef: string | null }) {
                       className="object-cover"
                     />
                   )}
+                  {image && <DrawnMockupBadge photo={{ url: image.url, altText: image.alt }} />}
                 </Link>
                 <div className="flex flex-1 flex-col bg-club-slip p-3">
                   <p className="micro text-[10px] text-primary">{describeReason(pick.reason)}</p>
