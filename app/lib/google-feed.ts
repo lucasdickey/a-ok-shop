@@ -465,6 +465,17 @@ const REPLACED_PHOTOS: ReadonlySet<string> = new Set(googleFeedPhotos.replaced);
 const PHOTO_HASHES: Readonly<Record<string, string>> = googleFeedPhotos.photos;
 
 /**
+ * Photos Google left on "In progress" under their first "?v=" address, by their file's hash. Each gets the next 12
+ * characters of its hash instead, a second new address, so Google fetches it once more. Keyed by the hash, so it stops
+ * applying by itself when the photo is replaced. The Key Rotation Tee's White photo sat on "Missing image / In progress"
+ * in Merchant Center from the 19 Dec 2026 fetch to at least 20 Dec 01:07 UTC, with no warning, though its file is laid
+ * out like photos Google shows (the same WebP chunks and AI mark as the Refusal tee's Green, shown at its "?v=").
+ */
+const REFETCHED_PHOTO_HASHES: ReadonlySet<string> = new Set([
+  "4a5dbcdac171d31865d7a04b29d077f07602b658df3c2d8883de693fe381a950", // a-ok-key-rotation-tee-white.webp
+]);
+
+/**
  * The address Google's feed gives a photo. Google keeps its own copy of each picture by its address, so a photo
  * replaced under the same file name would go on showing the old picture in Google's listings (the Refusal tee's
  * Green photo, a stamped drawn mockup until 15 Dec 2026, still showed the stamp on 17 Dec). A photo the record lists
@@ -475,7 +486,8 @@ const PHOTO_HASHES: Readonly<Record<string, string>> = googleFeedPhotos.photos;
 export function googlePhotoLink(url: string): string {
   const photo = new URL(url).pathname;
   const hash = PHOTO_HASHES[photo];
-  return REPLACED_PHOTOS.has(photo) && hash ? `${url}?v=${hash.slice(0, 12)}` : url;
+  if (!REPLACED_PHOTOS.has(photo) || !hash) return url;
+  return `${url}?v=${REFETCHED_PHOTO_HASHES.has(hash) ? hash.slice(12, 24) : hash.slice(0, 12)}`;
 }
 
 function escapeXml(value: string): string {

@@ -2,16 +2,17 @@ import { getAllProducts, getProductsByCategory, type SimpleProduct } from "@/app
 import { newTileSeed } from "@/app/lib/tileColors";
 import ProductBrowser from "./ProductBrowser";
 import { toCardProduct } from "@/app/lib/card-product";
-import { CATEGORY_FILTERS, categorySearchPage } from "./categories";
+import { CATEGORY_FILTERS, categoryPageTitle, categorySearchPage } from "./categories";
 import { shareMetadata } from "@/app/lib/share";
 
-// The shop page's search title. A category with its own (the hoodies list) gets that, at its own address.
+// The shop page's search title. A category with its own (the hoodies list) gets that, at its own address; another
+// category names itself in the tab but stays the shop page for search (categoryPageTitle).
 export function generateMetadata({ searchParams }: { searchParams: { [key: string]: string | string[] | undefined } }) {
   const category = typeof searchParams.category === "string" ? searchParams.category : "";
   return shareMetadata(
     categorySearchPage(category) ?? {
       path: "/products",
-      title: "AI T-Shirts and Hoodies · A-OK",
+      title: categoryPageTitle(category),
       description: "Tees and hoodies about tokens, context windows and the interesting mistakes in between. Printed when you order.",
     }
   );

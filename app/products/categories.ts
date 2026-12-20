@@ -6,12 +6,19 @@ import { isClothing } from "@/app/lib/sizes";
  */
 export type CategorySearch = { title: string; description: string; intro: string };
 
-type CategoryFilter = { label: string; category: string; title: string; search?: CategorySearch };
+/**
+ * `title` finishes the heading: "Shop <title>.". `tabTitle` is the browser-tab title of a category without its own
+ * search page: the tab names the list, while search still reads the page as the shop's (its address stays /products).
+ */
+type CategoryFilter = { label: string; category: string; title: string; tabTitle?: string; search?: CategorySearch };
 
-/** Category chips on the shop page. `title` finishes the heading: "Shop <title>." */
+/** The shop page's title, for the whole collection and any category without a title of its own. */
+export const SHOP_PAGE_TITLE = "AI T-Shirts and Hoodies · A-OK";
+
+/** Category chips on the shop page. */
 export const CATEGORY_FILTERS: readonly CategoryFilter[] = [
   { label: "All pieces", category: "", title: "all products" },
-  { label: "Tees", category: "t-shirts", title: "tees" },
+  { label: "Tees", category: "t-shirts", title: "tees", tabTitle: "T-Shirts for People in AI · A-OK" },
   {
     label: "Hoodies & sweatshirts",
     category: "hoodies",
@@ -23,7 +30,7 @@ export const CATEGORY_FILTERS: readonly CategoryFilter[] = [
       intro: "Hoodies and sweatshirts for people who work in AI.",
     },
   },
-  { label: "Hats", category: "hats", title: "hats" },
+  { label: "Hats", category: "hats", title: "hats", tabTitle: "Hats for People in AI · A-OK" },
 ];
 
 /**
@@ -34,6 +41,16 @@ export function categorySearchPage(category: string): { path: string; title: str
   const filter = CATEGORY_FILTERS.find((item) => item.category && item.category === category.toLowerCase());
   if (!filter?.search) return null;
   return { path: `/products?category=${filter.category}`, title: filter.search.title, description: filter.search.description };
+}
+
+/**
+ * The shop page's title for one category, as the server sends it on a fresh load and the browser sets it on a switch
+ * in place: the category's search title, else its tab title, else the shop's (the whole collection, or an old link's
+ * category without a chip).
+ */
+export function categoryPageTitle(category: string): string {
+  const filter = CATEGORY_FILTERS.find((item) => item.category && item.category === category.toLowerCase());
+  return filter?.search?.title ?? filter?.tabTitle ?? SHOP_PAGE_TITLE;
 }
 
 const CARD_LABELS = { hoodie: "Hoodies", sweatshirt: "Sweatshirts", hat: "Hats", "t-shirt": "Tees" } as const;
