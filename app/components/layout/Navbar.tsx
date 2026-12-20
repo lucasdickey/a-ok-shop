@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import CartButton from "../cart/CartButton";
@@ -32,11 +32,18 @@ function CurrentEntry({ children }: { children: (current: string | null) => Reac
  * Calls onChange whenever the address changes, query included: a link, Back or Forward, or a list switch
  * on the shop page, which changes only the query (/products?category=hats to ?category=t-shirts). Placed
  * inside Suspense, as CurrentEntry is, because it reads the query.
+ *
+ * Not when it first appears: on a page built ahead of time it appears just after the Menu button starts
+ * working, so a call then would shut a menu the shopper had just tapped open.
  */
 function OnAddressChange({ onChange }: { onChange: () => void }) {
-  const pathname = usePathname();
-  const query = useSearchParams().toString();
-  useEffect(() => onChange(), [pathname, query, onChange]);
+  const address = `${usePathname()}?${useSearchParams().toString()}`;
+  const seen = useRef(address);
+  useEffect(() => {
+    if (seen.current === address) return;
+    seen.current = address;
+    onChange();
+  }, [address, onChange]);
   return null;
 }
 
