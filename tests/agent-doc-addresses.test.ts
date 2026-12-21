@@ -105,6 +105,23 @@ test("the OpenAPI checkout request lists every field the ACP checkout reads", ()
   assert.deepEqual(missing, [], `openapi.json's CheckoutRequest leaves out ${missing.join(", ")}`);
 });
 
+test("the OpenAPI descriptions say which routes read the Idempotency-Key header", () => {
+  // The ACP checkout passes the header to Stripe, so its description lists it, as optional.
+  const checkout = read("app/api/acp/checkout/route.ts");
+  assert.match(checkout, /headers\.get\("idempotency-key"\)/, "the ACP checkout reads the header");
+  const openapi = readJson("public/.well-known/openapi.json");
+  const header = (openapi.paths["/api/acp/checkout"].post.parameters ?? []).find(
+    (p: { in: string; name: string }) => p.in === "header" && p.name.toLowerCase() === "idempotency-key"
+  );
+  assert.ok(header, "/.well-known/openapi.json lists the Idempotency-Key header on the checkout");
+  assert.equal(header.required, false);
+
+  // The purchase route keys retries on its payment request instead, and /openapi.json says it
+  // ignores the header: that stays true only while the route doesn't read it.
+  assert.doesNotMatch(read("app/api/mpp/purchase/route.ts"), /idempotency-key/i);
+  assert.match(read("app/openapi.json/route.ts"), /without an Idempotency-Key header, which this route ignores/);
+});
+
 test("example variant ids in the docs are in the catalog", () => {
   const catalog = read("product-catalog.json");
   for (const file of ["README.md", "MPP_X402_IMPLEMENTATION.md"]) {

@@ -39,6 +39,15 @@
         "operationId": "createCheckout",
         "summary": "Create checkout session",
         "description": "Create a Stripe Checkout Session for purchasing products. Returns a hosted checkout URL that can be used to complete the purchase. Supports multiple items and custom success/cancel URLs. Items are priced from the catalog; shipping to the US and Canada is added at checkout (free over $50), and the shopper enters shipping and payment on the hosted page. To test an agent, send `dry_run: true`: the response is a quote (price, shipping, countries we ship to) and no Stripe session is created.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Optional. Makes a retry safe: the key is passed to Stripe as the checkout session's idempotency key, so the same request sent again with the same key returns the same checkout session instead of opening a second one. Stripe keeps a key for at least 24 hours. Send the same body with the same key; the same key with a different body, or while the first request is still being handled, is refused (500). Use a new key for a new checkout. Ignored with `dry_run: true`, which creates nothing.",
+            "schema": { "type": "string" }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -65,6 +74,16 @@
           },
           "400": {
             "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The checkout session could not be opened, including when an Idempotency-Key is reused with a different body or while its first request is still being handled",
             "content": {
               "application/json": {
                 "schema": {

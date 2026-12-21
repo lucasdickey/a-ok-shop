@@ -135,7 +135,7 @@ function buildDocument() {
           operationId: "purchase",
           summary: "Buy merchandise",
           description:
-            "Places an order. Without payment it answers 402 with a payment request for the order's total; with a Payment credential for that request it charges the card and answers 200 with the order. Tees, hoodies and sweatshirts need a size.",
+            "Places an order. Without payment it answers 402 with a payment request for the order's total; with a Payment credential for that request it charges the card and answers 200 with the order. Tees, hoodies and sweatshirts need a size. Retrying is safe without an Idempotency-Key header, which this route ignores: the same order sent again with the same payment request (its id echoed in the credential's challenge) is charged once, and the repeat answers 200 with `repeat: true`, or 409 while the first try is still being charged.",
           "x-payment-info": {
             price: { mode: "dynamic", currency: "USD", min: "0.50", max: (highestPriceCents() / 100).toFixed(2) },
             protocols: [{ mpp: { method: "stripe", intent: "charge", currency: "USD" } }],
