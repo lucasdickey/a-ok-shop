@@ -169,6 +169,22 @@ describe("Stripe webhook logs", () => {
     assert.ok(lines.some((line) => line.includes("Confirmation email not sent") && line.includes("[email]")), lines.join("\n"));
     assertNoBuyerDetails(lines);
   });
+
+  it("fails the run, naming the setting, when the owner's address setting holds no address", async () => {
+    const { POST } = await import("../app/api/stripe/webhook/route");
+    process.env.ORDER_NOTIFICATION_EMAIL = " , ";
+    let status = 0;
+    const lines = await captureLogs(async () => {
+      status = (await POST(agentPaymentEvent())).status;
+    });
+
+    // Stripe retries a failed run, so the owner's email goes out once the setting is fixed.
+    assert.equal(status, 500);
+    assert.equal(emails.length, 1, "only the buyer's confirmation is sent");
+    assert.equal(emails[0].to, BUYER.email);
+    assert.ok(lines.some((line) => line.includes("Owner order email not sent: ORDER_NOTIFICATION_EMAIL must be set")), lines.join("\n"));
+    assertNoBuyerDetails(lines);
+  });
 });
 
 describe("Print this requests export key", () => {

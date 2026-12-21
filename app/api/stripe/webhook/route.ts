@@ -6,7 +6,9 @@ import { getProductByHandle, isSameId, orderDownloads, type OrderDownload } from
 import {
   formatAmount,
   listAllLineItems,
+  missingOwnerEmailSettings,
   ownerAlertEmail,
+  ownerEmailRecipients,
   printfulFollowUp,
   printfulGaveUpEmail,
   printfulRecoveredEmail,
@@ -339,13 +341,12 @@ async function ensureCustomerReceipt(stripeClient: Stripe, session: Stripe.Check
  * between retries) is refused with 409, which means it was already sent.
  */
 async function sendOwnerEmail(email: OwnerEmail, idempotencyKey: string, replyTo?: string) {
-  const apiKey = process.env.RESEND_API_KEY;
-  const to = process.env.ORDER_NOTIFICATION_EMAIL;
-  if (!apiKey || !to) {
-    throw new Error(
-      "Owner order email not sent: RESEND_API_KEY and ORDER_NOTIFICATION_EMAIL must be set"
-    );
+  // The same rule as the build log's line (ownerEmailLine), so the two can't disagree.
+  const missing = missingOwnerEmailSettings();
+  if (missing.length > 0) {
+    throw new Error(`Owner order email not sent: ${missing.join(" and ")} must be set`);
   }
+  const apiKey = process.env.RESEND_API_KEY;
 
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -356,7 +357,7 @@ async function sendOwnerEmail(email: OwnerEmail, idempotencyKey: string, replyTo
     },
     body: JSON.stringify({
       from: process.env.ORDER_EMAIL_FROM || "A-OK <orders@a-ok.ai>",
-      to: to.split(",").map((address) => address.trim()).filter(Boolean),
+      to: ownerEmailRecipients(),
       reply_to: replyTo || undefined,
       subject: email.subject,
       html: email.html,

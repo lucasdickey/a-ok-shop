@@ -467,6 +467,17 @@
       "photoHash": "1e174da0cc31db7e",
       "sizes": "S–2XL"
     },
+    "a-ok-off-by-one-tee": {
+      "file": "/images/share/a-ok-off-by-one-tee.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Off By One",
+      "line": "",
+      "price": "$30",
+      "photo": "/images/products/a-ok-off-by-one-tee-white.webp",
+      "photoHash": "64912e85d2f8d211",
+      "sizes": "S–2XL"
+    },
     "a-ok-operator-turnaround-hoodie": {
       "file": "/images/share/a-ok-operator-turnaround-hoodie.jpg",
       "width": 1200,
