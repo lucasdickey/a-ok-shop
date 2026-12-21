@@ -179,7 +179,7 @@ test("the product page moves an off-sale color's address with the colors it offe
   // The same list the page opens a requested color from (colorOptions), so the two can't disagree.
   assert.match(
     page,
-    /const mendedAddress = productAddressRedirect\(product\.handle, searchParams, colorValues, sizeValues\);\s*if \(mendedAddress\) permanentRedirect\(mendedAddress\);/
+    /const mendedAddress = productAddressRedirect\(product\.handle, searchParams, colorValues, sizeValues, params\.handle\);\s*if \(mendedAddress\) permanentRedirect\(mendedAddress\);/
   );
   assert.match(page, /colorOptions=\{colorValues\}/);
   // Its canonical address is the plain one whatever the query (shareMetadata), so a tagged or colored address points there.

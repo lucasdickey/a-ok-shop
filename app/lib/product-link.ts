@@ -26,15 +26,19 @@ export function productLinkHrefs(handle: string, color?: string | null): { href:
  *   ?size=XS), so the page opens on what the link asked for.
  * - A size the product doesn't sell is left as it is; the page ignores it.
  *
+ * - A product address typed in other capitals (`typedHandle` /products/A-OK-Cap, for the catalog's
+ *   handle a-ok-cap) moves to the catalog's handle, with its whole query.
+ *
  * Every other part is kept in place, so a post's tag (?src=x01, utm_*) and a team check
- * (?src=team-check) still count, and both mends come in one move. Its canonical address is the plain
- * one either way (app/lib/share.ts).
+ * (?src=team-check) still count, and all the mends come in one move. Its canonical address is the
+ * plain one either way (app/lib/share.ts).
  */
 export function productAddressRedirect(
   handle: string,
   searchParams: Record<string, string | string[] | undefined>,
   colorsOnSale: readonly string[],
-  sizesOnSale: readonly string[] = []
+  sizesOnSale: readonly string[] = [],
+  typedHandle: string = handle
 ): string | null {
   const mended: Record<string, string | null> = {};
   const color = searchParams.color;
@@ -47,7 +51,7 @@ export function productAddressRedirect(
     const spelled = catalogSpelling(size, sizesOnSale);
     if (spelled !== null && spelled !== size) mended.size = spelled;
   }
-  if (Object.keys(mended).length === 0) return null;
+  if (Object.keys(mended).length === 0 && typedHandle === handle) return null;
 
   const kept = new URLSearchParams();
   for (const [name, value] of Object.entries(searchParams)) {
