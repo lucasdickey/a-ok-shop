@@ -17,7 +17,7 @@ import type { SizeChart as SizeChartData } from '@/app/lib/size-charts';
 import { productShippingLine } from '@/app/lib/free-shipping';
 import { regionName, shipsNothing } from '@/app/lib/shipping';
 import { cartLineFor, optionOf } from '@/app/lib/cart-line';
-import { choiceStorage, saveChoice, savedChoice } from '@/app/lib/product-choice';
+import { choiceStorage, saveChoice, savedChoice, searchWithChoice } from '@/app/lib/product-choice';
 import { withDetailsHeading } from '@/app/lib/description-heading';
 import { AGENT_ONLY_NOTICE, isAgentOnly } from '@/app/lib/agent-only';
 
@@ -265,6 +265,14 @@ export function ProductDetails({
   useEffect(() => {
     if (choiceRestored) saveChoice(choiceStorage(), product.handle, { color: selectedColor, size: chosenSize });
   }, [choiceRestored, product.handle, selectedColor, chosenSize]);
+  // An address that names the colour or size (?color=Black from a shop tile) follows the pick, so a
+  // reload or a shared link opens on it. Replaced, not added: Back still leaves the page in one step.
+  useEffect(() => {
+    const search = searchWithChoice(window.location.search, { color: selectedColor, size: chosenSize });
+    if (search !== null) {
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${search}${window.location.hash}`);
+    }
+  }, [selectedColor, chosenSize]);
 
   // The cart line (app/lib/cart-line.ts, shared with the gift guide's Add buttons): the variant is
   // picked by color, preferring the one carrying the chosen size, as checkout does.
