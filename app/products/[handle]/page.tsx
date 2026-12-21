@@ -40,11 +40,12 @@ export default async function ProductPage({
   params: { handle: string };
   searchParams: { [key: string]: string | string[] | undefined };
 }) {
-  const product = await getProductByHandle(params.handle);
+  // An address typed in other capitals (/products/A-OK-Cap) finds the product too, and moves below.
+  const product = await getProductByHandle(params.handle, { anyCapitals: true });
 
   if (!product) {
     // An off-sale product's page moves for good to its category, so search engines drop the old address.
-    const offSale = getProductByHandle(params.handle, { includeArchived: true });
+    const offSale = getProductByHandle(params.handle, { includeArchived: true, anyCapitals: true });
     // A post's or ad's tag (?src=x01) goes along, so an old post's link still credits it.
     if (offSale) permanentRedirect(keepSourceTag(offSaleProductPath(offSale.productType, offSale.tags), searchParams));
     notFound();
@@ -346,8 +347,9 @@ export default async function ProductPage({
 
   // An address naming a color that isn't on sale (one taken off sale, or never sold) moves for good to
   // the product's address without it, keeping a post's tag, so search engines drop the old address.
-  // A color or size in other capitals (?color=black) moves to the catalog's spelling, keeping the pick.
-  const mendedAddress = productAddressRedirect(product.handle, searchParams, colorValues, sizeValues);
+  // A color or size in other capitals (?color=black) moves to the catalog's spelling, keeping the pick,
+  // and so does the product's own handle (/products/A-OK-Cap), all in one move.
+  const mendedAddress = productAddressRedirect(product.handle, searchParams, colorValues, sizeValues, params.handle);
   if (mendedAddress) permanentRedirect(mendedAddress);
 
   // Other products that go with this one, by the catalog's own series, designs and tags.
