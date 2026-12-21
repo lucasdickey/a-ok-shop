@@ -53,3 +53,26 @@ export function savedChoice(
   if (!keptColor && !keptSize) return null;
   return { color: keptColor, size: keptSize };
 }
+
+/**
+ * The product page's query string, with its "?", once it follows the shopper's pick, or null when it
+ * already does. Only a colour or size the address names is rewritten: a link that opened on ?color=Black
+ * (a shop tile) or ?size=XS (a Google item) then opens on what the shopper picked when it is reloaded,
+ * bookmarked or shared. A plain address stays plain, as search
+ * engines need (app/lib/product-link.ts), and the choice saved above brings the pick back there. Every
+ * other part of the address, like a post's ?src= tag, is kept as it was.
+ */
+export function searchWithChoice(search: string, choice: ProductChoice): string | null {
+  const params = new URLSearchParams(search);
+  let changed = false;
+  for (const [name, value] of [
+    ["color", choice.color],
+    ["size", choice.size],
+  ] as const) {
+    if (!value || !params.has(name)) continue;
+    if (params.getAll(name).length === 1 && params.get(name) === value) continue;
+    params.set(name, value);
+    changed = true;
+  }
+  return changed ? `?${params.toString()}` : null;
+}
