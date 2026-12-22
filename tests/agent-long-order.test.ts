@@ -103,7 +103,9 @@ function paidIntent() {
   return {
     id: "pi_test_long",
     object: "payment_intent",
+    status: "succeeded",
     amount: last.amount,
+    amount_received: last.amount,
     currency: "usd",
     created: 1765000000,
     livemode: false,

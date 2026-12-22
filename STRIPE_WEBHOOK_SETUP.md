@@ -125,12 +125,18 @@ the owner then gets an email to place the order by hand (and one if a retry got 
 has said to place an order by hand, the shop never sends that order to Printful, even if Stripe delivers
 the payment again.
 
+Right before it sends an order, the shop reads the payment in Stripe again. One refunded in full is never
+sent. One refunded in part or disputed isn't sent either: the owner's email says so and leaves it to them.
+While Stripe can't be read, the order waits, like after a Printful failure. The shop looks once more right
+after sending, so a refund at that very moment puts "cancel it at Printful" in the owner's email. A refund
+after that changes nothing at Printful: cancel the order there too.
+
 ### Settings (Vercel environment variables)
 
 | Setting | What it does |
 |---|---|
 | `PRINTFUL_API_TOKEN` | Printful private token for the store that takes API orders (Orders and File library access). Without it, nothing is sent to Printful and every order is placed by hand, as before. |
-| `PRINT_FILES_GITHUB_TOKEN` | GitHub fine-grained token with read-only Contents access to `lucasdickey/a-ok-print-files` only. Lets Printful fetch print files through the shop's signed link. |
+| `PRINT_FILES_GITHUB_TOKEN` | GitHub fine-grained token with read-only Contents access to `lucasdickey/a-ok-print-files` only. Lets Printful fetch print files through the shop's signed link. Each build asks GitHub whether it works; delivery times drop the 1-2 days to place an order only if it does, so redeploy after changing the token or its access. |
 | `PRINTFUL_AUTO_CONFIRM` | `true` to confirm orders at once (Printful charges and makes them). Anything else: drafts you confirm in Printful. |
 | `PRINTFUL_STORE_ID` | Only for an account-level Printful token: which store to use. |
 | `PRINTFUL_FILE_BASE_URL` | Optional: fetch print files from a copy of the archive at this address instead of the signed link. |
