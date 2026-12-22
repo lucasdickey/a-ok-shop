@@ -60,7 +60,7 @@ test("whatever the shop keeps in the browser is a kind the page lists", () => {
   for (const [file, kept] of Object.entries(listed)) assert.ok(words.includes(kept), `${file}: ${kept}`);
 });
 
-test("the page's date is written in one place", () => {
-  assert.equal(page.match(/(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}/g)?.length, 1);
-  assert.equal(page.match(/\{POLICY_DATE\}/g)?.length, 3);
+test("the page says how long the checkout's limit keeps an IP address", () => {
+  assert.match(readFileSync(path.join(root, "app/lib/checkout-limit.ts"), "utf8"), /takeRateLimit\(key, CHECKOUTS_PER_MINUTE, 60,/);
+  assert.match(words, /we keep your IP address for [^.]*, and for up to a minute when you press Checkout, or an AI assistant does it for you\./);
 });

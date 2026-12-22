@@ -1,6 +1,7 @@
 import { shareMetadata } from '@/app/lib/share';
 import { deliveryTime, europeAlsoLines, expressCostLine, expressDeliveryTime } from '@/app/lib/delivery-time';
 import { formatCents } from '@/app/lib/free-shipping';
+import { TERMS_DATE } from '@/app/lib/legal-dates';
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from '@/app/lib/shipping';
 import React from 'react';
 
@@ -18,7 +19,7 @@ export default function TermsOfService() {
 
       <div className="prose prose-lg max-w-none">
         <p className="text-gray-600 mb-6">
-          <strong>Effective Date:</strong> December 14, 2026
+          <strong>Effective Date:</strong> {TERMS_DATE}
         </p>
 
         <p className="mb-6">
@@ -102,8 +103,9 @@ export default function TermsOfService() {
             Standard shipping in {SHIPPING_REGION} is a flat {formatCents(FLAT_SHIPPING_CENTS)} per order, and
             free on orders of {formatCents(FREE_SHIPPING_THRESHOLD_CENTS)} or more, counted on the
             item subtotal before any discount code. Checkout shows the shipping charge before you
-            pay.{europeAlsoLines() ? ` ${europeAlsoLines()}` : ''} We are not responsible for delays
-            caused by shipping carriers, customs, or circumstances beyond our control.
+            pay.{europeAlsoLines() ? ` ${europeAlsoLines()}` : ''} Except as our Return Policy says,
+            we are not responsible for delays caused by shipping carriers, customs, or circumstances
+            beyond our control.
           </p>
           <p className="mb-4">
             {expressCostLine()} {expressDeliveryTime()}
@@ -122,7 +124,10 @@ export default function TermsOfService() {
               If an item arrives damaged or misprinted, or isn&apos;t the item you ordered, email a photo
               of it and we&apos;ll refund it
             </li>
-            <li>Refunds issued to original payment method</li>
+            <li>
+              Refunds issued to original payment method; a gift card&apos;s part comes back as a new code (see
+              section 16)
+            </li>
           </ul>
         </section>
 
@@ -304,7 +309,7 @@ export default function TermsOfService() {
 
         <div className="mt-12 border-t-2 border-dashed border-dark pt-8">
           <p className="text-sm text-gray-500">
-            These terms of service were last updated on December 14, 2026.
+            These terms of service were last updated on {TERMS_DATE}.
           </p>
           <p className="text-sm text-gray-500 mt-2">
             By using A-OK, you acknowledge that you have read, understood, and agree to be bound

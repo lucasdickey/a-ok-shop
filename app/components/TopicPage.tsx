@@ -98,7 +98,7 @@ export default function TopicPage({ page }: { page: TopicPageSpec }) {
           <ul className="mt-4 space-y-3 text-sm leading-relaxed">
             <li>{deliveryTime()}</li>
             <li>
-              Each piece is printed for your order, so there are no returns or exchanges, only a refund if it arrives damaged, misprinted or wrong (
+              Each piece is printed for your order, so there are no returns or exchanges, but a refund if it arrives damaged, misprinted or wrong (
               <Link href="/returns">returns</Link>).
             </li>
             <li>

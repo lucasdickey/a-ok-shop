@@ -942,6 +942,9 @@ test("the Terms page holds the full gift card terms, always shown, where the buy
   assert.match(section, /doesn&apos;t expire, and there are no fees/);
   assert.match(GIFT_CARD_TERMS[2], /Once it has been used, it can't be refunded\./);
   assert.match(section, /Once a gift card has been used, it can&apos;t be refunded\./);
+  // Section 6, on refunds in general, makes the same exception.
+  assert.match(section, /we send a new code for the gift\s+card&apos;s part/);
+  assert.match(terms, /original payment method; a gift card&apos;s part comes back as a new code \(see\s+section 16\)/);
   // The buying page points to them.
   assert.match(read("app/gift-card/page.tsx"), /<Link href=\{GIFT_CARD_TERMS_PATH\}>Terms page<\/Link>/);
 });

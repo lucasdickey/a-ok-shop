@@ -1,4 +1,5 @@
 import React from 'react';
+import { RETURNS_DATE } from '@/app/lib/legal-dates';
 import { shareMetadata } from '@/app/lib/share';
 
 export const metadata = shareMetadata({
@@ -15,7 +16,7 @@ export default function ReturnPolicy() {
 
       <div className="prose prose-lg max-w-none">
         <p className="text-gray-600 mb-6">
-          <strong>Effective Date:</strong> December 22, 2026
+          <strong>Effective Date:</strong> {RETURNS_DATE}
         </p>
 
         <p className="mb-6">
@@ -126,7 +127,7 @@ export default function ReturnPolicy() {
 
         <div className="mt-12 border-t-2 border-dashed border-dark pt-8">
           <p className="text-sm text-gray-500">
-            This return policy was last updated on December 22, 2026.
+            This return policy was last updated on {RETURNS_DATE}.
           </p>
           <p className="text-sm text-gray-500 mt-2">
             We reserve the right to refuse a refund request that doesn&apos;t meet this policy.

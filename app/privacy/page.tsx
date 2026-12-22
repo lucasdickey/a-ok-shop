@@ -1,4 +1,5 @@
 import React from 'react';
+import { PRIVACY_DATE } from '@/app/lib/legal-dates';
 import { shareMetadata } from '@/app/lib/share';
 import { SOURCE_TAG_KEEP_DAYS } from '@/app/lib/source-tag';
 
@@ -14,9 +15,6 @@ export const metadata = shareMetadata({
   description: 'Privacy policy for A-OK',
 });
 
-/** The day this wording went live. Set it to the day of the merge; the page shows it in three places. */
-const POLICY_DATE = 'December 22, 2026';
-
 export default function PrivacyPolicy() {
   return (
     <div className="receipt-doc">
@@ -25,7 +23,7 @@ export default function PrivacyPolicy() {
 
       <div className="prose prose-lg max-w-none">
         <p className="text-gray-600 mb-6">
-          <strong>Effective Date:</strong> {POLICY_DATE}
+          <strong>Effective Date:</strong> {PRIVACY_DATE}
         </p>
 
         <section className="mb-8">
@@ -51,9 +49,10 @@ export default function PrivacyPolicy() {
               one. This lets us match an order to the visits before it.
             </li>
             <li>
-              <strong>Limits on codes and order pages:</strong> To limit abuse, we keep your IP address for up to a
-              day when you win a discount code in our game, and for up to ten minutes when you open a thank-you page
-              or a printable gift note.
+              <strong>Limits on codes, checkouts and order pages:</strong> To limit abuse, we keep your IP address for
+              up to a day when you win a discount code in our game, for up to ten minutes when you open a thank-you
+              page or a printable gift note, and for up to a minute when you press Checkout, or an AI assistant does it
+              for you.
             </li>
           </ul>
           <p className="mb-4">
@@ -245,7 +244,7 @@ export default function PrivacyPolicy() {
             changes by email or by posting a notice on our website.
           </p>
           <p className="mb-4">
-            <strong>Notice of {POLICY_DATE}:</strong> We rewrote this policy in plainer words, with more detail on who
+            <strong>Notice of {PRIVACY_DATE}:</strong> We rewrote this policy in plainer words, with more detail on who
             gets your information, how visits are counted, and what is kept in your browser.
           </p>
         </section>
@@ -276,7 +275,7 @@ export default function PrivacyPolicy() {
 
         <div className="mt-12 border-t-2 border-dashed border-dark pt-8">
           <p className="text-sm text-gray-500">
-            This privacy policy was last updated on {POLICY_DATE}.
+            This privacy policy was last updated on {PRIVACY_DATE}.
           </p>
         </div>
       </div>
