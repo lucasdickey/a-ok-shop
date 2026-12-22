@@ -5,10 +5,10 @@ import { join } from "path";
 import type Stripe from "stripe";
 import catalogData from "../product-catalog.json";
 import type { Product } from "../app/lib/catalog";
+import { TEE_FILES, teePrint } from "../app/lib/tee-print";
 import { priceStoreCart } from "../app/lib/store-checkout";
 import { toOrder } from "../app/lib/paid-orders";
 import { planPrintfulOrder, verifyPrintFilePath, type PrintfulSettings } from "../app/lib/printful";
-import { TEE_FILES, teePrint } from "../app/lib/tee-print";
 import { BACK_PRINT_AREAS, checkPrintFile, compareWithRecord, PRINT_AREAS, readProductRecords } from "../scripts/print-file-check";
 
 /*
