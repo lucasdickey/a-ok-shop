@@ -6,6 +6,7 @@ import { errorForLog } from '@/app/lib/log-safe';
 import { refuseExtraCheckout } from '@/app/lib/checkout-limit';
 import { MAX_AGENT_ORDER_LINES, MAX_ITEM_ID_LENGTH } from '@/app/lib/mpp-items-metadata';
 import {
+  CHALLENGE_LIFETIME_MS,
   PROBLEM_TYPES,
   canonicalJson,
   echoedCents,
@@ -35,6 +36,9 @@ import type { MPPItem, MPPOrderConfirmation, MPPPaymentChallenge, MPPPurchaseReq
 import { NextRequest, NextResponse } from 'next/server';
 
 const MAX_QUANTITY_PER_ITEM = 20;
+
+/** How long an order sent without a payment request id is taken for a repeat of the same one: as long as the order store keeps it. */
+const SAME_ORDER_MS = 30 * 24 * 60 * 60 * 1000;
 
 const NEW_REQUEST_HINT =
   "To pay with another card, send the order without payment to get a new payment request, and send its id back in your credential's challenge field.";
@@ -939,10 +943,16 @@ async function handlePaymentAuthorization(
     // The store may have lost the order, or not have answered, so Stripe's own record decides. Only a
     // payment request that can still be paid needs no look here: it is under 30 minutes old, and Stripe
     // knows a repeat of any payment made with it for at least 24 hours (its idempotency key, below).
+    // A whole payment request says since when it could be paid (with as long again to spare, for clocks).
+    // An id alone doesn't, so without Stripe's search the look goes a month back, as in the order store.
+    const issued = echoed ? Date.parse(String(echoed.expires)) - 2 * CHALLENGE_LIFETIME_MS : NaN;
+    const monthAgo = Date.now() - SAME_ORDER_MS;
     const answerFromStripe = async (): Promise<NextResponse | null> => {
       try {
-        const paid = await findStripePayment(orderId);
-        return paid && alreadyPaid(paid.id, paid.amount, paid.created * 1000);
+        const paid = await findStripePayment(orderId, Number.isFinite(issued) ? issued : monthAgo);
+        // Matched on its contents alone, the same order a month later is a new one.
+        if (!paid || (!challengeId && paid.created * 1000 < monthAgo)) return null;
+        return alreadyPaid(paid.id, paid.amount, paid.created * 1000);
       } catch (error) {
         console.error('[MPP] Could not read the payment record:', orderId, errorForLog(error));
         return paymentUnclear(orderId);

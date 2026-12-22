@@ -35,29 +35,47 @@ export interface PaymentVerificationResult {
 const STRIPE_RECORD_LIMITS = { timeout: 5000, maxNetworkRetries: 0 };
 
 /** Stripe's search can run up to an hour behind its list of payments, so the list covers the last two. */
-const LISTED_SECONDS = 2 * 60 * 60;
+const LISTED_MS = 2 * 60 * 60 * 1000;
+
+/** An agent is waiting, so no further page of the list is asked for after this long. */
+const LIST_WITHIN_MS = 10_000;
 
 /**
- * The payment that paid for this order, from Stripe's own record, whatever its age. Null means Stripe
- * has none. Throws when Stripe can't be asked: that never means the order wasn't paid.
+ * The newest payment that paid for this order, from Stripe's own record. Null means Stripe has none.
+ * Its search covers any age. While the search gives no answer, the list is read back to `since` instead
+ * (the caller says how far back the order may have been paid). Throws when the list can't be read either, or not in time:
+ * that never means the order wasn't paid.
  */
-export async function findStripePayment(orderId: string): Promise<Stripe.PaymentIntent | null> {
+export async function findStripePayment(orderId: string, since: number): Promise<Stripe.PaymentIntent | null> {
   const stripe = getStripeClient();
   if (!stripe) throw new Error('Stripe client not configured');
 
   const paidThis = (payment: Stripe.PaymentIntent) => payment.status === 'succeeded' && payment.metadata?.orderId === orderId;
-  const recent = async () => {
-    const created = { gte: Math.floor(Date.now() / 1000) - LISTED_SECONDS };
+  // Stripe lists the newest first.
+  const listed = async (from: number) => {
+    const started = performance.now();
+    const created = { gte: Math.floor(from / 1000) };
     for await (const payment of stripe.paymentIntents.list({ created, limit: 100 }, STRIPE_RECORD_LIMITS)) {
       if (paidThis(payment)) return payment;
+      if (performance.now() - started > LIST_WITHIN_MS) throw new Error('Too many payments to list in time');
     }
     return null;
   };
-  const [listed, searched] = await Promise.all([
-    recent(),
-    stripe.paymentIntents.search({ query: `metadata["orderId"]:"${orderId}"` }, STRIPE_RECORD_LIMITS),
-  ]);
-  return listed ?? searched.data.find(paidThis) ?? null;
+  const searched = async () => {
+    const { data } = await stripe.paymentIntents.search({ query: `metadata["orderId"]:"${orderId}"`, limit: 100 }, STRIPE_RECORD_LIMITS);
+    return data.filter(paidThis).sort((a, b) => b.created - a.created)[0] ?? null;
+  };
+
+  // Both are asked at once, but an order found in the list doesn't wait for the search.
+  const searching = Promise.allSettled([searched()]);
+  const [recent] = await Promise.allSettled([listed(Date.now() - LISTED_MS)]);
+  if (recent.status === 'fulfilled' && recent.value) return recent.value;
+  const [search] = await searching;
+  if (search.status === 'fulfilled' && search.value) return search.value;
+  if (recent.status === 'rejected') throw recent.reason;
+  if (search.status === 'fulfilled') return null;
+  console.error('[MPP] No answer from the payment search, reading the list instead:', orderId, errorForLog(search.reason));
+  return listed(since);
 }
 
 /**

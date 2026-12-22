@@ -28,6 +28,7 @@ type Listed = { created?: { gte?: number } };
 const payments: Payment[] = [];
 const keys = new Map<string, { params: string; at: number; payment: Payment }>();
 let recordAnswers = true;
+let searchAnswers = true;
 let loseNextAnswer = false;
 
 const typed = (message: string, type: string) => Object.assign(new Error(message), { type });
@@ -62,10 +63,11 @@ const stripe = {
     },
     list: async function* ({ created }: Listed) {
       if (!recordAnswers) throw typed("Request aborted due to timeout being reached", "StripeConnectionError");
-      yield* payments.filter((payment) => payment.created >= (created?.gte ?? 0));
+      yield* payments.filter((payment) => payment.created >= (created?.gte ?? 0)).reverse();
     },
     search: async ({ query }: { query: string }) => {
       if (!recordAnswers) throw typed("Request aborted due to timeout being reached", "StripeConnectionError");
+      if (!searchAnswers) throw typed("This key may not search payments", "StripePermissionError");
       const orderId = /metadata\[["']orderId["']\]:["'](\w+)["']/.exec(query)?.[1];
       const searchable = Date.now() / 1000 - 60;
       return { data: payments.filter((payment) => payment.metadata.orderId === orderId && payment.created <= searchable) };
@@ -96,7 +98,7 @@ beforeEach(() => {
   console.log = console.warn = console.error = () => {};
   payments.length = 0;
   keys.clear();
-  recordAnswers = true;
+  recordAnswers = searchAnswers = true;
   loseNextAnswer = false;
   delete process.env.REDIS_URL;
   process.env.STRIPE_SECRET_KEY = "sk_test_paid_order";
@@ -152,6 +154,10 @@ function clockAt(t: { mock: typeof mock }) {
   return (ms: number) => void (passed = ms);
 }
 
+/** The two ways to send a payment request back, other than whole: its id alone, or nothing. */
+const ID_ONLY = "request_1";
+const NO_ID = undefined;
+
 for (const [when, ms] of [["31 minutes", 31 * MINUTE], ["two days", 2 * DAY], ["40 days", 40 * DAY]] as const) {
   test(`a paid order asked for again after ${when} is answered with the order`, async (t) => {
     const later = clockAt(t);
@@ -162,8 +168,8 @@ for (const [when, ms] of [["31 minutes", 31 * MINUTE], ["two days", 2 * DAY], ["
     await assertSameOrder(await send({ challenge, spt: "spt_b" }));
   });
 
-  test(`the same with only the payment request's id, or none, after ${when}`, async (t) => {
-    for (const challenge of ["request_1", undefined]) {
+  test(`the same with only the payment request's id${ms > 30 * DAY ? "" : ", or none,"} after ${when}`, async (t) => {
+    for (const challenge of ms > 30 * DAY ? [ID_ONLY] : [ID_ONLY, NO_ID]) {
       payments.length = 0;
       const later = clockAt(t);
       assert.equal((await send({ challenge, spt: "spt_a" })).status, 200);
@@ -173,6 +179,89 @@ for (const [when, ms] of [["31 minutes", 31 * MINUTE], ["two days", 2 * DAY], ["
     }
   });
 }
+
+test("without a payment request id, the same order is a repeat for 30 days and a new order after that", async (t) => {
+  const later = clockAt(t);
+  assert.equal((await send({ challenge: NO_ID, spt: "spt_a" })).status, 200);
+  for (const search of [true, false]) {
+    searchAnswers = search;
+    later(30 * DAY - HOUR);
+    await assertSameOrder(await send({ challenge: NO_ID, spt: "spt_b" }));
+  }
+  searchAnswers = true;
+  later(30 * DAY + HOUR);
+  const reorder = await (await send({ challenge: NO_ID, spt: "spt_c" })).json();
+  assert.equal(reorder.paymentId, "pi_2");
+  assert.equal(reorder.repeat, undefined);
+  // A repeat of the second order gets the second, not the first.
+  for (const search of [true, false]) {
+    searchAnswers = search;
+    later(33 * DAY);
+    const repeat = await (await send({ challenge: NO_ID, spt: "spt_d" })).json();
+    assert.equal(repeat.paymentId, "pi_2");
+    assert.equal(repeat.repeat, true);
+  }
+  assert.equal(payments.length, 2);
+});
+
+test("while Stripe's search gives no answer, a first purchase goes through as usual", async (t) => {
+  const later = clockAt(t);
+  const challenge = await paymentRequest();
+  searchAnswers = false;
+  for (const sent of [challenge, ID_ONLY, NO_ID]) {
+    const before = payments.length;
+    const response = await send({ challenge: sent, spt: `spt_${before}` });
+    const body = await response.json();
+    assert.equal(response.status, 200, JSON.stringify(body));
+    assert.equal(body.paymentId, `pi_${before + 1}`);
+    assert.equal(body.repeat, undefined);
+  }
+  payments.length = 0;
+  keys.clear();
+  later(31 * MINUTE);
+  const late = await send({ challenge, spt: "spt_late" });
+  assert.equal(late.status, 402, "an expired payment request that was never paid gets a new one");
+  assert.ok(late.headers.get("WWW-Authenticate"));
+  assert.equal(payments.length, 0);
+});
+
+test("while Stripe's search gives no answer, a repeat still gets the paid order", async (t) => {
+  for (const [way, ages] of [["whole", [5 * MINUTE, 31 * MINUTE, 3 * DAY, 40 * DAY]], ["id", [5 * MINUTE, 3 * DAY, 29 * DAY]], ["none", [5 * MINUTE, 3 * DAY, 29 * DAY]]] as const) {
+    for (const age of ages) {
+      payments.length = 0;
+      keys.clear();
+      searchAnswers = true;
+      const later = clockAt(t);
+      const challenge = way === "whole" ? await paymentRequest() : way === "id" ? ID_ONLY : NO_ID;
+      assert.equal((await send({ challenge, spt: "spt_a" })).status, 200);
+      later(age);
+      searchAnswers = false;
+      await assertSameOrder(await send({ challenge, spt: "spt_b" }));
+      t.mock.restoreAll();
+    }
+  }
+});
+
+test("an order found in Stripe's list doesn't wait for the search", { timeout: 5000 }, async (t) => {
+  assert.equal((await send({ challenge: ID_ONLY, spt: "spt_a" })).status, 200);
+  t.mock.method(stripe.paymentIntents, "search", () => new Promise(() => {}));
+  await assertSameOrder(await send({ challenge: ID_ONLY, spt: "spt_b" }));
+});
+
+test("a list of payments too long to read in time counts as no answer", async (t) => {
+  searchAnswers = false;
+  let read = 0;
+  t.mock.method(stripe.paymentIntents, "list", async function* ({ created }: Listed) {
+    // Nothing in the last two hours; then a month of payments, each a second further on.
+    if (created!.gte! > Date.now() / 1000 - DAY / 1000) return;
+    t.mock.method(performance, "now", () => read * 1000);
+    for (; read < 1000; read++) yield { id: "pi_other", status: "succeeded", created: 0, metadata: {} };
+  });
+  const response = await send({ challenge: ID_ONLY, spt: "spt_a" });
+  assert.equal(response.status, 503);
+  assert.ok(read < 20, `stopped after ${read} payments`);
+  assert.equal(payments.length, 0);
+});
 
 test("an order paid in the last seconds of its payment request is found right after it expires", async (t) => {
   const later = clockAt(t);
@@ -218,7 +307,7 @@ test("while Stripe's record can't be read, the answer is to wait: no charge and 
   const challenge = await paymentRequest();
   recordAnswers = false;
   later(31 * MINUTE);
-  for (const sent of [challenge, "request_1", undefined]) {
+  for (const sent of [challenge, ID_ONLY, NO_ID]) {
     const response = await send({ challenge: sent, spt: "spt_a" });
     assert.equal(response.status, 503);
     assert.ok(response.headers.get("Retry-After"));

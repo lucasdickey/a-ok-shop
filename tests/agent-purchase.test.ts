@@ -46,7 +46,7 @@ const stripe = {
       if (seen.result.declined) {
         throw Object.assign(new Error("Your card was declined"), { type: "StripeCardError", code: "card_declined", statusCode: 402 });
       }
-      const payment = { id: seen.result.id, status: "succeeded", amount: params.amount, currency: "usd", created: 1700000000, metadata: params.metadata };
+      const payment = { id: seen.result.id, status: "succeeded", amount: params.amount, currency: "usd", created: Math.floor(Date.now() / 1000), metadata: params.metadata };
       stripe.paid.push(payment);
       return payment;
     },
