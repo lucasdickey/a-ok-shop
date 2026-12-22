@@ -104,8 +104,8 @@ export default function PrivacyPolicy() {
             </li>
             <li>
               <strong>Resend</strong> sends the shop&apos;s order emails: yours, such as the one with tracking
-              details, and one to us with your order, name, contact details, address and gift note. The company that
-              runs our email gets that one too, and anything you write to us.
+              details, and ours, which can include your order, name, contact details, address and gift note. The
+              company that runs our email gets ours too, and anything you write to us.
             </li>
             <li>
               <strong>Vercel</strong> runs this website, so every visit passes through it, IP address included. It

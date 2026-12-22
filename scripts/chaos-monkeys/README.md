@@ -1,6 +1,6 @@
 # Chaos Monkeys
 
-The daily drop of new A-OK apes, made on this Mac using the Claude Code and Codex logins that are already here: no API keys, no GitHub Actions. Every morning the tool drafts about six tee and hoodie graphics and a contact sheet, and a person picks two or three to publish. Each draft is in a different style from `STYLES.md`, prints only the words it needs, and carries product and marketing copy for the rest. Published monkeys appear on the homepage ("Latest drop") and at `/chaos-monkeys`.
+New A-OK apes, made on this Mac using the Claude Code and Codex logins that are already here: no API keys, no GitHub Actions. Most mornings the tool drafts about six tee and hoodie graphics and a contact sheet, and a person approves each one that is published. Each draft is in a different style from `STYLES.md`, prints only the words it needs, and carries product and marketing copy for the rest. Published monkeys appear on the homepage ("Latest drop") and at `/chaos-monkeys`.
 
 | Step | Who | How |
 |---|---|---|
@@ -82,7 +82,7 @@ This repository is public, so everything else the tool makes goes to the private
 
 - Claude runs with `--restricted`: no shell or code tools, no settings or hooks, and file access confined to the run directory. `--bare` must not be used, because it ignores the Claude login and requires an API key.
 - Codex runs with `--sandbox workspace-write`, confined to one job directory, and is told never to use its API-key fallback.
-- Nothing is published without a human pick. Every ship goes through the same lint and build as any other change, and the site rejects a malformed manifest at build time (`app/lib/chaos-monkeys.ts`).
+- The tool publishes nothing by itself, and a person has approved every published monkey. Claude picked most of the shop's newest shirts, which were added by pull request. Every ship goes through the same lint and build as any other change, and the site rejects a malformed manifest at build time (`app/lib/chaos-monkeys.ts`).
 - Shipping never touches your working checkout. It refuses to run if the publish clone has uncommitted or unpushed work.
 
 ## Editing
