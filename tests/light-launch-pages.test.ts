@@ -6,6 +6,7 @@ import { giftGuideSections } from "@/app/lib/gift-guide";
 import { cartLineFor, lineInputs, linePriceText, quickAddOptions } from "@/app/lib/cart-line";
 import { toCardProduct } from "@/app/lib/card-product";
 import { toGoesWithCard } from "@/app/lib/goes-with";
+import { cartSizePreferences, presetPickSize } from "@/app/lib/goes-with-card";
 import { cardPhotoSizes, photoCopyWidths, productPagePhotoSizes, productPhotoUrl } from "@/app/lib/product-photo";
 import { PIXEL_FADE_PATH, pixelFadeSvg } from "@/app/lib/pixel-fade";
 import sized from "@/app/data/sized-product-photos.json";
@@ -68,6 +69,23 @@ test("a pick with one size, like the cap, still adds in one press", () => {
     assert.match(read(file), /const needsSize = pick\.sizes\.length > 0;/);
     assert.match(read(file), /const canAdd = Boolean\(variant && \(!needsSize \|\| sizes\.length > 0\)\);/);
   }
+});
+
+test("the cart's sizes, best first: one size, else the one held most, a tie to the line added last", () => {
+  assert.deepEqual(cartSizePreferences([{ size: "M", quantity: 1 }]), ["M"]);
+  assert.deepEqual(cartSizePreferences([{ size: "M", quantity: 1 }, { size: "M", quantity: 3 }]), ["M"]);
+  assert.deepEqual(cartSizePreferences([{ size: "M", quantity: 1 }, { size: "L", quantity: 2 }]), ["L", "M"]);
+  assert.deepEqual(cartSizePreferences([{ size: "L", quantity: 2 }, { size: "M", quantity: 1 }]), ["L", "M"]);
+  assert.deepEqual(cartSizePreferences([{ size: "M", quantity: 1 }, { size: "L", quantity: 1 }]), ["L", "M"]);
+  assert.deepEqual(cartSizePreferences([{ size: "M" }, {}, { size: undefined, quantity: 4 }]), ["M"]);
+  assert.deepEqual(cartSizePreferences([{ quantity: 2 }]), []);
+});
+
+test("a pick presets the first of the cart's sizes that it sells", () => {
+  assert.equal(presetPickSize(["S", "M", "L"], ["XL", "M"]), "M");
+  assert.equal(presetPickSize(["S", "M", "L"], ["L", "M"]), "L");
+  assert.equal(presetPickSize(["S", "M"], ["2XL"]), "");
+  assert.equal(presetPickSize([], ["M"]), "");
 });
 
 // --- Card products: light, and the same to the shopper -----------------------------------------------------

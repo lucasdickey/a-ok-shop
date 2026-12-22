@@ -367,6 +367,10 @@ test("the cart scrolls as one panel with Checkout pinned at its foot", () => {
   assert.doesNotMatch(drawer, /flex-1 overflow-y-auto px-1/);
   const footer = drawer.slice(drawer.indexOf('className="sticky bottom-0'));
   assert.ok(footer.indexOf("SUBTOTAL") > 0 && footer.indexOf("handleCheckout") > 0);
+  // Sideways on a phone it covers nearly the whole cart, so it lets go while a pick asks for a size, and only then.
+  assert.ok(
+    footer.startsWith('className="sticky bottom-0 [@media(orientation:landscape)_and_(max-height:480px)]:[#cart-drawer:has([aria-invalid=true])_&]:static ')
+  );
   // The free-shipping line still sits just below the cart's picks.
   assert.ok(drawer.indexOf("<GoesWithCart") < drawer.indexOf("<FreeShippingNote"));
 });

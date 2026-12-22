@@ -536,7 +536,9 @@ export default function CartDrawer() {
                 )}
               </div>
             </div>
-            <div className="sticky bottom-0 -mx-5 border-t-2 border-dashed border-dark bg-club-slip px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
+            {/* On a phone held sideways this foot covers nearly the whole cart, so it lets go while a size is asked for:
+                "Pick a size first." would be hidden under it. */}
+            <div className="sticky bottom-0 [@media(orientation:landscape)_and_(max-height:480px)]:[#cart-drawer:has([aria-invalid=true])_&]:static -mx-5 border-t-2 border-dashed border-dark bg-club-slip px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
               {/* Sets (app/lib/sets.ts): what two tees, or a tee and the cap, take off. The subtotal below includes it. */}
               {setSaving.cents > 0 && (
                 <div className="mb-1 flex justify-between text-sm">

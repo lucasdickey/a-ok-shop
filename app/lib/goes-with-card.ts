@@ -127,3 +127,29 @@ export function withHandles<T extends { variantId: string; handle?: string }>(
   });
   return changed ? next : lines;
 }
+
+/**
+ * The sizes to preset a pick's size picker with, best first: the shopper's own sizes from their cart.
+ * With one size in the cart, that size. With several, the one the cart holds most of (counting
+ * quantity), a tie going to the line added last; then the others the same way. The pick takes the
+ * first one it sells in its colour, so it comes ready to add however many lines the cart holds.
+ */
+export function cartSizePreferences(
+  cart: ReadonlyArray<{ size?: string | null; quantity?: number }>
+): string[] {
+  const count = new Map<string, number>();
+  const last = new Map<string, number>();
+  cart.forEach((line, index) => {
+    if (!line.size) return;
+    count.set(line.size, (count.get(line.size) ?? 0) + Math.max(1, line.quantity ?? 1));
+    last.set(line.size, index);
+  });
+  return Array.from(count.keys()).sort(
+    (a, b) => (count.get(b) ?? 0) - (count.get(a) ?? 0) || (last.get(b) ?? 0) - (last.get(a) ?? 0)
+  );
+}
+
+/** A pick's preset size: the first of the cart's sizes (cartSizePreferences) that it sells in its colour. */
+export function presetPickSize(sold: readonly string[], cartSizes: readonly string[]): string {
+  return cartSizes.find((size) => sold.includes(size)) ?? "";
+}
