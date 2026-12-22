@@ -16,6 +16,7 @@ import {
   thankYouDeliverySteps,
 } from "@/app/lib/delivery-time";
 import { TEAM_DELIVERY_LINES } from "@/app/lib/team-orders";
+import { standInPayment } from "./support/good-payment";
 
 /** Every delivery line a buyer reads, at a given wait before the order is placed with Printful. */
 function everyLine(placingDays: number): string[] {
@@ -173,6 +174,7 @@ describe("the email to an agent buyer", () => {
 
   beforeEach(() => {
     process.env.STRIPE_SECRET_KEY = "sk_test_delivery_time";
+    standInPayment();
     process.env.STRIPE_WEBHOOK_SECRET = WEBHOOK_SECRET;
     process.env.RESEND_API_KEY = "re_test_delivery_time";
     process.env.ORDER_NOTIFICATION_EMAIL = "owner@example.com";

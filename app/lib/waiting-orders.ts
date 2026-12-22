@@ -4,7 +4,7 @@ import { findCatalogVariant } from "@/app/lib/catalog";
 import { shopToday } from "@/app/lib/christmas-delivery";
 import { EXPRESS_BUSINESS_DAYS, longestBusinessDays } from "@/app/lib/delivery-time";
 import { isEuropeCountry } from "@/app/lib/europe";
-import { isRefundedOrCancelled } from "@/app/lib/gift-card";
+import { isRefundedOrCancelled, problemOf } from "@/app/lib/gift-card";
 import { isGiftCardSession } from "@/app/lib/gift-code";
 import { hasRunOnce, releaseRateLimit, runOnce, takeLock, takeRateLimit } from "@/app/lib/kv";
 import { errorForLog, maskEmails } from "@/app/lib/log-safe";
@@ -12,6 +12,7 @@ import { agentItemsFromMetadata } from "@/app/lib/mpp-items-metadata";
 import {
   dayWords,
   escapeHtml,
+  formatAmount,
   listAllLineItems,
   missingOwnerEmailSettings,
   ownerEmailRecipients,
@@ -32,6 +33,7 @@ import {
   printfulLockKey,
   printfulSettings,
   type ListedPrintfulOrder,
+  type PaymentProblem,
   type PrintfulSettings,
 } from "@/app/lib/printful";
 import { getStripeClient } from "@/app/lib/stripe-client";
@@ -154,14 +156,17 @@ function agentOrder(payment: Stripe.PaymentIntent): Order {
   };
 }
 
+/** A paid order, and whether the buyer disputed the payment or got part of it back: then making it is the owner's call. */
+type PaidOrder = Order & { problem: PaymentProblem | null };
+
 /** Live orders paid since `since` and not refunded in full: the ones the webhook hands on, gift cards left out. */
-async function paidOrders(stripe: Stripe, since: Date): Promise<Order[]> {
+async function paidOrders(stripe: Stripe, since: Date): Promise<PaidOrder[]> {
   const created = { gte: Math.floor(since.getTime() / 1000) };
   const [fromCheckout, fromAgents] = await Promise.all([checkoutOrders(stripe, created), agentOrders(stripe, created)]);
   return [...fromCheckout, ...fromAgents];
 }
 
-async function checkoutOrders(stripe: Stripe, created: Stripe.RangeQueryParam): Promise<Order[]> {
+async function checkoutOrders(stripe: Stripe, created: Stripe.RangeQueryParam): Promise<PaidOrder[]> {
   const paid: Stripe.Checkout.Session[] = [];
   const sessions = stripe.checkout.sessions.list(
     {
@@ -176,20 +181,27 @@ async function checkoutOrders(stripe: Stripe, created: Stripe.RangeQueryParam): 
     if (!session.livemode || session.payment_status === "unpaid" || isGiftCardSession(session)) continue;
     if (!isRefundedOrCancelled(session.payment_intent)) paid.push(session);
   }
-  const orders: Order[] = [];
+  const orders: PaidOrder[] = [];
   for (let i = 0; i < paid.length; i += AT_ONCE) {
     const some = paid.slice(i, i + AT_ONCE);
-    orders.push(...(await Promise.all(some.map(async (session) => toOrder(session, await listAllLineItems(stripe, session.id))))));
+    orders.push(
+      ...(await Promise.all(
+        some.map(async (session) => ({
+          ...toOrder(session, await listAllLineItems(stripe, session.id)),
+          problem: problemOf(session.payment_intent),
+        }))
+      ))
+    );
   }
   return orders;
 }
 
-async function agentOrders(stripe: Stripe, created: Stripe.RangeQueryParam): Promise<Order[]> {
-  const orders: Order[] = [];
+async function agentOrders(stripe: Stripe, created: Stripe.RangeQueryParam): Promise<PaidOrder[]> {
+  const orders: PaidOrder[] = [];
   const payments = stripe.paymentIntents.list({ created, limit: 100, expand: ["data.latest_charge"] }, STRIPE_LIMITS);
   for await (const payment of payments) {
     if (!payment.livemode || payment.status !== "succeeded" || payment.metadata?.source !== "mpp-agent") continue;
-    if (!isRefundedOrCancelled(payment)) orders.push(agentOrder(payment));
+    if (!isRefundedOrCancelled(payment)) orders.push({ ...agentOrder(payment), problem: problemOf(payment) });
   }
   return orders;
 }
@@ -220,7 +232,7 @@ type Days = {
   arrivesAfterYes: string;
 };
 
-type WaitingOrder = Days & { order: Order; waits: Waits; printful?: ListedPrintfulOrder; stage: Stage };
+type WaitingOrder = Days & { order: PaidOrder; waits: Waits; printful?: ListedPrintfulOrder; stage: Stage };
 
 /** The order's days, or null while it is less than a business day old. */
 function daysOf(order: Order, today: string, env: Env): Days | null {
@@ -302,6 +314,13 @@ function statusLine({ order, waits, printful }: WaitingOrder): string {
     case "unshipped":
       return `Printful order #${printful!.id} is confirmed, but Printful doesn't show it as shipped yet.`;
   }
+}
+
+/** What the owner should know of the payment before they do what the status line asks. */
+function paymentLine({ order: { problem } }: WaitingOrder): string | null {
+  if (problem?.kind === "disputed") return "The buyer has disputed this payment with their bank, so first decide whether you still want it made.";
+  if (problem?.kind !== "part-refunded") return null;
+  return `${formatAmount(problem.refundedCents)} of the ${formatAmount(problem.paidCents)} paid was refunded, so leave out anything that was cancelled.`;
 }
 
 function dueLine(entry: WaitingOrder): string {
@@ -422,7 +441,7 @@ function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerE
       title: `${order.express ? "EXPRESS. " : ""}Paid ${dayWords(entry.paidDay)}${buyer ? ` by ${buyer}` : ""}`,
       items: itemLines(order),
       due: dueLine(entry),
-      status: statusLine(entry),
+      status: [paymentLine(entry), statusLine(entry)].filter(Boolean).join(" "),
       links: [
         ...(printful ? [{ label: "Open it in Printful", url: printful.url }] : []),
         ...(payment ? [{ label: "Payment in Stripe", url: payment }] : []),
@@ -593,7 +612,7 @@ export async function remindOwnerOfWaitingOrders(
   const today = shopToday(now);
   const settings = printfulSettings();
 
-  let paid: Order[];
+  let paid: PaidOrder[];
   try {
     if (!stripe) throw new Error("STRIPE_SECRET_KEY isn't set");
     const since = new Date(now.getTime() - REMIND_FOR_DAYS * DAY_SECONDS * 1000);

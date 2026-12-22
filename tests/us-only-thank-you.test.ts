@@ -7,6 +7,7 @@ import { getProductByHandle } from "@/app/lib/catalog";
 import { orderEmailDeliveryLine, thankYouDeliverySteps } from "@/app/lib/delivery-time";
 import { fetchOrderShipsTo, ORDER_LOOKUP_PATH } from "@/app/lib/order-ships-to";
 import { isUsOnly } from "@/app/lib/us-only";
+import { standInPayment } from "./support/good-payment";
 
 /*
  * The shop's own thank-you page and the agent order email name the US delivery time alone for an
@@ -124,6 +125,7 @@ describe("the email to an agent buyer names the countries its cart could ship to
 
   beforeEach(() => {
     process.env.STRIPE_SECRET_KEY = "sk_test_us_only_email";
+    standInPayment();
     process.env.STRIPE_WEBHOOK_SECRET = WEBHOOK_SECRET;
     process.env.RESEND_API_KEY = "re_test_us_only_email";
     process.env.ORDER_NOTIFICATION_EMAIL = "owner@example.com";

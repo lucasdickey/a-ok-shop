@@ -33,6 +33,7 @@ import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
 import { POST as mppPurchase } from "@/app/api/mpp/purchase/route";
 import { GET as visitorCountry } from "@/app/api/visitor-country/route";
 import { readSavedOutputs, shopOutputs } from "./support/shop-outputs";
+import { standInPayment } from "./support/good-payment";
 
 /*
  * With a European country's setting on (app/lib/europe.ts), only its allowed products and colors can
@@ -664,6 +665,7 @@ describe("the email to an agent buyer in Norway", () => {
 
   beforeEach(() => {
     process.env.STRIPE_SECRET_KEY = "sk_test_europe";
+    standInPayment();
     process.env.STRIPE_WEBHOOK_SECRET = WEBHOOK_SECRET;
     process.env.RESEND_API_KEY = "re_test_europe";
     process.env.ORDER_NOTIFICATION_EMAIL = "owner@example.com";

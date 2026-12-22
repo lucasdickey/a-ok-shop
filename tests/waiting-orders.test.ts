@@ -78,6 +78,7 @@ type MadeUpOrder = {
   country?: string;
   express?: boolean;
   refunded?: number;
+  disputed?: boolean;
   livemode?: boolean;
   source?: string;
   digital?: boolean;
@@ -113,7 +114,7 @@ const paymentOf = (order: MadeUpOrder) => ({
   created: seconds(order.paid),
   amount: 3000,
   livemode: order.livemode ?? true,
-  latest_charge: { id: `ch_${order.id}`, object: "charge", amount: 3000, amount_refunded: order.refunded ?? 0, refunded: order.refunded === 3000, receipt_email: "ada@example.com" },
+  latest_charge: { id: `ch_${order.id}`, object: "charge", amount: 3000, amount_refunded: order.refunded ?? 0, refunded: order.refunded === 3000, disputed: order.disputed ?? false, receipt_email: "ada@example.com" },
   shipping: order.agent ? { name: "Ada Buyer", address: addressOf(order) } : null,
   metadata: order.agent
     ? {
@@ -151,6 +152,8 @@ async function stripeFetch(input: string | URL | Request, init: RequestInit = {}
   }
   const one = orders.find(({ id }) => url.pathname === `/v1/checkout/sessions/cs_${id}`);
   if (one) return Response.json(sessionOf(one));
+  const paid = orders.find(({ id }) => url.pathname === `/v1/payment_intents/pi_${id}`);
+  if (paid) return Response.json(paymentOf(paid));
   const since = Number(url.searchParams.get("created[gte]"));
   assert.ok(since > 0, "Stripe is asked for recent orders only");
   const recent = orders.filter((order) => seconds(order.paid) >= since);
@@ -408,6 +411,15 @@ describe("which orders count", () => {
     }
     orders = [{ ...DRAFT, refunded: 500 }];
     assert.ok((await runOn("2026-12-10")).email);
+  });
+
+  it("says when the buyer disputed the payment or got part of it back, as making it is then the owner's call", async () => {
+    orders = [{ ...DRAFT, disputed: true, printful: undefined }];
+    assert.match((await runOn("2026-12-08")).email.text, /has disputed this payment with their bank, so first decide whether you still want it made\. Printful has no order/);
+    orders = [{ ...DRAFT, refunded: 1000, agent: true }];
+    assert.match((await runOn("2026-12-09")).email.text, /\$10\.00 of the \$30\.00 paid was refunded, so leave out anything that was cancelled\. Printful draft/);
+    orders = [DRAFT];
+    assert.doesNotMatch((await runOn("2026-12-10")).email.text, /disputed|was refunded/);
   });
 
   it("not a draft that no paid order made", async () => {

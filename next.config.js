@@ -4,34 +4,37 @@ const { execFileSync } = require('node:child_process');
 const HAND_PLACING_DAYS = '2';
 
 /**
- * The wait to allow for placing an order to Europe with Printful, worked out from the shop's own
- * settings when the site is built (scripts/europe-placing-days.ts, app/lib/placing-days.ts): "0" once
- * automatic Printful orders are fully on for every piece that may ship to Europe, else the
- * hand-placing wait. It goes into the browser's and the server's code alike (app/lib/placing.ts), so
- * both agree on which European countries are open. The figure is always set, so a value set by hand
- * under this name in Vercel never reaches the server: if the check can't run, or prints anything but
- * digits, it is the hand-placing wait (HAND_PLACING_DAYS).
+ * What the site has to know about placing orders with Printful, worked out when it is built
+ * (scripts/europe-placing-days.ts, app/lib/placing-days.ts):
+ * - europePlacingDays, the wait to allow for placing an order to Europe: "0" once automatic Printful
+ *   orders are fully on for every piece that may ship to Europe, else the hand-placing wait.
+ * - printFilesKeyEnds, when the print-files key ends: a date or "never", and "" unless GitHub accepts it.
+ * The wait goes into the browser's and the server's code alike (app/lib/placing.ts), so both agree on
+ * which European countries are open. Both are always set, so a value set by hand under their names in Vercel
+ * never reaches the server: if the check can't run, or prints anything else, they are the hand-placing
+ * wait (HAND_PLACING_DAYS) and "".
  */
-function europePlacingDaysAtBuild() {
+function placingAtBuild() {
   try {
     const out = execFileSync(
       process.execPath,
       ['--no-warnings', '--import', './scripts/test/register.mjs', 'scripts/europe-placing-days.ts'],
       { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 60000 }
-    ).trim();
-    return /^\d+$/.test(out) ? out : HAND_PLACING_DAYS;
+    );
+    const [, days, keyEnds] = /^(\d+)\n(never|\d{4}-[\dT:.-]+Z|)\s*$/.exec(out) ?? [];
+    return { europePlacingDays: days ?? HAND_PLACING_DAYS, printFilesKeyEnds: keyEnds ?? '' };
   } catch {
-    return HAND_PLACING_DAYS;
+    return { europePlacingDays: HAND_PLACING_DAYS, printFilesKeyEnds: '' };
   }
 }
 
-const europePlacingDays = europePlacingDaysAtBuild();
+const { europePlacingDays, printFilesKeyEnds } = placingAtBuild();
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  // Read by europePlacingBusinessDays in app/lib/placing.ts.
-  env: { AOK_EUROPE_PLACING_DAYS: europePlacingDays },
+  // Read by europePlacingBusinessDays (app/lib/placing.ts) and printFilesKeyWorks (app/lib/placing-days.ts).
+  env: { AOK_EUROPE_PLACING_DAYS: europePlacingDays, AOK_PRINT_FILES_KEY_ENDS: printFilesKeyEnds },
   // Tell webpack to ignore the v0-retro-style-game-concept directory
   webpack: (config, { dev, isServer }) => {
     config.plugins = config.plugins || [];

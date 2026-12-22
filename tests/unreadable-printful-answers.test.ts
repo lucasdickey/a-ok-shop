@@ -4,6 +4,7 @@ import Stripe from "stripe";
 import { NextRequest } from "next/server";
 import { getProductByHandle } from "../app/lib/catalog";
 import { sendToPrintful, type FulfilmentOrder, type PrintfulSettings } from "../app/lib/printful";
+import { standInPayment } from "./support/good-payment";
 
 /*
  * Printful says "OK" (200) to a paid order, but the shop can't read the answer: it is empty, cut off, a web
@@ -117,6 +118,7 @@ describe("a paid order whose Printful answer can't be read", () => {
     for (const name of ["STRIPE_WEBHOOK_SECRET_1", "STRIPE_WEBHOOK_SECRET_2", "PRINT_FILES_GITHUB_TOKEN", "PRINTFUL_STORE_ID", "PRINTFUL_AUTO_CONFIRM"]) {
       delete process.env[name];
     }
+    standInPayment();
     redisData.clear();
     printful = new FakePrintful();
     subjects = [];

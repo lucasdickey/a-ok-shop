@@ -5,9 +5,13 @@
 // the daily reminder of waiting orders is (names only). Run before `next build` (package.json); it never
 // fails the build: any error prints a line saying the check couldn't run.
 import { automaticOrdersLine } from "@/app/lib/placing-days";
-import { archiveKeyLine, checkArchiveKey } from "@/app/lib/archive-file";
+import { archiveKeyEnds, archiveKeyLine, checkArchiveKey } from "@/app/lib/archive-file";
 import { ownerEmailLine } from "@/app/lib/paid-orders";
 import { waitingOrdersLine } from "@/app/lib/waiting-orders";
+
+// Never throws. Automatic orders count on the key too (printFilesKeyWorks in app/lib/placing-days.ts).
+const archiveKey = await checkArchiveKey();
+process.env.AOK_PRINT_FILES_KEY_ENDS = archiveKeyEnds(archiveKey);
 
 try {
   console.log(automaticOrdersLine());
@@ -16,7 +20,7 @@ try {
 }
 
 try {
-  console.log(archiveKeyLine(await checkArchiveKey()));
+  console.log(archiveKeyLine(archiveKey));
 } catch {
   console.log("Print-files key (PRINT_FILES_GITHUB_TOKEN): couldn't check at build time.");
 }
