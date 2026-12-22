@@ -5,7 +5,7 @@ import { SITE_URL } from "@/app/lib/site";
 // Everyone, AI agents included, may read the shop. Order pages and test tools stay out of indexes.
 // /_vercel/insights/ is Vercel's visit counter (its script and the address it reports a visit to), not
 // a page: Google fetched it as one (crawl report, 17 December 2026), so crawlers are kept off it.
-const DISALLOWED_FOR_ALL = ["/checkout/", "/test-discount", "/ingest/", "/_vercel/insights/"];
+const DISALLOWED_FOR_ALL = ["/checkout/", "/test-discount", "/_vercel/insights/"];
 
 // Google's crawler alone is kept off the plain-text copies for AI agents (/index.md, /agents.md,
 // /chaos-monkeys.md, /products/<handle>.md and /md/products/<handle>, which the product copies are
