@@ -4,11 +4,12 @@ import { readFileSync } from "node:fs";
 import { NextRequest } from "next/server";
 import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
 import { POST as machinePurchase } from "@/app/api/mpp/purchase/route";
+import { GET as openapi } from "@/app/openapi.json/route";
 import { buildLlmsTxt, buildProductMarkdown, buildTerminalCatalog, describeProduct } from "@/app/lib/agent-docs";
 import { buildAgentsGuide } from "@/app/lib/agents-page";
 import { getAllProducts, getProductsByCategory, type SimpleProduct } from "@/app/lib/catalog";
 import { SET_PERCENT_OFF } from "@/app/lib/sets";
-import { setKindOf } from "@/app/lib/sets-server";
+import { machinePaymentSetLine, setKindOf } from "@/app/lib/sets-server";
 import { isUsOnly, usOnlySizes } from "@/app/lib/us-only";
 
 /*
@@ -195,6 +196,15 @@ test("llms.txt says the machine-payment purchase charges two tees in full, as th
     pages["/llms.txt"],
     /in the shop's cart and the ACP checkout; the machine-payment purchase charges every item's full price/
   );
+  // /openapi.json and the developers page give both prices in one sentence.
+  const said = machinePaymentSetLine()?.match(/two \$(\d+\.\d\d) tees cost \$(\d+\.\d\d), and \$(\d+\.\d\d) in the shop's cart or hosted checkout\.$/);
+  assert.ok(said, "the sentence gives both prices");
+  const tee = tees.find((product) => setKindOf(product) === "tee" && priceCents(product) === cents(said[1]))!;
+  assert.equal(cents(said[2]), 2 * priceCents(tee));
+  const hosted = await dryRun(agentCheckout, { cart: { items: [line(first(tee), 2)] } });
+  assert.equal(hosted.subtotal_cents, cents(said[3]));
+  assert.ok((await openapi().json()).info.description.endsWith(said.input!));
+  assert.match(readFileSync(new URL("../app/agents/developers/page.tsx", import.meta.url), "utf8"), /<li>\{setLine\}<\/li>/);
   // The guide leads only to checkouts that take it off.
   assert.doesNotMatch(guide, /mpp/);
 });
