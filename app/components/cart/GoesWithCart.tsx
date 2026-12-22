@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCart, type CartItem } from './CartProvider';
@@ -9,13 +9,11 @@ import { useVisitorCountry } from '@/app/components/ShippingNotice';
 import { track } from '@/app/lib/analytics';
 import { goesWithInCart } from '@/app/lib/cart-suggestion';
 import {
-  cartSizePreferences,
   describeReason,
   pickCartLine,
   pickColor,
   pickForCountry,
   pickImage,
-  presetPickSize,
   type GoesWithCard,
 } from '@/app/lib/goes-with-card';
 import { sizesInColor } from '@/app/lib/sizes';
@@ -104,7 +102,6 @@ export default function GoesWithCart({ showPicks = true }: {
             pick={pick}
             position={index + 1}
             preferredColors={cart.map((item) => item.color)}
-            cartSizes={cartSizePreferences(cart)}
             from={from}
             onAdd={addToCart}
             onOpen={closeCart}
@@ -119,7 +116,6 @@ function GoesWithRow({
   pick,
   position,
   preferredColors,
-  cartSizes,
   from,
   onAdd,
   onOpen,
@@ -127,8 +123,6 @@ function GoesWithRow({
   pick: GoesWithCard;
   position: number;
   preferredColors: Array<string | undefined>;
-  /** The cart's sizes, best first (cartSizePreferences): the first one sold here is preset. */
-  cartSizes: string[];
   from: string;
   onAdd: (item: CartItem) => void;
   onOpen: () => void;
@@ -139,20 +133,27 @@ function GoesWithRow({
   // Only the sizes sold in this color (White XS can be off sale while other colors keep it).
   const sizes = sizesInColor(pick.sizes, pick.variants ?? [], color);
   const [chosenSize, setChosenSize] = useState('');
-  const size =
-    (chosenSize && sizes.includes(chosenSize) ? chosenSize : '') || presetPickSize(sizes, cartSizes);
+  // Starts empty, as on the product page: clothes can't be exchanged, so nobody gets a size they didn't pick.
+  const size = sizes.includes(chosenSize) ? chosenSize : '';
+  const [sizeNeeded, setSizeNeeded] = useState(false);
+  const sizeRef = useRef<HTMLSelectElement>(null);
 
   const matchesColor = (variant: { color?: string }) => !color || !variant.color || variant.color === color;
   const variant =
     (size && pick.variants?.find((v) => matchesColor(v) && v.size === size)) ||
     pick.variants?.find(matchesColor);
-  const canAdd = Boolean(variant && (!needsSize || (size && sizes.includes(size))));
+  const canAdd = Boolean(variant && (!needsSize || sizes.length > 0));
   const href = color ? `/products/${pick.handle}?color=${encodeURIComponent(color)}` : `/products/${pick.handle}`;
   const event = (action: 'opened' | 'added') =>
     track('goes_with_pick', { placement: 'cart', action, from, pick: pick.handle, reason: pick.reason.kind, position });
 
   const add = () => {
     if (!variant || !canAdd) return;
+    if (needsSize && !size) {
+      setSizeNeeded(true);
+      sizeRef.current?.focus();
+      return;
+    }
     const lineSize = needsSize ? size : undefined;
     event('added');
     onAdd(pickCartLine(pick, variant.id, { size: lineSize, color, imageUrl: image?.url }));
@@ -186,9 +187,14 @@ function GoesWithRow({
             <label className="font-mono text-[11px] uppercase">
               <span className="sr-only">Size for {pick.title}</span>
               <select
+                ref={sizeRef}
                 value={size}
+                aria-invalid={(sizeNeeded && !size) || undefined}
+                aria-describedby="goes-with-size-needed"
                 onChange={(e) => setChosenSize(e.target.value)}
-                className="min-h-[40px] border-2 border-dark bg-club-slip px-1 text-xs"
+                className={`min-h-[40px] border-2 bg-club-slip px-1 text-xs ${
+                  sizeNeeded && !size ? 'border-primary ring-2 ring-primary' : 'border-dark'
+                }`}
               >
                 <option value="" disabled>
                   Size
@@ -212,6 +218,10 @@ function GoesWithRow({
             Add
           </button>
         </div>
+        {/* The product page's words. Always here, so a screen reader hears it change. */}
+        <p id="goes-with-size-needed" role="alert" className="text-xs font-semibold text-primary">
+          {sizeNeeded && !size && <span className="mt-1 block">Pick a size first.</span>}
+        </p>
         {/* The cart says where it ships; a pick that would narrow that says so before it is added
             (app/lib/us-only.ts). Checkout then takes US addresses only, as for any US-only line. */}
         {isUsOnly(pick.handle, color) && (
