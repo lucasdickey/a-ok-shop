@@ -19,7 +19,8 @@ type AddToCartButtonProps = {
     color?: string;
   };
   quantity?: number;
-  showSizeWarning?: boolean;
+  /** Given while a size is still to be chosen: called instead of adding, to take the shopper to the size box. */
+  onSizeNeeded?: () => void;
   showColorWarning?: boolean;
   /** True when the chosen options don't match any variant that can be bought. */
   unavailable?: boolean;
@@ -35,7 +36,7 @@ type AddToCartButtonProps = {
 export default function AddToCartButton({ 
   product, 
   quantity = 1, 
-  showSizeWarning = false,
+  onSizeNeeded,
   showColorWarning = false,
   unavailable = false,
   sizePicker,
@@ -70,12 +71,8 @@ export default function AddToCartButton({
   }, []);
 
   const handleAddToCart = () => {
-    if (showSizeWarning) {
-      setWarningMessage('Please select a size before adding to cart.');
-      setShowWarning(true);
-      setTimeout(() => {
-        setShowWarning(false);
-      }, 3000);
+    if (onSizeNeeded) {
+      onSizeNeeded();
       return;
     }
 
@@ -113,8 +110,8 @@ export default function AddToCartButton({
   };
 
   // A missing choice or an unavailable combination is explained next to the main button,
-  // so the pinned bar scrolls back up to it instead of adding.
-  const needsAttention = showSizeWarning || showColorWarning || unavailable;
+  // so the pinned bar scrolls back up to it instead of adding. A missing size has its own place to go.
+  const needsAttention = !onSizeNeeded && (showColorWarning || unavailable);
   const handlePinnedAdd = () => {
     if (needsAttention) {
       mainRowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -182,17 +179,15 @@ export default function AddToCartButton({
             </p>
             {barLabel?.color && <p className="truncate text-xs leading-tight text-dark-light">{barLabel.color}</p>}
           </div>
-          {sizePicker && (
+          {/* With no size chosen, the bar has one job: its button goes to the size box, the return rule and the chart. */}
+          {sizePicker?.value && (
             <label className="shrink-0">
               <span className="block font-mono text-[10px] uppercase leading-none">Size</span>
               <select
-                value={sizePicker.value ?? ''}
+                value={sizePicker.value}
                 onChange={(e) => sizePicker.onChange(e.target.value)}
                 className="mt-1 min-h-[40px] w-[4.5rem] rounded-none border-2 border-dark bg-club-slip px-1.5 font-mono text-base font-bold"
               >
-                <option value="" disabled>
-                  Pick
-                </option>
                 {sizePicker.sizes.map((size) => (
                   <option key={size} value={size}>
                     {size}
@@ -208,7 +203,7 @@ export default function AddToCartButton({
               unavailable ? 'opacity-50' : ''
             }`}
           >
-            {isAdding ? 'Adding...' : unavailable ? 'Unavailable' : 'Add to Cart'}
+            {isAdding ? 'Adding...' : onSizeNeeded ? 'Choose a size' : unavailable ? 'Unavailable' : 'Add to Cart'}
           </button>
         </div>
       )}

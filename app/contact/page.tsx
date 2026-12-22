@@ -30,11 +30,11 @@ export default function ContactPage() {
           <ul className="list-disc pl-6 mb-4 space-y-2">
             <li>
               Orders, sizes and anything else: <a href={`mailto:${SITE_CONTACT_EMAIL}`}>{SITE_CONTACT_EMAIL}</a>.
-              Include your order number if you have one.
+              About an order, write from the address you ordered with: no order number needed.
             </li>
             <li>
               An item arrived damaged, misprinted or wrong: email a photo of it to{" "}
-              <a href="mailto:returns@a-ok.ai">returns@a-ok.ai</a>, with your order number (see the{" "}
+              <a href="mailto:returns@a-ok.ai">returns@a-ok.ai</a>, from the address you ordered with (see the{" "}
               <Link href="/returns">Return Policy</Link>).
             </li>
             <li>

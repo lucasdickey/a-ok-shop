@@ -579,8 +579,8 @@ describe("each delivery line takes the figure for its own order", () => {
   it("the shop thank-you page reads the figure, and ignores anything that isn't a whole number of days", async () => {
     const answer = (body: unknown) => async () => new Response(JSON.stringify(body), { status: 200 });
     const ref = REF;
-    assert.deepEqual(await fetchOrderDelivery(ref, answer({ order: { shipsTo: ["US"], placingDays: 0 } })), { shipsTo: ["US"], placingDays: 0, downloads: [], downloadsOnly: false });
-    assert.deepEqual(await fetchOrderDelivery(ref, answer({ order: { shipsTo: ["US", "CA"], placingDays: 2 } })), { shipsTo: ["US", "CA"], placingDays: 2, downloads: [], downloadsOnly: false });
+    assert.deepEqual(await fetchOrderDelivery(ref, answer({ order: { shipsTo: ["US"], placingDays: 0 } })), { shipsTo: ["US"], placingDays: 0, downloads: [], downloadsOnly: false, receipt: null });
+    assert.deepEqual(await fetchOrderDelivery(ref, answer({ order: { shipsTo: ["US", "CA"], placingDays: 2 } })), { shipsTo: ["US", "CA"], placingDays: 2, downloads: [], downloadsOnly: false, receipt: null });
     for (const odd of ["0", -1, 1.5, null, 99]) {
       assert.equal((await fetchOrderDelivery(ref, answer({ order: { shipsTo: ["US"], placingDays: odd } })))?.placingDays, null, String(odd));
     }

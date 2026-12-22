@@ -52,7 +52,7 @@
       "line": "Little Operator",
       "price": "$30",
       "photo": "/images/products/a-ok-baby-ape-little-operator-0.webp",
-      "photoHash": "da1a571703cb47d5",
+      "photoHash": "6f816b2edd8a94f4",
       "sizes": "S–2XL"
     },
     "a-ok-backprop-tee": {
@@ -63,7 +63,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-backprop-tee-white.webp",
-      "photoHash": "8f99e8ff3d8134bb",
+      "photoHash": "915c3b7da2a5c3f3",
       "sizes": "S–2XL"
     },
     "a-ok-black-box-tee": {
@@ -138,7 +138,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-deep-learning-tee-red.webp",
-      "photoHash": "27dc7fbff427966e",
+      "photoHash": "0f805e0eadc7d472",
       "sizes": "XS–2XL"
     },
     "a-ok-deepfake-hoodie": {
@@ -334,7 +334,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-insert-token-tee-red.webp",
-      "photoHash": "5b29e800a74b0efe",
+      "photoHash": "8099b1d42ee00cda",
       "sizes": "XS–2XL"
     },
     "a-ok-key-rotation-tee": {
@@ -367,7 +367,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-local-minimum-tee-red.webp",
-      "photoHash": "1837946edb07072c",
+      "photoHash": "e6d7ca4a4e9cf702",
       "sizes": "XS–2XL"
     },
     "a-ok-long-context-long-sleeve-tee": {
@@ -464,7 +464,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-neural-net-tee-yellow.webp",
-      "photoHash": "1e174da0cc31db7e",
+      "photoHash": "e9da359e5ca8d607",
       "sizes": "S–2XL"
     },
     "a-ok-off-by-one-tee": {
@@ -528,7 +528,7 @@
       "line": "",
       "price": "$75",
       "photo": "/images/products/a-ok-recursive-monk-tee-0.png",
-      "photoHash": "ffe96faa27ff16e9",
+      "photoHash": "127276f881fa44ba",
       "sizes": "S–2XL"
     },
     "a-ok-refusal-tee": {
@@ -572,7 +572,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-scaled-up-tee-red.webp",
-      "photoHash": "872cabea4c366099",
+      "photoHash": "af018f4ed3205641",
       "sizes": "XS–2XL"
     },
     "a-ok-self-replicating-tee": {
@@ -627,7 +627,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-similarity-search-tee-yellow.webp",
-      "photoHash": "5a277ac5b7bbb128",
+      "photoHash": "117afdd9bc657631",
       "sizes": "S–2XL"
     },
     "a-ok-singularity-tee": {
@@ -660,7 +660,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-temperature-zero-tee-black.webp",
-      "photoHash": "0d5c712992a43d64",
+      "photoHash": "e2cd01a18ad26ed9",
       "sizes": "XS–2XL"
     },
     "a-ok-the-typewriter": {
@@ -682,7 +682,7 @@
       "line": "Exploded View",
       "price": "$30",
       "photo": "/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp",
-      "photoHash": "6c58a593e2ddb0ac",
+      "photoHash": "4b07c14ca2c937bf",
       "sizes": "XS–2XL"
     },
     "a-ok-virtual-machine-tee": {
@@ -808,7 +808,7 @@
     "ai-researcher-shirts": {
       "file": "/images/share/ai-researcher-shirts.jpg",
       "photo": "/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp",
-      "photoHash": "6c58a593e2ddb0ac",
+      "photoHash": "4b07c14ca2c937bf",
       "kind": "AI researcher t-shirts",
       "name": "AI researcher shirts",
       "line": "Transformers, scale, what's inside.",
@@ -868,7 +868,7 @@
     "llm-shirts": {
       "file": "/images/share/llm-shirts.jpg",
       "photo": "/images/products/a-ok-temperature-zero-tee-black.webp",
-      "photoHash": "0d5c712992a43d64",
+      "photoHash": "e2cd01a18ad26ed9",
       "kind": "LLM shirts",
       "name": "LLM shirts",
       "line": "Tees about how language models work and fail.",
@@ -883,7 +883,7 @@
     "machine-learning-shirts": {
       "file": "/images/share/machine-learning-shirts.jpg",
       "photo": "/images/products/a-ok-local-minimum-tee-black.webp",
-      "photoHash": "4e0f3581b224f383",
+      "photoHash": "0e8ddc36c7f2effd",
       "kind": "Machine learning t-shirts",
       "name": "ML shirts",
       "line": "Layers, loss curves, drift.",

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
 import OrderPicks from "@/app/components/OrderPicks";
 import { deliveryTime } from "@/app/lib/delivery-time";
+import { SHIPPED_EMAIL_STEP, receiptEmailStep } from "@/app/lib/order-receipt";
 import type { ShippingCountry } from "@/app/lib/shipping";
 import { forgetLastingSourceTag } from "@/app/lib/source-tag";
 import { SITE_CONTACT_EMAIL } from "@/app/lib/site-jsonld";
@@ -178,9 +179,9 @@ function MonthlyDealsSuccessContent() {
           <h3 className="font-bebas-neue text-lg mb-3 text-yellow-800">WHAT&apos;S NEXT?</h3>
           <div className="text-left space-y-2 text-yellow-700">
             <p>✓ Your order has been confirmed and payment processed</p>
-            <p>✓ You&apos;ll receive an email confirmation shortly</p>
-            <p>✓ Your item is made to order. {deliveryTime(sessionData.placingDays, sessionData.shipsTo)}</p>
-            <p>✓ You&apos;ll receive tracking information once shipped</p>
+            {receiptEmailStep(sessionData.amountTotal) && <p>→ {receiptEmailStep(sessionData.amountTotal)}</p>}
+            <p>→ Your item is made to order. {deliveryTime(sessionData.placingDays, sessionData.shipsTo)}</p>
+            <p>→ {SHIPPED_EMAIL_STEP}</p>
           </div>
         </div>
 

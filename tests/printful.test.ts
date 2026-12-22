@@ -1,7 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import catalogData from "../product-catalog.json";
-import { findCatalogVariant } from "../app/lib/catalog";
+import { findCatalogVariant, type Product } from "../app/lib/catalog";
+import { ART_AREA, TEE_FILES, teePrint } from "../app/lib/tee-print";
 import {
   HANDED_OFF_REASON,
   PrintfulError,
@@ -330,6 +331,103 @@ describe("mapping a paid order to a Printful order", () => {
     const plan = planPrintfulOrder(order([line("a-ok-key-rotation-tee", "Red / M")]), { ...SETTINGS, printFilesToken: undefined });
     assert.equal(plan.kind, "by-hand");
     if (plan.kind === "by-hand") assert.match(plan.reasons[0], /PRINT_FILES_GITHUB_TOKEN/);
+  });
+});
+
+describe("a tee's front print goes at its own size, not shrunk to Printful's 12 x 16 inch area", () => {
+  /** The position sent for one catalog pick's front file. */
+  const sentPosition = (handle: string, title: string) => {
+    const plan = planPrintfulOrder(order([line(handle, title)]), SETTINGS);
+    assert.equal(plan.kind, "order", handle);
+    if (plan.kind !== "order") throw new Error("not an order");
+    return plan.request.items[0].files![0].position;
+  };
+
+  it("sends a 15 x 18 inch file at 15 x 18, centred, with its empty margins outside the area", () => {
+    // Deepfake: art 11 in wide, 2 in from the file's left edge and 1 in from its top. At 150 units an inch the
+    // file is 2250 x 2700, and starts (1800 - 2250) / 2 = -225 from the area's left edge.
+    for (const size of ["XS", "M", "2XL"]) {
+      assert.deepEqual(sentPosition("a-ok-deepfake-tee", `Black / ${size}`), {
+        area_width: 1800, area_height: 2400, width: 2250, height: 2700, top: 0, left: -225, limit_to_print_area: false,
+      });
+    }
+    assert.deepEqual(teePrint("merch/2026-10-18-apparel-11/a-ok-deepfake-tee-print.png")!.art, { width: 11, height: 11.16, top: 1 });
+  });
+
+  it("moves a file up when its art would end below 13.8 inches", () => {
+    // Shape Mismatch: art 13.14 in tall, ending 4262 / 300 = 14.21 in down the file, so 0.41 in too low.
+    const position = sentPosition("a-ok-shape-mismatch-tee", "White / M")!;
+    assert.deepEqual([position.width, position.height, position.top], [2250, 2700, -61]);
+  });
+
+  it("makes art too tall for the area just small enough to fit whole", () => {
+    // Sharded: art 5006 px = 16.69 in tall. 13.7 / 16.69 = 82%: 5.2 in wide in the file, 4.27 in printed.
+    assert.deepEqual(sentPosition("a-ok-sharded-tee", "Red / M"), {
+      area_width: 1800, area_height: 2400, width: 1847, height: 2216, top: -108, left: -23, limit_to_print_area: false,
+    });
+    const { art } = teePrint("merch/2026-10-14-4/a-ok-sharded-tee-print.png")!;
+    assert.deepEqual([art.width.toFixed(2), art.height.toFixed(2)], ["4.27", "13.70"]);
+  });
+
+  it("keeps every tee's art whole inside 11.5 x 13.8 inches, and in its own proportions, never above its true size", () => {
+    for (const [path, [fileWidth, fileHeight, left, top, right, bottom]] of Object.entries(TEE_FILES)) {
+      const p = teePrint(path)!.position;
+      const scale = p.width / fileWidth;
+      assert.ok(scale <= 0.5, `${path}: above its true size, 150 units for 300 pixels`);
+      assert.ok(Math.abs(p.height / fileHeight - scale) < 0.0005, `${path}: stretched`);
+      const middle = p.area_width / 2;
+      const half = (ART_AREA.width * 150) / 2;
+      assert.ok(p.left + left * scale >= middle - half, `${path}: art over the left edge`);
+      assert.ok(p.left + right * scale <= middle + half, `${path}: art over the right edge`);
+      assert.ok(p.top + top * scale >= 0, `${path}: art over the top edge`);
+      assert.ok(p.top + bottom * scale <= ART_AREA.height * 150, `${path}: art over the bottom edge`);
+    }
+  });
+
+  it("knows the size of every tee file on sale", () => {
+    for (const product of products as unknown as Array<Product>) {
+      if (product.archived || product.productType !== "T-Shirts" || product.printful?.placement !== "front") continue;
+      for (const path of Object.values(product.printful.files)) {
+        assert.ok(teePrint(path), `${path} isn't in TEE_FILES (app/lib/tee-print.ts), so it would print about 20% small: npm run check:automatic-orders prints its row`);
+      }
+    }
+  });
+
+  it("leaves other garments, and a file it has no size for, for Printful to fit to the area", () => {
+    assert.equal(sentPosition("a-ok-deepfake-hoodie", "Black / M"), undefined);
+    assert.equal(sentPosition("a-ok-blueprint-sweatshirt", "Team Royal / M"), undefined);
+    assert.equal(teePrint("merch/new/unmeasured-print.png"), null);
+    assert.equal(teePrint("constructor"), null);
+  });
+
+  it("hands the order to the owner, once, when Printful refuses the position", async () => {
+    const calls: string[] = [];
+    const fetchImpl = async (url: string, init: RequestInit) => {
+      calls.push(`${init.method} ${new URL(url).pathname.split("/")[1]}`);
+      return init.method === "GET"
+        ? new Response(JSON.stringify({ code: 404, result: "Not found" }), { status: 404 })
+        : new Response(JSON.stringify({ code: 400, result: "Bad request", error: { message: "Invalid position" } }), { status: 400 });
+    };
+    const tee = line("a-ok-deepfake-tee", "Black / M");
+    const paid = order([tee]);
+    const result = await sendToPrintful(paid, { settings: SETTINGS, fetch: fetchImpl });
+    assert.equal(result.status, "failed");
+    if (result.status !== "failed") return;
+    assert.equal(result.retry, false);
+    assert.match(result.reason, /Invalid position/);
+    assert.deepEqual(calls.filter((call) => call.startsWith("POST")), ["POST orders"]);
+
+    // The owner's email says so, and gives the file and the size to set by hand.
+    const now = new Date("2026-12-22T12:00:00Z");
+    const email = ownerAlertEmail(
+      { ...paid, source: "test", createdAt: now, amountSubtotal: 3000, amountShipping: 0, amountTax: 0, amountTotal: 3000 } as Order,
+      result,
+      new Date("2026-12-24T12:00:00Z"),
+      now
+    );
+    assert.match(email.subject, /place it by hand \(Printful failed\)/);
+    assert.match(email.text, /Invalid position/);
+    assert.match(email.text, /Make the file 15 in wide × 18 in high, centred/);
   });
 });
 

@@ -201,7 +201,8 @@ export default function CartProvider({
     setCart((prevCart) => withHandles(prevCart, handles));
   }, []);
 
-  const clearCart = () => setCart([]);
+  // Stable too, for the thank-you page's effect.
+  const clearCart = useCallback(() => setCart([]), []);
 
   const totalItems = cart.reduce((total, item) => total + item.quantity, 0);
   
