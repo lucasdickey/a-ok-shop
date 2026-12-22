@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { giftCardCheckoutParams } from "@/app/lib/gift-code";
 
 /*
  * The privacy page (app/privacy/page.tsx) says who gets people's details and what is kept in their browser.
@@ -63,6 +64,18 @@ test("whatever the shop keeps in the browser is a kind the page lists", () => {
   const found = code.filter(({ text }) => uses.test(text)).map(({ file }) => file.split(path.sep).join("/"));
   assert.deepEqual(found.sort(), Object.keys(listed).sort());
   for (const [file, kept] of Object.entries(listed)) assert.ok(words.includes(kept), `${file}: ${kept}`);
+});
+
+test("the page says how long a gift card checkout keeps an IP address, and that Stripe keeps the card's code and value", () => {
+  // Said whether or not gift cards are on sale: each line starts from what the buyer does.
+  const route = readFileSync(path.join(root, "app/api/gift-card/checkout/route.ts"), "utf8");
+  assert.match(route, /const WINDOW_SECONDS = 10 \* 60;/);
+  assert.match(route, /takeRateLimit\(`giftcard-checkout:ip:\$\{visitorAddress\(request\.headers\)\}`, CHECKOUTS_PER_ADDRESS, WINDOW_SECONDS\)/);
+  assert.match(words, /for up to ten minutes when you open a thank-you page, a printable gift note or a gift card checkout,/);
+  const { metadata } = giftCardCheckoutParams(5000, { baseUrl: "https://a-ok.ai", code: "GIFT23456789ABCD" });
+  assert.equal(metadata?.gift_card_code, "GIFT23456789ABCD");
+  assert.equal(metadata?.gift_card_cents, "5000");
+  assert.match(words, /When you start to buy a gift card, Stripe keeps its code and value with the record of that checkout/);
 });
 
 test("the page says how long the checkout's limit keeps an IP address", () => {

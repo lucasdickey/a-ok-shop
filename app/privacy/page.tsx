@@ -43,6 +43,11 @@ export default function PrivacyPolicy() {
               <strong>Your order:</strong> What you bought, when, what it cost, and your gift note if you add one.
             </li>
             <li>
+              <strong>Gift cards:</strong> When you start to buy a gift card, Stripe keeps its code and value with the
+              record of that checkout, so we can show you the code again. When the code is used, Stripe&apos;s record of
+              that order shows it too.
+            </li>
+            <li>
               <strong>How you got here:</strong> When you press Checkout, we add to Stripe&apos;s record the country
               your connection seems to be in, whether you or an AI agent opened the checkout, the random number our
               visit counter PostHog gave your browser, and the tag of the post or link that brought you, if there is
@@ -51,8 +56,8 @@ export default function PrivacyPolicy() {
             <li>
               <strong>Limits on codes, checkouts and order pages:</strong> To limit abuse, we keep your IP address for
               up to a day when you win a discount code in our game, for up to ten minutes when you open a thank-you
-              page or a printable gift note, and for up to a minute when you press Checkout, or an AI assistant does it
-              for you.
+              page, a printable gift note or a gift card checkout, and for up to a minute when you press Checkout, or
+              an AI assistant does it for you.
             </li>
           </ul>
           <p className="mb-4">
