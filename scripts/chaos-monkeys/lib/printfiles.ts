@@ -5,6 +5,7 @@
  *   concepts/<run>/   every draft as a near-lossless WebP, its brief, the judge's score, and the owner's verdict
  *   merch/<run>-<n>/  for anything printed: the Printful print files and art at full size, the original draft PNG,
  *                     the model photos, PRINTFUL.md, and, once sold, product-<garment>.json (Printful variant ids)
+ *   merch/tees-12x16/ each tee print file cut to Printful's print area, which is what the shop's orders send
  *   TASTE.md          the owner's rules
  *
  * It is a projection of ~/.a-ok-chaos: each sync rebuilds the folders it touches from local state, so a failed push
@@ -15,11 +16,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { MERCH_DIR, RUNS_DIR, STATE_DIR, TASTE_FILE, log, pngInfo, run, runOrThrow, type Run } from "./config.ts";
 import { ALL_OVER_BLANKS, ALL_OVER_COLOR, BLANKS, SHOP_COLORS, TILE, merchDir, printfulNotes, type AllOverProduct, type CatalogNode, type Merch, type MerchProduct } from "./merch.ts";
-import { ensureIdentity } from "./publish.ts";
+import { ensureIdentity, makeTeeCopies } from "./publish.ts";
 import { openRenderer } from "./renderer.ts";
 
 export const PRINT_FILES_REPO = process.env.CHAOS_PRINT_FILES_REPO ?? "https://github.com/lucasdickey/a-ok-print-files.git";
 export const PRINT_FILES_DIR = path.join(STATE_DIR, "print-files");
+/** The folder in merch/ that holds the cut tee files, not a design. */
+const TEE_COPIES = "tees-12x16";
 
 const git = (...args: string[]) => runOrThrow("git", ["-C", PRINT_FILES_DIR, ...args], { timeoutMs: 10 * 60_000 });
 
@@ -65,6 +68,8 @@ export async function syncToArchive(work: ArchiveWork): Promise<string | null> {
     await syncArchive();
     if (work.runs?.length) await writeConcepts(work.runs);
     for (const merch of work.merch ?? []) writeMerch(merch, work.nodeFor ?? (() => undefined));
+    const tees = (work.merch ?? []).flatMap(teePrintFiles).filter((file) => fs.existsSync(path.join(PRINT_FILES_DIR, file)));
+    if (tees.length) await makeTeeCopies(PRINT_FILES_DIR, tees);
     if (fs.existsSync(TASTE_FILE)) fs.copyFileSync(TASTE_FILE, path.join(PRINT_FILES_DIR, "TASTE.md"));
     writeIndex();
     await git("add", "-A");
@@ -211,6 +216,13 @@ export function printfulDesign(merch: Merch, product: MerchProduct | AllOverProd
   };
 }
 
+/** Where a design's tee print files sit in the archive. */
+function teePrintFiles(merch: Merch): string[] {
+  const { name } = archiveNames(merch);
+  const files = merch.products.filter((p) => p.garment === "tee").flatMap((p) => [p.printFile, p.printFileLight]);
+  return files.filter((file) => file != null).map((file) => `merch/${merch.id}/${name(file)}`);
+}
+
 function writeMerch(merch: Merch, nodeFor: (handle: string) => CatalogNode | undefined): void {
   const source = merchDir(merch.id);
   const dir = path.join(PRINT_FILES_DIR, "merch", merch.id);
@@ -302,7 +314,7 @@ function writeIndex(): void {
     "",
   ];
   const merchRoot = path.join(PRINT_FILES_DIR, "merch");
-  const merchIds = fs.existsSync(merchRoot) ? fs.readdirSync(merchRoot).filter((name) => fs.statSync(path.join(merchRoot, name)).isDirectory()).sort() : [];
+  const merchIds = fs.existsSync(merchRoot) ? fs.readdirSync(merchRoot).filter((name) => name !== TEE_COPIES && fs.statSync(path.join(merchRoot, name)).isDirectory()).sort() : [];
   const products = merchIds.flatMap((id) =>
     fs
       .readdirSync(path.join(merchRoot, id))
