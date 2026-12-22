@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { buildProductJsonLd, productMarkdownUrl } from "@/app/lib/agent-docs";
 import { findCatalogVariant, getAllProducts, getProductByHandle, isShopOnlyDownload } from "@/app/lib/catalog";
 import { aiPhotoCaption } from "@/app/lib/press";
+import { printSizeNote } from "@/app/lib/print-size-note";
 import { offSaleProductPath } from "@/app/products/categories";
 import { keepSourceTag } from "@/app/lib/source-tag";
 import { productAddressRedirect } from "@/app/lib/product-link";
@@ -75,6 +76,7 @@ export default async function ProductPage({
       color: node.color,
       presentation: node.presentation,
       aiCaption: aiPhotoCaption(node),
+      printSizeNote: printSizeNote(node),
     };
   });
 
