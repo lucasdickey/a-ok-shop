@@ -124,6 +124,13 @@ export default function PrivacyPolicy() {
               (section 6), orders paid by AI assistants (section 7) and order reference numbers. The mailing list and
               print requests have no set end date.
             </li>
+            {/* Not in the code: the owner connects Claude to these services outside the shop. True connected or not. */}
+            <li>
+              <strong>Anthropic</strong> runs Claude, the AI assistant that helps us run the shop. When we connect
+              Claude to a service we use, such as Stripe or our email, it can read what that service holds about you:
+              for example your name, email address, delivery address and order, and anything you wrote to us. Stripe
+              never shows it your full card number.
+            </li>
           </ul>
           <p className="mb-4">
             We <strong>never sell</strong> your personal information to third parties.
