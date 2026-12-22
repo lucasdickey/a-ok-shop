@@ -51,6 +51,10 @@ export const SLOWEST_BUSINESS_DAYS: Readonly<Record<ShippingCountry, number>> = 
  */
 export const EXPRESS_SLOWEST_BUSINESS_DAYS: Readonly<Partial<Record<ShippingCountry, number>>> = { US: 8 };
 
+/** Printful's fastest times, repeated from app/lib/delivery-time.ts for the same reason, and kept equal by the same test. */
+export const FASTEST_DAYS: Readonly<Record<ShippingCountry, number>> = { US: 7, CA: 6 };
+export const EXPRESS_FASTEST_DAYS: Readonly<Partial<Record<ShippingCountry, number>>> = { US: 3 };
+
 export type ChristmasRule = {
   /** The last day a parcel may arrive, YYYY-MM-DD. */
   deliverBy: string;
@@ -208,6 +212,8 @@ export type DeliveryLine = { handle?: string | null; color?: string | null; size
  *     a line with no delivery time on record.
  *   - From the day after it through 25 December: "Ordered now, this may not arrive by Christmas."
  *     naming the countries only when some others still have a date. Every line gets this one.
+ *   - Once even Printful's fastest time ends after 24 December: "Ordered now, this will arrive after
+ *     Christmas." Only when that is so everywhere the order can go, and for lines with a time on record.
  *   - Otherwise nothing.
  */
 export function christmasOrderByLine(
@@ -294,17 +300,21 @@ export function christmasGiftCardOffer(
 /*
  * The gift guide's "Before you order" note on late delivery. It says an order may arrive after
  * Christmas, so it shows on exactly the days the "may not arrive" sentence shows for the guide's
- * products (the same switch, ending at midnight Eastern between 25 and 26 December), else null.
+ * products (the same switch, ending at midnight Eastern between 25 and 26 December), else null. Once
+ * that sentence says "will arrive after Christmas", so does this.
  */
 export const CHRISTMAS_LATE_ORDER_NOTE =
   "Your gift may arrive after Christmas. Once you pay, you can print a note that says a gift is on its way.";
+export const CHRISTMAS_AFTER_ORDER_NOTE = CHRISTMAS_LATE_ORDER_NOTE.replace("may arrive", "will arrive");
 
 export function christmasLateOrderNote(
   lines: readonly DeliveryLine[],
   now: Date,
   options: ChristmasLineOptions = {}
 ): string | null {
-  return christmasSentences(lines, now, options)?.late ? CHRISTMAS_LATE_ORDER_NOTE : null;
+  const sentences = christmasSentences(lines, now, options);
+  if (!sentences?.late) return null;
+  return sentences.after ? CHRISTMAS_AFTER_ORDER_NOTE : CHRISTMAS_LATE_ORDER_NOTE;
 }
 
 export type ChristmasLineOptions = {
@@ -319,12 +329,12 @@ export type ChristmasLineOptions = {
   express?: boolean;
 };
 
-/** The "order by" and "may not arrive" sentences for these lines today, each or both null; null for no lines or countries. */
+/** The "order by" and late sentences for these lines today, each or both null, and whether arrival is after Christmas for certain; null for no lines or countries. */
 function christmasSentences(
   lines: readonly DeliveryLine[],
   now: Date,
   { countries: limit, rules = CHRISTMAS_RULES, placingDays = PLACING_BUSINESS_DAYS, express = false }: ChristmasLineOptions
-): { orderBy: string | null; late: string | null } | null {
+): { orderBy: string | null; late: string | null; after: boolean } | null {
   if (lines.length === 0) return null;
   const unknownTime = lines.some((line) => !line.handle || NO_DELIVERY_TIME.has(line.handle));
 
@@ -349,8 +359,18 @@ function christmasSentences(
         .map((country) => ({ country, day: christmasOrderBy(country, rule, placingDays, express) }))
         .filter((entry): entry is { country: ShippingCountry; day: string } => entry.day !== null && today <= entry.day);
 
-  if (express) return { orderBy: expressOrderBySentence(dates), late: late.length > 0 ? EXPRESS_LATE_SENTENCE : null };
-  return { orderBy: orderBySentence(dates), late: lateSentence(late, countries) };
+  // Even an order placed today and made at Printful's fastest would miss 24 December; the 25th is a holiday.
+  const fastest = (country: ShippingCountry) => (express ? EXPRESS_FASTEST_DAYS[country] : undefined) ?? FASTEST_DAYS[country];
+  const after =
+    !unknownTime &&
+    late.length === countries.length &&
+    countries.every((country) => addBusinessDays(today, fastest(country)) > rule.deliverBy);
+
+  if (express) {
+    const lateExpress = after ? EXPRESS_AFTER_SENTENCE : EXPRESS_LATE_SENTENCE;
+    return { orderBy: expressOrderBySentence(dates), late: late.length > 0 ? lateExpress : null, after };
+  }
+  return { orderBy: orderBySentence(dates), late: after ? AFTER_SENTENCE : lateSentence(late, countries), after };
 }
 
 /** With Express ticked, express goes to one country, so one date at most: "With express, order by 15 December for delivery by Christmas in the US." */
@@ -361,6 +381,10 @@ function expressOrderBySentence(dates: readonly { country: ShippingCountry; day:
 
 /** The late sentence with Express ticked: no date and no promise, and plain that it counts express. */
 const EXPRESS_LATE_SENTENCE = "Even with express, ordered now this may not arrive by Christmas.";
+
+/** Once even the fastest delivery comes after Christmas, "may not" would leave a hope that isn't there. */
+const AFTER_SENTENCE = "Ordered now, this will arrive after Christmas.";
+const EXPRESS_AFTER_SENTENCE = "Even with express, ordered now this will arrive after Christmas.";
 
 function orderBySentence(dates: readonly { country: ShippingCountry; day: string }[]): string | null {
   if (dates.length === 0) return null;

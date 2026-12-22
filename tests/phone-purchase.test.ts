@@ -120,6 +120,26 @@ test("the figures are Printful's (read 9 December 2026)", () => {
   assert.equal(tee.sleeveFrom, undefined);
 });
 
+test("every chart says how to compare with a garment you own, and what to do between two sizes", () => {
+  const kinds = { tee: 0, hoodie: 0, sweatshirt: 0 };
+  for (const product of clothing()) {
+    const { chart } = chartOf(product.handle);
+    if (!chart) continue;
+    const kind = /hoodie/i.test(chart.garment) ? "hoodie" : /sweatshirt/i.test(chart.garment) ? "sweatshirt" : "tee";
+    kinds[kind] += 1;
+    assert.equal(
+      chart.choose,
+      `To compare, lay a ${kind} that fits you flat and measure it from armpit to armpit. Between two sizes? Take the larger one.`,
+      product.handle
+    );
+  }
+  assert.ok(Object.values(kinds).every((count) => count > 0), JSON.stringify(kinds));
+  // It is measured as the chart's chest is, and stands last, after how far a garment can differ.
+  const chart = read("app/components/product/SizeChart.tsx");
+  assert.match(chart, /measured flat across, armpit to armpit/);
+  assert.ok(chart.indexOf("{chart.tolerance}") < chart.indexOf("{chart.choose}"));
+});
+
 test("Fuzzy Spectrum and Operator Turnaround say to order one size up; nothing else does", () => {
   const sizeUp = clothing()
     .filter((product) => chartOf(product.handle).chart?.sizeUp)
@@ -347,6 +367,10 @@ test("the cart scrolls as one panel with Checkout pinned at its foot", () => {
   assert.doesNotMatch(drawer, /flex-1 overflow-y-auto px-1/);
   const footer = drawer.slice(drawer.indexOf('className="sticky bottom-0'));
   assert.ok(footer.indexOf("SUBTOTAL") > 0 && footer.indexOf("handleCheckout") > 0);
+  // Sideways on a phone it covers nearly the whole cart, so it lets go while a pick asks for a size, and only then.
+  assert.ok(
+    footer.startsWith('className="sticky bottom-0 [@media(orientation:landscape)_and_(max-height:480px)]:[#cart-drawer:has([aria-invalid=true])_&]:static ')
+  );
   // The free-shipping line still sits just below the cart's picks.
   assert.ok(drawer.indexOf("<GoesWithCart") < drawer.indexOf("<FreeShippingNote"));
 });
