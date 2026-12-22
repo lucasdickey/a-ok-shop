@@ -137,6 +137,23 @@ the payment again.
 | `PRINTFUL_SEND_TEST_ORDERS` | `true` to send Stripe test-mode orders to Printful too, always as drafts. |
 | `REDIS_URL` | Needed for automatic Printful orders: without it nothing is sent to Printful and every order is placed by hand. Lets the shop remember what it told the owner about each order, stops two overlapping webhook runs from both sending it, and keeps an order it told the owner to place by hand from going to Printful later. |
 
+### Daily reminder of waiting orders
+
+Once a day (`crons` in `vercel.json`, about 9 or 10 am Eastern), Vercel calls `app/api/orders/waiting/route.ts`.
+It compares Stripe's paid orders of the last 60 days with Printful's and emails `ORDER_NOTIFICATION_EMAIL` about:
+
+- each one still waiting a business day after payment (a draft, one Printful stopped, or one to place by
+  hand), with the last day to act so it arrives in the time the buyer was given;
+- each confirmed one that hasn't shipped 7 business days after payment: 2 to place it and Printful's 5 to
+  make it, which leaves just its slowest shipping. An order that has shipped in part isn't named.
+
+A late order comes with a text to send the buyer; the shop never sends it itself. With nothing to tell, no
+email goes out. It only reads Stripe and Printful. It needs no setting of its own.
+
+| Setting | What it does |
+|---|---|
+| `CRON_SECRET` | Optional: 16 or more random letters and numbers, which Vercel sends with the daily call. Once set, anyone else is refused. Without it, a stranger's call can at most make the day's one email go out within the hour or so it was due. |
+
 ### Shipping emails (Printful's webhook)
 
 When Printful ships a package, `app/api/printful/webhook/route.ts` emails the buyer the carrier,

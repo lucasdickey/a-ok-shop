@@ -674,6 +674,49 @@ export async function findPrintfulOrder(
   }
 }
 
+/** One order in Printful's list, with the page to open it on. */
+export type ListedPrintfulOrder = { id: number; status: string; url: string };
+
+const LIST_PAGE_SIZE = 100;
+
+/** Printful's own link to an order when it gives one, else its dashboard asked for that order. */
+function dashboardUrl(id: number, given: unknown): string {
+  if (typeof given === "string" && /^https:\/\/(www\.)?printful\.com\//.test(given)) return given;
+  return `https://www.printful.com/dashboard?order_id=${id}`;
+}
+
+/**
+ * The orders Printful has for these external ids, by external id: read only, page by page until each is
+ * found or the list ends. An order can slip between two pages while the list is read, so one that wasn't
+ * found is asked for by its id before it counts as missing. Throws a PrintfulError when Printful can't be read.
+ */
+export async function findPrintfulOrders(
+  externalIds: readonly string[],
+  settings: PrintfulSettings,
+  fetchImpl: FetchLike = fetch
+): Promise<Map<string, ListedPrintfulOrder>> {
+  const missing = new Set(externalIds);
+  const found = new Map<string, ListedPrintfulOrder>();
+  const keep = (externalId: string, order: PrintfulOrder, given?: unknown) => {
+    missing.delete(externalId);
+    found.set(externalId, { id: order.id, status: order.status, url: dashboardUrl(order.id, given) });
+  };
+  for (let offset = 0; missing.size > 0; offset += LIST_PAGE_SIZE) {
+    const { result } = await printfulRequest(settings, fetchImpl, "GET", `/orders?offset=${offset}&limit=${LIST_PAGE_SIZE}`);
+    if (!Array.isArray(result)) throw unreadableAnswer("GET /orders");
+    for (const listed of result) {
+      const order = readOrder(listed, "GET /orders");
+      if (order.external_id && missing.has(order.external_id)) keep(order.external_id, order, listed.dashboard_url);
+    }
+    if (result.length < LIST_PAGE_SIZE) break;
+  }
+  for (const externalId of Array.from(missing)) {
+    const order = await findPrintfulOrder(externalId, settings, fetchImpl);
+    if (order) keep(externalId, order);
+  }
+  return found;
+}
+
 async function createPrintfulOrder(
   request: PrintfulOrderRequest,
   confirm: boolean,
