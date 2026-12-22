@@ -1,4 +1,4 @@
-import { productMarkdownUrl, productUrl } from "@/app/lib/agent-docs";
+import { canadaSizesSentence, productMarkdownUrl, productUrl } from "@/app/lib/agent-docs";
 import { getAllProducts } from "@/app/lib/catalog";
 import { christmasOrderByLine } from "@/app/lib/christmas-delivery";
 import { agentDeliveryLines } from "@/app/lib/delivery-time";
@@ -10,6 +10,7 @@ import { europeShortLine } from "@/app/lib/delivery-time";
 import { isFairMade } from "@/app/lib/fair-made";
 import { SITE_URL } from "@/app/lib/site";
 import { withSourceTag } from "@/app/lib/source-tag";
+import { agentSetLine } from "@/app/lib/sets-server";
 
 /*
  * "Send your agent" (/agents): a page for people that says they can ask their own AI agent to find
@@ -113,7 +114,9 @@ export function agentsCheckoutExample(dryRun: boolean): string {
 export function buildAgentsGuide(now: Date): string {
   const example = offeredProducts()[0];
   const christmas = christmasOrderByLine(agentsDeliveryLines(), now);
+  const sets = agentSetLine();
   const tell = [
+    ...(sets ? [sets] : []),
     ...AGENTS_DELIVERY_LINES,
     agentsShippingLine(),
     ...(christmas ? [`Christmas: ${christmas}`] : []),
@@ -124,11 +127,11 @@ export function buildAgentsGuide(now: Date): string {
 
 You're helping someone buy from A-OK (Apes On Keys): nerd streetwear about AI, made when it's ordered. Prices are in US dollars, and we ship to ${shipsToWords()}.
 
-The person chooses and pays. You find, explain and open the checkout.
+The person chooses and pays. You find, explain and open the checkout. If you can only read pages, you can't open a checkout: say so in your first reply, and see "If you can only read pages" below.
 
 ## 1. Find a few options
 
-- Every product with its price: ${SITE_URL}/llms.txt
+- Every product with its price: ${SITE_URL}/llms.txt (pick from this list, then open only the three or four product pages you'll show)
 - One product's colors, sizes, photos and variant IDs: add \`.md\` to its address, for example ${productMarkdownUrl(example.handle)}
 - All of it as JSON: ${SITE_URL}/api/feed/products.json
 - One line per color and size on sale, in OpenAI's product feed format: ${SITE_URL}/api/feed/chatgpt.jsonl
@@ -137,7 +140,7 @@ Show the person three or four designs, each with a photo link and the price. Eac
 
 ## 2. Ask, don't guess
 
-Ask for the color and the size. Each product page lists the sizes it comes in. Some pieces ship to US addresses only: the dry run below says so, and lists where the order can ship.
+Ask for the color and the size. Each product page lists the sizes it comes in. Some pieces ship to US addresses only: the dry run below says so, and lists where the order can ship.${canadaSizesSentence()}
 
 ## 3. Check the total
 

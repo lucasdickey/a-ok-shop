@@ -5,7 +5,8 @@ import { BUILDERS_PAGE_URL, testItem } from "@/app/lib/agent-builders-page";
 import { noReturnsPolicyJsonLd } from "@/app/lib/site-jsonld";
 import { EXPRESS_COUNTRY, EXPRESS_SHIPPING_CENTS, FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_COUNTRIES, shipsNothing } from "@/app/lib/shipping";
 import { CLOTHING_SIZES, isClothing, showsOneSize, sizesInColor, sizesOnSale } from "@/app/lib/sizes";
-import { isUsOnly, usOnlyPlace } from "@/app/lib/us-only";
+import { isUsOnly, usOnlyPlace, usOnlySizes } from "@/app/lib/us-only";
+import { agentSetLine } from "@/app/lib/sets-server";
 import { withSourceTag } from "@/app/lib/source-tag";
 import {
   deliveryTime,
@@ -120,6 +121,34 @@ function usOnlyWords(handle: string, colors: readonly string[]): string | null {
   return `${usOnly.join(" and ")} ${usOnly.length === 1 ? "ships" : "ship"} to ${usOnlyPlace()}`;
 }
 
+/** "Red", "Red and Navy", "Red, Navy and Green". */
+const inWords = (names: readonly string[]) =>
+  names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
+/**
+ * Each size of these products that ships to the US only in some color whose other sizes reach Canada,
+ * with the colors in which it does reach Canada, by the rule every checkout applies (app/lib/us-only.ts):
+ * "size XS ships to Canada in Black only", or "size XS ships to the US only" when no color's does.
+ */
+function sizesShortOfCanada(products: readonly SimpleProduct[]): string[] {
+  const facts = products.map((product) => ({ handle: product.handle, ...describeProduct(product) }));
+  return CLOTHING_SIZES.flatMap((size) => {
+    const sold = facts.flatMap(({ handle, colors, sizesByColor }) =>
+      colors.filter((color) => sizesByColor[color].includes(size)).map((color) => ({ handle, color }))
+    );
+    if (!sold.some(({ handle, color }) => usOnlySizes(handle, color, [size]).length > 0)) return [];
+    const toCanada = Array.from(new Set(sold.filter(({ handle, color }) => !isUsOnly(handle, color, size)).map(({ color }) => color)));
+    return [toCanada.length > 0 ? `size ${size} ships to Canada in ${inWords(toCanada)} only` : `size ${size} ships to ${usOnlyPlace()}`];
+  });
+}
+
+/** The same for everything on sale, as a sentence with a space before it: " Size XS ships to Canada in Black only." or "". */
+export function canadaSizesSentence(): string {
+  return sizesShortOfCanada(getAllProducts())
+    .map((words) => ` ${words[0].toUpperCase()}${words.slice(1)}.`)
+    .join("");
+}
+
 /**
  * One product in /llms.txt: its markdown page, price, colors, the sizes on sale (sizesOnSale, as
  * checkout sells them), any color that ships to the US only, and its web page.
@@ -146,12 +175,15 @@ function llmsProducts(products: readonly SimpleProduct[]): SimpleProduct[] {
 /**
  * Delivery, shipping and returns in /llms.txt, in the same sentences the shipping page, the gift guide
  * and the Terms use (app/lib/delivery-time.ts), so the agents' summary never promises something else.
+ * Then what sets take off, which the machine-payment purchase doesn't (it charges the listed prices).
  */
 function llmsDeliveryLines(): string[] {
+  const sets = agentSetLine();
   return [
     deliveryTime(),
     `Shipping is free from ${formatCents(FREE_SHIPPING_THRESHOLD_CENTS)}, and ${formatCents(FLAT_SHIPPING_CENTS)} below that.`,
     `${expressCostLine()} ${expressDeliveryTime()}`,
+    sets && `${sets} That is in the shop's cart and the ACP checkout; the machine-payment purchase charges every item's full price.`,
     europeAlsoLines(),
   ].filter((line): line is string => Boolean(line));
 }
@@ -217,7 +249,7 @@ export function buildLlmsTxt(): string {
 
 > A-OK (Apes On Keys) sells nerd streetwear "for the confidently incorrect": print-on-demand tees and hoodies, plus Chaos Monkeys, a series of AI-made ape posters, each dated, that shoppers can ask us to print. Prices are in US dollars, checkout runs on Stripe, and ${ordersShipTo()}.
 
-Every tee and hoodie is printed when it's ordered, ${clothingSizesWords()}, in the colors listed on its page. Because each item is made to order and we hold no stock, there are no returns or exchanges; an item that arrives damaged, misprinted or wrong is refunded when the buyer emails a photo of it.
+Every tee and hoodie is printed when it's ordered, ${clothingSizesWords()}, in the colors listed on its page.${canadaSizesSentence()} Because each item is made to order and we hold no stock, there are no returns or exchanges; an item that arrives damaged, misprinted or wrong is refunded when the buyer emails a photo of it.
 
 ${makers ? `Every product listed here is printed or embroidered on a garment from a maker on an independent labour group's list: ${makers}.\n\n` : ""}${llmsDeliveryLines().join("\n\n")}
 
@@ -321,12 +353,13 @@ export function buildTerminalCatalog(): string {
     .filter(({ products }) => products.length > 0)
     .map(({ category, products }) => `${category.label.toUpperCase()}\n\n${products.map(terminalProductLines).join("\n\n")}`);
   const shipping = `Shipping is free from ${formatCents(FREE_SHIPPING_THRESHOLD_CENTS)}, and ${formatCents(FLAT_SHIPPING_CENTS)} below that.`;
+  const sets = agentSetLine();
 
   return `A-OK (Apes On Keys)
 Clothes for humans who make things with machines.
 For the confidently incorrect. The creatively misaligned.
 
-${wrapText(`Plain text, since you came by terminal. Prices are in US dollars. Everything is printed when you order, and ${ordersShipTo()}. ${shipping} Because each item is made to order, there are no returns or exchanges; an item that arrives damaged, misprinted or wrong is refunded when you email a photo of it. Sizes are those on sale in any color; some colors lack one, as each page shows.`)}
+${wrapText(`Plain text, since you came by terminal. Prices are in US dollars. Everything is printed when you order, and ${ordersShipTo()}.${canadaSizesSentence()} ${shipping} ${sets ? `${sets} ` : ""}Because each item is made to order, there are no returns or exchanges; an item that arrives damaged, misprinted or wrong is refunded when you email a photo of it. Sizes are those on sale in any color; some colors lack one, as each page shows.`)}
 
 ${sections.join("\n\n")}
 
@@ -396,17 +429,21 @@ ${monkeys.map(monkeyBlock).join("\n\n")}
 
 /**
  * Where a product ships, by the US-only rule (app/lib/us-only.ts) that every checkout applies,
- * naming the colors that go to the US only, so an agent can pick one that reaches the buyer.
+ * naming the colors that go to the US only, and any size that reaches Canada in fewer colors than
+ * the others (XS), so an agent can pick one that reaches the buyer.
  */
-function shipsToLine(handle: string, colors: readonly string[]): string {
+function shipsToLine(product: SimpleProduct, colors: readonly string[]): string {
+  const { handle } = product;
   const usOnly = colors.filter((color) => isUsOnly(handle, color));
   const why = "we can't yet promise delivery to Canada within two weeks";
   if (colors.length === 0 ? isUsOnly(handle) : usOnly.length === colors.length) {
     return `- Ships to: ${usOnlyPlace()}${colors.length > 1 ? ", in every color" : ""} (${why})`;
   }
-  if (usOnly.length === 0) return `- Ships to: the US and Canada${colors.length > 1 ? ", in every color" : ""}`;
-  const names = usOnly.length === 1 ? usOnly[0] : `${usOnly.slice(0, -1).join(", ")} and ${usOnly[usOnly.length - 1]}`;
-  return `- Ships to: the US and Canada, but ${names} ${usOnly.length === 1 ? "ships" : "ship"} to ${usOnlyPlace()}, and so does any cart holding ${usOnly.length === 1 ? "it" : "one"} (${why})`;
+  const sizes = inWords(sizesShortOfCanada([product]));
+  if (usOnly.length === 0) {
+    return `- Ships to: the US and Canada${colors.length > 1 ? ", in every color" : ""}${sizes ? `, except that ${sizes}` : ""}`;
+  }
+  return `- Ships to: the US and Canada, but ${inWords(usOnly)} ${usOnly.length === 1 ? "ships" : "ship"} to ${usOnlyPlace()}, and so does any cart holding ${usOnly.length === 1 ? "it" : "one"} (${why})${sizes ? `; ${sizes}` : ""}`;
 }
 
 /**
@@ -461,7 +498,7 @@ export function buildProductMarkdown(handle: string): string | null {
       return `- ${color} comes in ${sizesByColor[color].join(", ")} only (${missing.join(", ")} not available in ${color} right now)`;
     }),
     `- Web page: ${productUrl(product.handle)}`,
-    shipsToLine(product.handle, colors),
+    shipsToLine(product, colors),
     ...europeLines(product.handle, colors),
   ].filter(Boolean);
 

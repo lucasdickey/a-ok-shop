@@ -148,6 +148,14 @@ export function usOnlyColors(handle: string | null | undefined, colors: readonly
   return colors.filter((color) => isUsOnly(handle, color));
 }
 
+/**
+ * The sizes, of those given, that ship to the US only in a color that otherwise reaches Canada
+ * (US_ONLY_SIZES). None for a color that ships to the US only in every size.
+ */
+export function usOnlySizes(handle: string | null | undefined, color: string, sizes: readonly string[]): string[] {
+  return isUsOnly(handle, color) ? [] : sizes.filter((size) => isUsOnly(handle, color, size));
+}
+
 /** Where a cart can ship: every country each of its lines can go to. Empty carts ship anywhere we do. */
 export function cartShippingCountries(
   lines: ReadonlyArray<{ handle?: string | null; color?: string | null; size?: string | null }>
