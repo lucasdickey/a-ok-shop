@@ -560,7 +560,21 @@ function parseMPPItems(metadata: Stripe.Metadata | null | undefined): MPPItem[] 
   return agentItemsFromMetadata(metadata) as MPPItem[];
 }
 
-async function resolveMPPCustomerEmail(stripeClient: Stripe, paymentIntent: Stripe.PaymentIntent) {
+/**
+ * Reads the payment from Stripe, as checkouts do. Throws unless it is this agent order, paid in full, so
+ * Stripe delivers it again.
+ */
+async function readMPPPayment(stripeClient: Stripe, event: Stripe.PaymentIntent): Promise<Stripe.PaymentIntent> {
+  const payment = await stripeClient.paymentIntents.retrieve(event.id, { expand: ["customer", "latest_charge"] });
+  const isPaid = payment.status === "succeeded" && payment.amount_received === payment.amount;
+  const isAsExpected =
+    payment.metadata?.source === "mpp-agent" && payment.amount === event.amount && payment.currency === event.currency;
+  if (!isPaid || !isAsExpected) throw new Error(`Stripe doesn't show ${event.id} as a paid agent order`);
+  return payment;
+}
+
+/** The buyer's email, from the payment with its customer and charge (readMPPPayment). */
+function resolveMPPCustomerEmail(paymentIntent: Stripe.PaymentIntent) {
   if (paymentIntent.metadata?.customerEmail) {
     return paymentIntent.metadata.customerEmail;
   }
@@ -569,24 +583,12 @@ async function resolveMPPCustomerEmail(stripeClient: Stripe, paymentIntent: Stri
     return paymentIntent.receipt_email;
   }
 
-  const expandedPaymentIntent = await stripeClient.paymentIntents.retrieve(paymentIntent.id, {
-    expand: ["customer", "latest_charge"],
-  });
-
-  if (expandedPaymentIntent.metadata?.customerEmail) {
-    return expandedPaymentIntent.metadata.customerEmail;
-  }
-
-  if (expandedPaymentIntent.receipt_email) {
-    return expandedPaymentIntent.receipt_email;
-  }
-
-  const customer = expandedPaymentIntent.customer;
+  const customer = paymentIntent.customer;
   if (customer && typeof customer !== "string" && !customer.deleted && customer.email) {
     return customer.email;
   }
 
-  const latestCharge = expandedPaymentIntent.latest_charge;
+  const latestCharge = paymentIntent.latest_charge;
   if (latestCharge && typeof latestCharge !== "string") {
     return latestCharge.billing_details?.email || undefined;
   }
@@ -598,8 +600,9 @@ async function resolveMPPCustomerEmail(stripeClient: Stripe, paymentIntent: Stri
  * Handle successful MPP agent payment: confirm to the agent's customer, then fulfil the order
  * like any other (Printful, then the owner's email).
  */
-async function handleMPPPaymentSucceeded(stripeClient: Stripe, paymentIntent: Stripe.PaymentIntent, paidAt: Date) {
-  const customerEmail = await resolveMPPCustomerEmail(stripeClient, paymentIntent);
+async function handleMPPPaymentSucceeded(stripeClient: Stripe, event: Stripe.PaymentIntent, paidAt: Date) {
+  const paymentIntent = await readMPPPayment(stripeClient, event);
+  const customerEmail = resolveMPPCustomerEmail(paymentIntent);
   console.log('[MPP] Processing successful payment:', paymentIntent.id, 'agent:', paymentIntent.metadata?.agentId || 'unknown-agent');
 
   // Once per order, so webhook retries don't email the customer again. A failed send is logged

@@ -7,7 +7,7 @@ import { getProductByHandle } from "@/app/lib/catalog";
 import { orderEmailDeliveryLine, thankYouDeliverySteps } from "@/app/lib/delivery-time";
 import { fetchOrderShipsTo, ORDER_LOOKUP_PATH } from "@/app/lib/order-ships-to";
 import { isUsOnly } from "@/app/lib/us-only";
-import { standInPayment } from "./support/good-payment";
+import { paidAtStripe, standInPayment } from "./support/good-payment";
 
 /*
  * The shop's own thank-you page and the agent order email name the US delivery time alone for an
@@ -173,7 +173,7 @@ describe("the email to an agent buyer names the countries its cart could ship to
       object: "event",
       type: "payment_intent.succeeded",
       created: Math.floor(Date.now() / 1000),
-      data: { object: paymentIntent },
+      data: { object: paidAtStripe(paymentIntent) },
     });
     const signature = Stripe.webhooks.generateTestHeaderString({ payload, secret: WEBHOOK_SECRET });
     const request = new NextRequest("https://a-ok.ai/api/stripe/webhook", {

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import Stripe from "stripe";
 import { NextRequest } from "next/server";
 import { errorForLog, maskEmails } from "../app/lib/log-safe";
-import { standInPayment } from "./support/good-payment";
+import { paidAtStripe, standInPayment } from "./support/good-payment";
 
 // A buyer whose details must never reach the server logs.
 const BUYER = {
@@ -130,7 +130,7 @@ describe("Stripe webhook logs", () => {
       object: "event",
       type: "payment_intent.succeeded",
       created: Math.floor(Date.now() / 1000),
-      data: { object: paymentIntent },
+      data: { object: paidAtStripe(paymentIntent) },
     });
     const signature = Stripe.webhooks.generateTestHeaderString({ payload, secret: WEBHOOK_SECRET });
     return new NextRequest("https://a-ok.ai/api/stripe/webhook", {

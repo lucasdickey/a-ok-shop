@@ -5,7 +5,7 @@ import { NextRequest } from "next/server";
 import { getProductByHandle } from "../app/lib/catalog";
 import { paymentProblem } from "../app/lib/gift-card";
 import { sendToPrintful, type FulfilmentOrder, type PaymentProblem } from "../app/lib/printful";
-import { GOOD_CHARGE, standInPayment } from "./support/good-payment";
+import { GOOD_CHARGE, paidAtStripe, standInPayment } from "./support/good-payment";
 
 /*
  * An order whose payment was refunded or disputed before Printful had it is never sent there: once orders
@@ -52,14 +52,17 @@ const DISPUTED = { ...GOOD_CHARGE, disputed: true };
 
 const savedEnv = { ...process.env };
 const savedFetch = globalThis.fetch;
-/** The payment's charge as Stripe has it now, or null while Stripe can't be read. */
+/** The payment's charge as Stripe has it now, or null once Stripe can't be read any more. */
 let charge: object | null;
+/** Whether Stripe still answers a delivery's first read, of the order itself, while `charge` is null. */
+let firstReadWorks: boolean;
+let reads: number;
 let printfulDown: boolean;
 /** Orders at Printful, by external id. */
 let atPrintful: Map<string, { id: number; external_id: string; status: string }>;
 /** Runs while Printful makes an order. */
 let duringCreate: () => void;
-let emails: Array<{ subject: string; text: string; html: string }>;
+let emails: Array<{ to: string | string[]; subject: string; text: string; html: string }>;
 /** Resend refuses every email to the owner. */
 let mailDown: boolean;
 
@@ -79,7 +82,10 @@ beforeEach(() => {
   }
   redisData.clear();
   charge = GOOD_CHARGE;
+  firstReadWorks = true;
   standInPayment(() => {
+    reads += 1;
+    if (!charge && firstReadWorks && reads === 1) return GOOD_CHARGE;
     if (!charge) throw new Error("connection refused for ada@example.com");
     return charge;
   });
@@ -88,6 +94,7 @@ beforeEach(() => {
   duringCreate = () => {};
   emails = [];
   mailDown = false;
+  atStripe = {};
   for (const method of ["log", "warn", "error"] as const) mock.method(console, method, () => {});
   globalThis.fetch = (async (input: string | URL, init: RequestInit = {}) => {
     const url = new URL(String(input));
@@ -120,8 +127,12 @@ function printful(url: URL, init: RequestInit): Response {
   return Response.json({ result: made });
 }
 
+/** What Stripe has for the payment that differs from the event telling of it. */
+let atStripe: object;
+
 /** Stripe delivers an agent's payment, or retries it, this long after it was paid. Gives the webhook's status. */
 async function deliver(hoursAfterPaying = 0): Promise<number> {
+  reads = 0;
   const created = Math.floor((Date.now() - hoursAfterPaying * HOUR) / 1000);
   const payment = {
     id: PAYMENT,
@@ -136,7 +147,9 @@ async function deliver(hoursAfterPaying = 0): Promise<number> {
     },
     shipping: { name: "Ada Buyer", address: { line1: "1 Main St", city: "Portland", state: "OR", postal_code: "97201", country: "US" } },
   };
-  const payload = JSON.stringify({ id: "evt_refunded", object: "event", type: "payment_intent.succeeded", created, data: { object: payment } });
+  const object = { ...payment, currency: "usd" };
+  paidAtStripe({ ...object, ...atStripe });
+  const payload = JSON.stringify({ id: "evt_refunded", object: "event", type: "payment_intent.succeeded", created, data: { object } });
   const { POST } = await webhook;
   const signature = Stripe.webhooks.generateTestHeaderString({ payload, secret: WEBHOOK_SECRET });
   const response = await POST(
@@ -333,6 +346,55 @@ describe("while Stripe can't be read", () => {
     duringCreate = () => void (charge = null);
     assert.equal(await deliver(), 200);
     assert.match(lastEmail().subject, /sent to Printful #1000/);
+  });
+});
+
+describe("an agent's payment is read from Stripe, as checkouts do", () => {
+  const nothingHappened = () => {
+    assert.equal(emails.length, 0, "nobody is emailed, the buyer included");
+    assert.equal(atPrintful.size, 0);
+  };
+
+  for (const [what, differs] of Object.entries({
+    "isn't paid": { status: "requires_payment_method", amount_received: 0 },
+    "was paid in part": { amount_received: 100 },
+    "has another amount": { amount: 50, amount_received: 50 },
+    "has another currency": { currency: "mxn" },
+    "isn't an agent order": { metadata: {} },
+  })) {
+    it(`one that ${what} there: nothing is sent, and Stripe is asked to deliver it again`, async () => {
+      atStripe = differs;
+      assert.equal(await deliver(), 500);
+      nothingHappened();
+      atStripe = {};
+      assert.equal(await deliver(), 200);
+      assert.equal(atPrintful.size, 1);
+    });
+  }
+
+  it("the emails and the order go by what Stripe has", async () => {
+    const large = getProductByHandle(TEE)!.variants.edges.find(({ node }) => node.title === "Red / L")!.node;
+    atStripe = {
+      metadata: {
+        source: "mpp-agent",
+        customerEmail: "grace@example.com",
+        items: JSON.stringify([{ handle: TEE, variantId: large.id, quantity: 1, size: "L" }]),
+      },
+    };
+    assert.equal(await deliver(), 200);
+    assert.deepEqual(emails.filter(isForBuyer).map(({ to }) => to), ["grace@example.com"]);
+    assert.match(lastEmail().text, /Key Rotation Tee \(Size: L, Color: Red/);
+    assert.doesNotMatch(lastEmail().text, /ada@example\.com/);
+  });
+
+  it("while Stripe can't be read: nothing is sent until it can", async () => {
+    charge = null;
+    firstReadWorks = false;
+    assert.equal(await deliver(), 500);
+    nothingHappened();
+    charge = GOOD_CHARGE;
+    assert.equal(await deliver(1), 200);
+    assert.equal(atPrintful.size, 1);
   });
 });
 

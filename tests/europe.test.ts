@@ -33,7 +33,7 @@ import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
 import { POST as mppPurchase } from "@/app/api/mpp/purchase/route";
 import { GET as visitorCountry } from "@/app/api/visitor-country/route";
 import { readSavedOutputs, shopOutputs } from "./support/shop-outputs";
-import { standInPayment } from "./support/good-payment";
+import { paidAtStripe, standInPayment } from "./support/good-payment";
 
 /*
  * With a European country's setting on (app/lib/europe.ts), only its allowed products and colors can
@@ -712,7 +712,7 @@ describe("the email to an agent buyer in Norway", () => {
       object: "event",
       type: "payment_intent.succeeded",
       created: Math.floor(Date.now() / 1000),
-      data: { object: paymentIntent },
+      data: { object: paidAtStripe(paymentIntent) },
     });
     const signature = Stripe.webhooks.generateTestHeaderString({ payload, secret: WEBHOOK_SECRET });
     const request = new NextRequest("https://a-ok.ai/api/stripe/webhook", {
