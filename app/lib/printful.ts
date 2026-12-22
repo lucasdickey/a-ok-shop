@@ -37,6 +37,11 @@ import { teePrint } from "@/app/lib/tee-print";
  *   whose answer can't be read (empty, cut off, no order id) is a failure too, and so is a slow one.
  * - Never after a hand-off: once the owner has been told to place an order by hand, a later
  *   delivery of the same payment never sends it to Printful (SendOptions.handedOff).
+ * - Never once the money went back: right before an order is made, its payment is read again
+ *   (SendOptions.paymentProblem). One refunded in full is dropped; one refunded in part or disputed is
+ *   the owner's to decide; and while Stripe can't be read, the order waits like after a Printful
+ *   failure. The payment is read once more after the order is made, so the owner hears of a refund that
+ *   came in between.
  * - Drafts until PRINTFUL_AUTO_CONFIRM is "true"; off without PRINTFUL_API_TOKEN or without
  *   REDIS_URL (the webhook needs Redis to remember what it has told the owner); Stripe test-mode
  *   orders are skipped unless PRINTFUL_SEND_TEST_ORDERS is "true", and then only ever drafts.
@@ -799,8 +804,18 @@ export type FulfilmentResult =
       /** For an express order made now: Printful's rate, by name and price, as "Express rate ($12.34)". */
       shippingMethod?: string;
     }
-  /** Printful refused or failed. `retry`: it may work later. */
+  /** The payment was refunded or disputed. `printful`: the order there, "none", or "unknown" when the shop didn't look. */
+  | { status: "held"; problem: PaymentProblem; externalId: string; printful: PrintfulOrder | "none" | "unknown" }
+  /** Printful refused or failed, or Stripe couldn't be asked about the payment. `retry`: it may work later. */
   | { status: "failed"; externalId: string; reason: string; retry: boolean };
+
+type LeftToOwner = Extract<FulfilmentResult, { status: "off" | "by-hand" }>;
+
+/** Why a paid order may not be one to make any more (paymentProblem in app/lib/gift-card.ts). */
+export type PaymentProblem =
+  | { kind: "refunded" }
+  | { kind: "disputed" }
+  | { kind: "part-refunded"; refundedCents: number; paidCents: number };
 
 export type SendOptions = {
   settings?: PrintfulSettings;
@@ -816,6 +831,8 @@ export type SendOptions = {
    * records the hand-off under the same lock, so a run can't slip an order in between.
    */
   handedOff?: () => Promise<boolean>;
+  /** The payment's refund or dispute as Stripe has it now, or null for neither. Throws when Stripe can't be read. */
+  paymentProblem?: () => Promise<PaymentProblem | null>;
 };
 
 /**
@@ -824,6 +841,10 @@ export type SendOptions = {
  */
 export const HANDED_OFF_REASON =
   "An earlier attempt for this payment stopped sending it to Printful automatically, so the shop won't send it now";
+
+/** Why an order waits while Stripe can't be read. Also in any email that then asks the owner to place it by hand. */
+export const PAYMENT_UNREAD_REASON =
+  "Stripe didn't answer when the shop asked whether this payment had been refunded, and the shop sends nothing without knowing";
 
 /**
  * Sends a paid order to Printful once. Safe to call again for the same order (as Stripe retries
@@ -840,17 +861,46 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
   const plan = planPrintfulOrder(order, settings);
   if (plan.kind === "nothing-to-ship") return { status: "nothing-to-ship" };
 
-  if (!settings.token) return { status: "off", reason: "PRINTFUL_API_TOKEN isn't set" };
+  const externalId = printfulExternalId(order);
+  const paymentProblem = options.paymentProblem ?? (async () => null);
+  /** Why the order must not be made or, once Printful has it, needs the owner. Null when the payment is good. */
+  const heldBack = async (printful: PrintfulOrder | "none" | "unknown"): Promise<FulfilmentResult | null> => {
+    let problem: PaymentProblem | null;
+    try {
+      problem = await paymentProblem();
+    } catch {
+      // An order Printful already has can't be held back any more.
+      return typeof printful === "object" ? null : { status: "failed", externalId, reason: PAYMENT_UNREAD_REASON, retry: true };
+    }
+    return problem && { status: "held", problem, externalId, printful };
+  };
+  /**
+   * An order the shop won't send, left to the owner: they hear of a refund or dispute first, or that Stripe
+   * couldn't tell. `externalId` marks one handed off before, which they may have placed since.
+   */
+  const leftToOwner = async (result: LeftToOwner): Promise<FulfilmentResult> => {
+    const held = await heldBack("unknown");
+    if (held && held.status !== "failed") return held;
+    const unread = held ? [`${PAYMENT_UNREAD_REASON}. Check the payment in Stripe before you place it`] : [];
+    if (await options.handedOff?.()) {
+      const why = result.status === "off" ? [`Automatic Printful orders are off: ${result.reason}`] : result.reasons;
+      return { status: "by-hand", reasons: [...why, HANDED_OFF_REASON, ...unread], externalId };
+    }
+    return result.status === "off"
+      ? { ...result, reason: [result.reason, ...unread].join(". ") }
+      : { ...result, reasons: [...result.reasons, ...unread] };
+  };
+
+  if (!settings.token) return leftToOwner({ status: "off", reason: "PRINTFUL_API_TOKEN isn't set" });
   if (!settings.redis) {
-    return { status: "off", reason: "REDIS_URL isn't set, and the shop needs Redis to keep track of each order it sends" };
+    return leftToOwner({ status: "off", reason: "REDIS_URL isn't set, and the shop needs Redis to keep track of each order it sends" });
   }
   if (!order.livemode && !settings.sendTestOrders) {
     return { status: "off", reason: "this is a Stripe test-mode order (PRINTFUL_SEND_TEST_ORDERS isn't on)" };
   }
 
-  if (plan.kind === "by-hand") return { status: "by-hand", reasons: plan.reasons };
+  if (plan.kind === "by-hand") return leftToOwner({ status: "by-hand", reasons: plan.reasons });
 
-  const externalId = plan.request.external_id;
   let request = plan.request;
   let shippingMethod: string | undefined;
   // Test-mode orders are never confirmed, so they can't cost money.
@@ -871,8 +921,12 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
 
   try {
     return await lock(printfulLockKey(order), async (): Promise<FulfilmentResult> => {
-      if (await options.handedOff?.()) return { status: "by-hand", reasons: [HANDED_OFF_REASON], externalId };
-      const existing = await findPrintfulOrder(externalId, settings, fetchImpl);
+      if (await options.handedOff?.()) return leftToOwner({ status: "by-hand", reasons: [] });
+      // The payment comes before a failed look-up: a refund ends the retries while Printful is down too.
+      const existing = await findPrintfulOrder(externalId, settings, fetchImpl).catch((error: Error) => error);
+      const held = await heldBack(existing instanceof Error ? "unknown" : existing ?? "none");
+      if (held) return held;
+      if (existing instanceof Error) throw existing;
       if (existing) return sent(existing, true);
       if (plan.express) {
         const rates = await printfulRates(plan.request, settings, fetchImpl);
@@ -886,16 +940,23 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
         }
         request = { ...plan.request, shipping: express.id };
         shippingMethod = rateWords(express);
+        // Asking for rates can take a while.
+        const heldNow = await heldBack("none");
+        if (heldNow) return heldNow;
       }
+      let made: PrintfulOrder;
+      let alreadyThere = false;
       try {
-        return sent(await createPrintfulOrder(request, confirm, settings, fetchImpl), false);
+        made = await createPrintfulOrder(request, confirm, settings, fetchImpl);
       } catch (error) {
         // A timeout can hide a success, and a repeat is refused by its external id:
         // either way, the order may be there now.
         const again = await findPrintfulOrder(externalId, settings, fetchImpl).catch(() => null);
-        if (again) return sent(again, true);
-        throw error;
+        if (!again) throw error;
+        made = again;
+        alreadyThere = true;
       }
+      return (await heldBack(made)) ?? sent(made, alreadyThere);
     });
   } catch (error) {
     if (!(error instanceof PrintfulError)) throw error;

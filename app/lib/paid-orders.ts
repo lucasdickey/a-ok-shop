@@ -1,5 +1,5 @@
 import type Stripe from "stripe";
-import { isPrintFilePath, printfulThreadColors, type FulfilmentResult } from "@/app/lib/printful";
+import { isPrintFilePath, PAYMENT_UNREAD_REASON, printfulThreadColors, type FulfilmentResult, type PaymentProblem } from "@/app/lib/printful";
 import { findCatalogVariant, type PrintfulDesign } from "@/app/lib/catalog";
 import { MONTHLY_DEAL, MONTHLY_DEAL_PRINTFUL, isMonthlyDealVariant } from "@/app/lib/monthly-deal";
 import { parseSourceTag } from "@/app/lib/source-tag";
@@ -254,52 +254,123 @@ export function describeFulfilment(
       };
     }
     case "failed": {
+      const unread = result.reason === PAYMENT_UNREAD_REASON;
+      const why = unread ? `It hasn't been sent to Printful. ${result.reason}.` : `Sending it to Printful failed: ${result.reason}`;
       if (result.retry && now < retryUntil) {
         return {
-          headline: "Printful failed, retrying",
+          headline: `${unread ? "Stripe didn't answer" : "Printful failed"}, retrying`,
           lines: [
-            `Sending it to Printful failed: ${result.reason}`,
+            why,
             `Don't place it by hand yet: the shop tries again automatically until ${formatTime(retryUntil)}.`,
             `When it goes through, it shows up in Printful with reference ${result.externalId}. If it still hasn't by then, you'll get an email telling you to place it by hand.`,
           ],
         };
       }
       return {
-        headline: "place it by hand (Printful failed)",
+        headline: `place it by hand (${unread ? "Stripe didn't answer" : "Printful failed"})`,
         lines: [
-          `Sending it to Printful failed: ${result.reason}`,
-          `Place it with Printful by hand. First search Printful for reference ${result.externalId}, in case an earlier attempt got through.`,
+          why,
+          `${unread ? "Check the payment in Stripe, and if it wasn't refunded, place" : "Place"} it with Printful by hand. First search Printful for reference ${result.externalId}, in case an earlier attempt got through.`,
         ],
       };
     }
-    case "by-hand":
+    case "by-hand": {
+      // A reference marks an order handed off before: the daily reminder may have asked for it already.
+      const again = result.externalId ? ", unless you already have" : "";
       return {
-        headline: "place it by hand",
+        headline: `place it by hand${again}`,
         lines: [
-          "Place it with Printful by hand. It wasn't sent automatically because:",
+          `Place it with Printful by hand${again}. It wasn't sent automatically because:`,
           ...result.reasons.map((reason) => `- ${reason}`),
           ...(result.externalId
             ? [`First search Printful for reference ${result.externalId}, in case an earlier attempt got through.`]
             : []),
         ],
       };
+    }
     case "off":
       return {
         headline: "place it by hand",
         lines: [`Place it with Printful by hand. Automatic Printful orders are off: ${result.reason}.`],
       };
+    case "held":
+      return describeHeld(result);
     case "nothing-to-ship":
       return { headline: "nothing to ship", lines: ["Nothing in this order ships."] };
   }
 }
 
+/** An order whose payment was refunded or disputed: what the shop did, and what is left for the owner. */
+function describeHeld({ problem, externalId, printful }: Extract<FulfilmentResult, { status: "held" }>): { headline: string; lines: string[] } {
+  if (typeof printful === "object") {
+    const { id, status } = printful;
+    const has = `Printful already has it as order #${id} (reference ${externalId}, status: ${status}).`;
+    const canceled = status === "canceled" && "It's canceled there, so there's nothing to do.";
+    const cancelIt = "cancel it there if Printful still lets you: a confirmed order is made and charged.";
+    const isDraft = status === "draft";
+    switch (problem.kind) {
+      case "refunded":
+        return {
+          headline: `refunded, but Printful has #${id}`,
+          lines: [
+            "This payment was refunded in full.",
+            `${has} ${canceled || (isDraft ? "Delete that draft, so that nobody confirms it." : `Unless it was already made, ${cancelIt}`)}`,
+          ],
+        };
+      case "disputed":
+        return {
+          headline: `disputed, check Printful #${id}`,
+          lines: [
+            DISPUTED_LINE,
+            `${has} ${canceled || (isDraft ? "It isn't made until you confirm it there. If you don't want it made, delete that draft." : `If you don't want it made, ${cancelIt}`)}`,
+          ],
+        };
+      case "part-refunded":
+        return {
+          headline: `part refunded, check Printful #${id}`,
+          lines: [
+            partRefundedLine(problem),
+            `${has} ${canceled || `It holds every item: if one was cancelled, change the order there before it's made.${isDraft ? " It isn't made until you confirm it there." : ""}`}`,
+          ],
+        };
+    }
+  }
+
+  // "unknown": the shop didn't look in Printful, or couldn't. The owner may have been told to place the order before, too.
+  const unsure = printful === "unknown";
+  if (problem.kind === "refunded") {
+    return {
+      headline: unsure ? "refunded, check Printful" : "refunded, not sent to Printful",
+      lines: unsure
+        ? [
+            "This payment was refunded in full, so nothing needs making, and the shop won't send the order to Printful.",
+            `Search Printful for reference ${externalId}, in case an earlier attempt got through, and cancel it there. The same goes if you've already placed it by hand.`,
+          ]
+        : ["This payment was refunded in full. The shop didn't send the order to Printful, and won't.", "There's nothing to do."],
+    };
+  }
+  const placeIt = `place it with Printful by hand${unsure ? `, unless you already have. First search Printful for reference ${externalId}, in case an earlier attempt got through` : ""}.`;
+  const wontSend = "The shop won't send it to Printful.";
+  return problem.kind === "disputed"
+    ? { headline: "payment disputed, your call", lines: [DISPUTED_LINE, wontSend, `If you still want it made, ${placeIt}`] }
+    : { headline: "part refunded, your call", lines: [partRefundedLine(problem), wontSend, `Leave out anything that was cancelled, and ${placeIt}`] };
+}
+
+const DISPUTED_LINE = "The buyer has disputed this payment with their bank: see the payment in Stripe.";
+
+function partRefundedLine({ refundedCents, paidCents }: Extract<PaymentProblem, { kind: "part-refunded" }>): string {
+  return `${formatAmount(refundedCents)} of the ${formatAmount(paidCents)} paid was refunded, and the shop can't tell what for.`;
+}
+
 /**
  * Whether the owner's alert for this result tells them to place the order by hand (describeFulfilment's
- * "place it by hand" cases): Printful off, a line it can't take, or a failure the shop stops retrying.
+ * "place it by hand" cases): Printful off, a line it can't take, a failure the shop stops retrying, or a
+ * payment refunded in part or disputed before Printful had the order.
  */
 export function tellsOwnerToPlaceByHand(result: FulfilmentResult, retryUntil: Date, now: Date): boolean {
   if (result.status === "off" || result.status === "by-hand") return true;
   if (result.status === "failed") return !(result.retry && now < retryUntil);
+  if (result.status === "held") return result.problem.kind !== "refunded" && typeof result.printful !== "object";
   return false;
 }
 
@@ -758,7 +829,17 @@ export function printfulFollowUp(
 
 /** Sent when the shop stops retrying an order Printful never took. */
 export function printfulGaveUpEmail(order: Order, result: FulfilmentResult, retryUntil: Date): OwnerEmail {
-  const described = describeFulfilment(result, retryUntil, retryUntil).lines;
+  const { headline, lines: described } = describeFulfilment(result, retryUntil, retryUntil);
+  if (result.status === "held") {
+    const isThere = typeof result.printful === "object";
+    return orderEmail(
+      order,
+      `${isThere ? "Check A-OK order" : "A-OK order stopped"}: ${headline} — ${who(order)}`,
+      `${isThere ? "Check this order" : "The shop stopped trying to send this order to Printful"} — ${headline}`,
+      described,
+      printFilesDetail(result, retryUntil, retryUntil)
+    );
+  }
   const lines =
     result.status === "failed"
       ? described

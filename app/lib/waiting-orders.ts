@@ -4,7 +4,7 @@ import { findCatalogVariant } from "@/app/lib/catalog";
 import { shopToday } from "@/app/lib/christmas-delivery";
 import { EXPRESS_BUSINESS_DAYS, longestBusinessDays } from "@/app/lib/delivery-time";
 import { isEuropeCountry } from "@/app/lib/europe";
-import { isRefundedOrCancelled } from "@/app/lib/gift-card";
+import { isRefundedOrCancelled, problemOf } from "@/app/lib/gift-card";
 import { isGiftCardSession } from "@/app/lib/gift-code";
 import { hasRunOnce, releaseRateLimit, runOnce, takeLock, takeRateLimit } from "@/app/lib/kv";
 import { errorForLog, maskEmails } from "@/app/lib/log-safe";
@@ -12,6 +12,7 @@ import { agentItemsFromMetadata } from "@/app/lib/mpp-items-metadata";
 import {
   dayWords,
   escapeHtml,
+  formatAmount,
   listAllLineItems,
   missingOwnerEmailSettings,
   ownerEmailRecipients,
@@ -32,6 +33,7 @@ import {
   printfulLockKey,
   printfulSettings,
   type ListedPrintfulOrder,
+  type PaymentProblem,
   type PrintfulSettings,
 } from "@/app/lib/printful";
 import { getStripeClient } from "@/app/lib/stripe-client";
@@ -50,8 +52,9 @@ import { getStripeClient } from "@/app/lib/stripe-client";
  * sent do the logs alone say so.
  *
  * An order it tells the owner to place by hand is handed off as in the webhook, so that a late delivery of
- * the payment doesn't also send it to Printful. The order's Printful lock is held from the last look for it
- * there until the hand-off is recorded, which happens only once the email has gone out (claimForOwner).
+ * the payment doesn't also send it to Printful. The hand-off is recorded before the email, under the order's
+ * Printful lock (claimForOwner). If the email then fails, the order still isn't lost: a late delivery makes
+ * the webhook ask the owner to place it, and the next day's reminder names it again.
  *
  * How often: an order seen waiting in Printful is in every day's email until it is confirmed, cancelled or
  * refunded, or REMIND_FOR_DAYS pass. The shop can't see an order the owner placed by hand, nor any while
@@ -154,14 +157,17 @@ function agentOrder(payment: Stripe.PaymentIntent): Order {
   };
 }
 
+/** A paid order, and whether the buyer disputed the payment or got part of it back: then making it is the owner's call. */
+type PaidOrder = Order & { problem: PaymentProblem | null };
+
 /** Live orders paid since `since` and not refunded in full: the ones the webhook hands on, gift cards left out. */
-async function paidOrders(stripe: Stripe, since: Date): Promise<Order[]> {
+async function paidOrders(stripe: Stripe, since: Date): Promise<PaidOrder[]> {
   const created = { gte: Math.floor(since.getTime() / 1000) };
   const [fromCheckout, fromAgents] = await Promise.all([checkoutOrders(stripe, created), agentOrders(stripe, created)]);
   return [...fromCheckout, ...fromAgents];
 }
 
-async function checkoutOrders(stripe: Stripe, created: Stripe.RangeQueryParam): Promise<Order[]> {
+async function checkoutOrders(stripe: Stripe, created: Stripe.RangeQueryParam): Promise<PaidOrder[]> {
   const paid: Stripe.Checkout.Session[] = [];
   const sessions = stripe.checkout.sessions.list(
     {
@@ -176,20 +182,27 @@ async function checkoutOrders(stripe: Stripe, created: Stripe.RangeQueryParam): 
     if (!session.livemode || session.payment_status === "unpaid" || isGiftCardSession(session)) continue;
     if (!isRefundedOrCancelled(session.payment_intent)) paid.push(session);
   }
-  const orders: Order[] = [];
+  const orders: PaidOrder[] = [];
   for (let i = 0; i < paid.length; i += AT_ONCE) {
     const some = paid.slice(i, i + AT_ONCE);
-    orders.push(...(await Promise.all(some.map(async (session) => toOrder(session, await listAllLineItems(stripe, session.id))))));
+    orders.push(
+      ...(await Promise.all(
+        some.map(async (session) => ({
+          ...toOrder(session, await listAllLineItems(stripe, session.id)),
+          problem: problemOf(session.payment_intent),
+        }))
+      ))
+    );
   }
   return orders;
 }
 
-async function agentOrders(stripe: Stripe, created: Stripe.RangeQueryParam): Promise<Order[]> {
-  const orders: Order[] = [];
+async function agentOrders(stripe: Stripe, created: Stripe.RangeQueryParam): Promise<PaidOrder[]> {
+  const orders: PaidOrder[] = [];
   const payments = stripe.paymentIntents.list({ created, limit: 100, expand: ["data.latest_charge"] }, STRIPE_LIMITS);
   for await (const payment of payments) {
     if (!payment.livemode || payment.status !== "succeeded" || payment.metadata?.source !== "mpp-agent") continue;
-    if (!isRefundedOrCancelled(payment)) orders.push(agentOrder(payment));
+    if (!isRefundedOrCancelled(payment)) orders.push({ ...agentOrder(payment), problem: problemOf(payment) });
   }
   return orders;
 }
@@ -220,7 +233,7 @@ type Days = {
   arrivesAfterYes: string;
 };
 
-type WaitingOrder = Days & { order: Order; waits: Waits; printful?: ListedPrintfulOrder; stage: Stage };
+type WaitingOrder = Days & { order: PaidOrder; waits: Waits; printful?: ListedPrintfulOrder; stage: Stage };
 
 /** The order's days, or null while it is less than a business day old. */
 function daysOf(order: Order, today: string, env: Env): Days | null {
@@ -304,6 +317,13 @@ function statusLine({ order, waits, printful }: WaitingOrder): string {
   }
 }
 
+/** What the owner should know of the payment before they do what the status line asks. */
+function paymentLine({ order: { problem } }: WaitingOrder): string | null {
+  if (problem?.kind === "disputed") return "The buyer has disputed this payment with their bank, so first decide whether you still want it made.";
+  if (problem?.kind !== "part-refunded") return null;
+  return `${formatAmount(problem.refundedCents)} of the ${formatAmount(problem.paidCents)} paid was refunded, so leave out anything that was cancelled.`;
+}
+
 function dueLine(entry: WaitingOrder): string {
   const { waits, stage, actBy, shipBy, promisedBy, arrivesBy } = entry;
   if (waits === "unshipped") {
@@ -315,6 +335,7 @@ function dueLine(entry: WaitingOrder): string {
   if (!act) return `Last day to confirm it, if it still needs that: ${dayWords(actBy)}.`;
   if (stage === "late") {
     const told = `LATE: the last day to ${act} in time was ${dayWords(actBy)}. The buyer was told to expect it by ${dayWords(promisedBy)}.`;
+    if (mustRefundUntold(entry)) return `${told} If you didn't write to them about the delay in time, cancel it and refund them in full. If you did, get their yes before you ${act}.`;
     return needsYes(entry) ? `${told} Get their yes before you ${act}.` : `${told} If you ${act} today, it should arrive by ${dayWords(arrivesBy)}.`;
   }
   const day = stage === "last-day" ? `today, ${dayWords(actBy)}` : dayWords(actBy);
@@ -326,12 +347,21 @@ function dueLine(entry: WaitingOrder): string {
  * 435.2, read 22 December 2026). A first notice, sent before the time the buyer was given is up, gives a new
  * date and may count silence as a yes (b)(1). After that time, or for any later delay, silence means no: the
  * order is cancelled and refunded unless the buyer agrees (b)(2), (c). The rule counts shipping days, and the
- * shop gives buyers a delivery time, so that is the time these texts go by.
+ * shop gives buyers a delivery time, so that is the time these texts go by. A buyer who wasn't told in time has
+ * to be refunded without being asked (c)(5): the email says so once the rule's own 30 days are over as well.
  */
 
 /** Whether the time the buyer was given is up, so that they have to agree to wait. */
 function needsYes({ promisedBy, today }: Days): boolean {
   return today > promisedBy;
+}
+
+/** The days US law gives a shop to ship in when it names no shipping date (16 CFR 435.2(a)(1)). */
+const LEGAL_SHIPPING_DAYS = 30;
+
+/** Whether an order whose buyer wasn't told of the delay in time has to be cancelled and refunded, not asked about. */
+function mustRefundUntold(days: Days): boolean {
+  return needsYes(days) && Date.parse(days.today) - Date.parse(days.paidDay) > LEGAL_SHIPPING_DAYS * DAY_SECONDS * 1000;
 }
 
 type BuyerText = { advice: string; text: string };
@@ -354,7 +384,11 @@ function buyerTexts(entry: WaitingOrder): BuyerText[] {
   if (needsYes(entry)) {
     return [
       {
-        advice: `The time the buyer was given is up, so under US rules (the FTC's) silence doesn't count as a yes: if they don't agree to wait, refund them in full.${paysAnyway}`,
+        advice: `${
+          mustRefundUntold(entry)
+            ? `It's more than ${LEGAL_SHIPPING_DAYS} days since they paid. If nobody wrote to them about the delay in time, US rules (the FTC's) say to cancel the order and refund them in full, not to ask. Send the text below only if somebody did. Silence`
+            : "The time the buyer was given is up, so under US rules (the FTC's) silence"
+        } doesn't count as a yes: if they don't agree to wait, refund them in full.${paysAnyway}`,
         text: askForYes,
       },
     ];
@@ -422,7 +456,7 @@ function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerE
       title: `${order.express ? "EXPRESS. " : ""}Paid ${dayWords(entry.paidDay)}${buyer ? ` by ${buyer}` : ""}`,
       items: itemLines(order),
       due: dueLine(entry),
-      status: statusLine(entry),
+      status: [paymentLine(entry), statusLine(entry)].filter(Boolean).join(" "),
       links: [
         ...(printful ? [{ label: "Open it in Printful", url: printful.url }] : []),
         ...(payment ? [{ label: "Payment in Stripe", url: payment }] : []),
@@ -541,8 +575,8 @@ const asksToPlace = ({ waits }: WaitingOrder) => waits === "by-hand" || waits ==
 
 /**
  * Before the email asks the owner to place this order by hand: takes the lock the webhook sends it to
- * Printful under, and looks once more whether it is there. The lock is handed to `hold`, to be released
- * after the hand-off is recorded. Gives the order as it now stands, "unsure" when the webhook is at it this
+ * Printful under, looks once more whether it is there, and records the hand-off. The lock is handed to
+ * `hold`, to be released after the email. Gives the order as it now stands, "unsure" when the webhook is at it this
  * very moment or the shop can't tell, or null when nothing is left to do.
  */
 async function claimForOwner(
@@ -552,10 +586,14 @@ async function claimForOwner(
 ): Promise<WaitingOrder | null> {
   const claim = async () => {
     hold(await takeLock(printfulLockKey(entry.order), LOCK_SECONDS));
-    if (entry.waits === "unread") return entry;
+    const handOff = async () => {
+      await runOnce(printfulHandOffKey(entry.order), async () => {});
+      return entry;
+    };
+    if (entry.waits === "unread") return handOff();
     const externalId = printfulExternalId(entry.order);
     const found = await findPrintfulOrder(externalId, settings);
-    if (!found) return entry;
+    if (!found) return handOff();
     const waits = waitsFor(new Map([[externalId, asListed(found)]]), entry.order, entry);
     return waits && { ...entry, ...waits };
   };
@@ -569,6 +607,7 @@ async function claimForOwner(
 
 /** Remembers what the email that went out said. If this fails, the order is named again tomorrow. */
 async function recordTold(entry: WaitingOrder): Promise<void> {
+  // Done before the email if the shop has a Printful key (claimForOwner). Without one, this counts once it gets one.
   if (asksToPlace(entry)) await runOnce(printfulHandOffKey(entry.order), async () => {});
   const key = toldKey(entry);
   if (key) await runOnce(key, async () => {});
@@ -593,7 +632,7 @@ export async function remindOwnerOfWaitingOrders(
   const today = shopToday(now);
   const settings = printfulSettings();
 
-  let paid: Order[];
+  let paid: PaidOrder[];
   try {
     if (!stripe) throw new Error("STRIPE_SECRET_KEY isn't set");
     const since = new Date(now.getTime() - REMIND_FOR_DAYS * DAY_SECONDS * 1000);
@@ -602,11 +641,13 @@ export async function remindOwnerOfWaitingOrders(
     console.error("Waiting orders: Stripe couldn't be read:", errorForLog(error));
     const key = "waiting-orders-stripe-unread";
     if (!(await inTime("Redis", LIMIT_MS.redis, takeRateLimit(key, 1, 7 * DAY_SECONDS)).catch(() => true))) return { waiting: 0, emailed: false };
+    let emailed = false;
     try {
-      return { waiting: 0, emailed: await sendToOwner(stripeUnreadEmail(), today) };
-    } catch (sendError) {
-      await settleInTime([releaseRateLimit(key)]);
-      throw sendError;
+      emailed = await sendToOwner(stripeUnreadEmail(), today);
+      return { waiting: 0, emailed };
+    } finally {
+      // Not sent, or refused as today's email had already gone out: the week's one notice is still to come.
+      if (!emailed) await settleInTime([releaseRateLimit(key)]);
     }
   }
 
