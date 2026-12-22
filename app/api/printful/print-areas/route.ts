@@ -10,16 +10,23 @@ import { readPrintAreas, type PrintAreasAnswer } from "@/app/lib/printful-print-
  * Open to any caller, and read-only. It takes no input at all, so it can't be pointed at another part
  * of the Printful account, and it answers with print areas and Printful's list prices for print files
  * only. When something fails, the caller gets a reason in the shop's own words; Printful's text goes
- * only to the server log, with the shop's keys masked. A full answer is kept at the edge for six
- * hours, and calls past it are limited to a few per ten minutes, so it can't be used to hammer
- * Printful's API. Search engines are told not to list it.
+ * only to the server log, with the shop's keys masked. Search engines are told not to list it.
+ *
+ * What is kept, and for how long: a full answer may be kept by the web cache in front of the shop for
+ * six hours (s-maxage), and by a browser for five minutes; its `readAt` says when Printful was asked.
+ * Any other answer is kept nowhere. Reads past that cache are limited to two per ten minutes, for all
+ * callers together: each is about a dozen calls to Printful, whose limit of 120 a minute paid orders
+ * need too.
  */
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// Without this, Next saves each of Printful's 200 replies and reuses it with no end date, a bad one
+// included: in a route that exports only GET, "force-dynamic" doesn't stop that.
+export const fetchCache = "force-no-store";
 export const maxDuration = 60;
 
-const CALLS_PER_WINDOW = 5;
+const CALLS_PER_WINDOW = 2;
 const WINDOW_SECONDS = 600;
 
 const HTTP_STATUS: Record<PrintAreasAnswer["status"], number> = {

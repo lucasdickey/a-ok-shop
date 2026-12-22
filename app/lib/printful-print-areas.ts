@@ -64,6 +64,8 @@ export type PrintAreasAnswer =
   /** "partial": something couldn't be read. `notRead` says which variants, or an area above is null. */
   | {
       status: "ok" | "partial";
+      /** When Printful was asked, so a kept copy of the answer shows its age. */
+      readAt: string;
       products: ProductPrintAreas[];
       notRead: Array<{ reason: string; variants: SoldVariant[] }>;
     }
@@ -127,6 +129,12 @@ function readArea(entry: unknown): PrintArea | null {
     canRotate: typeof can_rotate === "boolean" ? can_rotate : null,
     printfileId: printfile_id,
   };
+}
+
+/** Keeps one value per id. An id given twice with different values keeps null: there is no telling which is right. */
+function keepOne<T>(kept: Map<unknown, T | null>, id: unknown, value: T): void {
+  const same = !kept.has(id) || JSON.stringify(kept.get(id)) === JSON.stringify(value);
+  kept.set(id, same ? value : null);
 }
 
 /** Variants with the very same areas, grouped, so a size that prints differently stands out. */
@@ -195,27 +203,31 @@ export async function readPrintAreas(
     if (!Array.isArray(result.printfiles) || !Array.isArray(result.variant_printfiles)) {
       throw new ReadError(UNREADABLE, `GET ${path} lists no print files: ${mask(JSON.stringify(result))}`, true);
     }
-    const areaById = new Map<unknown, PrintArea>();
+    const areaById = new Map<unknown, PrintArea | null>();
     for (const entry of result.printfiles) {
       const area = readArea(entry);
-      if (area) areaById.set(area.printfileId, area);
+      if (area) keepOne(areaById, area.printfileId, area);
       else log.push(`GET ${path} has a print file that can't be read: ${mask(JSON.stringify(entry))}`);
     }
-    const placementsOf = new Map<unknown, Record<string, PrintArea | null>>();
+    const placementsOf = new Map<unknown, Record<string, PrintArea | null> | null>();
     for (const entry of result.variant_printfiles) {
       const { variant_id, placements } = fields(entry);
-      if (!isFields(placements)) continue;
-      placementsOf.set(variant_id, Object.fromEntries(Object.entries(placements).map(([name, id]) => [name, areaById.get(id) ?? null])));
+      if (!isFields(placements) || Object.keys(placements).length === 0) continue;
+      keepOne(
+        placementsOf,
+        variant_id,
+        Object.fromEntries(Object.entries(placements).map(([name, id]) => [name, areaById.get(id) ?? null]))
+      );
     }
 
     const read = variants.flatMap((variant) => {
       const placements = placementsOf.get(variant.id);
       return placements ? [{ variant, placements }] : [];
     });
-    const without = variants.filter((variant) => !placementsOf.has(variant.id));
+    const without = variants.filter((variant) => !placementsOf.get(variant.id));
     if (without.length) {
-      notRead.push({ reason: "Printful lists no print areas for these", variants: without });
-      log.push(`GET ${path} has no areas for variants ${without.map((variant) => variant.id).join(", ")}`);
+      notRead.push({ reason: "Printful gives no clear print areas for these", variants: without });
+      log.push(`GET ${path} has no clear areas for variants ${without.map((variant) => variant.id).join(", ")}`);
     }
     if (!read.length) return;
     products.push({
@@ -234,6 +246,7 @@ export async function readPrintAreas(
   }
 
   const startedAt = Date.now();
+  const readAt = new Date(startedAt).toISOString();
   let left = [...sold];
   for (let round = 0; left.length > 0; round++) {
     if (round >= MAX_ROUNDS || Date.now() - startedAt > START_WITHIN_MS) {
@@ -265,5 +278,5 @@ export async function readPrintAreas(
     return { answer: { status: "error", reason: notRead[0]?.reason ?? "The shop has nothing from Printful on sale" }, log };
   }
   const sizeMissing = products.some((product) => product.areas.some((group) => Object.values(group.placements).includes(null)));
-  return { answer: { status: notRead.length || sizeMissing ? "partial" : "ok", products, notRead }, log };
+  return { answer: { status: notRead.length || sizeMissing ? "partial" : "ok", readAt, products, notRead }, log };
 }

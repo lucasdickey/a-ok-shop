@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readPrintAreas, soldPrintfulVariants, type SoldVariant } from "../app/lib/printful-print-areas";
-import { GET } from "../app/api/printful/print-areas/route";
+import { GET, fetchCache } from "../app/api/printful/print-areas/route";
 import robots from "../app/robots";
 import sitemap from "../app/sitemap";
 
@@ -96,10 +96,14 @@ describe("soldPrintfulVariants", () => {
 describe("readPrintAreas", () => {
   it("gives each variant's areas by placement, in inches beside Printful's numbers and words", async () => {
     const printful = fakePrintful();
+    const before = Date.now();
     const { answer, log } = await readPrintAreas(SETTINGS, printful.fetchImpl, [...TEE, ...CAP]);
+    assert.ok(answer.status === "ok");
+    const { readAt, ...rest } = answer;
+    assert.ok(Date.parse(readAt) >= before && Date.parse(readAt) <= Date.now(), readAt);
     const front = { widthInches: 12, heightInches: 16, widthPixels: 1800, heightPixels: 2400, dpi: 150, fillMode: "fit", canRotate: false, printfileId: 1 };
     const large = { widthInches: 15, heightInches: 18, widthPixels: 2250, heightPixels: 2700, dpi: 150, fillMode: "cover", canRotate: false, printfileId: 2 };
-    assert.deepEqual(answer, {
+    assert.deepEqual(rest, {
       status: "ok",
       products: [
         {
@@ -206,12 +210,40 @@ describe("readPrintAreas", () => {
     const { answer, log } = await readPrintAreas(SETTINGS, printful.fetchImpl, TEE);
     assert.equal(answer.status, "partial");
     if (answer.status !== "partial") return;
-    assert.deepEqual(answer.notRead, [{ reason: "Printful lists no print areas for these", variants: [TEE[2]] }]);
+    assert.deepEqual(answer.notRead, [{ reason: "Printful gives no clear print areas for these", variants: [TEE[2]] }]);
     const [, second] = answer.products[0].areas;
     assert.equal(second.placements.front?.widthInches, 12);
     assert.equal(second.placements.front_large, null);
     assert.equal(second.placements.back, null);
     assert.match(log.join("\n"), /print file that can't be read: .*2250/);
+  });
+
+  it("gives no size where Printful's answer is empty, or says two things", async () => {
+    const area = { width: 1800, height: 2400, dpi: 150, fill_mode: "fit", can_rotate: false };
+    const printfiles = {
+      available_placements: {},
+      printfiles: [
+        { printfile_id: 1, ...area },
+        { printfile_id: 1, ...area },
+        { printfile_id: 2, ...area },
+        { printfile_id: 2, ...area, width: 2250 },
+      ],
+      variant_printfiles: [
+        { variant_id: 101, placements: {} },
+        { variant_id: 102, placements: { front: 1 } },
+        { variant_id: 102, placements: { front: 1, back: 1 } },
+        { variant_id: 103, placements: { front: 1, front_large: 2 } },
+        { variant_id: 103, placements: { front: 1, front_large: 2 } },
+      ],
+    };
+    const printful = fakePrintful({ 7: { ...PRODUCTS[7], printfiles } });
+    const { answer } = await readPrintAreas(SETTINGS, printful.fetchImpl, TEE);
+    assert.ok(answer.status === "partial");
+    assert.deepEqual(answer.notRead, [{ reason: "Printful gives no clear print areas for these", variants: [TEE[0], TEE[1]] }]);
+    assert.equal(answer.products[0].areas.length, 1);
+    // The same thing said twice still counts; two sizes for one print file don't.
+    assert.equal(answer.products[0].areas[0].placements.front?.widthInches, 12);
+    assert.equal(answer.products[0].areas[0].placements.front_large, null);
   });
 
   for (const [name, body] of [
@@ -237,15 +269,28 @@ describe("readPrintAreas", () => {
     assert.deepEqual(answer, { status: "error", reason: "Printful didn't answer" });
   });
 
-  it("never asks without end, even if every variant had a product of its own", async () => {
+  it("stops after 15 blanks and names the variants not asked for", async () => {
     const sold = Array.from({ length: 40 }, (_, i) => ({ id: 1000 + i, color: null, size: "S" }));
-    const many = Object.fromEntries(sold.map(({ id }) => [id, { ...PRODUCTS[8], variants: [id] }]));
+    const printfiles = PRODUCTS[8].printfiles as object;
+    const many = Object.fromEntries(
+      sold.map(({ id }) => [
+        id,
+        { ...PRODUCTS[8], variants: [id], printfiles: { ...printfiles, variant_printfiles: [{ variant_id: id, placements: { embroidery_front: 9 } }] } },
+      ])
+    );
     const printful = fakePrintful(many);
-    await readPrintAreas(SETTINGS, printful.fetchImpl, sold);
-    assert.ok(printful.calls.length <= 45, `${printful.calls.length} calls`);
+    const { answer } = await readPrintAreas(SETTINGS, printful.fetchImpl, sold);
+    assert.equal(printful.calls.length, 45);
+    assert.ok(answer.status === "partial");
+    assert.equal(answer.products.length, 15);
+    assert.deepEqual(answer.notRead.map(({ variants }) => variants), [sold.slice(15)]);
   });
 });
 
+/*
+ * These call the route's own function, so they see the headers it sends, but not what Next does around
+ * it. That Next saves none of Printful's replies shows only on the built site.
+ */
 describe("/api/printful/print-areas", () => {
   const KEYS = ["PRINTFUL_API_TOKEN", "PRINT_FILES_GITHUB_TOKEN", "PRINTFUL_STORE_ID", "REDIS_URL"] as const;
   const saved: Partial<Record<(typeof KEYS)[number], string>> = {};
@@ -290,7 +335,7 @@ describe("/api/printful/print-areas", () => {
     return printful;
   }
 
-  it("answers for every variant on sale, kept for hours, unlisted, with nothing but print areas", async () => {
+  it("answers for every variant on sale, unlisted, with nothing but print areas, and lets a web cache keep it six hours", async () => {
     shopPrintful();
     const response = await GET();
     assert.equal(response.status, 200);
@@ -305,7 +350,7 @@ describe("/api/printful/print-areas", () => {
     for (const value of [TOKEN, encodeURIComponent(TOKEN), FILES_TOKEN]) assert.ok(!(text + logged.join("\n")).includes(value));
   });
 
-  it("keeps the keys and Printful's error text out of the answer, and doesn't keep a failure", async () => {
+  it("keeps the keys and Printful's error text out of the answer, and tells web caches not to keep a failure", async () => {
     shopPrintful(() => new Response(JSON.stringify({ code: 403, error: { message: `Scope missing for ${TOKEN}` } }), { status: 403 }));
     const response = await GET();
     assert.equal(response.status, 502);
@@ -317,7 +362,7 @@ describe("/api/printful/print-areas", () => {
     assert.ok(!logged.join("\n").includes(TOKEN));
   });
 
-  it("keeps Printful's error text out of a partial answer too, and doesn't keep it", async () => {
+  it("keeps Printful's error text out of a partial answer too, and tells web caches not to keep it", async () => {
     const [first] = soldPrintfulVariants();
     shopPrintful((path) => (path === `/products/variant/${first.id}` ? new Response(`No such thing, ${TOKEN}`, { status: 404 }) : null));
     const response = await GET();
@@ -339,12 +384,16 @@ describe("/api/printful/print-areas", () => {
     assert.equal(printful.calls.length, 0);
   });
 
-  it("limits calls to a few per ten minutes", async () => {
+  it("allows two reads per ten minutes, then asks Printful nothing", async () => {
     const printful = shopPrintful();
     const statuses: number[] = [];
-    for (let i = 0; i < 8; i++) statuses.push((await GET()).status);
-    assert.deepEqual(statuses, [200, 200, 200, 200, 200, 429, 429, 429]);
-    assert.equal(printful.calls.length, 15);
+    for (let i = 0; i < 4; i++) statuses.push((await GET()).status);
+    assert.deepEqual(statuses, [200, 200, 429, 429]);
+    assert.equal(printful.calls.length, 6);
+  });
+
+  it("asks Next to save none of Printful's replies", () => {
+    assert.equal(fetchCache, "force-no-store");
   });
 
   it("takes no input, and stands in no sitemap", async () => {
