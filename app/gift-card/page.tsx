@@ -46,7 +46,7 @@ export default function GiftCardPage() {
           and the next page shows a code to print on a card or send on. They pick the design, color and size.
         </p>
         <p className="mt-4 max-w-xl text-lg leading-relaxed">
-          {giftCardAmountsText()}. Or see the <Link href="/gift-guide">gift guide</Link> for something to wrap.
+          {giftCardAmountsText()}, sold in the US only. Or see the <Link href="/gift-guide">gift guide</Link> for something to wrap.
         </p>
       </header>
 

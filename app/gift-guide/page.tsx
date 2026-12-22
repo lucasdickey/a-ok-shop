@@ -76,7 +76,7 @@ export default function GiftGuidePage() {
           {giftCardsOn() && (
             <p className="mt-4 max-w-xl text-lg leading-relaxed">
               An <Link href={GIFT_CARD_PATH}>A–OK gift card</Link> needs no shipping: it is a code you get as soon as you
-              pay, to print or send on. {giftCardAmountsText()}.
+              pay, to print or send on. {giftCardAmountsText()}, sold in the US only.
             </p>
           )}
         </header>

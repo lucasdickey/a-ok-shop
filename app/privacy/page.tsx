@@ -88,6 +88,10 @@ export default function PrivacyPolicy() {
               service, which gets your email address. Every one of these emails has an unsubscribe link.
             </li>
             <li>Answer you when you write to us</li>
+            <li>
+              Check, when you start to buy a gift card, that your connection seems to be in the US, the only place we
+              sell them
+            </li>
             <li>See which pages, posts and links people come from and buy from, so we can improve the shop</li>
             <li>Comply with legal obligations</li>
           </ul>

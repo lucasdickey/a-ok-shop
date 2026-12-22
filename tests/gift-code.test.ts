@@ -7,6 +7,7 @@ import { getStripeClient } from "@/app/lib/stripe-client";
 import {
   GIFT_CARD_AMOUNTS_CENTS,
   GIFT_CARD_CHECKOUT_SECONDS,
+  GIFT_CARD_COUNTRY_NOTE,
   GIFT_CARD_SOURCE,
   GIFT_CARD_TERMS,
   GIFT_CARD_TERMS_PATH,
@@ -661,12 +662,12 @@ describe("the gift card's checkout route", () => {
     process.env = { ...savedEnv };
   });
 
-  const ask = (body: unknown, address = "203.0.113.7") =>
+  const ask = (body: unknown, address = "203.0.113.7", country: string | null = "US") =>
     checkoutPost(
       new NextRequest("https://a-ok.ai/api/gift-card/checkout", {
         method: "POST",
         body: JSON.stringify(body),
-        headers: { "content-type": "application/json", host: "a-ok.ai", "x-vercel-ip-country": "US", "x-real-ip": address },
+        headers: { "content-type": "application/json", host: "a-ok.ai", "x-real-ip": address, ...(country === null ? {} : { "x-vercel-ip-country": country }) },
       })
     );
 
@@ -709,6 +710,33 @@ describe("the gift card's checkout route", () => {
     assert.ok(params.expires_at, "payable for an hour");
     // POST alone: every other ask still answers nothing.
     assert.deepEqual(otherAsks(), [404, 404, 404, 404, 404]);
+  });
+
+  it("sells in the US only: refuses a visitor elsewhere, or whose country isn't known, before anything opens", async () => {
+    process.env.SELL_GIFT_CARDS = "true";
+    const address = "198.51.100.77";
+    // More often than the ten checkouts one visitor may open: a refused ask isn't counted, so keeps no address.
+    for (const country of ["CA", "GB", "DE", "MX", "XX", "T1", "", "USA", "CA", "FR", "AU", null]) {
+      const response = await ask({ cents: 5000 }, address, country);
+      assert.equal(response.status, 403, String(country));
+      assert.deepEqual(await response.json(), { error: GIFT_CARD_COUNTRY_NOTE }, String(country));
+    }
+    assert.equal(created.length, 0);
+    assert.equal((await ask({ cents: 5000 }, address)).status, 200, "the same visitor, once in the US");
+    assert.match(GIFT_CARD_COUNTRY_NOTE, /sold in the US only/);
+    // While the switch is off, a visitor abroad learns no more than anyone else.
+    delete process.env.SELL_GIFT_CARDS;
+    assert.equal((await ask({ cents: 5000 }, address, "CA")).status, 404);
+  });
+
+  it("says so wherever a gift card is offered, on Stripe's page, and in the terms and the privacy page", () => {
+    assert.match(read("app/gift-card/page.tsx"), /\{giftCardAmountsText\(\)\}, sold in the US only\./);
+    assert.match(read("app/gift-guide/page.tsx"), /\{giftCardAmountsText\(\)\}, sold in the US only\./);
+    const params = giftCardCheckoutParams(5000, { baseUrl: "https://a-ok.ai" });
+    assert.match(String((params.custom_text?.submit as { message: string }).message), /^Sold in the US only\./);
+    assert.match(read("app/terms/page.tsx"), /Gift cards are sold in the US, in US dollars, for use at a-ok\.ai\./);
+    const privacy = read("app/privacy/page.tsx").replace(/\s+/g, " ");
+    assert.match(privacy, /Check, when you start to buy a gift card, that your connection seems to be in the US, the only place we sell them/);
   });
 
   it("refuses an amount the shop doesn't sell", async () => {

@@ -3,14 +3,21 @@ import { getStripeClient } from "@/app/lib/stripe-client";
 import { buildCheckoutLabels, parseAnalyticsId, visitorCountry } from "@/app/lib/checkout-labels";
 import { parseSourceTag } from "@/app/lib/source-tag";
 import { createBrandedCheckoutSession } from "@/app/lib/checkout-branding";
-import { giftCardCheckoutParams, giftCardsOn, parseGiftCardCents } from "@/app/lib/gift-code";
+import {
+  GIFT_CARD_COUNTRY,
+  GIFT_CARD_COUNTRY_NOTE,
+  giftCardCheckoutParams,
+  giftCardsOn,
+  parseGiftCardCents,
+} from "@/app/lib/gift-code";
 import { visitorAddress } from "@/app/lib/gift-card-limit";
 import { takeRateLimit } from "@/app/lib/kv";
 
 /*
  * Opens the Stripe checkout for one gift card (app/lib/gift-code.ts). Body: { cents, analytics_id?,
  * source_tag? }, cents being 2500, 5000 or 10000. Answers { url } to send the shopper to.
- * While the gift card switch is off, it answers "not found", as if it weren't there.
+ * While the gift card switch is off, it answers "not found", as if it weren't there. A visitor who
+ * isn't in the US, or whose country isn't known, is refused.
  */
 
 // Checkouts one visitor may open in ten minutes: plenty for a buyer, while each one is a call on the
@@ -39,6 +46,8 @@ const notFound = () => NextResponse.json({ error: "Not found" }, { status: 404 }
 
 export async function POST(request: NextRequest) {
   if (!giftCardsOn()) return notFound();
+  const country = visitorCountry(request.headers);
+  if (country !== GIFT_CARD_COUNTRY) return NextResponse.json({ error: GIFT_CARD_COUNTRY_NOTE }, { status: 403 });
   if (!(await checkoutAllowed(request))) {
     return NextResponse.json({ error: "Too many checkouts opened from here lately. Please wait a few minutes." }, { status: 429 });
   }
@@ -59,7 +68,7 @@ export async function POST(request: NextRequest) {
       baseUrl: getBaseUrl(request),
       labels: buildCheckoutLabels({
         channel: "site",
-        country: visitorCountry(request.headers),
+        country,
         analyticsId: parseAnalyticsId(body?.analytics_id),
         sourceTag: parseSourceTag(body?.source_tag),
       }),
