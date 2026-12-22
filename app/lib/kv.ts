@@ -85,24 +85,44 @@ export async function withLock<T>(key: string, ttlSeconds: number, fn: () => Pro
   }
 }
 
+async function countInRedis(rateKey: string, windowSeconds: number): Promise<number> {
+  const count = await redis.incr(rateKey);
+  if (count === 1) await redis.expire(rateKey, windowSeconds);
+  return count;
+}
+
+/** The work's answer, or an error once `limitMs` has passed without one. */
+async function inTime<T>(work: Promise<T>, limitMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooLong = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`No answer within ${limitMs} ms`)), limitMs);
+  });
+  try {
+    return await Promise.race([work, tooLong]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const localCounts = new Map<string, { count: number; resetAt: number }>();
 
 /**
  * Count one use of `key` and report whether it is still within `limit` per
  * `windowSeconds`. Uses Redis when REDIS_URL is set; otherwise falls back to a
- * per-server in-memory count, which is weaker but still bounded.
+ * per-server in-memory count, which is weaker but still bounded. With `withinMs`,
+ * a Redis that takes longer than that counts as failed, so nobody waits for it.
  */
 export async function takeRateLimit(
   key: string,
   limit: number,
-  windowSeconds: number
+  windowSeconds: number,
+  withinMs?: number
 ): Promise<boolean> {
   const rateKey = `rate:${key}`;
   if (process.env.REDIS_URL) {
     try {
-      const count = await redis.incr(rateKey);
-      if (count === 1) await redis.expire(rateKey, windowSeconds);
-      return count <= limit;
+      const counted = countInRedis(rateKey, windowSeconds);
+      return (await (withinMs ? inTime(counted, withinMs) : counted)) <= limit;
     } catch (error) {
       // A Redis hiccup shouldn't cost a player their reward; fall back to the local count.
       console.error('Rate limit: Redis unavailable, using local count', error);

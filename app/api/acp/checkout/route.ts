@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 
 import { buildCheckoutLabels, isDryRun } from "@/app/lib/checkout-labels";
+import { refuseExtraCheckout } from "@/app/lib/checkout-limit";
 import { getCorsHeaders } from "@/app/lib/cors";
 import { errorForLog } from "@/app/lib/log-safe";
 import {
@@ -178,6 +179,9 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    const tooMany = await refuseExtraCheckout(request, { headers });
+    if (tooMany) return tooMany;
+
     const result = await createStoreCheckoutSession(stripe, payload.items, {
       baseUrl: resolveBaseUrl(request),
       successUrl: payload.success_url,

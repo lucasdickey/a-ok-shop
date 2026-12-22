@@ -3,6 +3,7 @@ import { getStripeClient } from '@/app/lib/stripe-client';
 import { createStripePaymentFromSPT, parsePaymentAuthorization } from '@/app/lib/mpp-payment-verifier';
 import { getOrder, saveOrder, type MPPOrder } from '@/app/lib/mpp-order-store';
 import { errorForLog } from '@/app/lib/log-safe';
+import { refuseExtraCheckout } from '@/app/lib/checkout-limit';
 import { MAX_AGENT_ORDER_LINES, MAX_ITEM_ID_LENGTH } from '@/app/lib/mpp-items-metadata';
 import {
   PROBLEM_TYPES,
@@ -686,7 +687,7 @@ export async function POST(request: NextRequest) {
 
     if (authHeader) {
       console.log('[MPP] Payment authorization header received, processing payment');
-      return handlePaymentAuthorization(authHeader, items, lineItems, amountInCents, agentId, email, shipping);
+      return handlePaymentAuthorization(request, authHeader, items, lineItems, amountInCents, agentId, email, shipping);
     }
 
     // First step: return 402 Payment Required with payment challenge
@@ -869,6 +870,7 @@ function challengeProblem(echo: Record<string, unknown>, items: MPPPurchaseReque
  * Creates PaymentIntent, confirms with SPT, and returns order confirmation
  */
 async function handlePaymentAuthorization(
+  request: NextRequest,
   authHeader: string,
   items: MPPPurchaseRequest['items'],
   lineItems: PricedLine[],
@@ -923,6 +925,17 @@ async function handlePaymentAuthorization(
           : 'Already paid: an order with the same items, email and address was paid before, so nothing new was charged. If that was your first try, this is its order. To buy the same items again, send the id of a new payment request (from a fresh 402 answer) in the credential\'s challenge field.',
       });
     }
+
+    // An earlier try may have been charged without its answer arriving, so this says only what this
+    // request did, and that sending the same one again is safe.
+    const tooMany = await refuseExtraCheckout(request, {
+      body: {
+        error:
+          'Too many checkouts were tried from this network in the last minute. This request charged nothing. If an earlier try of this order was paid, that payment stands. Wait a minute, then send this same request again, with the same payment request id: an order is never charged twice that way.',
+        orderId,
+      },
+    });
+    if (tooMany) return tooMany;
 
     // Create and confirm PaymentIntent with SPT
     const paymentResult = await createStripePaymentFromSPT(

@@ -251,6 +251,11 @@ export function isSameId(a: string, b: string): boolean {
   return n > 0 && n === getNumericProductId(b);
 }
 
+/** The same text for two ids exactly when `isSameId` says they match: the trailing number, else the id itself. */
+function idKey(id: string): string {
+  return String(getNumericProductId(id) || id);
+}
+
 // The agent-only tag and its check live in app/lib/agent-only.ts, which the browser can load too.
 export { AGENT_ONLY_TAG } from "./agent-only";
 
@@ -413,11 +418,23 @@ export function onSaleDate(product: { handle: string; createdAt: string }): stri
  */
 export function findCatalogVariant(variantId: string): { product: Product; variant: CatalogVariant } | null {
   if (!variantId) return null;
+  variantsById ??= listVariantsById();
+  return variantsById.get(idKey(variantId)) ?? null;
+}
+
+// Every variant by idKey, made on first use: a page looks up many, and the catalog never changes
+// while a server runs.
+let variantsById: Map<string, { product: Product; variant: CatalogVariant }> | undefined;
+
+function listVariantsById() {
+  const byId: NonNullable<typeof variantsById> = new Map();
   for (const product of loadProducts()) {
-    const variant = product.variants.edges.find((edge) => isSameId(edge.node.id, variantId))?.node;
-    if (variant) return { product, variant };
+    for (const { node } of product.variants.edges) {
+      const key = idKey(node.id);
+      if (!byId.has(key)) byId.set(key, { product, variant: node });
+    }
   }
-  return null;
+  return byId;
 }
 
 /** A file a paid order hands over: the product it comes with, and the file's full address. */

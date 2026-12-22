@@ -82,6 +82,19 @@
               }
             }
           },
+          "429": {
+            "description": "Too many checkouts were tried from your address in the last minute. No checkout was opened: wait the seconds given in Retry-After, then send the same request again. Dry runs aren't counted.",
+            "headers": {
+              "Retry-After": { "description": "Seconds to wait.", "schema": { "type": "integer" } }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "500": {
             "description": "The checkout session could not be opened, including when an Idempotency-Key is reused with a different body or while its first request is still being handled",
             "content": {
