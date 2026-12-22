@@ -5,8 +5,8 @@ import { inflateSync } from "zlib";
 /*
  * Reads a print file from the print-files archive (lucasdickey/a-ok-print-files) and says whether
  * Printful can print it as the shop sends it: a front file (and, for a design printed on the back
- * too, a back file), which Printful fits to the garment's print area, or, for a tee, prints at the size
- * the shop gives it (app/lib/printful.ts, app/lib/tee-print.ts). Also compares a catalog
+ * too, a back file), which fills the garment's print area (app/lib/printful.ts). A tee's is the 12 x 16
+ * inch copy of the catalog's file (app/lib/tee-print.ts). Also compares a catalog
  * product's Printful ids and print files with the archive's own record of that product
  * (<folder>/<name>-product.json), so a swapped size, a colour given another colour's id, or the
  * wrong art fails. Used by tests/automatic-orders.test.ts. Needs no packages: a PNG is read with
@@ -127,12 +127,12 @@ export function compareWithRecord(
   return problems;
 }
 
-/** The canvas a front print file is drawn on, in inches, by catalog product type: Printful's print area, but for a tee. */
+/** The canvas a front print file is drawn on, in inches, by catalog product type: Printful's print area. */
 export const PRINT_AREAS: Record<string, { blank: string; inches: [number, number]; source: string }> = {
   "T-Shirts": {
     blank: "Bella + Canvas 3001",
-    inches: [15, 18],
-    source: "the design tool's tee canvas; Printful's own area is 12 x 16 (app/lib/tee-print.ts)",
+    inches: [12, 16],
+    source: "Printful's own figure, read 22 Dec 2026 through app/api/printful/print-areas",
   },
   Hoodies: {
     blank: "Gildan 18500",

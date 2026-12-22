@@ -57,6 +57,10 @@ const NEEDED: Array<{ label: string; names: string[] }> = [
   { label: "a print-file source", names: ["PRINT_FILES_GITHUB_TOKEN", "PRINTFUL_FILE_BASE_URL"] },
 ];
 
+/** The build's answer about the print-files key: accepted, unless a test says otherwise. */
+const KEY_ENDS = "AOK_PRINT_FILES_KEY_ENDS";
+beforeEach(() => void (process.env[KEY_ENDS] = "never"));
+
 const without = (names: string[]): Record<string, string> =>
   Object.fromEntries(Object.entries(ALL_ON).filter(([name]) => !names.includes(name)));
 
@@ -388,9 +392,46 @@ describe("with any one setting missing", () => {
   });
 
   it("each entry the check knows is one of the settings above, so none is forgotten", () => {
-    assert.equal(AUTOMATIC_ORDER_SETTINGS.length, NEEDED.length);
+    // And one more, which is no setting: that GitHub accepts the print-files key.
+    assert.equal(AUTOMATIC_ORDER_SETTINGS.length, NEEDED.length + 1);
     assert.equal(missingAutomaticOrderSettings(ALL_ON).length, 0);
     assert.equal(missingAutomaticOrderSettings({}).length, NEEDED.length);
+  });
+});
+
+describe("with every setting on, but a print-files key that may not work", () => {
+  const front = () => [frontPrintVariant().id];
+
+  it("keeps today's wait everywhere unless the build saw GitHub accept the key", () => {
+    // Refused or unknown (""), not built at all, or anything the build never writes.
+    for (const answer of ["", undefined, "refused", "true", "0"]) {
+      if (answer === undefined) delete process.env[KEY_ENDS];
+      else process.env[KEY_ENDS] = answer;
+      const days = placingBusinessDays(front(), ALL_ON);
+      assert.equal(days, PLACING_BUSINESS_DAYS, String(answer));
+      assert.equal(wording(days).deliveryTime, TODAY.deliveryTime);
+      assert.equal(placingBusinessDays(undefined, ALL_ON), PLACING_BUSINESS_DAYS);
+      assert.equal(checkoutPlacingDays(front(), false, ALL_ON), PLACING_BUSINESS_DAYS);
+    }
+  });
+
+  it("drops the wait until the day the key ends, and no longer", () => {
+    process.env[KEY_ENDS] = new Date(Date.now() + 60_000).toISOString();
+    assert.equal(placingBusinessDays(front(), ALL_ON), 0);
+    process.env[KEY_ENDS] = new Date(Date.now() - 60_000).toISOString();
+    assert.equal(placingBusinessDays(front(), ALL_ON), PLACING_BUSINESS_DAYS);
+  });
+
+  it("doesn't need the key when print files come from PRINTFUL_FILE_BASE_URL", () => {
+    process.env[KEY_ENDS] = "";
+    assert.equal(placingBusinessDays(front(), { ...ALL_ON, PRINTFUL_FILE_BASE_URL: "https://files.example" }), 0);
+  });
+
+  it("the build log says so, and doesn't call the key missing", () => {
+    process.env[KEY_ENDS] = "";
+    const line = automaticOrdersLine(ALL_ON);
+    assert.match(line, /^Automatic Printful orders: off, .* Missing settings: a PRINT_FILES_GITHUB_TOKEN that GitHub accepts \(its own line in this log says what is wrong\)\.$/);
+    assert.doesNotMatch(line, /NEVER_PRINT/);
   });
 });
 

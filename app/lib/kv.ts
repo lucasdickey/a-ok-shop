@@ -58,22 +58,30 @@ export class LockBusyError extends Error {
 }
 
 /**
- * Run `fn` while holding a short Redis lock on `key`, so two overlapping webhook runs never do
- * the same outside step at once. Throws LockBusyError if another run holds it. The lock expires
- * after `ttlSeconds` in case a run dies holding it. Without REDIS_URL, `fn` just runs.
+ * Take a short Redis lock on `key` and return the step that releases it, so two overlapping runs never
+ * do the same outside step at once. Throws LockBusyError if another run holds it. The lock expires
+ * after `ttlSeconds` in case a run dies holding it. Without REDIS_URL there is nothing to hold.
  */
-export async function withLock<T>(key: string, ttlSeconds: number, fn: () => Promise<T>): Promise<T> {
-  if (!process.env.REDIS_URL) return fn();
+export async function takeLock(key: string, ttlSeconds: number): Promise<() => Promise<void>> {
+  if (!process.env.REDIS_URL) return async () => {};
 
   const lockKey = `lock:${key}`;
   const token = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const claimed = await redis.set(lockKey, token, 'EX', ttlSeconds, 'NX');
   if (!claimed) throw new LockBusyError(key);
+  return async () => {
+    // Release only our own lock: if it expired and another run took it, leave theirs alone.
+    if ((await redis.get(lockKey)) === token) await redis.del(lockKey);
+  };
+}
+
+/** Run `fn` while holding the lock on `key` (takeLock). */
+export async function withLock<T>(key: string, ttlSeconds: number, fn: () => Promise<T>): Promise<T> {
+  const release = await takeLock(key, ttlSeconds);
   try {
     return await fn();
   } finally {
-    // Release only our own lock: if it expired and another run took it, leave theirs alone.
-    if ((await redis.get(lockKey)) === token) await redis.del(lockKey);
+    await release();
   }
 }
 

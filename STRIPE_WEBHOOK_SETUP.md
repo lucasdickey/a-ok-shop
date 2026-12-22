@@ -131,18 +131,48 @@ the owner then gets an email to place the order by hand (and one if a retry got 
 has said to place an order by hand, the shop never sends that order to Printful, even if Stripe delivers
 the payment again.
 
+Right before it sends an order, the shop reads the payment in Stripe again. One refunded in full is never
+sent. One refunded in part or disputed isn't sent either: the owner's email says so and leaves it to them.
+While Stripe can't be read, the order waits, like after a Printful failure. The shop looks once more right
+after sending, so a refund at that very moment puts "cancel it at Printful" in the owner's email. A refund
+after that changes nothing at Printful: cancel the order there too.
+
 ### Settings (Vercel environment variables)
 
 | Setting | What it does |
 |---|---|
 | `PRINTFUL_API_TOKEN` | Printful private token for the store that takes API orders (Orders and File library access). Without it, nothing is sent to Printful and every order is placed by hand, as before. |
-| `PRINT_FILES_GITHUB_TOKEN` | GitHub fine-grained token with read-only Contents access to `lucasdickey/a-ok-print-files` only. Lets Printful fetch print files through the shop's signed link. |
+| `PRINT_FILES_GITHUB_TOKEN` | GitHub fine-grained token with read-only Contents access to `lucasdickey/a-ok-print-files` only. Lets Printful fetch print files through the shop's signed link. Each build asks GitHub whether it works; delivery times drop the 1-2 days to place an order only if it does, so redeploy after changing the token or its access. |
 | `PRINTFUL_AUTO_CONFIRM` | `true` to confirm orders at once (Printful charges and makes them). Anything else: drafts you confirm in Printful. |
 | `PRINTFUL_STORE_ID` | Only for an account-level Printful token: which store to use. |
 | `PRINTFUL_FILE_BASE_URL` | Optional: fetch print files from a copy of the archive at this address instead of the signed link. |
 | `PRINTFUL_SEND_TEST_ORDERS` | `true` to send Stripe test-mode orders to Printful too, always as drafts. |
 | `RESEND_API_KEY`, `ORDER_EMAIL_FROM` | Resend's key, and the sender of every email the shop sends (`A-OK <orders@a-ok.ai>` when unset). A buyer's reply to the order email goes to info@a-ok.ai. |
 | `REDIS_URL` | Needed for automatic Printful orders: without it nothing is sent to Printful and every order is placed by hand. Lets the shop remember what it told the owner about each order, stops two overlapping webhook runs from both sending it, and keeps an order it told the owner to place by hand from going to Printful later. |
+
+### Daily reminder of waiting orders
+
+Once a day (`crons` in `vercel.json`, about 9 or 10 am Eastern), Vercel calls `app/api/orders/waiting/route.ts`.
+It compares Stripe's paid orders of the last 60 days with Printful's and emails `ORDER_NOTIFICATION_EMAIL` about:
+
+- each one still waiting a business day after payment (a draft, one Printful stopped, or one to place by
+  hand), with the last day to act so it arrives in the time the buyer was given;
+- each confirmed one that hasn't shipped 7 business days after payment: 2 to place it and Printful's 5 to
+  make it, which leaves just its slowest shipping. An order that has shipped in part isn't named.
+
+An order whose Printful status the shop doesn't know is named too, with that status.
+
+A late order comes with a text to send the buyer; the shop never sends it itself. Once the time the buyer was
+given is up, the text asks for their yes and offers a refund without one, as the FTC's rule on late orders
+does. With nothing to tell, no email goes out. If Stripe or Printful is down or slow, the email says that the
+shop couldn't look. The reminder only reads Stripe and Printful, and needs no setting of its own.
+
+When the email says to place an order by hand, the shop remembers it once the email has gone out, and never
+sends that order to Printful, even if Stripe delivers its payment late.
+
+| Setting | What it does |
+|---|---|
+| `CRON_SECRET` | Optional: 16 or more random letters and numbers, which Vercel sends with the daily call. Once set, anyone else is refused. Without it, a stranger's call can at most make the day's one email go out within the hour or so it was due. |
 
 ### Shipping emails (Printful's webhook)
 

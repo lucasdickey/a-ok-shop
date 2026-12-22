@@ -50,5 +50,5 @@ If you can't send the request above or use a browser, do steps 1 and 2, then giv
 
 ## More
 
-- [OpenAPI description](https://a-ok.ai/.well-known/openapi.json) and [Agentic Commerce Protocol manifest](https://a-ok.ai/.well-known/acp.json)
+- [OpenAPI description](https://a-ok.ai/.well-known/openapi.json) and [checkout manifest](https://a-ok.ai/.well-known/acp.json)
 - The page for people: https://a-ok.ai/agents

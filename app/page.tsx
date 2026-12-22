@@ -9,6 +9,7 @@ import ProductCard from "@/app/components/product/ProductCard";
 import { toCardProduct } from "@/app/lib/card-product";
 import type { SimpleProduct } from "@/app/lib/catalog";
 import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
+import { isDrawnMockup } from "@/app/lib/drawn-mockup";
 import { fairMadeLine } from "@/app/lib/fair-made";
 import { clubPhotoSizes, heroPhotoSizes } from "@/app/lib/home-photos";
 import { newTileSeed, pickTileColors } from "@/app/lib/tileColors";
@@ -90,6 +91,7 @@ export default async function Home() {
   const imageOf = (product?: SimpleProduct) => product?.images.edges[0]?.node;
   const heroImage = imageOf(heroProduct);
   const clubImage = imageOf(clubProduct);
+  const heroIsDrawn = Boolean(heroImage && isDrawnMockup(heroImage));
 
   return (
     <>
@@ -150,15 +152,19 @@ export default async function Home() {
           </span>
           {heroImage && (
             <div className="relative w-full max-w-[510px] -rotate-[4deg] rounded-t-[260px] border-2 border-dark bg-club-paper px-4 pt-4 shadow-[8px_8px_0_#22221E] lg:px-5 lg:pt-5 lg:shadow-hard-lg">
-              <div className="relative h-[350px] overflow-hidden rounded-t-[240px] lg:h-[470px]">
-                <ProductPhoto
-                  src={heroImage.url}
-                  alt={heroImage.altText || heroProduct.title}
-                  fill
-                  priority
-                  sizes={heroPhotoSizes(heroImage.url)}
-                  className="object-cover"
-                />
+              <div className={`relative h-[350px] overflow-hidden rounded-t-[240px] lg:h-[470px] ${heroIsDrawn ? "bg-[#e9e8e4]" : ""}`}>
+                {/* A drawn mockup says so in a label painted near its top left, which the arch would cut off. So it
+                    shows whole, a little smaller, and the arch behind it takes its plain backdrop's color. */}
+                <div className={heroIsDrawn ? "absolute inset-x-[10%] bottom-0 top-4" : "absolute inset-0"}>
+                  <ProductPhoto
+                    src={heroImage.url}
+                    alt={heroImage.altText || heroProduct.title}
+                    fill
+                    priority
+                    sizes={heroPhotoSizes(heroImage.url)}
+                    className={heroIsDrawn ? "object-contain object-top" : "object-cover"}
+                  />
+                </div>
               </div>
             </div>
           )}

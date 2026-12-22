@@ -195,7 +195,7 @@ describe("after a hand-off whose email never went out", () => {
   it("doesn't say an email already went out, and keeps the line to search Printful first", async () => {
     const order = toOrder(session, await listAllLineItems(fakeStripe(1), session.id));
     const { headline, lines } = describeFulfilment(handedOff, retryUntil, now);
-    assert.equal(headline, "place it by hand");
+    assert.equal(headline, "place it by hand, unless you already have");
     const printfulSection = lines.join("\n");
     assert.doesNotMatch(printfulSection, /email|already told|left this order to you/i);
     assert.match(printfulSection, /First search Printful for reference cs_0123456789abcdef0123456789abc, in case an earlier attempt got through\./);
