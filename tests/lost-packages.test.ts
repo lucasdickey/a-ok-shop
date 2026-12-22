@@ -8,8 +8,9 @@ import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
 
 // What the Return Policy promises when an order ships late or its package is lost.
 //
-// Late: the FTC's guide to its Mail, Internet, or Telephone Order Merchandise Rule (read 22 December 2026) lets a
-// buyer cancel an order that can't ship on time, until it ships, for everything they paid.
+// Late: a buyer may cancel until the order ships, for everything they paid, as in the FTC's guide to its Mail,
+// Internet, or Telephone Order Merchandise Rule (read 22 December 2026). That rule counts from shipping dates; the
+// shop states only delivery times, so its promise goes by those.
 //
 // Lost: held to what Printful covers. Its help page "What if my order is lost in the mail?" (read the same day)
 // says it reprints and reships at its own cost if the carrier considers the order lost and the shop reports it
@@ -43,11 +44,11 @@ test("the lost-package promise, word for word: only if told in time, only if the
   assert.match(page, /<a href="\/shipping" className="text-blue-600 hover:underline">Shipping page<\/a>/);
 });
 
-test("an order that can't ship on time can be cancelled until it ships, said where cancellations are refused", () => {
+test("an order that will arrive late can be cancelled until it ships, said where cancellations are refused", () => {
   assert.ok(
     sectionWords("Cancellations").includes(
-      "But if we can't ship your order in time to arrive within the delivery time on our Shipping page, " +
-        "you can cancel it before it ships for a full refund."
+      "But if your order won't reach you within the delivery time on our Shipping page, and it hasn't shipped yet, " +
+        "you can cancel it for a full refund: email info@a-ok.ai."
     )
   );
   // With refunds for late and lost orders too, damage is no longer "the one exception".

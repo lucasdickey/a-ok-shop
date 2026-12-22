@@ -46,9 +46,9 @@ export default function ReturnPolicy() {
             modify orders</strong> after they are submitted.
           </p>
           <p className="mb-4">
-            But if we can&apos;t ship your order in time to arrive within the delivery time on our{' '}
-            <a href="/shipping" className="text-blue-600 hover:underline">Shipping page</a>, you can cancel
-            it before it ships for a full refund.
+            But if your order won&apos;t reach you within the delivery time on our{' '}
+            <a href="/shipping" className="text-blue-600 hover:underline">Shipping page</a>, and it
+            hasn&apos;t shipped yet, you can cancel it for a full refund: email info@a-ok.ai.
           </p>
           <p className="mb-4">
             Please double-check your size, color, and shipping address before completing your purchase.
