@@ -140,6 +140,11 @@ export function printfulLockKey(order: Pick<FulfilmentOrder, "sessionId" | "paym
   return `printful:${printfulExternalId(order)}`;
 }
 
+/** Remembers (runOnce) that the owner was told to place this order by hand, so the shop never sends it to Printful. */
+export function printfulHandOffKey(order: Pick<FulfilmentOrder, "sessionId">): string {
+  return `printful-handed-off:${order.sessionId}`;
+}
+
 /* ------------------------------------------------------------------ print-file links */
 
 /** A print file's path in the archive: merch/<run>/<file>.png or .jpg, nothing else. */
@@ -670,6 +675,48 @@ export async function findPrintfulOrder(
     if (error instanceof PrintfulError && error.status === 404) return null;
     throw error;
   }
+}
+
+/** One order in Printful's list, with the page to open it on. */
+export type ListedPrintfulOrder = { id: number; status: string; url: string };
+
+const LIST_PAGE_SIZE = 100;
+
+/** Printful's own link to an order when it gives one, else its dashboard asked for that order. */
+function dashboardUrl(id: number, given: unknown): string {
+  if (typeof given === "string" && /^https:\/\/(www\.)?printful\.com\//.test(given)) return given;
+  return `https://www.printful.com/dashboard?order_id=${id}`;
+}
+
+/** An order from findPrintfulOrder, as findPrintfulOrders gives it. */
+export function asListed({ id, status }: PrintfulOrder): ListedPrintfulOrder {
+  return { id, status, url: dashboardUrl(id, undefined) };
+}
+
+/**
+ * The orders Printful has for these external ids, by external id: read only, page by page until each is
+ * found or the list ends. An order can slip between two pages while the list is read, so ask for one that
+ * wasn't found by its id (findPrintfulOrder) before calling it missing. Throws a PrintfulError when
+ * Printful can't be read.
+ */
+export async function findPrintfulOrders(
+  externalIds: readonly string[],
+  settings: PrintfulSettings,
+  fetchImpl: FetchLike = fetch
+): Promise<Map<string, ListedPrintfulOrder>> {
+  const missing = new Set(externalIds);
+  const found = new Map<string, ListedPrintfulOrder>();
+  for (let offset = 0; missing.size > 0; offset += LIST_PAGE_SIZE) {
+    const { result } = await printfulRequest(settings, fetchImpl, "GET", `/orders?offset=${offset}&limit=${LIST_PAGE_SIZE}`);
+    if (!Array.isArray(result)) throw unreadableAnswer("GET /orders");
+    for (const listed of result) {
+      const order = readOrder(listed, "GET /orders");
+      if (!order.external_id || !missing.delete(order.external_id)) continue;
+      found.set(order.external_id, { id: order.id, status: order.status, url: dashboardUrl(order.id, listed.dashboard_url) });
+    }
+    if (result.length < LIST_PAGE_SIZE) break;
+  }
+  return found;
 }
 
 async function createPrintfulOrder(

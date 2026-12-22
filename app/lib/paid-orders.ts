@@ -170,7 +170,7 @@ function formatItemLine(item: OrderItem) {
   return `${item.quantity} × ${item.name}${details.length ? ` (${details.join(", ")})` : ""} — ${formatAmount(item.amountTotal)}`;
 }
 
-function paymentDashboardUrl(order: Order) {
+export function paymentDashboardUrl(order: Order) {
   if (!order.paymentIntentId) return "";
   const mode = order.livemode ? "" : "test/";
   return `https://dashboard.stripe.com/${mode}payments/${order.paymentIntentId}`;
@@ -352,7 +352,7 @@ export function expressLines(order: Order): string[] {
 }
 
 /** "Monday, December 22" for a calendar day written YYYY-MM-DD. */
-function dayWords(day: string): string {
+export function dayWords(day: string): string {
   return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(
     new Date(`${day}T12:00:00Z`)
   );

@@ -18,7 +18,7 @@ import {
   type OrderItem,
   type OwnerEmail,
 } from "@/app/lib/paid-orders";
-import { printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
+import { printfulHandOffKey, printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
 import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import { describeErrorForLog, normalizeEmail, STRIPE_CONSENT_TEXT, STRIPE_CONSENT_VERSION } from "@/app/lib/newsletter";
 import { newsletterStorageAvailable, recordConsent } from "@/app/lib/newsletter-store";
@@ -289,7 +289,7 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
 }
 
 function handedOffKey(order: Order) {
-  return `printful-handed-off:${order.sessionId}`;
+  return printfulHandOffKey(order);
 }
 
 /**
