@@ -5,7 +5,8 @@ import { test } from "node:test";
 
 /*
  * The privacy page (app/privacy/page.tsx) says who gets people's details and what is kept in their browser.
- * These tests fail when the code starts doing either in a way the page doesn't mention.
+ * These tests catch some changes that leave the page behind, not all: they can't notice a brand-new outside
+ * service, a new item kept by a file already listed below, or a cookie set in a way `uses` doesn't match.
  */
 
 const root = process.cwd();

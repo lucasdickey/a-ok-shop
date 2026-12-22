@@ -69,6 +69,7 @@ export default function PrivacyPolicy() {
           <p className="mb-4">
             If you unsubscribe, we keep that record, marked as unsubscribed, so we never email you marketing again by
             mistake. Signing up again on our site, or a ticked box at a later Stripe checkout, doesn&apos;t undo that.
+            Only the button on your own unsubscribe link&apos;s page does.
           </p>
         </section>
 
@@ -80,7 +81,7 @@ export default function PrivacyPolicy() {
             <li>Email you about your order, such as the tracking details when it ships</li>
             <li>
               Email new designs and offers to people who signed up for our mailing list, through an email
-              service that sends on our behalf. Every one of these emails has an unsubscribe link.
+              service, which gets your email address. Every one of these emails has an unsubscribe link.
             </li>
             <li>Answer you when you write to us</li>
             <li>See which pages, posts and links people come from and buy from, so we can improve the shop</li>
@@ -103,19 +104,22 @@ export default function PrivacyPolicy() {
             </li>
             <li>
               <strong>Resend</strong> sends the shop&apos;s order emails: yours, such as the one with tracking
-              details, and one to us with your order, name, contact details, address and gift note.
+              details, and one to us with your order, name, contact details, address and gift note. The company that
+              runs our email gets that one too, and anything you write to us.
             </li>
             <li>
               <strong>Vercel</strong> runs this website, so every visit passes through it, IP address included. It
               also counts visits for us: the page, the site you came from, your rough location, and your type of
-              device and browser.
+              device and browser. The gallery page can also load pictures from our art experiment&apos;s own site,
+              self-replicating-art.vercel.app, which Vercel runs too and which then gets your IP address.
             </li>
             <li>
               <strong>PostHog</strong> shows us how the shop is used. It gives your browser a random visitor number,
               and gets the pages you open, the site you came from, what you do here (such as clicks, items added to
-              your cart and game wins), your type of device and browser, and your IP address. This goes through our
-              own address, a-ok.ai, instead of straight to PostHog, so that ad blockers don&apos;t stop it. This
-              site&apos;s cookies go along with it.
+              your cart and game wins), your type of device and browser, your screen size, language and time zone, and
+              your IP address, which it can use to work out your rough location. This goes through our own address,
+              a-ok.ai, instead of straight to PostHog, so that ad blockers don&apos;t stop it. This site&apos;s cookies
+              go along with it.
             </li>
             <li>
               <strong>A database service</strong> stores the mailing list, the limits in section 1, print requests
