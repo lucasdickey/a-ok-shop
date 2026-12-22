@@ -15,6 +15,8 @@
     "check:share-cards": "node --import ./scripts/test/register.mjs scripts/check-share-cards.ts",
     "phone-photos": "node --import ./scripts/test/register.mjs scripts/make-phone-photos.ts",
     "check:phone-photos": "node --import ./scripts/test/register.mjs scripts/make-phone-photos.ts --check",
+    "tee-files": "node --import ./scripts/test/register.mjs scripts/trim-tee-files.ts",
+    "check:tee-files": "node --import ./scripts/test/register.mjs scripts/trim-tee-files.ts --check",
     "feed-photos": "node --import ./scripts/test/register.mjs scripts/make-feed-photos.ts",
     "wallpapers": "node --import ./scripts/test/register.mjs scripts/make-wallpapers.ts",
     "google-feed-photos": "node --import ./scripts/test/register.mjs scripts/google-feed-photos.ts",
