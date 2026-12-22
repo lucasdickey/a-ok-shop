@@ -6,7 +6,7 @@ import { EXPRESS_BUSINESS_DAYS, longestBusinessDays } from "@/app/lib/delivery-t
 import { isEuropeCountry } from "@/app/lib/europe";
 import { isRefundedOrCancelled } from "@/app/lib/gift-card";
 import { isGiftCardSession } from "@/app/lib/gift-code";
-import { hasRunOnce, releaseRateLimit, runOnce, takeRateLimit } from "@/app/lib/kv";
+import { hasRunOnce, releaseRateLimit, runOnce, takeLock, takeRateLimit } from "@/app/lib/kv";
 import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import { agentItemsFromMetadata } from "@/app/lib/mpp-items-metadata";
 import {
@@ -22,10 +22,14 @@ import {
 } from "@/app/lib/paid-orders";
 import { orderPlacingDays } from "@/app/lib/placing-days";
 import {
+  asListed,
+  findPrintfulOrder,
   findPrintfulOrders,
+  handedOffKey,
   maskPrintfulSecrets,
   planPrintfulOrder,
   printfulExternalId,
+  printfulLockKey,
   printfulSettings,
   type ListedPrintfulOrder,
   type PrintfulSettings,
@@ -41,9 +45,18 @@ import { getStripeClient } from "@/app/lib/stripe-client";
  * address, from a business day after payment. For a late order it adds a text the owner can send the buyer.
  * It only reads Stripe and Printful, and never writes to a buyer.
  *
+ * No email must mean that nothing waits, so nothing slow may use up the route's time: each service gets
+ * its part of it (LIMIT_MS), and the email says what couldn't be read. Only when the email itself can't be
+ * sent do the logs alone say so.
+ *
+ * An order it tells the owner to place by hand is handed off as in the webhook, so that a late delivery of
+ * the payment doesn't also send it to Printful. The order's Printful lock is held from the last look for it
+ * there until the hand-off is recorded, which happens only once the email has gone out (claimForOwner).
+ *
  * How often: an order seen waiting in Printful is in every day's email until it is confirmed, cancelled or
  * refunded, or REMIND_FOR_DAYS pass. The shop can't see an order the owner placed by hand, nor any while
- * Printful can't be read, and the owner can't hurry one that is being made: those are named once per stage.
+ * Printful can't be read, and the owner can't hurry one that is being made or in a state the shop doesn't
+ * know: those are named once per stage.
  *
  * Anyone may call the address (CRON_SECRET is optional), so runDailyReminder leaves a stranger nothing to
  * gain: it acts only in the hours Vercel calls it, RUNS_A_DAY times at most, and sends one email a day.
@@ -52,10 +65,34 @@ import { getStripeClient } from "@/app/lib/stripe-client";
 /** Paid orders older than this, in calendar days, are no longer looked at. */
 const REMIND_FOR_DAYS = 60;
 const DAY_SECONDS = 86_400;
-/** So a Stripe that hangs still leaves time to tell the owner (the route's maxDuration is 60 s). */
-const STRIPE_LIMITS = { timeout: 8_000, maxNetworkRetries: 1 };
-/** The FTC's line between a delay a silent buyer agrees to and one they don't, in calendar days. */
-const SILENCE_AGREES_DAYS = 30;
+
+/**
+ * The longest each step may take. If every one of them took that long, a run would end after 55 of the
+ * route's 60 seconds: Redis is waited for four times, and the email has two tries.
+ */
+const LIMIT_MS = { redis: 3_000, stripe: 16_000, printful: 10_000, claim: 5_000, email: 6_000 };
+/** So that a request to Stripe that hangs is made once more within its time. */
+const STRIPE_LIMITS = { timeout: 7_000, maxNetworkRetries: 1 };
+/** Orders whose items are read from Stripe at the same time. */
+const AT_ONCE = 20;
+/** How long a run that dies can keep the webhook from an order: longer than a run lasts. */
+const LOCK_SECONDS = 90;
+
+/** What `work` gives, or an error naming `what` once `limitMs` have passed. The work itself isn't stopped. */
+async function inTime<T>(what: string, limitMs: number, work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooLong = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${what} took longer than ${limitMs / 1000} seconds`)), limitMs);
+  });
+  try {
+    return await Promise.race([work, tooLong]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Business days a buyer is given to answer, once the shop needs their yes to go on. */
+const ANSWER_BUSINESS_DAYS = 3;
 
 /**
  * The slowest Printful makes an order (its times are in delivery-time.ts, by EXPRESS_BUSINESS_DAYS). So of
@@ -120,7 +157,12 @@ function agentOrder(payment: Stripe.PaymentIntent): Order {
 /** Live orders paid since `since` and not refunded in full: the ones the webhook hands on, gift cards left out. */
 async function paidOrders(stripe: Stripe, since: Date): Promise<Order[]> {
   const created = { gte: Math.floor(since.getTime() / 1000) };
-  const orders: Order[] = [];
+  const [fromCheckout, fromAgents] = await Promise.all([checkoutOrders(stripe, created), agentOrders(stripe, created)]);
+  return [...fromCheckout, ...fromAgents];
+}
+
+async function checkoutOrders(stripe: Stripe, created: Stripe.RangeQueryParam): Promise<Order[]> {
+  const paid: Stripe.Checkout.Session[] = [];
   const sessions = stripe.checkout.sessions.list(
     {
       created,
@@ -132,9 +174,18 @@ async function paidOrders(stripe: Stripe, since: Date): Promise<Order[]> {
   );
   for await (const session of sessions) {
     if (!session.livemode || session.payment_status === "unpaid" || isGiftCardSession(session)) continue;
-    if (isRefundedOrCancelled(session.payment_intent)) continue;
-    orders.push(toOrder(session, await listAllLineItems(stripe, session.id)));
+    if (!isRefundedOrCancelled(session.payment_intent)) paid.push(session);
   }
+  const orders: Order[] = [];
+  for (let i = 0; i < paid.length; i += AT_ONCE) {
+    const some = paid.slice(i, i + AT_ONCE);
+    orders.push(...(await Promise.all(some.map(async (session) => toOrder(session, await listAllLineItems(stripe, session.id))))));
+  }
+  return orders;
+}
+
+async function agentOrders(stripe: Stripe, created: Stripe.RangeQueryParam): Promise<Order[]> {
+  const orders: Order[] = [];
   const payments = stripe.paymentIntents.list({ created, limit: 100, expand: ["data.latest_charge"] }, STRIPE_LIMITS);
   for await (const payment of payments) {
     if (!payment.livemode || payment.status !== "succeeded" || payment.metadata?.source !== "mpp-agent") continue;
@@ -145,11 +196,16 @@ async function paidOrders(stripe: Stripe, since: Date): Promise<Order[]> {
 
 /* ------------------------------------------------------------------ what waits, and until when */
 
-/** What an order waits for: Printful's own status, "by-hand" when Printful has no such order, "unread" when it can't be read, "unshipped" when it is confirmed and should have shipped. */
-type Waits = "draft" | "failed" | "onhold" | "by-hand" | "unread" | "unshipped";
+/**
+ * What an order waits for: Printful's own status; "by-hand" when Printful has no such order; "unsure" when
+ * the shop may still be sending it there; "unread" when Printful can't be read; "unknown" when its status
+ * is one the shop doesn't know; "unshipped" when it is confirmed and should have shipped.
+ */
+type Waits = "draft" | "failed" | "onhold" | "by-hand" | "unsure" | "unread" | "unknown" | "unshipped";
 type Stage = "soon" | "last-day" | "late";
 
 type Days = {
+  today: string;
   paidDay: string;
   /** The last day to confirm or place it for the buyer to have it in the time they were given. */
   actBy: string;
@@ -159,6 +215,9 @@ type Days = {
   promisedBy: string;
   /** When it would arrive at the latest if Printful starts on it today. */
   arrivesBy: string;
+  /** The day a buyer is asked to answer by when their yes is needed, and when it would arrive after a yes that day. */
+  answerBy: string;
+  arrivesAfterYes: string;
 };
 
 type WaitingOrder = Days & { order: Order; waits: Waits; printful?: ListedPrintfulOrder; stage: Stage };
@@ -173,17 +232,23 @@ function daysOf(order: Order, today: string, env: Env): Days | null {
     ? EXPRESS_BUSINESS_DAYS.slowest
     : longestBusinessDays(country === "CA" || isEuropeCountry(country) ? country : "US", 0);
   const actBy = addWorkingDays(paidDay, orderPlacingDays(order, env));
+  const answerBy = addWorkingDays(today, ANSWER_BUSINESS_DAYS);
   return {
+    today,
     paidDay,
     actBy,
     shipBy: addWorkingDays(actBy, MAKING_BUSINESS_DAYS),
     promisedBy: addWorkingDays(actBy, slowest),
     arrivesBy: addWorkingDays(today, slowest),
+    answerBy,
+    arrivesAfterYes: addWorkingDays(answerBy, slowest),
   };
 }
 
 /** Printful's statuses for an order that is confirmed, with nothing shipped yet. */
 const UNSHIPPED = new Set(["inreview", "pending", "inprocess"]);
+/** Its statuses that leave the owner nothing to do. One in none of these lists is named, as the shop can't tell. */
+const NOTHING_TO_DO = new Set(["partial", "fulfilled", "canceled", "archived"]);
 
 /**
  * What an order waits for today and how urgent it is, or null when there is nothing to tell the owner.
@@ -193,23 +258,25 @@ const UNSHIPPED = new Set(["inreview", "pending", "inprocess"]);
 function waitsFor(
   inPrintful: Map<string, ListedPrintfulOrder> | null,
   order: Order,
-  days: Days,
-  today: string
+  days: Days
 ): Pick<WaitingOrder, "waits" | "stage" | "printful"> | null {
+  const { today } = days;
   const stage: Stage = today < days.actBy ? "soon" : today === days.actBy ? "last-day" : "late";
   if (!inPrintful) return today <= days.promisedBy ? { waits: "unread", stage } : null;
   const printful = inPrintful.get(printfulExternalId(order));
   if (!printful) return { waits: "by-hand", stage };
   const { status } = printful;
   if (status === "draft" || status === "failed" || status === "onhold") return { waits: status, stage, printful };
-  if (!UNSHIPPED.has(status) || today <= days.shipBy) return null;
+  if (NOTHING_TO_DO.has(status)) return null;
+  if (!UNSHIPPED.has(status)) return { waits: "unknown", stage, printful };
+  if (today <= days.shipBy) return null;
   return { waits: "unshipped", stage: today <= days.promisedBy ? "soon" : "late", printful };
 }
 
 /* ------------------------------------------------------------------ the email */
 
-/** What the owner does about each kind, for the sentences with dates. */
-const ACT: Readonly<Record<Exclude<Waits, "unshipped" | "unread">, string>> = {
+/** What the owner does about an order that surely waits for them, for the sentences with dates. */
+const ACT: Readonly<Partial<Record<Waits, string>>> = {
   draft: "confirm it",
   failed: "fix it",
   onhold: "sort it out",
@@ -228,56 +295,87 @@ function statusLine({ order, waits, printful }: WaitingOrder): string {
       return `Printful has no order with this one's reference (${printfulExternalId(order)}), so it is yours to place by hand. The shop can't see orders you place by hand: if you've placed this one, there's nothing to do.`;
     case "unread":
       return `Look for reference ${printfulExternalId(order)} in Printful. If it's a draft there, confirm it. If it isn't there, place it by hand, unless you already have.`;
+    case "unsure":
+      return `The shop may be sending this order to Printful right now. Look for reference ${printfulExternalId(order)} there: if it's a draft, confirm it. If it isn't there, look again tomorrow before you place it by hand.`;
+    case "unknown":
+      return `Printful gives order #${printful!.id} the status "${printful!.status}", which the shop doesn't know. Open it to see whether it needs you.`;
     case "unshipped":
       return `Printful order #${printful!.id} is confirmed, but Printful doesn't show it as shipped yet.`;
   }
 }
 
-function dueLine({ waits, stage, actBy, shipBy, promisedBy, arrivesBy }: WaitingOrder): string {
+function dueLine(entry: WaitingOrder): string {
+  const { waits, stage, actBy, shipBy, promisedBy, arrivesBy } = entry;
   if (waits === "unshipped") {
     return stage === "late"
-      ? `NOT SHIPPED: the buyer was told to expect it by ${dayWords(promisedBy)}. Write to them with a new date, or offer a full refund.`
-      : `NOT SHIPPED: it had to ship by ${dayWords(shipBy)} to be sure to arrive by ${dayWords(promisedBy)}, in the time the buyer was given. Write to them with a new date, or offer a full refund.`;
+      ? `NOT SHIPPED: the buyer was told to expect it by ${dayWords(promisedBy)}. Write to them with a new date and the choice of a full refund.`
+      : `NOT SHIPPED: it had to ship by ${dayWords(shipBy)} to be sure to arrive by ${dayWords(promisedBy)}, in the time the buyer was given. Write to them with a new date and the choice of a full refund.`;
   }
-  if (waits === "unread") return `Last day to confirm it, if you haven't: ${dayWords(actBy)}.`;
   const act = ACT[waits];
+  if (!act) return `Last day to confirm it, if it still needs that: ${dayWords(actBy)}.`;
   if (stage === "late") {
-    return `LATE: the last day to ${act} in time was ${dayWords(actBy)}. The buyer was told to expect it by ${dayWords(promisedBy)}. If you ${act} today, it should arrive by ${dayWords(arrivesBy)}.`;
+    const told = `LATE: the last day to ${act} in time was ${dayWords(actBy)}. The buyer was told to expect it by ${dayWords(promisedBy)}.`;
+    return needsYes(entry) ? `${told} Get their yes before you ${act}.` : `${told} If you ${act} today, it should arrive by ${dayWords(arrivesBy)}.`;
   }
   const day = stage === "last-day" ? `today, ${dayWords(actBy)}` : dayWords(actBy);
   return `Last day to ${act}: ${day}. Then it should still arrive by ${dayWords(promisedBy)}, in the time the buyer was given.`;
 }
 
-/**
- * For a late order: what to know, and a text for the buyer. The FTC's rule on orders that ship late wants
- * a new date, the choice of a full refund, and what silence means, which turns round after 30 days.
+/*
+ * The texts for the buyer of a late order follow the FTC's Mail, Internet, or Telephone Order Rule (16 CFR
+ * 435.2, read 22 December 2026). A first notice, sent before the time the buyer was given is up, gives a new
+ * date and may count silence as a yes (b)(1). After that time, or for any later delay, silence means no: the
+ * order is cancelled and refunded unless the buyer agrees (b)(2), (c). The rule counts shipping days, and the
+ * shop gives buyers a delivery time, so that is the time these texts go by.
  */
-function buyerNote({ order, waits, paidDay, promisedBy, arrivesBy }: WaitingOrder): { advice: string; text: string } {
-  const delay = (Date.parse(arrivesBy) - Date.parse(promisedBy)) / (DAY_SECONDS * 1000);
-  const silenceAgrees = delay <= SILENCE_AGREES_DAYS;
-  const advice =
-    "US rules (the FTC's) expect you to tell a buyer when an order will be late, and to refund them in full if they'd rather not wait. " +
-    (!silenceAgrees
-      ? "This one will be over 30 days late, so don't go on without the buyer's yes: no answer means a refund."
-      : waits === "unshipped"
-        ? "The date below allows for Printful starting today. If Printful gives you a sooner one, use that."
-        : "The text below is true if you act today, so send it today too.") +
-    (waits === "unshipped" ? " If Printful has started making it, you still pay Printful after a refund." : "");
-  const text = [
-    "Hi,",
-    `Your A-OK order from ${dayWords(paidDay)} (${itemLines(order).join(", ")}) is running late, and we're sorry.`,
-    ...(silenceAgrees
-      ? [
-          `We now expect it to reach you by ${dayWords(arrivesBy)}. If that's fine, there's nothing to do: if we don't hear from you, we'll take it that you're happy to wait.`,
-          "If you'd rather not wait, just reply to this email and we'll cancel it and refund you in full.",
-        ]
-      : [
-          "If you still want it, just reply to this email. We'll send it then, and tell you when to expect it.",
-          "If you'd rather not wait, or we don't hear from you, we'll cancel it and refund you in full.",
-        ]),
-    "A-OK",
-  ].join("\n\n");
-  return { advice, text };
+
+/** Whether the time the buyer was given is up, so that they have to agree to wait. */
+function needsYes({ promisedBy, today }: Days): boolean {
+  return today > promisedBy;
+}
+
+type BuyerText = { advice: string; text: string };
+
+/** For a late order: what to know and a text for the buyer, or two while it may be a first delay or a later one. */
+function buyerTexts(entry: WaitingOrder): BuyerText[] {
+  const { order, waits, paidDay, arrivesBy, answerBy, arrivesAfterYes } = entry;
+  const letter = (...paragraphs: string[]) =>
+    [
+      "Hi,",
+      `Your A-OK order from ${dayWords(paidDay)} (${itemLines(order).join(", ")}) is running late, and we're sorry.`,
+      ...paragraphs,
+      "A-OK",
+    ].join("\n\n");
+  const askForYes = letter(
+    `If you still want it, please reply to this email by ${dayWords(answerBy)}. It should then reach you by ${dayWords(arrivesAfterYes)}.`,
+    "If you'd rather not wait, or we don't hear from you, we'll cancel it and refund you in full."
+  );
+  const paysAnyway = waits === "unshipped" ? " If Printful has started making it, you still pay Printful after a refund." : "";
+  if (needsYes(entry)) {
+    return [
+      {
+        advice: `The time the buyer was given is up, so under US rules (the FTC's) silence doesn't count as a yes: if they don't agree to wait, refund them in full.${paysAnyway}`,
+        text: askForYes,
+      },
+    ];
+  }
+  const trueToday =
+    waits === "unshipped"
+      ? "The date below allows for Printful starting today. If Printful gives you a sooner one, use that."
+      : "The text below is true if you act today, so send it today too.";
+  return [
+    {
+      advice: `US rules (the FTC's) expect you to tell a buyer when an order will be late, and to refund them in full if they'd rather not wait. ${trueToday}${paysAnyway}`,
+      text: letter(
+        `We now expect it to reach you by ${dayWords(arrivesBy)}. If that's fine, there's nothing to do: if we don't hear from you, we'll take it that you're happy to wait.`,
+        "If you'd rather not wait, just reply to this email and we'll cancel it and refund you in full."
+      ),
+    },
+    {
+      advice: "Only if you've already given this buyer a later date: then silence no longer counts as a yes, so send this instead.",
+      text: askForYes,
+    },
+  ];
 }
 
 function itemLines(order: Order): string[] {
@@ -285,6 +383,11 @@ function itemLines(order: Order): string[] {
 }
 
 const plural = (count: number) => `${count} paid A-OK order${count === 1 ? "" : "s"}`;
+
+function urgency({ stage, actBy }: WaitingOrder): string {
+  if (stage === "late") return "Late";
+  return stage === "last-day" ? "Today is the last day" : `Due by ${dayWords(actBy)}`;
+}
 
 /** The email about these orders, those waiting for the owner first, then by day. `unreadWhy` is why Printful couldn't be read, if it couldn't. */
 function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerEmail {
@@ -296,14 +399,15 @@ function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerE
   const intro: string[] = [];
   let subject = `Not shipped in time: ${plural(unshipped.length)}`;
   if (toDo.length > 0) {
-    const { stage, actBy } = toDo[0];
-    const due = stage === "late" ? "Late" : stage === "last-day" ? "Today is the last day" : `Due by ${dayWords(actBy)}`;
-    subject = unreadWhy === null ? `${due}: ${plural(toDo.length)} waiting for you` : `Check Printful yourself: ${plural(toDo.length)}`;
+    // The first that surely waits for the owner says how urgent it is.
+    const first = toDo.find(({ waits }) => ACT[waits]);
+    subject = first ? `${urgency(first)}: ${plural(toDo.length)} waiting for you` : `Check Printful yourself: ${plural(toDo.length)}`;
     if (unshipped.length > 0) subject += `, and ${unshipped.length} not shipped in time`;
-    headings.push(unreadWhy === null ? `${plural(toDo.length)} still waiting for you` : `${plural(toDo.length)} to check: the shop can't read Printful`);
+    const what = unreadWhy !== null ? "to check: the shop can't read Printful" : first ? "still waiting for you" : "to check in Printful";
+    headings.push(`${plural(toDo.length)} ${what}`);
     intro.push(
       unreadWhy === null
-        ? "The email sent when each was paid has its address and print files."
+        ? "The email sent when an order is paid has its address and print files. If you never got it, the payment in Stripe has the address."
         : `Please check these in Printful yourself. The shop tries again every day, but names each order again only when it gets more urgent. Why it couldn't read Printful: ${unreadWhy}`
     );
   }
@@ -323,7 +427,7 @@ function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerE
         ...(printful ? [{ label: "Open it in Printful", url: printful.url }] : []),
         ...(payment ? [{ label: "Payment in Stripe", url: payment }] : []),
       ],
-      note: entry.waits === "unshipped" || (entry.stage === "late" && entry.waits !== "unread") ? buyerNote(entry) : null,
+      texts: entry.waits === "unshipped" || (entry.stage === "late" && ACT[entry.waits]) ? buyerTexts(entry) : [],
       email: order.customerEmail,
     };
   });
@@ -338,16 +442,15 @@ function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerE
         block.due,
         block.status,
         ...block.links.map(({ label, url }) => `${label}: ${url}`),
-        ...(block.note ? ["", block.note.advice, `To: ${block.email || "(no email on the order)"}`, "", block.note.text] : []),
+        ...block.texts.flatMap(({ advice, text }) => ["", advice, `To: ${block.email || "(no email on the order)"}`, "", text]),
       ].join("\n")
     ),
   ].join("\n\n");
 
-  const noteHtml = ({ note, email }: (typeof blocks)[number]) => {
-    if (!note) return "";
-    const mail = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent("Your A-OK order is running late")}&body=${encodeURIComponent(note.text)}`;
-    return `<p>${escapeHtml(note.advice)}</p>
-      <blockquote style="margin: 0 0 1em; padding: 8px 12px; border-left: 3px solid #111; background: #f4f4f4; white-space: pre-wrap;">${escapeHtml(note.text)}</blockquote>
+  const textHtml = (email: string, { advice, text }: BuyerText) => {
+    const mail = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent("Your A-OK order is running late")}&body=${encodeURIComponent(text)}`;
+    return `<p>${escapeHtml(advice)}</p>
+      <blockquote style="margin: 0 0 1em; padding: 8px 12px; border-left: 3px solid #111; background: #f4f4f4; white-space: pre-wrap;">${escapeHtml(text)}</blockquote>
       <p>${email ? `<a href="${escapeHtml(mail)}">Write this to ${escapeHtml(email)}</a>` : "The order has no email for the buyer."}</p>`;
   };
   const html = `
@@ -361,7 +464,7 @@ function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerE
       <p><strong>${escapeHtml(block.due)}</strong></p>
       <p>${escapeHtml(block.status)}</p>
       <p>${block.links.map(({ label, url }) => `<a href="${escapeHtml(url)}">${escapeHtml(label)}</a>`).join(" · ")}</p>
-      ${noteHtml(block)}`
+      ${block.texts.map((text) => textHtml(block.email, text)).join("")}`
         )
         .join("")}
     </div>
@@ -384,11 +487,17 @@ function stripeUnreadEmail(): OwnerEmail {
 
 /**
  * Emails the owner, at the order alerts' address alone, once a day: Resend remembers the day's
- * key for 24 hours and refuses a second email with it, which gives false here.
+ * key for 24 hours and refuses a different email with it, which gives false here. A second try, for a
+ * failure or no answer, sends the same email with the same key, so Resend never sends it twice.
  */
 async function sendToOwner(email: OwnerEmail, today: string): Promise<boolean> {
   const missing = missingOwnerEmailSettings();
   if (missing.length > 0) throw new Error(`Waiting-orders email not sent: ${missing.join(" and ")} must be set`);
+  const send = () => inTime("Sending the email", LIMIT_MS.email, sendWithResend(email, today));
+  return send().catch(send);
+}
+
+async function sendWithResend(email: OwnerEmail, today: string): Promise<boolean> {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -401,7 +510,6 @@ async function sendToOwner(email: OwnerEmail, today: string): Promise<boolean> {
       to: ownerEmailRecipients(),
       ...email,
     }),
-    signal: AbortSignal.timeout(10_000),
   });
   if (response.status === 409) return false;
   if (!response.ok) throw new Error(`Resend answered ${response.status}`);
@@ -412,16 +520,64 @@ async function sendToOwner(email: OwnerEmail, today: string): Promise<boolean> {
 
 export type WaitingOutcome = { waiting: number; emailed: boolean };
 
-/** The key that remembers an order was named at this stage, or null for one named every day (see the top). */
-function toldKey({ order, waits, stage }: WaitingOrder): string | null {
-  const everyDay = waits === "draft" || waits === "failed" || waits === "onhold";
-  return everyDay ? null : `waiting-order:${order.sessionId}:${waits}:${stage}`;
+/**
+ * The key that remembers an order was named at this stage, or null for one named every day (see the top).
+ * One the shop is unsure about is named again the next day, when it knows.
+ */
+function toldKey({ order, waits, stage, printful }: WaitingOrder): string | null {
+  const everyDay = waits === "draft" || waits === "failed" || waits === "onhold" || waits === "unsure";
+  if (everyDay) return null;
+  return `waiting-order:${order.sessionId}:${waits === "unknown" ? `status-${printful!.status}` : waits}:${stage}`;
 }
 
 /** Whether today's email should name this order. Unknown (no Redis, or Redis down) counts as yes. */
 async function isNews(entry: WaitingOrder): Promise<boolean> {
   const key = toldKey(entry);
-  return key === null || !(await hasRunOnce(key).catch(() => false));
+  return key === null || !(await inTime("Redis", LIMIT_MS.redis, hasRunOnce(key)).catch(() => false));
+}
+
+/** Whether the email tells the owner to place this order by hand, or to if it isn't at Printful. */
+const asksToPlace = ({ waits }: WaitingOrder) => waits === "by-hand" || waits === "unread";
+
+/**
+ * Before the email asks the owner to place this order by hand: takes the lock the webhook sends it to
+ * Printful under, and looks once more whether it is there. The lock is handed to `hold`, to be released
+ * after the hand-off is recorded. Gives the order as it now stands, "unsure" when the webhook is at it this
+ * very moment or the shop can't tell, or null when nothing is left to do.
+ */
+async function claimForOwner(
+  entry: WaitingOrder,
+  settings: PrintfulSettings,
+  hold: (release: () => Promise<void>) => void
+): Promise<WaitingOrder | null> {
+  const claim = async () => {
+    hold(await takeLock(printfulLockKey(entry.order), LOCK_SECONDS));
+    if (entry.waits === "unread") return entry;
+    const externalId = printfulExternalId(entry.order);
+    const found = await findPrintfulOrder(externalId, settings);
+    if (!found) return entry;
+    const waits = waitsFor(new Map([[externalId, asListed(found)]]), entry.order, entry);
+    return waits && { ...entry, ...waits };
+  };
+  try {
+    return await inTime("Making sure of an order", LIMIT_MS.claim, claim());
+  } catch (error) {
+    console.error("Waiting orders:", maskEmails(maskPrintfulSecrets(errorForLog(error), settings)));
+    return { ...entry, waits: "unsure" };
+  }
+}
+
+/** Remembers what the email that went out said. If this fails, the order is named again tomorrow. */
+async function recordTold(entry: WaitingOrder): Promise<void> {
+  if (asksToPlace(entry)) await runOnce(handedOffKey(entry.order), async () => {});
+  const key = toldKey(entry);
+  if (key) await runOnce(key, async () => {});
+}
+
+/** Waits for all of these Redis steps together, and only logs what fails or takes too long. */
+async function settleInTime(steps: Array<Promise<void>>): Promise<void> {
+  const logged = steps.map((step) => step.catch((error) => console.error("Waiting orders:", errorForLog(error))));
+  await inTime("Redis", LIMIT_MS.redis, Promise.all(logged)).catch((error) => console.error("Waiting orders:", errorForLog(error)));
 }
 
 /** Without a Printful key nothing is sent there, so every order is placed by hand. */
@@ -440,15 +596,16 @@ export async function remindOwnerOfWaitingOrders(
   let paid: Order[];
   try {
     if (!stripe) throw new Error("STRIPE_SECRET_KEY isn't set");
-    paid = await paidOrders(stripe, new Date(now.getTime() - REMIND_FOR_DAYS * DAY_SECONDS * 1000));
+    const since = new Date(now.getTime() - REMIND_FOR_DAYS * DAY_SECONDS * 1000);
+    paid = await inTime("Reading Stripe", LIMIT_MS.stripe, paidOrders(stripe, since));
   } catch (error) {
     console.error("Waiting orders: Stripe couldn't be read:", errorForLog(error));
     const key = "waiting-orders-stripe-unread";
-    if (!(await takeRateLimit(key, 1, 7 * DAY_SECONDS))) return { waiting: 0, emailed: false };
+    if (!(await inTime("Redis", LIMIT_MS.redis, takeRateLimit(key, 1, 7 * DAY_SECONDS)).catch(() => true))) return { waiting: 0, emailed: false };
     try {
       return { waiting: 0, emailed: await sendToOwner(stripeUnreadEmail(), today) };
     } catch (sendError) {
-      await releaseRateLimit(key);
+      await settleInTime([releaseRateLimit(key)]);
       throw sendError;
     }
   }
@@ -462,28 +619,36 @@ export async function remindOwnerOfWaitingOrders(
   let inPrintful: Map<string, ListedPrintfulOrder> | null = null;
   let unreadWhy: string | null = null;
   try {
-    inPrintful = await readPrintful(due.map(({ order }) => order), settings);
+    inPrintful = await inTime("Reading Printful", LIMIT_MS.printful, readPrintful(due.map(({ order }) => order), settings));
   } catch (error) {
     unreadWhy = maskEmails(maskPrintfulSecrets((error as Error).message, settings));
     console.error("Waiting orders: Printful couldn't be read:", unreadWhy);
   }
 
   const waiting = due.flatMap((entry): WaitingOrder[] => {
-    const waits = waitsFor(inPrintful, entry.order, entry, today);
+    const waits = waitsFor(inPrintful, entry.order, entry);
     return waits ? [{ ...entry, ...waits }] : [];
   });
-  const news: WaitingOrder[] = [];
-  for (const entry of waiting) if (await isNews(entry)) news.push(entry);
-  if (news.length === 0) return { waiting: waiting.length, emailed: false };
+  const isNew = await Promise.all(waiting.map(isNews));
+  const news = waiting.filter((_, i) => isNew[i]);
 
-  const emailed = await sendToOwner(waitingEmail(news, unreadWhy), today);
-  if (emailed) {
-    for (const key of news.map(toldKey)) {
-      // If this fails, the owner hears of the order once more tomorrow, which does no harm.
-      if (key) await runOnce(key, async () => {}).catch((error) => console.error("Waiting orders:", errorForLog(error)));
-    }
+  const held: Array<() => Promise<void>> = [];
+  try {
+    const claimed = await Promise.all(
+      news.map((entry) =>
+        // Without a Printful key, the webhook sends nothing there either.
+        asksToPlace(entry) && settings.token ? claimForOwner(entry, settings, (release) => held.push(release)) : entry
+      )
+    );
+    const told = claimed.filter((entry) => entry !== null);
+    if (told.length === 0) return { waiting: waiting.length, emailed: false };
+
+    const emailed = await sendToOwner(waitingEmail(told, unreadWhy), today);
+    if (emailed) await settleInTime(told.map(recordTold));
+    return { waiting: waiting.length, emailed };
+  } finally {
+    if (held.length > 0) await settleInTime(held.map((release) => release()));
   }
-  return { waiting: waiting.length, emailed };
 }
 
 /**
@@ -493,7 +658,9 @@ export async function remindOwnerOfWaitingOrders(
 export async function runDailyReminder(now: Date = new Date(), stripe: Stripe | null = getStripeClient()): Promise<void> {
   if (process.env.VERCEL_ENV === "preview" || !REMINDER_HOURS_UTC.includes(now.getUTCHours())) return;
   try {
-    if (!(await takeRateLimit(`waiting-orders-run:${shopToday(now)}`, RUNS_A_DAY, DAY_SECONDS))) return;
+    // A Redis that hangs must not cost the owner the email; one that fails is counted on this server instead.
+    const mayRun = takeRateLimit(`waiting-orders-run:${shopToday(now)}`, RUNS_A_DAY, DAY_SECONDS);
+    if (!(await inTime("Redis", LIMIT_MS.redis, mayRun).catch(() => true))) return;
     const { waiting, emailed } = await remindOwnerOfWaitingOrders(now, stripe);
     console.log(`Waiting orders: ${waiting} to tell the owner of, ${emailed ? "email sent" : "no email sent"}`);
   } catch (error) {

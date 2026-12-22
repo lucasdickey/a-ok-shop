@@ -147,8 +147,15 @@ It compares Stripe's paid orders of the last 60 days with Printful's and emails 
 - each confirmed one that hasn't shipped 7 business days after payment: 2 to place it and Printful's 5 to
   make it, which leaves just its slowest shipping. An order that has shipped in part isn't named.
 
-A late order comes with a text to send the buyer; the shop never sends it itself. With nothing to tell, no
-email goes out. It only reads Stripe and Printful. It needs no setting of its own.
+An order whose Printful status the shop doesn't know is named too, with that status.
+
+A late order comes with a text to send the buyer; the shop never sends it itself. Once the time the buyer was
+given is up, the text asks for their yes and offers a refund without one, as the FTC's rule on late orders
+does. With nothing to tell, no email goes out. If Stripe or Printful is down or slow, the email says that the
+shop couldn't look. The reminder only reads Stripe and Printful, and needs no setting of its own.
+
+When the email says to place an order by hand, the shop remembers it once the email has gone out, and never
+sends that order to Printful, even if Stripe delivers its payment late.
 
 | Setting | What it does |
 |---|---|

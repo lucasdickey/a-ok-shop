@@ -8,23 +8,26 @@ import { addWorkingDays, isPublicHoliday } from "../app/lib/business-days";
 
 /*
  * The daily reminder of paid orders still waiting for the owner (app/lib/waiting-orders.ts), run whole
- * with a made-up Stripe, Printful, Resend and Redis: nothing leaves the test. Each of them fails the test
- * on any call that would change something.
+ * with a made-up Stripe, Printful, Resend and Redis: nothing leaves the test. A run of the reminder fails
+ * the test if it changes anything at Stripe or Printful. The hand-off tests run the real Stripe webhook too.
  */
 
 const redisData = new Map<string, string>();
 let redisDown = false;
+/** Redis takes every command and never answers. */
+let redisHangs = false;
 
 class FakeRedis {
-  private check() {
+  private async check() {
     if (redisDown) throw new Error("Redis is down");
+    if (redisHangs) await never();
   }
   async get(key: string) {
-    this.check();
+    await this.check();
     return redisData.get(key) ?? null;
   }
   async set(key: string, value: string, ...options: unknown[]) {
-    this.check();
+    await this.check();
     if (options.includes("NX") && redisData.has(key)) return null;
     redisData.set(key, value);
     return "OK";
@@ -33,6 +36,7 @@ class FakeRedis {
     return Number(redisData.delete(key));
   }
   async incr(key: string) {
+    await this.check();
     const count = Number(redisData.get(key) ?? 0) + 1;
     redisData.set(key, String(count));
     return count;
@@ -49,9 +53,17 @@ class FakeRedis {
 
 // @types/node 20 doesn't describe mock.module yet (Node 22.3+, --experimental-test-module-mocks).
 const mockModule = (mock as unknown as {
-  module(specifier: string, options: { defaultExport?: unknown }): void;
+  module(specifier: string, options: { defaultExport?: unknown; namedExports?: Record<string, unknown> }): void;
 }).module.bind(mock);
 mockModule("ioredis", { defaultExport: FakeRedis });
+const madeUpStripe = () => new Stripe("sk_test_waiting", { httpClient: Stripe.createFetchHttpClient(stripeFetch as typeof fetch) });
+mockModule("@/app/lib/stripe-client", { namedExports: { getStripeClient: () => (process.env.STRIPE_SECRET_KEY ? madeUpStripe() : null) } });
+// Loaded now, as mock.restoreAll() undoes the stand-ins above for anything loaded after the first test.
+const webhook = import("../app/api/stripe/webhook/route");
+const reminder = import("../app/lib/waiting-orders");
+
+const never = () => new Promise<never>(() => {});
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const tee = getProductByHandle("a-ok-key-rotation-tee")!.variants.edges.find(({ node }) => node.title === "Red / M")!.node;
 const sticker = getProductByHandle("a-ok-machine-payable-sticker", { includeArchived: true })!.variants.edges[0].node;
@@ -78,6 +90,14 @@ let orders: MadeUpOrder[];
 /** Orders in Printful that the shop never sent, listed before the shop's own. */
 let otherPrintfulOrders: number;
 let printfulAnswer: (() => Response) | null;
+/** Orders made at Printful, by external id. Only the webhook may make one. */
+let created: string[];
+/** Waited for before a service answers: gets the call's path, with its query. */
+let slowStripe: (path: string) => Promise<void>;
+let slowPrintful: (path: string, method: string) => Promise<void>;
+let slowResend: () => Promise<void>;
+/** Orders on one page of Stripe's lists. */
+let pageSize: number;
 let stripeDown: boolean;
 let emails: Array<{ to: string[]; from: string; subject: string; text: string; html: string }>;
 let resendKeys: Set<string>;
@@ -93,7 +113,7 @@ const paymentOf = (order: MadeUpOrder) => ({
   created: seconds(order.paid),
   amount: 3000,
   livemode: order.livemode ?? true,
-  latest_charge: { id: `ch_${order.id}`, object: "charge", amount: 3000, amount_refunded: order.refunded ?? 0, refunded: order.refunded === 3000 },
+  latest_charge: { id: `ch_${order.id}`, object: "charge", amount: 3000, amount_refunded: order.refunded ?? 0, refunded: order.refunded === 3000, receipt_email: "ada@example.com" },
   shipping: order.agent ? { name: "Ada Buyer", address: addressOf(order) } : null,
   metadata: order.agent
     ? {
@@ -110,14 +130,14 @@ const addressOf = (order: MadeUpOrder) => ({
 const list = (url: URL, all: Array<{ id: string }>) => {
   const after = url.searchParams.get("starting_after");
   const from = after ? all.findIndex(({ id }) => id === after) + 1 : 0;
-  // Two at a time, so more than two orders means more than one page.
-  const data = all.slice(from, from + 2);
-  return Response.json({ object: "list", url: url.pathname, data, has_more: from + 2 < all.length });
+  const data = all.slice(from, from + pageSize);
+  return Response.json({ object: "list", url: url.pathname, data, has_more: from + pageSize < all.length });
 };
 
 async function stripeFetch(input: string | URL | Request, init: RequestInit = {}): Promise<Response> {
   const url = new URL(String(input));
   assert.equal(init.method, "GET", "Stripe is only read");
+  await slowStripe(url.pathname);
   if (stripeDown) return Response.json({ error: { message: "No such key for ada@example.com" } }, { status: 401 });
   const lines = /^\/v1\/checkout\/sessions\/cs_(\w+)\/line_items$/.exec(url.pathname);
   if (lines) {
@@ -129,34 +149,44 @@ async function stripeFetch(input: string | URL | Request, init: RequestInit = {}
       data: [{ id: "li_1", description: "A-OK Key Rotation Tee - Red / M", quantity: 1, amount_total: 3000, price: { product: { id: "prod_1", metadata } } }],
     });
   }
+  const one = orders.find(({ id }) => url.pathname === `/v1/checkout/sessions/cs_${id}`);
+  if (one) return Response.json(sessionOf(one));
   const since = Number(url.searchParams.get("created[gte]"));
   assert.ok(since > 0, "Stripe is asked for recent orders only");
   const recent = orders.filter((order) => seconds(order.paid) >= since);
   if (url.pathname === "/v1/payment_intents") return list(url, recent.map(paymentOf));
   assert.equal(url.pathname, "/v1/checkout/sessions");
   assert.equal(url.searchParams.get("status"), "complete");
-  return list(
-    url,
-    recent.filter(({ agent }) => !agent).map((order) => ({
-      id: `cs_${order.id}`,
-      object: "checkout.session",
-      created: seconds(order.paid),
-      livemode: order.livemode ?? true,
-      payment_status: order.unpaid ? "unpaid" : "paid",
-      payment_intent: paymentOf(order),
-      metadata: { source: order.source ?? "a-ok-shop-catalog" },
-      customer_details: { name: "Ada Buyer", email: "ada@example.com" },
-      collected_information: { shipping_details: { name: "Ada Buyer", address: addressOf(order) } },
-      shipping_cost: order.express ? { shipping_rate: { id: "shr_1", display_name: "Express", metadata: {} } } : null,
-      amount_total: 3000,
-    }))
-  );
+  return list(url, recent.filter(({ agent }) => !agent).map(sessionOf));
 }
 
-function printfulFetch(url: URL, init: RequestInit): Response {
-  assert.equal(init.method, "GET", "Printful is only read");
-  printfulCalls.push(`${url.pathname}${url.search}`);
+const sessionOf = (order: MadeUpOrder) => ({
+  id: `cs_${order.id}`,
+  object: "checkout.session",
+  created: seconds(order.paid),
+  livemode: order.livemode ?? true,
+  payment_status: order.unpaid ? "unpaid" : "paid",
+  payment_intent: paymentOf(order),
+  metadata: { source: order.source ?? "a-ok-shop-catalog" },
+  customer_details: { name: "Ada Buyer", email: "ada@example.com" },
+  collected_information: { shipping_details: { name: "Ada Buyer", address: addressOf(order) } },
+  shipping_cost: order.express ? { shipping_rate: { id: "shr_1", display_name: "Express", metadata: {} } } : null,
+  amount_total: 3000,
+});
+
+async function printfulFetch(url: URL, init: RequestInit): Promise<Response> {
+  const path = `${url.pathname}${url.search}`;
+  printfulCalls.push(path);
+  await slowPrintful(path, String(init.method));
   if (printfulAnswer) return printfulAnswer();
+  if (init.method === "POST") {
+    assert.equal(url.pathname, "/orders");
+    const { external_id } = JSON.parse(String(init.body)) as { external_id: string };
+    created.push(external_id);
+    orders = orders.map((order) => (`pi_${order.id}` === external_id ? { ...order, printful: "draft" } : order));
+    return Response.json({ result: { id: 9500, external_id, status: "draft" } });
+  }
+  assert.equal(init.method, "GET");
   const all = [
     ...Array.from({ length: otherPrintfulOrders }, (_, i) => ({ id: i + 1, external_id: null, status: "draft", dashboard_url: undefined as string | undefined })),
     ...orders.flatMap((order, i) =>
@@ -189,6 +219,11 @@ beforeEach(() => {
   for (const name of ["PRINTFUL_STORE_ID", "PRINTFUL_AUTO_CONFIRM", "STRIPE_SECRET_KEY", "ORDER_EMAIL_FROM", "CRON_SECRET", "VERCEL_ENV"]) delete process.env[name];
   redisData.clear();
   redisDown = false;
+  redisHangs = false;
+  created = [];
+  slowStripe = slowPrintful = slowResend = async () => {};
+  // Two at a time, so more than two orders means more than one page.
+  pageSize = 2;
   orders = [];
   otherPrintfulOrders = 0;
   printfulAnswer = null;
@@ -205,6 +240,7 @@ beforeEach(() => {
     const url = new URL(String(input));
     if (url.host === "api.printful.com") return printfulFetch(url, init);
     assert.equal(url.href, "https://api.resend.com/emails", "only the made-up Printful and Resend are called");
+    await slowResend();
     if (resendAnswer) return resendAnswer();
     const key = new Headers(init.headers).get("Idempotency-Key")!;
     if (resendKeys.has(key)) return Response.json({ name: "invalid_idempotent_request" }, { status: 409 });
@@ -222,10 +258,11 @@ afterEach(() => {
 
 /** One daily run at 10 am Eastern on this day. */
 async function runOn(day: string) {
-  const { remindOwnerOfWaitingOrders } = await import("../app/lib/waiting-orders");
-  const stripe = new Stripe("sk_test_waiting", { httpClient: Stripe.createFetchHttpClient(stripeFetch as typeof fetch) });
+  const { remindOwnerOfWaitingOrders } = await reminder;
   const before = emails.length;
-  const outcome = await remindOwnerOfWaitingOrders(new Date(`${day}T10:00:00-05:00`), stripe);
+  const madeBefore = created.length;
+  const outcome = await remindOwnerOfWaitingOrders(new Date(`${day}T10:00:00-05:00`), madeUpStripe());
+  assert.equal(created.length, madeBefore, "the reminder makes nothing at Printful");
   const sent = emails.slice(before);
   assert.ok(sent.length <= 1, "one email a day at most");
   assert.equal(outcome.emailed, sent.length === 1);
@@ -271,21 +308,49 @@ describe("when the owner is reminded", () => {
     assert.equal((await runOn("2026-12-12")).email, undefined);
   });
 
-  it("a late order: a true text for the buyer, for the owner to send", async () => {
+  // The FTC's rule: a first notice, sent before the promised time is up, may count silence as a yes.
+  const SILENCE_IS_YES = /if we don't hear from you, we'll take it that you're happy to wait/;
+  const SILENCE_IS_NO = /or we don't hear from you, we'll cancel it and refund you in full/;
+  const count = (text: string, what: RegExp) => text.split(what).length - 1;
+
+  it("a late order: a text for a first delay, and another in case the buyer already has a later date", async () => {
     orders = [DRAFT];
     const { email } = await runOn("2026-12-10");
     assert.match(email.text, /To: ada@example\.com/);
-    assert.match(email.text, /We now expect it to reach you by Thursday, December 24\. .*if we don't hear from you, we'll take it that you're happy to wait/);
-    assert.match(email.text, /we'll cancel it and refund you in full/);
-    assert.match(email.html, /href="mailto:ada%40example\.com\?subject=/);
+    assert.match(email.text, /We now expect it to reach you by Thursday, December 24\. /);
+    assert.equal(count(email.text, SILENCE_IS_YES), 1);
+    const [, second] = email.text.split("Only if you've already given this buyer a later date");
+    assert.match(second, SILENCE_IS_NO);
+    assert.doesNotMatch(second, SILENCE_IS_YES);
+    assert.equal(email.html.match(/href="mailto:ada%40example\.com\?subject=/g)?.length, 2);
   });
 
-  it("over 30 days late: silence is no longer a yes, so no date is promised", async () => {
+  it("once the buyer's time is up, silence is never a yes, for a draft or one being made", async () => {
+    for (const printful of ["draft", "inprocess"]) {
+      orders = [{ ...DRAFT, printful }]; // promised by Wednesday, December 23
+      emails = [];
+      resendKeys.clear();
+      for (const day of ["2026-12-17", "2026-12-23"]) await runOn(day);
+      assert.ok(emails.length > 0);
+      for (const { text } of emails) assert.match(text, SILENCE_IS_YES, printful);
+      const { email } = await runOn("2026-12-24");
+      assert.doesNotMatch(email.text, SILENCE_IS_YES, printful);
+      assert.equal(count(email.text, SILENCE_IS_NO), 1);
+      // Three business days to answer, then Printful's slowest 10, without the holidays.
+      assert.match(email.text, /please reply to this email by Wednesday, December 30\. It should then reach you by Thursday, January 14\./);
+      assert.match(email.text, /silence doesn't count as a yes: if they don't agree to wait, refund them in full/);
+      assert.doesNotMatch(email.text, /If you confirm it today/);
+    }
     orders = [DRAFT];
-    const { email } = await runOn("2027-01-20");
-    assert.match(email.text, /don't go on without the buyer's yes: no answer means a refund/);
-    assert.match(email.text, /or we don't hear from you, we'll cancel it and refund you in full/);
-    assert.doesNotMatch(email.text, /We now expect it to reach you/);
+    assert.match((await runOn("2027-01-20")).email.text, /Get their yes before you confirm it\./);
+  });
+
+  it("a text that takes silence for a yes never tells of more than 30 days' delay", () => {
+    for (let day = Date.UTC(2026, 11, 1); day < Date.UTC(2028, 11, 31); day += 86_400_000) {
+      const promised = new Date(day).toISOString().slice(0, 10);
+      // The latest it is offered is on the promised day itself.
+      assert.ok(Date.parse(addWorkingDays(promised, 10)) - day <= 30 * 86_400_000, promised);
+    }
   });
 
   it("counts neither the weekend nor a public holiday", async () => {
@@ -359,6 +424,21 @@ describe("which orders count", () => {
     assert.match(email.text, /https:\/\/www\.printful\.com\/dashboard\?order_id=9002/);
   });
 
+  it("one with a status the shop doesn't know, by that status, without calling it late", async () => {
+    for (const printful of ["waiting_for_payment", "Draft", "unknown"]) {
+      redisData.clear();
+      orders = [{ ...DRAFT, printful }];
+      const { email } = await runOn("2026-12-10");
+      assert.equal(email.subject, "Check Printful yourself: 1 paid A-OK order", printful);
+      assert.match(email.text, new RegExp(`Printful gives order #9001 the status "${printful}", which the shop doesn't know`));
+      assert.match(email.text, /printful\.com\/dashboard\?order_id=9001/);
+      assert.doesNotMatch(email.text, /LATE|refund|can't read/);
+      resendKeys.clear();
+    }
+    orders = [{ ...DRAFT, printful: "new_state" }, { ...DRAFT, id: "draft2" }];
+    assert.match((await runOn("2026-12-11")).email.subject, /^Late: 2 paid A-OK orders waiting for you/);
+  });
+
   it("an agent's order too", async () => {
     orders = [{ ...DRAFT, agent: true }];
     const { email } = await runOn("2026-12-10");
@@ -404,8 +484,270 @@ describe("orders the owner places by hand", () => {
   it("with Redis down, they are named anyway", async () => {
     orders = [{ ...DRAFT, printful: undefined }];
     redisDown = true;
-    assert.ok((await runOn("2026-12-10")).email);
-    assert.ok((await runOn("2026-12-11")).email);
+    for (const day of ["2026-12-10", "2026-12-11"]) {
+      const { email } = await runOn(day);
+      assert.match(email.text, /Look for reference pi_draft1 there: .* look again tomorrow before you place it by hand/);
+    }
+  });
+
+  it("one that slipped between two pages of Printful's list isn't taken for missing", async () => {
+    orders = [DRAFT];
+    slowPrintful = async (path) => {
+      if (path.startsWith("/orders?")) orders = [{ ...DRAFT, printful: undefined }];
+      else orders = [DRAFT];
+    };
+    assert.match((await runOn("2026-12-08")).email.text, /Printful draft #9001: not confirmed yet/);
+  });
+});
+
+/** Stripe delivers an order's payment to the shop's real webhook. Gives its status and the owner's emails about it. */
+async function deliverPayment(id: string) {
+  Object.assign(process.env, { STRIPE_SECRET_KEY: "sk_test_waiting", STRIPE_WEBHOOK_SECRET: "whsec_waiting" });
+  for (const name of ["STRIPE_WEBHOOK_SECRET_1", "STRIPE_WEBHOOK_SECRET_2", "PRINT_FILES_GITHUB_TOKEN"]) delete process.env[name];
+  const { POST } = await webhook;
+  const payload = JSON.stringify({
+    id: "evt_1", object: "event", type: "checkout.session.completed", created: seconds("2026-12-07T12:00:00-05:00"),
+    data: { object: { id: `cs_${id}`, object: "checkout.session", payment_status: "paid" } },
+  });
+  const signature = Stripe.webhooks.generateTestHeaderString({ payload, secret: "whsec_waiting" });
+  const response = await POST(
+    new NextRequest("https://a-ok.ai/api/stripe/webhook", { method: "POST", body: payload, headers: { "stripe-signature": signature } })
+  );
+  return response.status;
+}
+
+describe("an order the webhook never got to, and Stripe's late delivery of its payment", () => {
+  const MISSED: MadeUpOrder = { ...DRAFT, id: "missed", printful: undefined };
+  const BY_HAND = /\(pi_missed\), so it is yours to place by hand/;
+  const ownerEmails = () => emails.filter(({ to }) => [to].flat().includes("owner@example.com"));
+
+  it("the email first: the shop doesn't send the order to Printful as well", async () => {
+    orders = [MISSED];
+    assert.match((await runOn("2026-12-08")).email.text, BY_HAND);
+    assert.equal(await deliverPayment("missed"), 200);
+    assert.deepEqual(created, []);
+    assert.match(ownerEmails()[1].text, /won't send it now/, "the webhook's own email agrees");
+  });
+
+  it("the delivery first: the shop sends it, and the email asks to confirm the draft", async () => {
+    orders = [MISSED];
+    assert.equal(await deliverPayment("missed"), 200);
+    assert.deepEqual(created, ["pi_missed"]);
+    const { email } = await runOn("2026-12-08");
+    assert.match(email.text, /Printful draft #9001: not confirmed yet/);
+    assert.doesNotMatch(email.text, BY_HAND);
+  });
+
+  it("the email fails: nothing is handed off, so the delivery still sends the order", async () => {
+    orders = [MISSED];
+    resendAnswer = () => new Response("", { status: 500 });
+    await assert.rejects(runOn("2026-12-08"));
+    resendAnswer = null;
+    assert.equal(redisData.has("once:printful-handed-off:cs_missed"), false);
+    assert.equal(await deliverPayment("missed"), 200);
+    assert.deepEqual(created, ["pi_missed"]);
+  });
+
+  it("a delivery while the email is being sent: Stripe is asked to try later, and then nothing is made", async () => {
+    orders = [MISSED];
+    let status: number | undefined;
+    slowResend = async () => {
+      slowResend = async () => {};
+      status = await deliverPayment("missed");
+    };
+    assert.match((await runOnAlone("2026-12-08")).text, BY_HAND);
+    assert.equal(status, 500);
+    assert.equal(await deliverPayment("missed"), 200);
+    assert.deepEqual(created, []);
+  });
+
+  it("a delivery the reminder finds at work: the email doesn't ask for it by hand", async () => {
+    orders = [MISSED];
+    let email: { subject: string; text: string } | undefined;
+    slowPrintful = async (_path, method) => {
+      if (method !== "POST") return;
+      slowPrintful = async () => {};
+      email = await runOnAlone("2026-12-08");
+    };
+    assert.equal(await deliverPayment("missed"), 200);
+    assert.deepEqual(created, ["pi_missed"]);
+    assert.equal(email?.subject, "Check Printful yourself: 1 paid A-OK order");
+    assert.match(email.text, /The shop may be sending this order to Printful right now/);
+    assert.doesNotMatch(email.text, BY_HAND);
+    assert.match((await runOn("2026-12-09")).email.text, /Printful draft #9001/);
+  });
+
+  it("a delivery between reading Printful's list and the email: the draft it made is what the email names", async () => {
+    orders = [MISSED];
+    slowPrintful = async (path) => {
+      if (path !== "/orders?offset=0&limit=100") return;
+      slowPrintful = async () => {};
+      // The list was read a moment before the order is made.
+      printfulAnswer = () => {
+        printfulAnswer = null;
+        return Response.json({ result: [] });
+      };
+    };
+    let delivered = false;
+    const get = redisData.get.bind(redisData);
+    redisData.get = (key) => {
+      if (key.startsWith("once:waiting-order:") && !delivered) {
+        delivered = true;
+        orders = [{ ...MISSED, printful: "draft" }];
+      }
+      return get(key);
+    };
+    try {
+      assert.match((await runOn("2026-12-08")).email.text, /Printful draft #9001: not confirmed yet/);
+      assert.ok(delivered);
+    } finally {
+      redisData.get = get;
+    }
+  });
+
+  it("two reminders at the same moment: one email, and one hand-off at most", async () => {
+    orders = [MISSED];
+    const { remindOwnerOfWaitingOrders } = await reminder;
+    const now = new Date("2026-12-08T10:00:00-05:00");
+    await Promise.all([remindOwnerOfWaitingOrders(now, madeUpStripe()), remindOwnerOfWaitingOrders(now, madeUpStripe())]);
+    assert.equal(emails.length, 1);
+    const handedOff = redisData.get("once:printful-handed-off:cs_missed") === "done";
+    assert.equal(handedOff, BY_HAND.test(emails[0].text), "handed off only if the email that went out says so");
+    assert.ok(!Array.from(redisData.keys()).some((key) => key.startsWith("lock:")), "no lock is left behind");
+  });
+
+  it("with Printful unread, the email asks to place it if it isn't there, which is a hand-off too", async () => {
+    orders = [MISSED];
+    printfulAnswer = () => new Response("", { status: 503 });
+    assert.match((await runOn("2026-12-08")).email.text, /If it isn't there, place it by hand/);
+    printfulAnswer = null;
+    assert.equal(await deliverPayment("missed"), 200);
+    assert.deepEqual(created, []);
+  });
+
+  it("if the hand-off can't be recorded, the order is named again the next day", async () => {
+    orders = [{ ...MISSED, paid: "2026-12-10T12:00:00-05:00" }]; // a Thursday: named on Friday, then on Monday
+    slowResend = async () => void (redisDown = true);
+    assert.match((await runOn("2026-12-11")).email.text, BY_HAND);
+    slowResend = async () => {};
+    redisDown = false;
+    redisData.delete("lock:printful:pi_missed"); // it has run out
+    assert.match((await runOn("2026-12-12")).email.text, BY_HAND);
+    assert.equal(redisData.get("once:printful-handed-off:cs_missed"), "done");
+  });
+});
+
+/** Like runOn, for a run that overlaps with a delivery: gives the one email the reminder sent. */
+async function runOnAlone(day: string) {
+  const { remindOwnerOfWaitingOrders } = await reminder;
+  const outcome = await remindOwnerOfWaitingOrders(new Date(`${day}T10:00:00-05:00`), madeUpStripe());
+  assert.equal(outcome.emailed, true);
+  return emails.filter(({ subject }) => /waiting for you|Check Printful/.test(subject)).at(-1)!;
+}
+
+describe("a service that is slow", () => {
+  /** One whole daily run on a made-up clock: how many seconds it takes, up to 100. */
+  async function secondsOfARun(): Promise<number> {
+    const { runDailyReminder } = await reminder;
+    const settle = async () => {
+      for (let i = 0; i < 25; i++) await new Promise((resolve) => setImmediate(resolve));
+    };
+    mock.timers.enable({ apis: ["setTimeout"] });
+    try {
+      let done = false;
+      void runDailyReminder(new Date("2026-12-08T14:20:00Z"), madeUpStripe()).then(() => (done = true));
+      for (let tenths = 0; tenths < 1000; tenths += 5) {
+        await settle();
+        if (done) return tenths / 10;
+        mock.timers.tick(500);
+      }
+      return 100;
+    } finally {
+      mock.timers.reset();
+    }
+  }
+  const named = () => emails.map(({ subject }) => subject);
+  const COULD_NOT_LOOK = ["The shop couldn't check for waiting A-OK orders"];
+
+  beforeEach(() => {
+    orders = [DRAFT, { ...DRAFT, id: "byhand", printful: undefined }];
+  });
+
+  const inTime = (seconds: number) => assert.ok(seconds < 57, `${seconds} seconds of the route's 60`);
+
+  it("Stripe never answers for its list: the email says it couldn't look", async () => {
+    slowStripe = never;
+    inTime(await secondsOfARun());
+    assert.deepEqual(named(), COULD_NOT_LOOK);
+  });
+
+  it("Stripe never answers for one order's items: the same", async () => {
+    slowStripe = (path) => (path.includes("cs_byhand/line_items") ? never() : Promise.resolve());
+    inTime(await secondsOfARun());
+    assert.deepEqual(named(), COULD_NOT_LOOK);
+  });
+
+  it("Stripe takes 4 seconds for each answer: a dozen orders are still named", async () => {
+    pageSize = 100;
+    orders = Array.from({ length: 12 }, (_, i) => ({ ...DRAFT, id: `n${i}` }));
+    slowStripe = () => wait(4000);
+    inTime(await secondsOfARun());
+    assert.deepEqual(named(), ["Due by Wednesday, December 9: 12 paid A-OK orders waiting for you"]);
+  });
+
+  it("Printful takes 21 seconds for each answer, or never answers: the orders are named, to check there", async () => {
+    for (const slow of [() => wait(21_000), never]) {
+      emails = [];
+      resendKeys.clear();
+      redisData.clear();
+      slowPrintful = slow;
+      inTime(await secondsOfARun());
+      assert.deepEqual(named(), ["Check Printful yourself: 2 paid A-OK orders"]);
+      assert.match(emails[0].text, /Why it couldn't read Printful: Reading Printful took longer than 10 seconds/);
+    }
+  });
+
+  it("Printful gives its list but never answers for one order: only that one is unsure", async () => {
+    slowPrintful = (path) => (path.startsWith("/orders/@") ? never() : Promise.resolve());
+    inTime(await secondsOfARun());
+    assert.deepEqual(named(), ["Due by Wednesday, December 9: 2 paid A-OK orders waiting for you"]);
+    assert.match(emails[0].text, /Printful draft #9001/);
+    assert.match(emails[0].text, /Look for reference pi_byhand there/);
+    assert.equal(redisData.has("once:printful-handed-off:cs_byhand"), false);
+  });
+
+  it("the mail service doesn't answer once: the second try sends the email", async () => {
+    slowResend = async () => {
+      slowResend = async () => {};
+      await never();
+    };
+    inTime(await secondsOfARun());
+    assert.equal(emails.length, 1);
+    assert.equal(redisData.get("once:printful-handed-off:cs_byhand"), "done");
+  });
+
+  it("the mail service never answers: the log says so", async () => {
+    slowResend = never;
+    inTime(await secondsOfARun());
+    assert.ok(logs.some((line) => line.startsWith("Waiting orders check failed: Error: Sending the email took longer")), logs.join("\n"));
+  });
+
+  it("Redis never answers: the email goes out all the same", async () => {
+    redisHangs = true;
+    inTime(await secondsOfARun());
+    assert.equal(emails.length, 1);
+    assert.match(emails[0].text, /Printful draft #9001/);
+    assert.match(emails[0].text, /Look for reference pi_byhand there/);
+  });
+
+  it("everything is as slow as it may be at once: it still ends in time", async () => {
+    pageSize = 100;
+    slowStripe = (path) => wait(path.endsWith("line_items") ? 6_500 : 6_900);
+    slowPrintful = (path) => (path.startsWith("/orders/@") ? never() : wait(9_900));
+    slowResend = never;
+    redisHangs = true;
+    inTime(await secondsOfARun());
+    assert.ok(logs.some((line) => line.startsWith("Waiting orders check failed")));
   });
 });
 
@@ -421,7 +763,7 @@ describe("a confirmed order that hasn't shipped", () => {
     assert.deepEqual(named, ["2026-12-17", "2026-12-24"]);
     const [first, second] = emails;
     assert.equal(first.subject, "Not shipped in time: 1 paid A-OK order");
-    assert.match(first.text, /NOT SHIPPED: it had to ship by Wednesday, December 16 to be sure to arrive by Wednesday, December 23, .* Write to them with a new date, or offer a full refund\./);
+    assert.match(first.text, /NOT SHIPPED: it had to ship by Wednesday, December 16 to be sure to arrive by Wednesday, December 23, .* Write to them with a new date and the choice of a full refund\./);
     assert.match(first.text, /Printful order #9001 is confirmed, but Printful doesn't show it as shipped yet/);
     assert.match(first.text, /We now expect it to reach you by Monday, January 4/);
     assert.match(first.text, /you still pay Printful after a refund/);
@@ -526,8 +868,8 @@ describe("the daily address", () => {
   });
 
   it("called over and over, sends one email and reads Printful three times at most", async () => {
-    const { runDailyReminder } = await import("../app/lib/waiting-orders");
-    const stripe = new Stripe("sk_test_waiting", { httpClient: Stripe.createFetchHttpClient(stripeFetch as typeof fetch) });
+    const { runDailyReminder } = await reminder;
+    const stripe = madeUpStripe();
     orders = [DRAFT];
     for (let i = 0; i < 20; i++) await runDailyReminder(new Date("2026-12-08T14:20:00Z"), stripe);
     assert.equal(emails.length, 1);
@@ -555,13 +897,13 @@ describe("the daily address", () => {
   });
 
   it("is what vercel.json calls, once a day, in the first of its hours", async () => {
-    const { REMINDER_HOURS_UTC } = await import("../app/lib/waiting-orders");
+    const { REMINDER_HOURS_UTC } = await reminder;
     const { crons } = JSON.parse(readFileSync("vercel.json", "utf8"));
     assert.deepEqual(crons, [{ path: "/api/orders/waiting", schedule: `0 ${REMINDER_HOURS_UTC[0]} * * *` }]);
   });
 
   it("the build log says whether it can reach the owner", async () => {
-    const { waitingOrdersLine } = await import("../app/lib/waiting-orders");
+    const { waitingOrdersLine } = await reminder;
     const set = { RESEND_API_KEY: "re_x", ORDER_NOTIFICATION_EMAIL: "o@example.com" };
     assert.equal(waitingOrdersLine(set), "Daily reminder of waiting orders: on.");
     assert.match(waitingOrdersLine({ ...set, RESEND_API_KEY: "" }), /off, missing RESEND_API_KEY\./);

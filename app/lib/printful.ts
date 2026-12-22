@@ -140,6 +140,11 @@ export function printfulLockKey(order: Pick<FulfilmentOrder, "sessionId" | "paym
   return `printful:${printfulExternalId(order)}`;
 }
 
+/** Remembers (runOnce) that the owner was told to place this order by hand, so the shop never sends it to Printful. */
+export function handedOffKey(order: Pick<FulfilmentOrder, "sessionId">): string {
+  return `printful-handed-off:${order.sessionId}`;
+}
+
 /* ------------------------------------------------------------------ print-file links */
 
 /** A print file's path in the archive: merch/<run>/<file>.png or .jpg, nothing else. */
@@ -683,10 +688,16 @@ function dashboardUrl(id: number, given: unknown): string {
   return `https://www.printful.com/dashboard?order_id=${id}`;
 }
 
+/** An order from findPrintfulOrder, as findPrintfulOrders gives it. */
+export function asListed({ id, status }: PrintfulOrder): ListedPrintfulOrder {
+  return { id, status, url: dashboardUrl(id, undefined) };
+}
+
 /**
  * The orders Printful has for these external ids, by external id: read only, page by page until each is
- * found or the list ends. An order can slip between two pages while the list is read, so one that wasn't
- * found is asked for by its id before it counts as missing. Throws a PrintfulError when Printful can't be read.
+ * found or the list ends. An order can slip between two pages while the list is read, so ask for one that
+ * wasn't found by its id (findPrintfulOrder) before calling it missing. Throws a PrintfulError when
+ * Printful can't be read.
  */
 export async function findPrintfulOrders(
   externalIds: readonly string[],
@@ -695,22 +706,15 @@ export async function findPrintfulOrders(
 ): Promise<Map<string, ListedPrintfulOrder>> {
   const missing = new Set(externalIds);
   const found = new Map<string, ListedPrintfulOrder>();
-  const keep = (externalId: string, order: PrintfulOrder, given?: unknown) => {
-    missing.delete(externalId);
-    found.set(externalId, { id: order.id, status: order.status, url: dashboardUrl(order.id, given) });
-  };
   for (let offset = 0; missing.size > 0; offset += LIST_PAGE_SIZE) {
     const { result } = await printfulRequest(settings, fetchImpl, "GET", `/orders?offset=${offset}&limit=${LIST_PAGE_SIZE}`);
     if (!Array.isArray(result)) throw unreadableAnswer("GET /orders");
     for (const listed of result) {
       const order = readOrder(listed, "GET /orders");
-      if (order.external_id && missing.has(order.external_id)) keep(order.external_id, order, listed.dashboard_url);
+      if (!order.external_id || !missing.delete(order.external_id)) continue;
+      found.set(order.external_id, { id: order.id, status: order.status, url: dashboardUrl(order.id, listed.dashboard_url) });
     }
     if (result.length < LIST_PAGE_SIZE) break;
-  }
-  for (const externalId of Array.from(missing)) {
-    const order = await findPrintfulOrder(externalId, settings, fetchImpl);
-    if (order) keep(externalId, order);
   }
   return found;
 }
