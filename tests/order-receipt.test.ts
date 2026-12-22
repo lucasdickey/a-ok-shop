@@ -189,7 +189,7 @@ test("both thank-you pages promise only the emails that are sent, and tick nothi
   }
   const page = readFileSync("app/checkout/success/page.tsx", "utf8");
   assert.match(page, /no order number needed/);
-  assert.match(page, /can&apos;t change or cancel an order once it&apos;s paid/);
+  assert.match(page, /don&apos;t change or cancel an order once it&apos;s paid/);
   // The list reaches the page (tests can't draw it), and an express order reads the express time.
   assert.ok(page.includes("setReceipt(found.receipt)"));
   assert.ok(page.includes("{receipt && <Receipt receipt={receipt} downloadsOnly={downloadsOnly} />}"));
