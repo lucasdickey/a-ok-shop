@@ -57,8 +57,8 @@ export const RETURN_BUTTON = "Put me back on the list";
  */
 export const SIGNUP_DONE_TITLE = "Sign-up received.";
 export const SIGNUP_DONE_TEXT =
-  "You're on the list, unless this address unsubscribed before. A form anyone can fill in can't undo that. " +
-  `To come back, open the unsubscribe link in any mailing-list email from us and press “${RETURN_BUTTON}”.`;
+  "New here? You're on the list for new designs and the odd discount code. " +
+  `Unsubscribed before? Open the unsubscribe link in any list email and press “${RETURN_BUTTON}”.`;
 
 /**
  * Stripe's own label for its box (docs.stripe.com/payments/checkout/compliant-promotional-emails).
