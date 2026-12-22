@@ -14,14 +14,20 @@ const mockModule = (mock as unknown as {
 // Stripe stand-in with Stripe's repeat check: a key remembers its first request and result,
 // a decline included. The same key with the same parameters replays that result; with any
 // other parameters (a new token) it is refused; a new key is a new request. Tokens starting
-// "spt_declined" are declined.
+// "spt_declined" are declined. Its record of payments (list and search) holds what was paid.
 type StripeResult = { declined: true } | { declined: false; id: string };
+type Paid = { id: string; status: string; amount: number; currency: string; created: number; metadata?: { orderId: string } };
 const stripe = {
   charges: 0,
   calls: 0,
   byKey: new Map<string, { params: string; result: StripeResult }>(),
+  paid: [] as Paid[],
   paymentIntents: {
-    create: async (params: { amount: number; shared_payment_granted_token: string }, options: { idempotencyKey: string }) => {
+    list: async function* () {
+      yield* stripe.paid;
+    },
+    search: async () => ({ data: stripe.paid }),
+    create: async (params: { amount: number; shared_payment_granted_token: string; metadata?: { orderId: string } }, options: { idempotencyKey: string }) => {
       stripe.calls++;
       const sent = JSON.stringify(params);
       let seen = stripe.byKey.get(options.idempotencyKey);
@@ -40,7 +46,9 @@ const stripe = {
       if (seen.result.declined) {
         throw Object.assign(new Error("Your card was declined"), { type: "StripeCardError", code: "card_declined", statusCode: 402 });
       }
-      return { id: seen.result.id, status: "succeeded", amount: params.amount, currency: "usd", created: 1700000000 };
+      const payment = { id: seen.result.id, status: "succeeded", amount: params.amount, currency: "usd", created: 1700000000, metadata: params.metadata };
+      stripe.paid.push(payment);
+      return payment;
     },
   },
 };
@@ -101,6 +109,7 @@ beforeEach(() => {
   stripe.charges = 0;
   stripe.calls = 0;
   stripe.byKey.clear();
+  stripe.paid.length = 0;
   store.redis = true;
   store.orders.clear();
   store.saves = 0;
@@ -128,17 +137,19 @@ test("B2b: a retry with a new token and no request id is not charged again (Redi
   assert.match(again.message, /nothing new was charged/i);
 });
 
-test("B2b: without Redis, Stripe's repeat check refuses the new token and nothing is charged", async () => {
+test("B2b: without Redis, a new token is answered with the order from Stripe's record and nothing is charged", async () => {
   store.redis = false;
   const first = await POST(post(order(), credential("spt_first")));
   assert.equal(first.status, 200);
   const paid = await first.json();
 
   const retry = await POST(post(order(), credential("spt_second")));
-  assert.equal(retry.status, 409, "answered 'already used', never 'failed'");
+  assert.equal(retry.status, 200);
   const body = await retry.json();
   assert.equal(body.orderId, paid.orderId);
-  assert.match(body.error, /this try was not charged/);
+  assert.equal(body.paymentId, paid.paymentId);
+  assert.equal(body.repeat, true);
+  assert.match(body.message, /nothing new was charged/i);
   assert.equal(stripe.charges, 1);
 });
 
@@ -151,12 +162,13 @@ test("B2b: the same token sent again returns the first payment", async () => {
   assert.equal(stripe.charges, 1);
 });
 
-test("B2b: the 'already used' answer tells a charged agent not to pay again", async () => {
+test("B2b: the 'already used' answer, given when no payment is on record, still says not to pay again if one went through", async () => {
   store.redis = false;
-  await POST(post(order(), credential("spt_first")));
-  const retry = await (await POST(post(order(), credential("spt_second")))).json();
-  assert.match(retry.error, /do not pay again/);
-  assert.equal(stripe.charges, 1);
+  await POST(post(order(), credential("spt_declined_first")));
+  const retry = await POST(post(order(), credential("spt_second")));
+  assert.equal(retry.status, 409);
+  assert.match((await retry.json()).error, /this try was not charged.*do not pay again/);
+  assert.equal(stripe.charges, 0);
 });
 
 test("a declined card: the answer says how to try another card, and that works", async () => {
