@@ -380,10 +380,21 @@ export function getProductsByCategory(category: string): SimpleProduct[] {
  * be able to price and sell the machine-payable sticker even though the
  * storefront never lists it. Archived products resolve only with
  * `includeArchived`, for orders placed before they came off the shop.
+ *
+ * With `anyCapitals`, a handle written in other capitals (A-OK-Cap, as an address typed from a post or
+ * a photo often is) finds the product too; the product page then moves the address to the catalog's
+ * own handle. Handles are unique whatever the capitals (tests/product-address-capitals.test.ts), so
+ * the match is never ambiguous.
  */
-export function getProductByHandle(handle: string, options: { includeArchived?: boolean } = {}): SimpleProduct | null {
+export function getProductByHandle(
+  handle: string,
+  options: { includeArchived?: boolean; anyCapitals?: boolean } = {}
+): SimpleProduct | null {
   const products = options.includeArchived ? loadMappedProducts() : loadLiveProducts();
-  return products.find((product) => product.handle === handle) || null;
+  const exact = products.find((product) => product.handle === handle);
+  if (exact || !options.anyCapitals) return exact ?? null;
+  const lower = handle.toLowerCase();
+  return products.find((product) => product.handle.toLowerCase() === lower) ?? null;
 }
 
 /**

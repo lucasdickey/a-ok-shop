@@ -185,6 +185,11 @@ export function normaliseCountry(value: unknown): string | null {
   return /^[A-Z]{2}$/.test(code) ? code : null;
 }
 
+/** For a visitor in Canada, where a bare "$" reads as Canadian dollars: checkout charges US dollars. Null elsewhere. */
+export function dollarsNote(country: string | null | undefined): string | null {
+  return normaliseCountry(country) === "CA" ? "Prices are in US dollars." : null;
+}
+
 /**
  * Whether we ship to a country: anywhere we ship, or, given a cart's own list, there.
  * Null when the country is unknown.

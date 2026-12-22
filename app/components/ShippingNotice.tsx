@@ -4,11 +4,13 @@ import { useEffect, useState } from 'react';
 import {
   SHIPPING_COUNTRIES,
   SHIPPING_REGION,
+  dollarsNote,
   normaliseCountry,
   regionName,
   shipsTo,
 } from '@/app/lib/shipping';
 import { openEuropeCountries } from '@/app/lib/europe';
+import { canadaSizesNote, type SoldSizes } from '@/app/lib/us-only';
 
 /*
  * Where we ship, said before checkout rather than on Stripe's address form. Visitors
@@ -68,6 +70,15 @@ export function useVisitorCountry(): string | null {
   return useVisitorCountryLookup().country;
 }
 
+/**
+ * Beside a size menu, for a visitor in Canada: the sizes of this product that ship there in some colors only
+ * (app/lib/us-only.ts). Nothing for anyone else, or where every size goes where its color goes.
+ */
+export function CanadaSizesNote({ product, className }: { product: SoldSizes; className: string }) {
+  const note = useVisitorCountry() === 'CA' ? canadaSizesNote([product]) : '';
+  return note ? <p className={className}>{note}</p> : null;
+}
+
 export default function ShippingNotice({
   detail,
   className = '',
@@ -86,6 +97,7 @@ export default function ShippingNotice({
   limit?: string;
 }) {
   const country = useVisitorCountry();
+  const dollars = dollarsNote(country);
   const everywhere = SHIPPING_COUNTRIES.every((code) => countries.includes(code));
   const home = everywhere ? SHIPPING_REGION : regionName(countries);
   // "the US and Canada, and Norway", or "the US and Norway" for a color that can't go to Canada.
@@ -102,7 +114,7 @@ export default function ShippingNotice({
   return (
     <div className={className}>
       <p className="micro text-[10px] text-dark-light">
-        Ships to {everywhere || alsoTo.length > 0 ? region : `${region} only`}.{detail ? ` ${detail}` : ''}
+        Ships to {everywhere || alsoTo.length > 0 ? region : `${region} only`}.{detail ? ` ${detail}` : ''}{dollars ? ` ${dollars}` : ''}
       </p>
       {limit && <p className="mt-1 text-xs text-dark-light">{limit}</p>}
       {elsewhere && (

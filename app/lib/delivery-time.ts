@@ -37,6 +37,9 @@ import {
 /** Printful's fastest published time, in business days with printing included (read 8 December 2026). */
 export const FASTEST_BUSINESS_DAYS: Readonly<Record<ShippingCountry, number>> = { US: 7, CA: 6 };
 
+/** What a business day is, for the shipping page: said once, beside the times that count them. */
+export const BUSINESS_DAYS_LINE = "Business days are Monday to Friday, not counting public holidays.";
+
 /** "within 1-2 business days", or null when orders reach Printful the moment they are paid. */
 export function placingWait(placingDays: number = PLACING_BUSINESS_DAYS): string | null {
   if (placingDays <= 0) return null;

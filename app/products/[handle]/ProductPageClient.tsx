@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import ProductPhoto from '@/app/components/ProductPhoto';
 import { productPagePhotoFit, productPagePhotoSizes } from '@/app/lib/product-photo';
 import AddToCartButton from '@/app/components/product/AddToCartButton';
-import ShippingNotice from '@/app/components/ShippingNotice';
+import ShippingNotice, { CanadaSizesNote } from '@/app/components/ShippingNotice';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyColors, usOnlyPlace } from '@/app/lib/us-only';
 import { europeCountriesFor, openEuropeCountries } from '@/app/lib/europe';
@@ -17,7 +17,7 @@ import type { SizeChart as SizeChartData } from '@/app/lib/size-charts';
 import { productShippingLine } from '@/app/lib/free-shipping';
 import { regionName, shipsNothing } from '@/app/lib/shipping';
 import { cartLineFor, optionOf } from '@/app/lib/cart-line';
-import { choiceStorage, saveChoice, savedChoice } from '@/app/lib/product-choice';
+import { choiceStorage, saveChoice, savedChoice, searchWithChoice } from '@/app/lib/product-choice';
 import { withDetailsHeading } from '@/app/lib/description-heading';
 import { AGENT_ONLY_NOTICE, isAgentOnly } from '@/app/lib/agent-only';
 
@@ -28,6 +28,8 @@ type ProductImage = {
   height?: number;
   color?: string;
   presentation?: 'chest-detail';
+  /** What the caption adds for a photo an image model made (aiPhotoCaption, app/lib/press.ts); null for any other. */
+  aiCaption?: string | null;
 };
 
 // Client component for size selection
@@ -265,6 +267,14 @@ export function ProductDetails({
   useEffect(() => {
     if (choiceRestored) saveChoice(choiceStorage(), product.handle, { color: selectedColor, size: chosenSize });
   }, [choiceRestored, product.handle, selectedColor, chosenSize]);
+  // An address that names the colour or size (?color=Black from a shop tile) follows the pick, so a
+  // reload or a shared link opens on it. Replaced, not added: Back still leaves the page in one step.
+  useEffect(() => {
+    const search = searchWithChoice(window.location.search, { color: selectedColor, size: chosenSize });
+    if (search !== null) {
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${search}${window.location.hash}`);
+    }
+  }, [selectedColor, chosenSize]);
 
   // The cart line (app/lib/cart-line.ts, shared with the gift guide's Add buttons): the variant is
   // picked by color, preferring the one carrying the chosen size, as checkout does.
@@ -338,7 +348,7 @@ export function ProductDetails({
           {expressFor([product.handle]) && (
             <p className="mt-1 text-xs text-dark-light">{expressShortLine()}</p>
           )}
-          {/* Sets (app/lib/sets.ts): this item with a second tee, or a tee with the cap, 10% off both. */}
+          {/* Sets (app/lib/sets.ts): two tees, the same or different, or a tee with the cap, 10% off both. */}
           {setLine && <p className="mt-1 text-xs text-dark-light">{setLine}</p>}
           {/* Each open European country's charge and time; nothing while every country is closed. */}
           {alsoTo.map((country) => (
@@ -373,6 +383,15 @@ export function ProductDetails({
           variants={variants}
           onSizeSelect={handleSizeSelect}
           value={chosenSize}
+        />
+      )}
+      {isClothingItem && hasSizeOptions && (
+        <CanadaSizesNote
+          product={{
+            handle: product.handle,
+            sizesByColor: Object.fromEntries((colorOptions ?? []).map((color) => [color, sizesIn(color)])),
+          }}
+          className="mt-2 text-sm"
         />
       )}
       {/* A product that takes no size, like the cap, says so where the size picker would be; a download doesn't. */}
@@ -575,9 +594,10 @@ export function ProductPageContent({
               sizes={productPagePhotoSizes({ closeUp: selectedFit === 'close-up', contained: selectedFit === 'contain', photo: selectedImage })}
             />
           </div>
-          <p className="micro" aria-live="polite">
-            {selectedImage?.alt || product.title}
-          </p>
+          <div aria-live="polite">
+            <p className="micro">{selectedImage?.alt || product.title}</p>
+            {selectedImage?.aiCaption && <p className="mt-1 text-sm">{selectedImage.aiCaption}</p>}
+          </div>
 
           {images.length > 1 && (
             <div className="grid grid-cols-4 gap-3">

@@ -61,6 +61,14 @@ export function isAiMadePhoto(photo: { altText?: string | null }): boolean {
   return /, (worn by a model|[^,]* on a model)$/.test(photo.altText ?? "");
 }
 
+/**
+ * What a product page says under a photo an image model made, or null for any other. Not "made by an image model"
+ * there: right after the caption's "worn by a model", readers stopped at the second "model".
+ */
+export function aiPhotoCaption(photo: { altText?: string | null }): string | null {
+  return isAiMadePhoto(photo) ? "AI-made picture. The person isn't real." : null;
+}
+
 /** The note under a shirt's full-size photo links saying which are AI-made, or null when none is. */
 export function pressAiPhotoNote(product: SimpleProduct): string | null {
   const edges = product.images.edges;

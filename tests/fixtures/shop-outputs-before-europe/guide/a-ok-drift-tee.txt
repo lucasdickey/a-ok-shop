@@ -7,7 +7,7 @@
 - Yellow comes in S, M, L, XL, 2XL only (XS not available in Yellow right now)
 - White comes in S, M, L, XL, 2XL only (XS not available in White right now)
 - Web page: https://a-ok.ai/products/a-ok-drift-tee
-- Ships to: the US and Canada, in every color
+- Ships to: the US and Canada, in every color, except that size XS ships to the US only
 
 The A-OK ape sits cross-legged on a full-size keyboard, eyes wide and mouth open, finding out the world has moved on since his training data. Data drift in one picture: same weights, new inputs. The red, black and cream artwork runs about 11 inches across the chest of a unisex Bella + Canvas 3001 tee, regular fit, in Red, Yellow, Green or White.
 

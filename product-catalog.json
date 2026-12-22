@@ -40715,6 +40715,26 @@
                   "height": 1402,
                   "color": "Black"
                 }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000001203",
+                  "url": "/images/products/a-ok-off-by-one-tee-white-print-close-up.webp",
+                  "altText": "Drawn mockup of the White A-OK Off By One Tee's print up close, not a photo: the bare-headed first ape over OFF BY ONE, then apes in A-OK caps",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000001204",
+                  "url": "/images/products/a-ok-off-by-one-tee-black-print-close-up.webp",
+                  "altText": "Drawn mockup of the Black A-OK Off By One Tee's print up close, not a photo: the bare-headed first ape over OFF BY ONE, then apes in A-OK caps",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
               }
             ]
           },
