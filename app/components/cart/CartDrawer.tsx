@@ -8,6 +8,7 @@ import { MAX_QUANTITY_PER_ITEM, useCart } from './CartProvider';
 import { CLOTHING_SIZES } from '@/app/lib/sizes';
 import { linePriceText } from '@/app/lib/cart-line';
 import { cartSetLine } from '@/app/lib/sets';
+import { returnsLines } from '@/app/lib/returns';
 import { getAnalyticsId, track } from '@/app/lib/analytics';
 import { getSourceTag } from '@/app/lib/source-tag';
 import ShippingNotice, { loadVisitorCountry } from '@/app/components/ShippingNotice';
@@ -51,6 +52,7 @@ export default function CartDrawer() {
   // express, free-shipping lines or Christmas dates, and the lines that remain leave them out.
   const downloadsOnly = cartShipsNothing(cart.map((item) => cartLineHandle(item)));
   const shippedLines = cart.filter((item) => !isDownloadHandle(cartLineHandle(item)));
+  const returns = returnsLines({ sized: shippedLines.some((item) => item.size) });
   // Whether this cart can go express: not with the cap or the Operator Turnaround hoodie in it.
   const cartExpress = expressFor(cart.map((item) => cartLineHandle(item)));
   // The shopper's Express choice. Stripe's page can't offer a rate to the US alone, so it is made here,
@@ -572,6 +574,12 @@ export default function CartDrawer() {
                     <dd className="font-mono">{formatCents(totals.totalCents)}</dd>
                   </div>
                 </dl>
+              )}
+              {/* The return rule, for lines added without a product page's size box in view (the gift guide, a pick). */}
+              {!downloadsOnly && (
+                <p className="mt-2 text-xs">
+                  {returns.rule} {returns.refund}
+                </p>
               )}
               <div className="mt-3">
                 {/* aria-disabled rather than disabled, so focus stays on the button while it works. */}

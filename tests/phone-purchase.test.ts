@@ -146,7 +146,7 @@ test("the product page shows the fit note and the chart beside the size picker",
 test("the bar at the bottom shows the chosen size in its own box, the same state as the page's picker", () => {
   const bar = read("app/components/product/AddToCartButton.tsx");
   const pinned = bar.slice(bar.indexOf("{showPinnedBar && ("));
-  assert.match(pinned, /<select\s+value=\{sizePicker\.value \?\? ''\}/);
+  assert.match(pinned, /<select\s+value=\{sizePicker\.value\}/);
   assert.match(pinned, /sizePicker\.onChange\(e\.target\.value\)/);
   // 16px text, so an iPhone doesn't zoom the page when the box is tapped.
   assert.match(pinned, /font-mono text-base font-bold/);
