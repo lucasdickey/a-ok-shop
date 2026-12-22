@@ -30,6 +30,8 @@ type ProductImage = {
   presentation?: 'chest-detail';
   /** What the caption adds for a photo an image model made (aiPhotoCaption, app/lib/press.ts); null for any other. */
   aiCaption?: string | null;
+  /** What the caption adds for a photo that shows the print clearly too wide (app/lib/print-size-note.ts); null for any other. */
+  printSizeNote?: string | null;
 };
 
 // Client component for size selection
@@ -597,6 +599,7 @@ export function ProductPageContent({
           <div aria-live="polite">
             <p className="micro">{selectedImage?.alt || product.title}</p>
             {selectedImage?.aiCaption && <p className="mt-1 text-sm">{selectedImage.aiCaption}</p>}
+            {selectedImage?.printSizeNote && <p className="mt-1 text-sm">{selectedImage.printSizeNote}</p>}
           </div>
 
           {images.length > 1 && (
