@@ -4,6 +4,7 @@
 // Stripe is a stand-in, and the order store's Redis a local server that never answers.
 import { after, beforeEach, mock, test } from "node:test";
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { createServer, type Socket } from "node:net";
 import type { AddressInfo } from "node:net";
 import { NextRequest } from "next/server";
@@ -26,22 +27,26 @@ const DAY = 24 * HOUR;
 type Payment = { id: string; status: string; amount: number; currency: string; created: number; metadata: Record<string, string> };
 type Listed = { created?: { gte?: number } };
 const payments: Payment[] = [];
-const keys = new Map<string, { params: string; at: number; payment: Payment }>();
+const keys = new Map<string, { params: string; at: number; payment: Payment; error?: Error }>();
 let recordAnswers = true;
 let searchAnswers = true;
 let loseNextAnswer = false;
+let failNextAnswer = false;
+let chargeLimits: { timeout?: number; maxNetworkRetries?: number } = {};
 
 const typed = (message: string, type: string) => Object.assign(new Error(message), { type });
 const stripe = {
   paymentIntents: {
     create: async (
       params: { amount: number; metadata: Record<string, string>; shared_payment_granted_token: string },
-      { idempotencyKey }: { idempotencyKey: string }
+      { idempotencyKey, ...limits }: { idempotencyKey: string; timeout?: number; maxNetworkRetries?: number }
     ) => {
+      chargeLimits = limits;
       const sent = JSON.stringify(params);
       const seen = keys.get(idempotencyKey);
       if (seen && Date.now() - seen.at < DAY) {
         if (seen.params !== sent) throw typed("Other parameters", "StripeIdempotencyError");
+        if (seen.error) throw seen.error;
         return seen.payment;
       }
       if (params.shared_payment_granted_token.startsWith("spt_declined")) throw typed("Your card was declined", "StripeCardError");
@@ -55,6 +60,11 @@ const stripe = {
       };
       payments.push(payment);
       keys.set(idempotencyKey, { params: sent, at: Date.now(), payment });
+      if (failNextAnswer) {
+        // Stripe gives a repeat its first answer again, an error of its own included.
+        failNextAnswer = false;
+        throw (keys.get(idempotencyKey)!.error = typed("Something went wrong on Stripe's end", "StripeAPIError"));
+      }
       if (loseNextAnswer) {
         loseNextAnswer = false;
         throw typed("An error occurred with our connection to Stripe.", "StripeConnectionError");
@@ -99,7 +109,7 @@ beforeEach(() => {
   payments.length = 0;
   keys.clear();
   recordAnswers = searchAnswers = true;
-  loseNextAnswer = false;
+  loseNextAnswer = failNextAnswer = false;
   delete process.env.REDIS_URL;
   process.env.STRIPE_SECRET_KEY = "sk_test_paid_order";
   process.env.STRIPE_NETWORK_ID = "profile_test_paid_order";
@@ -118,21 +128,21 @@ const order = {
   shipping: { name: "Test Buyer", address: { line1: "1 Test St", city: "Portland", state: "OR", postal_code: "97201", country: "US" } },
 };
 
-async function send(credential?: { challenge?: unknown; spt: string }) {
+async function send(credential?: { challenge?: unknown; spt: string }, sent: object = order) {
   const authorization =
     credential && `Payment ${Buffer.from(JSON.stringify({ challenge: credential.challenge, payload: { spt: credential.spt } })).toString("base64url")}`;
   return (await route).POST(
     new NextRequest("https://a-ok.ai/api/mpp/purchase", {
       method: "POST",
       headers: { "content-type": "application/json", ...(authorization ? { authorization } : {}) },
-      body: JSON.stringify(order),
+      body: JSON.stringify(sent),
     })
   );
 }
 
 /** The payment request of a 402, whole, as the protocol has the agent echo it. */
-async function paymentRequest(): Promise<Record<string, string>> {
-  const response = await send();
+async function paymentRequest(sent?: object): Promise<Record<string, string>> {
+  const response = await send(undefined, sent);
   assert.equal(response.status, 402);
   return Object.fromEntries(Array.from(response.headers.get("WWW-Authenticate")!.matchAll(/(\w+)="([^"]*)"/g), (m) => [m[1], m[2]]));
 }
@@ -154,7 +164,17 @@ function clockAt(t: { mock: typeof mock }) {
   return (ms: number) => void (passed = ms);
 }
 
-/** The two ways to send a payment request back, other than whole: its id alone, or nothing. */
+/** Raises the tee's price for the rest of the test. */
+function raisePrice(t: { after: (fn: () => void) => void }) {
+  const prices = teeVariants.map((variant) => variant.price.amount);
+  t.after(() => teeVariants.forEach((variant, i) => (variant.price.amount = prices[i])));
+  teeVariants.forEach((variant) => (variant.price.amount = String(parseFloat(variant.price.amount) + 3)));
+}
+
+/**
+ * The two ways to send a payment request back, other than whole: its id alone, or nothing. This id
+ * doesn't say when it was issued, like the first ones the shop issued.
+ */
 const ID_ONLY = "request_1";
 const NO_ID = undefined;
 
@@ -276,9 +296,7 @@ test("a paid order is found by the total it was paid at, whatever the price is n
   const later = clockAt(t);
   const challenge = await paymentRequest();
   assert.equal((await send({ challenge, spt: "spt_a" })).status, 200);
-  const prices = teeVariants.map((variant) => variant.price.amount);
-  t.after(() => teeVariants.forEach((variant, i) => (variant.price.amount = prices[i])));
-  teeVariants.forEach((variant) => (variant.price.amount = String(parseFloat(variant.price.amount) + 3)));
+  raisePrice(t);
   for (const ms of [5 * MINUTE, 2 * HOUR]) {
     later(ms);
     await assertSameOrder(await send({ challenge, spt: "spt_a" }));
@@ -343,4 +361,150 @@ test("an order store that never answers holds up neither the lookup, the save no
   assert.equal(await getOrder("mpp_1"), null);
   await assert.rejects(saveOrder({ orderId: "mpp_1" } as Parameters<typeof saveOrder>[0]));
   assert.ok(performance.now() - started < 10_000, "each step within its limit");
+});
+
+test("two buyers of the same thing in the same second each get their own payment request and order", async (t) => {
+  clockAt(t);
+  const variant = getProductByHandle("a-ok-machine-payable-sticker")!.variants.edges[0].node;
+  const sticker = { items: [{ handle: "a-ok-machine-payable-sticker", variantId: variant.id, quantity: 1 }] };
+  for (const echo of [(whole: Record<string, string>): unknown => whole, ({ id }: Record<string, string>): unknown => ({ id })]) {
+    payments.length = 0;
+    const [first, second] = [await paymentRequest(sticker), await paymentRequest(sticker)];
+    assert.notEqual(first.id, second.id);
+    assert.deepEqual({ ...first, id: "" }, { ...second, id: "" }, "nothing but the id differs, as wallets expect");
+    for (const [i, challenge] of Array.from([first, second].entries())) {
+      const body = await (await send({ challenge: echo(challenge), spt: `spt_${i}` }, sticker)).json();
+      assert.equal(body.paymentId, `pi_${i + 1}`);
+      assert.equal(body.repeat, undefined);
+    }
+  }
+});
+
+test("a payment request in the first form, its id only a signature, still pays, once", async (t) => {
+  const later = clockAt(t);
+  const { realm, method, intent, request, expires } = await paymentRequest();
+  const key = createHmac("sha256", process.env.STRIPE_SECRET_KEY!).update("mpp-challenge-signing").digest();
+  const id = createHmac("sha256", key).update([realm, method, intent, request, expires, "", ""].join("|")).digest("base64url");
+  const challenge = { id, realm, method, intent, request, expires };
+  assert.equal((await send({ challenge, spt: "spt_a" })).status, 200);
+  raisePrice(t);
+  for (const ms of [5 * MINUTE, 31 * MINUTE, 2 * DAY]) {
+    later(ms);
+    await assertSameOrder(await send({ challenge, spt: "spt_b" }));
+  }
+});
+
+test("while Stripe's record can't be read, an id issued within the day still pays, once", async (t) => {
+  for (const hours of [0, 1, 22]) {
+    payments.length = 0;
+    keys.clear();
+    recordAnswers = true;
+    const later = clockAt(t);
+    const { id } = await paymentRequest();
+    recordAnswers = false;
+    later(hours * HOUR);
+    const paid = await send({ challenge: { id }, spt: "spt_a" });
+    assert.equal(paid.status, 200);
+    // The same try again gets the same payment. One with a new token waits until the record can be read.
+    assert.equal((await (await send({ challenge: { id }, spt: "spt_a" })).json()).paymentId, "pi_1");
+    assert.equal((await send({ challenge: { id }, spt: "spt_b" })).status, 503);
+    // Once Stripe may have forgotten the first try, its record decides again.
+    later(hours * HOUR + 25 * HOUR);
+    assert.equal((await send({ challenge: { id }, spt: "spt_a" })).status, 503);
+    recordAnswers = true;
+    await assertSameOrder(await send({ challenge: { id }, spt: "spt_a" }));
+    t.mock.restoreAll();
+  }
+});
+
+test("a paid order asked for with only its payment request's id is found after a price change", async (t) => {
+  const later = clockAt(t);
+  const { id } = await paymentRequest();
+  assert.equal((await send({ challenge: { id }, spt: "spt_a" })).status, 200);
+  const paidCents = payments[0].amount;
+  raisePrice(t);
+  for (const ms of [0, 5 * MINUTE, 2 * HOUR, 2 * DAY, 40 * DAY]) {
+    later(ms);
+    for (const search of [true, false]) {
+      searchAnswers = search;
+      for (const spt of ["spt_a", "spt_b"]) {
+        const response = await send({ challenge: { id }, spt });
+        assert.equal((await response.clone().json()).amount, paidCents / 100, "the total that was paid");
+        await assertSameOrder(response);
+      }
+    }
+  }
+  // While the record can't be read, the answer is to wait.
+  recordAnswers = false;
+  for (const ms of [5 * MINUTE, 2 * DAY]) {
+    later(ms);
+    assert.equal((await send({ challenge: { id }, spt: "spt_a" })).status, 503);
+  }
+  assert.equal(payments.length, 1);
+  // A payment request that was never paid is paid at today's total.
+  recordAnswers = searchAnswers = true;
+  const unpaid = await paymentRequest();
+  raisePrice(t);
+  assert.equal((await send({ challenge: { id: unpaid.id }, spt: "spt_c" })).status, 200);
+  assert.equal(payments[1].amount, paidCents + 600);
+});
+
+test("a payment that Stripe made but answered with an error is found by its payment request's id", async (t) => {
+  const later = clockAt(t);
+  const { id } = await paymentRequest();
+  failNextAnswer = true;
+  assert.equal((await send({ challenge: { id }, spt: "spt_a" })).status, 503);
+  for (const ms of [MINUTE, 5 * HOUR]) {
+    later(ms);
+    await assertSameOrder(await send({ challenge: { id }, spt: "spt_a" }));
+  }
+});
+
+test("without the search, a repeat with an id that claims a later or a much earlier time is still found", async (t) => {
+  for (const days of [10, -400]) {
+    payments.length = 0;
+    keys.clear();
+    const later = clockAt(t);
+    const id = `${Math.floor((Date.now() + days * DAY) / 1000)}.${"a".repeat(12)}.${"b".repeat(43)}`;
+    searchAnswers = false;
+    assert.equal((await send({ challenge: { id }, spt: "spt_a" })).status, 200);
+    later(2 * DAY);
+    await assertSameOrder(await send({ challenge: { id }, spt: "spt_a" }));
+    t.mock.restoreAll();
+  }
+});
+
+test("the charge's time limits leave room within the route's own", async () => {
+  assert.equal((await send({ challenge: ID_ONLY, spt: "spt_a" })).status, 200);
+  const { maxDuration } = await route;
+  // Three tries, up to 5 seconds apart, or 80 seconds and a last try; the record takes about 30 at most, twice.
+  const charge = Math.max((chargeLimits.timeout! / 1000 + 5) * (chargeLimits.maxNetworkRetries! + 1), 80 + 1 + chargeLimits.timeout! / 1000);
+  assert.ok(charge + 2 * 30 + 3 < maxDuration, `${charge} s for the charge, ${maxDuration} s in all`);
+});
+
+test("a charge that Stripe is still working on is waited for, up to 80 seconds; another request's is not", async (t) => {
+  const inUse = () => Object.assign(typed("Key in use", "StripeInvalidRequestError"), { statusCode: 409, code: "idempotency_key_in_use" });
+  const real = stripe.paymentIntents.create;
+  // performance.now() is what the wait is measured with; each try here takes `took` seconds.
+  const run = async (took: number[], answersAt: number) => {
+    let passed = 0;
+    let tries = 0;
+    t.mock.method(performance, "now", () => passed * 1000);
+    t.mock.method(globalThis, "setTimeout", (fn: () => void) => void queueMicrotask(fn));
+    t.mock.method(stripe.paymentIntents, "create", async (...args: Parameters<typeof real>) => {
+      passed += took[Math.min(tries++, took.length - 1)];
+      if (passed < answersAt) throw inUse();
+      return real(...args);
+    });
+    const response = await send({ challenge: await paymentRequest(), spt: "spt_a" });
+    t.mock.restoreAll();
+    return { status: response.status, tries, passed };
+  };
+  assert.equal((await run([32, 2], 45)).status, 200, "answered after 45 seconds");
+  assert.equal(payments.length, 1);
+  const never = await run([32, 2], Infinity);
+  assert.equal(never.status, 409);
+  assert.ok(never.passed > 80 && never.passed < 85, `gave up after ${never.passed} s`);
+  assert.deepEqual(await run([1], Infinity), { status: 409, tries: 1, passed: 1 }, "another request is charging: answered at once");
+  assert.equal(payments.length, 1);
 });
