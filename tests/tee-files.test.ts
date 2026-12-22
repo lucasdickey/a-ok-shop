@@ -85,7 +85,7 @@ describe("comparing a copy with its own file, pixel by pixel", () => {
   };
 
   it("finds nothing wrong with the piece as cut", () => {
-    assert.deepEqual([...copy.rgba.subarray(mark, mark + 4)], [200, 30, 30, 200]);
+    assert.deepEqual(Array.from(copy.rgba.subarray(mark, mark + 4)), [200, 30, 30, 200]);
     assert.deepEqual(compare(file, copy), []);
   });
 

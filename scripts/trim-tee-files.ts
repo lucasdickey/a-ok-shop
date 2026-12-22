@@ -128,8 +128,8 @@ export function sizedInInches(png: Buffer, width: number): Buffer {
   out.writeUInt32BE(perMetre, at + 8);
   // The chunk's checksum: PNG's CRC-32, over its name and its 9 bytes.
   let crc = 0xffffffff;
-  for (const byte of out.subarray(at, at + 13)) {
-    crc ^= byte;
+  for (let i = at; i < at + 13; i++) {
+    crc ^= out[i];
     for (let bit = 0; bit < 8; bit++) crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
   }
   out.writeUInt32BE((crc ^ 0xffffffff) >>> 0, at + 13);
