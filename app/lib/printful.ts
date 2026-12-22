@@ -16,9 +16,8 @@ import { teePrint } from "@/app/lib/tee-print";
  * colour; Printful fetches the file from a signed link to the private print-files archive
  * (app/api/printful/print-file). All-over prints are sent as a Printful product template instead,
  * and art that lives only in the owner's Printful file library as that file's id (`libraryFile`).
- * A tee's front file goes with its size and place (app/lib/tee-print.ts), as it is larger than Printful's
- * print area. If Printful refuses that, the order goes to the owner by hand like any other refusal, and
- * the email gives the size to set.
+ * For a tee's front, the file sent is a 12 x 16 inch copy of the catalog's, with the size that fills
+ * Printful's print area (app/lib/tee-print.ts).
  * A design printed on the back as well (`backFiles`) sends that colour's back file as the "back"
  * placement beside the front one.
  * Embroidered caps send their file as the "embroidery_front" placement, with the design's thread
@@ -217,8 +216,8 @@ export type PrintfulItemFile =
   | {
       type: string;
       url: string;
-      /** Absent: Printful fits the file to its area. Given for a tee, whose file's empty margins reach past the area. */
-      position?: PrintfulLibraryFile["position"] & { limit_to_print_area: false };
+      /** Absent: Printful fits the file to its area. Given for a tee, whose file fills the area exactly. */
+      position?: PrintfulLibraryFile["position"] & { limit_to_print_area: true };
     }
   | { type: string; id: number; position: PrintfulLibraryFile["position"] & { limit_to_print_area: true } };
 
@@ -374,12 +373,11 @@ function printfulItem(
   const path = design.files[color];
   if (!path) return { reason: `${label}: no print file on record for ${color}` };
   if (!isPrintFilePath(path)) return { reason: `${label}: the print file path ${path} isn't in the archive's merch folder` };
-  const url = printFileUrl(path, settings);
-  if (!url) return { reason: "Print files can't be reached: set PRINT_FILES_GITHUB_TOKEN (or PRINTFUL_FILE_BASE_URL)" };
-  // With limit_to_print_area true, Printful refuses a file that reaches past its area ("Invalid position").
   const tee = design.placement === "front" ? teePrint(path) : null;
+  const url = printFileUrl(tee?.path ?? path, settings);
+  if (!url) return { reason: "Print files can't be reached: set PRINT_FILES_GITHUB_TOKEN (or PRINTFUL_FILE_BASE_URL)" };
   const files: PrintfulItemFile[] = [
-    { type: design.placement, url, ...(tee ? { position: { ...tee.position, limit_to_print_area: false as const } } : {}) },
+    { type: design.placement, url, ...(tee ? { position: { ...tee.position, limit_to_print_area: true as const } } : {}) },
   ];
 
   // A design printed on the back too: that colour's back file, or the whole line goes by hand.
