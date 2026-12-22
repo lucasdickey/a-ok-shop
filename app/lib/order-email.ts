@@ -109,7 +109,7 @@ function sections(order: Order, env: Env): Section[] {
     {
       heading: "Good to know",
       paragraphs: [
-        "Each piece is made for you, so we can't change or cancel an order once it's paid.",
+        "Each piece is made for you, so we don't change or cancel an order once it's paid.",
         `If something arrives damaged or wrong, see our Return Policy: ${SITE_URL}/returns`,
         `Questions? Reply to this email, or write to ${SITE_CONTACT_EMAIL} from the address you ordered with. No order number needed.`,
       ],

@@ -415,7 +415,7 @@ Stripe, which takes our payments, emails your receipt. It comes from The APES ON
 
 GOOD TO KNOW
 
-Each piece is made for you, so we can't change or cancel an order once it's paid.
+Each piece is made for you, so we don't change or cancel an order once it's paid.
 
 If something arrives damaged or wrong, see our Return Policy: https://a-ok.ai/returns
 
