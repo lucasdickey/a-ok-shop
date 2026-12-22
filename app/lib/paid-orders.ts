@@ -553,7 +553,7 @@ export function printFilesDetail(result: FulfilmentResult, retryUntil: Date, now
 }
 
 const PRINT_FILES_INTRO =
-  "Use the file named for each item, from the print-files archive's main branch (sign in to GitHub to open the links), never an older copy on your computer or in Printful's file library. Each file fills its whole print area, as in the shop's automatic orders, so there is no size to set: the art's size and place are drawn into the file.";
+  "Use the file named for each item, from the print-files archive's main branch (sign in to GitHub to open the links), never an older copy on your computer or in Printful's file library, unless the item's line says its file is there. Where a line gives a size, set the file to that size and place. Every other file fills its whole print area, as in the shop's automatic orders: the art's size and place are drawn into the file.";
 
 const PRINT_FILES_SHORT_INTRO =
   "Printful's order already holds each item's print file from the archive's main branch. If you change a file there, use these:";
