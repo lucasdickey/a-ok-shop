@@ -170,7 +170,7 @@ ${tell.map((line) => `- ${line}`).join("\n")}
 
 ## More
 
-- [OpenAPI description](${SITE_URL}/.well-known/openapi.json) and [Agentic Commerce Protocol manifest](${SITE_URL}/.well-known/acp.json)
+- [OpenAPI description](${SITE_URL}/.well-known/openapi.json) and [checkout manifest](${SITE_URL}/.well-known/acp.json)
 - The page for people: ${SITE_URL}${AGENTS_PAGE_PATH}
 `;
 }
