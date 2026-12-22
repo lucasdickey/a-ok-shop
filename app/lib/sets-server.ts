@@ -53,8 +53,8 @@ export function productSetLineFor(product: SimpleProduct): string | null {
 }
 
 /**
- * What sets cost, for the pages AI assistants read (/agents.md, /llms.txt, /catalog.txt), so an
- * assistant that adds up prices itself gets checkout's total. The example is two of the cheapest set
+ * What sets cost, for the shipping and agents pages and the pages AI assistants read (/agents.md, /llms.txt,
+ * /catalog.txt), so a person or an assistant that adds up prices gets checkout's total. The example is two of the cheapest set
  * tee. A tee that goes in no set is named, and the line is null while no tee goes in one.
  */
 export function agentSetLine(): string | null {
@@ -66,7 +66,8 @@ export function agentSetLine(): string | null {
   if (teeCents.length === 0) return null;
   const unitCents = Math.min(...teeCents);
   const pairCents = 2 * unitCents - setSaving([{ kind: "tee", unitCents, quantity: 2 }]).cents;
-  const pairs = Object.values(kinds).includes("cap") ? "Two tees in one order, or a tee and the cap," : "Two tees in one order";
+  const twoTees = "Two tees in one order (the same design or two different ones)";
+  const pairs = Object.values(kinds).includes("cap") ? `${twoTees}, or a tee and the cap,` : twoTees;
   const others = getProductsByCategory("t-shirts").filter((product) => !kinds[product.handle]);
   return [
     `${pairs} cost ${SET_PERCENT_OFF}% less each, taken off at checkout: two ${formatCents(unitCents)} tees come to ${formatCents(pairCents)}.`,

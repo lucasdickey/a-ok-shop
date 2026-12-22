@@ -5,7 +5,7 @@ import { BUILDERS_PAGE_URL, testItem } from "@/app/lib/agent-builders-page";
 import { noReturnsPolicyJsonLd } from "@/app/lib/site-jsonld";
 import { EXPRESS_COUNTRY, EXPRESS_SHIPPING_CENTS, FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_COUNTRIES, shipsNothing } from "@/app/lib/shipping";
 import { CLOTHING_SIZES, isClothing, showsOneSize, sizesInColor, sizesOnSale } from "@/app/lib/sizes";
-import { isUsOnly, usOnlyPlace, usOnlySizes } from "@/app/lib/us-only";
+import { canadaSizesNote, inWords, isUsOnly, sizesShortOfCanada, usOnlyPlace } from "@/app/lib/us-only";
 import { agentSetLine } from "@/app/lib/sets-server";
 import { withSourceTag } from "@/app/lib/source-tag";
 import {
@@ -121,32 +121,16 @@ function usOnlyWords(handle: string, colors: readonly string[]): string | null {
   return `${usOnly.join(" and ")} ${usOnly.length === 1 ? "ships" : "ship"} to ${usOnlyPlace()}`;
 }
 
-/** "Red", "Red and Navy", "Red, Navy and Green". */
-const inWords = (names: readonly string[]) =>
-  names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+/** A product's handle and the sizes on sale in each color, as the Canada rule reads them (app/lib/us-only.ts). */
+const soldSizes = (product: SimpleProduct) => ({ handle: product.handle, sizesByColor: describeProduct(product).sizesByColor });
 
 /**
- * Each size of these products that ships to the US only in some color whose other sizes reach Canada,
- * with the colors in which it does reach Canada, by the rule every checkout applies (app/lib/us-only.ts):
- * "size XS ships to Canada in Black only", or "size XS ships to the US only" when no color's does.
+ * Which sizes reach Canada in some colors only, for everything on sale, as a sentence with a space before it:
+ * " Size XS ships to Canada in Black only." or "". The assistants' pages and the shop's own pages both say it.
  */
-function sizesShortOfCanada(products: readonly SimpleProduct[]): string[] {
-  const facts = products.map((product) => ({ handle: product.handle, ...describeProduct(product) }));
-  return CLOTHING_SIZES.flatMap((size) => {
-    const sold = facts.flatMap(({ handle, colors, sizesByColor }) =>
-      colors.filter((color) => sizesByColor[color].includes(size)).map((color) => ({ handle, color }))
-    );
-    if (!sold.some(({ handle, color }) => usOnlySizes(handle, color, [size]).length > 0)) return [];
-    const toCanada = Array.from(new Set(sold.filter(({ handle, color }) => !isUsOnly(handle, color, size)).map(({ color }) => color)));
-    return [toCanada.length > 0 ? `size ${size} ships to Canada in ${inWords(toCanada)} only` : `size ${size} ships to ${usOnlyPlace()}`];
-  });
-}
-
-/** The same for everything on sale, as a sentence with a space before it: " Size XS ships to Canada in Black only." or "". */
 export function canadaSizesSentence(): string {
-  return sizesShortOfCanada(getAllProducts())
-    .map((words) => ` ${words[0].toUpperCase()}${words.slice(1)}.`)
-    .join("");
+  const note = canadaSizesNote(getAllProducts().map(soldSizes));
+  return note && ` ${note}`;
 }
 
 /**
@@ -439,7 +423,7 @@ function shipsToLine(product: SimpleProduct, colors: readonly string[]): string 
   if (colors.length === 0 ? isUsOnly(handle) : usOnly.length === colors.length) {
     return `- Ships to: ${usOnlyPlace()}${colors.length > 1 ? ", in every color" : ""} (${why})`;
   }
-  const sizes = inWords(sizesShortOfCanada([product]));
+  const sizes = inWords(sizesShortOfCanada([soldSizes(product)]));
   if (usOnly.length === 0) {
     return `- Ships to: the US and Canada${colors.length > 1 ? ", in every color" : ""}${sizes ? `, except that ${sizes}` : ""}`;
   }

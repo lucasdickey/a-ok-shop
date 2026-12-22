@@ -1,6 +1,7 @@
 import Link from "next/link";
 import MoreByTopic from "@/app/components/MoreByTopic";
 import ChristmasOrderBy from "@/app/components/ChristmasOrderBy";
+import { canadaSizesSentence } from "@/app/lib/agent-docs";
 import { formatCents } from "@/app/lib/free-shipping";
 import {
   GIFT_GUIDE_DESCRIPTION,
@@ -123,7 +124,8 @@ export default function GiftGuidePage() {
               We ship to {SHIPPING_REGION}.{" "}
               {openEuropeCountries().length === 0
                 ? "A few pieces ship to US addresses only, marked above."
-                : "A few pieces don't ship to Canada, marked above."}{" "}
+                : "A few pieces don't ship to Canada, marked above."}
+              {canadaSizesSentence()}{" "}
               Shipping is free
               from {formatCents(FREE_SHIPPING_THRESHOLD_CENTS)}, and a flat {formatCents(FLAT_SHIPPING_CENTS)} below
               that.{europeAlsoLines() ? ` ${europeAlsoLines()}` : ""}

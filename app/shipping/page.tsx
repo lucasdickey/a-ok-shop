@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { deliveryTime, europeAlsoLines, expressCostLine, expressDeliveryTime } from "@/app/lib/delivery-time";
+import { canadaSizesSentence } from "@/app/lib/agent-docs";
+import { BUSINESS_DAYS_LINE, deliveryTime, europeAlsoLines, expressCostLine, expressDeliveryTime } from "@/app/lib/delivery-time";
 import { openEuropeCountries } from "@/app/lib/europe";
 import { EXPRESS_PLACING_BUSINESS_DAYS, placingBusinessDays } from "@/app/lib/placing-days";
 import { formatCents } from "@/app/lib/free-shipping";
+import { agentSetLine } from "@/app/lib/sets-server";
 import { shareMetadata } from "@/app/lib/share";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
 
@@ -27,6 +29,7 @@ export const metadata = shareMetadata({
 
 export default function ShippingPage() {
   const europe = europeAlsoLines();
+  const sets = agentSetLine();
   const placingDays = placingBusinessDays();
   return (
     <div className="receipt-doc">
@@ -41,6 +44,7 @@ export default function ShippingPage() {
             {openEuropeCountries().length === 0
               ? "A few items and colors ship to US addresses only; their product pages say so, and checkout offers only the countries your cart can go to."
               : "A few items and colors don't ship to Canada; their product pages say so, and checkout offers only the countries your cart can go to."}
+            {canadaSizesSentence()}
             {europe ? ` ${europe}` : ""}
           </p>
         </section>
@@ -54,6 +58,7 @@ export default function ShippingPage() {
             </li>
             <li>Below that, standard shipping is a flat {formatCents(FLAT_SHIPPING_CENTS)} per order.</li>
             <li>{expressCostLine()}</li>
+            {sets && <li>{sets}</li>}
             <li>Prices and shipping are in US dollars, and the shipping charge shows at checkout before you pay.</li>
           </ul>
         </section>
@@ -63,8 +68,7 @@ export default function ShippingPage() {
           <p className="mb-4">Every piece is printed or embroidered for your order. {deliveryTime(placingDays)}</p>
           <p className="mb-4">{expressDeliveryTime(EXPRESS_PLACING_BUSINESS_DAYS)}</p>
           <p className="mb-4">
-            Business days are Monday to Friday. These times are our print partner&apos;s estimates, not
-            guarantees.
+            {BUSINESS_DAYS_LINE} These times are our print partner&apos;s estimates, not guarantees.
           </p>
         </section>
 
