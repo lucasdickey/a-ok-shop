@@ -122,9 +122,9 @@ export function setOfferLine(partner: SetKind): string {
  * ships free); the cap, and so a set with it, ships to the US only.
  */
 export function productSetLine(kind: SetKind, capOnSale: boolean): string {
-  if (kind === "cap") return `Set: this cap with any Bella + Canvas tee, ${SET_PERCENT_OFF}% off both. A set ships free.`;
+  if (kind === "cap") return `Set: this cap with any short-sleeve Bella + Canvas tee, ${SET_PERCENT_OFF}% off both. A set ships free.`;
   // "The same or different": shoppers took "another tee" to mean another design, and planned on full price for two of one.
-  const pairs = `any two Bella + Canvas tees, the same or different${capOnSale ? ", or this tee and the A-OK cap (US only)" : ""}`;
+  const pairs = `any two short-sleeve Bella + Canvas tees, the same or different${capOnSale ? ", or this tee and the A-OK cap (US only)" : ""}`;
   return `Set: ${pairs}: ${SET_PERCENT_OFF}% off both, taken off in your cart. A set ships free in the US and Canada.`;
 }
 
