@@ -173,6 +173,11 @@ function buildDocument() {
             },
             "404": { description: "No such product or variant. Nothing was charged. Sent without a Payment credential or dry_run, an order naming no product of the shop gets the sample 402 instead, naming the same refusal.", content: { "application/json": { schema: errorSchema } } },
             "409": { description: "This order is already being charged, or its payment request was used with other payment details.", content: { "application/json": { schema: errorSchema } } },
+            "429": {
+              description: "Too many checkouts were tried from your address in the last minute. This request charged nothing: wait the seconds given in Retry-After, then send the same request again, with the same payment request id. Dry runs aren't counted.",
+              headers: { "Retry-After": { description: "Seconds to wait.", schema: { type: "integer" } } },
+              content: { "application/json": { schema: errorSchema } },
+            },
           },
         },
       },

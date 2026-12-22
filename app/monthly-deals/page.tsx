@@ -6,6 +6,7 @@ import { useCart, CartItem } from "@/app/components/cart/CartProvider";
 import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE, monthlyDealVariantId } from "@/app/lib/monthly-deal";
 import { isUsOnly } from "@/app/lib/us-only";
 import { cartOfferField } from "@/app/lib/cap-offer";
+import { checkoutProblem } from "@/app/lib/checkout-message";
 import { getSourceTag } from "@/app/lib/source-tag";
 import ShippingNotice from "@/app/components/ShippingNotice";
 import SizeChart from "@/app/components/product/SizeChart";
@@ -70,7 +71,8 @@ export default function MonthlyDealsPage() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to create checkout session");
+        const { error } = await response.json().catch(() => ({ error: undefined }));
+        throw new Error(typeof error === "string" ? error : "");
       }
 
       const { url } = await response.json();
@@ -82,7 +84,7 @@ export default function MonthlyDealsPage() {
       window.location.href = url;
     } catch (error) {
       console.error("Error creating checkout session:", error);
-      alert("There was an error processing your order. Please try again.");
+      alert(checkoutProblem(error));
       setIsProcessingCheckout(false);
     }
   };

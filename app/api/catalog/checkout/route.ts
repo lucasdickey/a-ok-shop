@@ -18,6 +18,7 @@ import { findCatalogVariant } from "@/app/lib/catalog";
 import { parseShipTo } from "@/app/lib/europe";
 import { cartReturnUrl } from "@/app/lib/cart-open";
 import { agentCheckoutAnswer, checkAgentCheckout } from "@/app/lib/agent-checkout";
+import { refuseExtraCheckout } from "@/app/lib/checkout-limit";
 
 function getBaseUrl(request: NextRequest): string {
   if (process.env.SITE_URL) return process.env.SITE_URL;
@@ -102,6 +103,9 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       );
     }
+
+    const tooMany = await refuseExtraCheckout(request);
+    if (tooMany) return tooMany;
 
     const analyticsId = parseAnalyticsId(body?.analytics_id);
     const baseUrl = getBaseUrl(request);

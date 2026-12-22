@@ -7,6 +7,7 @@ import { createStoreCheckoutSession, parseCartItems } from "@/app/lib/store-chec
 import { MONTHLY_DEAL } from "@/app/lib/monthly-deal";
 import { priceMonthlyDealLines } from "@/app/lib/monthly-deal-checkout";
 import { parseSourceTag } from "@/app/lib/source-tag";
+import { refuseExtraCheckout } from "@/app/lib/checkout-limit";
 
 /*
  * Checkout from the monthly deals page. Prices come from the server, never from the
@@ -57,6 +58,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: deal.error }, { status: 400 });
     }
     const { catalogItems, dealLines } = deal;
+
+    const tooMany = await refuseExtraCheckout(request);
+    if (tooMany) return tooMany;
 
     const baseUrl = getBaseUrl(request);
     const analyticsId = parseAnalyticsId(body?.analytics_id);
