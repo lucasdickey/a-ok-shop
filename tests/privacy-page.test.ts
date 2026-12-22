@@ -38,9 +38,14 @@ test("every service the shop sends people's details to is named on the page", ()
   }
 });
 
-test("the page says visits to PostHog go through the shop's own address, while they do", () => {
-  const forwarded = code.some(({ file, text }) => file === "next.config.js" && text.includes("/ingest/:path*"));
-  assert.equal(words.includes("goes through our own address, a-ok.ai"), forwarded);
+test("visits go straight to PostHog's own address, as the page says, never through the shop's", () => {
+  assert.ok(words.includes("goes straight from your browser to PostHog&apos;s own address, us.i.posthog.com"));
+  const inCode = (name: string) => readFileSync(path.join(root, name), "utf8");
+  assert.match(inCode("app/lib/analytics.ts"), /api_host: 'https:\/\/us\.i\.posthog\.com',/);
+  // Nothing in the shop passes requests on to PostHog: its address is in no other file but the page.
+  for (const name of ["next.config.js", "middleware.ts", "vercel.json"]) assert.doesNotMatch(inCode(name), /posthog\.com/, name);
+  const naming = code.filter(({ text }) => /posthog\.com/.test(text)).map(({ file }) => file.split(path.sep).join("/"));
+  assert.deepEqual(naming, ["app/lib/analytics.ts"]);
 });
 
 test("whatever the shop keeps in the browser is a kind the page lists", () => {

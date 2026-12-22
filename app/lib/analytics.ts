@@ -107,8 +107,8 @@ export function beforeSendToVercel(event: BeforeSendEvent): BeforeSendEvent {
 
 /*
  * The first page PostHog starts on in a browser is kept, with its referrer, as the visitor's first-visit
- * record: in PostHog's cookie, and in the feature-flag request (/ingest/flags/), which doesn't pass
- * through before_send. So an order reference must be out of that record before PostHog starts. That
+ * record: in PostHog's cookie, and in the feature-flag request (/flags/, switched off below), which
+ * doesn't pass through before_send. So an order reference must be out of that record before PostHog starts. That
  * happens on a thank-you page that is the browser's first visit, the usual case for a buyer paying for
  * an order an AI agent started. PostHog's own masking replaces the value of the query parameters named
  * below with "<masked>" in that record and in every event's address; any other place in the address
@@ -205,6 +205,16 @@ export function safeFirstPage(href: string, referrer: string, maskedParams: stri
 }
 
 /**
+ * PostHog sends its first events to /e/, which the common blocker lists (EasyPrivacy, so uBlock Origin and Brave)
+ * don't name, and later ones to /i/v0/e/, which they do. Both are PostHog's own. This sends every event to
+ * the second, so that a blocker that stops PostHog stops the page view too.
+ */
+export function toListedPath(url: URL): URL {
+  if (url.pathname === '/e/') url.pathname = '/i/v0/e/';
+  return url;
+}
+
+/**
  * PostHog's settings for a page at `href`, reached from `referrer`; null when PostHog must not start on
  * it (see above). Read again right before PostHog starts, since it reads the page's address then.
  */
@@ -212,9 +222,12 @@ export function postHogConfig(href: string, referrer: string): Partial<PostHogCo
   const maskedParams = orderRefParams(href);
   if (!safeFirstPage(href, referrer, maskedParams)) return null;
   return {
-    // Sent through our own domain (see the /ingest rewrite in next.config.js) so ad blockers don't drop it.
-    api_host: '/ingest',
-    ui_host: 'https://us.posthog.com',
+    // PostHog's own address, never one of ours, so that a visitor's ad blocker can stop it. The privacy page says so.
+    api_host: 'https://us.i.posthog.com',
+    rewriteRequestPath: toListedPath,
+    // The shop's code uses no feature flags or PostHog surveys. The request for them would tell PostHog the visitor number and
+    // first page even when a blocker stops the events, since the blocker lists don't name it.
+    advanced_disable_feature_flags: true,
     // Includes page views on client-side navigation.
     defaults: '2026-08-30',
     autocapture: true,
