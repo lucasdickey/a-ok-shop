@@ -8,6 +8,7 @@ import type { Product } from "../app/lib/catalog";
 import { priceStoreCart } from "../app/lib/store-checkout";
 import { toOrder } from "../app/lib/paid-orders";
 import { planPrintfulOrder, verifyPrintFilePath, type PrintfulSettings } from "../app/lib/printful";
+import { TEE_FILES, teePrint } from "../app/lib/tee-print";
 import { BACK_PRINT_AREAS, checkPrintFile, compareWithRecord, PRINT_AREAS, readProductRecords } from "../scripts/print-file-check";
 
 /*
@@ -208,6 +209,9 @@ describe("automatic Printful orders, from checkout to Printful's order", () => {
             const path = link.searchParams.get("path") ?? "";
             assert.equal(path, design.files[color], `${label}: print file is the colour's`);
             assert.ok(verifyPrintFilePath(path, link.searchParams.get("sig") ?? "", SETTINGS.printFilesToken!), `${label}: link signature`);
+            // A tee's file goes with its size and place; every other file is left for Printful to fit.
+            const tee = product.productType === "T-Shirts" ? teePrint(path) : null;
+            assert.deepEqual(file.position, tee ? { ...tee.position, limit_to_print_area: false } : undefined, `${label}: position`);
             if (back) {
               // A design printed on the back too: that colour's back file, as Printful's "back" placement.
               const backFile = item.files![1];
@@ -328,6 +332,9 @@ describe("print files the automatic orders point at", { skip: printFilesDir ? fa
         assert.ok(existsSync(full), `${path} is not in the archive`);
         const report = checkPrintFile(full, type);
         assert.deepEqual(report.problems, [], `${path}: ${report.problems.join("; ")}`);
+        if (type !== "T-Shirts") return;
+        const measured = [report.facts.width, report.facts.height, ...report.artEdges!];
+        assert.deepEqual(TEE_FILES[path], measured, `TEE_FILES in app/lib/tee-print.ts needs this row:\n  "${path}": [${measured.join(", ")}],`);
       });
     }
   }
