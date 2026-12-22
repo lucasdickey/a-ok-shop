@@ -10,7 +10,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { offSaleColorRedirect, productLinkHrefs } from "@/app/lib/product-link";
+import { productAddressRedirect, productLinkHrefs } from "@/app/lib/product-link";
 
 const read = (path: string) => readFileSync(path, "utf8");
 
@@ -124,31 +124,63 @@ test("each page's tracker keeps the page's tag on a click of any link to the sho
 test("an address naming a color that isn't on sale moves to the product's address, keeping the rest", () => {
   const onSale = ["Black", "Heather Navy"];
   // A color on sale, or none, shows the page as it is.
-  assert.equal(offSaleColorRedirect("a-ok-drift-tee", {}, onSale), null);
-  assert.equal(offSaleColorRedirect("a-ok-drift-tee", { color: "Heather Navy", src: "x01" }, onSale), null);
-  // One taken off sale, never sold, written in other case, empty or given twice: the plain address.
-  assert.equal(offSaleColorRedirect("a-ok-drift-tee", { color: "Bone" }, onSale), "/products/a-ok-drift-tee");
-  assert.equal(offSaleColorRedirect("a-ok-drift-tee", { color: "black" }, onSale), "/products/a-ok-drift-tee");
-  assert.equal(offSaleColorRedirect("a-ok-drift-tee", { color: "" }, onSale), "/products/a-ok-drift-tee");
-  assert.equal(offSaleColorRedirect("a-ok-drift-tee", { color: ["Black", "Black"] }, onSale), "/products/a-ok-drift-tee");
+  assert.equal(productAddressRedirect("a-ok-drift-tee", {}, onSale), null);
+  assert.equal(productAddressRedirect("a-ok-drift-tee", { color: "Heather Navy", src: "x01" }, onSale), null);
+  // One taken off sale, never sold, empty or given twice: the plain address.
+  assert.equal(productAddressRedirect("a-ok-drift-tee", { color: "Bone" }, onSale), "/products/a-ok-drift-tee");
+  assert.equal(productAddressRedirect("a-ok-drift-tee", { color: "bone" }, onSale), "/products/a-ok-drift-tee");
+  assert.equal(productAddressRedirect("a-ok-drift-tee", { color: "" }, onSale), "/products/a-ok-drift-tee");
+  assert.equal(productAddressRedirect("a-ok-drift-tee", { color: ["Black", "Black"] }, onSale), "/products/a-ok-drift-tee");
   // A product with no colors at all.
-  assert.equal(offSaleColorRedirect("a-ok-cap", { color: "Red" }, []), "/products/a-ok-cap");
+  assert.equal(productAddressRedirect("a-ok-cap", { color: "Red" }, []), "/products/a-ok-cap");
   // A post's tag, a team check and utm_ tags still count after the move.
   assert.equal(
-    offSaleColorRedirect("a-ok-drift-tee", { color: "Bone", src: "team-check" }, onSale),
+    productAddressRedirect("a-ok-drift-tee", { color: "Bone", src: "team-check" }, onSale),
     "/products/a-ok-drift-tee?src=team-check"
   );
   assert.equal(
-    offSaleColorRedirect("a-ok-drift-tee", { utm_source: "x", color: "Bone", utm_content: "x01", size: ["M", "L"] }, onSale),
+    productAddressRedirect("a-ok-drift-tee", { utm_source: "x", color: "Bone", utm_content: "x01", size: ["M", "L"] }, onSale),
     "/products/a-ok-drift-tee?utm_source=x&utm_content=x01&size=M&size=L"
   );
-  assert.equal(offSaleColorRedirect("a-ok-drift-tee", { color: "Bone", src: undefined }, onSale), "/products/a-ok-drift-tee");
+  assert.equal(productAddressRedirect("a-ok-drift-tee", { color: "Bone", src: undefined }, onSale), "/products/a-ok-drift-tee");
+});
+
+test("a color or size in other capitals moves to the catalog's spelling, keeping the pick and the rest", () => {
+  const colors = ["Black", "Heather Navy"];
+  const sizes = ["XS", "S", "M", "L", "XL", "2XL"];
+  const move = (params: Record<string, string | string[] | undefined>) =>
+    productAddressRedirect("a-ok-drift-tee", params, colors, sizes);
+  // Any capitals open the same color, in one move to the catalog's spelling.
+  assert.equal(move({ color: "black" }), "/products/a-ok-drift-tee?color=Black");
+  assert.equal(move({ color: "BLACK" }), "/products/a-ok-drift-tee?color=Black");
+  assert.equal(move({ color: "bLaCk" }), "/products/a-ok-drift-tee?color=Black");
+  assert.equal(move({ color: "heather navy" }), "/products/a-ok-drift-tee?color=Heather+Navy");
+  // The same for a size.
+  assert.equal(move({ size: "xs" }), "/products/a-ok-drift-tee?size=XS");
+  assert.equal(move({ size: "2xl" }), "/products/a-ok-drift-tee?size=2XL");
+  // Both mended in a single move, every other part kept in its place.
+  assert.equal(
+    move({ src: "team-check", color: "black", size: "m", utm_source: "x" }),
+    "/products/a-ok-drift-tee?src=team-check&color=Black&size=M&utm_source=x"
+  );
+  // Already spelled as the catalog spells them: no move, so the address settles after one.
+  assert.equal(move({ color: "Black", size: "XS", src: "x01" }), null);
+  const settled = new URL(move({ color: "black", size: "xs" }) ?? "", "https://a-ok.ai");
+  assert.equal(move(Object.fromEntries(settled.searchParams)), null);
+  // A color not on sale still goes, while a size in other capitals is mended in the same move.
+  assert.equal(move({ color: "bone", size: "xs" }), "/products/a-ok-drift-tee?size=XS");
+  // A size the product doesn't sell, or given twice, is left as it is.
+  assert.equal(move({ size: "3xl" }), null);
+  assert.equal(move({ color: "Black", size: ["m", "L"] }), null);
 });
 
 test("the product page moves an off-sale color's address with the colors it offers", () => {
   const page = read("app/products/[handle]/page.tsx");
   // The same list the page opens a requested color from (colorOptions), so the two can't disagree.
-  assert.match(page, /const offSaleColor = offSaleColorRedirect\(product\.handle, searchParams, colorValues\);\s*if \(offSaleColor\) permanentRedirect\(offSaleColor\);/);
+  assert.match(
+    page,
+    /const mendedAddress = productAddressRedirect\(product\.handle, searchParams, colorValues, sizeValues, params\.handle\);\s*if \(mendedAddress\) permanentRedirect\(mendedAddress\);/
+  );
   assert.match(page, /colorOptions=\{colorValues\}/);
   // Its canonical address is the plain one whatever the query (shareMetadata), so a tagged or colored address points there.
   assert.match(read("app/lib/share.ts"), /path: `\/products\/\$\{product\.handle\}`/);

@@ -1,10 +1,11 @@
-// Prints two lines in the build log: whether automatic Printful orders are fully on, and if not, the
+// Prints three lines in the build log: whether automatic Printful orders are fully on, and if not, the
 // names of the settings they still need (never a value); then whether the print-files key works and
 // when it ends, from one read-only request to GitHub (checkArchiveKey in app/lib/archive-file.ts,
-// at most a few seconds; never the key). Run before `next build` (package.json); it never fails the
+// at most a few seconds; never the key); then whether the owner's order emails are set up (names only). Run before `next build` (package.json); it never fails the
 // build: any error prints a line saying the check couldn't run.
 import { automaticOrdersLine } from "@/app/lib/placing-days";
 import { archiveKeyLine, checkArchiveKey } from "@/app/lib/archive-file";
+import { ownerEmailLine } from "@/app/lib/paid-orders";
 
 try {
   console.log(automaticOrdersLine());
@@ -16,4 +17,10 @@ try {
   console.log(archiveKeyLine(await checkArchiveKey()));
 } catch {
   console.log("Print-files key (PRINT_FILES_GITHUB_TOKEN): couldn't check at build time.");
+}
+
+try {
+  console.log(ownerEmailLine());
+} catch {
+  console.log("Owner order emails: couldn't check at build time.");
 }

@@ -16,25 +16,61 @@ export function productLinkHrefs(handle: string, color?: string | null): { href:
 }
 
 /**
- * Where a product page's address goes when it names a color the product doesn't sell (one taken off
- * sale, or never sold): the same address without `color`, every other part kept, so a post's tag
- * (?src=x01, utm_*) and a team check (?src=team-check) still count. Null when the address names no
- * color, or one on sale, and the page shows as it is. Its canonical address is the plain one either
- * way (app/lib/share.ts); the move tells search engines to drop the off-sale color's address for good.
+ * Where a product page's address goes when its color or size needs mending, or null when the page
+ * shows as it is (no color or size named, or each spelled as the catalog spells it).
+ *
+ * - A color the product doesn't sell (one taken off sale, or never sold) is left out, so search
+ *   engines drop the off-sale color's address for good.
+ * - A color or size the product sells, written in other capitals (?color=black, ?size=xs, as a link
+ *   typed by hand in a post or chat often is), takes the catalog's own spelling (?color=Black,
+ *   ?size=XS), so the page opens on what the link asked for.
+ * - A size the product doesn't sell is left as it is; the page ignores it.
+ *
+ * - A product address typed in other capitals (`typedHandle` /products/A-OK-Cap, for the catalog's
+ *   handle a-ok-cap) moves to the catalog's handle, with its whole query.
+ *
+ * Every other part is kept in place, so a post's tag (?src=x01, utm_*) and a team check
+ * (?src=team-check) still count, and all the mends come in one move. Its canonical address is the
+ * plain one either way (app/lib/share.ts).
  */
-export function offSaleColorRedirect(
+export function productAddressRedirect(
   handle: string,
   searchParams: Record<string, string | string[] | undefined>,
-  colorsOnSale: readonly string[]
+  colorsOnSale: readonly string[],
+  sizesOnSale: readonly string[] = [],
+  typedHandle: string = handle
 ): string | null {
+  const mended: Record<string, string | null> = {};
   const color = searchParams.color;
-  if (color === undefined || (typeof color === "string" && colorsOnSale.includes(color))) return null;
+  if (color !== undefined) {
+    const spelled = typeof color === "string" ? catalogSpelling(color, colorsOnSale) : null;
+    if (spelled !== color) mended.color = spelled;
+  }
+  const size = searchParams.size;
+  if (typeof size === "string") {
+    const spelled = catalogSpelling(size, sizesOnSale);
+    if (spelled !== null && spelled !== size) mended.size = spelled;
+  }
+  if (Object.keys(mended).length === 0 && typedHandle === handle) return null;
+
   const kept = new URLSearchParams();
   for (const [name, value] of Object.entries(searchParams)) {
-    if (name === "color" || value === undefined) continue;
+    if (value === undefined) continue;
+    if (name in mended) {
+      const one = mended[name];
+      if (one !== null) kept.append(name, one);
+      continue;
+    }
     for (const one of Array.isArray(value) ? value : [value]) kept.append(name, one);
   }
   const query = kept.toString();
   const plain = `/products/${encodeURIComponent(handle)}`;
   return query ? `${plain}?${query}` : plain;
+}
+
+/** The catalog's own spelling of a value, matched without regard to capitals; null when none matches. */
+function catalogSpelling(value: string, spellings: readonly string[]): string | null {
+  if (spellings.includes(value)) return value;
+  const lower = value.toLowerCase();
+  return spellings.find((one) => one.toLowerCase() === lower) ?? null;
 }

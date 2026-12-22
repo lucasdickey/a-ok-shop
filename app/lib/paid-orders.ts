@@ -8,6 +8,7 @@ import { EXPRESS_COUNTRY, EXPRESS_SPEED, SHIPPING_SPEED_KEY, phoneFromSession } 
 import { PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS, addBusinessDays, shopToday } from "@/app/lib/christmas-delivery";
 import { EXPRESS_BUSINESS_DAYS, expressLongestBusinessDays } from "@/app/lib/delivery-time";
 import { downloadOwnerLines } from "@/app/lib/downloads";
+import { teePrint } from "@/app/lib/tee-print";
 import { archiveKeyOwnerLine, printFilePage, printFilesNeedKey, printFilesRepo, type ArchiveKeyCheck } from "@/app/lib/archive-file";
 
 /*
@@ -177,6 +178,43 @@ function paymentDashboardUrl(order: Order) {
 
 export type OwnerEmail = { subject: string; text: string; html: string };
 
+type Env = Record<string, string | undefined>;
+
+/** Where the owner's order emails go: ORDER_NOTIFICATION_EMAIL, one address or several split by commas. */
+export function ownerEmailRecipients(env: Env = process.env): string[] {
+  return (env.ORDER_NOTIFICATION_EMAIL ?? "")
+    .split(",")
+    .map((address) => address.trim())
+    .filter(Boolean);
+}
+
+/**
+ * The settings the owner's order emails still need (sendOwnerEmail in app/api/stripe/webhook/route.ts),
+ * by name only, never a value: none when they can be sent.
+ */
+export function missingOwnerEmailSettings(env: Env = process.env): string[] {
+  const missing: string[] = [];
+  if (!env.RESEND_API_KEY?.trim()) missing.push("RESEND_API_KEY");
+  if (ownerEmailRecipients(env).length === 0) missing.push("ORDER_NOTIFICATION_EMAIL");
+  return missing;
+}
+
+/**
+ * One plain line for the build log: whether the owner's order emails are set up, and if not, which
+ * settings are missing (names only). Without them, a paid order's webhook run fails before it can tell
+ * the owner, so Stripe retries it for up to three days; Printful gets the order either way.
+ */
+export function ownerEmailLine(env: Env = process.env): string {
+  const missing = missingOwnerEmailSettings(env);
+  if (missing.length === 0) {
+    return "Owner order emails (RESEND_API_KEY, ORDER_NOTIFICATION_EMAIL): set, so each paid order emails the owner what happened with Printful.";
+  }
+  return (
+    `Owner order emails: off, missing ${missing.join(" and ")}. Until that's fixed, the owner hears of no paid order: ` +
+    "each webhook run fails, Stripe retries it for up to 3 days, and only Stripe's own emails can tell anyone."
+  );
+}
+
 const CONFIRMED_STATUSES = new Set(["pending", "inprocess", "partial", "fulfilled"]);
 
 function formatTime(date: Date) {
@@ -333,6 +371,10 @@ export type PrintFileLine = {
   area: string;
   /** The file's path in the archive, when the shop has one on record. */
   path?: string;
+  /** The size and place to give the file, when it isn't simply fitted to the print area. */
+  size?: string;
+  /** The same in a few words: how large the art itself comes out. */
+  artSize?: string;
   /** What to know besides, or in place of, a path. */
   note?: string;
 };
@@ -368,7 +410,21 @@ function fileLine(area: string, files: Record<string, string>, color: string): P
   if (!isPrintFilePath(path)) {
     return { area, path, note: "This path isn't in the archive's merch folder: check it before using it." };
   }
-  return { area, path };
+  return { area, path, ...(area === AREA_NAMES.front ? teeSize(path) : {}) };
+}
+
+/** The size to set for a tee's front file, the same as its automatic order asks for, or nothing for any other file. */
+function teeSize(path: string): Pick<PrintFileLine, "size" | "artSize"> {
+  const tee = teePrint(path);
+  if (!tee) return {};
+  const { position: p, art } = tee;
+  const tenth = (value: number) => `${Math.round(value * 10) / 10} in`;
+  const edge = p.top === 0 ? "level with the top" : `${inches(-p.top)} above the top`;
+  const artTop = art.top < 0.15 ? "at the top" : `${tenth(art.top)} below the top`;
+  return {
+    size: `Make the file ${inches(p.width)} wide × ${inches(p.height)} high, centred, its top edge ${edge} of the ${inches(p.area_width)} × ${inches(p.area_height)} print area. Its empty margins hang outside the area; no art does. Check: the art, from its first mark to its last, comes out about ${tenth(art.width)} wide and starts ${artTop} of the area. If Printful shows an area of another size, go by the art.`,
+    artSize: `its art about ${tenth(art.width)} wide, starting ${artTop} of the print area`,
+  };
 }
 
 /**
@@ -442,14 +498,14 @@ export function printFilesDetail(result: FulfilmentResult, retryUntil: Date, now
 }
 
 const PRINT_FILES_INTRO =
-  "Use the file named for each item, from the print-files archive's main branch (sign in to GitHub to open the links), never an older copy on your computer or in Printful's file library. Fit each file to the whole print area, as the shop's automatic orders do: the art's size and place are drawn into the file.";
+  "Use the file named for each item, from the print-files archive's main branch (sign in to GitHub to open the links), never an older copy on your computer or in Printful's file library. Where a size is given, set the file to it, as the shop's automatic orders do. Fit any other file to the whole print area: the art's size and place are drawn into the file.";
 
 const PRINT_FILES_SHORT_INTRO =
   "Printful's order already holds each item's print file from the archive's main branch. If you change a file there, use these:";
 
 /** "front merch/…/a.png, back merch/…/b.png", or the first note when an item has no file. */
 function shortItemLine({ heading, lines }: ItemPrintFiles): string {
-  const files = lines.filter((line) => line.path).map((line) => `${line.area.toLowerCase()} ${line.path}`);
+  const files = lines.filter((line) => line.path).map((line) => `${line.area.toLowerCase()} ${line.path}${line.artSize ? ` (${line.artSize})` : ""}`);
   return `${heading}: ${files.length ? files.join(", ") : lines[0]?.note ?? "no print file on record"}`;
 }
 
@@ -463,7 +519,7 @@ function printFilesText(items: ItemPrintFiles[], detail: PrintFilesDetail): stri
       `- ${heading}`,
       ...lines.map((line) =>
         line.path && !line.note
-          ? `    ${line.area}: ${line.path}\n      ${printFilePage(line.path)}`
+          ? `    ${line.area}: ${line.path}\n      ${printFilePage(line.path)}${line.size ? `\n      ${line.size}` : ""}`
           : `    ${line.area}: ${[line.path, line.note].filter(Boolean).join(" ")}`
       ),
     ]),
@@ -483,7 +539,7 @@ function printFilesHtml(items: ItemPrintFiles[], detail: PrintFilesDetail): stri
       line.path && !line.note
         ? `<a href="${escapeHtml(printFilePage(line.path))}">${escapeHtml(line.path)}</a>`
         : escapeHtml([line.path, line.note].filter(Boolean).join(" "));
-    return `${escapeHtml(line.area)}: ${file}`;
+    return `${escapeHtml(line.area)}: ${file}${line.size ? `<br/>${escapeHtml(line.size)}` : ""}`;
   };
   return `<h2 style="font-size: 16px;">Print files</h2>
       <p>${escapeHtml(PRINT_FILES_INTRO)}</p>

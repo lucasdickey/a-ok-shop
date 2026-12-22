@@ -6,6 +6,7 @@ import { useCart, CartItem } from "@/app/components/cart/CartProvider";
 import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE, monthlyDealVariantId } from "@/app/lib/monthly-deal";
 import { isUsOnly } from "@/app/lib/us-only";
 import { cartOfferField } from "@/app/lib/cap-offer";
+import { getSourceTag } from "@/app/lib/source-tag";
 import ShippingNotice from "@/app/components/ShippingNotice";
 import SizeChart from "@/app/components/product/SizeChart";
 import { sizeChartFor } from "@/app/lib/size-charts";
@@ -63,6 +64,8 @@ export default function MonthlyDealsPage() {
           subtotal,
           // A cap added from the cart's offer keeps its tag (app/lib/cap-offer.ts).
           cart_offer: cartOfferField(cart),
+          // The post or ad that brought the visitor (?src=hn), as the cart's checkout sends it.
+          source_tag: getSourceTag(),
         }),
       });
 

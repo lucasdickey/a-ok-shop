@@ -168,7 +168,8 @@ export async function loadPaidOrderLines(
   try {
     if (ref.startsWith("cs_")) {
       const session = await stripe.checkout.sessions.retrieve(ref, { expand: ["payment_intent.latest_charge"] });
-      if (session.status !== "complete" || session.payment_status !== "paid") return null;
+      // An order a code brought to $0 counts as paid: Stripe marks it "no payment required".
+      if (session.status !== "complete" || !["paid", "no_payment_required"].includes(session.payment_status)) return null;
       if (isRefundedOrCancelled(session.payment_intent)) return null;
       const lines = linesFromLineItems(await listAllLineItems(stripe, ref));
       const giftMessage = giftMessageFromSession(session);

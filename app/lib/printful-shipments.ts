@@ -154,21 +154,16 @@ function packageLines(order: PrintfulOrderDetail, shipment: PrintfulShipment): s
     .map((item) => `${item.quantity} × ${names.get(item.item_id)}`);
 }
 
-function firstName(name: string | null | undefined): string {
-  const first = name?.trim().split(/\s+/)[0] ?? "";
-  // A name that isn't plain letters (an email, a company code) reads worse than no name.
-  return /^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ'’-]{0,40}$/.test(first) ? first : "";
-}
-
-/** The email that tells the buyer one package is on its way. Plain, like the shop. */
+/**
+ * The email that tells the buyer one package is on its way. Plain, like the shop. It greets nobody by name:
+ * Printful holds only the recipient's, and on a gift that isn't the buyer.
+ */
 export function shippedEmail(order: PrintfulOrderDetail, shipment: PrintfulShipment): BuyerEmail {
-  const name = firstName(order.recipient?.name);
   const carrier = [shipment.carrier, shipment.service].map((part) => part?.trim()).filter(Boolean);
   const carrierText = carrier.length ? carrier.join(", ") : "";
   const trackingNumber = String(shipment.tracking_number ?? "").trim();
   const trackingUrl = safeTrackingUrl(shipment.tracking_url);
   const lines = packageLines(order, shipment);
-  const reference = order.external_id ?? String(order.id);
   const returnsUrl = `${SITE_URL}/returns`;
   const contact = "info@a-ok.ai";
 
@@ -180,22 +175,21 @@ export function shippedEmail(order: PrintfulOrderDetail, shipment: PrintfulShipm
   ].filter((line): line is string => Boolean(line));
 
   const text = [
-    name ? `Hi ${name},` : "Hi,",
+    "Hi,",
     "",
     lines.length ? "Your A-OK order has shipped. This package has:" : "Your A-OK order has shipped.",
     ...lines.map((line) => `- ${line}`),
     "",
     ...trackingText,
     "",
-    `Order reference: ${reference}`,
-    `Questions: ${contact}. Damaged or wrong item: ${returnsUrl}`,
+    `Questions: ${contact}, from the address you ordered with. No order number needed. Damaged or wrong item: ${returnsUrl}`,
     "",
     "A-OK",
   ].join("\n");
 
   const html = `
     <div style="font-family: Arial, sans-serif; color: #111; line-height: 1.5;">
-      <p>${name ? `Hi ${escapeHtml(name)},` : "Hi,"}</p>
+      <p>Hi,</p>
       <p>${lines.length ? "Your A-OK order has shipped. This package has:" : "Your A-OK order has shipped."}</p>
       ${lines.length ? `<ul>${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : ""}
       <p>
@@ -204,8 +198,7 @@ export function shippedEmail(order: PrintfulOrderDetail, shipment: PrintfulShipm
         ${trackingUrl ? `<a href="${escapeHtml(trackingUrl)}">Track your package</a>` : ""}
         ${!trackingNumber && !trackingUrl ? "This package has no tracking number." : ""}
       </p>
-      <p>Order reference: ${escapeHtml(reference)}<br/>
-      Questions: <a href="mailto:${contact}">${contact}</a>. Damaged or wrong item: <a href="${escapeHtml(returnsUrl)}">returns</a>.</p>
+      <p>Questions: <a href="mailto:${contact}">${contact}</a>, from the address you ordered with. No order number needed. Damaged or wrong item: <a href="${escapeHtml(returnsUrl)}">returns</a>.</p>
       <p>A-OK</p>
     </div>
   `;

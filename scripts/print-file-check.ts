@@ -5,8 +5,8 @@ import { inflateSync } from "zlib";
 /*
  * Reads a print file from the print-files archive (lucasdickey/a-ok-print-files) and says whether
  * Printful can print it as the shop sends it: a front file (and, for a design printed on the back
- * too, a back file), no position, so Printful fits the whole canvas into the garment's print area
- * (app/lib/printful.ts). Also compares a catalog
+ * too, a back file), which Printful fits to the garment's print area, or, for a tee, prints at the size
+ * the shop gives it (app/lib/printful.ts, app/lib/tee-print.ts). Also compares a catalog
  * product's Printful ids and print files with the archive's own record of that product
  * (<folder>/<name>-product.json), so a swapped size, a colour given another colour's id, or the
  * wrong art fails. Used by tests/automatic-orders.test.ts. Needs no packages: a PNG is read with
@@ -127,12 +127,12 @@ export function compareWithRecord(
   return problems;
 }
 
-/** Front print areas, in inches, by catalog product type. Printful fits the canvas into these. */
+/** The canvas a front print file is drawn on, in inches, by catalog product type: Printful's print area, but for a tee. */
 export const PRINT_AREAS: Record<string, { blank: string; inches: [number, number]; source: string }> = {
   "T-Shirts": {
     blank: "Bella + Canvas 3001",
     inches: [15, 18],
-    source: "the design tool's tee canvas; Printful's figure not read",
+    source: "the design tool's tee canvas; Printful's own area is 12 x 16 (app/lib/tee-print.ts)",
   },
   Hoodies: {
     blank: "Gildan 18500",
@@ -276,6 +276,8 @@ export type PrintFileReport = {
   corners: number[];
   /** The art's own size (pixels that aren't clear), in inches as printed. */
   artInches: [number, number];
+  /** The art's left, top, right and bottom edges in the file, in pixels, or null when there is none to measure. */
+  artEdges: [number, number, number, number] | null;
   problems: string[];
 };
 
@@ -287,7 +289,7 @@ export function checkPrintFile(path: string, productType: string, placement: "fr
   const problems: string[] = [];
   if (!area) {
     problems.push(`no ${placement} print area on record for product type "${productType}": add it to ${placement === "back" ? "BACK_PRINT_AREAS" : "PRINT_AREAS"}`);
-    return { facts, dpiOnGarment: 0, corners: [], artInches: [0, 0], problems };
+    return { facts, dpiOnGarment: 0, corners: [], artInches: [0, 0], artEdges: null, problems };
   }
 
   // Printful fits the whole canvas into the area, so a canvas of another shape prints smaller.
@@ -305,6 +307,7 @@ export function checkPrintFile(path: string, productType: string, placement: "fr
 
   let corners: number[] = [];
   let artInches: [number, number] = [0, 0];
+  let artEdges: PrintFileReport["artEdges"] = null;
   try {
     const { width, height, alpha } = pngAlpha(file);
     corners = [alpha[0], alpha[width - 1], alpha[(height - 1) * width], alpha[height * width - 1]];
@@ -323,13 +326,14 @@ export function checkPrintFile(path: string, productType: string, placement: "fr
     }
     if (right < 0) problems.push("the file is empty: every pixel is clear");
     else {
+      artEdges = [left, top, right + 1, bottom + 1];
       const perInch = facts.width / areaWidth;
       artInches = [round((right - left + 1) / perInch), round((bottom - top + 1) / perInch)];
     }
   } catch (error) {
     problems.push((error as Error).message);
   }
-  return { facts, dpiOnGarment, corners, artInches, problems };
+  return { facts, dpiOnGarment, corners, artInches, artEdges, problems };
 }
 
 function round(value: number): number {

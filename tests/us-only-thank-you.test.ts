@@ -101,7 +101,7 @@ describe("the thank-you page learns where the order could ship", () => {
     const page = read("app/checkout/success/page.tsx");
     assert.ok(page.includes("fetchOrderDelivery(sessionId)"));
     assert.ok(page.includes("...thankYouDeliverySteps(placingDays ?? undefined, shipsTo ?? SHIPPING_COUNTRIES)"));
-    assert.ok(page.includes("nextSteps(shipsTo, placingDays, downloadsOnly).map("));
+    assert.ok(page.includes("nextSteps(shipsTo, placingDays, downloadsOnly, receipt).map("));
   });
 });
 
