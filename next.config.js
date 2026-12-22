@@ -57,13 +57,11 @@ const nextConfig = {
   },
   experimental: {
   },
-  // PostHog is proxied through /ingest (see app/components/analytics/PostHogInit.tsx).
-  // Its API paths end in a slash, so don't let Next redirect them.
+  // An address that ends in a slash is served as it is, not redirected. It has been so since visit counts
+  // went through this site (they no longer do), and stays so that no address in use starts redirecting.
   skipTrailingSlashRedirect: true,
   async rewrites() {
     return [
-      { source: '/ingest/static/:path*', destination: 'https://us-assets.i.posthog.com/static/:path*' },
-      { source: '/ingest/:path*', destination: 'https://us.i.posthog.com/:path*' },
       // Markdown versions of product pages for AI agents (app/md/products/[handle]/route.ts).
       { source: '/products/:handle([^/]+)\\.md', destination: '/md/products/:handle' },
     ];

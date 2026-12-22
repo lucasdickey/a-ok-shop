@@ -48,7 +48,7 @@ export default function PrivacyPolicy() {
               <strong>How you got here:</strong> When you press Checkout, we add to Stripe&apos;s record the country
               your connection seems to be in, whether you or an AI agent opened the checkout, the random number our
               visit counter PostHog gave your browser, and the tag of the post or link that brought you, if there is
-              one. This lets us match an order to the visits before it.
+              one. This lets us match an order to any visits PostHog counted before it.
             </li>
             <li>
               <strong>Limits on codes and order pages:</strong> To limit abuse, we keep your IP address for up to a
@@ -117,9 +117,8 @@ export default function PrivacyPolicy() {
               <strong>PostHog</strong> shows us how the shop is used. It gives your browser a random visitor number,
               and gets the pages you open, the site you came from, what you do here (such as clicks, items added to
               your cart and game wins), your type of device and browser, your screen size, language and time zone, and
-              your IP address, which it can use to work out your rough location. This goes through our own address,
-              a-ok.ai, instead of straight to PostHog, so that ad blockers don&apos;t stop it. This site&apos;s cookies
-              go along with it.
+              your IP address, which it can use to work out your rough location. This goes straight from your browser
+              to PostHog&apos;s own address, us.i.posthog.com, so an ad blocker can stop it (section 6).
             </li>
             <li>
               <strong>A database service</strong> stores the mailing list, the limits in section 1, print requests
@@ -189,6 +188,12 @@ export default function PrivacyPolicy() {
           </ul>
           <p className="mb-4">What you can do about it:</p>
           <ul className="list-disc pl-6 mb-4 space-y-2">
+            <li>
+              Use an ad blocker that stops PostHog. PostHog then doesn&apos;t learn which pages you open or what you do
+              here, and the shop works the same. Some blockers still let your browser load PostHog&apos;s settings and
+              program files, which shows it your IP address. Many also stop Vercel&apos;s visit count. Your browser
+              still makes a visitor number, and pressing Checkout still adds it to Stripe&apos;s record.
+            </li>
             <li>
               Clear this site&apos;s data in your browser settings. That removes everything in the list above from
               your browser, your cart too. Your next visit gets a new visitor number.
