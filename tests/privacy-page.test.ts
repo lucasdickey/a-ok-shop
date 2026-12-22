@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { test } from "node:test";
+
+/*
+ * The privacy page (app/privacy/page.tsx) says who gets people's details and what is kept in their browser.
+ * These tests fail when the code starts doing either in a way the page doesn't mention.
+ */
+
+const root = process.cwd();
+const page = readFileSync(path.join(root, "app/privacy/page.tsx"), "utf8");
+/** The page's words, with JSX line breaks and spacing folded. */
+const words = page.replace(/\{' '\}/g, " ").replace(/\s+/g, " ");
+
+function sources(dir: string): Array<{ file: string; text: string }> {
+  return readdirSync(path.join(root, dir), { recursive: true, encoding: "utf8" })
+    .filter((name) => /\.(ts|tsx|js)$/.test(name))
+    .map((name) => ({ file: path.join(dir, name), text: readFileSync(path.join(root, dir, name), "utf8") }));
+}
+
+const code = [...sources("app"), { file: "next.config.js", text: readFileSync(path.join(root, "next.config.js"), "utf8") }].filter(
+  ({ file }) => file !== path.join("app", "privacy", "page.tsx")
+);
+
+test("every service the shop sends people's details to is named on the page", () => {
+  const services: Array<[name: string, inCode: RegExp]> = [
+    ["Stripe", /from ["']stripe["']/],
+    ["Printful", /api\.printful\.com/],
+    ["Resend", /api\.resend\.com/],
+    ["PostHog", /i\.posthog\.com/],
+    ["Vercel", /@vercel\/analytics/],
+  ];
+  for (const [name, inCode] of services) {
+    assert.ok(code.some(({ text }) => inCode.test(text)), `${name} is no longer in the code: take it off the page`);
+    assert.ok(page.includes(`<strong>${name}</strong>`), name);
+  }
+});
+
+test("the page says visits to PostHog go through the shop's own address, while they do", () => {
+  const forwarded = code.some(({ file, text }) => file === "next.config.js" && text.includes("/ingest/:path*"));
+  assert.equal(words.includes("goes through our own address, a-ok.ai"), forwarded);
+});
+
+test("whatever the shop keeps in the browser is a kind the page lists", () => {
+  // File that uses the browser's storage or sets a cookie, and the page's words for what it keeps.
+  const listed: Record<string, string> = {
+    "app/api/print-requests/route.ts": "if you ask us to print a Chaos Monkey",
+    "app/checkout/success/page.tsx": "your recent order references",
+    "app/components/ShippingNotice.tsx": "the country your connection seems to be in",
+    "app/components/cart/CartProvider.tsx": "Your cart",
+    "app/lib/product-choice.ts": "the color and size you last picked",
+    "app/lib/source-tag.ts": "The tag of the post, ad or link that brought you here",
+    "app/monthly-deals/success/page.tsx": "Your cart",
+  };
+  const uses = /(?:window\.(?:local|session)Storage|\blocalStorage\.|\bsessionStorage\.|document\.cookie|cookies\.set\()/;
+  const found = code.filter(({ text }) => uses.test(text)).map(({ file }) => file.split(path.sep).join("/"));
+  assert.deepEqual(found.sort(), Object.keys(listed).sort());
+  for (const [file, kept] of Object.entries(listed)) assert.ok(words.includes(kept), `${file}: ${kept}`);
+});
+
+test("the page's date is written in one place", () => {
+  assert.equal(page.match(/(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}/g)?.length, 1);
+  assert.equal(page.match(/\{POLICY_DATE\}/g)?.length, 3);
+});

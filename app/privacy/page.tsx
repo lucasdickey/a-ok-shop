@@ -1,11 +1,21 @@
 import React from 'react';
 import { shareMetadata } from '@/app/lib/share';
+import { SOURCE_TAG_KEEP_DAYS } from '@/app/lib/source-tag';
+
+/*
+ * What the shop does with people's details, in plain words. Each line is checked against the code, so change
+ * the two together: a new service that gets visitors' or buyers' details, or a new thing kept in the browser,
+ * belongs here too (tests/privacy-page.test.ts).
+ */
 
 export const metadata = shareMetadata({
   path: '/privacy',
   title: 'Privacy Policy | A-OK',
   description: 'Privacy policy for A-OK',
 });
+
+/** The day this wording went live. Set it to the day of the merge; the page shows it in three places. */
+const POLICY_DATE = 'December 22, 2026';
 
 export default function PrivacyPolicy() {
   return (
@@ -15,59 +25,103 @@ export default function PrivacyPolicy() {
 
       <div className="prose prose-lg max-w-none">
         <p className="text-gray-600 mb-6">
-          <strong>Effective Date:</strong> November 6, 2025
+          <strong>Effective Date:</strong> {POLICY_DATE}
         </p>
 
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">1. Information We Collect</h2>
           <p className="mb-4">
-            When you purchase from One-Off Dev, Inc, doing business as A-OK, we collect information necessary to complete your order:
+            When you use this site or buy from One-Off Dev, Inc, doing business as A-OK, we collect:
           </p>
           <ul className="list-disc pl-6 mb-4 space-y-2">
-            <li><strong>Contact Information:</strong> Name, email address, phone number</li>
-            <li><strong>Shipping Information:</strong> Delivery address</li>
-            <li><strong>Payment Information:</strong> Processed securely by Stripe (we never store your card details)</li>
-            <li><strong>Order History:</strong> Products purchased, order dates, and amounts</li>
             <li>
-              <strong>Mailing List (only if you sign up):</strong> Your email address, when you signed up, the
-              page you signed up on, and the wording you agreed to. To limit abuse, a scrambled form of your IP
-              address is kept for up to an hour, never the address itself. US shoppers may also see a box at
-              Stripe checkout about getting our emails; Stripe decides whether it starts ticked. If it is ticked
-              when you pay for an order shipping to the US, we record the same details. If you unsubscribe, we
-              keep your email address marked as unsubscribed so we never email you marketing again by mistake.
-              Signing up again on our site, or a ticked box at a later Stripe checkout, doesn&apos;t undo that.
+              <strong>Contact and delivery:</strong> Your name, email address and delivery address. Stripe may also
+              ask for your billing address. We ask for a phone number only if you choose Express shipping.
+            </li>
+            <li>
+              <strong>Payment:</strong> You pay through Stripe. We never get your full card number.
+            </li>
+            <li>
+              <strong>Your order:</strong> What you bought, when, what it cost, and your gift note if you add one.
+            </li>
+            <li>
+              <strong>How you got here:</strong> When you press Checkout, we add to Stripe&apos;s record the country
+              your connection seems to be in, whether you or an AI agent opened the checkout, the random number our
+              visit counter PostHog gave your browser, and the tag of the post or link that brought you, if there is
+              one. This lets us match an order to the visits before it.
+            </li>
+            <li>
+              <strong>Limits on codes and order pages:</strong> To limit abuse, we keep your IP address for up to a
+              day when you win a discount code in our game, and for up to ten minutes when you open a thank-you page
+              or a printable gift note.
             </li>
           </ul>
+          <p className="mb-4">
+            <strong>Mailing list, only if you sign up:</strong> We keep your email address, when you signed up, the
+            page you signed up on, and the wording you agreed to. To limit abuse, a scrambled form of your IP address
+            is kept for up to an hour, never the address itself.
+          </p>
+          <p className="mb-4">
+            US shoppers may also see a box at Stripe checkout about getting our emails; Stripe decides whether it
+            starts ticked. If it is ticked when you pay for an order shipping to the US, we record the same details
+            and the order&apos;s Stripe reference.
+          </p>
+          <p className="mb-4">
+            If you unsubscribe, we keep that record, marked as unsubscribed, so we never email you marketing again by
+            mistake. Signing up again on our site, or a ticked box at a later Stripe checkout, doesn&apos;t undo that.
+          </p>
         </section>
 
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">2. How We Use Your Information</h2>
           <p className="mb-4">We use your information to:</p>
           <ul className="list-disc pl-6 mb-4 space-y-2">
-            <li>Process and fulfill your orders</li>
-            <li>Send order confirmations and shipping updates</li>
+            <li>Take your payment, and print and deliver your order</li>
+            <li>Email you about your order, such as the tracking details when it ships</li>
             <li>
               Email new designs and offers to people who signed up for our mailing list, through an email
               service that sends on our behalf. Every one of these emails has an unsubscribe link.
             </li>
-            <li>Respond to customer service inquiries</li>
-            <li>Improve our products and services</li>
+            <li>Answer you when you write to us</li>
+            <li>See which pages, posts and links people come from and buy from, so we can improve the shop</li>
             <li>Comply with legal obligations</li>
           </ul>
         </section>
 
         <section className="mb-8">
-          <h2 className="text-2xl font-semibold mb-4">3. Information Sharing</h2>
-          <p className="mb-4">
-            We share your information only with trusted partners necessary to fulfill your order:
-          </p>
+          <h2 className="text-2xl font-semibold mb-4">3. Who Gets It</h2>
+          <p className="mb-4">These companies get some of your information because of the work they do for the shop:</p>
           <ul className="list-disc pl-6 mb-4 space-y-2">
-            <li><strong>Payment Processor:</strong> Stripe processes all payments securely</li>
-            <li><strong>Shipping Carriers:</strong> We share delivery information with shipping providers</li>
-            <li><strong>Analytics:</strong> PostHog receives page views and site activity, including your IP
- address, so we can see how the store is used</li>
-            <li><strong>AI Agents:</strong> When you shop via ChatGPT or other AI assistants, they facilitate
- your purchase on your behalf</li>
+            <li>
+              <strong>Stripe</strong> takes payments. It gets your payment details and everything else you enter at
+              checkout.
+            </li>
+            <li>
+              <strong>Printful</strong> prints and ships our orders. It gets the name and address the order goes to,
+              your email address, your phone number if you gave one, what to print, what you paid for it, and your
+              gift note. The carrier that delivers the parcel gets the delivery details.
+            </li>
+            <li>
+              <strong>Resend</strong> sends the shop&apos;s order emails: yours, such as the one with tracking
+              details, and one to us with your order, name, contact details, address and gift note.
+            </li>
+            <li>
+              <strong>Vercel</strong> runs this website, so every visit passes through it, IP address included. It
+              also counts visits for us: the page, the site you came from, your rough location, and your type of
+              device and browser.
+            </li>
+            <li>
+              <strong>PostHog</strong> shows us how the shop is used. It gives your browser a random visitor number,
+              and gets the pages you open, the site you came from, what you do here (such as clicks, items added to
+              your cart and game wins), your type of device and browser, and your IP address. This goes through our
+              own address, a-ok.ai, instead of straight to PostHog, so that ad blockers don&apos;t stop it. This
+              site&apos;s cookies go along with it.
+            </li>
+            <li>
+              <strong>A database service</strong> stores the mailing list, the limits in section 1, print requests
+              (section 6), orders paid by AI assistants (section 7) and order reference numbers. The mailing list and
+              print requests have no set end date.
+            </li>
           </ul>
           <p className="mb-4">
             We <strong>never sell</strong> your personal information to third parties.
@@ -76,14 +130,9 @@ export default function PrivacyPolicy() {
 
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">4. Data Security</h2>
-          <p className="mb-4">
-            We implement industry-standard security measures to protect your information:
-          </p>
           <ul className="list-disc pl-6 mb-4 space-y-2">
-            <li>All data transmitted via HTTPS encryption</li>
-            <li>Payment data handled exclusively by PCI-compliant Stripe</li>
-            <li>Regular security audits and monitoring</li>
-            <li>Limited employee access to personal data</li>
+            <li>This site uses HTTPS, so what you send through it is encrypted on the way</li>
+            <li>Card payments are handled by Stripe, which is PCI-compliant</li>
           </ul>
         </section>
 
@@ -93,7 +142,7 @@ export default function PrivacyPolicy() {
           <ul className="list-disc pl-6 mb-4 space-y-2">
             <li><strong>Access:</strong> Request a copy of your personal data</li>
             <li><strong>Correction:</strong> Update or correct your information</li>
-            <li><strong>Deletion:</strong> Request deletion of your account and data</li>
+            <li><strong>Deletion:</strong> Request deletion of your data (the shop has no customer accounts)</li>
             <li><strong>Opt-out:</strong> Unsubscribe from marketing communications</li>
           </ul>
           <p className="mb-4">
@@ -107,20 +156,48 @@ export default function PrivacyPolicy() {
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">6. Cookies and Tracking</h2>
           <p className="mb-4">
-            We use cookies and similar technologies to:
+            We keep these in your browser, as cookies or in its storage:
           </p>
           <ul className="list-disc pl-6 mb-4 space-y-2">
-            <li>Remember your cart contents</li>
+            <li>Your cart</li>
             <li>
-              Remember which Chaos Monkeys you asked us to print, using a random ID with no personal details.
-              To keep those counts fair, we also store a scrambled form of your IP address, never the address itself.
+              Your PostHog visitor number, with the first page you opened and the site you came from, in a cookie that
+              lasts a year and in your browser&apos;s storage
             </li>
-            <li>Analyze site traffic and usage patterns</li>
-            <li>Improve site performance and user experience</li>
+            <li>
+              The tag of the post, ad or link that brought you here, such as &ldquo;x01&rdquo;. We use it for up to{' '}
+              {SOURCE_TAG_KEEP_DAYS} days, to see which ones lead to orders. After you order, it is gone once you close
+              the tab.
+            </li>
+            <li>
+              A random ID, in a cookie that lasts a year, if you ask us to print a Chaos Monkey. With that ID, our
+              database keeps which ones you asked for and a scrambled form of your IP address, never the address
+              itself, to keep the counts fair.
+            </li>
+            <li>
+              The last characters of your recent order references, so that opening a thank-you page again
+              doesn&apos;t empty your cart
+            </li>
+            <li>
+              Until you close the tab: the color and size you last picked, the country your connection seems to be
+              in, and the tag above
+            </li>
           </ul>
-          <p className="mb-4">
-            You can control cookies through your browser settings.
-          </p>
+          <p className="mb-4">What you can do about it:</p>
+          <ul className="list-disc pl-6 mb-4 space-y-2">
+            <li>
+              Clear this site&apos;s data in your browser settings. That removes everything in the list above from
+              your browser, your cart too. Your next visit gets a new visitor number.
+            </li>
+            <li>
+              Blocking cookies doesn&apos;t stop your visit from being counted, and the shop doesn&apos;t respond to
+              &ldquo;Do Not Track&rdquo; signals.
+            </li>
+            <li>
+              Turning off JavaScript stops both PostHog and Vercel&apos;s visit count, but the cart and checkout need
+              it.
+            </li>
+          </ul>
         </section>
 
         <section className="mb-8">
@@ -129,9 +206,22 @@ export default function PrivacyPolicy() {
             When you shop through AI assistants like ChatGPT:
           </p>
           <ul className="list-disc pl-6 mb-4 space-y-2">
-            <li>The AI agent facilitates your purchase on your behalf</li>
-            <li>Your payment information is securely tokenized and never exposed</li>
-            <li>We share order status updates with the AI platform to keep you informed</li>
+            <li>
+              The assistant sends us what you want to buy, and may send your name, email and delivery
+              address
+            </li>
+            <li>
+              You pay on Stripe&apos;s page, or the assistant pays with a payment token from Stripe. Either way, we
+              never get your full card number.
+            </li>
+            <li>
+              If the assistant pays, we also keep the order, with any name, email and address it sent, in our database for
+              30 days
+            </li>
+            <li>
+              The assistant gets our answer to its request, such as the order number and total. We don&apos;t send
+              the company behind it updates on your order.
+            </li>
             <li>Your conversation with the AI is subject to that platform&apos;s privacy policy</li>
           </ul>
         </section>
@@ -149,6 +239,10 @@ export default function PrivacyPolicy() {
           <p className="mb-4">
             We may update this privacy policy from time to time. We&apos;ll notify you of significant
             changes by email or by posting a notice on our website.
+          </p>
+          <p className="mb-4">
+            <strong>Notice of {POLICY_DATE}:</strong> We rewrote this policy in plainer words, with more detail on who
+            gets your information, how visits are counted, and what is kept in your browser.
           </p>
         </section>
 
@@ -171,14 +265,14 @@ export default function PrivacyPolicy() {
               </a>
             </p>
             <p>
-              <strong>Mail:</strong> One-Off Dev, Inc, doing business as A-OK
+              <strong>Company:</strong> One-Off Dev, Inc, doing business as A-OK
             </p>
           </div>
         </section>
 
         <div className="mt-12 border-t-2 border-dashed border-dark pt-8">
           <p className="text-sm text-gray-500">
-            This privacy policy was last updated on November 6, 2025.
+            This privacy policy was last updated on {POLICY_DATE}.
           </p>
         </div>
       </div>
