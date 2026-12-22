@@ -6,6 +6,7 @@ import { SITE_URL } from "@/app/lib/site";
 import { cleanGiftMessage, giftMessageStretches } from "@/app/lib/gift-message";
 import { hideStretches, stretchesOf, type HiddenStretch } from "@/app/lib/log-safe";
 import { EXPRESS_COUNTRY } from "@/app/lib/shipping";
+import { teePrint } from "@/app/lib/tee-print";
 
 /*
  * Sends a paid order to Printful, so nobody has to place it by hand.
@@ -15,6 +16,9 @@ import { EXPRESS_COUNTRY } from "@/app/lib/shipping";
  * colour; Printful fetches the file from a signed link to the private print-files archive
  * (app/api/printful/print-file). All-over prints are sent as a Printful product template instead,
  * and art that lives only in the owner's Printful file library as that file's id (`libraryFile`).
+ * A tee's front file goes with its size and place (app/lib/tee-print.ts), as it is larger than Printful's
+ * print area. If Printful refuses that, the order goes to the owner by hand like any other refusal, and
+ * the email gives the size to set.
  * A design printed on the back as well (`backFiles`) sends that colour's back file as the "back"
  * placement beside the front one.
  * Embroidered caps send their file as the "embroidery_front" placement, with the design's thread
@@ -30,7 +34,8 @@ import { EXPRESS_COUNTRY } from "@/app/lib/shipping";
  * Safety rules:
  * - Never twice: the Printful order's external id comes from the Stripe payment, and the order is
  *   looked up by that id before it is created, and again after any error.
- * - Never lost: every outcome is returned for the owner's email; the webhook retries failures.
+ * - Never lost: every outcome is returned for the owner's email; the webhook retries failures. An "OK"
+ *   whose answer can't be read (empty, cut off, no order id) is a failure too, and so is a slow one.
  * - Never after a hand-off: once the owner has been told to place an order by hand, a later
  *   delivery of the same payment never sends it to Printful (SendOptions.handedOff).
  * - Drafts until PRINTFUL_AUTO_CONFIRM is "true"; off without PRINTFUL_API_TOKEN or without
@@ -40,6 +45,8 @@ import { EXPRESS_COUNTRY } from "@/app/lib/shipping";
 
 const PRINTFUL_API = "https://api.printful.com";
 const REQUEST_TIMEOUT_MS = 25_000;
+/** For all of one order's calls together, so the webhook still has time to email the owner (its maxDuration is 60 s). */
+const ORDER_TIMEOUT_MS = 40_000;
 
 /** The parts of a paid order Printful needs. The webhook's Order has these and more. */
 export type FulfilmentOrder = {
@@ -210,7 +217,12 @@ export type PrintfulItem = {
 
 /** A print file as Printful's order takes it: fetched from a link, or already in the owner's file library. */
 export type PrintfulItemFile =
-  | { type: string; url: string }
+  | {
+      type: string;
+      url: string;
+      /** Absent: Printful fits the file to its area. Given for a tee, whose file's empty margins reach past the area. */
+      position?: PrintfulLibraryFile["position"] & { limit_to_print_area: false };
+    }
   | { type: string; id: number; position: PrintfulLibraryFile["position"] & { limit_to_print_area: true } };
 
 export type PrintfulOrderRequest = {
@@ -367,7 +379,11 @@ function printfulItem(
   if (!isPrintFilePath(path)) return { reason: `${label}: the print file path ${path} isn't in the archive's merch folder` };
   const url = printFileUrl(path, settings);
   if (!url) return { reason: "Print files can't be reached: set PRINT_FILES_GITHUB_TOKEN (or PRINTFUL_FILE_BASE_URL)" };
-  const files: PrintfulItemFile[] = [{ type: design.placement, url }];
+  // With limit_to_print_area true, Printful refuses a file that reaches past its area ("Invalid position").
+  const tee = design.placement === "front" ? teePrint(path) : null;
+  const files: PrintfulItemFile[] = [
+    { type: design.placement, url, ...(tee ? { position: { ...tee.position, limit_to_print_area: false as const } } : {}) },
+  ];
 
   // A design printed on the back too: that colour's back file, or the whole line goes by hand.
   if (design.backFiles) {
@@ -625,6 +641,24 @@ async function printfulRequest(
   return { status: response.status, result: json?.result };
 }
 
+/** Printful said "OK", but its answer is empty, cut off or not what was asked for. It may still have done it. */
+function unreadableAnswer(call: string): PrintfulError {
+  return new PrintfulError(`Printful ${call} said OK, but its answer couldn't be read`, 502);
+}
+
+/** The order in Printful's answer. Throws a PrintfulError worth retrying when there is no order id in it. */
+function readOrder(result: unknown, call: string): PrintfulOrder {
+  const order = result as Partial<Record<keyof PrintfulOrder, unknown>> | null | undefined;
+  const id = order?.id;
+  if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0) throw unreadableAnswer(call);
+  return {
+    id,
+    external_id: typeof order?.external_id === "string" ? order.external_id : null,
+    // The id shows the order is there; the owner's email asks for a look at any status it doesn't know.
+    status: typeof order?.status === "string" ? order.status : "unknown",
+  };
+}
+
 /** The Printful order with this external id, or null if there is none. */
 export async function findPrintfulOrder(
   externalId: string,
@@ -633,7 +667,7 @@ export async function findPrintfulOrder(
 ): Promise<PrintfulOrder | null> {
   try {
     const { result } = await printfulRequest(settings, fetchImpl, "GET", `/orders/@${encodeURIComponent(externalId)}`);
-    return result as PrintfulOrder;
+    return readOrder(result, "GET /orders");
   } catch (error) {
     if (error instanceof PrintfulError && error.status === 404) return null;
     throw error;
@@ -654,7 +688,7 @@ async function createPrintfulOrder(
     request,
     request.packing_slip?.message
   );
-  return result as PrintfulOrder;
+  return readOrder(result, "POST /orders");
 }
 
 /** One of Printful's shipping rates for a parcel (POST /shipping/rates). */
@@ -670,6 +704,11 @@ export function pickExpressRate(rates: readonly PrintfulRate[]): PrintfulRate | 
   );
 }
 
+function isRate(value: unknown): value is PrintfulRate {
+  const rate = value as Partial<Record<keyof PrintfulRate, unknown>> | null;
+  return typeof rate?.id === "string" && rate.id !== "" && (rate.name == null || typeof rate.name === "string");
+}
+
 /** Printful's shipping rates for this order's parcel and address. */
 async function printfulRates(
   request: PrintfulOrderRequest,
@@ -682,7 +721,8 @@ async function printfulRates(
     items: request.items.map((item) => ({ variant_id: item.variant_id, quantity: item.quantity })),
     currency: "USD",
   });
-  return Array.isArray(result) ? (result as PrintfulRate[]) : [];
+  if (!Array.isArray(result) || !result.every(isRate)) throw unreadableAnswer("POST /shipping/rates");
+  return result;
 }
 
 /** "Express rate ($12.34)" */
@@ -747,7 +787,7 @@ export const HANDED_OFF_REASON =
  */
 export async function sendToPrintful(order: FulfilmentOrder, options: SendOptions = {}): Promise<FulfilmentResult> {
   const settings = options.settings ?? printfulSettings();
-  const fetchImpl = options.fetch ?? fetch;
+  const callPrintful = options.fetch ?? fetch;
   const lock = options.lock ?? (<T,>(_key: string, fn: () => Promise<T>) => fn());
 
   // An order of downloads alone has nothing for Printful whatever its settings, so the owner's email
@@ -778,6 +818,11 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
     alreadyThere,
     ...(shippingMethod && !alreadyThere ? { shippingMethod } : {}),
   });
+
+  // Each call gets its usual time, or what is left of the order's if that is less.
+  const deadline = Date.now() + ORDER_TIMEOUT_MS;
+  const fetchImpl: FetchLike = (url, init) =>
+    callPrintful(url, { ...init, signal: AbortSignal.timeout(Math.max(0, Math.min(REQUEST_TIMEOUT_MS, deadline - Date.now()))) });
 
   try {
     return await lock(printfulLockKey(order), async (): Promise<FulfilmentResult> => {

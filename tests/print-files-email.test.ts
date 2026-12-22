@@ -18,6 +18,7 @@ import type { FulfilmentResult } from "../app/lib/printful";
  */
 
 const TEE = "gid://a-ok/ProductVariant/47200000000321"; // A-OK Drift Tee, Red / L
+const SHARDED = "gid://a-ok/ProductVariant/47200000000261"; // A-OK Sharded Tee, Red / L: art taller than the print area
 const HOODIE = "gid://a-ok/ProductVariant/47200000000429"; // A-OK Drift Hoodie, Red / L
 const FUZZY = "gid://a-ok/ProductVariant/47200000000149"; // A-OK Fuzzy Spectrum Sweatshirt, Khaki / L: no file
 const CAP = "gid://a-ok/ProductVariant/47200000003000"; // A-OK Cap, Ivory: embroidery
@@ -87,7 +88,22 @@ describe("each item's print file and print area", () => {
   it("a tee: its front print file in the archive, for its colour", () => {
     const { heading, lines } = itemPrintFiles(teeLine);
     assert.equal(heading, "1 × A-OK Drift Tee · Red · L");
-    assert.deepEqual(lines, [{ area: "Front print", path: TEE_FILE }]);
+    assert.equal(lines.length, 1);
+    assert.equal(lines[0].area, "Front print");
+    assert.equal(lines[0].path, TEE_FILE);
+    assert.equal(lines[0].note, undefined);
+    // The size its automatic order asks Printful for (app/lib/tee-print.ts).
+    assert.equal(
+      lines[0].size,
+      "Make the file 15 in wide × 18 in high, centred, its top edge level with the top of the 12 in × 16 in print area. Its empty margins hang outside the area; no art does. Check: the art, from its first mark to its last, comes out about 11 in wide and starts 1 in below the top of the area. If Printful shows an area of another size, go by the art."
+    );
+  });
+
+  it("a tee whose art is too tall for the print area: the smaller size that fits", () => {
+    const sharded = findCatalogVariant(SHARDED)!;
+    const { lines } = itemPrintFiles(line(sharded.variant.id, sharded.product.title, "Red", "L"));
+    assert.match(lines[0].size ?? "", /^Make the file 12\.31 in wide × 14\.77 in high, centred, its top edge 0\.72 in above the top of the 12 in × 16 in print area\./);
+    assert.match(lines[0].size ?? "", /comes out about 4\.3 in wide and starts at the top of the area\./);
   });
 
   it("a hoodie printed on the back: both areas, each with its own file", () => {
@@ -170,7 +186,10 @@ describe("the owner's email names every hand-placed item's print file", () => {
   it("Printful off: one block per item, with product, colour, size, print area and file", () => {
     const email = ownerAlertEmail(threeItems, off, retryUntil, now);
     assert.ok(email.text.includes("PRINT FILES\nUse the file named for each item, from the print-files archive's main branch"));
-    assert.ok(email.text.includes(`- 1 × A-OK Drift Tee · Red · L\n    Front print: ${TEE_FILE}\n      ${printFilePage(TEE_FILE)}`));
+    assert.ok(email.text.includes(`- 1 × A-OK Drift Tee · Red · L\n    Front print: ${TEE_FILE}\n      ${printFilePage(TEE_FILE)}\n      Make the file 15 in wide × 18 in high, centred,`));
+    assert.ok(email.html.includes(`${TEE_FILE}</a><br/>Make the file 15 in wide × 18 in high, centred,`));
+    // Only the tee has a size to set: a hoodie's file is fitted to its print area.
+    assert.equal(email.text.split("Make the file").length, 2);
     assert.ok(email.text.includes(`- 1 × A-OK Drift Hoodie · Red · L\n    Front print: ${HOODIE_FILE}`));
     assert.ok(email.text.includes("- 1 × A-OK Fuzzy Spectrum Sweatshirt · Khaki · L\n    Print file: The shop has no checked print file"));
     // The section comes before the buyer's details, right under what to do.
@@ -204,7 +223,7 @@ describe("the owner's email names every hand-placed item's print file", () => {
   it("a Printful draft: one short line per item, as the files are already in it", () => {
     const email = ownerAlertEmail(threeItems, draft, retryUntil, now);
     assert.ok(email.text.includes("PRINT FILES\nPrintful's order already holds each item's print file"));
-    assert.ok(email.text.includes(`- 1 × A-OK Drift Tee · Red · L: front print ${TEE_FILE}`));
+    assert.ok(email.text.includes(`- 1 × A-OK Drift Tee · Red · L: front print ${TEE_FILE} (its art about 11 in wide, starting 1 in below the top of the print area)`));
     assert.ok(!email.text.includes(printFilePage(TEE_FILE)), "a draft needs no links");
     assert.ok(printfulRecoveredEmail(threeItems, draft, retryUntil).text.includes(`front print ${HOODIE_FILE}`));
     assertNoSecrets(email);
