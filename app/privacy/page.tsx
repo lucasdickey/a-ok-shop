@@ -48,8 +48,9 @@ export default function PrivacyPolicy() {
               that order shows it too.
             </li>
             <li>
-              <strong>How you got here:</strong> When you press Checkout, we add to Stripe&apos;s record the country
-              your connection seems to be in, whether you or an AI agent opened the checkout, the random number our
+              <strong>How you got here:</strong> When you press Checkout or start to buy a gift card, we add to
+              Stripe&apos;s record the country your connection seems to be in, whether you or an AI agent opened the
+              checkout, the random number our
               visit counter PostHog gave your browser, and the tag of the post or link that brought you, if there is
               one. This lets us match an order to any visits PostHog counted before it.
             </li>

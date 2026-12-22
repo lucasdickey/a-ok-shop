@@ -82,3 +82,15 @@ test("the page says how long the checkout's limit keeps an IP address", () => {
   assert.match(readFileSync(path.join(root, "app/lib/checkout-limit.ts"), "utf8"), /takeRateLimit\(key, CHECKOUTS_PER_MINUTE, 60,/);
   assert.match(words, /we keep your IP address for [^.]*, and for up to a minute when you press Checkout, or an AI assistant does it for you\./);
 });
+
+test("what the page says is added to Stripe's record is true of the cart's button and the gift card's", () => {
+  assert.match(
+    words,
+    /When you press Checkout or start to buy a gift card, we add to Stripe&apos;s record the country your connection seems to be in, whether you or an AI agent opened the checkout, the random number our visit counter PostHog gave your browser, and the tag of the post or link that brought you/
+  );
+  for (const route of ["app/api/catalog/checkout/route.ts", "app/api/gift-card/checkout/route.ts"]) {
+    const source = readFileSync(path.join(root, route), "utf8");
+    const labels = source.slice(source.indexOf("buildCheckoutLabels({"));
+    for (const label of ["channel", "country", "analyticsId", "sourceTag"]) assert.match(labels, new RegExp(`\\b${label}\\b`), `${route}: ${label}`);
+  }
+});
