@@ -25,9 +25,9 @@ import {
   asListed,
   findPrintfulOrder,
   findPrintfulOrders,
-  handedOffKey,
   maskPrintfulSecrets,
   planPrintfulOrder,
+  printfulHandOffKey,
   printfulExternalId,
   printfulLockKey,
   printfulSettings,
@@ -569,7 +569,7 @@ async function claimForOwner(
 
 /** Remembers what the email that went out said. If this fails, the order is named again tomorrow. */
 async function recordTold(entry: WaitingOrder): Promise<void> {
-  if (asksToPlace(entry)) await runOnce(handedOffKey(entry.order), async () => {});
+  if (asksToPlace(entry)) await runOnce(printfulHandOffKey(entry.order), async () => {});
   const key = toldKey(entry);
   if (key) await runOnce(key, async () => {});
 }

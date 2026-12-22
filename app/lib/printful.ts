@@ -141,7 +141,7 @@ export function printfulLockKey(order: Pick<FulfilmentOrder, "sessionId" | "paym
 }
 
 /** Remembers (runOnce) that the owner was told to place this order by hand, so the shop never sends it to Printful. */
-export function handedOffKey(order: Pick<FulfilmentOrder, "sessionId">): string {
+export function printfulHandOffKey(order: Pick<FulfilmentOrder, "sessionId">): string {
   return `printful-handed-off:${order.sessionId}`;
 }
 

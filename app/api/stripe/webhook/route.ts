@@ -18,7 +18,7 @@ import {
   type OrderItem,
   type OwnerEmail,
 } from "@/app/lib/paid-orders";
-import { handedOffKey, printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
+import { printfulHandOffKey, printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
 import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import { describeErrorForLog, normalizeEmail, STRIPE_CONSENT_TEXT, STRIPE_CONSENT_VERSION } from "@/app/lib/newsletter";
 import { newsletterStorageAvailable, recordConsent } from "@/app/lib/newsletter-store";
@@ -286,6 +286,10 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
       sendOwnerEmail(printfulGaveUpEmail(order, result, retryUntil), `printful-gave-up-${order.sessionId}`)
     );
   }
+}
+
+function handedOffKey(order: Order) {
+  return printfulHandOffKey(order);
 }
 
 /**
