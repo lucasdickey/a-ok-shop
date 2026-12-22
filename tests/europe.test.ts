@@ -453,7 +453,7 @@ test("the store and agent checkouts open a Norway-only checkout when asked, and 
       // Asked plainly, both are the usual US and Canada checkout.
       const plain = await (await catalogCheckout(post("https://a-ok.ai/api/catalog/checkout", { items, dry_run: true }))).json();
       assert.deepEqual(plain.shipping_countries, ["US", "CA"]);
-      assert.equal(plain.shipping_cents, 999);
+      assert.equal(plain.shipping_cents, 0, "a $30 tee reaches the US and Canada free-shipping line");
 
       // A closed country, and a slow product to an open one, are refused with the reason.
       const closed = await quietly(() => agentCheckout(post("https://a-ok.ai/api/acp/checkout", { cart: { items }, dry_run: true, ship_to: "DE" })));
@@ -531,7 +531,7 @@ test("the agent payment route charges an open country's shipping, and refuses wh
 
         // The US and Canada as before.
         const us = await buy({ items: [mppLine("a-ok-sovereign-tee", "Red")], shipping: address("US") });
-        assert.equal(us.body.amount, 3999);
+        assert.equal(us.body.amount, 3000);
         const slowToCanada = await buy({ items: [mppLine("a-ok-all-angles-tee", "Natural")], shipping: address("CA") });
         assert.equal(slowToCanada.status, 400);
       }),
@@ -567,7 +567,7 @@ test("the agent payment route reads a country only as an exact two-letter code, 
         for (const country of ["US", " us ", "ca", "CA", "USA", " usa ", "CAN", "can"]) {
           const taken = await buy(country);
           assert.equal(taken.status, 402, String(country));
-          assert.equal(taken.body.amount, 3999, String(country));
+          assert.equal(taken.body.amount, 3000, String(country));
         }
         // A real code we don't ship to gets the usual answer.
         assert.equal((await buy("MX")).body.error, "We only ship to US and CA");

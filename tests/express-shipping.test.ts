@@ -389,10 +389,11 @@ describe("express at checkout", () => {
     }
     const params = await sessionFor([line(TEE)]);
     assert.deepEqual(params.shipping_address_collection?.allowed_countries, ["US", "CA"]);
+    // A $30 tee reaches the free-shipping line.
     assert.deepEqual(rates(params)[0], {
       type: "fixed_amount",
-      display_name: "Standard shipping",
-      fixed_amount: { amount: FLAT_SHIPPING_CENTS, currency: "usd" },
+      display_name: "Free shipping",
+      fixed_amount: { amount: 0, currency: "usd" },
     });
   });
 
