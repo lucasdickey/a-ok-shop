@@ -241,7 +241,10 @@ function CheckoutSuccessContent() {
             ))}
           </ul>
           {!downloadsOnly && (
-            <p className="mt-4 text-sm">Each piece is made for you, so we don&apos;t change or cancel an order once it&apos;s paid.</p>
+            <p className="mt-4 text-sm">
+              Each piece is made for you, so we don&apos;t change or cancel an order once it&apos;s paid, except as our
+              Return Policy allows.
+            </p>
           )}
           <p className="mt-3 text-sm">
             Questions? Email{" "}
@@ -249,7 +252,7 @@ function CheckoutSuccessContent() {
             with: no order number needed.
             {!downloadsOnly && (
               <>
-                {" "}If something arrives damaged or wrong, see the{" "}
+                {" "}If your order is late or lost, or arrives damaged or wrong, see the{" "}
                 <Link href="/returns" className="underline">Return Policy</Link>.
               </>
             )}
