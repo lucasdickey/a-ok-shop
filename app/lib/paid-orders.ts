@@ -647,31 +647,24 @@ function who(order: Order) {
   return order.shippingName || order.customerName || order.customerEmail;
 }
 
-/** What the owner's alert says when the buyer's order email (app/lib/order-email.ts) couldn't be sent. */
-function orderEmailProblemLine(problem: string): string {
-  return `BUYER'S ORDER EMAIL NOT SENT: ${problem}. The order itself isn't affected, and the shop won't try that email again. Check the buyer's address below: if it has a typo, their shipping email won't arrive either.`;
-}
-
 /**
  * The owner's one email per paid order: what happened with Printful, and the whole order. `archiveKey`,
  * the webhook's look at the print-files key as the order came in, adds a warning when GitHub refused
- * the key or it ends soon (app/lib/archive-file.ts). `orderEmailProblem` is why the buyer's order email
- * didn't go out, when it didn't.
+ * the key or it ends soon (app/lib/archive-file.ts).
  */
 export function ownerAlertEmail(
   order: Order,
   result: FulfilmentResult,
   retryUntil: Date,
   now: Date = new Date(),
-  archiveKey?: ArchiveKeyCheck,
-  orderEmailProblem?: string | null
+  archiveKey?: ArchiveKeyCheck
 ): OwnerEmail {
   const { headline, lines, detail } = printfulPart(order, result, retryUntil, now, archiveKey);
   return orderEmail(
     order,
     `New A-OK order: ${headline} — ${formatAmount(order.amountTotal)} — ${who(order)}`,
     `New paid order — ${headline}`,
-    [...withDownloadsAndKey(order, lines, now, archiveKey), ...(orderEmailProblem ? [orderEmailProblemLine(orderEmailProblem)] : [])],
+    withDownloadsAndKey(order, lines, now, archiveKey),
     detail
   );
 }
@@ -803,4 +796,21 @@ export function printfulGaveUpEmail(order: Order, result: FulfilmentResult, retr
     // Every outcome of this email is "place it by hand".
     "full"
   );
+}
+
+/** Sent when the shop stops trying to send the buyer's order email (app/lib/order-email.ts). `problem` is why. */
+export function buyerNotEmailedEmail(order: Order, problem: string): OwnerEmail {
+  const payment = paymentDashboardUrl(order);
+  const paragraphs = [
+    `The shop couldn't send ${who(order)} the email that lists their order. Why: ${problem}.`,
+    "The order itself isn't affected: your email about it says what happened with Printful. The shop won't try this one again.",
+    `Check the address they gave: ${order.customerEmail || "none"}. If it has a typo, their shipping email won't arrive either.`,
+    `Checkout session: ${order.sessionId}`,
+    ...(payment ? [`Stripe payment: ${payment}`] : []),
+  ];
+  return {
+    subject: `${order.livemode ? "" : "[TEST] "}A buyer didn't get their order email — ${who(order)}`,
+    text: paragraphs.join("\n\n"),
+    html: `<div style="font-family: Arial, sans-serif; color: #111; line-height: 1.5;">${paragraphs.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}</div>`,
+  };
 }

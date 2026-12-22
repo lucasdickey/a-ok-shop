@@ -101,8 +101,11 @@ globalThis.fetch = (async (url: string | URL, init?: RequestInit) => {
   return new Response(JSON.stringify({ code: 200, result: { ...printfulOrder, external_id: "x" } }), { status: 200 });
 }) as typeof fetch;
 
-const buyerEmails = () => sent.filter((email) => email.key.startsWith("order-email-"));
+const buyerEmails = () => sent.filter((email) => email.key.startsWith("order-email-cs_"));
 const ownerAlerts = () => sent.filter((email) => email.key.startsWith("order-alert-"));
+const ownerToldNotSent = () => sent.filter((email) => email.key.startsWith("order-email-failed-"));
+/** The emails tried, in order, by kind. */
+const emailCalls = () => calls.filter((call) => call.startsWith("resend ")).map((call) => call.replace(/^resend |-cs_.*/g, ""));
 
 /** Stripe delivers the paid event, `hoursAgo` after payment; gives the webhook's status and its log. */
 async function deliver(options: { hoursAgo?: number; type?: string } = {}) {
@@ -148,16 +151,16 @@ beforeEach(() => {
 
 /* ------------------------------------------------------------------ sending it */
 
-test("a paid order emails the buyer once, after Printful has it and before the owner's alert", async () => {
+test("a paid order emails the buyer once, after Printful has it and the owner has their alert", async () => {
   const { status, log } = await deliver();
   assert.equal(status, 200, log);
-  assert.deepEqual(calls.map((call) => call.replace(/-cs_.*/, "")), ["printful GET", "printful POST", "resend order-email", "resend order-alert"]);
+  assert.deepEqual(calls.map((call) => call.replace(/-cs_.*/, "")), ["printful GET", "printful POST", "resend order-alert", "resend order-email"]);
   const [email] = buyerEmails();
   assert.deepEqual(email.to, ["priya@example.com"]);
   assert.equal(email.from, "A-OK <orders@a-ok.ai>");
   assert.equal(email.reply_to, "info@a-ok.ai", "orders@a-ok.ai is only a sender");
   assert.match(email.text, /77 Garnet Ave/);
-  assert.doesNotMatch(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT/);
+  assert.equal(ownerToldNotSent().length, 0);
 });
 
 test("the same event again, days later or beside the other paid event, sends nothing more", async () => {
@@ -174,7 +177,7 @@ test("two deliveries at the same moment send one email", async () => {
   await deliver();
   assert.equal(calls.filter((call) => call.startsWith("resend order-email")).length, 1);
   assert.equal(ownerAlerts().length, 1);
-  assert.doesNotMatch(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT/);
+  assert.equal(ownerToldNotSent().length, 0);
 });
 
 test("a delivery that arrives while the email is being sent waits for Stripe's retry, and sends nothing itself", async () => {
@@ -198,16 +201,14 @@ test("a delivery that arrives while the email is being sent waits for Stripe's r
 test("an event resent by hand long after sends no email, and the owner hears of it unless it went out before", async () => {
   await deliver({ hoursAgo: 24 * 4 });
   assert.equal(buyerEmails().length, 0);
-  assert.match(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT: the payment is more than 3 days old, and the shop has no record of having sent it/);
+  assert.match(ownerToldNotSent()[0].text, /Why: the payment is more than 3 days old, and the shop has no record of having sent it\./);
 
   redis.clear();
-  sent = [];
   await deliver();
-  for (const key of Array.from(redis.keys())) if (key.includes("order-alert")) redis.delete(key);
   sent = [];
   await deliver({ hoursAgo: 24 * 4 });
   assert.equal(buyerEmails().length, 0);
-  assert.doesNotMatch(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT/);
+  assert.equal(ownerToldNotSent().length, 0);
 });
 
 test("while Printful is down and Stripe retries, the buyer still gets one email", async () => {
@@ -226,7 +227,7 @@ test("a hiccup at the email service is tried again at once, with the same key", 
   const key = `resend order-email-${order.session.id}`;
   assert.deepEqual(calls.filter((call) => call.startsWith("resend order-email")), [key, key]);
   assert.equal(buyerEmails().length, 1);
-  assert.doesNotMatch(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT/);
+  assert.equal(ownerToldNotSent().length, 0);
 });
 
 test("a repeat that the email service has already sent counts as sent; one it is still busy with doesn't", async () => {
@@ -234,38 +235,67 @@ test("a repeat that the email service has already sent counts as sent; one it is
   refuse = { start: "order-email", answer: conflict("invalid_idempotent_request"), times: 9 };
   await deliver();
   assert.equal(calls.filter((call) => call.startsWith("resend order-email")).length, 1);
-  assert.doesNotMatch(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT/);
+  assert.equal(ownerToldNotSent().length, 0);
 
   redis.clear();
   sent = [];
   refuse = { start: "order-email", answer: conflict("concurrent_idempotent_requests"), times: 9 };
-  await deliver();
-  assert.match(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT: Resend was still busy with the first try, so the email may or may not have gone out/);
+  const { status, log } = await deliver();
+  assert.equal(status, 500);
+  assert.match(log, /Resend was still busy with the first try, so the email may or may not have gone out/);
 });
 
 test("the email service gets a limited time to answer, and silence is told as such", async () => {
   const limit = mock.method(AbortSignal, "timeout");
   refuse = { start: "order-email", answer: () => { throw new DOMException("The operation was aborted due to timeout", "TimeoutError"); }, times: 2 };
-  assert.equal((await deliver()).status, 200);
+  const { log } = await deliver();
   assert.ok(limit.mock.calls.filter((call) => call.arguments[0] === 8000).length >= 2);
   limit.mock.restore();
-  assert.match(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT: Resend didn't answer \(.*timeout\), so the email may or may not have gone out/);
+  assert.match(log, /Resend didn't answer \(.*timeout\), so the email may or may not have gone out/);
 });
 
-test("an email that can't be sent holds nothing up: Printful has the order, and the owner is told and not contradicted later", async () => {
-  refuse = { start: "order-email", answer: () => new Response("Invalid `to` field: priya@example.com", { status: 422 }), times: 2 };
+test("an email that can't be sent costs the owner nothing, is tried again on Stripe's retries, and then the owner is told once", async () => {
+  refuse = { start: "order-email-cs", answer: () => new Response("Invalid `to` field: priya@example.com", { status: 422 }), times: 99 };
   const { status, log } = await deliver();
-  assert.equal(status, 200, "Stripe has nothing to retry");
+  assert.equal(status, 500, "so Stripe delivers the event again");
   assert.deepEqual(printfulOrder, { id: 77, status: "draft" });
-  assert.equal(buyerEmails().length, 0);
+  assert.equal(ownerAlerts().length, 1);
   assert.match(log, /Order email for cs_test_\w+ not sent: .*Resend answered 422/);
-  const [alert] = ownerAlerts();
-  for (const body of [alert.text, alert.html.replace(/&#39;/g, "'")]) {
-    assert.match(body, /BUYER'S ORDER EMAIL NOT SENT: Resend answered 422\. The order itself isn't affected/);
+  assert.equal((await deliver({ hoursAgo: 5 })).status, 500);
+  assert.equal(ownerToldNotSent().length, 0, "not while it is still being tried");
+
+  assert.equal((await deliver({ hoursAgo: 10 })).status, 200);
+  const [told] = ownerToldNotSent();
+  assert.deepEqual(told.to, ["owner@example.com"]);
+  for (const body of [told.text, told.html.replace(/&#39;/g, "'")]) {
+    assert.match(body, /couldn't send .* the email that lists their order\. Why: Resend answered 422\./);
+    assert.match(body, /Check the address they gave: priya@example\.com/);
   }
-  // The owner was told it won't be tried again, so it isn't.
-  await deliver({ hoursAgo: 1 });
+  // The owner was told it won't be tried again, so it isn't, even when it could be sent now.
+  refuse = null;
+  await deliver({ hoursAgo: 20 });
   assert.equal(buyerEmails().length, 0);
+  assert.equal(ownerToldNotSent().length, 1);
+  assert.equal(ownerAlerts().length, 1);
+});
+
+test("an email that fails once goes out on Stripe's next delivery, and the owner's emails aren't repeated", async () => {
+  refuse = { start: "order-email", answer: () => new Response("busy", { status: 503 }), times: 2 };
+  assert.equal((await deliver()).status, 500);
+  assert.equal((await deliver({ hoursAgo: 1 })).status, 200);
+  assert.equal(buyerEmails().length, 1);
+  assert.equal(ownerAlerts().length, 1);
+  assert.equal(ownerToldNotSent().length, 0);
+});
+
+test("every email to the owner is sent before the buyer's is tried, whatever happened with Printful", async () => {
+  printfulDown = true;
+  await deliver();
+  assert.deepEqual(emailCalls(), ["order-alert", "order-email"], "Printful is being retried");
+  redis.delete(`once:order-email:${order.session.id}`);
+  calls = [];
+  await deliver({ hoursAgo: 7 });
+  assert.deepEqual(emailCalls(), ["printful-gave-up", "order-email"], "Printful never took it");
 });
 
 test("with the email service down altogether, Stripe retries and both emails go out once it is back", async () => {
@@ -276,15 +306,15 @@ test("with the email service down altogether, Stripe retries and both emails go 
   assert.equal((await deliver({ hoursAgo: 1 })).status, 200);
   assert.equal(buyerEmails().length, 1);
   assert.equal(ownerAlerts().length, 1);
-  assert.doesNotMatch(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT/);
+  assert.equal(ownerToldNotSent().length, 0);
   assert.equal(calls.filter((call) => call === "printful POST").length, 1, "and Printful got the order once");
 });
 
 test("an order whose amounts can't be read gets no email rather than a wrong one, and the owner is told", async () => {
   order = paidOrder([tee()], { currency: "cad" });
-  assert.equal((await deliver()).status, 200);
+  assert.equal((await deliver({ hoursAgo: 6 })).status, 200);
   assert.equal(buyerEmails().length, 0);
-  assert.match(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT: the shop couldn't read the order's items and amounts/);
+  assert.match(ownerToldNotSent()[0].text, /Why: the shop couldn't read the order's items and amounts\./);
 });
 
 test("no email for an order that is unpaid, refunded, cancelled or not the shop's own", async () => {
@@ -299,7 +329,7 @@ test("no email for an order that is unpaid, refunded, cancelled or not the shop'
     order = paidOrder([tee()], session);
     await deliver();
     assert.equal(buyerEmails().length, 0, label);
-    assert.ok(!ownerAlerts().some((alert) => /ORDER EMAIL NOT SENT/.test(alert.text)), label);
+    assert.equal(ownerToldNotSent().length, 0, label);
   }
   order = paidOrder([tee()], { payment_intent: charge({}) });
   redis.clear();

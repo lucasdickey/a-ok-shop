@@ -30,15 +30,14 @@ function program(order, variant) {
       ? null
       : { kind: "once", step: "retrying", when: "retrying" }, // route.ts fulfilPaidOrder: runOnce(printful-retrying), before the email
     variant.noHandOffRecord ? null : { kind: "handOff", when: "handsOff" }, // route.ts recordHandOff, before an alert that says "place it by hand"
-    order === "checkout"
-      ? { kind: "once", step: "orderEmail", softSend: true } // route.ts emailBuyerTheirOrder: a failed send goes into the alert
-      : null,
     { kind: "once", step: "alert" }, // route.ts runOnce(order-alert) -> sendOwnerEmail(ownerAlertEmail)
     variant.markRetryingAfterAlert ? { kind: "once", step: "retrying", when: "retrying" } : null,
     { kind: "retry" }, // route.ts:180-182: still retrying, so return 500
     { kind: "once", step: "recovered", when: "sentAfterRetrying" }, // route.ts fulfilPaidOrder, printfulFollowUp
     variant.noHandOffRecord ? null : { kind: "handOff", when: "notSentAndToldRetrying" }, // route.ts recordHandOff, before the give-up email
     { kind: "once", step: "gaveUp", when: "notSentAndToldRetrying" }, // route.ts fulfilPaidOrder, printfulFollowUp in paid-orders.ts
+    // route.ts emailBuyerTheirOrder, last, even after a step above failed (handlePaidCheckoutSession, errorOf)
+    order === "checkout" ? { kind: "once", step: "orderEmail" } : null,
     { kind: "ack" }, // route.ts:123 responds 200, so Stripe stops
   ].filter(Boolean);
   if (order === "checkout") {
@@ -62,6 +61,8 @@ function program(order, variant) {
 export function spec(config) {
   const { order, redis, variant = {} } = config;
   const ops = program(order, variant);
+  const ORDER_EMAIL = ops.findIndex((op) => op.step === "orderEmail");
+  const FULFIL = ops.findIndex((op) => op.kind === "printful");
   const ONCE_KEYS = ["receipt", "alert", "confirm", ...(order === "checkout" ? ["orderEmail"] : []), "recovered", "retrying", "gaveUp"];
 
   const init = [
@@ -73,6 +74,7 @@ export function spec(config) {
       sent: { receipt: 0, alert: 0, confirm: 0, orderEmail: 0, recovered: 0, gaveUp: 0 }, // emails that reach someone
       printfulOrders: 0, // orders Printful has for this external id
       toldByHand: false, // an email told Lucas to place the order by hand
+      toldNoOrderEmail: false, // an email told Lucas the customer's order email couldn't be sent
       handedOff: false, // Redis once:printful-handed-off:<order> is done
       orderAfterHandOff: false, // Printful got the order after an email told Lucas to place it by hand
       windowOpen: true, // less than PRINTFUL_RETRY_HOURS since payment
@@ -137,7 +139,7 @@ export function spec(config) {
     if (s.deliveriesLeft > 0 && s.runs.length < MAX_OVERLAP) {
       const t = copy(s);
       t.deliveriesLeft--;
-      t.runs.push({ op: 0, phase: "claim", saw: false, holds: null, pf: "lock", lock: false, result: null, inWindow: null });
+      t.runs.push({ op: 0, phase: "claim", saw: false, failed: false, holds: null, pf: "lock", lock: false, result: null, inWindow: null });
       push("Stripe delivers the paid event (route.ts:84)", t);
     }
 
@@ -164,6 +166,14 @@ export function spec(config) {
       const op = ops[run.op];
       const finish = (t, why) => {
         t.runs.splice(i, 1);
+        return why;
+      };
+
+      // A step fails. In fulfilPaidOrder the customer's order email is still tried before the run returns 500
+      // (route.ts handlePaidCheckoutSession, errorOf); anywhere else the run ends there.
+      const fail = (t, why) => {
+        if (run.op < FULFIL || run.op >= ORDER_EMAIL) return finish(t, why);
+        Object.assign(t.runs[i], { op: ORDER_EMAIL, phase: "claim", holds: null, failed: true });
         return why;
       };
 
@@ -194,6 +204,9 @@ export function spec(config) {
         const bad = copy(s);
         bad.runs[i].op++;
         push("the confirmation email fails and the error is swallowed", bad);
+      } else if (op.kind === "ack" && run.failed) {
+        const t = copy(s);
+        push(finish(t, "the run answers 500 for the step that failed, and Stripe retries (route.ts handlePaidCheckoutSession)"), t);
       } else if (op.kind === "ack") {
         const t = copy(s);
         t.acked = true;
@@ -211,7 +224,7 @@ export function spec(config) {
           push("no REDIS_URL, so recording the hand-off remembers nothing (kv.ts)", t);
         } else if (s.lock === "held") {
           const t = copy(s);
-          push(finish(t, "the Printful lock is taken, so recording the hand-off fails and the run returns 500 (route.ts recordHandOff, kv.ts withLock)"), t);
+          push(fail(t, "the Printful lock is taken, so recording the hand-off fails and the run returns 500 (route.ts recordHandOff, kv.ts withLock)"), t);
         } else {
           // Under the lock, runOnce marks the step done. A run that stops in between leaves the
           // mark unset (or pending, which a later run reads as unset), as the stop move covers.
@@ -221,7 +234,7 @@ export function spec(config) {
           push("a run records the hand-off under the Printful lock (route.ts recordHandOff)", t);
         }
       } else if (op.kind === "printful") {
-        printfulMoves(s, run, i, push, finish);
+        printfulMoves(s, run, i, push, fail);
       } else if (op.kind === "retry") {
         if (run.result === "failed" && run.inWindow && variant.failureAcked) {
           // Broken variant: the "still trying" alert went out, then the run answers 200 anyway.
@@ -230,7 +243,7 @@ export function spec(config) {
           push(finish(t, "Printful failed inside the window, but the run answers 200 and Stripe stops retrying"), t);
         } else if (run.result === "failed" && run.inWindow) {
           const t = copy(s);
-          push(finish(t, "Printful failed inside the window, so the run returns 500 and Stripe retries (route.ts:180-182)"), t);
+          push(fail(t, "Printful failed inside the window, so the run returns 500 and Stripe retries (route.ts:180-182)"), t);
         } else {
           const t = copy(s);
           t.runs[i].op++;
@@ -265,7 +278,7 @@ export function spec(config) {
             push(`"${key}" is claimed by another run; the error is logged and the run goes on (route.ts:471-473)`, t);
           } else {
             const t = copy(s);
-            push(finish(t, `"${key}" is claimed by another run, so this run returns 500 (kv.ts:34)`), t);
+            push(fail(t, `"${key}" is claimed by another run, so this run returns 500 (kv.ts:34)`), t);
           }
         } else if (run.phase === "run") {
           const ok = copy(s);
@@ -273,12 +286,20 @@ export function spec(config) {
           ok.runs[i].phase = "mark";
           push(`a run sends "${key}"`, ok);
 
+          if (key === "orderEmail" && !s.windowOpen) {
+            // Six hours after payment, a failed send emails Lucas instead, in the same runOnce.
+            const told = copy(s);
+            told.toldNoOrderEmail = true;
+            told.runs[i].phase = "mark";
+            push("the customer's order email fails after the window, so Lucas is told (route.ts emailBuyerTheirOrder)", told);
+          }
+
           const bad = copy(s);
           if (key === "alert" && variant.alertErrorsSwallowed) {
             // Broken variant: the owner alert's failure is caught and the run carries on.
             bad.runs[i].phase = "mark";
             push(`sending "${key}" fails but the error is ignored`, bad);
-          } else if (op.soft || op.softSend) {
+          } else if (op.soft) {
             if (redis) bad.claims[key] = "none";
             bad.runs[i].holds = null;
             bad.runs[i].phase = "claim";
@@ -286,7 +307,7 @@ export function spec(config) {
             push(`sending "${key}" fails, the claim is released, the error is logged and the run goes on (kv.ts:39-41, route.ts:471-473)`, bad);
           } else {
             if (redis) bad.claims[key] = "none";
-            push(finish(bad, `sending "${key}" fails, the claim is released and the run returns 500 (kv.ts:39-41)`), bad);
+            push(fail(bad, `sending "${key}" fails, the claim is released and the run returns 500 (kv.ts:39-41)`), bad);
           }
         } else {
           const t = copy(s);
@@ -302,7 +323,7 @@ export function spec(config) {
   }
 
   /** sendToPrintful (printful.ts:496-545) under withLock (kv.ts:65-78). */
-  function printfulMoves(s, run, i, push, finish) {
+  function printfulMoves(s, run, i, push, fail) {
     const unique = !variant.printfulAllowsRepeatIds;
     const done = (t, result, label) => {
       t.runs[i].result = result;
@@ -328,7 +349,7 @@ export function spec(config) {
         push("a run takes the Printful lock (kv.ts:70)", t);
       } else {
         const t = copy(s);
-        push(finish(t, "the Printful lock is taken, so this run returns 500 with no email (kv.ts:71)"), t);
+        push(fail(t, "the Printful lock is taken, so this run returns 500 with no email to Lucas (kv.ts:71)"), t);
       }
     } else if (run.pf === "lookup" && redis && s.handedOff && !variant.noHandOffRecord) {
       // SendOptions.handedOff, asked under the lock before any Printful call.
@@ -392,6 +413,8 @@ export function spec(config) {
   if (order === "checkout") {
     rules["The customer gets one Stripe receipt"] = (s) => s.sent.receipt <= 1;
     rules["The customer gets at most one order email"] = (s) => s.sent.orderEmail <= 1;
+    rules["Stripe stops retrying only once the customer has their order email or Lucas is told they don't"] = (s) =>
+      !s.acked || s.sent.orderEmail >= 1 || s.toldNoOrderEmail;
   }
   if (order === "mpp") rules["The agent's customer gets one confirmation email"] = (s) => s.sent.confirm <= 1;
 

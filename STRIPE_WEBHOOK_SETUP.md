@@ -116,12 +116,13 @@ through MPP), `app/api/stripe/webhook/route.ts`:
    Printful as drafts until `PRINTFUL_AUTO_CONFIRM=true`. An order that can't be mapped (an item
    with no Printful design, the monthly deal, an all-over print without a saved template) isn't
    sent at all.
-5. **Emails the buyer their order once** (store checkouts; `app/lib/order-email.ts`): each item with its
-   color, size and price, shipping, the total, the address and what happens next. It goes out after
-   the Printful step, so it never holds that up. If it can't be sent in two tries, the owner's email
-   says so. An order of downloads alone gets the download email instead.
-6. **Emails the owner once** through Resend with what happened: a Printful draft to confirm, an
+5. **Emails the owner once** through Resend with what happened: a Printful draft to confirm, an
    order already confirmed, or "place it by hand" with the reason, plus the address and items.
+6. **Emails the buyer their order once** (store checkouts; `app/lib/order-email.ts`): each item with its
+   color, size and price, shipping, the total, the address and what happens next. It goes out after
+   everything above, so it never costs the owner an email. If it can't be sent, the run fails and
+   Stripe's retries try again; 6 hours after payment the owner is emailed instead. An order of
+   downloads alone gets the download email.
 
 If Printful fails in a way that may pass (it's down, busy, or the token is wrong), the owner is told,
 and the webhook answers Stripe with an error so Stripe retries. Retries stop 6 hours after payment:
