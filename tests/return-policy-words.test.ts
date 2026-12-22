@@ -16,9 +16,12 @@ const words = (file: string) =>
     .replace(/\s+/g, " ");
 const returns = words("app/returns/page.tsx");
 
-test("cancellations: the thank-you page's rule, and no claim that production has started", () => {
-  assert.match(returns, /Each piece is made for you, so we cannot change or cancel an order once it's paid\./);
-  assert.match(words("app/checkout/success/page.tsx"), /Each piece is made for you, so we can't change or cancel an order once it's paid\./);
+test("cancellations: one rule on both pages, said as the shop's choice, and no claim that production has started", () => {
+  // "don't", not "can't": an order waits as a draft first, and Printful cancels until it starts making the piece.
+  for (const text of [returns, words("app/checkout/success/page.tsx")]) {
+    assert.match(text, /Each piece is made for you, so we don't change or cancel an order once it's paid\./);
+    assert.doesNotMatch(text, /(cannot|can't) (change|cancel|modify)/);
+  }
   // Each order waits to be placed with the print partner (app/lib/delivery-time.ts), so nothing starts at once.
   assert.doesNotMatch(returns, /immediately|right away|production begins/i);
 });

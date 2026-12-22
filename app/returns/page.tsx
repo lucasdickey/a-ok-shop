@@ -42,7 +42,7 @@ export default function ReturnPolicy() {
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">Cancellations</h2>
           <p className="mb-4">
-            Each piece is made for you, so we <strong>cannot change or cancel an order</strong> once
+            Each piece is made for you, so we <strong>don&apos;t change or cancel an order</strong> once
             it&apos;s paid.
           </p>
           <p className="mb-4">
