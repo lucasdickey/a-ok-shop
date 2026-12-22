@@ -270,6 +270,14 @@ export function expressShortLine(placingDays: number = PLACING_BUSINESS_DAYS): s
   )} business days in all.`;
 }
 
+/** Standard delivery in one short line for a product page, beside express's: "Standard delivery: allow up to 12 business days in the US and 11 in Canada." */
+export function standardShortLine(
+  countries: readonly string[] = SHIPPING_COUNTRIES,
+  placingDays: number = PLACING_BUSINESS_DAYS
+): string {
+  return `Standard delivery: allow up to ${perCountry(countries, (country) => String(longestBusinessDays(country, placingDays)))}.`;
+}
+
 /** What the cart says under its Express choice: the price rule, the time, and the phone number. */
 export function expressCartLine(placingDays: number = PLACING_BUSINESS_DAYS): string {
   return (
