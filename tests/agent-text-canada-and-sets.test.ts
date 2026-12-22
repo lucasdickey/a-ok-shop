@@ -147,7 +147,7 @@ const setTee = tees.find((product) => setKindOf(product) === "tee")!;
 test("the guide, llms.txt and the terminal catalog give the price of two tees that checkout charges", async () => {
   for (const [name, text] of Object.entries(pages)) {
     const said = text.match(
-      /Two tees in one order, or a tee and the cap, cost (\d+)% less each, taken off at checkout: two \$(\d+\.\d\d) tees come to \$(\d+\.\d\d)\./
+      /Two tees in one order \(the same design or two different ones\), or a tee and the cap, cost (\d+)% less each, taken off at checkout: two \$(\d+\.\d\d) tees come to \$(\d+\.\d\d)\./
     );
     assert.ok(said, `${name} says what two tees cost`);
     assert.equal(Number(said[1]), SET_PERCENT_OFF, name);

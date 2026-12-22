@@ -11,7 +11,9 @@ import {
   agentsDeliveryLines,
   agentsShippingLine,
 } from "@/app/lib/agents-page";
+import { canadaSizesSentence } from "@/app/lib/agent-docs";
 import { BUILDERS_PAGE_PATH } from "@/app/lib/agent-builders-page";
+import { agentSetLine } from "@/app/lib/sets-server";
 import { AGENTS_SHARE_IMAGE, shareMetadata } from "@/app/lib/share";
 import AgentsPageTracker from "./AgentsPageTracker";
 import CopyPrompt from "./CopyPrompt";
@@ -46,6 +48,7 @@ const YOUR_PART = [
 
 export default function AgentsPage() {
   const lines = agentsDeliveryLines();
+  const sets = agentSetLine();
 
   return (
     <AgentsPageTracker sourceTag={AGENTS_SOURCE_TAG}>
@@ -107,7 +110,11 @@ export default function AgentsPage() {
             {AGENTS_DELIVERY_LINES.map((line) => (
               <li key={line}>{line}</li>
             ))}
-            <li>{agentsShippingLine()}</li>
+            <li>
+              {agentsShippingLine()}
+              {canadaSizesSentence()}
+            </li>
+            {sets && <li>{sets}</li>}
             <li>
               Because each piece is made to order, there are no returns or exchanges, only a refund if it arrives damaged, misprinted or wrong (<Link href="/returns" className={LINK}>returns</Link>).
             </li>

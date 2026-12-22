@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import ProductPhoto from '@/app/components/ProductPhoto';
 import { productPagePhotoFit, productPagePhotoSizes } from '@/app/lib/product-photo';
 import AddToCartButton from '@/app/components/product/AddToCartButton';
-import ShippingNotice from '@/app/components/ShippingNotice';
+import ShippingNotice, { CanadaSizesNote } from '@/app/components/ShippingNotice';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyColors, usOnlyPlace } from '@/app/lib/us-only';
 import { europeCountriesFor, openEuropeCountries } from '@/app/lib/europe';
@@ -28,6 +28,8 @@ type ProductImage = {
   height?: number;
   color?: string;
   presentation?: 'chest-detail';
+  /** What the caption adds for a photo an image model made (aiPhotoCaption, app/lib/press.ts); null for any other. */
+  aiCaption?: string | null;
 };
 
 // Client component for size selection
@@ -346,7 +348,7 @@ export function ProductDetails({
           {expressFor([product.handle]) && (
             <p className="mt-1 text-xs text-dark-light">{expressShortLine()}</p>
           )}
-          {/* Sets (app/lib/sets.ts): this item with a second tee, or a tee with the cap, 10% off both. */}
+          {/* Sets (app/lib/sets.ts): two tees, the same or different, or a tee with the cap, 10% off both. */}
           {setLine && <p className="mt-1 text-xs text-dark-light">{setLine}</p>}
           {/* Each open European country's charge and time; nothing while every country is closed. */}
           {alsoTo.map((country) => (
@@ -381,6 +383,15 @@ export function ProductDetails({
           variants={variants}
           onSizeSelect={handleSizeSelect}
           value={chosenSize}
+        />
+      )}
+      {isClothingItem && hasSizeOptions && (
+        <CanadaSizesNote
+          product={{
+            handle: product.handle,
+            sizesByColor: Object.fromEntries((colorOptions ?? []).map((color) => [color, sizesIn(color)])),
+          }}
+          className="mt-2 text-sm"
         />
       )}
       {/* A product that takes no size, like the cap, says so where the size picker would be; a download doesn't. */}
@@ -583,9 +594,10 @@ export function ProductPageContent({
               sizes={productPagePhotoSizes({ closeUp: selectedFit === 'close-up', contained: selectedFit === 'contain', photo: selectedImage })}
             />
           </div>
-          <p className="micro" aria-live="polite">
-            {selectedImage?.alt || product.title}
-          </p>
+          <div aria-live="polite">
+            <p className="micro">{selectedImage?.alt || product.title}</p>
+            {selectedImage?.aiCaption && <p className="mt-1 text-sm">{selectedImage.aiCaption}</p>}
+          </div>
 
           {images.length > 1 && (
             <div className="grid grid-cols-4 gap-3">
