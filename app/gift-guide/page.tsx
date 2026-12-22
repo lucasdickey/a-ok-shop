@@ -14,6 +14,7 @@ import { GIFT_GUIDE_SHARE_IMAGE, shareMetadata } from "@/app/lib/share";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
 import { deliveryTime, europeAlsoLines } from "@/app/lib/delivery-time";
 import { itemListJsonLd, jsonLdText } from "@/app/lib/item-list";
+import { agentSetLine } from "@/app/lib/sets-server";
 import { openEuropeCountries } from "@/app/lib/europe";
 import ChristmasLateNote from "./ChristmasLateNote";
 import GiftGuideTracker from "./GiftGuideTracker";
@@ -40,6 +41,7 @@ export default function GiftGuidePage() {
   // The Christmas line reads every product on the page, as the cart reads its lines.
   const lines = sections.flatMap((section) => section.items.map((item) => ({ handle: item.product.handle })));
   const listed = sections.flatMap((section) => section.items.map((item) => item.product));
+  const sets = agentSetLine();
   let position = 0;
 
   return (
@@ -130,6 +132,7 @@ export default function GiftGuidePage() {
               from {formatCents(FREE_SHIPPING_THRESHOLD_CENTS)}, and a flat {formatCents(FLAT_SHIPPING_CENTS)} below
               that.{europeAlsoLines() ? ` ${europeAlsoLines()}` : ""}
             </li>
+            {sets && <li>{sets}</li>}
             {/* Only while the shop's Christmas line says an order may not arrive in time. */}
             <ChristmasLateNote lines={lines} />
             <li>

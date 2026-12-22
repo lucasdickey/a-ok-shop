@@ -111,8 +111,8 @@ test("the shipping page says business days are weekdays and leave out public hol
   assert.match(read("app/shipping/page.tsx"), /\{BUSINESS_DAYS_LINE\} These times are our print partner&apos;s estimates, not guarantees\./);
 });
 
-test("the shipping and agents pages give the price of two tees, from the set rules", () => {
-  for (const file of ["app/shipping/page.tsx", "app/agents/page.tsx"]) {
+test("the shipping page, the agents page and the gift guide give the price of two tees, from the set rules", () => {
+  for (const file of ["app/shipping/page.tsx", "app/agents/page.tsx", "app/gift-guide/page.tsx"]) {
     assert.match(read(file), /const sets = agentSetLine\(\);[\s\S]*\{sets && <li>\{sets\}<\/li>\}/, file);
   }
 });

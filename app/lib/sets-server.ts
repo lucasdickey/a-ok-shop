@@ -53,9 +53,10 @@ export function productSetLineFor(product: SimpleProduct): string | null {
 }
 
 /**
- * What sets cost, for the shipping and agents pages and the pages AI assistants read (/agents.md, /llms.txt,
- * /catalog.txt), so a person or an assistant that adds up prices gets checkout's total. The example is two of the cheapest set
- * tee. A tee that goes in no set is named, and the line is null while no tee goes in one.
+ * What sets cost, for the shipping page, the agents page and the gift guide, and for the pages AI assistants read
+ * (/agents.md, /llms.txt, /catalog.txt), so a person or an assistant that adds up prices gets checkout's total. The
+ * example is two of the cheapest set tee. A tee that goes in no set is named, and the line is null while no tee
+ * goes in one.
  */
 export function agentSetLine(): string | null {
   const all = getAllProducts();
