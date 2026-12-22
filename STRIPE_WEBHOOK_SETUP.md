@@ -123,7 +123,8 @@ through MPP), `app/api/stripe/webhook/route.ts`:
    everything above, so it never costs the owner an email. If it can't be sent, the run fails and
    Stripe's retries try again; 6 hours after payment the owner is emailed instead. Those retries skip
    steps 4 and 5 once both are done, so an order refunded and deleted at Printful isn't made again.
-   An order of downloads alone gets the download email.
+   The payment is read in Stripe again just before the email: one refunded, even in part, or disputed
+   gets none. An order of downloads alone gets the download email.
 
 If Printful fails in a way that may pass (it's down, busy, or the token is wrong), the owner is told,
 and the webhook answers Stripe with an error so Stripe retries. Retries stop 6 hours after payment:

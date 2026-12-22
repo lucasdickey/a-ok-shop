@@ -42,6 +42,15 @@ export function download(variantId: string): Stripe.LineItem {
   } as unknown as Stripe.LineItem;
 }
 
+/** A payment as Stripe records it with its charge: $39.99 and good, unless `charge` says otherwise. */
+export function payment(charge: object = {}): Stripe.PaymentIntent {
+  return {
+    id: "pi_1",
+    status: "succeeded",
+    latest_charge: { amount: 3999, amount_refunded: 0, refunded: false, disputed: false, receipt_email: "x", ...charge },
+  } as unknown as Stripe.PaymentIntent;
+}
+
 /** A paid order: bought by Priya, going to Maya in Denver, with the shop's shipping, unless `session` says otherwise. */
 export function paidOrder(lines: Stripe.LineItem[], session: object = {}, options: { giftNote?: string } = {}) {
   const items = lines.reduce((sum, item) => sum + item.amount_total, 0);
@@ -56,7 +65,7 @@ export function paidOrder(lines: Stripe.LineItem[], session: object = {}, option
       currency: "usd",
       livemode: true,
       metadata: { source: "a-ok-shop-catalog" },
-      payment_intent: null,
+      payment_intent: payment(),
       customer_details: { name: "Priya Shah", email: "priya@example.com" },
       collected_information: { shipping_details: DENVER },
       custom_fields: options.giftNote ? [{ key: "giftnote", type: "text", text: { value: options.giftNote } }] : [],

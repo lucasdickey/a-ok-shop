@@ -9,7 +9,7 @@ import { NextRequest } from "next/server";
 import catalogData from "../product-catalog.json";
 import { findCatalogVariant, getProductByHandle } from "@/app/lib/catalog";
 import { MONTHLY_DEAL, monthlyDealVariantId } from "@/app/lib/monthly-deal";
-import { DENVER, TORONTO, download, line, orderEmailFor, paidOrder } from "./support/order-email-samples";
+import { DENVER, TORONTO, download, line, orderEmailFor, paidOrder, payment } from "./support/order-email-samples";
 
 // @types/node 20 doesn't describe mock.module yet (Node 22.3+, --experimental-test-module-mocks).
 const mockModule = (mock as unknown as {
@@ -33,6 +33,8 @@ class FakeRedis {
 mockModule("ioredis", { defaultExport: FakeRedis });
 
 let order: { session: Stripe.Checkout.Session; lines: Stripe.LineItem[] };
+/** The payment when the shop reads it again, if it has changed since the checkout was read; an Error when Stripe doesn't answer. */
+let paymentNow: Stripe.PaymentIntent | Error | null;
 mockModule("@/app/lib/stripe-client", {
   namedExports: {
     getStripeClient: () => ({
@@ -41,6 +43,13 @@ mockModule("@/app/lib/stripe-client", {
         sessions: {
           retrieve: async () => order.session,
           listLineItems: async () => ({ data: order.lines, has_more: false }),
+        },
+      },
+      paymentIntents: {
+        retrieve: async () => {
+          calls.push("stripe payment");
+          if (paymentNow instanceof Error) throw paymentNow;
+          return paymentNow ?? order.session.payment_intent;
         },
       },
     }),
@@ -68,11 +77,18 @@ const DOWNLOAD_VARIANT = "gid://a-ok/ProductVariant/990000000001";
 
 const tee = () => line("a-ok-sovereign-tee", "Red", "M", 1, 3000);
 
+/** The charge of an order whose money went back, or may. */
+const MONEY_BACK = {
+  "refunded in full": { refunded: true, amount_refunded: 3999 },
+  "refunded in part": { amount_refunded: 1000 },
+  disputed: { disputed: true },
+};
+
 /* ------------------------------------------------------------------ the outside world */
 
 type Sent = { key: string; to: unknown; reply_to?: string; from: string; subject: string; text: string; html: string };
 let sent: Sent[];
-/** Every call in order: "printful GET", "printful POST", "resend <key>". */
+/** Every call in order: "stripe payment", "printful GET", "printful POST", "resend <key>". */
 let calls: string[];
 /** Answers instead of a sent email, for keys that start with the name. */
 let refuse: { start: string; answer: () => Response | Promise<Response>; times: number } | null;
@@ -132,6 +148,7 @@ async function deliver(options: { hoursAgo?: number; type?: string } = {}) {
 
 beforeEach(() => {
   redis.clear();
+  paymentNow = null;
   sent = [];
   calls = [];
   refuse = null;
@@ -154,7 +171,10 @@ beforeEach(() => {
 test("a paid order emails the buyer once, after Printful has it and the owner has their alert", async () => {
   const { status, log } = await deliver();
   assert.equal(status, 200, log);
-  assert.deepEqual(calls.map((call) => call.replace(/-cs_.*/, "")), ["printful GET", "printful POST", "resend order-alert", "resend order-email"]);
+  assert.deepEqual(calls.map((call) => call.replace(/-cs_.*/, "")), [
+    ...["printful GET", "stripe payment", "printful POST", "stripe payment", "resend order-alert"],
+    ...["stripe payment", "resend order-email"],
+  ]);
   const [email] = buyerEmails();
   assert.deepEqual(email.to, ["priya@example.com"]);
   assert.equal(email.from, "A-OK <orders@a-ok.ai>");
@@ -295,14 +315,12 @@ test("a run repeated for the buyer's email leaves Printful and the owner alone, 
   printfulOrder = null;
   calls = [];
   assert.equal((await deliver({ hoursAgo: 1 })).status, 500);
-  assert.deepEqual(calls.map((call) => call.replace(/-cs_.*/, "")), ["resend order-email", "resend order-email"]);
+  assert.deepEqual(calls.map((call) => call.replace(/-cs_.*/, "")), ["stripe payment", "resend order-email", "resend order-email"]);
   // Stripe now shows the refund: nothing at all goes out, and Stripe is done.
-  order = paidOrder([tee()], {
-    payment_intent: { id: "pi_1", status: "succeeded", latest_charge: { amount: 3999, amount_refunded: 3999, refunded: true, receipt_email: "x" } },
-  });
+  order = paidOrder([tee()], { payment_intent: payment(MONEY_BACK["refunded in full"]) });
   calls = [];
   assert.equal((await deliver({ hoursAgo: 2 })).status, 200);
-  assert.deepEqual(calls, []);
+  assert.deepEqual(calls, ["stripe payment"]);
   assert.equal(printfulOrder, null);
   assert.equal(ownerAlerts().length, 1);
   assert.equal(buyerEmails().length, 0);
@@ -355,11 +373,12 @@ test("an order whose amounts can't be read gets no email rather than a wrong one
 });
 
 test("no email for an order that is unpaid, refunded, cancelled or not the shop's own", async () => {
-  const charge = (fields: object) => ({ id: "pi_1", status: "succeeded", latest_charge: { amount: 3999, amount_refunded: 0, refunded: false, receipt_email: "x", ...fields } });
   for (const [label, session] of Object.entries({
     unpaid: { payment_status: "unpaid" },
-    "refunded in full": { payment_intent: charge({ refunded: true, amount_refunded: 3999 }) },
-    cancelled: { payment_intent: { ...charge({}), status: "canceled" } },
+    "refunded in full": { payment_intent: payment(MONEY_BACK["refunded in full"]) },
+    "refunded in part": { payment_intent: payment(MONEY_BACK["refunded in part"]) },
+    disputed: { payment_intent: payment(MONEY_BACK.disputed) },
+    cancelled: { payment_intent: { ...payment(), status: "canceled" } },
     "a payment link of the owner's": { metadata: {} },
   })) {
     redis.clear();
@@ -368,10 +387,92 @@ test("no email for an order that is unpaid, refunded, cancelled or not the shop'
     assert.equal(buyerEmails().length, 0, label);
     assert.equal(ownerToldNotSent().length, 0, label);
   }
-  order = paidOrder([tee()], { payment_intent: charge({}) });
+  order = paidOrder([tee()]);
   redis.clear();
   await deliver();
   assert.equal(buyerEmails().length, 1, "the same order, paid");
+
+  // A code brought this one to $0: there is no payment to refund.
+  order = paidOrder([tee()], { payment_status: "no_payment_required", payment_intent: null });
+  redis.clear();
+  sent = [];
+  await deliver();
+  assert.equal(buyerEmails().length, 1, "a free order");
+});
+
+test("no email once the money went back, or may, after the checkout was read, whether Printful has the order or not", async () => {
+  for (const [label, charge] of Object.entries(MONEY_BACK)) {
+    // Before Printful is asked: the shop stops the order, and its email to the owner says so.
+    redis.clear();
+    sent = [];
+    printfulOrder = null;
+    paymentNow = payment(charge);
+    assert.equal((await deliver()).status, 200, label);
+    assert.equal(printfulOrder, null, label);
+    assert.equal(ownerAlerts().length, 1, label);
+    assert.equal(buyerEmails().length, 0, label);
+
+    // Between the owner's email and the buyer's, with the order at Printful.
+    redis.clear();
+    sent = [];
+    paymentNow = null;
+    refuse = {
+      start: "order-alert",
+      times: 1,
+      answer: () => {
+        paymentNow = payment(charge);
+        return new Response("{}", { status: 200 });
+      },
+    };
+    assert.equal((await deliver()).status, 200, label);
+    assert.deepEqual(printfulOrder, { id: 77, status: "draft" }, label);
+    assert.equal(buyerEmails().length, 0, label);
+
+    // It stays unsent if the bank then undoes it and the event comes again: the order is the owner's by now.
+    paymentNow = null;
+    assert.equal((await deliver({ hoursAgo: 1 })).status, 200, label);
+    assert.equal(buyerEmails().length, 0, label);
+    assert.equal(ownerToldNotSent().length, 0, label);
+  }
+});
+
+test("no email when the money goes back while only the buyer's email is being retried", async () => {
+  for (const [label, charge] of Object.entries(MONEY_BACK)) {
+    redis.clear();
+    sent = [];
+    paymentNow = null;
+    refuse = { start: "order-email-cs", answer: () => new Response("busy", { status: 503 }), times: 2 };
+    assert.equal((await deliver()).status, 500, label);
+    order = paidOrder([tee()], { payment_intent: payment(charge) });
+    assert.equal((await deliver({ hoursAgo: 1 })).status, 200, label);
+    assert.equal(buyerEmails().length, 0, label);
+    assert.equal(ownerAlerts().length, 1, label);
+    assert.equal(ownerToldNotSent().length, 0, label);
+    order = paidOrder([tee()]);
+  }
+});
+
+test("while Stripe can't say whether the payment was refunded, the email waits; after 6 hours the owner is told why", async () => {
+  const silence = new Error("Request timed out, sk_live_secret");
+  // Stripe goes quiet once the order is at Printful and the owner has their email.
+  const quietAfterAlert = () => ({ start: "order-alert", times: 1, answer: () => ((paymentNow = silence), new Response("{}", { status: 200 })) });
+  refuse = quietAfterAlert();
+  assert.equal((await deliver()).status, 500);
+  assert.deepEqual(printfulOrder, { id: 77, status: "draft" });
+  assert.equal(emailCalls().join(), "order-alert", "the owner's email went out, and the buyer's wasn't tried");
+  paymentNow = null;
+  assert.equal((await deliver({ hoursAgo: 1 })).status, 200);
+  assert.equal(emailCalls().join(), "order-alert,order-email");
+
+  redis.clear();
+  sent = [];
+  refuse = quietAfterAlert();
+  assert.equal((await deliver()).status, 500);
+  assert.equal((await deliver({ hoursAgo: 7 })).status, 200);
+  assert.equal(buyerEmails().length, 0);
+  assert.equal(ownerToldNotSent().length, 1);
+  assert.match(ownerToldNotSent()[0].text, /Why: Stripe didn't answer when the shop asked whether this payment had been refunded/);
+  assert.doesNotMatch(ownerToldNotSent()[0].text, /sk_live/);
 });
 
 test("the logs name the order and never the buyer, sent or not", async () => {
@@ -412,9 +513,7 @@ test("an order of downloads alone gets one email, the download's, with what was 
     // Refunded before Stripe's retry: neither email.
     redis.clear();
     sent = [];
-    order = paidOrder([tee(), download(DOWNLOAD_VARIANT)], {
-      payment_intent: { id: "pi_1", status: "succeeded", latest_charge: { amount: 4999, amount_refunded: 4999, refunded: true, receipt_email: "x" } },
-    });
+    order = paidOrder([tee(), download(DOWNLOAD_VARIANT)], { payment_intent: payment(MONEY_BACK["refunded in full"]) });
     await deliver();
     assert.deepEqual(sent.map((item) => item.key.replace(/-cs_.*/, "")), ["order-alert"]);
   } finally {

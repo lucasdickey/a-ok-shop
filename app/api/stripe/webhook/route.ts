@@ -19,7 +19,7 @@ import {
   type OrderItem,
   type OwnerEmail,
 } from "@/app/lib/paid-orders";
-import { printfulHandOffKey, printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
+import { PAYMENT_UNREAD_REASON, printfulHandOffKey, printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
 import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import { describeErrorForLog, normalizeEmail, STRIPE_CONSENT_TEXT, STRIPE_CONSENT_VERSION } from "@/app/lib/newsletter";
 import { newsletterStorageAvailable, recordConsent } from "@/app/lib/newsletter-store";
@@ -347,16 +347,25 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
 
 /**
  * Emails the buyer what they ordered and where it's going (app/lib/order-email.ts), once per order. None goes
- * out for a payment that isn't from the shop's checkout, an order of downloads alone, or one refunded
- * meanwhile. When it can't be sent, in two tries, this throws so Stripe retries, until
+ * out for a payment that isn't from the shop's checkout, an order of downloads alone, or a payment refunded,
+ * even in part, or disputed by then: the shop may have stopped that order, and the owner decides. When it
+ * can't be sent, in two tries, or Stripe can't be read, this throws so Stripe retries, until
  * ORDER_EMAIL_RETRY_HOURS after payment; then the owner is emailed why, once, and it isn't tried again.
  */
 async function emailBuyerTheirOrder(session: Stripe.Checkout.Session, lineItems: Stripe.LineItem[], order: Order, paidAt: Date) {
-  if (!getsOrderEmail(order) || !isPaidOrder(session)) return;
+  if (!getsOrderEmail(order)) return;
   const hoursSincePaid = (Date.now() - paidAt.getTime()) / (60 * 60 * 1000);
 
   await runOnce(`order-email:${order.sessionId}`, async () => {
     try {
+      // As Stripe has it now, since the checkout was read before Printful and the owner's emails.
+      const moneyBack = await readPaymentProblem(order).catch(() => {
+        throw new Error(PAYMENT_UNREAD_REASON);
+      });
+      if (moneyBack) {
+        console.log(`Order email for ${order.sessionId} not sent: the payment is ${moneyBack.kind}`);
+        return;
+      }
       if (hoursSincePaid > ORDER_EMAIL_DAYS * 24) {
         throw new Error(`the payment is more than ${ORDER_EMAIL_DAYS} days old, and the shop has no record of having sent it`);
       }
