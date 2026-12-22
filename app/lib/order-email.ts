@@ -74,7 +74,7 @@ function sections(order: Order, env: Env): Section[] {
           heading: "Where it's going",
           paragraphs: [
             { typed: address },
-            ...(isForSomeoneElse(order) ? ["We email only you about this order, not the person it's going to."] : []),
+            ...(isForSomeoneElse(order) ? ["We email only you about this order."] : []),
           ],
         },
       ]
@@ -85,8 +85,8 @@ function sections(order: Order, env: Env): Section[] {
           heading: "Your gift note",
           paragraphs: [
             { typed: [`“${order.giftMessage}”`] },
-            // The thank-you page's words on the note.
-            "We ask our print partner to print it on the packing slip, which shows no prices. They can't if they make your order at one of their backup sites, so you can also print a note to hand over.",
+            // The thank-you page's words on the note. Only on US orders is the slip known to show no prices.
+            `We ask our print partner to print it on the packing slip${order.shippingAddress?.country === "US" ? ", which shows no prices" : ""}. They can't if they make your order at one of their backup sites, so you can also print a note to hand over.`,
             { label: "Print a gift note", url: giftCardUrl(order.sessionId) },
           ],
         },

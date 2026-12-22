@@ -275,7 +275,7 @@ function CheckoutSuccessContent() {
               </p>
               <p className="mt-2">
                 If you wrote a gift note at checkout, we ask our print partner to print it on the packing slip, which shows
-                no prices. They can&apos;t if they make your order at one of their backup sites, so print this one too to be
+                no prices on US orders. They can&apos;t if they make your order at one of their backup sites, so print this one too to be
                 sure.
               </p>
               <Link href={giftCardPath(sessionId)} className="btn btn-outline mt-4 justify-between gap-6">

@@ -34,9 +34,10 @@ import { isEuropeCountry } from "@/app/lib/europe";
 import { cartDownloads, cartDownloadsOnly, downloadEmail } from "@/app/lib/downloads";
 import { checkArchiveKey, type ArchiveKeyCheck } from "@/app/lib/archive-file";
 import { buyerOrderEmail, getsOrderEmail } from "@/app/lib/order-email";
-import { readOrderReceipt, type OrderReceipt } from "@/app/lib/order-receipt";
+import { readOrderReceipt } from "@/app/lib/order-receipt";
 import { isPaidOrder, summarizeOrder } from "@/app/lib/order-summary";
 import { sendBuyerEmail } from "@/app/lib/printful-shipments";
+import { SITE_CONTACT_EMAIL } from "@/app/lib/site-jsonld";
 
 export const runtime = "nodejs";
 // Room for the Stripe, Printful and email calls; a run cut short is retried by Stripe and is safe to repeat.
@@ -191,7 +192,7 @@ async function handlePaidCheckoutSession(stripeClient: Stripe, sessionId: string
   // which sends the email again (every step before it is done once only). The owner's order email names
   // the download either way, and says if no download link can be made.
   const downloadEmailError = await runOnce(`download-email:${order.sessionId}`, () =>
-    sendDownloadEmail(order, readOrderReceipt(summarizeOrder(session, lineItems)))
+    sendDownloadEmail(order, session, lineItems)
   ).then(
     () => null,
     (error: unknown) => error
@@ -318,7 +319,7 @@ function orderEmailKey(order: Order) {
  * Emails the buyer what they ordered and where it's going (app/lib/order-email.ts), once per order. Gives
  * null when it went out, now or earlier, or when there is none to send: a payment that isn't from the
  * shop's checkout, an order of downloads alone, or one refunded meanwhile. When the email can't be sent, in
- * two tries, it gives why, for the owner's email, and throws nothing. It throws only as every other step
+ * two tries, or the payment is too old, it gives why, for the owner's email, and throws nothing. It throws only as every other step
  * here does, when another run is sending the email at this moment or Redis fails: Stripe then retries.
  */
 async function emailBuyerTheirOrder(
@@ -328,7 +329,11 @@ async function emailBuyerTheirOrder(
   paidAt: Date
 ): Promise<string | null> {
   if (!getsOrderEmail(order) || !isPaidOrder(session)) return null;
-  if (Date.now() - paidAt.getTime() > ORDER_EMAIL_DAYS * 24 * 60 * 60 * 1000) return null;
+  if (Date.now() - paidAt.getTime() > ORDER_EMAIL_DAYS * 24 * 60 * 60 * 1000) {
+    return (await hasRunOnce(orderEmailKey(order))) === false
+      ? `the payment is more than ${ORDER_EMAIL_DAYS} days old, and the shop has no record of having sent it`
+      : null;
+  }
 
   let problem: string | null = null;
   const send = async () => {
@@ -513,42 +518,24 @@ function generateOrderEmailHTML(orderData: any, storeName: string) {
 
 /**
  * Emails a cart order's buyer where to get their download: a link to their order page (downloadEmail).
- * Nothing for an order without one. Throws if Resend refuses it, or isn't set up, so the caller logs it.
+ * Nothing for an order without one, or refunded meanwhile: its page has no download to give any more.
+ * Throws if Resend refuses it, or isn't set up, so the caller logs it.
  */
-async function sendDownloadEmail(order: Order, receipt: OrderReceipt | null) {
+async function sendDownloadEmail(order: Order, session: Stripe.Checkout.Session, lineItems: Stripe.LineItem[]) {
   const variantIds = order.items.map((item) => item.variantId);
   const downloads = cartDownloads(variantIds);
-  if (downloads.length === 0) return;
+  if (downloads.length === 0 || !isPaidOrder(session)) return;
   if (!order.customerEmail) {
     console.warn(`Download email for ${order.sessionId} not sent: no email on the order`);
     return;
   }
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) throw new Error("RESEND_API_KEY is not configured");
   const email = downloadEmail({
     order: order.sessionId,
     titles: downloads.map((download) => download.title),
     downloadsOnly: cartDownloadsOnly(variantIds),
-    receipt,
+    receipt: readOrderReceipt(summarizeOrder(session, lineItems)),
   });
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      // Resend drops a repeat within 24 hours, should a retry get past runOnce.
-      "Idempotency-Key": `download-email-${order.sessionId}`,
-    },
-    body: JSON.stringify({
-      from: process.env.ORDER_EMAIL_FROM || "A-OK <orders@a-ok.ai>",
-      to: order.customerEmail,
-      subject: email.subject,
-      html: email.html,
-      text: email.text,
-    }),
-  });
-  if (response.status === 409) return; // already sent with this idempotency key
-  if (!response.ok) throw new Error(`Resend download email failed: ${response.status} ${await response.text()}`);
+  await sendBuyerEmail(order.customerEmail, { ...email, replyTo: SITE_CONTACT_EMAIL }, `download-email-${order.sessionId}`);
   console.log(`Download email sent for ${order.sessionId}: ${downloads.length} download(s)`);
 }
 

@@ -75,7 +75,7 @@ let sent: Sent[];
 /** Every call in order: "printful GET", "printful POST", "resend <key>". */
 let calls: string[];
 /** Answers instead of a sent email, for keys that start with the name. */
-let refuse: { start: string; answer: () => Response; times: number } | null;
+let refuse: { start: string; answer: () => Response | Promise<Response>; times: number } | null;
 let printfulOrder: { id: number; status: string } | null;
 let printfulDown: boolean;
 
@@ -177,9 +177,37 @@ test("two deliveries at the same moment send one email", async () => {
   assert.doesNotMatch(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT/);
 });
 
-test("an event resent by hand long after sends no email, even once Redis has forgotten the first", async () => {
-  await deliver({ hoursAgo: 24 * 100 });
+test("a delivery that arrives while the email is being sent waits for Stripe's retry, and sends nothing itself", async () => {
+  let second: number | undefined;
+  refuse = {
+    start: "order-email",
+    times: 1,
+    answer: async () => {
+      second = (await deliver()).status;
+      return new Response("busy", { status: 429 });
+    },
+  };
+  assert.equal((await deliver()).status, 200);
+  assert.equal(second, 500);
+  await deliver();
+  assert.equal(calls.filter((call) => call.startsWith("resend order-email")).length, 2, "the first run's two tries");
+  assert.equal(buyerEmails().length, 1);
+  assert.equal(ownerAlerts().length, 1);
+});
+
+test("an event resent by hand long after sends no email, and the owner hears of it unless it went out before", async () => {
+  await deliver({ hoursAgo: 24 * 4 });
   assert.equal(buyerEmails().length, 0);
+  assert.match(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT: the payment is more than 3 days old, and the shop has no record of having sent it/);
+
+  redis.clear();
+  sent = [];
+  await deliver();
+  for (const key of Array.from(redis.keys())) if (key.includes("order-alert")) redis.delete(key);
+  sent = [];
+  await deliver({ hoursAgo: 24 * 4 });
+  assert.equal(buyerEmails().length, 0);
+  assert.doesNotMatch(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT/);
 });
 
 test("while Printful is down and Stripe retries, the buyer still gets one email", async () => {
@@ -195,8 +223,33 @@ test("while Printful is down and Stripe retries, the buyer still gets one email"
 test("a hiccup at the email service is tried again at once, with the same key", async () => {
   refuse = { start: "order-email", answer: () => new Response("busy", { status: 429 }), times: 1 };
   assert.equal((await deliver()).status, 200);
+  const key = `resend order-email-${order.session.id}`;
+  assert.deepEqual(calls.filter((call) => call.startsWith("resend order-email")), [key, key]);
   assert.equal(buyerEmails().length, 1);
   assert.doesNotMatch(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT/);
+});
+
+test("a repeat that the email service has already sent counts as sent; one it is still busy with doesn't", async () => {
+  const conflict = (name: string) => () => new Response(JSON.stringify({ statusCode: 409, name, message: "x" }), { status: 409 });
+  refuse = { start: "order-email", answer: conflict("invalid_idempotent_request"), times: 9 };
+  await deliver();
+  assert.equal(calls.filter((call) => call.startsWith("resend order-email")).length, 1);
+  assert.doesNotMatch(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT/);
+
+  redis.clear();
+  sent = [];
+  refuse = { start: "order-email", answer: conflict("concurrent_idempotent_requests"), times: 9 };
+  await deliver();
+  assert.match(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT: Resend was still busy with the first try, so the email may or may not have gone out/);
+});
+
+test("the email service gets a limited time to answer, and silence is told as such", async () => {
+  const limit = mock.method(AbortSignal, "timeout");
+  refuse = { start: "order-email", answer: () => { throw new DOMException("The operation was aborted due to timeout", "TimeoutError"); }, times: 2 };
+  assert.equal((await deliver()).status, 200);
+  assert.ok(limit.mock.calls.filter((call) => call.arguments[0] === 8000).length >= 2);
+  limit.mock.restore();
+  assert.match(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT: Resend didn't answer \(.*timeout\), so the email may or may not have gone out/);
 });
 
 test("an email that can't be sent holds nothing up: Printful has the order, and the owner is told and not contradicted later", async () => {
@@ -288,6 +341,15 @@ test("an order of downloads alone gets one email, the download's, with what was 
     await deliver();
     assert.match(sent.find((item) => item.key.startsWith("download-email-"))?.text ?? "", /The rest of your order is printed for you, and has its own email/);
     assert.match(buyerEmails()[0].text, /Your download, Test Desk Download, comes in its own email\./);
+
+    // Refunded before Stripe's retry: neither email.
+    redis.clear();
+    sent = [];
+    order = paidOrder([tee(), download(DOWNLOAD_VARIANT)], {
+      payment_intent: { id: "pi_1", status: "succeeded", latest_charge: { amount: 4999, amount_refunded: 4999, refunded: true, receipt_email: "x" } },
+    });
+    await deliver();
+    assert.deepEqual(sent.map((item) => item.key.replace(/-cs_.*/, "")), ["order-alert"]);
   } finally {
     restore.mock.restore();
   }
@@ -345,17 +407,21 @@ test("the HTML email says what the text one does", () => {
 
 test("a gift: the note as typed, who gets our emails, and nobody greeted by the other person's name", () => {
   const gift = orderEmailFor(paidOrder([tee()], {}, { giftNote: "Happy birthday Maya! <3 see https://example.com/x" }));
-  assert.match(gift.text, /We email only you about this order, not the person it's going to\./);
+  assert.match(gift.text, /We email only you about this order\./);
   assert.match(gift.text, /“Happy birthday Maya! <3 see https:\/\/example\.com\/x”/);
-  assert.match(gift.text, /They can't if they make your order at one of their backup sites, so you can also print a note/);
+  assert.match(gift.text, /on the packing slip, which shows no prices\. They can't if they make your order at one of their backup sites, so you can also print a note/);
   assert.match(gift.text, /https:\/\/a-ok\.ai\/gift\/cs_test_/);
   assert.doesNotMatch(gift.text, /(Hi|Hello|Dear|Thanks,?) (Maya|Priya)/);
   // The buyer's own words are never markup or a link.
   assert.match(gift.html, /Maya! &lt;3 see https:\/\/example\.com\/x”/);
   assert.doesNotMatch(gift.html, /href="https:\/\/example\.com/);
+  // Only a US order's slip is known to show no prices.
+  const abroad = orderEmailFor(paidOrder([tee()], { collected_information: { shipping_details: TORONTO } }, { giftNote: "Happy birthday" }));
+  assert.match(abroad.text, /on the packing slip\. They can't if/);
+  assert.doesNotMatch(abroad.text, /no prices/);
   // Sent to somebody else without a note: the same line, and nothing about a note.
   const quiet = orderEmailFor(paidOrder([tee()]));
-  assert.match(quiet.text, /not the person it's going to/);
+  assert.match(quiet.text, /We email only you about this order\./);
   assert.doesNotMatch(quiet.text, /gift/i);
 });
 

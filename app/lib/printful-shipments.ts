@@ -273,7 +273,8 @@ const EMAIL_TIMEOUT_MS = 8_000;
 
 /**
  * Emails the buyer through Resend, with the shop's sender. Throws on failure. Resend drops a repeat
- * of the same idempotency key within 24 hours (409 for one with other content: already sent).
+ * of the same idempotency key within 24 hours (409 for one with other content: already sent). Its other
+ * 409 means the first try is still under way, which says nothing yet about how that one ends.
  */
 export async function sendBuyerEmail(to: string, email: BuyerEmail, idempotencyKey: string): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
@@ -296,9 +297,12 @@ export async function sendBuyerEmail(to: string, email: BuyerEmail, idempotencyK
     }),
     signal: AbortSignal.timeout(EMAIL_TIMEOUT_MS),
   }).catch((error: Error) => {
-    throw new Error(`Resend didn't answer: ${error.message}`);
+    throw new Error(`Resend didn't answer (${error.message}), so the email may or may not have gone out`);
   });
-  if (response.status === 409) return;
+  if (response.status === 409) {
+    if (!(await response.text()).includes("concurrent_idempotent_requests")) return;
+    throw new Error("Resend was still busy with the first try, so the email may or may not have gone out");
+  }
   if (!response.ok) {
     // Resend's error text can echo the address, so only the status is kept.
     throw new Error(`Resend answered ${response.status}`);
