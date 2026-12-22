@@ -87,7 +87,6 @@ import {
   stripeMode,
   printfulNotes,
   prefersLightInk,
-  printSize,
   printfulCatalog,
   saveMerch,
   type Catalog,
@@ -99,12 +98,14 @@ import {
   type ShopColor,
 } from "./lib/merch.ts";
 import { putOnSale } from "./lib/on-sale.ts";
+import { printWidth } from "./lib/print-canvas.ts";
 import { ensureFonts, openRenderer, type Renderer } from "./lib/renderer.ts";
 import { fetchTopic } from "./lib/zingers.ts";
 import {
   commitAndPush,
   discardChanges,
   imagePath,
+  listTeeFiles,
   publishedOn,
   readManifest,
   syncSite,
@@ -1065,12 +1066,12 @@ async function printMerch(options: Options): Promise<void> {
         log(
           `${merchId} ${garment}: share of the print hard to see, original${weakLight ? " / light ink" : ""}: ${SHOP_COLORS.map((color, i) => `${color} ${Math.round(weakOriginal[i] * 100)}%${weakLight ? `/${Math.round(weakLight[i] * 100)}%` : ""}`).join(", ")}`,
         );
-        // As wide as the blank and the art's resolution allow, short enough to fit the print area under a 1-inch top
-        // margin, and the same size in every colour.
+        // As wide as the blank and the art's resolution allow, short enough to print whole, and the same size in
+        // every colour.
         const arts = lightColors.length && lightMasterInfo ? [masterInfo, lightMasterInfo] : [masterInfo];
         const inches = frozen
           ? frozen.inches
-          : Math.min(...arts.map((a) => Math.min(printSize(blank, a.width).inches, Math.floor(((blank.area.height - 1) * a.width * 10) / a.height) / 10)));
+          : Math.min(...arts.map((a) => printWidth(blank, a)));
         const dpi = Math.round(Math.min(...arts.map((a) => a.width)) / inches);
         const files: Array<[string, string]> = [
           [`print-${garment}.png`, artMaster],
@@ -1368,6 +1369,9 @@ async function sell(options: Options): Promise<void> {
     }
   }
   if (!added.length) return log("nothing left to sell in those folders");
+  // Each new tee's files, so its orders go with the 12 x 16 inch copies the archive already holds.
+  const teeFiles = added.filter((a) => !("tile" in a.product) && a.product.garment === "tee").flatMap((a) => Object.values(a.node.printful?.files ?? {}));
+  if (teeFiles.length) paths.push(listTeeFiles(teeFiles));
   const writeCatalog = () => fs.writeFileSync(catalogFile, `${JSON.stringify(catalog, null, 2)}\n`);
   writeCatalog();
 

@@ -18,13 +18,13 @@ import {
   type OrderItem,
   type OwnerEmail,
 } from "@/app/lib/paid-orders";
-import { printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
+import { printfulHandOffKey, printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
 import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import { describeErrorForLog, normalizeEmail, STRIPE_CONSENT_TEXT, STRIPE_CONSENT_VERSION } from "@/app/lib/newsletter";
 import { newsletterStorageAvailable, recordConsent } from "@/app/lib/newsletter-store";
 import type { MPPItem } from "@/app/types/mpp";
 import { agentItemsFromMetadata } from "@/app/lib/mpp-items-metadata";
-import { giftCardEmailLine } from "@/app/lib/gift-card";
+import { giftCardEmailLine, paymentProblem } from "@/app/lib/gift-card";
 import { isGiftCardSession, issueGiftCode, recheckGiftCodeOfPayment } from "@/app/lib/gift-code";
 import { orderEmailDeliveryLine } from "@/app/lib/delivery-time";
 import { orderPlacingDays } from "@/app/lib/placing-days";
@@ -118,7 +118,8 @@ export async function POST(request: NextRequest) {
       }
 
       // A gift card refunded or disputed: its unused code is turned off (app/lib/gift-code.ts).
-      // Anything else refunded or disputed is left as it is: no order, email or Printful change.
+      // Anything else refunded or disputed is left as it is: no order, email or Printful change. An order
+      // not yet at Printful is stopped when its next delivery comes (fulfilPaidOrder reads the payment again).
       case "charge.refunded":
       case "charge.dispute.created": {
         const { payment_intent: paymentIntent } = event.data.object as Stripe.Charge | Stripe.Dispute;
@@ -228,13 +229,27 @@ async function recordCheckoutOptIn(session: Stripe.Checkout.Session) {
   }
 }
 
+/** The payment as Stripe has it now, not as it was when this run began. A Stripe that can't be read is logged here. */
+async function readPaymentProblem(order: Order) {
+  try {
+    const stripeClient = getStripeClient();
+    if (!stripeClient) throw new Error("STRIPE_SECRET_KEY isn't set");
+    return await paymentProblem(stripeClient, order.paymentIntentId);
+  } catch (error) {
+    console.error(`Payment of ${order.sessionId} couldn't be checked for a refund:`, errorForLog(error));
+    throw error;
+  }
+}
+
 /**
  * Sends the order to Printful, then emails the owner what happened, once. If Printful failed in a
  * way that may pass, this throws so Stripe retries, until PRINTFUL_RETRY_HOURS after payment; then
  * the owner is told to place the order by hand. A retry finds the Printful order an earlier attempt
  * made (by its external id), so Printful never gets an order twice. Once an email has told the
- * owner to place the order by hand, no later run sends it to Printful. Without REDIS_URL nothing is
- * sent to Printful (sendToPrintful returns "off"), since none of this can be remembered.
+ * owner to place the order by hand, no later run sends it to Printful. An order whose payment was
+ * refunded or disputed meanwhile isn't sent either, and the owner's email says so (paymentProblem in
+ * app/lib/gift-card.ts). Without REDIS_URL nothing is sent to Printful (sendToPrintful returns "off"),
+ * since none of this can be remembered.
  */
 async function fulfilPaidOrder(order: Order, paidAt: Date) {
   const retryUntil = new Date(paidAt.getTime() + PRINTFUL_RETRY_HOURS * 60 * 60 * 1000);
@@ -246,6 +261,7 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
     sendToPrintful(order, {
       lock: (key, fn) => withLock(key, PRINTFUL_LOCK_SECONDS, fn),
       handedOff: async () => (await hasRunOnce(handedOffKey(order))) === true,
+      paymentProblem: () => readPaymentProblem(order),
     }),
     checkArchiveKey().catch((): ArchiveKeyCheck => ({ kind: "no-answer", why: "unreachable" })),
   ]);
@@ -281,7 +297,8 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
     );
   }
   if (followUp === "gave-up") {
-    await recordHandOff(order);
+    // One Printful has stays there: a later run must find it again, should this email fail.
+    if (!(result.status === "held" && typeof result.printful === "object")) await recordHandOff(order);
     await runOnce(`printful-gave-up:${order.sessionId}`, () =>
       sendOwnerEmail(printfulGaveUpEmail(order, result, retryUntil), `printful-gave-up-${order.sessionId}`)
     );
@@ -289,7 +306,7 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
 }
 
 function handedOffKey(order: Order) {
-  return `printful-handed-off:${order.sessionId}`;
+  return printfulHandOffKey(order);
 }
 
 /**
@@ -311,6 +328,8 @@ function describeResult(result: FulfilmentResult): string {
       return `by hand: ${result.reasons.join("; ")}`;
     case "off":
       return `off: ${result.reason}`;
+    case "held":
+      return `${result.problem.kind}, ${typeof result.printful === "object" ? `order #${result.printful.id} is at Printful` : "not sent"}`;
     case "nothing-to-ship":
       return "nothing to ship";
   }
@@ -541,7 +560,21 @@ function parseMPPItems(metadata: Stripe.Metadata | null | undefined): MPPItem[] 
   return agentItemsFromMetadata(metadata) as MPPItem[];
 }
 
-async function resolveMPPCustomerEmail(stripeClient: Stripe, paymentIntent: Stripe.PaymentIntent) {
+/**
+ * Reads the payment from Stripe, as checkouts do. Throws unless it is this agent order, paid in full, so
+ * Stripe delivers it again.
+ */
+async function readMPPPayment(stripeClient: Stripe, event: Stripe.PaymentIntent): Promise<Stripe.PaymentIntent> {
+  const payment = await stripeClient.paymentIntents.retrieve(event.id, { expand: ["customer", "latest_charge"] });
+  const isPaid = payment.status === "succeeded" && payment.amount_received === payment.amount;
+  const isAsExpected =
+    payment.metadata?.source === "mpp-agent" && payment.amount === event.amount && payment.currency === event.currency;
+  if (!isPaid || !isAsExpected) throw new Error(`Stripe doesn't show ${event.id} as a paid agent order`);
+  return payment;
+}
+
+/** The buyer's email, from the payment with its customer and charge (readMPPPayment). */
+function resolveMPPCustomerEmail(paymentIntent: Stripe.PaymentIntent) {
   if (paymentIntent.metadata?.customerEmail) {
     return paymentIntent.metadata.customerEmail;
   }
@@ -550,24 +583,12 @@ async function resolveMPPCustomerEmail(stripeClient: Stripe, paymentIntent: Stri
     return paymentIntent.receipt_email;
   }
 
-  const expandedPaymentIntent = await stripeClient.paymentIntents.retrieve(paymentIntent.id, {
-    expand: ["customer", "latest_charge"],
-  });
-
-  if (expandedPaymentIntent.metadata?.customerEmail) {
-    return expandedPaymentIntent.metadata.customerEmail;
-  }
-
-  if (expandedPaymentIntent.receipt_email) {
-    return expandedPaymentIntent.receipt_email;
-  }
-
-  const customer = expandedPaymentIntent.customer;
+  const customer = paymentIntent.customer;
   if (customer && typeof customer !== "string" && !customer.deleted && customer.email) {
     return customer.email;
   }
 
-  const latestCharge = expandedPaymentIntent.latest_charge;
+  const latestCharge = paymentIntent.latest_charge;
   if (latestCharge && typeof latestCharge !== "string") {
     return latestCharge.billing_details?.email || undefined;
   }
@@ -579,8 +600,9 @@ async function resolveMPPCustomerEmail(stripeClient: Stripe, paymentIntent: Stri
  * Handle successful MPP agent payment: confirm to the agent's customer, then fulfil the order
  * like any other (Printful, then the owner's email).
  */
-async function handleMPPPaymentSucceeded(stripeClient: Stripe, paymentIntent: Stripe.PaymentIntent, paidAt: Date) {
-  const customerEmail = await resolveMPPCustomerEmail(stripeClient, paymentIntent);
+async function handleMPPPaymentSucceeded(stripeClient: Stripe, event: Stripe.PaymentIntent, paidAt: Date) {
+  const paymentIntent = await readMPPPayment(stripeClient, event);
+  const customerEmail = resolveMPPCustomerEmail(paymentIntent);
   console.log('[MPP] Processing successful payment:', paymentIntent.id, 'agent:', paymentIntent.metadata?.agentId || 'unknown-agent');
 
   // Once per order, so webhook retries don't email the customer again. A failed send is logged

@@ -12,7 +12,7 @@ import { SHIPPING_COUNTRIES, cartShipsNothing, isDownloadHandle, lineQuantityLim
 import { cartLineHandle } from "@/app/lib/monthly-deal";
 import { chooseSize } from "@/app/lib/sizes";
 import { getSourceTag } from "@/app/lib/source-tag";
-import { isUsOnly } from "@/app/lib/us-only";
+import { isUsOnly, usOnlySizes } from "@/app/lib/us-only";
 import { europeCountriesFor, europeNames, openEuropeCountries } from "@/app/lib/europe";
 
 /*
@@ -191,7 +191,7 @@ export default function WebMcpTools() {
         name: "get_product",
         title: "Product details",
         description:
-          "Full details for one product: description, price, the colors and sizes it's sold in, and a photo for each color. Each color lists its own sizes: pick a size from the chosen color's list.",
+          "Full details for one product: description, price, the colors and sizes it's sold in, and a photo for each color. Each color lists its own sizes: pick a size from the chosen color's list. Each color also lists the countries it ships to, and in us_only_sizes any sizes that ship to the US but not Canada.",
         inputSchema: {
           type: "object",
           properties: { handle: { type: "string", description: "The product's handle from search_products." } },
@@ -215,6 +215,8 @@ export default function WebMcpTools() {
                 ...(isUsOnly(product.handle, c.name) ? ["US"] : SHIPPING_COUNTRIES),
                 ...europeCountriesFor(product.handle, c.name),
               ],
+              // Sizes of this color that don't reach Canada in time, though its other sizes do (XS).
+              us_only_sizes: usOnlySizes(product.handle, c.name, c.sizes ?? product.sizes),
             })),
             photo: absolute(product.image),
             printed_on_demand: product.sizes.length > 0,

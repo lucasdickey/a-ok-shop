@@ -154,6 +154,12 @@ export async function checkArchiveKey(
   }
 }
 
+/** The check in the words the build puts in the site's code (printFilesKeyWorks in app/lib/placing-days.ts): "" unless the key surely works. */
+export function archiveKeyEnds(check: ArchiveKeyCheck): string {
+  if (check.kind !== "works" || check.ends === "unreadable") return "";
+  return check.ends === "never" ? "never" : check.ends.toISOString();
+}
+
 /** GitHub writes the end date as "2027-01-13 14:02:33 UTC" (or with an offset like "-0800"); no header means no end date. */
 function keyEndDate(header: string | null): Date | "never" | "unreadable" {
   if (header === null) return "never";

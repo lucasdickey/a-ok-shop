@@ -7,6 +7,7 @@ import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
 import { giftMessageFromSession } from "@/app/lib/gift-message";
 import { agentItemsFromMetadata } from "@/app/lib/mpp-items-metadata";
 import { shipsNothing } from "@/app/lib/shipping";
+import type { PaymentProblem } from "@/app/lib/printful";
 
 export { giftCardPath, isOrderRef };
 
@@ -156,6 +157,39 @@ export function isRefundedOrCancelled(paymentIntent: Stripe.PaymentIntent | stri
   return charge.refunded === true || (charge.amount > 0 && charge.amount_refunded >= charge.amount);
 }
 
+/** What stands in the way of making a paid order, as far as its payment shows (read it with `latest_charge` expanded). */
+export function problemOf(payment: Stripe.PaymentIntent | string | null): PaymentProblem | null {
+  if (isRefundedOrCancelled(payment)) return { kind: "refunded" };
+  const charge = payment && typeof payment !== "string" ? payment.latest_charge : null;
+  if (!charge || typeof charge === "string") return null;
+  if (charge.disputed) return { kind: "disputed" };
+  if (charge.amount_refunded > 0) {
+    return { kind: "part-refunded", refundedCents: charge.amount_refunded, paidCents: charge.amount };
+  }
+  return null;
+}
+
+/** Short, as the webhook that asks has 60 seconds for everything. */
+const PAYMENT_READ: Stripe.RequestOptions = { timeout: 4_000, maxNetworkRetries: 1 };
+
+/**
+ * What stands in the way of making a paid order, as Stripe has it now: its payment was refunded, in full
+ * or in part, or disputed. Null for a good payment, and for an order a code brought to $0, which has none.
+ * Throws when Stripe can't be read or leaves the charge out: then nobody knows.
+ */
+export async function paymentProblem(
+  stripe: { paymentIntents: Pick<Stripe["paymentIntents"], "retrieve"> },
+  paymentIntentId: string | null
+): Promise<PaymentProblem | null> {
+  if (!paymentIntentId) return null;
+  const payment = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge"] }, PAYMENT_READ);
+  const problem = problemOf(payment);
+  if (!problem && (!payment.latest_charge || typeof payment.latest_charge === "string")) {
+    throw new Error(`Stripe gave no charge for ${paymentIntentId}`);
+  }
+  return problem;
+}
+
 /**
  * A paid order's lines and the country it ships to, or null for a malformed or unknown reference,
  * an order that isn't paid, or one refunded in full or cancelled. Shared by the gift card and the
@@ -171,7 +205,8 @@ export async function loadPaidOrderLines(
   try {
     if (ref.startsWith("cs_")) {
       const session = await stripe.checkout.sessions.retrieve(ref, { expand: ["payment_intent.latest_charge"] });
-      if (session.status !== "complete" || session.payment_status !== "paid") return null;
+      // An order a code brought to $0 counts as paid: Stripe marks it "no payment required".
+      if (session.status !== "complete" || !["paid", "no_payment_required"].includes(session.payment_status)) return null;
       if (isRefundedOrCancelled(session.payment_intent)) return null;
       const lines = linesFromLineItems(await listAllLineItems(stripe, ref));
       const giftMessage = giftMessageFromSession(session);

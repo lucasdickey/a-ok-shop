@@ -1,7 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import catalogData from "../product-catalog.json";
-import { findCatalogVariant } from "../app/lib/catalog";
+import { findCatalogVariant, type Product } from "../app/lib/catalog";
+import { TEE_FILES, teePrint } from "../app/lib/tee-print";
 import {
   HANDED_OFF_REASON,
   PrintfulError,
@@ -96,7 +97,7 @@ describe("mapping a paid order to a Printful order", () => {
     const url = new URL(linkOf(item.files![0]));
     assert.equal(url.origin + url.pathname, "https://a-ok.ai/api/printful/print-file");
     const path = url.searchParams.get("path")!;
-    assert.equal(path, "merch/2026-11-08-blogs-5/a-ok-key-rotation-tee-print.png");
+    assert.equal(path, "merch/tees-12x16/a-ok-key-rotation-tee-print-12x16.png");
     assert.ok(verifyPrintFilePath(path, url.searchParams.get("sig")!, "test-github-token"));
     assert.deepEqual(plan.request.recipient, {
       name: "Ada Buyer",
@@ -123,7 +124,7 @@ describe("mapping a paid order to a Printful order", () => {
       assert.equal(plan.kind, "order");
       if (plan.kind !== "order") continue;
       const path = new URL(linkOf(plan.request.items[0].files![0])).searchParams.get("path");
-      assert.equal(path, files[color]);
+      assert.equal(path, teePrint(files[color])!.path);
     }
   });
 
@@ -330,6 +331,86 @@ describe("mapping a paid order to a Printful order", () => {
     const plan = planPrintfulOrder(order([line("a-ok-key-rotation-tee", "Red / M")]), { ...SETTINGS, printFilesToken: undefined });
     assert.equal(plan.kind, "by-hand");
     if (plan.kind === "by-hand") assert.match(plan.reasons[0], /PRINT_FILES_GITHUB_TOKEN/);
+  });
+});
+
+describe("a tee's front print fills Printful's 12 x 16 inch area", () => {
+  /** The front file sent for one catalog pick: its path in the archive, and its position. */
+  const sentFront = (handle: string, title: string) => {
+    const plan = planPrintfulOrder(order([line(handle, title)]), SETTINGS);
+    assert.equal(plan.kind, "order", handle);
+    if (plan.kind !== "order") throw new Error("not an order");
+    const file = plan.request.items[0].files![0];
+    return { path: new URL(linkOf(file)).searchParams.get("path"), position: file.position };
+  };
+  const WHOLE_AREA = { area_width: 1800, area_height: 2400, width: 1800, height: 2400, top: 0, left: 0, limit_to_print_area: true };
+
+  it("sends the 12 x 16 inch copy of the colour's file at the size of the whole area, for every size", () => {
+    for (const size of ["XS", "M", "2XL"]) {
+      assert.deepEqual(sentFront("a-ok-deepfake-tee", `Black / ${size}`), {
+        path: "merch/tees-12x16/a-ok-deepfake-tee-print-12x16.png",
+        position: WHOLE_AREA,
+      });
+    }
+    // Art too tall to print at its true size: its copy is drawn smaller on the same shape, so nothing differs here.
+    assert.deepEqual(sentFront("a-ok-sharded-tee", "Red / M"), {
+      path: "merch/tees-12x16/a-ok-sharded-tee-print-12x16.png",
+      position: WHOLE_AREA,
+    });
+  });
+
+  it("gives every tee file a copy of its own, in the archive's merch folder", () => {
+    const copies = TEE_FILES.map((file) => teePrint(file)!.path);
+    assert.equal(new Set(copies).size, TEE_FILES.length, "two tee files would share a copy");
+    for (const copy of copies) {
+      assert.ok(isPrintFilePath(copy), copy);
+      assert.ok(!TEE_FILES.includes(copy), `${copy}: a copy of a copy`);
+    }
+  });
+
+  it("knows a copy for every tee file on sale", () => {
+    for (const product of products as unknown as Array<Product>) {
+      if (product.archived || product.productType !== "T-Shirts" || product.printful?.placement !== "front") continue;
+      for (const path of Object.values(product.printful.files)) {
+        assert.ok(teePrint(path), `${path} isn't in TEE_FILES (app/lib/tee-print.ts), so it would print about 20% small: add it, then run npm run tee-files`);
+      }
+    }
+  });
+
+  it("leaves other garments, and a file with no copy, for Printful to fit to the area", () => {
+    assert.equal(sentFront("a-ok-deepfake-hoodie", "Black / M").position, undefined);
+    assert.equal(sentFront("a-ok-blueprint-sweatshirt", "Team Royal / M").position, undefined);
+    assert.equal(teePrint("merch/new/uncut-print.png"), null);
+  });
+
+  it("hands the order to the owner, once, when Printful refuses the position", async () => {
+    const calls: string[] = [];
+    const fetchImpl = async (url: string, init: RequestInit) => {
+      calls.push(`${init.method} ${new URL(url).pathname.split("/")[1]}`);
+      return init.method === "GET"
+        ? new Response(JSON.stringify({ code: 404, result: "Not found" }), { status: 404 })
+        : new Response(JSON.stringify({ code: 400, result: "Bad request", error: { message: "Invalid position" } }), { status: 400 });
+    };
+    const tee = line("a-ok-deepfake-tee", "Black / M");
+    const paid = order([tee]);
+    const result = await sendToPrintful(paid, { settings: SETTINGS, fetch: fetchImpl });
+    assert.equal(result.status, "failed");
+    if (result.status !== "failed") return;
+    assert.equal(result.retry, false);
+    assert.match(result.reason, /Invalid position/);
+    assert.deepEqual(calls.filter((call) => call.startsWith("POST")), ["POST orders"]);
+
+    // The owner's email says so, and names the same file.
+    const now = new Date("2026-12-22T12:00:00Z");
+    const email = ownerAlertEmail(
+      { ...paid, source: "test", createdAt: now, amountSubtotal: 3000, amountShipping: 0, amountTax: 0, amountTotal: 3000 } as Order,
+      result,
+      new Date("2026-12-24T12:00:00Z"),
+      now
+    );
+    assert.match(email.subject, /place it by hand \(Printful failed\)/);
+    assert.match(email.text, /Invalid position/);
+    assert.ok(email.text.includes("Front print: merch/tees-12x16/a-ok-deepfake-tee-print-12x16.png"));
   });
 });
 

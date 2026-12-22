@@ -3,7 +3,14 @@
 import { useId, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CONSENT_TEXT, DOWNLOAD_PAGE_SIGNUP_LINE, DOWNLOAD_PAGE_SIGNUPS, type SiteSignupSource } from "@/app/lib/newsletter";
+import {
+  CONSENT_TEXT,
+  DOWNLOAD_PAGE_SIGNUP_LINE,
+  DOWNLOAD_PAGE_SIGNUPS,
+  SIGNUP_DONE_TEXT,
+  SIGNUP_DONE_TITLE,
+  type SiteSignupSource,
+} from "@/app/lib/newsletter";
 import { track } from "@/app/lib/analytics";
 
 type State = { kind: "idle" } | { kind: "sending" } | { kind: "done" } | { kind: "error"; message: string };
@@ -65,8 +72,8 @@ export default function NewsletterSignup({ source, className = "" }: { source: S
     return (
       <div className={className} role="status">
         <p className="micro">A–OK / Mailing list</p>
-        <p className="mt-2 text-lg font-bold">You&apos;re on the list.</p>
-        <p className="mt-1 text-sm">Saved to long-term memory. Every email has an unsubscribe link.</p>
+        <p className="mt-2 text-lg font-bold">{SIGNUP_DONE_TITLE}</p>
+        <p className="mt-1 text-sm">{SIGNUP_DONE_TEXT}</p>
       </div>
     );
   }

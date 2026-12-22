@@ -1,5 +1,6 @@
 import { SHIPPING_COUNTRIES, type ShippingCountry } from "@/app/lib/shipping";
 import { openEuropeCountries } from "@/app/lib/europe";
+import { CLOTHING_SIZES } from "@/app/lib/sizes";
 
 /*
  * Product colors we ship to US addresses only.
@@ -131,7 +132,12 @@ export function usOnlyLineName(
   color?: string | null,
   size?: string | null
 ): string {
-  const named = color ? `${title} in ${color}` : title;
+  // A cart line's title already ends with its size and color ("A-OK Cap - Ivory"): said once, not "Ivory in Ivory".
+  const bare = [color, size].reduce<string>(
+    (name, part) => (part && name.endsWith(` - ${part}`) ? name.slice(0, -part.length - 3) : name),
+    title
+  );
+  const named = color ? `${bare} in ${color}` : bare;
   return size && !productIsUsOnly(handle, color) && sizeIsUsOnly(size, color) ? `${named}, size ${size}` : named;
 }
 
@@ -146,6 +152,44 @@ export function usOnlyPlace(open: readonly string[] = openEuropeCountries()): st
 /** The colors of a product that ship to the US only, out of the ones it sells. */
 export function usOnlyColors(handle: string | null | undefined, colors: readonly string[]): string[] {
   return colors.filter((color) => isUsOnly(handle, color));
+}
+
+/**
+ * The sizes, of those given, that ship to the US only in a color that otherwise reaches Canada
+ * (US_ONLY_SIZES). None for a color that ships to the US only in every size.
+ */
+export function usOnlySizes(handle: string | null | undefined, color: string, sizes: readonly string[]): string[] {
+  return isUsOnly(handle, color) ? [] : sizes.filter((size) => isUsOnly(handle, color, size));
+}
+
+/** "Red", "Red and Navy", "Red, Navy and Green". */
+export const inWords = (names: readonly string[]) =>
+  names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
+/** A product's handle and the sizes it sells in each of its colors (sizesInColor, app/lib/sizes.ts). */
+export type SoldSizes = { handle: string; sizesByColor: Readonly<Record<string, readonly string[]>> };
+
+/**
+ * Each size of these products that ships to the US only in some color whose other sizes reach Canada,
+ * with the colors in which it does reach Canada, by the rule every checkout applies (isUsOnly):
+ * "size XS ships to Canada in Black only", or "size XS ships to the US only" when no color's does.
+ */
+export function sizesShortOfCanada(products: readonly SoldSizes[]): string[] {
+  return CLOTHING_SIZES.flatMap((size) => {
+    const sold = products.flatMap(({ handle, sizesByColor }) =>
+      Object.keys(sizesByColor).filter((color) => sizesByColor[color].includes(size)).map((color) => ({ handle, color }))
+    );
+    if (!sold.some(({ handle, color }) => usOnlySizes(handle, color, [size]).length > 0)) return [];
+    const toCanada = Array.from(new Set(sold.filter(({ handle, color }) => !isUsOnly(handle, color, size)).map(({ color }) => color)));
+    return [toCanada.length > 0 ? `size ${size} ships to Canada in ${inWords(toCanada)} only` : `size ${size} ships to ${usOnlyPlace()}`];
+  });
+}
+
+/** The same as sentences, "Size XS ships to Canada in Black only.", or "" when every size goes where its color goes. */
+export function canadaSizesNote(products: readonly SoldSizes[]): string {
+  return sizesShortOfCanada(products)
+    .map((words) => `${words[0].toUpperCase()}${words.slice(1)}.`)
+    .join(" ");
 }
 
 /** Where a cart can ship: every country each of its lines can go to. Empty carts ship anywhere we do. */

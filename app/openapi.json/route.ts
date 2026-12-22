@@ -4,6 +4,7 @@ import { FLAT_SHIPPING_CENTS } from "@/app/lib/shipping";
 import { SITE_URL } from "@/app/lib/site";
 import { CLOTHING_SIZES } from "@/app/lib/sizes";
 import { MAX_AGENT_ORDER_LINES } from "@/app/lib/mpp-items-metadata";
+import { machinePaymentSetLine } from "@/app/lib/sets-server";
 
 // /openapi.json: the agent purchase route (Machine Payments Protocol), described for discovery
 // registers such as MPPScan (OpenAPI 3.1, with `x-payment-info` and a 402 on the paid operation).
@@ -119,8 +120,12 @@ function buildDocument() {
     info: {
       title: "A-OK Shop: machine payments",
       version: "1.0.0",
-      description:
+      description: [
         "Buy A-OK merchandise (AI-themed tees, hoodies, caps and a machine-payable sticker) with the Machine Payments Protocol, paid by card through a Stripe shared payment token. Garments are printed to order and ship to the US and Canada.",
+        machinePaymentSetLine(),
+      ]
+        .filter(Boolean)
+        .join(" "),
       "x-guidance": `1. List products: GET ${SITE_URL}/api/mpp/products. 2. POST your order to /api/mpp/purchase with no Authorization header: the answer is 402 with a WWW-Authenticate: Payment challenge (method stripe, intent charge) for the shop's own price, shipping included. 3. Get a shared payment token for that challenge from your wallet, and POST the same order again with Authorization: Payment <base64url JSON {challenge: <the challenge, echoed whole>, payload: {spt}}>. The answer is 200 with the order and a Payment-Receipt header. Add "dry_run": true to price an order without paying. An empty POST, or an order naming no product of the shop, gets a sample challenge for one sticker, whose detail says what was wrong.`,
       contact: { email: "info@a-ok.ai" },
     },
