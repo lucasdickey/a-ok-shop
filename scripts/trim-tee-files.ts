@@ -115,6 +115,27 @@ export function compare(file: Picture, copy: Picture, cleaned = 0): string[] {
   return problems;
 }
 
+/**
+ * A PNG that says it is 12 inches wide: its pHYs chunk, which holds pixels to the metre and which sharp writes for
+ * 72 to the inch. (sharp's own way to set it also adds a colour profile, which the design tool's files don't have.)
+ */
+export function sizedInInches(png: Buffer, width: number): Buffer {
+  const out = Buffer.from(png);
+  const at = out.indexOf("pHYs", 0, "latin1");
+  if (at < 0 || at > 100) throw new Error("no pHYs chunk at the start of the PNG");
+  const perMetre = Math.round(width / 12 / 0.0254);
+  out.writeUInt32BE(perMetre, at + 4);
+  out.writeUInt32BE(perMetre, at + 8);
+  // The chunk's checksum: PNG's CRC-32, over its name and its 9 bytes.
+  let crc = 0xffffffff;
+  for (const byte of out.subarray(at, at + 13)) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
+  }
+  out.writeUInt32BE((crc ^ 0xffffffff) >>> 0, at + 13);
+  return out;
+}
+
 /** Runs `work` on every item, a few at a time: a file's pixels take about 100 MB. */
 async function eachOf<T>(items: readonly T[], atOnce: number, work: (item: T) => Promise<void>): Promise<void> {
   const left = [...items];
@@ -141,9 +162,10 @@ async function main(): Promise<void> {
     if (found.length && !checkOnly && !CLEANED[own] && (named.length || !fs.existsSync(copyFile))) {
       const copy = cut(file, teePiece(file.width, artEdges(file)));
       fs.mkdirSync(path.dirname(copyFile), { recursive: true });
-      await sharp(copy.rgba, { raw: { width: copy.width, height: copy.height, channels: 4 } })
+      const png = await sharp(copy.rgba, { raw: { width: copy.width, height: copy.height, channels: 4 } })
         .png({ compressionLevel: 9, adaptiveFiltering: true })
-        .toFile(copyFile);
+        .toBuffer();
+      fs.writeFileSync(copyFile, sizedInInches(png, copy.width));
       made++;
       console.log(`made ${copyName}`);
       found = await wrong();

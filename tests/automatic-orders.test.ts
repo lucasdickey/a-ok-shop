@@ -337,6 +337,7 @@ describe("print files the automatic orders point at", { skip: printFilesDir ? fa
         const report = checkPrintFile(full, type);
         assert.deepEqual(report.problems, [], `${sent}: ${report.problems.join("; ")}`);
         if (type !== "T-Shirts") return;
+        assert.ok(Math.abs((report.facts.dpi ?? 0) - report.facts.width / 12) <= 1, `${sent} doesn't say it is 12 inches wide`);
         // Printful's product page gives a smaller area for XS to M, 11.5 x 13.8 inches: the art keeps inside it.
         const [left, , right, bottom] = report.artEdges!.map((pixels) => (pixels * 12) / report.facts.width);
         assert.ok(left >= 0.25 && right <= 11.75 && bottom <= 13.8, `${sent}: art from ${left} to ${right} in across, ending ${bottom} in down`);

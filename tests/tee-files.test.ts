@@ -1,7 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { printWidth, TALLEST_TEE_ART, teePiece } from "../scripts/chaos-monkeys/lib/print-canvas";
-import { compare, cut } from "../scripts/trim-tee-files";
+import sharp from "sharp";
+import { compare, cut, sizedInInches } from "../scripts/trim-tee-files";
 
 /*
  * The 12 x 16 inch files that tees print from (scripts/trim-tee-files.ts), and the width the design tool states for
@@ -92,6 +93,15 @@ describe("comparing a copy with its own file, pixel by pixel", () => {
     assert.match(compare(file, altered(0)).join(), /differs from its own file in 1 pixels, not 0/);
     assert.deepEqual(compare(file, altered(0), 1), []);
     assert.match(compare(file, altered(255), 1).join(), /aren't clearer/);
+  });
+
+  it("is written as a PNG 12 inches wide, its pixels unchanged", async () => {
+    const small = { width: 60, height: 80, channels: 4 as const };
+    const rgba = Buffer.alloc(60 * 80 * 4, 7);
+    const png = sizedInInches(await sharp(rgba, { raw: small }).png().toBuffer(), 60 * 60);
+    const { density, icc, hasAlpha } = await sharp(png).metadata();
+    assert.deepEqual([density, icc, hasAlpha], [300, undefined, true]);
+    assert.ok((await sharp(png).raw().toBuffer()).equals(rgba));
   });
 
   it("finds a copy of the wrong size", () => {
