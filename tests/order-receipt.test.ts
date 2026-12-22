@@ -184,10 +184,13 @@ test("both thank-you pages promise only the emails that are sent, and tick nothi
   for (const file of ["app/checkout/success/page.tsx", "app/monthly-deals/success/page.tsx"]) {
     const page = readFileSync(file, "utf8");
     assert.ok(page.includes("receiptEmailStep(") && page.includes("SHIPPED_EMAIL_STEP"), file);
-    assert.doesNotMatch(page, /email confirmation shortly|We email you this order/, file);
+    // The order email (app/lib/order-email.ts, tests/order-email.test.ts), which an order of downloads alone doesn't get.
+    assert.ok(page.includes("ORDER_EMAIL_STEP"), file);
+    assert.doesNotMatch(page, /email confirmation shortly/, file);
     assert.doesNotMatch(page, /✓ (You&apos;ll|\{)/, file);
   }
   const page = readFileSync("app/checkout/success/page.tsx", "utf8");
+  assert.ok(page.indexOf("if (downloadsOnly) {") < page.indexOf("    ORDER_EMAIL_STEP,"));
   assert.match(page, /no order number needed/);
   assert.match(page, /can&apos;t change or cancel an order once it&apos;s paid/);
   // The list reaches the page (tests can't draw it), and an express order reads the express time.

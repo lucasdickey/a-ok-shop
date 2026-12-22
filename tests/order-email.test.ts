@@ -1,0 +1,416 @@
+// The buyer's order email (app/lib/order-email.ts) and how the Stripe webhook sends it
+// (app/api/stripe/webhook/route.ts): once per paid order however often Stripe delivers the event, after
+// Printful, to the buyer alone, with the same items and amounts as the thank-you page. Orders and people are
+// made up. Stripe, Redis, Printful and Resend are stand-ins; everything between them is the shop's own code.
+import { beforeEach, mock, test } from "node:test";
+import assert from "node:assert/strict";
+import type Stripe from "stripe";
+import { NextRequest } from "next/server";
+import catalogData from "../product-catalog.json";
+import { findCatalogVariant, getProductByHandle } from "@/app/lib/catalog";
+import { MONTHLY_DEAL, monthlyDealVariantId } from "@/app/lib/monthly-deal";
+import { DENVER, TORONTO, download, line, orderEmailFor, paidOrder } from "./support/order-email-samples";
+
+// @types/node 20 doesn't describe mock.module yet (Node 22.3+, --experimental-test-module-mocks).
+const mockModule = (mock as unknown as {
+  module: (specifier: string, options: { namedExports?: Record<string, unknown>; defaultExport?: unknown }) => void;
+}).module.bind(mock);
+
+const redis = new Map<string, string>();
+class FakeRedis {
+  async set(key: string, value: string, ...args: Array<string | number>) {
+    if (args.includes("NX") && redis.has(key)) return null;
+    redis.set(key, value);
+    return "OK";
+  }
+  async get(key: string) {
+    return redis.get(key) ?? null;
+  }
+  async del(key: string) {
+    return redis.delete(key) ? 1 : 0;
+  }
+}
+mockModule("ioredis", { defaultExport: FakeRedis });
+
+let order: { session: Stripe.Checkout.Session; lines: Stripe.LineItem[] };
+mockModule("@/app/lib/stripe-client", {
+  namedExports: {
+    getStripeClient: () => ({
+      webhooks: { constructEvent: (body: string) => JSON.parse(body) },
+      checkout: {
+        sessions: {
+          retrieve: async () => order.session,
+          listLineItems: async () => ({ data: order.lines, has_more: false }),
+        },
+      },
+    }),
+  },
+});
+const route = import("@/app/api/stripe/webhook/route");
+
+/* ------------------------------------------------------------------ made-up orders */
+
+const DOWNLOAD_VARIANT = "gid://a-ok/ProductVariant/990000000001";
+// No download is on sale yet, so this adds one to the in-memory catalog.
+(catalogData.products.edges as unknown[]).push({
+  node: {
+    ...structuredClone(getProductByHandle("a-ok-sovereign-tee")),
+    id: "gid://a-ok/Product/990000000000",
+    handle: "test-desk-download",
+    title: "Test Desk Download",
+    productType: "Digital",
+    tags: ["digital"],
+    download: "downloads/test-kit/test-kit-v1.zip",
+    printful: undefined,
+    variants: { edges: [{ node: { id: DOWNLOAD_VARIANT, title: "Digital", sku: "x", price: { amount: "10.00", currencyCode: "USD" }, availableForSale: true, selectedOptions: [] } }] },
+  },
+});
+
+const tee = () => line("a-ok-sovereign-tee", "Red", "M", 1, 3000);
+
+/* ------------------------------------------------------------------ the outside world */
+
+type Sent = { key: string; to: unknown; reply_to?: string; from: string; subject: string; text: string; html: string };
+let sent: Sent[];
+/** Every call in order: "printful GET", "printful POST", "resend <key>". */
+let calls: string[];
+/** Answers instead of a sent email, for keys that start with the name. */
+let refuse: { start: string; answer: () => Response; times: number } | null;
+let printfulOrder: { id: number; status: string } | null;
+let printfulDown: boolean;
+
+globalThis.fetch = (async (url: string | URL, init?: RequestInit) => {
+  const address = String(url);
+  if (address === "https://api.resend.com/emails") {
+    const key = (init?.headers as Record<string, string>)["Idempotency-Key"];
+    calls.push(`resend ${key}`);
+    if (refuse && refuse.times > 0 && key.startsWith(refuse.start)) {
+      refuse.times -= 1;
+      return refuse.answer();
+    }
+    // Resend sends a repeat of a key once.
+    if (!sent.some((email) => email.key === key)) sent.push({ key, ...JSON.parse(String(init?.body)) });
+    return new Response("{}", { status: 200 });
+  }
+  assert.ok(address.startsWith("https://api.printful.com/"), `unexpected call to ${address}`);
+  const method = init?.method ?? "GET";
+  calls.push(`printful ${method}`);
+  if (printfulDown) return new Response("{}", { status: 503 });
+  if (method === "POST") printfulOrder = { id: 77, status: "draft" };
+  if (!printfulOrder) return new Response(JSON.stringify({ code: 404, result: "Not found" }), { status: 404 });
+  return new Response(JSON.stringify({ code: 200, result: { ...printfulOrder, external_id: "x" } }), { status: 200 });
+}) as typeof fetch;
+
+const buyerEmails = () => sent.filter((email) => email.key.startsWith("order-email-"));
+const ownerAlerts = () => sent.filter((email) => email.key.startsWith("order-alert-"));
+
+/** Stripe delivers the paid event, `hoursAgo` after payment; gives the webhook's status and its log. */
+async function deliver(options: { hoursAgo?: number; type?: string } = {}) {
+  const log: string[] = [];
+  const quiet = (["log", "warn", "error"] as const).map((method) => mock.method(console, method, (...args: unknown[]) => void log.push(args.join(" "))));
+  try {
+    const response = await (await route).POST(
+      new NextRequest("https://a-ok.ai/api/stripe/webhook", {
+        method: "POST",
+        headers: { "stripe-signature": "t=1,v1=test" },
+        body: JSON.stringify({
+          id: "evt_test",
+          type: options.type ?? "checkout.session.completed",
+          created: Math.floor(Date.now() / 1000) - (options.hoursAgo ?? 0) * 3600,
+          data: { object: { id: order.session.id, payment_status: order.session.payment_status } },
+        }),
+      })
+    );
+    return { status: response.status, log: log.join("\n") };
+  } finally {
+    quiet.forEach((method) => method.mock.restore());
+  }
+}
+
+beforeEach(() => {
+  redis.clear();
+  sent = [];
+  calls = [];
+  refuse = null;
+  printfulOrder = null;
+  printfulDown = false;
+  order = paidOrder([tee()]);
+  Object.assign(process.env, {
+    STRIPE_WEBHOOK_SECRET: "whsec_test",
+    RESEND_API_KEY: "re_test",
+    ORDER_NOTIFICATION_EMAIL: "owner@example.com",
+    REDIS_URL: "redis://test",
+    PRINTFUL_API_TOKEN: "printful_test",
+    PRINTFUL_FILE_BASE_URL: "https://files.example.com",
+  });
+  for (const name of ["ORDER_EMAIL_FROM", "PRINT_FILES_GITHUB_TOKEN", "PRINTFUL_AUTO_CONFIRM", "PRINTFUL_STORE_ID"]) delete process.env[name];
+});
+
+/* ------------------------------------------------------------------ sending it */
+
+test("a paid order emails the buyer once, after Printful has it and before the owner's alert", async () => {
+  const { status, log } = await deliver();
+  assert.equal(status, 200, log);
+  assert.deepEqual(calls.map((call) => call.replace(/-cs_.*/, "")), ["printful GET", "printful POST", "resend order-email", "resend order-alert"]);
+  const [email] = buyerEmails();
+  assert.deepEqual(email.to, ["priya@example.com"]);
+  assert.equal(email.from, "A-OK <orders@a-ok.ai>");
+  assert.equal(email.reply_to, "info@a-ok.ai", "orders@a-ok.ai is only a sender");
+  assert.match(email.text, /77 Garnet Ave/);
+  assert.doesNotMatch(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT/);
+});
+
+test("the same event again, days later or beside the other paid event, sends nothing more", async () => {
+  await deliver();
+  await deliver();
+  await deliver({ hoursAgo: 60 });
+  await deliver({ type: "checkout.session.async_payment_succeeded" });
+  assert.equal(calls.filter((call) => call.startsWith("resend order-email")).length, 1);
+  assert.equal(ownerAlerts().length, 1);
+});
+
+test("two deliveries at the same moment send one email", async () => {
+  await Promise.all([deliver(), deliver()]);
+  await deliver();
+  assert.equal(calls.filter((call) => call.startsWith("resend order-email")).length, 1);
+  assert.equal(ownerAlerts().length, 1);
+  assert.doesNotMatch(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT/);
+});
+
+test("an event resent by hand long after sends no email, even once Redis has forgotten the first", async () => {
+  await deliver({ hoursAgo: 24 * 100 });
+  assert.equal(buyerEmails().length, 0);
+});
+
+test("while Printful is down and Stripe retries, the buyer still gets one email", async () => {
+  printfulDown = true;
+  assert.equal((await deliver()).status, 500);
+  assert.equal((await deliver({ hoursAgo: 1 })).status, 500);
+  printfulDown = false;
+  assert.equal((await deliver({ hoursAgo: 2 })).status, 200);
+  assert.equal(buyerEmails().length, 1);
+  assert.equal(calls.filter((call) => call.startsWith("resend order-email")).length, 1);
+});
+
+test("a hiccup at the email service is tried again at once, with the same key", async () => {
+  refuse = { start: "order-email", answer: () => new Response("busy", { status: 429 }), times: 1 };
+  assert.equal((await deliver()).status, 200);
+  assert.equal(buyerEmails().length, 1);
+  assert.doesNotMatch(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT/);
+});
+
+test("an email that can't be sent holds nothing up: Printful has the order, and the owner is told and not contradicted later", async () => {
+  refuse = { start: "order-email", answer: () => new Response("Invalid `to` field: priya@example.com", { status: 422 }), times: 2 };
+  const { status, log } = await deliver();
+  assert.equal(status, 200, "Stripe has nothing to retry");
+  assert.deepEqual(printfulOrder, { id: 77, status: "draft" });
+  assert.equal(buyerEmails().length, 0);
+  assert.match(log, /Order email for cs_test_\w+ not sent: .*Resend answered 422/);
+  const [alert] = ownerAlerts();
+  for (const body of [alert.text, alert.html.replace(/&#39;/g, "'")]) {
+    assert.match(body, /BUYER'S ORDER EMAIL NOT SENT: Resend answered 422\. The order itself isn't affected/);
+  }
+  // The owner was told it won't be tried again, so it isn't.
+  await deliver({ hoursAgo: 1 });
+  assert.equal(buyerEmails().length, 0);
+});
+
+test("with the email service down altogether, Stripe retries and both emails go out once it is back", async () => {
+  refuse = { start: "order-", answer: () => { throw new TypeError("fetch failed"); }, times: 3 };
+  assert.equal((await deliver()).status, 500);
+  assert.deepEqual(printfulOrder, { id: 77, status: "draft" });
+  assert.equal(sent.length, 0);
+  assert.equal((await deliver({ hoursAgo: 1 })).status, 200);
+  assert.equal(buyerEmails().length, 1);
+  assert.equal(ownerAlerts().length, 1);
+  assert.doesNotMatch(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT/);
+  assert.equal(calls.filter((call) => call === "printful POST").length, 1, "and Printful got the order once");
+});
+
+test("an order whose amounts can't be read gets no email rather than a wrong one, and the owner is told", async () => {
+  order = paidOrder([tee()], { currency: "cad" });
+  assert.equal((await deliver()).status, 200);
+  assert.equal(buyerEmails().length, 0);
+  assert.match(ownerAlerts()[0].text, /ORDER EMAIL NOT SENT: the shop couldn't read the order's items and amounts/);
+});
+
+test("no email for an order that is unpaid, refunded, cancelled or not the shop's own", async () => {
+  const charge = (fields: object) => ({ id: "pi_1", status: "succeeded", latest_charge: { amount: 3999, amount_refunded: 0, refunded: false, receipt_email: "x", ...fields } });
+  for (const [label, session] of Object.entries({
+    unpaid: { payment_status: "unpaid" },
+    "refunded in full": { payment_intent: charge({ refunded: true, amount_refunded: 3999 }) },
+    cancelled: { payment_intent: { ...charge({}), status: "canceled" } },
+    "a payment link of the owner's": { metadata: {} },
+  })) {
+    redis.clear();
+    order = paidOrder([tee()], session);
+    await deliver();
+    assert.equal(buyerEmails().length, 0, label);
+    assert.ok(!ownerAlerts().some((alert) => /ORDER EMAIL NOT SENT/.test(alert.text)), label);
+  }
+  order = paidOrder([tee()], { payment_intent: charge({}) });
+  redis.clear();
+  await deliver();
+  assert.equal(buyerEmails().length, 1, "the same order, paid");
+});
+
+test("the logs name the order and never the buyer, sent or not", async () => {
+  for (const times of [0, 2]) {
+    redis.clear();
+    refuse = { start: "order-email", answer: () => new Response("Invalid `to` field: priya@example.com", { status: 422 }), times };
+    order = paidOrder([tee()], {}, { giftNote: "Happy birthday Maya!" });
+    const { log } = await deliver();
+    assert.match(log, /Order email/);
+    for (const secret of ["priya", "Priya", "Maya", "Garnet", "80205", "birthday"]) assert.ok(!log.includes(secret), `the log holds ${secret}`);
+  }
+});
+
+test("an order of downloads alone gets one email, the download's, with what was paid; a mixed order gets both", async () => {
+  process.env.PRINT_FILES_GITHUB_TOKEN = "archive_test";
+  // The webhook's look at the key asks GitHub; any answer will do.
+  const outside = globalThis.fetch;
+  const restore = mock.method(globalThis, "fetch", async (url: string | URL, init?: RequestInit) =>
+    String(url).startsWith("https://api.github.com/") ? new Response("{}", { status: 200 }) : outside(url, init)
+  );
+  try {
+    order = paidOrder([download(DOWNLOAD_VARIANT)], { collected_information: null, total_details: { amount_shipping: 0, amount_tax: 0, amount_discount: 0 }, amount_total: 1000 });
+    await deliver();
+    assert.equal(buyerEmails().length, 0);
+    const [email] = sent.filter((item) => item.key.startsWith("download-email-"));
+    for (const body of [email.text, email.html]) {
+      assert.match(body, /1 × Test Desk Download: \$10\.00/);
+      assert.match(body, /Total, in US dollars: \$10\.00/);
+    }
+
+    redis.clear();
+    sent = [];
+    order = paidOrder([tee(), download(DOWNLOAD_VARIANT)]);
+    await deliver();
+    assert.match(sent.find((item) => item.key.startsWith("download-email-"))?.text ?? "", /The rest of your order is printed for you, and has its own email/);
+    assert.match(buyerEmails()[0].text, /Your download, Test Desk Download, comes in its own email\./);
+  } finally {
+    restore.mock.restore();
+  }
+});
+
+/* ------------------------------------------------------------------ what it says */
+
+test("one tee: the item with color, size and price, shipping, the total, the address, the time and whom to ask", () => {
+  const { subject, text } = orderEmailFor(paidOrder([tee()], { customer_details: { name: "Maya Collins", email: "maya@example.com" } }));
+  assert.equal(subject, "Your A-OK order");
+  assert.equal(
+    text,
+    `Thanks for your A-OK order. This is what we have:
+
+1 × ${getProductByHandle("a-ok-sovereign-tee")?.title}, Red, size M: $30.00
+Shipping: $9.99
+Total, in US dollars: $39.99
+
+WHERE IT'S GOING
+
+Maya Collins
+77 Garnet Ave
+Denver, CO 80205
+United States
+
+WHAT HAPPENS NEXT
+
+We confirm each order by hand before it's made. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US. In all, allow up to 12 business days in the US. Business days are Monday to Friday, not counting public holidays.
+
+When it ships, we email you the tracking details.
+
+Stripe, which takes our payments, emails your receipt. It comes from The APES ON KEYS Collective: that's us.
+
+GOOD TO KNOW
+
+Each piece is made for you, so we can't change or cancel an order once it's paid.
+
+If something arrives damaged or wrong, see our Return Policy: https://a-ok.ai/returns
+
+Questions? Reply to this email, or write to info@a-ok.ai from the address you ordered with. No order number needed.
+
+A-OK
+Order ID: J0k1L2m3N4o5`
+  );
+});
+
+test("the HTML email says what the text one does", () => {
+  const { text, html } = orderEmailFor(paidOrder([tee(), line("a-ok-cap", "Black", "", 2, 6400)], {}, { giftNote: "Happy birthday Maya!" }));
+  const words = html.replace(/<[^>]*>/g, " ").replace(/&#39;/g, "'").replace(/\s+/g, " ").toLowerCase();
+  assert.match(html, /<a href="https:\/\/a-ok\.ai\/gift\/cs_test_\w+"[^>]*>Print a gift note<\/a>/);
+  for (const part of text.replace(/(Print a gift note): \S+/, "$1").split("\n").filter(Boolean)) {
+    for (const piece of part.split(/: (?=\$|free)|, (?=red|black)/i)) assert.ok(words.includes(piece.toLowerCase()), piece);
+  }
+});
+
+test("a gift: the note as typed, who gets our emails, and nobody greeted by the other person's name", () => {
+  const gift = orderEmailFor(paidOrder([tee()], {}, { giftNote: "Happy birthday Maya! <3 see https://example.com/x" }));
+  assert.match(gift.text, /We email only you about this order, not the person it's going to\./);
+  assert.match(gift.text, /“Happy birthday Maya! <3 see https:\/\/example\.com\/x”/);
+  assert.match(gift.text, /They can't if they make your order at one of their backup sites, so you can also print a note/);
+  assert.match(gift.text, /https:\/\/a-ok\.ai\/gift\/cs_test_/);
+  assert.doesNotMatch(gift.text, /(Hi|Hello|Dear|Thanks,?) (Maya|Priya)/);
+  // The buyer's own words are never markup or a link.
+  assert.match(gift.html, /Maya! &lt;3 see https:\/\/example\.com\/x”/);
+  assert.doesNotMatch(gift.html, /href="https:\/\/example\.com/);
+  // Sent to somebody else without a note: the same line, and nothing about a note.
+  const quiet = orderEmailFor(paidOrder([tee()]));
+  assert.match(quiet.text, /not the person it's going to/);
+  assert.doesNotMatch(quiet.text, /gift/i);
+});
+
+test("a hostile name or address stays text", () => {
+  const { html } = orderEmailFor(
+    paidOrder([tee()], { collected_information: { shipping_details: { name: '<img src=x onerror="a()">', address: { ...DENVER.address, line1: "<b>1</b> & Co" } } } })
+  );
+  assert.doesNotMatch(html, /<img|<b>/);
+  assert.match(html, /&lt;b&gt;1&lt;\/b&gt; &amp; Co/);
+});
+
+test("two sizes of one tee are told apart, and Canada reads its own time", () => {
+  const { text } = orderEmailFor(
+    paidOrder([line("a-ok-sovereign-tee", "Red", "S", 1, 3000), line("a-ok-sovereign-tee", "Red", "M", 1, 3000)], { collected_information: { shipping_details: TORONTO } })
+  );
+  assert.match(text, /Red, size S: \$30\.00\n1 × .*Red, size M: \$30\.00\nShipping: Free\nTotal, in US dollars: \$60\.00/);
+  assert.match(text, /Toronto, ON M5V 2T6\nCanada/);
+  assert.match(text, /In all, allow up to 11 business days in Canada\./);
+  assert.doesNotMatch(text, /in the US\b/);
+});
+
+test("a free order promises no Stripe receipt; a code's saving and express read as on the thank-you page", () => {
+  const free = orderEmailFor(
+    paidOrder([line("a-ok-sovereign-tee", "Red", "M", 1, 0)], {
+      payment_status: "no_payment_required",
+      amount_total: 0,
+      total_details: { amount_shipping: 0, amount_tax: 0, amount_discount: 3000 },
+    })
+  );
+  assert.match(free.text, /Total, in US dollars: \$0\.00\n\nYour code saved you \$30\.00/);
+  assert.doesNotMatch(free.text, /Stripe|receipt/);
+
+  const express = orderEmailFor(
+    paidOrder([tee()], {
+      amount_total: 4299,
+      total_details: { amount_shipping: 1299, amount_tax: 0, amount_discount: 0 },
+      shipping_cost: { shipping_rate: { display_name: "Express (US addresses only)", metadata: {} } },
+    })
+  );
+  assert.match(express.text, /Express shipping: \$12\.99/);
+  assert.match(express.text, /With express, .*In all, allow up to 10 business days\./);
+});
+
+test("once orders confirm themselves, the email no longer says a person does", () => {
+  const { text } = orderEmailFor(paidOrder([tee()]), { PRINTFUL_AUTO_CONFIRM: "true" });
+  assert.doesNotMatch(text, /by hand/);
+});
+
+test("the monthly deal, made for a buyer too, gets the same email", async () => {
+  const variantId = monthlyDealVariantId("M", MONTHLY_DEAL.colors[0]);
+  assert.equal(findCatalogVariant(variantId), null);
+  order = paidOrder(
+    [{ ...tee(), description: "Deal", price: { product: { id: "prod_d", metadata: { variantId, size: "M", color: MONTHLY_DEAL.colors[0] } } } } as unknown as Stripe.LineItem],
+    { metadata: { source: "monthly-deals" } }
+  );
+  await deliver();
+  assert.ok(buyerEmails()[0].text.includes(`1 × ${MONTHLY_DEAL.title}, ${MONTHLY_DEAL.colors[0]}, size M: $30.00`));
+});

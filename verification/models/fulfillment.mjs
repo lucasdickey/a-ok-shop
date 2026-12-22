@@ -30,6 +30,9 @@ function program(order, variant) {
       ? null
       : { kind: "once", step: "retrying", when: "retrying" }, // route.ts fulfilPaidOrder: runOnce(printful-retrying), before the email
     variant.noHandOffRecord ? null : { kind: "handOff", when: "handsOff" }, // route.ts recordHandOff, before an alert that says "place it by hand"
+    order === "checkout"
+      ? { kind: "once", step: "orderEmail", softSend: true } // route.ts emailBuyerTheirOrder: a failed send goes into the alert
+      : null,
     { kind: "once", step: "alert" }, // route.ts runOnce(order-alert) -> sendOwnerEmail(ownerAlertEmail)
     variant.markRetryingAfterAlert ? { kind: "once", step: "retrying", when: "retrying" } : null,
     { kind: "retry" }, // route.ts:180-182: still retrying, so return 500
@@ -59,15 +62,15 @@ function program(order, variant) {
 export function spec(config) {
   const { order, redis, variant = {} } = config;
   const ops = program(order, variant);
-  const ONCE_KEYS = ["receipt", "alert", "confirm", "recovered", "retrying", "gaveUp"];
+  const ONCE_KEYS = ["receipt", "alert", "confirm", ...(order === "checkout" ? ["orderEmail"] : []), "recovered", "retrying", "gaveUp"];
 
   const init = [
     {
       claims: Object.fromEntries(ONCE_KEYS.map((k) => [k, "none"])), // Redis once:* keys
       lock: "none", // Redis lock:printful:<id> ("none" | "held")
       receiptEmailSet: false, // Stripe charge.receipt_email
-      resendSeen: { alert: false, confirm: false, recovered: false, gaveUp: false }, // Resend idempotency keys used
-      sent: { receipt: 0, alert: 0, confirm: 0, recovered: 0, gaveUp: 0 }, // emails that reach someone
+      resendSeen: { alert: false, confirm: false, orderEmail: false, recovered: false, gaveUp: false }, // Resend idempotency keys used
+      sent: { receipt: 0, alert: 0, confirm: 0, orderEmail: 0, recovered: 0, gaveUp: 0 }, // emails that reach someone
       printfulOrders: 0, // orders Printful has for this external id
       toldByHand: false, // an email told Lucas to place the order by hand
       handedOff: false, // Redis once:printful-handed-off:<order> is done
@@ -275,7 +278,7 @@ export function spec(config) {
             // Broken variant: the owner alert's failure is caught and the run carries on.
             bad.runs[i].phase = "mark";
             push(`sending "${key}" fails but the error is ignored`, bad);
-          } else if (op.soft) {
+          } else if (op.soft || op.softSend) {
             if (redis) bad.claims[key] = "none";
             bad.runs[i].holds = null;
             bad.runs[i].phase = "claim";
@@ -386,14 +389,17 @@ export function spec(config) {
     "Lucas is never told to place by hand an order Printful already has": (s) => !(s.toldByHand && s.printfulOrders >= 1),
     "Printful never gets an order after Lucas is told to place it by hand": (s) => !s.orderAfterHandOff,
   };
-  if (order === "checkout") rules["The customer gets one Stripe receipt"] = (s) => s.sent.receipt <= 1;
+  if (order === "checkout") {
+    rules["The customer gets one Stripe receipt"] = (s) => s.sent.receipt <= 1;
+    rules["The customer gets at most one order email"] = (s) => s.sent.orderEmail <= 1;
+  }
   if (order === "mpp") rules["The agent's customer gets one confirmation email"] = (s) => s.sent.confirm <= 1;
 
   return { init, next, rules };
 }
 
 export const covers = [
-  "app/api/stripe/webhook/route.ts: POST, handlePaidCheckoutSession, fulfilPaidOrder, recordHandOff, ensureCustomerReceipt, sendOwnerEmail, sendConfirmationEmail, handleMPPPaymentSucceeded",
+  "app/api/stripe/webhook/route.ts: POST, handlePaidCheckoutSession, fulfilPaidOrder, recordHandOff, ensureCustomerReceipt, emailBuyerTheirOrder, sendOwnerEmail, sendConfirmationEmail, handleMPPPaymentSucceeded",
   "app/lib/printful.ts: printfulSettings, sendToPrintful, findPrintfulOrder, printfulLockKey",
   "app/lib/paid-orders.ts: printfulFollowUp, tellsOwnerToPlaceByHand",
   "app/lib/kv.ts: runOnce, hasRunOnce, withLock",

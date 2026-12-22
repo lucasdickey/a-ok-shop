@@ -133,7 +133,8 @@ export async function getPrintfulOrder(
 
 /* ------------------------------------------------------------------ the buyer's email */
 
-export type BuyerEmail = { subject: string; text: string; html: string };
+/** `replyTo` is where the buyer's reply goes; without one it goes to the sender's address. */
+export type BuyerEmail = { subject: string; text: string; html: string; replyTo?: string };
 
 /** A tracking link the email may carry: https only, so a bad value can't become a strange link. */
 export function safeTrackingUrl(value: string | null | undefined): string | null {
@@ -267,6 +268,9 @@ export async function handleShippedEvent(event: ShippedEvent, deps: ShippedDeps 
   return { status: "emailed", printfulId: order.id, shipmentId: shipment.id };
 }
 
+/** How long Resend gets to answer, so a slow one can't use up a webhook run's time. */
+const EMAIL_TIMEOUT_MS = 8_000;
+
 /**
  * Emails the buyer through Resend, with the shop's sender. Throws on failure. Resend drops a repeat
  * of the same idempotency key within 24 hours (409 for one with other content: already sent).
@@ -285,10 +289,14 @@ export async function sendBuyerEmail(to: string, email: BuyerEmail, idempotencyK
     body: JSON.stringify({
       from: process.env.ORDER_EMAIL_FROM || "A-OK <orders@a-ok.ai>",
       to: [to],
+      reply_to: email.replyTo,
       subject: email.subject,
       html: email.html,
       text: email.text,
     }),
+    signal: AbortSignal.timeout(EMAIL_TIMEOUT_MS),
+  }).catch((error: Error) => {
+    throw new Error(`Resend didn't answer: ${error.message}`);
   });
   if (response.status === 409) return;
   if (!response.ok) {

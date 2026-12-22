@@ -4,7 +4,17 @@ import { Suspense, useEffect, useState } from "react";
 import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
 import { expressDeliveryTime, thankYouDeliverySteps, type DeliveryCountry } from "@/app/lib/delivery-time";
 import { fetchOrderDelivery, type OrderDownloadLink } from "@/app/lib/order-ships-to";
-import { SHIPPED_EMAIL_STEP, firstOpening, receiptEmailStep, receiptMoney, type OrderReceipt } from "@/app/lib/order-receipt";
+import {
+  ORDER_EMAIL_STEP,
+  SHIPPED_EMAIL_STEP,
+  TOTAL_LABEL,
+  firstOpening,
+  receiptEmailStep,
+  receiptMoney,
+  receiptNotes,
+  shippingRow,
+  type OrderReceipt,
+} from "@/app/lib/order-receipt";
 import { DOWNLOAD_HELP_EMAIL, SHIPPING_COUNTRIES } from "@/app/lib/shipping";
 import { SITE_CONTACT_EMAIL } from "@/app/lib/site-jsonld";
 import { forgetLastingSourceTag } from "@/app/lib/source-tag";
@@ -37,6 +47,7 @@ function nextSteps(
   }
   const receiptEmail = receiptEmailStep(receipt?.total ?? null);
   return [
+    ORDER_EMAIL_STEP,
     ...(receiptEmail ? [receiptEmail] : []),
     ...(receipt?.express
       ? [expressDeliveryTime()]
@@ -50,6 +61,7 @@ function nextSteps(
  * link sees it, so it says nothing about who bought it or where it goes.
  */
 function Receipt({ receipt, downloadsOnly }: { receipt: OrderReceipt; downloadsOnly: boolean }) {
+  const shipping = shippingRow(receipt);
   return (
     <div className="mt-3 border-t border-dashed border-dark">
       <h2 className="sr-only">What you ordered</h2>
@@ -66,18 +78,17 @@ function Receipt({ receipt, downloadsOnly }: { receipt: OrderReceipt; downloadsO
       </ul>
       {!downloadsOnly && (
         <div className="receipt-line">
-          <span>{receipt.express ? "Express shipping" : "Shipping"}</span>
-          <span>{receipt.shipping > 0 ? receiptMoney(receipt.shipping) : "Free"}</span>
+          <span>{shipping.label}</span>
+          <span>{shipping.amount}</span>
         </div>
       )}
       <div className="receipt-line font-bold">
-        <span>Total, in US dollars</span>
+        <span>{TOTAL_LABEL}</span>
         <span>{receiptMoney(receipt.total)}</span>
       </div>
-      {receipt.discount > 0 && (
-        <p className="mt-3 text-sm">Your code saved you {receiptMoney(receipt.discount)}, already taken off the prices above.</p>
-      )}
-      {receipt.tax > 0 && <p className="mt-3 text-sm">The total includes {receiptMoney(receipt.tax)} tax.</p>}
+      {receiptNotes(receipt).map((note) => (
+        <p key={note} className="mt-3 text-sm">{note}</p>
+      ))}
       <p className="mt-3 text-sm">Save this page: opening it again shows your order.</p>
     </div>
   );

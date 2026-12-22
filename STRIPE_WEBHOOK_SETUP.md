@@ -116,7 +116,11 @@ through MPP), `app/api/stripe/webhook/route.ts`:
    Printful as drafts until `PRINTFUL_AUTO_CONFIRM=true`. An order that can't be mapped (an item
    with no Printful design, the monthly deal, an all-over print without a saved template) isn't
    sent at all.
-5. **Emails the owner once** through Resend with what happened: a Printful draft to confirm, an
+5. **Emails the buyer their order once** (store checkouts; `app/lib/order-email.ts`): each item with its
+   color, size and price, shipping, the total, the address and what happens next. It goes out after
+   the Printful step, so it never holds that up. If it can't be sent in two tries, the owner's email
+   says so. An order of downloads alone gets the download email instead.
+6. **Emails the owner once** through Resend with what happened: a Printful draft to confirm, an
    order already confirmed, or "place it by hand" with the reason, plus the address and items.
 
 If Printful fails in a way that may pass (it's down, busy, or the token is wrong), the owner is told,
@@ -135,6 +139,7 @@ the payment again.
 | `PRINTFUL_STORE_ID` | Only for an account-level Printful token: which store to use. |
 | `PRINTFUL_FILE_BASE_URL` | Optional: fetch print files from a copy of the archive at this address instead of the signed link. |
 | `PRINTFUL_SEND_TEST_ORDERS` | `true` to send Stripe test-mode orders to Printful too, always as drafts. |
+| `RESEND_API_KEY`, `ORDER_EMAIL_FROM` | Resend's key, and the sender of every email the shop sends (`A-OK <orders@a-ok.ai>` when unset). A buyer's reply to the order email goes to info@a-ok.ai. |
 | `REDIS_URL` | Needed for automatic Printful orders: without it nothing is sent to Printful and every order is placed by hand. Lets the shop remember what it told the owner about each order, stops two overlapping webhook runs from both sending it, and keeps an order it told the owner to place by hand from going to Printful later. |
 
 ### Shipping emails (Printful's webhook)

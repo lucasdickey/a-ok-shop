@@ -1,8 +1,9 @@
 /*
- * What a paid order holds, for the shop's thank-you page (app/checkout/success/page.tsx): each item with
- * its color, size, how many and price, then shipping and the total. It reads the answer of the order lookup
- * (app/lib/order-summary.ts), which carries nothing about the buyer, and checks every field, so an odd
- * answer shows no list rather than a wrong one. Also the two emails both thank-you pages promise.
+ * What a paid order holds, for the shop's thank-you page (app/checkout/success/page.tsx) and the buyer's
+ * order email (app/lib/order-email.ts): each item with its color, size, how many and price, then shipping
+ * and the total. It reads the answer of the order lookup (app/lib/order-summary.ts), which carries nothing
+ * about the buyer, and checks every field, so an odd answer shows no list rather than a wrong one. Also the
+ * emails both thank-you pages promise.
  *
  * Kept free of catalog imports so the browser can read it.
  */
@@ -61,6 +62,33 @@ export function readOrderReceipt(order: unknown): OrderReceipt | null {
 export function receiptMoney(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
 }
+
+/** The shipping line under the items: "Shipping" or "Express shipping", and its price or "Free". */
+export function shippingRow(receipt: OrderReceipt): { label: string; amount: string } {
+  return {
+    label: receipt.express ? "Express shipping" : "Shipping",
+    amount: receipt.shipping > 0 ? receiptMoney(receipt.shipping) : "Free",
+  };
+}
+
+/** An item as one line of an email: "1 × A-OK Sovereign Tee, Red, size M: $30.00". */
+export function receiptLineText(line: OrderReceiptLine): string {
+  return `${line.quantity} × ${[line.name, line.detail].filter(Boolean).join(", ")}: ${receiptMoney(line.amountTotal)}`;
+}
+
+/** What stands beside the total. */
+export const TOTAL_LABEL = "Total, in US dollars";
+
+/** What to know about the total: a code's saving and the tax, each only when there is one. */
+export function receiptNotes(receipt: OrderReceipt): string[] {
+  return [
+    ...(receipt.discount > 0 ? [`Your code saved you ${receiptMoney(receipt.discount)}, already taken off the prices above.`] : []),
+    ...(receipt.tax > 0 ? [`The total includes ${receiptMoney(receipt.tax)} tax.`] : []),
+  ];
+}
+
+/** The buyer's order email (app/lib/order-email.ts). */
+export const ORDER_EMAIL_STEP = "We email you this order, with the address it's going to";
 
 /**
  * The payment receipt, which Stripe sends under the account's public name. An order a code brought to $0

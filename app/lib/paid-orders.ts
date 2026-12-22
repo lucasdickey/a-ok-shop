@@ -647,24 +647,31 @@ function who(order: Order) {
   return order.shippingName || order.customerName || order.customerEmail;
 }
 
+/** What the owner's alert says when the buyer's order email (app/lib/order-email.ts) couldn't be sent. */
+function orderEmailProblemLine(problem: string): string {
+  return `BUYER'S ORDER EMAIL NOT SENT: ${problem}. The order itself isn't affected, and the shop won't try that email again. Check the buyer's address below: if it has a typo, their shipping email won't arrive either.`;
+}
+
 /**
  * The owner's one email per paid order: what happened with Printful, and the whole order. `archiveKey`,
  * the webhook's look at the print-files key as the order came in, adds a warning when GitHub refused
- * the key or it ends soon (app/lib/archive-file.ts).
+ * the key or it ends soon (app/lib/archive-file.ts). `orderEmailProblem` is why the buyer's order email
+ * didn't go out, when it didn't.
  */
 export function ownerAlertEmail(
   order: Order,
   result: FulfilmentResult,
   retryUntil: Date,
   now: Date = new Date(),
-  archiveKey?: ArchiveKeyCheck
+  archiveKey?: ArchiveKeyCheck,
+  orderEmailProblem?: string | null
 ): OwnerEmail {
   const { headline, lines, detail } = printfulPart(order, result, retryUntil, now, archiveKey);
   return orderEmail(
     order,
     `New A-OK order: ${headline} — ${formatAmount(order.amountTotal)} — ${who(order)}`,
     `New paid order — ${headline}`,
-    withDownloadsAndKey(order, lines, now, archiveKey),
+    [...withDownloadsAndKey(order, lines, now, archiveKey), ...(orderEmailProblem ? [orderEmailProblemLine(orderEmailProblem)] : [])],
     detail
   );
 }

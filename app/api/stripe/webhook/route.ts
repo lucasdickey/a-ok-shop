@@ -33,6 +33,10 @@ import { cartShippingCountries } from "@/app/lib/us-only";
 import { isEuropeCountry } from "@/app/lib/europe";
 import { cartDownloads, cartDownloadsOnly, downloadEmail } from "@/app/lib/downloads";
 import { checkArchiveKey, type ArchiveKeyCheck } from "@/app/lib/archive-file";
+import { buyerOrderEmail, getsOrderEmail } from "@/app/lib/order-email";
+import { readOrderReceipt, type OrderReceipt } from "@/app/lib/order-receipt";
+import { isPaidOrder, summarizeOrder } from "@/app/lib/order-summary";
+import { sendBuyerEmail } from "@/app/lib/printful-shipments";
 
 export const runtime = "nodejs";
 // Room for the Stripe, Printful and email calls; a run cut short is retried by Stripe and is safe to repeat.
@@ -42,6 +46,11 @@ export const maxDuration = 60;
 const PRINTFUL_RETRY_HOURS = 6;
 /** Longest a webhook run may hold an order's Printful lock (it expires on its own if the run dies). */
 const PRINTFUL_LOCK_SECONDS = 120;
+/**
+ * How long after payment the buyer's order email may still go out: as long as Stripe retries an event. An
+ * older one was resent by hand, long after the email, and Redis may have forgotten that it was sent.
+ */
+const ORDER_EMAIL_DAYS = 3;
 
 // Support multiple webhook secrets (for different Stripe destinations)
 function getWebhookSecrets() {
@@ -167,7 +176,8 @@ async function handlePaidCheckoutSession(stripeClient: Stripe, sessionId: string
     return;
   }
 
-  const order = toOrder(session, await listAllLineItems(stripeClient, sessionId));
+  const lineItems = await listAllLineItems(stripeClient, sessionId);
+  const order = toOrder(session, lineItems);
   console.log(
     `Paid order ${order.sessionId} (${order.source}): ${order.items.length} line item(s), ${formatAmount(order.amountTotal)}`
   );
@@ -180,12 +190,14 @@ async function handlePaidCheckoutSession(stripeClient: Stripe, sessionId: string
   // doesn't hold up the order: the rest of it is handled first, and then the run fails so Stripe retries it,
   // which sends the email again (every step before it is done once only). The owner's order email names
   // the download either way, and says if no download link can be made.
-  const downloadEmailError = await runOnce(`download-email:${order.sessionId}`, () => sendDownloadEmail(order)).then(
+  const downloadEmailError = await runOnce(`download-email:${order.sessionId}`, () =>
+    sendDownloadEmail(order, readOrderReceipt(summarizeOrder(session, lineItems)))
+  ).then(
     () => null,
     (error: unknown) => error
   );
   if (downloadEmailError) console.error(`Download email for ${order.sessionId} not sent:`, errorForLog(downloadEmailError));
-  await fulfilPaidOrder(order, paidAt);
+  await fulfilPaidOrder(order, paidAt, () => emailBuyerTheirOrder(session, lineItems, order, paidAt));
 
   // Last, so it can never hold up the receipt, the owner's alert or the Printful order.
   await recordCheckoutOptIn(session);
@@ -235,8 +247,11 @@ async function recordCheckoutOptIn(session: Stripe.Checkout.Session) {
  * made (by its external id), so Printful never gets an order twice. Once an email has told the
  * owner to place the order by hand, no later run sends it to Printful. Without REDIS_URL nothing is
  * sent to Printful (sendToPrintful returns "off"), since none of this can be remembered.
+ *
+ * `emailBuyer` sends the buyer's order email and gives why it couldn't, if it couldn't. It runs once
+ * Printful has been dealt with, so it never holds that up, and before the owner's email, which says so.
  */
-async function fulfilPaidOrder(order: Order, paidAt: Date) {
+async function fulfilPaidOrder(order: Order, paidAt: Date, emailBuyer?: () => Promise<string | null>) {
   const retryUntil = new Date(paidAt.getTime() + PRINTFUL_RETRY_HOURS * 60 * 60 * 1000);
 
   // A run that finds the lock taken throws here (no email), and Stripe retries it later. Meanwhile, one
@@ -263,9 +278,16 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
   // this payment (a Stripe retry, duplicate or resend) sends the order to Printful as well.
   if (tellsOwnerToPlaceByHand(result, retryUntil, now)) await recordHandOff(order);
 
+  const orderEmailProblem = (await emailBuyer?.()) ?? null;
   await runOnce(`order-alert:${order.sessionId}`, () =>
-    sendOwnerEmail(ownerAlertEmail(order, result, retryUntil, now, archiveKey), `order-alert-${order.sessionId}`, order.customerEmail)
+    sendOwnerEmail(
+      ownerAlertEmail(order, result, retryUntil, now, archiveKey, orderEmailProblem),
+      `order-alert-${order.sessionId}`,
+      order.customerEmail
+    )
   );
+  // The owner has been told the buyer's email won't be tried again, so no later run tries it.
+  if (orderEmailProblem) await runOnce(orderEmailKey(order), async () => {});
 
   if (retrying) {
     throw new Error(`Printful order for ${order.sessionId} not made yet, Stripe will retry: ${result.reason}`);
@@ -286,6 +308,51 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
       sendOwnerEmail(printfulGaveUpEmail(order, result, retryUntil), `printful-gave-up-${order.sessionId}`)
     );
   }
+}
+
+function orderEmailKey(order: Order) {
+  return `order-email:${order.sessionId}`;
+}
+
+/**
+ * Emails the buyer what they ordered and where it's going (app/lib/order-email.ts), once per order. Gives
+ * null when it went out, now or earlier, or when there is none to send: a payment that isn't from the
+ * shop's checkout, an order of downloads alone, or one refunded meanwhile. When the email can't be sent, in
+ * two tries, it gives why, for the owner's email, and throws nothing. It throws only as every other step
+ * here does, when another run is sending the email at this moment or Redis fails: Stripe then retries.
+ */
+async function emailBuyerTheirOrder(
+  session: Stripe.Checkout.Session,
+  lineItems: Stripe.LineItem[],
+  order: Order,
+  paidAt: Date
+): Promise<string | null> {
+  if (!getsOrderEmail(order) || !isPaidOrder(session)) return null;
+  if (Date.now() - paidAt.getTime() > ORDER_EMAIL_DAYS * 24 * 60 * 60 * 1000) return null;
+
+  let problem: string | null = null;
+  const send = async () => {
+    try {
+      const receipt = readOrderReceipt(summarizeOrder(session, lineItems));
+      if (!receipt) throw new Error("the shop couldn't read the order's items and amounts");
+      if (!order.customerEmail) throw new Error("the order has no email address");
+      const email = buyerOrderEmail(order, receipt);
+      const key = `order-email-${order.sessionId}`;
+      await sendBuyerEmail(order.customerEmail, email, key).catch(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        await sendBuyerEmail(order.customerEmail, email, key);
+      });
+      console.log(`Order email sent for ${order.sessionId}: ${receipt.lines.length} line(s)`);
+    } catch (error) {
+      console.error(`Order email for ${order.sessionId} not sent:`, errorForLog(error));
+      problem = maskEmails(error instanceof Error ? error.message : String(error));
+      throw error; // so runOnce lets go of the key
+    }
+  };
+  await runOnce(orderEmailKey(order), send).catch((error) => {
+    if (problem === null) throw error;
+  });
+  return problem;
 }
 
 function handedOffKey(order: Order) {
@@ -448,7 +515,7 @@ function generateOrderEmailHTML(orderData: any, storeName: string) {
  * Emails a cart order's buyer where to get their download: a link to their order page (downloadEmail).
  * Nothing for an order without one. Throws if Resend refuses it, or isn't set up, so the caller logs it.
  */
-async function sendDownloadEmail(order: Order) {
+async function sendDownloadEmail(order: Order, receipt: OrderReceipt | null) {
   const variantIds = order.items.map((item) => item.variantId);
   const downloads = cartDownloads(variantIds);
   if (downloads.length === 0) return;
@@ -462,6 +529,7 @@ async function sendDownloadEmail(order: Order) {
     order: order.sessionId,
     titles: downloads.map((download) => download.title),
     downloadsOnly: cartDownloadsOnly(variantIds),
+    receipt,
   });
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
