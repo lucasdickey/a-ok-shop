@@ -14,7 +14,6 @@ import {
 } from "@/app/lib/order-receipt";
 import { escapeHtml, type Order } from "@/app/lib/paid-orders";
 import { orderPlacingDays } from "@/app/lib/placing-days";
-import { printfulSettings } from "@/app/lib/printful";
 import type { BuyerEmail } from "@/app/lib/printful-shipments";
 import { SITE_URL } from "@/app/lib/site";
 import { SITE_CONTACT_EMAIL } from "@/app/lib/site-jsonld";
@@ -99,8 +98,7 @@ function sections(order: Order, env: Env): Section[] {
     {
       heading: "What happens next",
       paragraphs: [
-        // Until the owner turns on automatic orders, every order waits for a person to confirm it.
-        `${printfulSettings(env).autoConfirm ? "" : "We confirm each order by hand before it's made. "}${time} ${BUSINESS_DAYS_LINE}`,
+        `${time} ${BUSINESS_DAYS_LINE}`,
         `${SHIPPED_EMAIL_STEP}.`,
         ...(downloads.length ? [`Your download, ${downloads.join(", ")}, comes in its own email.`] : []),
         ...(receiptEmail ? [`${receiptEmail}.`] : []),
@@ -109,8 +107,9 @@ function sections(order: Order, env: Env): Section[] {
     {
       heading: "Good to know",
       paragraphs: [
-        "Each piece is made for you, so we don't change or cancel an order once it's paid.",
-        `If something arrives damaged or wrong, see our Return Policy: ${SITE_URL}/returns`,
+        // Names no case of its own, so it holds whatever the Return Policy allows.
+        "Each piece is made for you, so we don't change or cancel an order once it's paid, except as our Return Policy allows.",
+        `If anything goes wrong with your order, see our Return Policy: ${SITE_URL}/returns`,
         `Questions? Reply to this email, or write to ${SITE_CONTACT_EMAIL} from the address you ordered with. No order number needed.`,
       ],
     },
@@ -123,7 +122,7 @@ function paragraphText(paragraph: Paragraph): string {
 }
 
 /** A link that stays on one line: "a-ok.ai" would break at its dash. */
-const link = (href: string, label: string) => `<a href="${href}" style="color: #111; white-space: nowrap;">${label}</a>`;
+const link = (href: string, label: string) => `<a href="${href}" style="color: inherit; white-space: nowrap;">${label}</a>`;
 
 function paragraphHtml(paragraph: Paragraph): string {
   const inner =
@@ -137,7 +136,10 @@ function paragraphHtml(paragraph: Paragraph): string {
   return `<p style="margin: 0 0 12px;">${inner}</p>`;
 }
 
-/** The order email for a paid order and what it holds. */
+/**
+ * The order email for a paid order and what it holds. Its text has no color of its own, so a mail app in dark
+ * mode shows it in the app's.
+ */
 export function buyerOrderEmail(order: Order, receipt: OrderReceipt, env: Env = process.env): BuyerEmail {
   const intro = "Thanks for your A-OK order. This is what we have:";
   const shipping = shippingRow(receipt);
@@ -167,9 +169,9 @@ export function buyerOrderEmail(order: Order, receipt: OrderReceipt, env: Env = 
         </tr>`;
 
   const html = `
-    <div style="max-width: 560px; font-family: Arial, sans-serif; font-size: 16px; color: #111; line-height: 1.5; overflow-wrap: anywhere;">
+    <div style="max-width: 560px; font-family: Arial, sans-serif; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere;">
       <p style="margin: 0 0 12px;">${escapeHtml(intro)}</p>
-      <table role="presentation" style="width: 100%; border-collapse: collapse; margin: 0 0 12px; font-size: 16px; line-height: 1.5;">
+      <table role="presentation" style="width: 100%; border-collapse: collapse; color: inherit; margin: 0 0 12px; font-size: 16px; line-height: 1.5;">
         ${receipt.lines
           .map((line) =>
             row(

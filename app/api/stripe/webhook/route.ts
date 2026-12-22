@@ -193,7 +193,7 @@ async function handlePaidCheckoutSession(stripeClient: Stripe, sessionId: string
   // Printful and the owner come first: a slow or failed email to the buyer must never cost the owner theirs
   // (this run has maxDuration seconds in all). Each step is tried even if the one before it failed, and a
   // failure is thrown at the end, so Stripe retries the run; every step already done is skipped then.
-  const fulfilError = await errorOf(fulfilPaidOrder(order, paidAt));
+  const fulfilError = await errorOf(fulfilUntilDone(order, paidAt));
   const orderEmailError = await errorOf(emailBuyerTheirOrder(session, lineItems, order, paidAt));
   // A download (app/lib/downloads.ts): the buyer is emailed a link to their order page. The owner's order
   // email names the download either way, and says if no download link can be made.
@@ -207,6 +207,17 @@ async function handlePaidCheckoutSession(stripeClient: Stripe, sessionId: string
   await recordCheckoutOptIn(session);
   if (orderEmailError) throw orderEmailError;
   if (downloadEmailError) throw new Error(`Download email for ${order.sessionId} not sent yet; Stripe will retry`);
+}
+
+/**
+ * Printful and the owner's emails, retried until they are done and then left alone, so a run repeated for
+ * the buyer's email can't make an order again that the owner has since refunded and deleted at Printful.
+ */
+async function fulfilUntilDone(order: Order, paidAt: Date) {
+  const doneKey = `order-fulfilled:${order.sessionId}`;
+  if ((await hasRunOnce(doneKey)) === true) return;
+  await fulfilPaidOrder(order, paidAt);
+  await runOnce(doneKey, async () => {});
 }
 
 /** What a step failed with, or null once it's done. */

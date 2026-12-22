@@ -86,7 +86,7 @@ test("the cart and the thank-you page read the download rules", () => {
   assert.match(webhook, /const downloadEmailError = await errorOf\(\s*runOnce\(`download-email:\$\{order\.sessionId\}`, \(\) => sendDownloadEmail\(order, /);
   // A failed email is sent again: the run fails, after the rest of the order is handled, so Stripe retries it.
   const fails = webhook.indexOf("if (downloadEmailError) throw new Error(");
-  const handled = webhook.indexOf("await errorOf(fulfilPaidOrder(order, paidAt));");
+  const handled = webhook.indexOf("await errorOf(fulfilUntilDone(order, paidAt));");
   assert.ok(handled > 0 && fails > handled, "the retry comes after the order is handled");
   assert.ok(page.includes("{lookupFailed && ("), "the page says what to do when the lookup fails");
   const agent = readFileSync("app/api/mpp/purchase/route.ts", "utf8");

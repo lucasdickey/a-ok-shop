@@ -288,6 +288,43 @@ test("an email that fails once goes out on Stripe's next delivery, and the owner
   assert.equal(ownerToldNotSent().length, 0);
 });
 
+test("a run repeated for the buyer's email leaves Printful and the owner alone, so a refunded order isn't made again", async () => {
+  refuse = { start: "order-email-cs", answer: () => new Response("busy", { status: 503 }), times: 4 };
+  assert.equal((await deliver()).status, 500);
+  // The owner deletes the order at Printful; it isn't asked again, and the buyer's email is still tried.
+  printfulOrder = null;
+  calls = [];
+  assert.equal((await deliver({ hoursAgo: 1 })).status, 500);
+  assert.deepEqual(calls.map((call) => call.replace(/-cs_.*/, "")), ["resend order-email", "resend order-email"]);
+  // Stripe now shows the refund: nothing at all goes out, and Stripe is done.
+  order = paidOrder([tee()], {
+    payment_intent: { id: "pi_1", status: "succeeded", latest_charge: { amount: 3999, amount_refunded: 3999, refunded: true, receipt_email: "x" } },
+  });
+  calls = [];
+  assert.equal((await deliver({ hoursAgo: 2 })).status, 200);
+  assert.deepEqual(calls, []);
+  assert.equal(printfulOrder, null);
+  assert.equal(ownerAlerts().length, 1);
+  assert.equal(buyerEmails().length, 0);
+});
+
+test("an order Printful didn't get is still retried when the buyer's email went out, and when it failed too", async () => {
+  for (const times of [0, 2]) {
+    redis.clear();
+    sent = [];
+    printfulOrder = null;
+    printfulDown = true;
+    refuse = { start: "order-email-cs", answer: () => new Response("busy", { status: 503 }), times };
+    assert.equal((await deliver()).status, 500);
+    assert.equal(printfulOrder, null);
+    printfulDown = false;
+    assert.equal((await deliver({ hoursAgo: 1 })).status, 200);
+    assert.deepEqual(printfulOrder, { id: 77, status: "draft" });
+    assert.equal(buyerEmails().length, 1);
+    assert.equal(sent.filter((email) => email.key.startsWith("printful-recovered")).length, 1, "and the owner hears it got through");
+  }
+});
+
 test("every email to the owner is sent before the buyer's is tried, whatever happened with Printful", async () => {
   printfulDown = true;
   await deliver();
@@ -407,17 +444,17 @@ United States
 
 WHAT HAPPENS NEXT
 
-We confirm each order by hand before it's made. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US. In all, allow up to 12 business days in the US. Business days are Monday to Friday, not counting public holidays.
+We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US. In all, allow up to 12 business days in the US. Business days are Monday to Friday, not counting public holidays.
 
 When it ships, we email you the tracking details.
 
-Stripe, which takes our payments, emails your receipt. It comes from The APES ON KEYS Collective: that's us.
+If you get a receipt from The APES ON KEYS Collective, that's us. Stripe, which takes our payments, sends it.
 
 GOOD TO KNOW
 
-Each piece is made for you, so we don't change or cancel an order once it's paid.
+Each piece is made for you, so we don't change or cancel an order once it's paid, except as our Return Policy allows.
 
-If something arrives damaged or wrong, see our Return Policy: https://a-ok.ai/returns
+If anything goes wrong with your order, see our Return Policy: https://a-ok.ai/returns
 
 Questions? Reply to this email, or write to info@a-ok.ai from the address you ordered with. No order number needed.
 
@@ -495,9 +532,19 @@ test("a free order promises no Stripe receipt; a code's saving and express read 
   assert.match(express.text, /With express, .*In all, allow up to 10 business days\./);
 });
 
-test("once orders confirm themselves, the email no longer says a person does", () => {
-  const { text } = orderEmailFor(paidOrder([tee()]), { PRINTFUL_AUTO_CONFIRM: "true" });
-  assert.doesNotMatch(text, /by hand/);
+test("tees priced in pairs: the email says why two cost less than twice a third, and only then", () => {
+  const three = [line("a-ok-sovereign-tee", "Red", "M", 2, 5400), line("a-ok-sovereign-tee", "Red", "M", 1, 3000)];
+  const pairs = orderEmailFor(paidOrder(three, { metadata: { source: "a-ok-shop-catalog", set_items: "2" } }));
+  assert.match(
+    pairs.text,
+    /Total, in US dollars: \$84\.00\n\nTees bought in pairs, or a tee with the cap, cost 10% less each\. That's already in the prices above\./
+  );
+  assert.doesNotMatch(orderEmailFor(paidOrder([tee()])).text, /pairs/);
+});
+
+test("the email fixes no text color, which a mail app's dark mode could leave dark on dark", () => {
+  const { html } = orderEmailFor(paidOrder([tee()], {}, { giftNote: "Happy birthday" }));
+  assert.doesNotMatch(html.replace(/color: inherit/g, ""), /[^-]color:/);
 });
 
 test("the monthly deal, made for a buyer too, gets the same email", async () => {

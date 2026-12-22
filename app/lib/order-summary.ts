@@ -51,6 +51,8 @@ export type OrderSummary = {
   shipsTo: DeliveryCountry[];
   /** True when the buyer paid for express, which has its own delivery time. */
   express: boolean;
+  /** True when some items were priced in pairs, 10% less each (app/lib/sets.ts): the lines' amounts already count it. */
+  pairPrices: boolean;
   /** Business days to allow for placing this order with Printful (app/lib/placing-days.ts): 0 when nobody has to. */
   placingDays: number;
   /**
@@ -143,6 +145,8 @@ export function summarizeOrder(
     amountTotal: cents(session.amount_total),
     shipsTo: offeredCountries(session),
     express,
+    // Written at checkout (app/lib/store-checkout.ts), only when there are any.
+    pairPrices: Boolean(session.metadata?.set_items),
     placingDays: checkoutPlacingDays(variantIds, express),
     downloads: cartDownloads(variantIds).map((download) => ({
       title: download.title,

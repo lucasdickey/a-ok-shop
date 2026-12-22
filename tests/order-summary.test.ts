@@ -124,6 +124,7 @@ test("a paid order answers with its items, sizes, colours and amounts, and nothi
       amountShipping: 999,
       amountTax: 0,
       amountDiscount: 0,
+      pairPrices: false,
       amountTotal: 10999,
       shipsTo: ["US"],
       express: false,

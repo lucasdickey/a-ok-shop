@@ -81,6 +81,7 @@ test("each item shows its color, size, how many and price, then shipping and the
     shipping: 999,
     express: false,
     discount: 0,
+    pairPrices: false,
     tax: 0,
     total: 13199,
   });
@@ -166,7 +167,7 @@ test("an odd or incomplete answer gives no list, and the rest of the lookup stil
 test("money reads as dollars and cents, and an order that cost nothing is promised no receipt", () => {
   assert.equal(receiptMoney(3000), "$30.00");
   assert.equal(receiptMoney(999), "$9.99");
-  assert.match(receiptEmailStep(3999) ?? "", /Stripe.*emails your receipt.*The APES ON KEYS Collective/);
+  assert.match(receiptEmailStep(3999) ?? "", /^If you get a receipt from The APES ON KEYS Collective, that's us\./);
   assert.equal(receiptEmailStep(null), receiptEmailStep(3999), "an unknown total: most orders cost something");
   assert.equal(receiptEmailStep(0), null);
 });
