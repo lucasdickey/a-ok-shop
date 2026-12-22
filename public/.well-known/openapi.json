@@ -353,7 +353,7 @@
       },
       "CheckoutQuote": {
         "type": "object",
-        "description": "What checkout would charge. Nothing was created in Stripe and nothing was charged. Tax and promotion codes are applied on Stripe's page.",
+        "description": "What checkout would charge. Nothing was created in Stripe and nothing was charged. Any tax and promotion codes are applied on Stripe's page.",
         "properties": {
           "protocol": { "type": "string", "example": "acp-draft-2024-12" },
           "dry_run": { "type": "boolean", "enum": [true] },

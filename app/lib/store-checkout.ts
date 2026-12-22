@@ -491,7 +491,7 @@ export type CheckoutQuote = {
   }>;
   subtotal_cents: number;
   shipping_cents: number;
-  /** Subtotal plus shipping. Tax and any promotion code are applied on Stripe's page. */
+  /** Subtotal plus shipping. Any tax and promotion code are applied on Stripe's page. */
   total_before_tax_cents: number;
   /** Where this cart can ship. The US only when it holds a color we can't get to Canada within two weeks. */
   shipping_countries: string[];
