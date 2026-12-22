@@ -345,7 +345,23 @@ describe("when the owner is reminded", () => {
       assert.doesNotMatch(email.text, /If you confirm it today/);
     }
     orders = [DRAFT];
-    assert.match((await runOn("2027-01-20")).email.text, /Get their yes before you confirm it\./);
+    assert.match((await runOn("2027-01-06")).email.text, /Get their yes before you confirm it\./);
+  });
+
+  it("30 days after payment, a buyer nobody wrote to in time is to be refunded, not asked", async () => {
+    const REFUND = /If nobody wrote to them about the delay in time, US rules \(the FTC's\) say to cancel the order and refund them in full, not to ask/;
+    for (const printful of ["draft", "inprocess"]) {
+      orders = [{ ...DRAFT, printful }]; // paid on December 7
+      redisData.clear();
+      resendKeys.clear();
+      const last = printful === "draft" ? (await runOn("2027-01-06")).email : null;
+      if (last) assert.doesNotMatch(last.text, REFUND);
+      const { email } = await runOn("2027-01-07");
+      assert.match(email.text, REFUND, printful);
+      assert.equal(count(email.text, SILENCE_IS_YES), 0);
+    }
+    orders = [DRAFT];
+    assert.match((await runOn("2027-01-20")).email.text, /If you didn't write to them about the delay in time, cancel it and refund them in full\. If you did, get their yes before you confirm it\./);
   });
 
   it("a text that takes silence for a yes never tells of more than 30 days' delay", () => {
@@ -538,7 +554,20 @@ describe("an order the webhook never got to, and Stripe's late delivery of its p
     assert.match((await runOn("2026-12-08")).email.text, BY_HAND);
     assert.equal(await deliverPayment("missed"), 200);
     assert.deepEqual(created, []);
-    assert.match(ownerEmails()[1].text, /won't send it now/, "the webhook's own email agrees");
+    const [, webhooks] = ownerEmails();
+    assert.match(webhooks.text, /won't send it now/, "the webhook's own email agrees");
+    assert.match(webhooks.subject, /place it by hand, unless you already have/);
+    assert.match(webhooks.text, /Place it with Printful by hand, unless you already have\./);
+  });
+
+  it("the email first, for an order the shop can't send itself: the webhook's email allows for it being placed", async () => {
+    orders = [MISSED];
+    delete process.env.PRINTFUL_API_TOKEN;
+    await runOn("2026-12-08");
+    assert.equal(await deliverPayment("missed"), 200);
+    const [, webhooks] = ownerEmails();
+    assert.match(webhooks.subject, /place it by hand, unless you already have/);
+    assert.match(webhooks.text, /Automatic Printful orders are off: PRINTFUL_API_TOKEN isn't set/);
   });
 
   it("the delivery first: the shop sends it, and the email asks to confirm the draft", async () => {
@@ -550,14 +579,43 @@ describe("an order the webhook never got to, and Stripe's late delivery of its p
     assert.doesNotMatch(email.text, BY_HAND);
   });
 
-  it("the email fails: nothing is handed off, so the delivery still sends the order", async () => {
+  it("the email fails: the owner still hears of the order, from the delivery or the next day's reminder", async () => {
     orders = [MISSED];
     resendAnswer = () => new Response("", { status: 500 });
     await assert.rejects(runOn("2026-12-08"));
     resendAnswer = null;
-    assert.equal(redisData.has("once:printful-handed-off:cs_missed"), false);
+    assert.match((await runOn("2026-12-09")).email.text, BY_HAND);
+
+    redisData.clear();
+    emails = [];
+    resendKeys.clear();
+    resendAnswer = () => new Response("", { status: 500 });
+    await assert.rejects(runOn("2026-12-08"));
+    resendAnswer = null;
     assert.equal(await deliverPayment("missed"), 200);
-    assert.deepEqual(created, ["pi_missed"]);
+    assert.deepEqual(created, [], "the failed email may have arrived all the same");
+    assert.match(ownerEmails()[0].subject, /place it by hand, unless you already have/);
+  });
+
+  it("the email arrives but the mail service is slow to say so: the order isn't sent as well", async () => {
+    orders = [MISSED];
+    // As Resend answers a second try with the same key while the first is still being handled.
+    resendAnswer = () => Response.json({ name: "concurrent_idempotent_requests" }, { status: 409 });
+    assert.equal((await runOn("2026-12-08")).outcome.emailed, false);
+    resendAnswer = null;
+    assert.equal(await deliverPayment("missed"), 200);
+    assert.deepEqual(created, []);
+  });
+
+  it("Redis fails right after the email: the order isn't sent as well", async () => {
+    orders = [MISSED];
+    slowResend = async () => void (redisDown = true);
+    assert.match((await runOn("2026-12-08")).email.text, BY_HAND);
+    slowResend = async () => {};
+    redisDown = false;
+    redisData.delete("lock:printful:pi_missed"); // it has run out
+    assert.equal(await deliverPayment("missed"), 200);
+    assert.deepEqual(created, []);
   });
 
   it("a delivery while the email is being sent: Stripe is asked to try later, and then nothing is made", async () => {
@@ -624,7 +682,7 @@ describe("an order the webhook never got to, and Stripe's late delivery of its p
     await Promise.all([remindOwnerOfWaitingOrders(now, madeUpStripe()), remindOwnerOfWaitingOrders(now, madeUpStripe())]);
     assert.equal(emails.length, 1);
     const handedOff = redisData.get("once:printful-handed-off:cs_missed") === "done";
-    assert.equal(handedOff, BY_HAND.test(emails[0].text), "handed off only if the email that went out says so");
+    assert.ok(handedOff || !BY_HAND.test(emails[0].text), "never asked for by hand without the hand-off");
     assert.ok(!Array.from(redisData.keys()).some((key) => key.startsWith("lock:")), "no lock is left behind");
   });
 
@@ -637,11 +695,13 @@ describe("an order the webhook never got to, and Stripe's late delivery of its p
     assert.deepEqual(created, []);
   });
 
-  it("if the hand-off can't be recorded, the order is named again the next day", async () => {
+  it("if the hand-off can't be recorded, the email doesn't ask for it by hand until the next day", async () => {
     orders = [{ ...MISSED, paid: "2026-12-10T12:00:00-05:00" }]; // a Thursday: named on Friday, then on Monday
-    slowResend = async () => void (redisDown = true);
-    assert.match((await runOn("2026-12-11")).email.text, BY_HAND);
-    slowResend = async () => {};
+    slowPrintful = async (path) => void (redisDown = path.startsWith("/orders/@"));
+    const { email } = await runOn("2026-12-11");
+    assert.match(email.text, /If it isn't there, look again tomorrow before you place it by hand/);
+    assert.doesNotMatch(email.text, BY_HAND);
+    slowPrintful = async () => {};
     redisDown = false;
     redisData.delete("lock:printful:pi_missed"); // it has run out
     assert.match((await runOn("2026-12-12")).email.text, BY_HAND);
@@ -842,6 +902,15 @@ describe("when something can't be read or sent", () => {
     assert.equal((await runOn("2026-12-09")).email, undefined);
     assert.ok(logs.length > 0);
     for (const line of logs) assert.doesNotMatch(line, /ada@example/);
+  });
+
+  it("Stripe failing in a second run on a day whose email has gone out: the owner hears the next day", async () => {
+    orders = [DRAFT];
+    assert.ok((await runOn("2026-12-08")).email);
+    stripeDown = true;
+    assert.equal((await runOn("2026-12-08")).email, undefined);
+    assert.match((await runOn("2026-12-09")).email.subject, /couldn't check for waiting/);
+    assert.equal((await runOn("2026-12-10")).email, undefined, "still once a week");
   });
 
   it("an email that fails is tried again the next day", async () => {

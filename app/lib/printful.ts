@@ -874,14 +874,21 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
     }
     return problem && { status: "held", problem, externalId, printful };
   };
-  /** An order the shop won't send, left to the owner: they hear of a refund or dispute first, or that Stripe couldn't tell. */
+  /**
+   * An order the shop won't send, left to the owner: they hear of a refund or dispute first, or that Stripe
+   * couldn't tell. `externalId` marks one handed off before, which they may have placed since.
+   */
   const leftToOwner = async (result: LeftToOwner): Promise<FulfilmentResult> => {
     const held = await heldBack("unknown");
     if (held && held.status !== "failed") return held;
-    const unread = held ? `${PAYMENT_UNREAD_REASON}. Check the payment in Stripe before you place it` : null;
+    const unread = held ? [`${PAYMENT_UNREAD_REASON}. Check the payment in Stripe before you place it`] : [];
+    if (await options.handedOff?.()) {
+      const why = result.status === "off" ? [`Automatic Printful orders are off: ${result.reason}`] : result.reasons;
+      return { status: "by-hand", reasons: [...why, HANDED_OFF_REASON, ...unread], externalId };
+    }
     return result.status === "off"
-      ? { ...result, reason: unread ? `${result.reason}. ${unread}` : result.reason }
-      : { ...result, reasons: unread ? [...result.reasons, unread] : result.reasons };
+      ? { ...result, reason: [result.reason, ...unread].join(". ") }
+      : { ...result, reasons: [...result.reasons, ...unread] };
   };
 
   if (!settings.token) return leftToOwner({ status: "off", reason: "PRINTFUL_API_TOKEN isn't set" });
@@ -914,7 +921,7 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
 
   try {
     return await lock(printfulLockKey(order), async (): Promise<FulfilmentResult> => {
-      if (await options.handedOff?.()) return leftToOwner({ status: "by-hand", reasons: [HANDED_OFF_REASON], externalId });
+      if (await options.handedOff?.()) return leftToOwner({ status: "by-hand", reasons: [] });
       // The payment comes before a failed look-up: a refund ends the retries while Printful is down too.
       const existing = await findPrintfulOrder(externalId, settings, fetchImpl).catch((error: Error) => error);
       const held = await heldBack(existing instanceof Error ? "unknown" : existing ?? "none");

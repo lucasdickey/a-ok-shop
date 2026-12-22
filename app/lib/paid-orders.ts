@@ -274,17 +274,20 @@ export function describeFulfilment(
         ],
       };
     }
-    case "by-hand":
+    case "by-hand": {
+      // A reference marks an order handed off before: the daily reminder may have asked for it already.
+      const again = result.externalId ? ", unless you already have" : "";
       return {
-        headline: "place it by hand",
+        headline: `place it by hand${again}`,
         lines: [
-          "Place it with Printful by hand. It wasn't sent automatically because:",
+          `Place it with Printful by hand${again}. It wasn't sent automatically because:`,
           ...result.reasons.map((reason) => `- ${reason}`),
           ...(result.externalId
             ? [`First search Printful for reference ${result.externalId}, in case an earlier attempt got through.`]
             : []),
         ],
       };
+    }
     case "off":
       return {
         headline: "place it by hand",
