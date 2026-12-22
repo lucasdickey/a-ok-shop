@@ -89,15 +89,15 @@ async function write(record: ContactRecord, removeFields: string[] = []): Promis
 }
 
 /**
- * Adds someone who agreed. A second sign-up keeps the first record. An unsubscribe is final: nothing
- * later puts the address back, as the privacy policy promises. Not the site's form, since anyone can
- * type any address into it, and not Stripe checkout's box, since Stripe may show it already ticked.
- * A way back would need a sign-up confirmed by email, which doesn't exist yet.
+ * Adds someone who agreed. A second sign-up keeps the first record. An unsubscribe holds against
+ * everything but the person: not the site's form, since anyone can type any address into it, and not
+ * Stripe checkout's box, since Stripe may show it already ticked. `fromTheirLink` is for a request that
+ * carried the token of their own unsubscribe link, which only our emails to that address hold.
  */
-export async function recordConsent(input: ConsentInput): Promise<ConsentResult> {
+export async function recordConsent(input: ConsentInput, { fromTheirLink = false } = {}): Promise<ConsentResult> {
   const existing = await read(input.email);
   if (existing?.status === "subscribed") return "already_subscribed";
-  if (existing?.status === "unsubscribed") return "kept_opt_out";
+  if (existing?.status === "unsubscribed" && !fromTheirLink) return "kept_opt_out";
 
   await write(
     {
@@ -111,13 +111,13 @@ export async function recordConsent(input: ConsentInput): Promise<ConsentResult>
       ...(input.evidence ? { evidence: input.evidence } : {}),
       updated_at: new Date().toISOString(),
     },
-    // A fresh consent replaces any old evidence.
-    input.evidence ? [] : ["evidence"]
+    // A fresh consent replaces any old evidence, and the unsubscribe it undoes.
+    input.evidence ? ["unsubscribed_at"] : ["evidence", "unsubscribed_at"]
   );
   return "subscribed";
 }
 
-/** Takes someone off. Kept as an unsubscribed record so nothing can add them back. */
+/** Takes someone off. Kept as an unsubscribed record so nobody else can add them back. */
 export async function recordUnsubscribe(email: string, at: Date = new Date()): Promise<void> {
   const existing = await read(email);
   await write({
