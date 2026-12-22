@@ -171,8 +171,8 @@ describe("the owner's email names every hand-placed item's print file", () => {
     const email = ownerAlertEmail(threeItems, off, retryUntil, now);
     assert.ok(email.text.includes("PRINT FILES\nUse the file named for each item, from the print-files archive's main branch"));
     assert.ok(email.text.includes(`- 1 × A-OK Drift Tee · Red · L\n    Front print: ${TEE_FILE}\n      ${printFilePage(TEE_FILE)}`));
-    // No size to type: every file fills its print area.
-    assert.ok(email.text.includes("Each file fills its whole print area"));
+    // No size to type: a file with none beside it fills its print area.
+    assert.ok(email.text.includes("Every other file fills its whole print area"));
     assert.ok(email.text.includes(`- 1 × A-OK Drift Hoodie · Red · L\n    Front print: ${HOODIE_FILE}`));
     assert.ok(email.text.includes("- 1 × A-OK Fuzzy Spectrum Sweatshirt · Khaki · L\n    Print file: The shop has no checked print file"));
     // The section comes before the buyer's details, right under what to do.
@@ -180,6 +180,23 @@ describe("the owner's email names every hand-placed item's print file", () => {
     assert.ok(email.html.includes(`<a href="${printFilePage(TEE_FILE)}">${TEE_FILE}</a>`));
     assert.ok(email.html.includes("<strong>1 × A-OK Fuzzy Spectrum Sweatshirt · Khaki · L</strong><br/>Print file: The shop has no checked print file"));
     assertNoSecrets(email);
+  });
+
+  it("Baby Ape beside a tee and a cap: the introduction is true for the one with a size to set, and for the others", () => {
+    const babyApe = line(BABY_APE, "Baby Ape - White / L", "White", "L", "printful-4013");
+    const cap = line(CAP, "A-OK Cap - Ivory", "Ivory", "", "printful-53146");
+    const email = ownerAlertEmail(order([babyApe, teeLine, cap]), off, retryUntil, now);
+    // Baby Ape's only file is in Printful's library, and prints 7.24 in wide on a 12 in area.
+    assert.match(email.text, /Front print: File 1099781453 in your Printful file library, .* 7\.24 in × 9\.65 in/);
+    for (const body of [email.text, email.html.replaceAll("&#39;", "'")]) {
+      assert.ok(body.includes("or in Printful's file library, unless the item's line says its file is there."));
+      assert.ok(body.includes("Where a line gives a size, set the file to that size and place. Every other file fills its whole print area"));
+      assert.ok(!body.includes("no size to set"));
+    }
+    // The others name a file and no size.
+    const files = [teeLine, cap].flatMap((item) => itemPrintFiles(item).lines).filter((l) => l.path);
+    assert.equal(files.length, 2);
+    for (const file of files) assert.equal(file.note, undefined);
   });
 
   it("a line Printful can't take: the whole order is placed by hand, so every line gets its files", () => {
