@@ -174,3 +174,12 @@ export function productPagePhotoSizes({
   const floor = closeUp ? CLOSE_UP_PHONE_FLOOR : "";
   return `${floor}(max-width: 767px) ${phone}, (max-width: 1360px) ${45 * zoom}vw, ${600 * zoom}px`;
 }
+
+/**
+ * The words under a product page's photo: its description, less "worn by a model" where the line below
+ * (aiCaption, from aiPhotoCaption in app/lib/press.ts) says the person isn't real. Readers took the two
+ * together for a contradiction.
+ */
+export function photoCaption(photo: { alt: string; aiCaption?: string | null }): string {
+  return photo.aiCaption ? photo.alt.replace(/(, worn by| on) a model$/, '') : photo.alt;
+}

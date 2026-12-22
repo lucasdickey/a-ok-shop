@@ -1,14 +1,15 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef, type Ref } from 'react';
+import Link from 'next/link';
 import ProductPhoto from '@/app/components/ProductPhoto';
-import { productPagePhotoFit, productPagePhotoSizes } from '@/app/lib/product-photo';
+import { photoCaption, productPagePhotoFit, productPagePhotoSizes } from '@/app/lib/product-photo';
 import AddToCartButton from '@/app/components/product/AddToCartButton';
 import ShippingNotice, { CanadaSizesNote } from '@/app/components/ShippingNotice';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyColors, usOnlyPlace } from '@/app/lib/us-only';
 import { europeCountriesFor, openEuropeCountries } from '@/app/lib/europe';
-import { europeShortLine, expressFor, expressShortLine } from '@/app/lib/delivery-time';
+import { europeShortLine, expressFor, expressShortLine, standardShortLine } from '@/app/lib/delivery-time';
 import { showsOneSize, sizesInColor } from '@/app/lib/sizes';
 import GoesWith from '@/app/components/product/GoesWith';
 import SizeChart from '@/app/components/product/SizeChart';
@@ -19,6 +20,7 @@ import { regionName, shipsNothing } from '@/app/lib/shipping';
 import { cartLineFor, optionOf } from '@/app/lib/cart-line';
 import { choiceStorage, saveChoice, savedChoice, searchWithChoice } from '@/app/lib/product-choice';
 import { withDetailsHeading } from '@/app/lib/description-heading';
+import { returnsLines } from '@/app/lib/returns';
 import { AGENT_ONLY_NOTICE, isAgentOnly } from '@/app/lib/agent-only';
 
 type ProductImage = {
@@ -40,27 +42,23 @@ export function SizeSelector({
   variants,
   onSizeSelect,
   value,
+  selectRef,
+  needed = false,
 }: {
   sizes: string[];
   variants: any[];
   onSizeSelect: (size: string, variantId: string) => void;
   /** The chosen size, when the parent keeps it (the product page shares it with the bar at the bottom). */
   value?: string | null;
+  selectRef?: Ref<HTMLSelectElement>;
+  /** True once the shopper tried to add without a size: the box says to pick one. */
+  needed?: boolean;
 }) {
   const [ownSize, setOwnSize] = useState<string>('');
   const selectedSize = value === undefined ? ownSize : value ?? '';
   const setSelectedSize = (size: string) => {
     if (value === undefined) setOwnSize(size);
   };
-
-  // Set a default size when the component mounts, and again when the chosen size isn't sold in a
-  // newly chosen color (White XS, for one), so the cart never gets a size that can't be made.
-  useEffect(() => {
-    if (sizes.length > 0 && (!selectedSize || !sizes.includes(selectedSize))) {
-      const defaultSize = sizes.includes('M') ? 'M' : sizes[0];
-      handleSizeSelection(defaultSize);
-    }
-  }, [sizes]);
 
   const handleSizeSelection = (size: string) => {
     setSelectedSize(size);
@@ -98,10 +96,15 @@ export function SizeSelector({
         Size / {sizes[0]}–{sizes[sizes.length - 1]}
       </label>
       <select
+        ref={selectRef}
         id="size-select"
         value={selectedSize}
         onChange={handleSizeChange}
-        className="min-h-[48px] w-full rounded-none border-2 border-dark bg-club-slip px-3 font-mono text-sm shadow-hard-sm"
+        aria-invalid={needed || undefined}
+        aria-describedby="size-needed"
+        className={`min-h-[48px] w-full rounded-none border-2 bg-club-slip px-3 font-mono text-sm shadow-hard-sm ${
+          needed ? 'border-primary ring-2 ring-primary' : 'border-dark'
+        }`}
       >
         <option value="" disabled>
           Select a size
@@ -112,6 +115,9 @@ export function SizeSelector({
           </option>
         ))}
       </select>
+      <p id="size-needed" role="alert" className="text-sm font-semibold text-primary">
+        {needed && <span className="mt-2 block">Pick a size first.</span>}
+      </p>
     </div>
   );
 }
@@ -232,8 +238,18 @@ export function ProductDetails({
 }) {
   const [selectedSize, setSelectedSize] = useState<string | null>(initialSize ?? null);
 
+  // No size is chosen for the shopper: nothing can be returned or exchanged, so nobody should get an M they
+  // didn't pick. Add to Cart without one goes to the size box, where the rule and the size chart are.
+  const [sizeNeeded, setSizeNeeded] = useState(false);
+  const sizeSelectRef = useRef<HTMLSelectElement>(null);
   const handleSizeSelect = (size: string) => {
     setSelectedSize(size);
+    setSizeNeeded(false);
+  };
+  const askForSize = () => {
+    setSizeNeeded(true);
+    sizeSelectRef.current?.focus({ preventScroll: true });
+    sizeSelectRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
   // The sizes sold in a color: one color can lack a size the others have (app/lib/sizes.ts).
@@ -254,7 +270,7 @@ export function ProductDetails({
   const chosenSize = selectedSize && colorSizes.includes(selectedSize) ? selectedSize : null;
 
   // Back on the page (from Stripe's Back arrow, say): open on the shopper's last colour and size. Saving
-  // starts only after that, so the page's own first colour and preset size never overwrite them.
+  // starts only after that, so the page's own first colour never overwrites them.
   const [choiceRestored, setChoiceRestored] = useState(false);
   useEffect(() => {
     if (restoreChoice) {
@@ -317,6 +333,8 @@ export function ProductDetails({
       ? `${slowColors.join(' and ')} ${slowColors.length > 1 ? 'ship' : 'ships'} to ${usOnlyPlace(europe)}.`
       : undefined;
 
+  const returns = returnsLines({ sized: isClothingItem && hasSizeOptions, chart: Boolean(sizeChart) });
+
   return (
     <div className="min-w-0">
       <p className="micro">A–OK / Line item</p>
@@ -346,6 +364,8 @@ export function ProductDetails({
               alsoTo.length > 0 ? regionName(shipsUsOnly ? ['US'] : ['US', 'CA']) : undefined
             )}
           </p>
+          {/* The usual time, in view beside express's. Each open European country's own line follows below. */}
+          <p className="mt-1 text-xs text-dark-light">{standardShortLine(shipsUsOnly ? ['US'] : undefined)}</p>
           {/* Paid express to US addresses, as checkout offers it: not for the cap, nor a product with no delivery time on record. */}
           {expressFor([product.handle]) && (
             <p className="mt-1 text-xs text-dark-light">{expressShortLine()}</p>
@@ -385,6 +405,8 @@ export function ProductDetails({
           variants={variants}
           onSizeSelect={handleSizeSelect}
           value={chosenSize}
+          selectRef={sizeSelectRef}
+          needed={sizeNeeded && !chosenSize}
         />
       )}
       {isClothingItem && hasSizeOptions && (
@@ -399,6 +421,15 @@ export function ProductDetails({
       {/* A product that takes no size, like the cap, says so where the size picker would be; a download doesn't. */}
       {showsOneSize(product, variants) && (
         <p className="micro mt-6">Size / One size</p>
+      )}
+      {/* The return rule (app/lib/returns.ts) where the size is chosen, not only in the Questions; a download has its own. */}
+      {!shipsNothing(product) && (
+        <p className="mt-3 text-sm" data-testid="returns-line">
+          <span className="font-semibold">{returns.rule}</span> {returns.refund}{' '}
+          <Link href="/returns" className="underline underline-offset-4">
+            Return policy
+          </Link>
+        </p>
       )}
       {isClothingItem && hasSizeOptions && sizeChart?.sizeUp && (
         <p className="mt-2 border-l-4 border-primary pl-2 text-sm font-semibold">{sizeChart.sizeUp}</p>
@@ -459,7 +490,7 @@ export function ProductDetails({
                 : undefined
             }
             barLabel={{ name: product.title, color: selectedColor || undefined }}
-            showSizeWarning={isClothingItem && hasSizeOptions && !chosenSize}
+            onSizeNeeded={isClothingItem && hasSizeOptions && !chosenSize ? askForSize : undefined}
             showColorWarning={hasColorOptions && !selectedColor}
             unavailable={!selectedVariant}
           />
@@ -597,7 +628,7 @@ export function ProductPageContent({
             />
           </div>
           <div aria-live="polite">
-            <p className="micro">{selectedImage?.alt || product.title}</p>
+            <p className="micro">{(selectedImage && photoCaption(selectedImage)) || product.title}</p>
             {selectedImage?.aiCaption && <p className="mt-1 text-sm">{selectedImage.aiCaption}</p>}
             {selectedImage?.printSizeNote && <p className="mt-1 text-sm">{selectedImage.printSizeNote}</p>}
           </div>
