@@ -25,7 +25,7 @@
     "variant_selection": true,
     "hosted_checkout": true,
     "delegate_payment": false,
-    "automatic_tax": true,
+    "automatic_tax": false,
     "promotion_codes": true,
     "multiple_currencies": false,
     "subscription_support": false,
