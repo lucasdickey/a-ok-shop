@@ -107,6 +107,19 @@ export function isWholeChallenge(echo: unknown): echo is Record<string, unknown>
   return Boolean(echo && typeof echo === 'object' && typeof (echo as { request?: unknown }).request === 'string');
 }
 
+/**
+ * The total, in cents, that a payment request echoed whole asked for, or null if it can't be read.
+ * Not checked in any way: only for finding an order already paid at that total, never for a charge.
+ */
+export function echoedCents(echo: Record<string, unknown>): number | null {
+  try {
+    const cents = Number(JSON.parse(Buffer.from(String(echo.request), 'base64url').toString('utf8'))?.amount);
+    return Number.isSafeInteger(cents) ? cents : null;
+  } catch {
+    return null;
+  }
+}
+
 export type ChallengeCheck =
   | { ok: true; request: Record<string, unknown> }
   | { ok: false; problem: Problem };

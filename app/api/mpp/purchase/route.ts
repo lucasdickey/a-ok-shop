@@ -1,13 +1,15 @@
 import { getProductByHandle, isSameId, isShopOnlyDownload, orderDownloads } from '@/app/lib/catalog';
 import { getStripeClient } from '@/app/lib/stripe-client';
-import { createStripePaymentFromSPT, parsePaymentAuthorization } from '@/app/lib/mpp-payment-verifier';
+import { createStripePaymentFromSPT, findStripePayment, parsePaymentAuthorization } from '@/app/lib/mpp-payment-verifier';
 import { getOrder, saveOrder, type MPPOrder } from '@/app/lib/mpp-order-store';
 import { errorForLog } from '@/app/lib/log-safe';
 import { refuseExtraCheckout } from '@/app/lib/checkout-limit';
 import { MAX_AGENT_ORDER_LINES, MAX_ITEM_ID_LENGTH } from '@/app/lib/mpp-items-metadata';
 import {
+  CHALLENGE_LIFETIME_MS,
   PROBLEM_TYPES,
   canonicalJson,
+  echoedCents,
   isWholeChallenge,
   issueChallenge,
   paymentReceipt,
@@ -34,6 +36,9 @@ import type { MPPItem, MPPOrderConfirmation, MPPPaymentChallenge, MPPPurchaseReq
 import { NextRequest, NextResponse } from 'next/server';
 
 const MAX_QUANTITY_PER_ITEM = 20;
+
+/** How long an order sent without a payment request id is taken for a repeat of the same one: as long as the order store keeps it. */
+const SAME_ORDER_MS = 30 * 24 * 60 * 60 * 1000;
 
 const NEW_REQUEST_HINT =
   "To pay with another card, send the order without payment to get a new payment request, and send its id back in your credential's challenge field.";
@@ -890,19 +895,14 @@ async function handlePaymentAuthorization(
 
     console.log('[MPP] Processing SPT payment for agent:', agentId);
 
-    // A payment request echoed whole, as the protocol has it, is checked before any charge, and a
-    // bad one is answered with a new one. An agent that echoes only the id is taken as before: the
-    // shop prices every order itself, so no echo can change what is charged.
-    if (isWholeChallenge(challenge)) {
-      const problem = challengeProblem(challenge, items, amountInCents);
-      if (problem) {
-        console.warn('[MPP] Payment request refused:', problem.type);
-        const detail = `${problem.detail} Nothing was charged: pay the new payment request in this answer.`;
-        return handlePaymentChallenge(items, amountInCents, agentId, { ...problem, detail });
-      }
-    }
+    // A payment request echoed whole, as the protocol has it, is checked before any charge. A bad
+    // one is answered with a new one, once it is known that this order wasn't already paid. An agent
+    // that echoes only the id is taken as before: the shop prices every order itself, so no echo can
+    // change what is charged.
+    const echoed = isWholeChallenge(challenge) ? challenge : null;
+    const problem = echoed && challengeProblem(echoed, items, amountInCents);
 
-    const refusal = needsPaymentRequestId(challengeId, email, shipping);
+    const refusal = problem ? null : needsPaymentRequestId(challengeId, email, shipping);
     if (refusal) {
       return NextResponse.json({ error: refusal }, { status: 400 });
     }
@@ -911,19 +911,22 @@ async function handlePaymentAuthorization(
     // tries again after a timeout or an error gets the same order id, even with a new token.
     // The order id is also the key Stripe uses to spot a repeat, so a repeat returns the
     // first payment (or is refused) instead of charging the card a second time.
-    const orderId = buildOrderId(paymentRefFor(challengeId), amountInCents, items, email, shipping);
+    // A payment request that can't be paid now is looked up at its own total: prices may have changed.
+    const orderCents = (problem && echoedCents(echoed)) || amountInCents;
+    const orderId = buildOrderId(paymentRefFor(challengeId), orderCents, items, email, shipping);
 
-    // Stripe only remembers a request for 24 hours. If we already saved this order,
-    // answer with it and don't charge again.
-    const existing = await getOrder(orderId);
-    if (existing && existing.status === 'completed') {
+    const alreadyPaid = (paymentId: string, paidCents: number, paidAtMs: number) => {
       console.log('[MPP] Repeat of a completed order, not charging again:', orderId);
-      return orderConfirmation(orderId, existing.paymentIntentId, existing.amount, existing.items, Date.parse(existing.createdAt) || Date.now(), {
+      return orderConfirmation(orderId, paymentId, paidCents, items, paidAtMs, {
         repeat: true,
         message: challengeId
           ? 'Already paid: this is the order from your first try. Nothing new was charged.'
           : 'Already paid: an order with the same items, email and address was paid before, so nothing new was charged. If that was your first try, this is its order. To buy the same items again, send the id of a new payment request (from a fresh 402 answer) in the credential\'s challenge field.',
       });
+    };
+    const existing = await getOrder(orderId);
+    if (existing && existing.status === 'completed') {
+      return alreadyPaid(existing.paymentIntentId, existing.amount, Date.parse(existing.createdAt) || Date.now());
     }
 
     // An earlier try may have been charged without its answer arriving, so this says only what this
@@ -931,11 +934,39 @@ async function handlePaymentAuthorization(
     const tooMany = await refuseExtraCheckout(request, {
       body: {
         error:
-          'Too many checkouts were tried from this network in the last minute. This request charged nothing. If an earlier try of this order was paid, that payment stands. Wait a minute, then send this same request again, with the same payment request id: an order is never charged twice that way.',
+          'Too many checkouts were tried from this network in the last minute. This request charged nothing. If an earlier try of this order was paid, that payment stands. Wait a minute, then send this same request again, unchanged: an order is never charged twice that way.',
         orderId,
       },
     });
     if (tooMany) return tooMany;
+
+    // The store may have lost the order, or not have answered, so Stripe's own record decides. Only a
+    // payment request that can still be paid needs no look here: it is under 30 minutes old, and Stripe
+    // knows a repeat of any payment made with it for at least 24 hours (its idempotency key, below).
+    // A whole payment request says since when it could be paid (with as long again to spare, for clocks).
+    // An id alone doesn't, so without Stripe's search the look goes a month back, as in the order store.
+    const issued = echoed ? Date.parse(String(echoed.expires)) - 2 * CHALLENGE_LIFETIME_MS : NaN;
+    const monthAgo = Date.now() - SAME_ORDER_MS;
+    const answerFromStripe = async (): Promise<NextResponse | null> => {
+      try {
+        const paid = await findStripePayment(orderId, Number.isFinite(issued) ? issued : monthAgo);
+        // Matched on its contents alone, the same order a month later is a new one.
+        if (!paid || (!challengeId && paid.created * 1000 < monthAgo)) return null;
+        return alreadyPaid(paid.id, paid.amount, paid.created * 1000);
+      } catch (error) {
+        console.error('[MPP] Could not read the payment record:', orderId, errorForLog(error));
+        return paymentUnclear(orderId);
+      }
+    };
+    if (problem || !echoed) {
+      const answer = await answerFromStripe();
+      if (answer) return answer;
+    }
+    if (problem) {
+      console.warn('[MPP] Payment request refused:', problem.type);
+      const detail = `${problem.detail} Nothing was charged: pay the new payment request in this answer.`;
+      return handlePaymentChallenge(items, amountInCents, agentId, { ...problem, detail });
+    }
 
     // Create and confirm PaymentIntent with SPT
     const paymentResult = await createStripePaymentFromSPT(
@@ -949,7 +980,13 @@ async function handlePaymentAuthorization(
     );
 
     if (!paymentResult.verified) {
+      if (paymentResult.unclear) {
+        console.error('[MPP] No clear answer from Stripe:', orderId, errorForLog(paymentResult.error));
+        return paymentUnclear(orderId);
+      }
       if (paymentResult.alreadyUsed) {
+        const answer = await answerFromStripe();
+        if (answer) return answer;
         console.warn('[MPP] Payment request reused with different payment details:', orderId);
         return NextResponse.json({ error: paymentResult.error, orderId }, { status: 409 });
       }
@@ -1004,6 +1041,18 @@ async function handlePaymentAuthorization(
     console.error('[MPP] Error processing payment authorization:', errorForLog(error));
     return NextResponse.json({ error: 'Payment processing failed' }, { status: 500 });
   }
+}
+
+/** The answer while Stripe can't say whether the order was paid: never "failed", and no new payment request. */
+function paymentUnclear(orderId: string): NextResponse {
+  return NextResponse.json(
+    {
+      error:
+        "The shop couldn't confirm with Stripe whether this order is paid. Don't pay again: send this same request again in a few seconds, unchanged. If the order was paid, the answer will be that order.",
+      orderId,
+    },
+    { status: 503, headers: { 'Retry-After': '5' } }
+  );
 }
 
 /**
