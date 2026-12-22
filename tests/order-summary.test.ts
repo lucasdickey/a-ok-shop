@@ -123,8 +123,10 @@ test("a paid order answers with its items, sizes, colours and amounts, and nothi
       amountSubtotal: 10000,
       amountShipping: 999,
       amountTax: 0,
+      amountDiscount: 0,
       amountTotal: 10999,
       shipsTo: ["US"],
+      express: false,
       // The monthly deal is always placed by hand (app/lib/placing-days.ts).
       placingDays: 2,
       // Nothing in it is a download (app/lib/downloads.ts).
@@ -134,7 +136,7 @@ test("a paid order answers with its items, sizes, colours and amounts, and nothi
   });
   assertNothingPrivate(answer.body);
   // The refund check reads the payment and its charge in the same call as the session.
-  assert.deepEqual(stripe.expands[0], ["payment_intent.latest_charge"]);
+  assert.deepEqual(stripe.expands[0], ["payment_intent.latest_charge", "shipping_cost.shipping_rate"]);
 });
 
 test("an unpaid, unfinished, refunded, cancelled or missing order gets the same not found", async () => {

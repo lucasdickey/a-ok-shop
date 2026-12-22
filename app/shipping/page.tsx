@@ -60,6 +60,10 @@ export default function ShippingPage() {
             <li>{expressCostLine()}</li>
             {sets && <li>{sets}</li>}
             <li>Prices and shipping are in US dollars, and the shipping charge shows at checkout before you pay.</li>
+            <li>
+              We normally print Canadian orders in Canada, so there&apos;s normally no duty or import tax to pay on delivery.
+              If yours has to come from outside Canada, the carrier may ask you for tax, duty and a handling fee.
+            </li>
           </ul>
         </section>
 
@@ -82,7 +86,8 @@ export default function ShippingPage() {
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">Questions</h2>
           <p className="mb-4">
-            Email <a href="mailto:info@a-ok.ai">info@a-ok.ai</a> with your order number.
+            Email <a href="mailto:info@a-ok.ai">info@a-ok.ai</a>. About an order, write from the address you
+            ordered with: no order number needed.
           </p>
         </section>
       </div>

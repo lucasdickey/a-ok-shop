@@ -32,6 +32,11 @@ test("costs, region and delivery time come from checkout's own code", () => {
   assert.doesNotMatch(page, /\d+\s*(-|–|to)\s*\d+\s+business days/);
 });
 
+test("duty on Canadian orders is said as what normally happens, with nothing promised", () => {
+  assert.match(page, /We normally print Canadian orders in Canada, so there&apos;s normally no duty or import tax to pay on delivery\./);
+  assert.match(page, /the carrier may ask you for tax, duty and a handling fee\./);
+});
+
 test("the page states no return rule of its own, only a link to the Return Policy", () => {
   assert.match(page, /<Link href="\/returns">Return Policy<\/Link>/);
   assert.doesNotMatch(page, /final|30-day|refund|exchange/i);

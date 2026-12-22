@@ -147,14 +147,21 @@ describe("shippedEmail", () => {
     const order = printfulOrder();
     const email = shippedEmail(order, order.shipments![0]);
     assert.equal(email.subject, "Your A-OK order has shipped");
-    assert.match(email.text, /^Hi Ada,/);
     assert.match(email.text, /- 1 × A-OK Sovereign Tee - M \/ Black/);
     assert.doesNotMatch(email.text, /Zero-Shot Hoodie/, "only this package's items");
     assert.match(email.text, /Carrier: USPS, First Class/);
     assert.match(email.text, /Tracking number: 9400111899223456789012/);
     assert.match(email.text, /Track it: https:\/\/tools\.usps\.com\//);
-    assert.match(email.text, /Order reference: pi_3QabcdEFGHijklMNOPqrst12/);
+    assert.match(email.text, /Questions: info@a-ok\.ai, from the address you ordered with\. No order number needed\./);
     assert.match(email.html, /<a href="https:\/\/tools\.usps\.com\/go\/TrackConfirmAction\?tLabels=9400111899223456789012">Track your package<\/a>/);
+  });
+
+  it("greets nobody by name and quotes no payment reference: on a gift, the name Printful holds isn't the buyer's", () => {
+    const order = printfulOrder({ recipient: { name: "Maya Collins", email: BUYER_EMAIL } });
+    const email = shippedEmail(order, order.shipments![0]);
+    assert.match(email.text, /^Hi,\n/);
+    assert.match(email.html, /<p>Hi,<\/p>/);
+    for (const body of [email.text, email.html]) assert.doesNotMatch(body, /Maya|Collins|pi_3Q|112233|reference/i);
   });
 
   it("escapes what it shows and links only https", () => {
@@ -166,7 +173,6 @@ describe("shippedEmail", () => {
     const email = shippedEmail(order, shipment);
     assert.doesNotMatch(email.html, /<script>|<i>|javascript:/);
     assert.match(email.html, /&lt;script&gt;/);
-    assert.match(email.text, /^Hi,/, "a name that isn't a plain name is left out");
     assert.doesNotMatch(email.text, /Track it:/);
   });
 
@@ -223,7 +229,7 @@ describe("handleShippedEvent", () => {
     const mail = outbox();
     const outcome = await handleShippedEvent({ ...EVENT, externalId: null }, { settings: SETTINGS, fetch: printfulApi(order).fetchImpl, sendEmail: mail.sendEmail, once: memoryOnce() });
     assert.equal(outcome.status, "emailed");
-    assert.match(mail.sent[0].email.text, /Order reference: 112233/);
+    assert.match(mail.sent[0].email.text, /Your A-OK order has shipped/);
   });
 
   it("does nothing when the event's shop reference isn't the order's", async () => {
