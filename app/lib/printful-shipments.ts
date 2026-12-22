@@ -182,7 +182,7 @@ export function shippedEmail(order: PrintfulOrderDetail, shipment: PrintfulShipm
     "",
     ...trackingText,
     "",
-    `Questions: ${contact}, from the address you ordered with. No order number needed. Damaged or wrong item: ${returnsUrl}`,
+    `Questions: ${contact}, from the address you ordered with. No order number needed. Damaged, wrong or lost item: ${returnsUrl}`,
     "",
     "A-OK",
   ].join("\n");
@@ -198,7 +198,7 @@ export function shippedEmail(order: PrintfulOrderDetail, shipment: PrintfulShipm
         ${trackingUrl ? `<a href="${escapeHtml(trackingUrl)}">Track your package</a>` : ""}
         ${!trackingNumber && !trackingUrl ? "This package has no tracking number." : ""}
       </p>
-      <p>Questions: <a href="mailto:${contact}">${contact}</a>, from the address you ordered with. No order number needed. Damaged or wrong item: <a href="${escapeHtml(returnsUrl)}">returns</a>.</p>
+      <p>Questions: <a href="mailto:${contact}">${contact}</a>, from the address you ordered with. No order number needed. Damaged, wrong or lost item: <a href="${escapeHtml(returnsUrl)}">returns</a>.</p>
       <p>A-OK</p>
     </div>
   `;

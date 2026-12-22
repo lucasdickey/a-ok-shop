@@ -33,8 +33,8 @@ export default function ReturnPolicy() {
               nowhere to go. We don&apos;t accept returns or exchanges.
             </p>
             <p className="mb-0">
-              The one exception: if your item arrives damaged or misprinted, or isn&apos;t the item you
-              ordered, we&apos;ll refund it (see below).
+              If your item arrives damaged or misprinted, or isn&apos;t the item you ordered, we&apos;ll
+              refund it (see below).
             </p>
           </div>
         </section>
@@ -44,6 +44,11 @@ export default function ReturnPolicy() {
           <p className="mb-4">
             Once your order is placed, production begins immediately. We <strong>cannot cancel or
             modify orders</strong> after they are submitted.
+          </p>
+          <p className="mb-4">
+            But if we can&apos;t ship your order in time to arrive within the delivery time on our{' '}
+            <a href="/shipping" className="text-blue-600 hover:underline">Shipping page</a>, you can cancel
+            it before it ships for a full refund.
           </p>
           <p className="mb-4">
             Please double-check your size, color, and shipping address before completing your purchase.
@@ -56,8 +61,8 @@ export default function ReturnPolicy() {
             If your package hasn&apos;t arrived by the end of the delivery time on our{' '}
             <a href="/shipping" className="text-blue-600 hover:underline">Shipping page</a>, email
             info@a-ok.ai within the next ten days. If you do, and the carrier has lost it, we&apos;ll
-            send the lost items again at no cost to you; this doesn&apos;t cover a package that tracking
-            shows as delivered.
+            send the lost items again at no cost to you, or refund any we can&apos;t send again. This
+            doesn&apos;t cover a package that tracking shows as delivered.
           </p>
         </section>
 
