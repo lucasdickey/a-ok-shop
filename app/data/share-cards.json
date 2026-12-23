@@ -356,7 +356,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-local-minimum-tee-red.webp",
-      "photoHash": "e6d7ca4a4e9cf702",
+      "photoHash": "51a9775434b29356",
       "sizes": "XS–2XL"
     },
     "a-ok-long-context-tee": {
@@ -627,7 +627,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-temperature-zero-tee-black.webp",
-      "photoHash": "e2cd01a18ad26ed9",
+      "photoHash": "25fef966ae507eab",
       "sizes": "XS–2XL"
     },
     "a-ok-the-typewriter": {
@@ -835,7 +835,7 @@
     "llm-shirts": {
       "file": "/images/share/llm-shirts.jpg",
       "photo": "/images/products/a-ok-temperature-zero-tee-black.webp",
-      "photoHash": "e2cd01a18ad26ed9",
+      "photoHash": "25fef966ae507eab",
       "kind": "LLM shirts",
       "name": "LLM shirts",
       "line": "Tees about how language models work and fail.",
@@ -850,7 +850,7 @@
     "machine-learning-shirts": {
       "file": "/images/share/machine-learning-shirts.jpg",
       "photo": "/images/products/a-ok-local-minimum-tee-black.webp",
-      "photoHash": "0e8ddc36c7f2effd",
+      "photoHash": "eb4f82c0e76efd62",
       "kind": "Machine learning t-shirts",
       "name": "ML shirts",
       "line": "Layers, loss curves, drift.",
