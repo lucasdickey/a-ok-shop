@@ -90,7 +90,6 @@ Each lists the products above as JSON, with only the sizes checkout sells.
 - [A-OK All Angles Tee](https://a-ok.ai/products/a-ok-all-angles-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); Natural ships to the US only; web page https://a-ok.ai/products/a-ok-all-angles-tee
 - [Hallucination Club v0.0 — Inference Error Edition](https://a-ok.ai/products/hallucination-club-inference-error-edition.md): $45.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/hallucination-club-inference-error-edition
 - [Mixture of Apes — Finetuned Personalities Tee](https://a-ok.ai/products/mixture-of-apes-finetuned-personalities-tee.md): $40.00; 4 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); Green ships to the US only; web page https://a-ok.ai/products/mixture-of-apes-finetuned-personalities-tee
-- [A-OK March of the Agents Tee](https://a-ok.ai/products/a-ok-march-of-the-agents-tee.md): $40.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-march-of-the-agents-tee
 - [Hallucinated Keystrokes Tee](https://a-ok.ai/products/a-ok-the-typewriter.md): $50.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); Brown ships to the US only; web page https://a-ok.ai/products/a-ok-the-typewriter
 
 ## Hoodies & sweatshirts
