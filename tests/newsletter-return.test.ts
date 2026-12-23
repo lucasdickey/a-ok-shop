@@ -126,10 +126,20 @@ describe("signing up again after unsubscribing", () => {
     assert.match(formSource, /\{SIGNUP_DONE_TEXT\}/);
     assert.doesNotMatch(formSource, /on the list/, "no promise beside the shared words");
     assert.doesNotMatch(SIGNUP_DONE_TITLE, /on the list/);
-    assert.match(SIGNUP_DONE_TEXT, /on the list, unless this address unsubscribed before/);
+    // Each half opens with whom it's for, so "on the list" is never said to someone who left.
+    assert.match(SIGNUP_DONE_TEXT, /^New here\? You're on the list [^?]*\. Unsubscribed before\? Open the unsubscribe link /);
+    assert.equal(SIGNUP_DONE_TEXT.replace(RETURN_BUTTON, "").match(/on the list/g)?.length, 1);
+    assert.match(SIGNUP_DONE_TEXT, /in any list email/, "order emails have no such link");
     assert.ok(SIGNUP_DONE_TEXT.includes(RETURN_BUTTON));
     assert.match(pageSource, /\{RETURN_BUTTON\}/);
     assert.match(pageSource, /\{CONSENT_TEXT\}/, "the words they agree to stand beside the button");
+  });
+
+  it("while one button saves, the other keeps its own name", () => {
+    const root = path.resolve(fileURLToPath(import.meta.url), "../..");
+    const pageSource = readFileSync(path.join(root, "app/newsletter/unsubscribe/UnsubscribeForm.tsx"), "utf8");
+    assert.match(pageSource, /\{saving === "unsubscribe" \? "Unsubscribing\.\.\." : "Unsubscribe"\}/);
+    assert.match(pageSource, />\s*\{RETURN_BUTTON\}\s*<\/button>/);
   });
 });
 

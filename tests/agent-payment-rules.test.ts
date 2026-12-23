@@ -30,6 +30,9 @@ const charged: Array<{ amount: number; key?: string }> = [];
 const stripe = getStripeClient();
 assert.ok(stripe);
 Object.assign(stripe.paymentIntents, {
+  // Stripe's own record of payments: none made before.
+  list: async function* () {},
+  search: async () => ({ data: [] }),
   create: async (params: { amount: number }, options?: { idempotencyKey?: string }) => {
     charged.push({ ...params, key: options?.idempotencyKey });
     return { id: "pi_test_rules", status: "succeeded", amount: params.amount, currency: "usd", created: 1765000000 };

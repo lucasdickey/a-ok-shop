@@ -111,7 +111,11 @@ through MPP), `app/api/stripe/webhook/route.ts`:
 4. **Sends the order to Printful** (`app/lib/printful.ts`): each line's catalog SKU names the
    Printful blank, colour and size, and the product's `printful` field in `product-catalog.json`
    names its print file, which Printful fetches through a signed link to the private print-files
-   archive (`app/api/printful/print-file`). The Printful order's external id is the Stripe payment
+   archive (`app/api/printful/print-file`). Printful reuses a file it already fetched from the same
+   address, so the link names the file's version, asked of GitHub as the order is sent: mending a print
+   in the archive is enough for the next order to print it, except a tee mended by hand. A tee's order prints a
+   cut copy of its file, so remake that too, with `npm run tee-files -- <the file's path in the archive>` (without
+   a path it leaves an existing copy as it is), and commit both. The Printful order's external id is the Stripe payment
    id, and it is looked up before it is created, so a retry never orders twice. Orders wait in
    Printful as drafts until `PRINTFUL_AUTO_CONFIRM=true`. An order that can't be mapped (an item
    with no Printful design, the monthly deal, an all-over print without a saved template) isn't
@@ -139,7 +143,7 @@ after that changes nothing at Printful: cancel the order there too.
 | `PRINT_FILES_GITHUB_TOKEN` | GitHub fine-grained token with read-only Contents access to `lucasdickey/a-ok-print-files` only. Lets Printful fetch print files through the shop's signed link. Each build asks GitHub whether it works; delivery times drop the 1-2 days to place an order only if it does, so redeploy after changing the token or its access. |
 | `PRINTFUL_AUTO_CONFIRM` | `true` to confirm orders at once (Printful charges and makes them). Anything else: drafts you confirm in Printful. |
 | `PRINTFUL_STORE_ID` | Only for an account-level Printful token: which store to use. |
-| `PRINTFUL_FILE_BASE_URL` | Optional: fetch print files from a copy of the archive at this address instead of the signed link. |
+| `PRINTFUL_FILE_BASE_URL` | Optional: fetch print files from a copy of the archive at this address instead of the signed link. Its addresses don't name a file's version, so give a mended print a new file name there. |
 | `PRINTFUL_SEND_TEST_ORDERS` | `true` to send Stripe test-mode orders to Printful too, always as drafts. |
 | `REDIS_URL` | Needed for automatic Printful orders: without it nothing is sent to Printful and every order is placed by hand. Lets the shop remember what it told the owner about each order, stops two overlapping webhook runs from both sending it, and keeps an order it told the owner to place by hand from going to Printful later. |
 

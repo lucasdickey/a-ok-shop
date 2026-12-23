@@ -33,7 +33,7 @@ export const metadata = shareMetadata({
 const LINK = "underline underline-offset-2";
 
 const CAN_DO = [
-  "Read the whole shop: every product's price in US dollars, colors, sizes and photos, from pages written for agents.",
+  "Read the whole shop: every product's price in US dollars, colors, sizes and pictures, from pages written for agents.",
   "Show you a few designs, and explain a joke if you ask.",
   "Check the total, shipping included, without opening anything.",
   "Open a checkout for exactly what you chose, and give you the link.",

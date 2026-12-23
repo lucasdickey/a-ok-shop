@@ -114,12 +114,12 @@ describe("mapping a paid order to a Printful order", () => {
     assert.equal(plan.request.external_id, "pi_3QabcdEFGHijklMNOPqrst12");
   });
 
-  it("uses the light-ink print file on the colours that take it", () => {
+  it("prints each colour from the file made for it", () => {
     const product = findCatalogVariant(line("a-ok-local-minimum-tee", "Black / L").variantId)!.product;
     const files = product.printful!.files;
     const distinct = new Set(Object.values(files));
-    assert.equal(distinct.size, 2, "this tee has an original and a light-ink print file");
-    for (const color of ["Black", "White", "Navy"]) {
+    assert.equal(distinct.size, 3, "this tee has an original, a light-ink print file and one for Red");
+    for (const color of ["Black", "White", "Navy", "Red"]) {
       const plan = planPrintfulOrder(order([line("a-ok-local-minimum-tee", `${color} / L`)]), SETTINGS);
       assert.equal(plan.kind, "order");
       if (plan.kind !== "order") continue;
@@ -354,7 +354,7 @@ describe("a tee's front print fills Printful's 12 x 16 inch area", () => {
     }
     // Art too tall to print at its true size: its copy is drawn smaller on the same shape, so nothing differs here.
     assert.deepEqual(sentFront("a-ok-sharded-tee", "Red / M"), {
-      path: "merch/tees-12x16/a-ok-sharded-tee-print-12x16.png",
+      path: "merch/tees-12x16/a-ok-sharded-tee-print-on-red-12x16.png",
       position: WHOLE_AREA,
     });
   });
@@ -994,7 +994,7 @@ describe("Printful's error text never carries the key or a secret into a log or 
       assertNoSecret(written);
       assertNoNote(written, NOTE);
       if (result.status !== "failed") return;
-      assert.match(result.reason, /Packing slip "\[gift note\]" refused for \S+&sig=<signature>$/);
+      assert.match(result.reason, /Packing slip "\[gift note\]" refused for \S+&sig=<signature>&v=order-pi_\w+$/);
     });
 
     it("hides the whole key when the note happens to stand inside it", async () => {

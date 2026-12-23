@@ -55,6 +55,14 @@ import { setKindOf } from "@/app/lib/sets-server";
 const MAX_QUANTITY_PER_ITEM = 20;
 /** Stripe's own "keep me updated" box; Stripe decides where it shows (see `collectPromotionsConsent`). */
 const PROMOTIONS_CONSENT: Stripe.Checkout.SessionCreateParams.ConsentCollection = { promotions: "auto" };
+
+/**
+ * When Stripe last refused that box, for each Stripe client. Until an hour has passed, checkouts open
+ * without asking for it, which saves a call each. Then one asks again, so the box shows up by itself,
+ * with no change here, once the account may use it (its terms are at dashboard.stripe.com/settings/checkout).
+ */
+const promotionsRefusedAt = new WeakMap<Stripe, number>();
+const ASK_AGAIN_AFTER_MS = 60 * 60 * 1000;
 export { SHIPPING_COUNTRIES };
 
 export type CartItemInput = {
@@ -496,7 +504,7 @@ export type CheckoutQuote = {
   }>;
   subtotal_cents: number;
   shipping_cents: number;
-  /** Subtotal plus shipping. Tax and any promotion code are applied on Stripe's page. */
+  /** Subtotal plus shipping. Any tax and promotion code are applied on Stripe's page. */
   total_before_tax_cents: number;
   /** Where this cart can ship. The US only when it holds a color we can't get to Canada within two weeks. */
   shipping_countries: string[];
@@ -759,7 +767,8 @@ export async function createStoreCheckoutSession(
 
   // The shop's name, badge and colours on Stripe's page, added after the fingerprint so how the page
   // looks doesn't change which open checkout a cart reuses. Opens without them if Stripe refuses them.
-  if (consentParams) {
+  const refusedAt = promotionsRefusedAt.get(stripe);
+  if (consentParams && (refusedAt === undefined || Date.now() - refusedAt >= ASK_AGAIN_AFTER_MS)) {
     try {
       const session = await createBrandedCheckoutSession(
         stripe,
@@ -771,6 +780,7 @@ export async function createStoreCheckoutSession(
     } catch (error) {
       // If Stripe won't offer the box on this account, sell without it rather than fail checkout.
       if (!isConsentParamError(error)) throw error;
+      promotionsRefusedAt.set(stripe, Date.now());
       console.error("Checkout: Stripe refused the marketing consent box; continuing without it:", errorForLog(error));
     }
   }

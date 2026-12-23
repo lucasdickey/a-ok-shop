@@ -361,6 +361,8 @@ test("with GitHub refusing the key, the owner's email says the buyer's download 
 });
 
 test("the 'now with Printful' retry email says about the download and the key what the first email says", (t) => {
+  // The retry email reads the clock itself, so the clock stands still: the key's "in 2 days" can't turn into "in 1 day" between the emails.
+  t.mock.timers.enable({ apis: ["Date"], now: NOW });
   process.env.PRINT_FILES_GITHUB_TOKEN = SECRET;
   t.after(() => delete process.env.PRINT_FILES_GITHUB_TOKEN);
   const tee = teeLine();

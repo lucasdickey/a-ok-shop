@@ -16,6 +16,7 @@ import FreeShippingNote from './FreeShippingNote';
 import CapOffer from './CapOffer';
 import FreeShippingPick from './FreeShippingPick';
 import { cartOfferField } from '@/app/lib/cap-offer';
+import { checkoutProblem } from '@/app/lib/checkout-message';
 import { CART_TAB_STOPS, cartTabTarget } from '@/app/lib/cart-focus';
 import { cartSuggestion, type SuggestionState } from '@/app/lib/cart-suggestion';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
@@ -268,11 +269,7 @@ export default function CartDrawer() {
       const reason = error instanceof Error ? error.message : '';
       track('checkout_failed', { reason: reason || 'unknown', flow });
       setCheckingOut(false);
-      alert(
-        reason && reason !== 'Failed to create checkout session'
-          ? `${reason.replace(/\.$/, '')}. Please update your cart and try again.`
-          : 'There was an error processing your order. Please try again.'
-      );
+      alert(checkoutProblem(error));
     }
   };
 
