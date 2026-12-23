@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { track } from '@/app/lib/analytics';
-import { readSavedCart, saveCart } from '@/app/lib/saved-cart';
+import { sharedCart } from '@/app/lib/saved-cart';
 import { withHandles } from '@/app/lib/goes-with-card';
 import type { CartOfferTag } from '@/app/lib/cap-offer';
 import { afterAdd, takeCartOpenParam } from '@/app/lib/cart-open';
@@ -76,32 +76,28 @@ export default function CartProvider({
   /** Which products go in a set, by handle: the site's layout works it out from the catalog. */
   setKinds?: Readonly<Record<string, SetKind>>;
 }) {
-  const [cart, setCart] = useState<CartItem[]>([]);
+  // The cart saved on this device, which every open tab shares (app/lib/saved-cart.ts), and the copy on the page.
+  const [saved] = useState(() => sharedCart(() => window.localStorage));
+  const [cart, showCart] = useState<CartItem[]>([]);
+  // Every change goes through the saved cart, so it adds to what another tab did. Stable, for effects.
+  const setCart = useCallback((change: (cart: CartItem[]) => CartItem[]) => showCart(saved.change(change)), [saved]);
   const [isOpen, setIsOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const [added, setAdded] = useState<CartAddedNote | null>(null);
   // Whether this page visit has added anything yet: its first add opens the cart.
   const hasAdded = useRef(false);
 
-  // Start from the cart saved on this device, if the browser keeps one (app/lib/saved-cart.ts)
+  // Start from the cart saved on this device, if the browser keeps one, and keep up with the other tabs
   useEffect(() => {
-    setMounted(true);
-    const restored = readSavedCart(() => window.localStorage);
-    if (restored.length > 0) setCart(restored);
+    const restored = saved.catchUp();
+    showCart(restored);
     // Back from Stripe's checkout (app/lib/cart-open.ts): show the cart again, and tidy the address.
     const { open, search } = takeCartOpenParam(window.location.search);
     if (open) {
       window.history.replaceState(window.history.state, '', `${window.location.pathname}${search}${window.location.hash}`);
       if (restored.length > 0) setIsOpen(true);
     }
-  }, []);
-
-  // Save the cart when it changes
-  useEffect(() => {
-    if (mounted) {
-      saveCart(cart, () => window.localStorage);
-    }
-  }, [cart, mounted]);
+    return saved.watch(window, document, showCart);
+  }, [saved]);
 
   const openCart = () => {
     setAdded(null);
@@ -120,7 +116,7 @@ export default function CartProvider({
       
       if (existingItemIndex > -1) {
         // Update quantity if item already exists. Copy the line instead of editing it in place:
-        // React can run this updater twice, which would add the quantity twice.
+        // the cart on the page still holds the old one.
         return prevCart.map((cartItem, index) =>
           index === existingItemIndex
             ? {
@@ -191,10 +187,10 @@ export default function CartProvider({
   // Stable, so effects can list it without re-running.
   const fillHandles = useCallback((handles: Readonly<Record<string, string>>) => {
     setCart((prevCart) => withHandles(prevCart, handles));
-  }, []);
+  }, [setCart]);
 
   // Stable too, for the thank-you page's effect.
-  const clearCart = useCallback(() => setCart([]), []);
+  const clearCart = useCallback(() => setCart(() => []), [setCart]);
 
   const totalItems = cart.reduce((total, item) => total + item.quantity, 0);
   
