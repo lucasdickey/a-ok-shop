@@ -201,7 +201,7 @@ export default function FreeShippingPick({
                 onChange={(e) => setChoice({ handle: pick.handle, size: e.target.value, needed: false })}
                 aria-invalid={sizeNeeded || undefined}
                 aria-describedby="free-shipping-pick-size-needed"
-                className={`min-h-[40px] border-2 bg-club-slip px-1 text-xs ${
+                className={`min-h-[40px] border-2 bg-club-slip px-1 text-base ${
                   sizeNeeded ? 'border-primary ring-2 ring-primary' : 'border-dark'
                 }`}
               >

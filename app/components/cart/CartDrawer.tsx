@@ -399,7 +399,7 @@ export default function CartDrawer() {
                           <select
                             value=""
                             onChange={(e) => updateSize(item.id, e.target.value)}
-                            className="border border-dark bg-club-paper text-xs"
+                            className="border border-dark bg-club-paper text-base"
                           >
                             <option value="" disabled>Choose</option>
                             {CLOTHING_SIZES.map((size) => (
@@ -452,7 +452,7 @@ export default function CartDrawer() {
                         const value = event.target.value;
                         setShipTo(isEuropeCountry(value) ? value : '');
                       }}
-                      className="min-h-[40px] border-2 border-dark bg-white px-2 font-mono text-xs"
+                      className="min-h-[40px] border-2 border-dark bg-white px-2 font-mono text-base"
                     >
                       <option value="">US or Canada</option>
                       {EUROPE_OPEN.map((country) => (

@@ -181,7 +181,8 @@ function GoesWithRow({
           </Link>
           <span className="shrink-0 font-mono">${pick.price.toFixed(2)}</span>
         </div>
-        <div className="mt-2 flex items-center gap-2">
+        {/* Closer together on the narrowest phones, so a color name like Yellow stays whole beside the size. */}
+        <div className="mt-2 flex items-center gap-2 max-[359px]:gap-1">
           {needsSize && (
             <label className="font-mono text-[11px] uppercase">
               <span className="sr-only">Size for {pick.title}</span>
@@ -191,7 +192,7 @@ function GoesWithRow({
                 aria-invalid={(sizeNeeded && !size) || undefined}
                 aria-describedby="goes-with-size-needed"
                 onChange={(e) => setChosenSize(e.target.value)}
-                className={`min-h-[40px] border-2 bg-club-slip px-1 text-xs ${
+                className={`min-h-[40px] border-2 bg-club-slip px-1 text-base ${
                   sizeNeeded && !size ? 'border-primary ring-2 ring-primary' : 'border-dark'
                 }`}
               >

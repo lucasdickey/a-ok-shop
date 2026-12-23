@@ -104,7 +104,7 @@ export default function NewsletterSignup({ source, className = "" }: { source: S
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           placeholder="you@example.com"
-          className="min-h-[44px] w-full min-w-0 flex-1 border-2 border-dark bg-club-slip px-3 py-2 text-sm"
+          className="min-h-[44px] w-full min-w-0 flex-1 border-2 border-dark bg-club-slip px-3 py-2 text-base"
         />
         <button type="submit" disabled={state.kind === "sending"} className="btn btn-primary shrink-0">
           {state.kind === "sending" ? "Saving..." : "Sign up"}
