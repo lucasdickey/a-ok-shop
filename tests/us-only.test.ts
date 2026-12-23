@@ -35,9 +35,9 @@ function line(handle: string, color: string, size = "M"): CartItemInput {
   return { variantId: variantIn(handle, color).variant.id, quantity: 1, size, color };
 }
 
-// All Angles: White reaches Canada in 6-9 business days, Natural takes 10-12.
-const slow = line("a-ok-all-angles-tee", "Natural");
-const fast = line("a-ok-all-angles-tee", "White");
+// Hallucination Club: Navy reaches Canada in 6-9 business days, Oat takes 10-12.
+const slow = line("hallucination-club-2026-edition", "Oat");
+const fast = line("hallucination-club-2026-edition", "Navy");
 const otherFast = line("a-ok-sovereign-tee", "Red");
 
 /** Stands in for Stripe: keeps the sessions it is asked to create. */
@@ -83,14 +83,14 @@ test("a slow color refuses Canada at checkout", async () => {
   const params = await sessionFor([slow]);
   assert.deepEqual(params.shipping_address_collection?.allowed_countries, ["US"]);
   // Stripe's address step says why, naming the item.
-  assert.match(stripeText(params, "shipping_address") ?? "", /All Angles Tee in Natural/);
+  assert.match(stripeText(params, "shipping_address") ?? "", /Hallucination Club v1\.0 — 2026 Edition in Oat/);
   assert.match(stripeText(params, "shipping_address") ?? "", /US addresses only/);
 
   const quote = quoteStoreCheckout([slow], { country: "CA" });
   assert.ok(!("error" in quote));
   assert.deepEqual(quote.shipping_countries, ["US"]);
   assert.equal(quote.ships_to_visitor_country, false);
-  assert.deepEqual(quote.us_only_items, ["A-OK All Angles Tee in Natural"]);
+  assert.deepEqual(quote.us_only_items, ["Hallucination Club v1.0 — 2026 Edition in Oat"]);
   assert.match(quote.note, /ships to addresses in the US;/);
 });
 
@@ -110,7 +110,7 @@ test("a mixed cart with one slow item goes to the US only", async () => {
   const params = await sessionFor([otherFast, fast, slow]);
   assert.deepEqual(params.shipping_address_collection?.allowed_countries, ["US"]);
   const message = stripeText(params, "shipping_address") ?? "";
-  assert.match(message, /All Angles Tee in Natural/);
+  assert.match(message, /Hallucination Club v1\.0 — 2026 Edition in Oat/);
   assert.doesNotMatch(message, /Sovereign/);
 });
 
@@ -159,8 +159,8 @@ test("the color comes from the variant the server resolves, not from what the br
   const noColor = await sessionFor([{ ...slow, color: undefined }]);
   assert.deepEqual(noColor.shipping_address_collection?.allowed_countries, ["US"]);
   // A fast variant id with the slow color named: checkout sells the slow color, so US only.
-  const renamed = await sessionFor([{ ...fast, color: "Natural" }]);
-  assert.equal(renamed.line_items?.[0]?.price_data?.product_data?.metadata?.color, "Natural");
+  const renamed = await sessionFor([{ ...fast, color: "Oat" }]);
+  assert.equal(renamed.line_items?.[0]?.price_data?.product_data?.metadata?.color, "Oat");
   assert.deepEqual(renamed.shipping_address_collection?.allowed_countries, ["US"]);
 });
 
@@ -296,18 +296,18 @@ test("the machine-payments purchase refuses a Canadian address for a slow color"
   await withoutStripe(async () => {
     const refused = await mppPurchase(
       post("https://a-ok.ai/api/mpp/purchase", {
-        items: [mppItem("a-ok-sovereign-tee", "Red"), mppItem("a-ok-all-angles-tee", "Natural")],
+        items: [mppItem("a-ok-sovereign-tee", "Red"), mppItem("hallucination-club-2026-edition", "Oat")],
         shipping: canadianAddress,
       })
     );
     assert.equal(refused.status, 400);
-    assert.match((await refused.json()).error, /All Angles Tee in Natural.*US addresses only/);
+    assert.match((await refused.json()).error, /Hallucination Club v1\.0 — 2026 Edition in Oat.*US addresses only/);
 
     // The same cart to a US address, and a fast color to Canada, get past the shipping check
     // (to the payment step, which needs Stripe).
     for (const body of [
-      { items: [mppItem("a-ok-all-angles-tee", "Natural")], shipping: usAddress },
-      { items: [mppItem("a-ok-all-angles-tee", "White")], shipping: canadianAddress },
+      { items: [mppItem("hallucination-club-2026-edition", "Oat")], shipping: usAddress },
+      { items: [mppItem("hallucination-club-2026-edition", "Navy")], shipping: canadianAddress },
     ]) {
       const response = await mppPurchase(post("https://a-ok.ai/api/mpp/purchase", body));
       assert.notEqual(response.status, 400, JSON.stringify(body.items));

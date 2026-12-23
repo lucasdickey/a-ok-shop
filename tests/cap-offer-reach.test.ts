@@ -53,17 +53,17 @@ test("goes-with: the cap is offered to US carts only", () => {
 });
 
 test("goes-with: outside the US, a product's US-only colours are left out and the rest stay", () => {
-  const tee = card("a-ok-all-angles-tee");
-  assert.ok(tee.colors.includes("Natural") && tee.colors.length > 1);
+  const tee = card("hallucination-club-2026-edition");
+  assert.ok(tee.colors.includes("Oat") && tee.colors.length > 1);
   const forCanada = pickForCountry(tee, "CA");
   assert.ok(forCanada);
-  assert.ok(!forCanada.colors.includes("Natural"));
-  assert.deepEqual(forCanada.colors, tee.colors.filter((color) => color !== "Natural"));
+  assert.ok(!forCanada.colors.includes("Oat"));
+  assert.deepEqual(forCanada.colors, tee.colors.filter((color) => color !== "Oat"));
   assert.ok(forCanada.variants && forCanada.variants.length > 0);
   assert.ok(forCanada.variants.every((variant) => !isUsOnly(tee.handle, variant.color)));
   assert.equal(pickForCountry(tee, "US"), tee);
-  // Labelled "Also in Natural": nothing left to show a Canadian.
-  assert.equal(pickForCountry(card("a-ok-all-angles-tee", { kind: "colour", colour: "Natural" }), "CA"), null);
+  // Labelled "Also in Oat": nothing left to show a Canadian.
+  assert.equal(pickForCountry(card("hallucination-club-2026-edition", { kind: "colour", colour: "Oat" }), "CA"), null);
 });
 
 test("goes-with: a product that ships to Canada is offered there as it is", () => {

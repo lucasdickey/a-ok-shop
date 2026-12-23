@@ -27,19 +27,19 @@ function dealLine(color: string, size = "M"): CartItemInput {
   return { variantId: monthlyDealVariantId(size, color), quantity: 1, size, color };
 }
 
-/** All Angles in White: a catalog color that reaches Canada in 6-9 business days. */
+/** Hallucination Club in Navy: a catalog color that reaches Canada in 6-9 business days. */
 function fastCatalogLine(): CartItemInput {
-  const product = getProductByHandle("a-ok-all-angles-tee");
+  const product = getProductByHandle("hallucination-club-2026-edition");
   assert.ok(product);
   const variant = product.variants.edges
     .map((edge) => edge.node)
     .find(
       (node) =>
         node.availableForSale &&
-        node.selectedOptions?.some((option) => option.name.toLowerCase() === "color" && option.value === "White")
+        node.selectedOptions?.some((option) => option.name.toLowerCase() === "color" && option.value === "Navy")
     );
   assert.ok(variant);
-  return { variantId: variant.id, quantity: 1, size: "M", color: "White" };
+  return { variantId: variant.id, quantity: 1, size: "M", color: "Navy" };
 }
 
 /*
@@ -119,7 +119,7 @@ test("a cart with the deal and a fast catalog color goes to the US only", async 
   assert.doesNotMatch(payNote(params), /Canada/);
   const message = addressNote(params);
   assert.match(message, /Day 2 Monkey Hoodie in Black/);
-  assert.doesNotMatch(message, /All Angles/);
+  assert.doesNotMatch(message, /Hallucination Club/);
 });
 
 test("the deal page's checkout still lets a cart without the deal ship to Canada", async () => {
@@ -167,6 +167,6 @@ test("the cart's shipping note knows a deal line, even one saved without a handl
   assert.equal(cartLineHandle(saved), MONTHLY_DEAL_HANDLE);
   assert.equal(isUsOnly(cartLineHandle(saved), saved.color), true);
   // A catalog line keeps its own handle.
-  assert.equal(cartLineHandle({ variantId: "gid://a-ok/ProductVariant/1", handle: "a-ok-all-angles-tee" }), "a-ok-all-angles-tee");
+  assert.equal(cartLineHandle({ variantId: "gid://a-ok/ProductVariant/1", handle: "hallucination-club-2026-edition" }), "hallucination-club-2026-edition");
   assert.equal(cartLineHandle({ variantId: "gid://a-ok/ProductVariant/1" }), undefined);
 });

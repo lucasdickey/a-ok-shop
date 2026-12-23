@@ -155,6 +155,12 @@ llms.txt changed, dropping only its name from the express line's "isn't offered 
 never listed there, its maker being on no labour list). 1 value changed, 4 left; nothing else. When it
 returns, save the outputs again: the same 4 come back and llms.txt takes its name back.
 
+Refreshed again when the All Angles tee was archived (taken off sale): its 8 values (a quote and a Stripe
+session for each of its three colors, its agent guide and its search data) left, and llms.txt changed,
+dropping only its line. The mixed cart that reaches Canada slowly (usOnlyMix, slowCA) now holds the
+Hallucination Club tee in Oat in its place, so its 7 values changed too. 8 values changed, 8 left; nothing
+else. When it returns, save the outputs again: the same 8 come back and llms.txt takes its line back.
+
 Refreshed again when the Refusal tee's Green took the design tool's model photo in place of its drawn
 mockup, so Google's feed lists it: only its agent guide changed, the Green photo's description now
 "Green A-OK Refusal Tee, worn by a model"; nothing else.

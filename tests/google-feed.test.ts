@@ -148,8 +148,8 @@ test("every photo is at least 500 px a side, in the item's colour, and listed on
       for (const photo of matching) assert.ok(large(photo), `${item.title}: ${photo.url} is ${photo.width}x${photo.height}`);
     }
   }
-  const yellow = items.find((item) => productOf(item)?.handle === "a-ok-all-angles-tee" && item.color === "Yellow");
-  assert.ok(yellow, "the yellow All Angles tee is listed");
+  const yellow = items.find((item) => productOf(item)?.handle === "a-ok-local-minimum-tee" && item.color === "Yellow");
+  assert.ok(yellow, "the yellow Local Minimum tee is listed");
   assert.ok(!yellow.additionalImageLinks.includes(yellow.imageLink), "its main photo is not repeated");
 });
 
@@ -514,7 +514,6 @@ const AI_TITLED_HANDLES = [
 /** In the feed without the label: no AI word beyond the design's own name, or none at all. */
 const NOT_AI_TITLED_HANDLES = [
   "a-ok-ai-powered-tee",
-  "a-ok-all-angles-tee",
   "a-ok-baby-ape-little-operator",
   "a-ok-blueprint-sweatshirt",
   "a-ok-flops-tee",

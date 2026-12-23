@@ -344,15 +344,15 @@ describe("express at checkout", () => {
   });
 
   it("leaves out the Canada line on a cart that goes to the US only anyway", async () => {
-    // The All Angles tee in Natural ships to the US only (app/lib/us-only.ts).
-    const product = getProductByHandle("a-ok-all-angles-tee")!;
+    // The Hallucination Club tee in Oat ships to the US only (app/lib/us-only.ts).
+    const product = getProductByHandle("hallucination-club-2026-edition")!;
     const variant = product.variants.edges
       .map(({ node }) => node)
-      .find((node) => node.availableForSale && node.selectedOptions?.some((o) => o.name.toLowerCase() === "color" && o.value === "Natural"))!;
-    const natural: CartItemInput = { variantId: variant.id, quantity: 1, size: "M", color: "Natural" };
-    const standard = await sessionFor([natural]);
+      .find((node) => node.availableForSale && node.selectedOptions?.some((o) => o.name.toLowerCase() === "color" && o.value === "Oat"))!;
+    const oat: CartItemInput = { variantId: variant.id, quantity: 1, size: "M", color: "Oat" };
+    const standard = await sessionFor([oat]);
     assert.deepEqual(standard.shipping_address_collection?.allowed_countries, ["US"]);
-    const params = await sessionFor([natural], true);
+    const params = await sessionFor([oat], true);
     assert.equal(addressNote(params), "Express ships to US addresses only.");
   });
 

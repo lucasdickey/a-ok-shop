@@ -70,7 +70,7 @@ const sizeOf = (node: { selectedOptions?: Array<{ name: string; value: string }>
   node.selectedOptions?.find((option) => option.name.toLowerCase() === "size")?.value ?? "";
 
 /** A variant for sale of a product printed on the front from a print file: one the shop can send by itself. */
-function frontPrintVariant(handle = "a-ok-all-angles-tee", color = "White") {
+function frontPrintVariant(handle = "hallucination-club-2026-edition", color = "Navy") {
   const product = getProductByHandle(handle);
   assert.ok(product, `${handle} is in the catalog`);
   const variant = product.variants.edges

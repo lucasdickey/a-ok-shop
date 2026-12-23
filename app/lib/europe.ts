@@ -225,7 +225,6 @@ export const EUROPE_COLORS: Readonly<Record<string, readonly string[]>> = {
   "a-ok-march-of-the-agents-tee": ["Red", "White", "Blue"],
   "hallucination-club-inference-error-edition": ["Green", "Red", "White"],
   "a-ok-for-america": ["Black", "Dark Chocolate"],
-  "a-ok-all-angles-tee": ["White", "Natural", "Yellow"],
   "a-ok-transformer-unit-exploded-view-tee": ["Black"],
   "hallucination-club-2026-edition": ["Navy", "Green", "Oat"],
   "a-ok-local-minimum-tee": ["Red", "Yellow", "Blue", "Green", "Black", "White", "Navy"],

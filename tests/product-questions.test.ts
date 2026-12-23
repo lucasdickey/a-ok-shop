@@ -84,9 +84,9 @@ test("a US-only product says so, and names no Canada delivery time", () => {
 });
 
 test("a product with one slow color names it, and keeps Canada's time for the rest", () => {
-  const arrive = answer(inputFor("a-ok-all-angles-tee"), "arrive")!;
+  const arrive = answer(inputFor("hallucination-club-2026-edition"), "arrive")!;
   assert.ok(arrive.startsWith(deliveryTime(undefined, ["US", "CA"])));
-  assert.match(arrive, /Natural ships to the US only: we can't yet promise delivery to Canada within two weeks in that color\./);
+  assert.match(arrive, /Oat ships to the US only: we can't yet promise delivery to Canada within two weeks in that color\./);
   const keystrokes = answer(inputFor("a-ok-the-typewriter"), "arrive")!;
   assert.ok(keystrokes.startsWith(deliveryTime(undefined, ["US", "CA"])));
   assert.match(keystrokes, /Brown ships to the US only: we can't yet promise delivery to Canada within two weeks in that color\./);

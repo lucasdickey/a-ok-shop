@@ -137,10 +137,10 @@ test("in Google's XML, a replaced photo has a new address and every other photo 
     if (record.replaced.includes(url.pathname)) assert.equal(url.search, `?v=${version}`, link);
     else assert.equal(url.search, "", link);
   }
-  // The All Angles tee's White photo, replaced on 13-14 Dec 2026, is one.
-  const white = links.filter((link) => link.includes("/images/products/a-ok-all-angles-tee-white-front.webp"));
-  assert.ok(white.length >= 5, `${white.length} All Angles White sizes show its photo`);
-  for (const link of white) assert.match(link, /\?v=[0-9a-f]{12}$/);
+  // The Blueprint sweatshirt's Team Royal photo, replaced on 13-14 Dec 2026, is one.
+  const royal = links.filter((link) => link.includes("/images/products/a-ok-blueprint-sweatshirt-team-royal-front.png"));
+  assert.ok(royal.length >= 5, `${royal.length} Blueprint Team Royal sizes show its photo`);
+  for (const link of royal) assert.match(link, /\?v=[0-9a-f]{12}$/);
 });
 
 test("the white Key Rotation tee's photo, stuck at Google under its first new address, goes with a second one", () => {

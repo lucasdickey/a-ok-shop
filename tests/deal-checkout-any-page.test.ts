@@ -63,7 +63,7 @@ const DEAL_CARTS: Array<[string, Line[]]> = [
   ["a tee added before the deal", [line(TEE), deal()]],
   ["the deal and a full-price hoodie", [deal(), line(HOODIE)]],
   ["the deal and the cap", [deal(), line(CAP_OFFER_HANDLE)]],
-  ["the deal between two tees of a set", [line(TEE), deal(), line("a-ok-all-angles-tee", 1, "White")]],
+  ["the deal between two tees of a set", [line(TEE), deal(), line("hallucination-club-2026-edition", 1, "Navy")]],
   ["the deal, three tees and the cap", [deal(2), line(TEE, 3), line(CAP_OFFER_HANDLE)]],
 ];
 
@@ -177,7 +177,7 @@ test("everything but the deal costs the same at the deal's checkout and the stor
 
 test("Stripe's Back arrow returns to the page Checkout was pressed on, else to the deal's page", async () => {
   const back = async (return_path?: unknown) => (await session(dealCheckout, [deal()], { return_path })).cancel_url;
-  assert.match((await back("/products/a-ok-all-angles-tee")) ?? "", /\/products\/a-ok-all-angles-tee\?cart=open$/);
+  assert.match((await back("/products/hallucination-club-2026-edition")) ?? "", /\/products\/hallucination-club-2026-edition\?cart=open$/);
   assert.match((await back("/")) ?? "", /\/\?cart=open$/);
   assert.match((await back("/monthly-deals")) ?? "", /\/monthly-deals\?cart=open$/);
   for (const path of [undefined, "//evil.example", "https://evil.example", "/monthly-deals/success", 7]) {
