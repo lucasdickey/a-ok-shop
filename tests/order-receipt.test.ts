@@ -174,8 +174,8 @@ test("money reads as dollars and cents, and an order that cost nothing is promis
 test("the cart is emptied once per order on a device, however the buyer goes back and forth", () => {
   const kept = new Map<string, string>();
   const storage = { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value) };
-  assert.deepEqual(["orderA", "orderA", "orderB", "orderA", "orderB"].map((id) => firstOpening(id, storage)), [true, false, true, false, false]);
-  for (let i = 0; i < 30; i += 1) firstOpening(`order${i}`, storage);
+  assert.deepEqual(["orderA", "orderA", "orderB", "orderA", "orderB"].map((id) => firstOpening(id, () => storage)), [true, false, true, false, false]);
+  for (let i = 0; i < 30; i += 1) firstOpening(`order${i}`, () => storage);
   assert.equal(Array.from(kept.values())[0].split(" ").length, 20, "only the latest are kept");
 });
 
@@ -194,5 +194,5 @@ test("both thank-you pages promise only the emails that are sent, and tick nothi
   assert.ok(page.includes("setReceipt(found.receipt)"));
   assert.ok(page.includes("{receipt && <Receipt receipt={receipt} downloadsOnly={downloadsOnly} />}"));
   assert.match(page, /receipt\?\.express\s*\? \[expressDeliveryTime\(\)\]/);
-  assert.match(page, /if \(firstOpening\([^{]*\{[^}]*forgetSavedCart\(\);\s*clearCart\(\)/);
+  assert.match(page, /if \(firstOpening\([^{]*\{[^}]*forgetSavedCart\(\(\) => window\.localStorage\);\s*clearCart\(\)/);
 });

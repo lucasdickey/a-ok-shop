@@ -86,7 +86,7 @@ export default function CartProvider({
   // Start from the cart saved on this device, if the browser keeps one (app/lib/saved-cart.ts)
   useEffect(() => {
     setMounted(true);
-    const restored = readSavedCart();
+    const restored = readSavedCart(() => window.localStorage);
     if (restored.length > 0) setCart(restored);
     // Back from Stripe's checkout (app/lib/cart-open.ts): show the cart again, and tidy the address.
     const { open, search } = takeCartOpenParam(window.location.search);
@@ -99,7 +99,7 @@ export default function CartProvider({
   // Save the cart when it changes
   useEffect(() => {
     if (mounted) {
-      saveCart(cart);
+      saveCart(cart, () => window.localStorage);
     }
   }, [cart, mounted]);
 

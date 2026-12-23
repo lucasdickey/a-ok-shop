@@ -81,11 +81,11 @@ const OPENED_ORDERS_KEPT = 20;
  * A browser that refuses to store data, or whose store is full, can't remember, so each opening counts as
  * the first: better an emptied cart than one that still holds what was just paid for.
  */
-export function firstOpening(orderId: string, storage: Pick<Storage, "getItem" | "setItem"> | null): boolean {
+export function firstOpening(orderId: string, storage: () => Pick<Storage, "getItem" | "setItem"> | null): boolean {
   try {
-    const opened = (storage?.getItem(OPENED_ORDERS_KEY) ?? "").split(" ").filter(Boolean);
+    const opened = (storage()?.getItem(OPENED_ORDERS_KEY) ?? "").split(" ").filter(Boolean);
     if (opened.includes(orderId)) return false;
-    storage?.setItem(OPENED_ORDERS_KEY, [...opened, orderId].slice(-OPENED_ORDERS_KEPT).join(" "));
+    storage()?.setItem(OPENED_ORDERS_KEY, [...opened, orderId].slice(-OPENED_ORDERS_KEPT).join(" "));
   } catch {
     // Not remembered.
   }

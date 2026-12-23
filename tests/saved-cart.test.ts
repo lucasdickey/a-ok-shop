@@ -26,15 +26,15 @@ const refuse = () => {
 
 test("a browser that stores data gets its cart back, and an unreadable copy is thrown away", () => {
   const storage = memoryStorage();
-  assert.deepEqual(readSavedCart(storage), []);
-  saveCart([TEE], storage);
-  assert.deepEqual(readSavedCart(storage), [TEE]);
-  forgetSavedCart(storage);
+  assert.deepEqual(readSavedCart(() => storage), []);
+  saveCart([TEE], () => storage);
+  assert.deepEqual(readSavedCart(() => storage), [TEE]);
+  forgetSavedCart(() => storage);
   assert.equal(storage.getItem("cart"), null);
   // "null" is readable JSON but no cart, and would break every page as one.
   for (const bad of ["null", "{}", "7"]) {
     storage.setItem("cart", bad);
-    assert.deepEqual(readSavedCart(storage), [], bad);
+    assert.deepEqual(readSavedCart(() => storage), [], bad);
     assert.equal(storage.getItem("cart"), null, bad);
   }
 });
@@ -49,28 +49,26 @@ test("a store that refuses everything, only some calls, or isn't there leaves an
     "refuses removal": { ...memoryStorage(), getItem: () => "null", removeItem: refuse },
   };
   for (const [name, storage] of Object.entries(stores)) {
-    assert.deepEqual(readSavedCart(storage), [], name);
-    assert.doesNotThrow(() => saveCart([TEE], storage), name);
-    assert.doesNotThrow(() => forgetSavedCart(storage), name);
+    assert.deepEqual(readSavedCart(() => storage), [], name);
+    assert.doesNotThrow(() => saveCart([TEE], () => storage), name);
+    assert.doesNotThrow(() => forgetSavedCart(() => storage), name);
     // The thank-you page: it opens, and the paid cart is emptied.
-    assert.equal(firstOpening("order1", storage), true, name);
+    assert.equal(firstOpening("order1", () => storage), true, name);
   }
 });
 
-test("a window whose storage can't even be reached is no error either", (t) => {
-  const globals = globalThis as { window?: unknown };
-  const before = globals.window;
-  t.after(() => {
-    globals.window = before;
-  });
-  globals.window = Object.defineProperty({}, "localStorage", { get: refuse });
-  assert.deepEqual(readSavedCart(), []);
-  assert.doesNotThrow(() => saveCart([TEE]));
-  assert.doesNotThrow(() => forgetSavedCart());
+test("a store that can't even be named, as with cookies blocked, is no error either", () => {
+  assert.deepEqual(readSavedCart(refuse), []);
+  assert.doesNotThrow(() => saveCart([TEE], refuse));
+  assert.doesNotThrow(() => forgetSavedCart(refuse));
+  assert.equal(firstOpening("order1", refuse), true);
 });
 
-test("no page or component touches localStorage except through a guard", () => {
+test("pages and components name localStorage only to hand it to a guard", () => {
   const files = readdirSync("app", { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".tsx"));
   assert.ok(files.length > 50);
-  for (const file of files) assert.doesNotMatch(readFileSync(`app/${file}`, "utf8"), /\blocalStorage\b/, file);
+  for (const file of files) {
+    const text = readFileSync(`app/${file}`, "utf8").replaceAll("() => window.localStorage", "");
+    assert.doesNotMatch(text, /\blocalStorage\b/, file);
+  }
 });

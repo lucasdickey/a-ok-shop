@@ -38,7 +38,7 @@ function MonthlyDealsSuccessContent() {
   useEffect(() => {
     if (sessionId) {
       // Clear the cart after successful checkout
-      forgetSavedCart();
+      forgetSavedCart(() => window.localStorage);
       // The post or ad that brought this order has its credit; a later order on this device starts afresh.
       forgetLastingSourceTag();
       // The order's summary. The reference goes in the body, so it stays out of request logs.
