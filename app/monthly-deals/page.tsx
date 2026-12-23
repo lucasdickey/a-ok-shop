@@ -97,16 +97,17 @@ export default function MonthlyDealsPage() {
       {/* Compact Header */}
       <div className="text-center mb-6">
         <h1 className="text-4xl md:text-5xl font-bebas-neue text-dark mb-2">
-          MONTHLY DEALS
+          THE HOODIE DEAL
         </h1>
         <p className="text-lg text-gray-600 max-w-xl mx-auto mb-4">
           One hoodie. Marked down. Same ape.
         </p>
         {/* Inline Deal Banner. It names no month: this page is built ahead of time, so a typed or
-            computed month goes stale, as a typed one did for over a year.
+            computed month goes stale, as a typed one did for over a year. Nor does the page call
+            the deal monthly, as the hoodie doesn't change.
             tests/monthly-deal-no-month.test.ts keeps it that way. */}
         <div className="bg-gradient-to-r from-red-600 to-red-700 text-white rounded-lg py-3 px-6 inline-block">
-          <span className="font-bebas-neue text-lg mr-2">THIS MONTH&apos;S DEAL:</span>
+          <span className="font-bebas-neue text-lg mr-2">THE DEAL:</span>
           <span className="text-base">Save ${savings.toFixed(2)} ({savingsPercent}% off)</span>
         </div>
       </div>

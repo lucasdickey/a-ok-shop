@@ -99,5 +99,5 @@ function listColors(colors: readonly string[]): string {
  * The deal page's search title and description (app/monthly-deals/layout.tsx), built from the deal itself.
  * No price comparison: the page stays out of the sitemap (app/sitemap.ts), and its search text doesn't push a discount.
  */
-export const MONTHLY_DEAL_TITLE = `Monthly deal: ${monthlyDealName()} · A-OK`;
+export const MONTHLY_DEAL_TITLE = `The deal: ${monthlyDealName()} · A-OK`;
 export const MONTHLY_DEAL_DESCRIPTION = `The A-OK ${monthlyDealName()}. In ${listColors(MONTHLY_DEAL.colors)}.`;

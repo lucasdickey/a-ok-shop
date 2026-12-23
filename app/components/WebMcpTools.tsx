@@ -359,7 +359,7 @@ export default function WebMcpTools() {
           const { cart, subtotal, closeCart } = live.current.cartApi;
           if (cart.length === 0) return { error: "The cart is empty." };
           if (live.current.pathname?.startsWith("/monthly-deals")) {
-            return { error: "Monthly deals use their own checkout button on this page." };
+            return { error: "The hoodie deal uses its own checkout button on this page." };
           }
           // Read the flag as the server does, so "true" never opens a real checkout.
           const dryRun = isDryRun(dry_run);
