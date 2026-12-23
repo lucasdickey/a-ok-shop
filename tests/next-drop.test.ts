@@ -56,11 +56,10 @@ const colorsOnSale = (item: (typeof DROP)[number]) =>
   Object.entries(item.colors).filter(([, printfulColor]) => colorOnSale(item.blank, printfulColor)).map(([shop]) => shop);
 
 /**
- * Colours shown in a model photo from the design tool (a-ok-print-files merch/<run>/mockups/), byte for byte apart from
- * its AI-made mark. Only a photo that matches the print file is used: Refusal's other photos print the shield as a thick
- * grey ring, and Distilled's leave out the cream panel behind the pipe, so those colours keep their drawn mockups.
+ * Colours shown in a realistic picture of the garment on its own, with the print file's own art on it. The others keep
+ * their drawn mockups.
  */
-const MODEL_PHOTOS = new Set(["a-ok-refusal-tee Green"]);
+const REALISTIC_PICTURES = new Set(["a-ok-refusal-tee Green"]);
 const TEE = ["XS", "S", "M", "L", "XL", "2XL"];
 const HOODIE = ["S", "M", "L", "XL", "2XL"];
 
@@ -219,13 +218,13 @@ describe("next drop: Refusal, Distilled, Backprop and Bubble", () => {
         }
       });
 
-      it("shows a picture of every colour on sale: a model photo where one matches the print, else a drawn mockup", () => {
+      it("shows a picture of every colour on sale: a realistic one where there is one, else a drawn mockup", () => {
         const colors = colorsOnSale(item);
         assert.deepEqual(product!.images.edges.map((e) => e.node.color), colors);
         for (const { node } of product!.images.edges) {
           assert.ok(existsSync(path.join(root, "public", node.url)), node.url);
-          const expected = MODEL_PHOTOS.has(`${item.handle} ${node.color}`)
-            ? new RegExp(`^${node.color} ${product!.title}, worn by a model$`)
+          const expected = REALISTIC_PICTURES.has(`${item.handle} ${node.color}`)
+            ? new RegExp(`^${node.color} ${product!.title}, on its own$`)
             : /^Drawn mockup of the .+, not a photo$/;
           assert.match(node.altText ?? "", expected);
           const bytes = readFileSync(path.join(root, "public", node.url));
@@ -233,13 +232,13 @@ describe("next drop: Refusal, Distilled, Backprop and Bubble", () => {
         }
       });
 
-      it("is in Google's feed in every size on sale of each colour shown in a model photo, and no other colour", () => {
-        const withModelPhoto = (color?: string) => MODEL_PHOTOS.has(`${item.handle} ${color}`);
-        const expected = googleFeedItems([product!], { drawnMockups: true }).filter((feedItem) => withModelPhoto(feedItem.color));
+      it("is in Google's feed in every size on sale of each colour shown in a realistic picture, and no other colour", () => {
+        const realistic = (color?: string) => REALISTIC_PICTURES.has(`${item.handle} ${color}`);
+        const expected = googleFeedItems([product!], { drawnMockups: true }).filter((feedItem) => realistic(feedItem.color));
         const listed = googleFeedItems([product!]);
         assert.deepEqual(listed, expected);
         for (const feedItem of listed) {
-          assert.ok(feedItem.imageLink.endsWith(`/images/products/${item.handle}-${feedItem.color!.toLowerCase()}.webp`), feedItem.id);
+          assert.ok(feedItem.imageLink.endsWith(`/images/products/${item.handle}-${feedItem.color!.toLowerCase()}-alone.webp`), feedItem.id);
         }
       });
     });

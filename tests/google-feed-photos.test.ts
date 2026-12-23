@@ -70,7 +70,7 @@ const record: GoogleFeedPhotoRecord = savedRecord;
 
 test("no photo Google's feed sends carries the drawn-mockup stamp, whatever its alt text", async () => {
   const photos = googleFeedPhotoPaths();
-  assert.ok(photos.length >= 178, `${photos.length} photos, the 178 left on 23 Dec 2026, when a tee with five went off sale, or more`);
+  assert.ok(photos.length >= 183, `${photos.length} photos, the 183 of 17 Dec 2026 or more`);
   const stamped: string[] = [];
   for (const photo of photos) if (await hasStamp(photoFile(photo))) stamped.push(photo);
   assert.deepEqual(stamped, [], "a stamped picture needs a real photo before its colour goes to Google");
@@ -137,10 +137,10 @@ test("in Google's XML, a replaced photo has a new address and every other photo 
     if (record.replaced.includes(url.pathname)) assert.equal(url.search, `?v=${version}`, link);
     else assert.equal(url.search, "", link);
   }
-  // The Refusal tee's Green photo, a stamped drawn mockup until 15 Dec 2026, is one.
-  const green = links.filter((link) => link.includes("/images/products/a-ok-refusal-tee-green.webp"));
-  assert.ok(green.length >= 6, "each Refusal Green size shows its photo");
-  for (const link of green) assert.match(link, /\?v=[0-9a-f]{12}$/);
+  // The All Angles tee's White photo, replaced on 13-14 Dec 2026, is one.
+  const white = links.filter((link) => link.includes("/images/products/a-ok-all-angles-tee-white-front.webp"));
+  assert.ok(white.length >= 5, `${white.length} All Angles White sizes show its photo`);
+  for (const link of white) assert.match(link, /\?v=[0-9a-f]{12}$/);
 });
 
 test("the white Key Rotation tee's photo, stuck at Google under its first new address, goes with a second one", () => {

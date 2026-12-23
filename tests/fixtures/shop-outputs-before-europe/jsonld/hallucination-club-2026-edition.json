@@ -5,9 +5,9 @@
   "description": "The models got agents, tools, memory, browsers, reasoning, and computer access. They did not get certainty. An updated Hallucination Club graphic for the agentic era, featuring the A-OK ape and our new Club Receipt treatment. Same hallucinations. New ideas.",
   "url": "https://a-ok.ai/products/hallucination-club-2026-edition",
   "image": [
-    "https://a-ok.ai/images/products/hallucination-club-2026-edition-2.webp",
-    "https://a-ok.ai/images/products/hallucination-club-2026-edition-1.webp",
-    "https://a-ok.ai/images/products/hallucination-club-2026-edition-0.webp",
+    "https://a-ok.ai/images/products/hallucination-club-2026-edition-navy-alone.webp",
+    "https://a-ok.ai/images/products/hallucination-club-2026-edition-green-alone.webp",
+    "https://a-ok.ai/images/products/hallucination-club-2026-edition-oat-alone.webp",
     "https://a-ok.ai/images/products/hallucination-club-2026-edition-3.webp"
   ],
   "brand": {
@@ -26,7 +26,7 @@
       "inProductGroupWithID": "8940000000004",
       "name": "Hallucination Club v1.0 — 2026 Edition (Navy, XS)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-2026-edition-2.webp"
+        "https://a-ok.ai/images/products/hallucination-club-2026-edition-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "XS",
@@ -173,7 +173,7 @@
       "inProductGroupWithID": "8940000000004",
       "name": "Hallucination Club v1.0 — 2026 Edition (Navy, S)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-2026-edition-2.webp"
+        "https://a-ok.ai/images/products/hallucination-club-2026-edition-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "S",
@@ -320,7 +320,7 @@
       "inProductGroupWithID": "8940000000004",
       "name": "Hallucination Club v1.0 — 2026 Edition (Navy, M)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-2026-edition-2.webp"
+        "https://a-ok.ai/images/products/hallucination-club-2026-edition-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "M",
@@ -467,7 +467,7 @@
       "inProductGroupWithID": "8940000000004",
       "name": "Hallucination Club v1.0 — 2026 Edition (Navy, L)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-2026-edition-2.webp"
+        "https://a-ok.ai/images/products/hallucination-club-2026-edition-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "L",
@@ -614,7 +614,7 @@
       "inProductGroupWithID": "8940000000004",
       "name": "Hallucination Club v1.0 — 2026 Edition (Navy, XL)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-2026-edition-2.webp"
+        "https://a-ok.ai/images/products/hallucination-club-2026-edition-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "XL",
@@ -761,7 +761,7 @@
       "inProductGroupWithID": "8940000000004",
       "name": "Hallucination Club v1.0 — 2026 Edition (Navy, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-2026-edition-2.webp"
+        "https://a-ok.ai/images/products/hallucination-club-2026-edition-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "2XL",
@@ -908,7 +908,7 @@
       "inProductGroupWithID": "8940000000004",
       "name": "Hallucination Club v1.0 — 2026 Edition (Green, XS)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-2026-edition-1.webp"
+        "https://a-ok.ai/images/products/hallucination-club-2026-edition-green-alone.webp"
       ],
       "color": "Green",
       "size": "XS",
@@ -1055,7 +1055,7 @@
       "inProductGroupWithID": "8940000000004",
       "name": "Hallucination Club v1.0 — 2026 Edition (Green, S)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-2026-edition-1.webp"
+        "https://a-ok.ai/images/products/hallucination-club-2026-edition-green-alone.webp"
       ],
       "color": "Green",
       "size": "S",
@@ -1202,7 +1202,7 @@
       "inProductGroupWithID": "8940000000004",
       "name": "Hallucination Club v1.0 — 2026 Edition (Green, M)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-2026-edition-1.webp"
+        "https://a-ok.ai/images/products/hallucination-club-2026-edition-green-alone.webp"
       ],
       "color": "Green",
       "size": "M",
@@ -1349,7 +1349,7 @@
       "inProductGroupWithID": "8940000000004",
       "name": "Hallucination Club v1.0 — 2026 Edition (Green, L)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-2026-edition-1.webp"
+        "https://a-ok.ai/images/products/hallucination-club-2026-edition-green-alone.webp"
       ],
       "color": "Green",
       "size": "L",
@@ -1496,7 +1496,7 @@
       "inProductGroupWithID": "8940000000004",
       "name": "Hallucination Club v1.0 — 2026 Edition (Green, XL)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-2026-edition-1.webp"
+        "https://a-ok.ai/images/products/hallucination-club-2026-edition-green-alone.webp"
       ],
       "color": "Green",
       "size": "XL",
@@ -1643,7 +1643,7 @@
       "inProductGroupWithID": "8940000000004",
       "name": "Hallucination Club v1.0 — 2026 Edition (Green, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-2026-edition-1.webp"
+        "https://a-ok.ai/images/products/hallucination-club-2026-edition-green-alone.webp"
       ],
       "color": "Green",
       "size": "2XL",
@@ -1790,7 +1790,7 @@
       "inProductGroupWithID": "8940000000004",
       "name": "Hallucination Club v1.0 — 2026 Edition (Oat, S)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-2026-edition-0.webp"
+        "https://a-ok.ai/images/products/hallucination-club-2026-edition-oat-alone.webp"
       ],
       "color": "Oat",
       "size": "S",
@@ -1897,7 +1897,7 @@
       "inProductGroupWithID": "8940000000004",
       "name": "Hallucination Club v1.0 — 2026 Edition (Oat, M)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-2026-edition-0.webp"
+        "https://a-ok.ai/images/products/hallucination-club-2026-edition-oat-alone.webp"
       ],
       "color": "Oat",
       "size": "M",
@@ -2004,7 +2004,7 @@
       "inProductGroupWithID": "8940000000004",
       "name": "Hallucination Club v1.0 — 2026 Edition (Oat, L)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-2026-edition-0.webp"
+        "https://a-ok.ai/images/products/hallucination-club-2026-edition-oat-alone.webp"
       ],
       "color": "Oat",
       "size": "L",
@@ -2111,7 +2111,7 @@
       "inProductGroupWithID": "8940000000004",
       "name": "Hallucination Club v1.0 — 2026 Edition (Oat, XL)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-2026-edition-0.webp"
+        "https://a-ok.ai/images/products/hallucination-club-2026-edition-oat-alone.webp"
       ],
       "color": "Oat",
       "size": "XL",
@@ -2218,7 +2218,7 @@
       "inProductGroupWithID": "8940000000004",
       "name": "Hallucination Club v1.0 — 2026 Edition (Oat, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-2026-edition-0.webp"
+        "https://a-ok.ai/images/products/hallucination-club-2026-edition-oat-alone.webp"
       ],
       "color": "Oat",
       "size": "2XL",

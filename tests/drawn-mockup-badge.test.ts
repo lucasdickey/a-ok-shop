@@ -27,8 +27,8 @@ test("a stamped drawing gets no second label, and a photo gets none", () => {
   assert.ok(stamped && isDrawnMockup(stamped), "the Red Refusal tee is a stamped drawing");
   assert.equal(needsDrawnMockupBadge(stamped), false);
 
-  const photo = photos.find((p) => p.url === "/images/products/a-ok-refusal-tee-green.webp");
-  assert.ok(photo && !isDrawnMockup(photo), "the Green Refusal tee is a model photo");
+  const photo = photos.find((p) => p.url === "/images/products/a-ok-refusal-tee-green-alone.webp");
+  assert.ok(photo && !isDrawnMockup(photo), "the Green Refusal tee is not a drawing");
   assert.equal(needsDrawnMockupBadge(photo), false);
 
   for (const p of photos.filter((p) => !isDrawnMockup(p))) assert.equal(needsDrawnMockupBadge(p), false, p.url);

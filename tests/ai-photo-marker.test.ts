@@ -16,6 +16,9 @@ import { copyPath, jpegCopy } from "../scripts/make-feed-photos";
  *   lists each as "<colour> <title>, worn by a model" (all-over prints: "… on a model") on a product whose print files
  *   are a design-tool run's (merch/<date>…). On 15 Dec 2026 each such photo in the feed was byte for byte a model photo
  *   in a-ok-print-files' merch/<run>/mockups/. Pictures the shop drew from print files say "Drawn mockup … not a photo".
+ * - The garment on its own: the catalog says "<colour> <title>, on its own". A "-alone.webp" picture is an AI-made empty
+ *   garment with the real print laid on it, so it carries the mark for a composite; one `chaos print` has GPT-6-Astra
+ *   draw whole carries the mark for an AI-made picture.
  * - AI_EDITED_PHOTOS below: photos an image model changed, each with the record that says so.
  * Older photos (Printful renders, recoloured photos, photos from before the design tool) have no such record and stay
  * unmarked; a photo found to be AI-made goes in the list with its record.
@@ -32,10 +35,12 @@ const catalog = JSON.parse(fs.readFileSync("product-catalog.json", "utf8")) as {
 const fromDesignTool = (product: CatalogNode) =>
   Object.values(product.printful?.files ?? {}).some((file) => /^merch\/\d{4}-\d\d-\d\d/.test(file));
 const MODEL_PHOTO = /, (worn by a model|[^,]* on a model)$/;
+const ON_ITS_OWN = /, on its own(:|$)/;
 
 /** The mark each catalog photo should carry, by URL, or null. */
 function expectedMark(product: CatalogNode, image: CatalogImage): string | null {
   if (AI_EDITED_PHOTOS[image.url]) return AI_EDITED;
+  if (ON_ITS_OWN.test(image.altText ?? "")) return image.url.endsWith("-alone.webp") ? AI_EDITED : AI_GENERATED;
   return fromDesignTool(product) && MODEL_PHOTO.test(image.altText ?? "") ? AI_GENERATED : null;
 }
 
@@ -53,7 +58,7 @@ const photoFile = (url: string) => `public${url}`;
 test("every photo in the Google feed an image model made carries the mark, and no other photo does", () => {
   assert.equal(expected.size, feedPhotos.size, "every feed photo is a catalog photo");
   const marked = [...expected.values()].filter(Boolean).length;
-  assert.ok(marked >= 134, `the feed's ${marked} AI-made photos are at least the 134 left on 23 Dec 2026, when a tee with five went off sale`);
+  assert.ok(marked >= 138, `the feed's ${marked} AI-made photos include the 138 of 15 Dec 2026`);
   const wrong = [...expected]
     .map(([url, mark]) => ({ url, mark, found: digitalSourceType(fs.readFileSync(photoFile(url))) }))
     .filter(({ mark, found }) => found !== mark)
