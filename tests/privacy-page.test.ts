@@ -68,6 +68,9 @@ test("whatever the shop keeps in the browser is a kind the page lists", () => {
   const cart = readFileSync(path.join(root, "app/lib/saved-cart.ts"), "utf8");
   assert.match(cart, /slice\(-12\);\s*tab\(\)\?\.setItem\(CHECKOUT_KEY, JSON\.stringify\(\{ order, shirts: lines\.map\(shirt\) \}\)\);/);
   assert.match(words, /Until you close the tab: [^<]* what you last took to checkout, with the last characters of its reference/);
+  // PostHog numbers the tab too (its sessionid.js), unless its settings turn its storage off or into memory alone.
+  assert.doesNotMatch(readFileSync(path.join(root, "app/lib/analytics.ts"), "utf8"), /persistence/);
+  assert.match(words, /Until you close the tab: [^<]* PostHog&apos;s number for the tab,/);
 });
 
 test("the page says how long a gift card checkout keeps an IP address, and that Stripe keeps the card's code and value", () => {

@@ -199,7 +199,8 @@ export default function PrivacyPolicy() {
             </li>
             <li>
               Until you close the tab: the color and size you last picked, the country your connection seems to be
-              in, the tag above, and what you last took to checkout, with the last characters of its reference
+              in, the tag above, PostHog&apos;s number for the tab, and what you last took to checkout, with the last
+              characters of its reference
             </li>
           </ul>
           <p className="mb-4">What you can do about it:</p>
