@@ -8,6 +8,7 @@ import OrderPicks from "@/app/components/OrderPicks";
 import { deliveryTime } from "@/app/lib/delivery-time";
 import { SHIPPED_EMAIL_STEP, receiptEmailStep } from "@/app/lib/order-receipt";
 import type { ShippingCountry } from "@/app/lib/shipping";
+import { forgetSavedCart } from "@/app/lib/saved-cart";
 import { forgetLastingSourceTag } from "@/app/lib/source-tag";
 import { SITE_CONTACT_EMAIL } from "@/app/lib/site-jsonld";
 
@@ -37,7 +38,7 @@ function MonthlyDealsSuccessContent() {
   useEffect(() => {
     if (sessionId) {
       // Clear the cart after successful checkout
-      localStorage.removeItem('cart');
+      forgetSavedCart();
       // The post or ad that brought this order has its credit; a later order on this device starts afresh.
       forgetLastingSourceTag();
       // The order's summary. The reference goes in the body, so it stays out of request logs.

@@ -194,5 +194,5 @@ test("both thank-you pages promise only the emails that are sent, and tick nothi
   assert.ok(page.includes("setReceipt(found.receipt)"));
   assert.ok(page.includes("{receipt && <Receipt receipt={receipt} downloadsOnly={downloadsOnly} />}"));
   assert.match(page, /receipt\?\.express\s*\? \[expressDeliveryTime\(\)\]/);
-  assert.match(page, /if \(firstOpening\([^{]*\{[^}]*localStorage\.removeItem\('cart'\);\s*clearCart\(\)/);
+  assert.match(page, /if \(firstOpening\([^{]*\{[^}]*forgetSavedCart\(\);\s*clearCart\(\)/);
 });

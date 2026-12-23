@@ -78,11 +78,17 @@ const OPENED_ORDERS_KEPT = 20;
 /**
  * True the first time this device opens an order's thank-you page, and remembers it. That is when the cart
  * is emptied: buyers come back to look up what they ordered, and that mustn't empty a cart filled since.
+ * A browser that refuses to store data, or whose store is full, can't remember, so each opening counts as
+ * the first: better an emptied cart than one that still holds what was just paid for.
  */
-export function firstOpening(orderId: string, storage: Pick<Storage, "getItem" | "setItem">): boolean {
-  const opened = (storage.getItem(OPENED_ORDERS_KEY) ?? "").split(" ").filter(Boolean);
-  if (opened.includes(orderId)) return false;
-  storage.setItem(OPENED_ORDERS_KEY, [...opened, orderId].slice(-OPENED_ORDERS_KEPT).join(" "));
+export function firstOpening(orderId: string, storage: Pick<Storage, "getItem" | "setItem"> | null): boolean {
+  try {
+    const opened = (storage?.getItem(OPENED_ORDERS_KEY) ?? "").split(" ").filter(Boolean);
+    if (opened.includes(orderId)) return false;
+    storage?.setItem(OPENED_ORDERS_KEY, [...opened, orderId].slice(-OPENED_ORDERS_KEPT).join(" "));
+  } catch {
+    // Not remembered.
+  }
   return true;
 }
 
