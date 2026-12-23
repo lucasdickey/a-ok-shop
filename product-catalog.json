@@ -4024,7 +4024,7 @@
           },
           "stripeProductId": "prod_TPh6N8EHkrD8nx",
           "swatches": {
-            "Beige": "#e7d3b3",
+            "Beige": "#c5b9ac",
             "White": "#efefef",
             "Gray": "#9c9c9e",
             "Navy": "#17263c"
@@ -6132,6 +6132,16 @@
             "edges": [
               {
                 "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000029",
+                  "url": "/images/products/a-ok-all-angles-tee-yellow-front.webp",
+                  "altText": "Yellow A-OK All Angles Tee — full front view",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Yellow"
+                }
+              },
+              {
+                "node": {
                   "id": "gid://a-ok/ProductImage/89500000000028",
                   "url": "/images/products/a-ok-all-angles-tee-yellow-front.webp",
                   "altText": "Yellow A-OK All Angles Tee — chest artwork close-up",
@@ -6139,16 +6149,6 @@
                   "height": 1402,
                   "color": "Yellow",
                   "presentation": "chest-detail"
-                }
-              },
-              {
-                "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000029",
-                  "url": "/images/products/a-ok-all-angles-tee-yellow-front.webp",
-                  "altText": "Yellow A-OK All Angles Tee — full front view",
-                  "width": 1122,
-                  "height": 1402,
-                  "color": "Yellow"
                 }
               },
               {
@@ -40197,6 +40197,16 @@
               },
               {
                 "node": {
+                  "id": "gid://a-ok/ProductImage/89500000001205",
+                  "url": "/images/products/a-ok-off-by-one-tee-black-chest.webp",
+                  "altText": "Drawn mockup of the Black A-OK Off By One Tee's print, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
                   "id": "gid://a-ok/ProductImage/89500000001203",
                   "url": "/images/products/a-ok-off-by-one-tee-white-print-close-up.webp",
                   "altText": "Drawn mockup of the White A-OK Off By One Tee's print up close, not a photo: the bare-headed first ape over OFF BY ONE, then apes in A-OK caps",
@@ -40213,17 +40223,6 @@
                   "width": 1122,
                   "height": 1402,
                   "color": "Black"
-                }
-              },
-              {
-                "node": {
-                  "id": "gid://a-ok/ProductImage/89500000001205",
-                  "url": "/images/products/a-ok-off-by-one-tee-black-chest.webp",
-                  "altText": "Drawn mockup of the Black A-OK Off By One Tee's print, not a photo",
-                  "width": 1122,
-                  "height": 1402,
-                  "color": "Black",
-                  "presentation": "opens-page"
                 }
               }
             ]

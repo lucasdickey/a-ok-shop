@@ -11,7 +11,7 @@ import { checkoutImages } from "@/app/lib/store-checkout";
 
 /*
  * What a stranger meets on the page an ad opens. The Off By One tee's print is a thin band, about 84 px wide on a
- * phone in the whole-shirt drawing, so its page opens on the ad's own crop; everywhere else keeps the whole shirt.
+ * phone in the whole-shirt drawing, so the ad's own crop comes right after the whole shirt, which opens the page.
  */
 
 const CHEST = "/images/products/a-ok-off-by-one-tee-black-chest.webp";
@@ -19,10 +19,10 @@ const WHOLE = "/images/products/a-ok-off-by-one-tee-black.webp";
 const tee = getProductByHandle("a-ok-off-by-one-tee")!;
 const photos = tee.images.edges.map(({ node }) => node);
 
-test("the Off By One page opens on the ad's crop in Black, and still on the whole shirt in White", () => {
+test("the Off By One page opens on the whole shirt in both colours, with the ad's crop next in Black", () => {
   const ordered = productPagePhotoOrder(photos);
   assert.equal(ordered.length, photos.length);
-  assert.equal(ordered.find((photo) => photo.color === "Black")?.url, CHEST);
+  assert.deepEqual(ordered.filter((photo) => photo.color === "Black").slice(0, 2).map((photo) => photo.url), [WHOLE, CHEST]);
   assert.equal(ordered[0].url, photos[0].url);
   assert.equal(ordered[0].color, "White");
 });
@@ -41,9 +41,8 @@ test("tiles, the cart, checkout, picks and the share card keep the picture they 
   assert.equal(productCardFacts(tee).photo, photos[0].url);
 });
 
-test("every other product's page keeps the catalog's order", () => {
+test("every product's page keeps the catalog's order", () => {
   for (const product of getAllProducts()) {
-    if (product.handle === tee.handle) continue;
     const list = product.images.edges.map(({ node }) => node);
     assert.deepEqual(productPagePhotoOrder(list), list, product.handle);
   }
