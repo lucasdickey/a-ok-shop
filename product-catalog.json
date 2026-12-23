@@ -38914,6 +38914,17 @@
                   "height": 1402,
                   "color": "Black"
                 }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000001205",
+                  "url": "/images/products/a-ok-off-by-one-tee-black-chest.webp",
+                  "altText": "Drawn mockup of the Black A-OK Off By One Tee's print, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black",
+                  "presentation": "opens-page"
+                }
               }
             ]
           },

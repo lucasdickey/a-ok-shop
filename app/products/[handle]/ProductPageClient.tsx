@@ -22,6 +22,7 @@ import { choiceStorage, saveChoice, savedChoice, searchWithChoice } from '@/app/
 import { withDetailsHeading } from '@/app/lib/description-heading';
 import { returnsLines } from '@/app/lib/returns';
 import { AGENT_ONLY_NOTICE, isAgentOnly } from '@/app/lib/agent-only';
+import { CONTACT_PATH, SITE_LEGAL_NAME } from '@/app/lib/site-jsonld';
 
 type ProductImage = {
   url: string;
@@ -29,7 +30,7 @@ type ProductImage = {
   width?: number;
   height?: number;
   color?: string;
-  presentation?: 'chest-detail';
+  presentation?: 'chest-detail' | 'opens-page';
   /** What the caption adds for a photo an image model made (aiPhotoCaption, app/lib/press.ts); null for any other. */
   aiCaption?: string | null;
   /** What the caption adds for a photo that shows the print clearly too wide (app/lib/print-size-note.ts); null for any other. */
@@ -341,7 +342,7 @@ export function ProductDetails({
       <h1 className="display-heading mt-4 text-[clamp(48px,6vw,84px)]">{product.title}</h1>
 
       <div className="mt-6 flex items-baseline justify-between gap-4 border-y-2 border-dashed border-dark py-4">
-        <span className="micro">Price, before the good decisions</span>
+        <span className="micro">Price</span>
         <p className="text-3xl font-bold">${price.toFixed(2)}</p>
       </div>
       {/* A download (shipsNothing, app/lib/shipping.ts) ships nothing: no countries, shipping price or
@@ -495,6 +496,13 @@ export function ProductDetails({
             unavailable={!selectedVariant}
           />
         )}
+        {/* Who sells it: the company's name is otherwise only in the page's last lines. */}
+        <p className="mt-3 text-xs text-dark-light" data-testid="seller-line">
+          Sold by {SITE_LEGAL_NAME}, doing business as A-OK.{' '}
+          <Link href={CONTACT_PATH} className="underline underline-offset-4">
+            Contact us
+          </Link>
+        </p>
       </div>
 
       <div className="receipt-slip mt-10">
