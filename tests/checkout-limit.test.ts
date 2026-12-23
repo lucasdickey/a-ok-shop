@@ -227,6 +227,9 @@ test("the shopper reads the wait as it is, and is told to change the cart only w
     checkoutProblem(new Error("Choose a size for the Sovereign Tee.")),
     "Choose a size for the Sovereign Tee. Please update your cart and try again."
   );
+  // An item taken off sale (priceStoreCart, app/lib/store-checkout.ts): what to do is said once.
+  const retired = "Multithreaded Tee is no longer available. Remove it from your cart.";
+  assert.equal(checkoutProblem(new Error(retired)), retired);
   const general = "There was an error processing your order. Please try again.";
   for (const error of [new Error("Failed to create checkout session"), new Error(""), new TypeError("Failed to fetch"), "?"]) {
     assert.equal(checkoutProblem(error), general);

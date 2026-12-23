@@ -20,7 +20,7 @@ import { CART_TAB_STOPS, cartTabTarget } from '@/app/lib/cart-focus';
 import { cartSuggestion, type SuggestionState } from '@/app/lib/cart-suggestion';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyItem, usOnlyNote } from '@/app/lib/us-only';
-import { MONTHLY_DEAL_HANDLE, cartLineHandle } from '@/app/lib/monthly-deal';
+import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE, cartLineHandle } from '@/app/lib/monthly-deal';
 import {
   EUROPE,
   europeNote,
@@ -410,6 +410,10 @@ export default function CartDrawer() {
                       )}
                       {item.color && <span>Color: {item.color}</span>}
                     </div>
+                    {/* As on the deal's page: every photo of it shows one colour. */}
+                    {cartLineHandle(item) === MONTHLY_DEAL_HANDLE && item.color !== MONTHLY_DEAL.photoColor && (
+                      <p className="mt-0.5 text-[11px] text-dark-light">Shown in {MONTHLY_DEAL.photoColor}.</p>
+                    )}
                     <div className="mt-2 flex items-center justify-between">
                       <div className="flex items-center border-2 border-dark bg-club-paper font-mono">
                         <button

@@ -7,7 +7,7 @@ export function checkoutProblem(error: unknown): string {
   if (!reason || reason === "Failed to create checkout session") {
     return "There was an error processing your order. Please try again.";
   }
-  // A reason that already says to try again needs no change to the cart.
-  if (/try again\.$/i.test(reason)) return reason;
+  // A reason that already says what to do, to try again or what to take out, is whole as it is.
+  if (/(try again|from your cart)\.$/i.test(reason)) return reason;
   return `${reason.replace(/\.$/, "")}. Please update your cart and try again.`;
 }

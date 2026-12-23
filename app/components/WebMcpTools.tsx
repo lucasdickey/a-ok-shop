@@ -12,7 +12,7 @@ import { SHIPPING_COUNTRIES, cartShipsNothing } from "@/app/lib/shipping";
 import { cartLineHandle } from "@/app/lib/monthly-deal";
 import { chooseSize } from "@/app/lib/sizes";
 import { getSourceTag } from "@/app/lib/source-tag";
-import { isUsOnly, usOnlySizes } from "@/app/lib/us-only";
+import { cartShippingCountries, isUsOnly, usOnlyPlace, usOnlySizes } from "@/app/lib/us-only";
 import { europeCountriesFor, europeNames, openEuropeCountries } from "@/app/lib/europe";
 
 /*
@@ -102,7 +102,10 @@ function cartView({ cart, subtotal, setSaving }: Pick<ReturnType<typeof useCart>
   // begin_checkout has no express, so the total is with standard shipping, as checkout charges it (app/lib/free-shipping.ts).
   // A cart of downloads alone pays none (app/lib/shipping.ts, cartShipsNothing).
   const totals = cartTotal(toCents(subtotal), cartShipsNothing(cart.map((item) => cartLineHandle(item))) ? 0 : undefined);
-  const shippingNote = `The total is what checkout charges with standard shipping to the US or Canada: ${formatCents(FLAT_SHIPPING_CENTS)}, free on orders from ${formatCents(FREE_SHIPPING_THRESHOLD_CENTS)}. A promotion code, if the shopper has one, is entered on Stripe's page.`;
+  // One US-only line keeps the whole order to US addresses, as the drawer says and checkout applies.
+  const countries = cartShippingCountries(cart.map((item) => ({ handle: cartLineHandle(item), color: item.color, size: item.size })));
+  const place = countries.includes("CA") ? "the US or Canada" : usOnlyPlace();
+  const shippingNote = `The total is what checkout charges with standard shipping to ${place}: ${formatCents(FLAT_SHIPPING_CENTS)}, free on orders from ${formatCents(FREE_SHIPPING_THRESHOLD_CENTS)}. A promotion code, if the shopper has one, is entered on Stripe's page.`;
   return {
     items,
     item_count: cart.reduce((n, item) => n + item.quantity, 0),
