@@ -72,7 +72,7 @@ Our products are designed for AI enthusiasts, tech professionals, and anyone who
 
 ### Prerequisites
 
-- Node.js 18.x or later
+- Node.js 22.18 or later
 - (Optional) A Stripe account for checkout and real discount codes
 
 ### Installation
@@ -80,7 +80,7 @@ Our products are designed for AI enthusiasts, tech professionals, and anyone who
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/yourusername/a-ok-shop.git
+git clone https://github.com/lucasdickey/a-ok-shop.git
 cd a-ok-shop
 ```
 
@@ -161,9 +161,9 @@ Each round of Run, Human, Run! starts by asking `/api/discount/ticket` for a sig
 - **Without Stripe**: Generates mock discount codes for testing
 - **With Stripe**: Creates a real single-use 25% Stripe promotion code, valid for 30 days, that shoppers enter at checkout
 
-## Agentic Commerce Protocol (ACP) Integration
+## Hosted Checkout for Agents
 
-The storefront now exposes a draft implementation of the Agentic Commerce Protocol to support agent-to-merchant interactions over HTTP, using Stripe's hosted checkout page for payment. All endpoints live under `/api/acp/*` and share the existing `STRIPE_SECRET_KEY` configuration. Product metadata is served directly from the bundled `product-catalog.json` snapshot.
+The storefront takes orders from agents over HTTP through its own draft checkout, using Stripe's hosted checkout page for payment. It is not the published Agentic Commerce Protocol (ACP) flow; "ACP" stays in the addresses and fields that agents already use. All endpoints live under `/api/acp/*` and share the existing `STRIPE_SECRET_KEY` configuration. Product metadata is served directly from the bundled `product-catalog.json` snapshot.
 
 | Endpoint | Method | Description |
 | --- | --- | --- |
@@ -171,7 +171,7 @@ The storefront now exposes a draft implementation of the Agentic Commerce Protoc
 | `/api/acp/checkout` | `POST` | Creates a Stripe Checkout Session from ACP cart items (variant ID, quantity, size and color) and returns the hosted checkout URL, where the shopper enters shipping and payment. With `"dry_run": true` it returns a quote and creates nothing. |
 | `/api/acp/webhook` | `POST` | Mirrors the existing Stripe webhook handler for ACP checkout lifecycle events. |
 
-All POST endpoints accept an optional `Idempotency-Key` header which is forwarded to Stripe to guarantee safe retries.
+`POST /api/acp/checkout` accepts an optional `Idempotency-Key` header, passed to Stripe as the checkout session's idempotency key: the same request with the same key returns the same session (Stripe keeps keys for at least 24 hours). It is ignored with `dry_run`. The machine-payment purchase (`/api/mpp/purchase`) ignores the header; a retry with the same payment request is charged once.
 
 ### CORS Configuration
 
@@ -323,4 +323,4 @@ Open `/design-concepts/27-club-receipt.html` for the Hallucination Club × Recei
 
 ## Chaos Monkeys
 
-New A-OK apes, most days. Each morning this Mac drafts about six with Claude and GPT-6-Astra, using the Claude Code and Codex logins already on it: no API keys, no CI. One draft riffs on the day's [Zingers](https://zingers.dev) story. A person picks two or three to publish, and each shipped monkey appears on the homepage ("Latest drop") and at `/chaos-monkeys`. The site reads `app/data/chaos-monkeys.json` and rejects a malformed entry at build time. Setup, commands, and safety notes are in [scripts/chaos-monkeys/README.md](scripts/chaos-monkeys/README.md).
+A series of A-OK apes. Most mornings a Mac drafts about six with Claude and GPT-6-Astra, using the Claude Code and Codex logins already on it: no API keys, no CI. With `--zingers`, one draft riffs on the day's [Zingers](https://zingers.dev) story. A person approves each one before it is published, and each shipped monkey appears on the homepage ("Latest drop") and at `/chaos-monkeys`. Claude picked most of the shop's newest shirts. The site reads `app/data/chaos-monkeys.json` and rejects a malformed entry at build time. Setup, commands, and safety notes are in [scripts/chaos-monkeys/README.md](scripts/chaos-monkeys/README.md).

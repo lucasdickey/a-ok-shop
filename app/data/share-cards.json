@@ -41,7 +41,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-ape-in-the-middle-tee-white.webp",
-      "photoHash": "622f834f4528258a",
+      "photoHash": "f9d812babfb4b1ca",
       "sizes": "S–2XL"
     },
     "a-ok-auto-compact-tee": {
@@ -63,7 +63,7 @@
       "line": "Little Operator",
       "price": "$30",
       "photo": "/images/products/a-ok-baby-ape-little-operator-0.webp",
-      "photoHash": "da1a571703cb47d5",
+      "photoHash": "6f816b2edd8a94f4",
       "sizes": "S–2XL"
     },
     "a-ok-backprop-tee": {
@@ -74,7 +74,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-backprop-tee-white.webp",
-      "photoHash": "8f99e8ff3d8134bb",
+      "photoHash": "915c3b7da2a5c3f3",
       "sizes": "S–2XL"
     },
     "a-ok-black-box-tee": {
@@ -139,7 +139,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-cron-job-tee-white.webp",
-      "photoHash": "d32cc207810985ec",
+      "photoHash": "98d49ba5b4028f00",
       "sizes": "S–2XL"
     },
     "a-ok-data-augmentation-tee": {
@@ -160,7 +160,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-deep-learning-tee-red.webp",
-      "photoHash": "27dc7fbff427966e",
+      "photoHash": "0f805e0eadc7d472",
       "sizes": "XS–2XL"
     },
     "a-ok-deepfake-hoodie": {
@@ -193,7 +193,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-distilled-tee-red.webp",
-      "photoHash": "bbe46058301e0d29",
+      "photoHash": "dd789277616ad973",
       "sizes": "XS–2XL"
     },
     "a-ok-drag-and-drop-tee": {
@@ -270,7 +270,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-fine-tuning-tee-red.webp",
-      "photoHash": "faba1a334c67f228",
+      "photoHash": "66ee6720b1d11f28",
       "sizes": "XS–2XL"
     },
     "a-ok-flops-tee": {
@@ -281,7 +281,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-flops-tee-red.webp",
-      "photoHash": "abbaf676f40a5f0c",
+      "photoHash": "eb040cd8e18974ab",
       "sizes": "XS–2XL"
     },
     "a-ok-for-america": {
@@ -303,7 +303,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-full-pads-tee-red.webp",
-      "photoHash": "863d24a50894b128",
+      "photoHash": "3040c5cd36e88498",
       "sizes": "XS–2XL"
     },
     "a-ok-fuzzy-spectrum-sweatshirt": {
@@ -345,7 +345,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-insert-token-tee-red.webp",
-      "photoHash": "5b29e800a74b0efe",
+      "photoHash": "8099b1d42ee00cda",
       "sizes": "XS–2XL"
     },
     "a-ok-key-rotation-tee": {
@@ -367,7 +367,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-knowledge-graph-tee-red.webp",
-      "photoHash": "b6eb41008106c1ac",
+      "photoHash": "39a3c06492cb029d",
       "sizes": "XS–2XL"
     },
     "a-ok-local-minimum-tee": {
@@ -378,7 +378,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-local-minimum-tee-red.webp",
-      "photoHash": "1837946edb07072c",
+      "photoHash": "2c200b96fd491507",
       "sizes": "XS–2XL"
     },
     "a-ok-long-context-tee": {
@@ -422,7 +422,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-mechanical-tee-red.webp",
-      "photoHash": "17ece3908f57d173",
+      "photoHash": "8d41f28923e69031",
       "sizes": "XS–2XL"
     },
     "a-ok-multithreaded-hoodie": {
@@ -453,7 +453,18 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-neural-net-tee-yellow.webp",
-      "photoHash": "1e174da0cc31db7e",
+      "photoHash": "e9da359e5ca8d607",
+      "sizes": "S–2XL"
+    },
+    "a-ok-off-by-one-tee": {
+      "file": "/images/share/a-ok-off-by-one-tee.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Off By One",
+      "line": "",
+      "price": "$30",
+      "photo": "/images/products/a-ok-off-by-one-tee-white.webp",
+      "photoHash": "76462cc8d9765155",
       "sizes": "S–2XL"
     },
     "a-ok-operator-turnaround-hoodie": {
@@ -495,7 +506,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-pinned-tee-red.webp",
-      "photoHash": "735326fb24d665fa",
+      "photoHash": "a227427046f9ea74",
       "sizes": "XS–2XL"
     },
     "a-ok-recursive-monk-tee": {
@@ -506,7 +517,7 @@
       "line": "",
       "price": "$75",
       "photo": "/images/products/a-ok-recursive-monk-tee-0.png",
-      "photoHash": "ffe96faa27ff16e9",
+      "photoHash": "127276f881fa44ba",
       "sizes": "S–2XL"
     },
     "a-ok-refusal-tee": {
@@ -550,7 +561,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-scaled-up-tee-red.webp",
-      "photoHash": "872cabea4c366099",
+      "photoHash": "01393dc0e5b1573e",
       "sizes": "XS–2XL"
     },
     "a-ok-self-replicating-tee": {
@@ -594,7 +605,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-sharded-tee-red.webp",
-      "photoHash": "7da3f0523eae5f22",
+      "photoHash": "e77ef1a85079120d",
       "sizes": "XS–2XL"
     },
     "a-ok-similarity-search-tee": {
@@ -605,7 +616,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-similarity-search-tee-yellow.webp",
-      "photoHash": "5a277ac5b7bbb128",
+      "photoHash": "117afdd9bc657631",
       "sizes": "S–2XL"
     },
     "a-ok-singularity-tee": {
@@ -638,7 +649,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-temperature-zero-tee-black.webp",
-      "photoHash": "0d5c712992a43d64",
+      "photoHash": "25fef966ae507eab",
       "sizes": "XS–2XL"
     },
     "a-ok-the-typewriter": {
@@ -660,7 +671,7 @@
       "line": "Exploded View",
       "price": "$30",
       "photo": "/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp",
-      "photoHash": "6c58a593e2ddb0ac",
+      "photoHash": "4b07c14ca2c937bf",
       "sizes": "XS–2XL"
     },
     "a-ok-virtual-machine-tee": {
@@ -682,7 +693,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-voice-mode-tee-red.webp",
-      "photoHash": "3a2437c88b2c639f",
+      "photoHash": "bf5aff7dc54e336f",
       "sizes": "XS–2XL"
     },
     "a-ok-world-model-tee": {
@@ -693,7 +704,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-world-model-tee-red.webp",
-      "photoHash": "9ebfa423a9cfbd3c",
+      "photoHash": "1d73602bc2d76bc9",
       "sizes": "XS–2XL"
     },
     "ape-ocalypse-drip-dress-for-the-unknown": {
@@ -786,7 +797,7 @@
     "ai-researcher-shirts": {
       "file": "/images/share/ai-researcher-shirts.jpg",
       "photo": "/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp",
-      "photoHash": "6c58a593e2ddb0ac",
+      "photoHash": "4b07c14ca2c937bf",
       "kind": "AI researcher t-shirts",
       "name": "AI researcher shirts",
       "line": "Transformers, scale, what's inside.",
@@ -846,7 +857,7 @@
     "llm-shirts": {
       "file": "/images/share/llm-shirts.jpg",
       "photo": "/images/products/a-ok-temperature-zero-tee-black.webp",
-      "photoHash": "0d5c712992a43d64",
+      "photoHash": "25fef966ae507eab",
       "kind": "LLM shirts",
       "name": "LLM shirts",
       "line": "Tees about how language models work and fail.",
@@ -861,7 +872,7 @@
     "machine-learning-shirts": {
       "file": "/images/share/machine-learning-shirts.jpg",
       "photo": "/images/products/a-ok-local-minimum-tee-black.webp",
-      "photoHash": "4e0f3581b224f383",
+      "photoHash": "eb4f82c0e76efd62",
       "kind": "Machine learning t-shirts",
       "name": "ML shirts",
       "line": "Layers, loss curves, drift.",
@@ -876,7 +887,7 @@
     "software-engineer-shirts": {
       "file": "/images/share/software-engineer-shirts.jpg",
       "photo": "/images/products/a-ok-serverless-tee-black.webp",
-      "photoHash": "8eab60186c28af20",
+      "photoHash": "79e4f360b191c315",
       "kind": "Software engineer t-shirts",
       "name": "Engineer shirts",
       "line": "Servers, keys, pinned versions.",

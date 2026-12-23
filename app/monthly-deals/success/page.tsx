@@ -4,9 +4,12 @@ import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
+import { useCart } from "@/app/components/cart/CartProvider";
 import OrderPicks from "@/app/components/OrderPicks";
 import { deliveryTime } from "@/app/lib/delivery-time";
+import { SHIPPED_EMAIL_STEP, firstOpening, receiptEmailStep } from "@/app/lib/order-receipt";
 import type { ShippingCountry } from "@/app/lib/shipping";
+import { forgetSavedCart } from "@/app/lib/saved-cart";
 import { forgetLastingSourceTag } from "@/app/lib/source-tag";
 import { SITE_CONTACT_EMAIL } from "@/app/lib/site-jsonld";
 
@@ -29,16 +32,21 @@ const money = (amount: number) => `$${(amount / 100).toFixed(2)}`;
 function MonthlyDealsSuccessContent() {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id");
+  const { clearCart } = useCart();
   const [sessionData, setSessionData] = useState<OrderSummary | null>(null);
   const [tooManyLookups, setTooManyLookups] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (sessionId) {
-      // Clear the cart after successful checkout
-      localStorage.removeItem('cart');
-      // The post or ad that brought this order has its credit; a later order on this device starts afresh.
-      forgetLastingSourceTag();
+      if (firstOpening(sessionId.slice(-12), () => window.localStorage)) {
+        // Clear the cart, as the shop's thank-you page does: the saved one, and the one on the page, which would
+        // save itself again. All of it is paid for: the deal's checkout charges for everything in the cart.
+        forgetSavedCart(() => window.localStorage);
+        clearCart();
+        // The post or ad that brought this order has its credit; a later order on this device starts afresh.
+        forgetLastingSourceTag();
+      }
       // The order's summary. The reference goes in the body, so it stays out of request logs.
       fetch("/api/monthly-deals/checkout-session", {
         method: "POST",
@@ -57,7 +65,7 @@ function MonthlyDealsSuccessContent() {
     } else {
       setLoading(false);
     }
-  }, [sessionId]);
+  }, [sessionId, clearCart]);
 
   if (loading) {
     return (
@@ -178,9 +186,9 @@ function MonthlyDealsSuccessContent() {
           <h3 className="font-bebas-neue text-lg mb-3 text-yellow-800">WHAT&apos;S NEXT?</h3>
           <div className="text-left space-y-2 text-yellow-700">
             <p>✓ Your order has been confirmed and payment processed</p>
-            <p>✓ You&apos;ll receive an email confirmation shortly</p>
-            <p>✓ Your item is made to order. {deliveryTime(sessionData.placingDays, sessionData.shipsTo)}</p>
-            <p>✓ You&apos;ll receive tracking information once shipped</p>
+            {receiptEmailStep(sessionData.amountTotal) && <p>→ {receiptEmailStep(sessionData.amountTotal)}</p>}
+            <p>→ Your item is made to order. {deliveryTime(sessionData.placingDays, sessionData.shipsTo)}</p>
+            <p>→ {SHIPPED_EMAIL_STEP}</p>
           </div>
         </div>
 

@@ -9,6 +9,7 @@ import { planPrintfulOrder, type FulfilmentOrder, type PrintfulSettings } from "
 import { setKindOf } from "@/app/lib/sets-server";
 import { getClothingSizes, sizesOnSale } from "@/app/lib/sizes";
 import { priceStoreCart, quoteStoreCheckout } from "@/app/lib/store-checkout";
+import { teePrint } from "@/app/lib/tee-print";
 import { isUsOnly } from "@/app/lib/us-only";
 
 /*
@@ -151,7 +152,8 @@ describe("January drop: Cron Job and Ape in the Middle tees", () => {
               const file = sent.files![0];
               assert.ok("url" in file, `${color} / ${size} sends its print file as a link`);
               assert.equal(file.type, "front");
-              assert.equal(new URL(file.url).searchParams.get("path"), item.file);
+              assert.equal(new URL(file.url).searchParams.get("path"), teePrint(item.file)?.path);
+              assert.deepEqual(file.position, teePrint(item.file)?.position);
               assert.equal(plan.request.recipient.country_code, country);
             }
           }

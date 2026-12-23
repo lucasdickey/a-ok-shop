@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import Stripe from "stripe";
 import { NextRequest } from "next/server";
 import { errorForLog, maskEmails } from "../app/lib/log-safe";
+import { paidAtStripe, standInPayment } from "./support/good-payment";
 
 // A buyer whose details must never reach the server logs.
 const BUYER = {
@@ -76,6 +77,7 @@ describe("Stripe webhook logs", () => {
 
   beforeEach(() => {
     process.env.STRIPE_SECRET_KEY = "sk_test_log_privacy";
+    standInPayment();
     process.env.STRIPE_WEBHOOK_SECRET = WEBHOOK_SECRET;
     process.env.RESEND_API_KEY = "re_test_log_privacy";
     process.env.ORDER_NOTIFICATION_EMAIL = "owner@example.com";
@@ -128,7 +130,7 @@ describe("Stripe webhook logs", () => {
       object: "event",
       type: "payment_intent.succeeded",
       created: Math.floor(Date.now() / 1000),
-      data: { object: paymentIntent },
+      data: { object: paidAtStripe(paymentIntent) },
     });
     const signature = Stripe.webhooks.generateTestHeaderString({ payload, secret: WEBHOOK_SECRET });
     return new NextRequest("https://a-ok.ai/api/stripe/webhook", {
@@ -167,6 +169,22 @@ describe("Stripe webhook logs", () => {
     // The owner alert fails too, so Stripe is asked to retry.
     assert.equal(status, 500);
     assert.ok(lines.some((line) => line.includes("Confirmation email not sent") && line.includes("[email]")), lines.join("\n"));
+    assertNoBuyerDetails(lines);
+  });
+
+  it("fails the run, naming the setting, when the owner's address setting holds no address", async () => {
+    const { POST } = await import("../app/api/stripe/webhook/route");
+    process.env.ORDER_NOTIFICATION_EMAIL = " , ";
+    let status = 0;
+    const lines = await captureLogs(async () => {
+      status = (await POST(agentPaymentEvent())).status;
+    });
+
+    // Stripe retries a failed run, so the owner's email goes out once the setting is fixed.
+    assert.equal(status, 500);
+    assert.equal(emails.length, 1, "only the buyer's confirmation is sent");
+    assert.equal(emails[0].to, BUYER.email);
+    assert.ok(lines.some((line) => line.includes("Owner order email not sent: ORDER_NOTIFICATION_EMAIL must be set")), lines.join("\n"));
     assertNoBuyerDetails(lines);
   });
 });

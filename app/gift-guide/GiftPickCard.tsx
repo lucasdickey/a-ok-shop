@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 import type { CardProduct } from '@/app/lib/card-product';
 import ProductCard from '@/app/components/product/ProductCard';
 import ProductLink from '@/app/components/product/ProductLink';
+import { CanadaSizesNote } from '@/app/components/ShippingNotice';
 import { useCart } from '@/app/components/cart/CartProvider';
 import { cartLineFor, lineInputs, quickAddOptions } from '@/app/lib/cart-line';
 import { rememberSourceTagIfNone } from '@/app/lib/source-tag';
@@ -28,6 +29,13 @@ export default function GiftPickCard({
 }) {
   const { cart, addToCart } = useCart();
   const options = useMemo(() => quickAddOptions(product), [product]);
+  const soldSizes = useMemo(
+    () => ({
+      handle: product.handle,
+      sizesByColor: options ? Object.fromEntries(options.colors.map((c) => [c, options.sizesIn(c)])) : {},
+    }),
+    [product.handle, options]
+  );
   const [color, setColor] = useState<string | null>(options?.startColor ?? null);
   const [size, setSize] = useState('');
   const [message, setMessage] = useState('');
@@ -138,9 +146,13 @@ export default function GiftPickCard({
           Add
         </button>
       </div>
-      <p id={`${id}-status`} role="status" className="mt-1 min-h-[1.25rem] text-sm font-semibold text-primary">
-        {shownMessage}
-      </p>
+      {/* One row: a note for visitors in Canada on sizes that don't all ship there, then the status line. */}
+      <div>
+        <CanadaSizesNote product={soldSizes} className="mt-2 text-xs text-dark-light" />
+        <p id={`${id}-status`} role="status" className="mt-1 min-h-[1.25rem] text-sm font-semibold text-primary">
+          {shownMessage}
+        </p>
+      </div>
       <ProductLink handle={product.handle} color={color} className="text-link text-sm">
         {options.colors.length === 1 && color ? `In ${color}. ` : ''}Size chart and details
       </ProductLink>

@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { track } from '@/app/lib/analytics';
+import { readSavedCart, saveCart } from '@/app/lib/saved-cart';
 import { withHandles } from '@/app/lib/goes-with-card';
 import type { CartOfferTag } from '@/app/lib/cap-offer';
 import { afterAdd, takeCartOpenParam } from '@/app/lib/cart-open';
@@ -82,32 +83,23 @@ export default function CartProvider({
   // Whether this page visit has added anything yet: its first add opens the cart.
   const hasAdded = useRef(false);
 
-  // Initialize cart from localStorage
+  // Start from the cart saved on this device, if the browser keeps one (app/lib/saved-cart.ts)
   useEffect(() => {
     setMounted(true);
-    const storedCart = localStorage.getItem('cart');
-    let restored: CartItem[] = [];
-    if (storedCart) {
-      try {
-        restored = JSON.parse(storedCart);
-        setCart(restored);
-      } catch (error) {
-        console.error('Failed to parse cart from localStorage:', error);
-        localStorage.removeItem('cart');
-      }
-    }
+    const restored = readSavedCart(() => window.localStorage);
+    if (restored.length > 0) setCart(restored);
     // Back from Stripe's checkout (app/lib/cart-open.ts): show the cart again, and tidy the address.
     const { open, search } = takeCartOpenParam(window.location.search);
     if (open) {
       window.history.replaceState(window.history.state, '', `${window.location.pathname}${search}${window.location.hash}`);
-      if (Array.isArray(restored) && restored.length > 0) setIsOpen(true);
+      if (restored.length > 0) setIsOpen(true);
     }
   }, []);
 
-  // Update localStorage when cart changes
+  // Save the cart when it changes
   useEffect(() => {
     if (mounted) {
-      localStorage.setItem('cart', JSON.stringify(cart));
+      saveCart(cart, () => window.localStorage);
     }
   }, [cart, mounted]);
 
@@ -201,7 +193,8 @@ export default function CartProvider({
     setCart((prevCart) => withHandles(prevCart, handles));
   }, []);
 
-  const clearCart = () => setCart([]);
+  // Stable too, for the thank-you page's effect.
+  const clearCart = useCallback(() => setCart([]), []);
 
   const totalItems = cart.reduce((total, item) => total + item.quantity, 0);
   

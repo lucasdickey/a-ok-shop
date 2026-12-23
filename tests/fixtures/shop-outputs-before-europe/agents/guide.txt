@@ -2,20 +2,20 @@
 
 You're helping someone buy from A-OK (Apes On Keys): nerd streetwear about AI, made when it's ordered. Prices are in US dollars, and we ship to the US and Canada only.
 
-The person chooses and pays. You find, explain and open the checkout.
+The person chooses and pays. You find, explain and open the checkout. If you can only read pages, you can't open a checkout: say so in your first reply, and see "If you can only read pages" below.
 
 ## 1. Find a few options
 
-- Every product with its price: https://a-ok.ai/llms.txt
-- One product's colors, sizes, photos and variant IDs: add `.md` to its address, for example https://a-ok.ai/products/a-ok-shape-mismatch-tee.md
+- Every product with its price: https://a-ok.ai/llms.txt (pick from this list, then open only the three or four product pages you'll show)
+- One product's colors, sizes, pictures and variant IDs: add `.md` to its address, for example https://a-ok.ai/products/a-ok-ape-in-the-middle-tee.md
 - All of it as JSON: https://a-ok.ai/api/feed/products.json
 - One line per color and size on sale, in OpenAI's product feed format: https://a-ok.ai/api/feed/chatgpt.jsonl
 
-Show the person three or four designs, each with a photo link and the price. Each product's description explains its joke.
+Show the person three or four designs, each with a picture link and the price. Some pictures are drawings, not photos: when a picture's label on the product page says "Drawn mockup", tell the person. Each product's description explains its joke.
 
 ## 2. Ask, don't guess
 
-Ask for the color and the size. Each product page lists the sizes it comes in. Some pieces ship to US addresses only: the dry run below says so, and lists where the order can ship.
+Ask for the color and the size. Each product page lists the sizes it comes in. Some pieces ship to US addresses only: the dry run below says so, and lists where the order can ship. Size XS ships to Canada in Black only.
 
 ## 3. Check the total
 
@@ -37,10 +37,11 @@ Open https://a-ok.ai/products?src=agents (the tag in the address counts the orde
 
 ## If you can only read pages
 
-If you can't send the request above or use a browser, do steps 1 and 2, then give the person the product's web page with the tag, for example https://a-ok.ai/products/a-ok-shape-mismatch-tee?src=agents, and the color and size they chose. They check out there. Don't make up a checkout link: only the request in step 4 opens one.
+If you can't send the request above or use a browser, do steps 1 and 2, then give the person the product's web page with the tag, for example https://a-ok.ai/products/a-ok-ape-in-the-middle-tee?src=agents, and the color and size they chose. They check out there. Don't make up a checkout link: only the request in step 4 opens one.
 
 ## Tell the person before they pay
 
+- Two tees in one order (the same design or two different ones), or a tee and the cap, cost 10% less each, taken off at checkout: two $30.00 tees come to $54.00. It goes by pairs, so an item left over, like a third tee, keeps its full price.
 - Each piece is made for your order. We place it with our print partner within 1-2 business days.
 - From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included.
 - We ship to the US and Canada only, and a few pieces to US addresses only: their pages say so. Shipping is free from $50.00, and $9.99 below that.
@@ -49,5 +50,5 @@ If you can't send the request above or use a browser, do steps 1 and 2, then giv
 
 ## More
 
-- [OpenAPI description](https://a-ok.ai/.well-known/openapi.json) and [Agentic Commerce Protocol manifest](https://a-ok.ai/.well-known/acp.json)
+- [OpenAPI description](https://a-ok.ai/.well-known/openapi.json) and [checkout manifest](https://a-ok.ai/.well-known/acp.json)
 - The page for people: https://a-ok.ai/agents
