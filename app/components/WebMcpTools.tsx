@@ -6,6 +6,7 @@ import { MAX_QUANTITY_PER_ITEM, useCart, type CartItem } from "@/app/components/
 import { getPrintRequests, setPrintRequest } from "@/app/components/PrintRequestButton";
 import { getAnalyticsId } from "@/app/lib/analytics";
 import { cartOfferField } from "@/app/lib/cap-offer";
+import { noteCheckout } from "@/app/lib/saved-cart";
 import { isDryRun } from "@/app/lib/checkout-labels";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, cartTotal, formatCents, toCents } from "@/app/lib/free-shipping";
 import { SHIPPING_COUNTRIES, cartShipsNothing } from "@/app/lib/shipping";
@@ -389,6 +390,7 @@ export default function WebMcpTools() {
             }
             if (dryRun) return data;
             if (!data.url) return { error: "Checkout couldn't start. Try again." };
+            noteCheckout(data.url, cart, () => window.sessionStorage);
             closeCart();
             opening = true;
             const { url, reused: _reused, ...order } = data as { url: string; reused?: unknown } & Record<string, unknown>;

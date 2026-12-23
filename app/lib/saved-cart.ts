@@ -12,6 +12,33 @@ import type { CartItem } from "@/app/components/cart/CartProvider";
 export type DeviceStorage = () => Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
 
 const CART_KEY = "cart";
+const CHECKOUT_KEY = "a-ok-checkout";
+
+/** What checkout charges a line for (parseCartItems, app/lib/store-checkout.ts): each color is a variant of its own. */
+const shirt = (line: CartItem) => `${line.variantId}:${line.size ?? ""}`;
+
+/**
+ * Notes what the checkout at `url` was sent, so that paying takes out only that (sharedCart, paid). It is kept for
+ * the tab alone (sessionStorage), one checkout at a time, under the end of its id, as Stripe's address has it.
+ */
+export function noteCheckout(url: string, lines: CartItem[], tab: DeviceStorage): void {
+  try {
+    const order = url.split(/[?#]/)[0].slice(-12);
+    tab()?.setItem(CHECKOUT_KEY, JSON.stringify({ order, shirts: lines.map(shirt) }));
+  } catch {
+    // Not noted: paying empties the whole cart.
+  }
+}
+
+/** What this tab noted for the order, or null where it noted nothing or another checkout. */
+function notedShirts(order: string, tab: DeviceStorage): string[] | null {
+  try {
+    const noted = JSON.parse(tab()?.getItem(CHECKOUT_KEY) ?? "null");
+    return noted?.order === order && Array.isArray(noted.shirts) ? noted.shirts : null;
+  } catch {
+    return null;
+  }
+}
 
 /** The lines in a saved copy, or null where there is none or it holds something else. */
 function parseCart(raw: string | null): CartItem[] | null {
@@ -73,6 +100,19 @@ export function sharedCart(storage: DeviceStorage) {
   };
 
   /**
+   * Takes out what the order paid for, given the last 12 characters of its id, and returns what is left: a shirt
+   * added in another tab since. One that was in the order goes whole, however many there are now, and with no note
+   * of this very order everything goes: better an emptied cart than one that still holds what was just paid for.
+   */
+  const paid = (order: string, tab: DeviceStorage): CartItem[] => {
+    const shirts = notedShirts(order, tab);
+    const left = shirts ? catchUp().filter((line) => !shirts.includes(shirt(line))) : [];
+    // The saved copy goes first, in case the store refuses the new one.
+    forgetSavedCart(storage);
+    return change(() => left);
+  };
+
+  /**
    * Hands `show` the cart when another tab saves one ("storage"), and when this tab comes back into view or out of
    * the browser's Back ("visibilitychange", "pageshow"), since phones pause the tabs behind. Returns how to stop.
    */
@@ -88,10 +128,10 @@ export function sharedCart(storage: DeviceStorage) {
     };
   };
 
-  return { catchUp, change, watch };
+  return { catchUp, change, paid, watch };
 }
 
-/** Removes the saved copy, once its order is paid. */
+/** Removes the saved copy. */
 export function forgetSavedCart(storage: DeviceStorage): void {
   try {
     storage()?.removeItem(CART_KEY);

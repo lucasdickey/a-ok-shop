@@ -43,7 +43,8 @@ type CartContextType = {
   updateSize: (id: string, size: string) => void;
   /** Sets each line's product handle from the server's variant -> handle answer (lines saved without one). */
   fillHandles: (handles: Readonly<Record<string, string>>) => void;
-  clearCart: () => void;
+  /** Empties the cart or, given the end of a paid order's id, takes out what that order held (app/lib/saved-cart.ts). */
+  clearCart: (paidOrder?: string) => void;
   totalItems: number;
   /** What checkout charges for the items, in dollars: the lines' prices less what sets take off. */
   subtotal: number;
@@ -190,7 +191,10 @@ export default function CartProvider({
   }, [setCart]);
 
   // Stable too, for the thank-you page's effect.
-  const clearCart = useCallback(() => setCart(() => []), [setCart]);
+  const clearCart = useCallback(
+    (paidOrder?: string) => showCart(paidOrder ? saved.paid(paidOrder, () => window.sessionStorage) : saved.change(() => [])),
+    [saved]
+  );
 
   const totalItems = cart.reduce((total, item) => total + item.quantity, 0);
   

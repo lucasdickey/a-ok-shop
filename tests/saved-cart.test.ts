@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import type { CartItem } from "@/app/components/cart/CartProvider";
 import { firstOpening } from "@/app/lib/order-receipt";
-import { forgetSavedCart, sharedCart, type DeviceStorage } from "@/app/lib/saved-cart";
+import { forgetSavedCart, noteCheckout, sharedCart, type DeviceStorage } from "@/app/lib/saved-cart";
 
 /*
  * The cart wraps every page, so a browser that refuses to store data must never stop it: before
@@ -67,7 +67,7 @@ test("a store that refuses everything, only some calls, or isn't there keeps the
     // The thank-you page: it opens, and the paid cart is emptied.
     assert.doesNotThrow(() => forgetSavedCart(storage), name);
     assert.equal(firstOpening("order1", storage), true, name);
-    assert.deepEqual(cart.change(() => []), [], name);
+    assert.deepEqual(cart.paid("order1", storage), [], name);
     assert.deepEqual(cart.catchUp(), [], name);
   }
 });
@@ -90,6 +90,7 @@ function browser() {
   const wins: EventTarget[] = [];
   const waiting: Array<() => void> = [];
   let saves = 0;
+  let orders = 0;
   /** Opens a tab. `asleep` tabs get no word from the others, as on a phone, until `wake`; `unread` ones haven't read the cart. */
   const open = ({ asleep = false, unread = false } = {}) => {
     const win = new EventTarget();
@@ -106,15 +107,22 @@ function browser() {
       removeItem: (key: string) => { const before = store.getItem(key); store.removeItem(key); tell(key, before); },
     });
     const cart = sharedCart(storage);
+    // Each tab has a sessionStorage of its own, which outlives the pages it shows.
+    const own = memoryStorage();
     const tab = {
       shown: unread ? [] : cart.catchUp(),
       change: (update: (cart: CartItem[]) => CartItem[]) => { tab.shown = cart.change(update); },
       wake: (event: "visibilitychange" | "pageshow") => (event === "pageshow" ? win : doc).dispatchEvent(new Event(event)),
+      /** Checkout, with the cart this tab shows: the order's number on Stripe's page. */
+      checkout: () => {
+        orders += 1;
+        const id = `cs_live_a1${String(orders).padStart(20, "0")}`;
+        noteCheckout(`https://checkout.stripe.com/c/pay/${id}#fidkdWxOYHwnPyd1blpxYHZxWjA0`, tab.shown, () => own);
+        return id.slice(-12);
+      },
       /** The thank-you page (app/checkout/success/page.tsx). */
       paid: (order: string) => {
-        if (!firstOpening(order, storage)) return;
-        forgetSavedCart(storage);
-        tab.change(() => []);
+        if (firstOpening(order, storage)) tab.shown = cart.paid(order, () => own);
       },
     };
     cart.watch(win, doc, (now) => { tab.shown = now; });
@@ -190,6 +198,120 @@ for (const unread of [true, false]) test(`paying in one tab empties the others, 
   assert.deepEqual([ids(paying), ids(other)], [["cap"], ["cap"]]);
 });
 
+/*
+ * Paying takes out only what was in the order. Until 23 December 2026 a shirt added in a second tab, while the
+ * payment page was open in the first, left the cart with the paid one.
+ */
+const HOODIE: CartItem = { id: "deal-m", title: "Deal hoodie - M", price: 55, quantity: 1, image: "/deal.webp", variantId: "deal-M-Black", size: "M", color: "Black" };
+/** A tab with the tee at Stripe, and a second tab open beside it. */
+function atPayment() {
+  const shop = browser();
+  const [paying, other] = [shop.open(), shop.open()];
+  paying.change(add(TEE));
+  shop.settle();
+  return { ...shop, paying, other, order: paying.checkout() };
+}
+
+test("a shirt added in another tab while the payment page is open stays, in every tab, and the paid one goes", () => {
+  const { open, settle, paying, other, order } = atPayment();
+  other.change(add(CAP));
+  settle();
+  paying.paid(order);
+  settle();
+  assert.deepEqual([ids(paying), ids(other), ids(open())], [["cap"], ["cap"], ["cap"]]);
+  // The thank-you page opened again, by Back or a bookmark, takes nothing more, even the same tee bought again.
+  other.change(add(TEE));
+  settle();
+  paying.paid(order);
+  settle();
+  assert.deepEqual([ids(paying), ids(other)], [["cap", "tee-l"], ["cap", "tee-l"]]);
+});
+
+test("a paid shirt goes whole when it was added again, or its number raised, while the payment page was open", () => {
+  const { settle, paying, other, order } = atPayment();
+  other.change((cart) => cart.map((item) => ({ ...item, quantity: 3 })));
+  // The same tee on a line of its own, as a size changed in the cart leaves it, and a size that wasn't in the order.
+  other.change(add({ ...TEE, id: "tee-old" }));
+  other.change(add({ ...TEE, id: "tee-m", size: "M" }));
+  settle();
+  paying.paid(order);
+  settle();
+  assert.deepEqual([ids(paying), ids(other)], [["tee-m"], ["tee-m"]]);
+});
+
+test("with two payment pages opened one after the other, paying either leaves nothing paid for", () => {
+  for (const pay of ["first", "second"]) {
+    const { settle, paying, other, order } = atPayment();
+    // Back to the shop: the tee goes, a cap comes, and Checkout again. Then the tee is added once more.
+    paying.change(() => [CAP]);
+    const second = paying.checkout();
+    settle();
+    other.change(add(TEE));
+    settle();
+    paying.paid(pay === "first" ? order : second);
+    settle();
+    // The tab's note is of the second: paying the first empties the cart.
+    assert.deepEqual([ids(paying), ids(other)], pay === "first" ? [[], []] : [["tee-l"], ["tee-l"]], pay);
+  }
+});
+
+test("two tabs that each have a payment page open take out their own order, and each only once", () => {
+  const { settle, paying, other, order } = atPayment();
+  other.change(() => [CAP]);
+  settle();
+  const cap = other.checkout();
+  other.change(() => [TEE, CAP, HOODIE]);
+  settle();
+  paying.paid(order);
+  settle();
+  assert.deepEqual([ids(paying), ids(other)], [["cap", "deal-m"], ["cap", "deal-m"]]);
+  other.paid(cap);
+  settle();
+  assert.deepEqual([ids(paying), ids(other)], [["deal-m"], ["deal-m"]]);
+});
+
+test("an order this tab has no note of empties the cart: paid in another tab, days later, or with a broken note", () => {
+  const { open, settle, paying, other, order } = atPayment();
+  other.change(add(CAP));
+  settle();
+  // The link opened in a tab that never saw the checkout.
+  open().paid(order);
+  settle();
+  assert.deepEqual([ids(paying), ids(other)], [[], []]);
+  const notes: DeviceStorage[] = [
+    () => null,
+    refuse,
+    ...["null", "{}", "7", "[oops", '{"order":"order1234567"}', '{"order":"order7654321","shirts":[]}'].map((note) => () => ({ ...memoryStorage(), getItem: () => note })),
+  ];
+  for (const note of notes) {
+    const storage = memoryStorage();
+    const cart = sharedCart(() => storage);
+    cart.change(add(TEE));
+    assert.doesNotThrow(() => noteCheckout("https://checkout.stripe.com/c/pay/order1234567", [TEE], note));
+    assert.deepEqual(cart.paid("order1234567", note), []);
+    assert.deepEqual(sharedCart(() => storage).catchUp(), []);
+  }
+});
+
+test("a full store never keeps a paid shirt: its old copy goes even if the new one is refused", () => {
+  const storage = memoryStorage();
+  const own = memoryStorage();
+  sharedCart(() => storage).change(() => [TEE, CAP]);
+  noteCheckout("https://checkout.stripe.com/c/pay/order1234567", [TEE], () => own);
+  const cart = sharedCart(() => ({ ...storage, setItem: refuse }));
+  assert.deepEqual(cart.paid("order1234567", () => own), [CAP]);
+  assert.equal(storage.getItem("cart"), null);
+});
+
+test("the cart's Checkout, the deal's included, and the agents' tool note what they sent before leaving for Stripe", () => {
+  const drawer = readFileSync("app/components/cart/CartDrawer.tsx", "utf8");
+  assert.match(drawer, /items: cart,[\s\S]*const \{ url \} = await response\.json\(\);\s*noteCheckout\(url, cart, \(\) => window\.sessionStorage\);[\s\S]*window\.location\.href = url;/);
+  const tools = readFileSync("app/components/WebMcpTools.tsx", "utf8");
+  assert.match(tools, /items: cart,[\s\S]*if \(dryRun\) return data;[\s\S]*noteCheckout\(data\.url, cart, \(\) => window\.sessionStorage\);[\s\S]*window\.location\.assign\(url\)/);
+  const provider = readFileSync("app/components/cart/CartProvider.tsx", "utf8");
+  assert.match(provider, /paidOrder \? saved\.paid\(paidOrder, \(\) => window\.sessionStorage\) : saved\.change\(\(\) => \[\]\)/);
+});
+
 test("a saved copy that goes missing or turns unreadable doesn't empty an open tab", () => {
   const storage = memoryStorage();
   const cart = sharedCart(() => storage);
@@ -207,8 +329,8 @@ test("the shop's cart is the shared one: every change goes through it, and it wa
   const provider = readFileSync("app/components/cart/CartProvider.tsx", "utf8");
   assert.match(provider, /const setCart = useCallback\(.*showCart\(saved\.change\(change\)\)/);
   assert.match(provider, /return saved\.watch\(window, document, showCart\);/);
-  // Nothing else sets the page's copy: its first reading, the changes and the watch.
-  assert.equal(provider.match(/\bshowCart\b/g)?.length, 4);
+  // Nothing else sets the page's copy: its first reading, the changes, a paid order and the watch.
+  assert.equal(provider.match(/\bshowCart\b/g)?.length, 5);
 });
 
 test("pages and components name localStorage only to hand it to a guard", () => {
