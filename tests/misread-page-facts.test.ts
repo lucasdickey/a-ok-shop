@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AI_GENERATED, digitalSourceType } from "@/scripts/chaos-monkeys/lib/ai-photo";
+import { AI_EDITED, AI_GENERATED, digitalSourceType } from "@/scripts/chaos-monkeys/lib/ai-photo";
 import { canadaSizesSentence, describeProduct } from "@/app/lib/agent-docs";
 import { getAllProducts } from "@/app/lib/catalog";
 import { addBusinessDays } from "@/app/lib/christmas-delivery";
@@ -73,9 +73,14 @@ test("a product page says a picture is AI-made, and its person not real, exactly
   for (const product of products) {
     for (const { node } of product.images.edges) {
       const caption = aiPhotoCaption(node);
-      // Only a picture an image model made whole: one it edited (Yellow All Angles) may still show a real person.
-      const marked = digitalSourceType(readFileSync(path.join(root, "public", node.url))) === AI_GENERATED;
+      // A picture an image model made whole, or an AI-made empty garment with the real print on it. Another it only
+      // edited (Yellow All Angles) isn't called AI-made: it may still show something real.
+      const mark = digitalSourceType(readFileSync(path.join(root, "public", node.url)));
+      const alone = /, on its own(:|$)/.test(node.altText ?? "");
+      const marked = mark === AI_GENERATED || (mark === AI_EDITED && node.url.endsWith("-alone.webp"));
       assert.equal(caption !== null, marked, `${product.handle}: ${node.url}`);
+      // A garment on its own has no person in it, so nothing is said about one.
+      if (marked) assert.equal(caption, alone ? "AI-made picture." : "AI-made picture. The person isn't real.", node.url);
       if (marked) made += 1;
       // Nothing is claimed about the photos whose origin no record states.
       if (PRESS_UNRECORDED_PHOTOS.has(node.url)) assert.equal(caption, null, node.url);

@@ -7,12 +7,12 @@ Each piece is printed or embroidered on demand when you order it. The six below 
 <table>
   <tr>
     <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-transformer-unit-exploded-view-tee"><img src="public/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp" width="200" alt="Black A-OK Transformer Unit — Exploded View Tee"></a><br><a href="https://a-ok.ai/products/a-ok-transformer-unit-exploded-view-tee">Transformer Unit — Exploded View Tee</a></td>
-    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-sovereign-tee"><img src="public/images/products/a-ok-sovereign-tee-yellow.webp" width="200" alt="Yellow A-OK Sovereign Tee"></a><br><a href="https://a-ok.ai/products/a-ok-sovereign-tee">Sovereign Tee</a></td>
-    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-full-pads-tee"><img src="public/images/products/a-ok-full-pads-tee-green.webp" width="200" alt="Green A-OK Full Pads Tee"></a><br><a href="https://a-ok.ai/products/a-ok-full-pads-tee">Full Pads Tee</a></td>
+    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-sovereign-tee"><img src="public/images/products/a-ok-sovereign-tee-yellow-alone.webp" width="200" alt="Yellow A-OK Sovereign Tee"></a><br><a href="https://a-ok.ai/products/a-ok-sovereign-tee">Sovereign Tee</a></td>
+    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-full-pads-tee"><img src="public/images/products/a-ok-full-pads-tee-green-alone.webp" width="200" alt="Green A-OK Full Pads Tee"></a><br><a href="https://a-ok.ai/products/a-ok-full-pads-tee">Full Pads Tee</a></td>
   </tr>
   <tr>
-    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-long-running-tee"><img src="public/images/products/a-ok-long-running-tee-red.webp" width="200" alt="Red A-OK Long-Running Tee"></a><br><a href="https://a-ok.ai/products/a-ok-long-running-tee">Long-Running Tee</a></td>
-    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-deepfake-hoodie"><img src="public/images/products/a-ok-deepfake-hoodie-black.webp" width="200" alt="Black A-OK Deepfake Hoodie"></a><br><a href="https://a-ok.ai/products/a-ok-deepfake-hoodie">Deepfake Hoodie</a></td>
+    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-long-running-tee"><img src="public/images/products/a-ok-long-running-tee-red-alone.webp" width="200" alt="Red A-OK Long-Running Tee"></a><br><a href="https://a-ok.ai/products/a-ok-long-running-tee">Long-Running Tee</a></td>
+    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-deepfake-hoodie"><img src="public/images/products/a-ok-deepfake-hoodie-black-alone.webp" width="200" alt="Black A-OK Deepfake Hoodie"></a><br><a href="https://a-ok.ai/products/a-ok-deepfake-hoodie">Deepfake Hoodie</a></td>
     <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-cap"><img src="public/images/products/a-ok-cap-ivory.webp" width="200" alt="Ivory A-OK Cap, a drawn mockup"></a><br><a href="https://a-ok.ai/products/a-ok-cap">A-OK Cap</a></td>
   </tr>
 </table>

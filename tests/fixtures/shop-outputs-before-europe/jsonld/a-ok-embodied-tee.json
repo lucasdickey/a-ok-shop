@@ -5,8 +5,8 @@
   "description": "A stunned ape sits in the glass dome where a riveted robot's head should be, working the levers as its brain. Embodied reasoning on a torn wheat-paste print, centred on the chest of a Bella + Canvas 3001 tee.",
   "url": "https://a-ok.ai/products/a-ok-embodied-tee",
   "image": [
-    "https://a-ok.ai/images/products/a-ok-embodied-tee-red.webp",
-    "https://a-ok.ai/images/products/a-ok-embodied-tee-black.webp"
+    "https://a-ok.ai/images/products/a-ok-embodied-tee-red-alone.webp",
+    "https://a-ok.ai/images/products/a-ok-embodied-tee-black-alone.webp"
   ],
   "brand": {
     "@type": "Brand",
@@ -24,7 +24,7 @@
       "inProductGroupWithID": "8940000000045",
       "name": "A-OK Embodied Tee (Red, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-embodied-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-embodied-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "XS",
@@ -171,7 +171,7 @@
       "inProductGroupWithID": "8940000000045",
       "name": "A-OK Embodied Tee (Red, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-embodied-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-embodied-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "S",
@@ -318,7 +318,7 @@
       "inProductGroupWithID": "8940000000045",
       "name": "A-OK Embodied Tee (Red, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-embodied-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-embodied-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "M",
@@ -465,7 +465,7 @@
       "inProductGroupWithID": "8940000000045",
       "name": "A-OK Embodied Tee (Red, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-embodied-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-embodied-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "L",
@@ -612,7 +612,7 @@
       "inProductGroupWithID": "8940000000045",
       "name": "A-OK Embodied Tee (Red, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-embodied-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-embodied-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "XL",
@@ -759,7 +759,7 @@
       "inProductGroupWithID": "8940000000045",
       "name": "A-OK Embodied Tee (Red, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-embodied-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-embodied-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "2XL",
@@ -906,7 +906,7 @@
       "inProductGroupWithID": "8940000000045",
       "name": "A-OK Embodied Tee (Black, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-embodied-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-embodied-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "XS",
@@ -1053,7 +1053,7 @@
       "inProductGroupWithID": "8940000000045",
       "name": "A-OK Embodied Tee (Black, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-embodied-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-embodied-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "S",
@@ -1200,7 +1200,7 @@
       "inProductGroupWithID": "8940000000045",
       "name": "A-OK Embodied Tee (Black, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-embodied-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-embodied-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "M",
@@ -1347,7 +1347,7 @@
       "inProductGroupWithID": "8940000000045",
       "name": "A-OK Embodied Tee (Black, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-embodied-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-embodied-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "L",
@@ -1494,7 +1494,7 @@
       "inProductGroupWithID": "8940000000045",
       "name": "A-OK Embodied Tee (Black, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-embodied-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-embodied-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "XL",
@@ -1641,7 +1641,7 @@
       "inProductGroupWithID": "8940000000045",
       "name": "A-OK Embodied Tee (Black, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-embodied-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-embodied-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "2XL",

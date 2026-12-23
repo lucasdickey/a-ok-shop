@@ -1,7 +1,7 @@
 /**
  * Merch: a kept draft becomes a tee, a hoodie, or both. Print files follow Printful's DTG guidelines (PNG, sRGB, a
  * transparent background, a 300 DPI canvas the size of the print area, and at least 150 DPI of real detail at print
- * size); mockups put each colour on a model; products go to Stripe and to the site's catalog.
+ * size); mockups show the garment on its own in each colour; products go to Stripe and to the site's catalog.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -89,7 +89,8 @@ export const ALL_OVER_COLOR = "All-over";
 /** The repeat: an 18-inch tile of 4 × 4 cells at Printful's 150 DPI for direct-to-fabric, and a 36 × 40 in swatch. */
 export const TILE = { inches: 18, cells: 4, dpi: 150, fabric: { width: 36, height: 40 } };
 
-export type AllOverPhoto = { view: "front" | "back"; image: string | null; web: string | null; score: number | null; note: string };
+/** `alone`: see Mockup. */
+export type AllOverPhoto = { view: "front" | "back"; image: string | null; web: string | null; score: number | null; note: string; alone?: true };
 
 export type AllOverProduct = {
   garment: GarmentKind;
@@ -110,17 +111,6 @@ export async function printfulAllOver(blank: AllOverBlank): Promise<(size: strin
   const { result } = (await response.json()) as { result: { variants: Array<{ id: number; size: string }> } };
   return (size) => result.variants.find((v) => v.size === size)?.id ?? null;
 }
-
-/** A different model for each colour, so a product's photos don't look like one shoot repeated. */
-export const MODELS: Record<ShopColor, string> = {
-  Red: "a woman in her late twenties with short natural curls",
-  Yellow: "a man in his thirties with a close-cropped beard and glasses",
-  Blue: "a woman in her forties with straight shoulder-length dark hair",
-  Green: "a man in his twenties with a shaved head",
-  Black: "a woman in her thirties with long braids",
-  White: "a man in his fifties with grey hair and light stubble",
-  Navy: "a person in their twenties with a short bleached crop",
-};
 
 /**
  * Whether a colour prints the light-ink art instead of the original, given the share of each version's inked area
@@ -181,6 +171,8 @@ export type Mockup = {
   /** The judge's check that the print survived: the art, the face, the colours, the words. */
   score: number | null;
   note: string;
+  /** Set when the photo was taken of the garment on its own. One without it is taken again, and never sold. */
+  alone?: true;
 };
 
 export type MerchProduct = {
@@ -333,7 +325,7 @@ export function idAllocator(catalog: Catalog): (kind: string) => string {
   };
 }
 
-/** The catalog entry for one product: its colours, the shop's sizes the blank comes in, a model photo per colour. */
+/** The catalog entry for one product: its colours, the shop's sizes the blank comes in, a photo of the garment on its own per colour. */
 export function catalogNode(options: {
   newId: (kind: string) => string;
   blank: { productType: string; price: number };
@@ -371,7 +363,7 @@ export function catalogNode(options: {
         node: {
           id: options.newId("ProductImage"),
           url: image.url,
-          altText: image.alt ?? `${image.color} ${copy.title}, worn by a model`,
+          altText: image.alt ?? `${image.color} ${copy.title}, on its own`,
           width: image.width,
           height: image.height,
           color: image.color,

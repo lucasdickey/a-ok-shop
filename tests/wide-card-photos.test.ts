@@ -140,7 +140,7 @@ test("every listed copy exists, and only wide photos have one up to 1920px", () 
 
 test("on phones a wide photo on a card loads a file at least as wide as it is drawn, or the widest there is", () => {
   const wide = local.filter((p) => p.width / p.height > CARD_BOX && photoCopyWidths(p.url).length > 0);
-  assert.ok(wide.some((p) => p.url.includes("hallucination-club-2026-edition")));
+  assert.ok(wide.some((p) => p.url.includes("a-ok-blueprint-sweatshirt")));
   for (const photo of wide) {
     const scale = coverScale(photo, CARD_BOX)!;
     const copies = photoCopyWidths(photo.url).map((w) => productPhotoLoader({ src: photo.url, width: w }));
@@ -230,7 +230,7 @@ function pageDrawn(fit: string, photo: Photo, screen: { width: number; dpr: numb
 
 test("on phones a wide product page photo cropped to fill its box loads a file at least as wide as it is drawn, or the widest there is", () => {
   const wide = mainPhotos.filter((m) => m.fit === "cover" && m.photo.width / m.photo.height > PAGE_BOX);
-  assert.ok(wide.some((m) => m.handle === "hallucination-club-2026-edition"));
+  assert.ok(wide.some((m) => m.handle === "same-vibes-but-more"));
   assert.ok(wide.some((m) => m.handle === "a-ok-all-angles-tee"));
   for (const { handle, photo, fit, sizes } of wide) {
     const copies = photoCopyWidths(photo.url).map((w) => productPhotoLoader({ src: photo.url, width: w }));

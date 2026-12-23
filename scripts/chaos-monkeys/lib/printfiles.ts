@@ -4,7 +4,7 @@
  *
  *   concepts/<run>/   every draft as a near-lossless WebP, its brief, the judge's score, and the owner's verdict
  *   merch/<run>-<n>/  for anything printed: the Printful print files and art at full size, the original draft PNG,
- *                     the model photos, PRINTFUL.md, and, once sold, product-<garment>.json (Printful variant ids)
+ *                     the product photos, PRINTFUL.md, and, once sold, product-<garment>.json (Printful variant ids)
  *   merch/tees-12x16/ each tee print file cut to Printful's print area, which is what the shop's orders send
  *   TASTE.md          the owner's rules
  *

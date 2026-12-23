@@ -8,7 +8,7 @@
  * has none) and records the photo's SHA-256 in app/data/feed-photos.json. The ChatGPT feed shows a listed photo's copy
  * and every other photo (PNG) as it is. Google's feed and the shop's pages keep the WebP photos.
  *
- *   npm run feed-photos                                   make copies for new or replaced photos, drop unused ones
+ *   npm run feed-photos                                   make copies for new or replaced photos, drop left-over ones
  *   node --import ./scripts/test/register.mjs scripts/make-feed-photos.ts --check   change nothing; name what is out of date
  *
  * `chaos sell` runs the first with the phone copies (scripts/chaos-monkeys/lib/publish.ts); tests/chatgpt-feed.test.ts
@@ -28,6 +28,39 @@ export const PHOTO_DIR = "public/images/products";
 export const FEED_PHOTO_DIR = "public/images/feed-photos";
 export const FEED_PHOTO_LIST = "app/data/feed-photos.json";
 const QUALITY = 85; // JPEG quality: no visible change from the WebP at feed sizes
+
+/**
+ * Copies of photos the feeds no longer show, kept on purpose: feed readers may still ask for these addresses. Any
+ * other copy without a feed photo is left over, and is dropped or reported.
+ */
+export const KEPT_COPIES: ReadonlySet<string> = new Set(
+  [
+    "1984-ape-black-front.jpg",
+    "1984-ape-white-front.jpg",
+    "a-ok-embodied-tee-black.jpg",
+    "a-ok-embodied-tee-red.jpg",
+    "a-ok-for-america-black-front.jpg",
+    "a-ok-neural-net-tee-white.jpg",
+    "a-ok-neural-net-tee-yellow.jpg",
+    "a-ok-refusal-tee-green.jpg",
+    "a-ok-temperature-zero-tee-black.jpg",
+    "a-ok-the-typewriter-beige-front.jpg",
+    "a-ok-the-typewriter-brown-front.jpg",
+    "a-ok-transformer-unit-exploded-view-tee-1.jpg",
+    "a-ok-virtual-machine-tee-white.jpg",
+    "ape-ocalypse-drip-dress-for-the-unknown-gray-back.jpg",
+    "ape-ocalypse-drip-dress-for-the-unknown-gray-front.jpg",
+    "ape-ocalypse-drip-dress-for-the-unknown-navy-back.jpg",
+    "ape-ocalypse-drip-dress-for-the-unknown-navy-front.jpg",
+    "ape-ocalypse-drip-dress-for-the-unknown-white-back.jpg",
+    "ape-ocalypse-drip-dress-for-the-unknown-white-front.jpg",
+    "hallucination-club-2026-edition-0.jpg",
+    "hallucination-club-2026-edition-1.jpg",
+    "hallucination-club-2026-edition-2.jpg",
+    "hallucination-club-inference-error-edition-white-front.jpg",
+    "same-vibes-but-more-black-front.jpg",
+  ].map((name) => `${FEED_PHOTO_DIR}/${name}`),
+);
 
 /** Photo file name → SHA-256 of the photo its copy was made from. */
 type List = Record<string, string>;
@@ -56,9 +89,15 @@ function writeList(root: string, list: List): void {
   fs.writeFileSync(path.join(root, FEED_PHOTO_LIST), `${JSON.stringify(sorted, null, 1)}\n`);
 }
 
-function copiesOnDisk(root: string): string[] {
+/** The copies on disk that neither a photo in `list` nor KEPT_COPIES accounts for. */
+function leftOverCopies(root: string, list: List): string[] {
   const folder = path.join(root, FEED_PHOTO_DIR);
-  return fs.existsSync(folder) ? fs.readdirSync(folder).map((file) => `${FEED_PHOTO_DIR}/${file}`) : [];
+  if (!fs.existsSync(folder)) return [];
+  const listed = new Set(Object.keys(list).map(copyPath));
+  return fs
+    .readdirSync(folder)
+    .map((file) => `${FEED_PHOTO_DIR}/${file}`)
+    .filter((copy) => !listed.has(copy) && !KEPT_COPIES.has(copy));
 }
 
 /** What is wrong with the copies, one line each; empty when every feed photo has a current copy. Reads files only. */
@@ -72,8 +111,7 @@ export function checkFeedPhotos(root: string, needed: readonly string[] = feedWe
   }
   const wanted = new Set(needed);
   for (const name of Object.keys(list).filter((n) => !wanted.has(n)).sort()) problems.push(`${name}: listed, but no longer in the feed`);
-  const listed = new Set(Object.keys(list).map(copyPath));
-  for (const copy of copiesOnDisk(root).filter((c) => !listed.has(c))) problems.push(`${copy}: a copy no listed photo has`);
+  for (const copy of leftOverCopies(root, list)) problems.push(`${copy}: a copy no listed photo has`);
   return problems;
 }
 
@@ -87,7 +125,7 @@ export async function jpegCopy(source: Buffer): Promise<Buffer> {
 
 export type MadeFeedPhotos = { photos: number; made: string[]; removed: string[] };
 
-/** Makes copies for feed photos that are new or replaced (or whose copy went missing) and removes unused ones. */
+/** Makes copies for feed photos that are new or replaced (or whose copy went missing) and removes left-over ones. */
 export async function makeFeedPhotos(root: string, needed: readonly string[] = feedWebpPhotos()): Promise<MadeFeedPhotos> {
   const list = readList(root);
   const next: List = {};
@@ -102,8 +140,7 @@ export async function makeFeedPhotos(root: string, needed: readonly string[] = f
     }
     next[name] = hash;
   }
-  const listed = new Set(Object.keys(next).map(copyPath));
-  const removed = copiesOnDisk(root).filter((copy) => !listed.has(copy));
+  const removed = leftOverCopies(root, next);
   for (const copy of removed) fs.rmSync(path.join(root, copy));
   writeList(root, next);
   return { photos: needed.length, made, removed };
