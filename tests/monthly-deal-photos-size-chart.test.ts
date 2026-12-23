@@ -42,6 +42,15 @@ test("the deal shows no photo of a colour it doesn't sell", () => {
   }
 });
 
+test("the cart says which colour the deal's photo shows, as the deal's page does, for a colour no photo shows", () => {
+  const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8");
+  assert.match(read("app/monthly-deals/page.tsx"), /selectedColor !== MONTHLY_DEAL\.photoColor && \(\s*<p[^>]*>Shown in \{MONTHLY_DEAL\.photoColor\}\.<\/p>/);
+  assert.match(
+    read("app/components/cart/CartDrawer.tsx"),
+    /cartLineHandle\(item\) === MONTHLY_DEAL_HANDLE && item\.color !== MONTHLY_DEAL\.photoColor && \(\s*<p[^>]*>Shown in \{MONTHLY_DEAL\.photoColor\}\.<\/p>/
+  );
+});
+
 test("the deal's size chart is the Gildan 18500's, S to 2XL, as the regular Day 2 Monkey hoodie shows", () => {
   const chart = sizeChartFor(MONTHLY_DEAL.garment, MONTHLY_DEAL.sizes);
   assert.ok(chart, "the deal has a size chart");

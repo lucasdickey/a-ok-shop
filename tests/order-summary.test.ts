@@ -248,6 +248,17 @@ test("the thank-you page shows no email, name or address, and sends the referenc
   assert.doesNotMatch(page, /console\.(log|error)\([^)]*(session|data)/i);
 });
 
+test("the thank-you page shows what a code took off, between the subtotal and the total it leads to", async () => {
+  const total_details = { amount_shipping: 0, amount_tax: 0, amount_discount: 2500 };
+  const session = paidSession({ amount_subtotal: 10000, amount_total: 7500, total_details });
+  const order = await loadOrderSummary(fakeStripe(session), SESSION_ID);
+  assert.ok(order);
+  assert.equal(order.amountDiscount, 2500);
+  assert.equal(order.amountSubtotal - order.amountDiscount + order.amountShipping + order.amountTax, order.amountTotal);
+  const page = read("app/monthly-deals/success/page.tsx");
+  assert.match(page, /<span>Subtotal:<\/span>[\s\S]*sessionData\.amountDiscount > 0 && \([\s\S]*−\{money\(sessionData\.amountDiscount\)\}[\s\S]*TOTAL PAID:/);
+});
+
 test("the answer names the countries the order's checkout offered, so a US-only order reads no Canada time", async () => {
   const cases: Array<[string, unknown, string[]]> = [
     ["the deal, US only", { allowed_countries: ["US"] }, ["US"]],

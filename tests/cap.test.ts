@@ -133,7 +133,7 @@ describe("the A-OK cap in the catalog", () => {
     const cart = priceStoreCart([{ variantId: variantOf(TEE, "Black").id, quantity: 1, size: "M", color: "Black" }, { variantId: variantOf(CAP_OFFER_HANDLE, "Black").id, quantity: 1, color: "Black" }]);
     assert.ok(!("error" in cart));
     assert.deepEqual(cart.shippingCountries, ["US"]);
-    assert.deepEqual(cart.usOnlyItems, ["A-OK Cap in Black"]);
+    assert.deepEqual(cart.usOnlyItems, [{ name: "A-OK Cap in Black", offer: false }]);
   });
 
   it("takes a $30 tee to free shipping at checkout", () => {

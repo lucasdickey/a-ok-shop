@@ -15,12 +15,13 @@ import {
   pickCartLine,
   pickColor,
   pickImage,
+  pickIsUsOnly,
   pickPageHref,
 } from '@/app/lib/goes-with-card';
 import { cartLineHandle } from '@/app/lib/monthly-deal';
 import { addingToSets, setOfferLine } from '@/app/lib/sets';
 import { sizesInColor } from '@/app/lib/sizes';
-import { isUsOnly, usOnlyPlace } from '@/app/lib/us-only';
+import { usOnlyPlace } from '@/app/lib/us-only';
 
 // One request per cart, country and subtotal per visit. A failed request is forgotten, so the next open tries again.
 const loaded = new Map<string, Promise<Pick | null>>();
@@ -201,7 +202,7 @@ export default function FreeShippingPick({
                 onChange={(e) => setChoice({ handle: pick.handle, size: e.target.value, needed: false })}
                 aria-invalid={sizeNeeded || undefined}
                 aria-describedby="free-shipping-pick-size-needed"
-                className={`min-h-[40px] border-2 bg-club-slip px-1 text-xs ${
+                className={`min-h-[40px] border-2 bg-club-slip px-1 text-base ${
                   sizeNeeded ? 'border-primary ring-2 ring-primary' : 'border-dark'
                 }`}
               >
@@ -231,8 +232,11 @@ export default function FreeShippingPick({
         <p id="free-shipping-pick-size-needed" role="alert" className="text-xs font-semibold text-primary">
           {sizeNeeded && <span className="mt-1 block">Pick a size first.</span>}
         </p>
-        {/* A pick that would narrow where the cart ships says so before it is added (app/lib/us-only.ts). */}
-        {isUsOnly(pick.handle, color) && <p className="mt-1 text-[11px] text-dark-light">Ships to {usOnlyPlace()}.</p>}
+        {/* A pick that would narrow where the cart ships says so before it is added, as soon as its size does
+            (app/lib/us-only.ts). The box is always here, so a screen reader hears it. */}
+        <p role="status" className="text-[11px] text-dark-light">
+          {pickIsUsOnly(pick, color, size, country) && <span className="mt-1 block">Ships to {usOnlyPlace()}.</span>}
+        </p>
       </div>
     </div>
   );

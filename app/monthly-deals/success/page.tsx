@@ -9,7 +9,6 @@ import OrderPicks from "@/app/components/OrderPicks";
 import { deliveryTime } from "@/app/lib/delivery-time";
 import { SHIPPED_EMAIL_STEP, firstOpening, receiptEmailStep } from "@/app/lib/order-receipt";
 import type { ShippingCountry } from "@/app/lib/shipping";
-import { forgetSavedCart } from "@/app/lib/saved-cart";
 import { forgetLastingSourceTag } from "@/app/lib/source-tag";
 import { SITE_CONTACT_EMAIL } from "@/app/lib/site-jsonld";
 
@@ -20,6 +19,7 @@ type OrderSummary = {
   amountSubtotal: number;
   amountShipping: number;
   amountTax: number;
+  amountDiscount: number;
   amountTotal: number;
   // Where this order's checkout let it ship: the US only for the deal hoodie (app/lib/us-only.ts).
   shipsTo: ShippingCountry[];
@@ -39,11 +39,10 @@ function MonthlyDealsSuccessContent() {
 
   useEffect(() => {
     if (sessionId) {
-      if (firstOpening(sessionId.slice(-12), () => window.localStorage)) {
-        // Clear the cart, as the shop's thank-you page does: the saved one, and the one on the page, which would
-        // save itself again. All of it is paid for: the deal's checkout charges for everything in the cart.
-        forgetSavedCart(() => window.localStorage);
-        clearCart();
+      const order = sessionId.slice(-12);
+      if (firstOpening(order, () => window.localStorage)) {
+        // As the shop's thank-you page does: the deal's checkout charges for everything it was sent.
+        clearCart(order);
         // The post or ad that brought this order has its credit; a later order on this device starts afresh.
         forgetLastingSourceTag();
       }
@@ -104,7 +103,7 @@ function MonthlyDealsSuccessContent() {
             We couldn&apos;t find your order. If you just completed a purchase, please check your email for confirmation.
           </p>
           <Link href="/monthly-deals" className="btn btn-primary">
-            Return to Monthly Deals
+            Back to the hoodie deal
           </Link>
         </div>
       </div>
@@ -161,6 +160,12 @@ function MonthlyDealsSuccessContent() {
               <span>Subtotal:</span>
               <span>{money(sessionData.amountSubtotal)}</span>
             </div>
+            {sessionData.amountDiscount > 0 && (
+              <div className="flex justify-between">
+                <span>Discount:</span>
+                <span>−{money(sessionData.amountDiscount)}</span>
+              </div>
+            )}
             {sessionData.amountShipping > 0 && (
               <div className="flex justify-between">
                 <span>Shipping:</span>
@@ -208,7 +213,7 @@ function MonthlyDealsSuccessContent() {
         {/* Action Buttons */}
         <div className="space-y-4">
           <Link href="/monthly-deals" className="btn btn-primary inline-block">
-            Shop More Monthly Deals
+            Back to the hoodie deal
           </Link>
           <div>
             <Link href="/" className="text-gray-600 hover:text-gray-800 underline">

@@ -2,7 +2,6 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
 import GoesWithCart from './GoesWithCart';
 import { MAX_QUANTITY_PER_ITEM, useCart } from './CartProvider';
 import { CLOTHING_SIZES } from '@/app/lib/sizes';
@@ -20,8 +19,8 @@ import { checkoutProblem } from '@/app/lib/checkout-message';
 import { CART_TAB_STOPS, cartTabTarget } from '@/app/lib/cart-focus';
 import { cartSuggestion, type SuggestionState } from '@/app/lib/cart-suggestion';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
-import { isUsOnly, usOnlyLineName, usOnlyNote } from '@/app/lib/us-only';
-import { cartLineHandle } from '@/app/lib/monthly-deal';
+import { isUsOnly, usOnlyItem, usOnlyNote } from '@/app/lib/us-only';
+import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE, cartLineHandle } from '@/app/lib/monthly-deal';
 import {
   EUROPE,
   europeNote,
@@ -39,17 +38,18 @@ import { cartTotal, expressCartShippingLine, formatCents, toCents } from '@/app/
 const EUROPE_OPEN = openEuropeCountries();
 
 export default function CartDrawer() {
-  const { cart, isOpen, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded } =
+  const { cart, isOpen, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded, noteCheckout } =
     useCart();
-  const pathname = usePathname();
   const drawerRef = useRef<HTMLDivElement>(null);
   
-  const isMonthlyDeals = pathname?.startsWith('/monthly-deals');
+  // A cart holding the hoodie deal goes to the deal's own checkout, from any page: the store's doesn't sell the deal,
+  // while the deal's prices every other line as the store's does (app/api/monthly-deals/create-checkout-session).
+  const isMonthlyDeals = cart.some((item) => cartLineHandle(item) === MONTHLY_DEAL_HANDLE);
   // Lines that keep the whole order to US addresses (app/lib/us-only.ts), said before Stripe's page.
   // Checkout works this out again on the server; this is only the note.
   const usOnlyLines = cart
     .filter((item) => isUsOnly(cartLineHandle(item), item.color, item.size))
-    .map((item) => usOnlyLineName(item.title, cartLineHandle(item), item.color, item.size));
+    .map((item) => usOnlyItem(item.title, cartLineHandle(item), item.color, item.size));
   // Downloads ship nothing (app/lib/shipping.ts, DOWNLOAD_HANDLES): a cart of them alone has no shipping,
   // express, free-shipping lines or Christmas dates, and the lines that remain leave them out.
   const downloadsOnly = cartShipsNothing(cart.map((item) => cartLineHandle(item)));
@@ -258,6 +258,7 @@ export default function CartDrawer() {
       }
 
       const { url } = await response.json();
+      noteCheckout(url, cart);
 
       // Close cart drawer
       closeCart();
@@ -399,7 +400,7 @@ export default function CartDrawer() {
                           <select
                             value=""
                             onChange={(e) => updateSize(item.id, e.target.value)}
-                            className="border border-dark bg-club-paper text-xs"
+                            className="border border-dark bg-club-paper text-base"
                           >
                             <option value="" disabled>Choose</option>
                             {CLOTHING_SIZES.map((size) => (
@@ -410,6 +411,10 @@ export default function CartDrawer() {
                       )}
                       {item.color && <span>Color: {item.color}</span>}
                     </div>
+                    {/* As on the deal's page: every photo of it shows one colour. */}
+                    {cartLineHandle(item) === MONTHLY_DEAL_HANDLE && item.color !== MONTHLY_DEAL.photoColor && (
+                      <p className="mt-0.5 text-[11px] text-dark-light">Shown in {MONTHLY_DEAL.photoColor}.</p>
+                    )}
                     <div className="mt-2 flex items-center justify-between">
                       <div className="flex items-center border-2 border-dark bg-club-paper font-mono">
                         <button
@@ -439,9 +444,8 @@ export default function CartDrawer() {
                   </div>
                 </div>
               ))}
-              {/* The monthly deal has its own checkout, so it gets no picks; the panel still fills in
-                  handles there, for the shipping note. */}
-              <GoesWithCart showPicks={!isMonthlyDeals && suggestion === 'goes-with'} />
+              {/* While another suggestion shows, the panel still fills in handles, for the shipping note. */}
+              <GoesWithCart showPicks={suggestion === 'goes-with'} />
               <div className="mt-2">
                 {offerEurope && (
                   <label className="mb-3 flex items-center justify-between gap-3 text-xs">
@@ -453,7 +457,7 @@ export default function CartDrawer() {
                         const value = event.target.value;
                         setShipTo(isEuropeCountry(value) ? value : '');
                       }}
-                      className="min-h-[40px] border-2 border-dark bg-white px-2 font-mono text-xs"
+                      className="min-h-[40px] border-2 border-dark bg-white px-2 font-mono text-base"
                     >
                       <option value="">US or Canada</option>
                       {EUROPE_OPEN.map((country) => (

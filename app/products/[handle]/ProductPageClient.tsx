@@ -103,7 +103,7 @@ export function SizeSelector({
         onChange={handleSizeChange}
         aria-invalid={needed || undefined}
         aria-describedby="size-needed"
-        className={`min-h-[48px] w-full rounded-none border-2 bg-club-slip px-3 font-mono text-sm shadow-hard-sm ${
+        className={`min-h-[48px] w-full rounded-none border-2 bg-club-slip px-3 font-mono text-base shadow-hard-sm ${
           needed ? 'border-primary ring-2 ring-primary' : 'border-dark'
         }`}
       >

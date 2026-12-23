@@ -61,8 +61,9 @@ function SectionHeading({
   );
 }
 
-// The product whose photo sits beside "Real human. Excellent taste."
+// The product whose photo sits beside "Real human. Excellent taste.", and that photo: a real person in the hoodie.
 const CLUB_PRODUCT_HANDLE = "same-vibes-but-more";
+const CLUB_PHOTO = "/images/products/same-vibes-but-more-0.png";
 
 const TICKER = ["Confidence: high", "Accuracy: debatable", "Outfit: A–OK", "Keep the interesting mistakes"];
 
@@ -90,7 +91,7 @@ export default async function Home() {
   const clubProduct = getProductByHandle(CLUB_PRODUCT_HANDLE) ?? productsToShow[productsToShow.length - 1];
   const imageOf = (product?: SimpleProduct) => product?.images.edges[0]?.node;
   const heroImage = imageOf(heroProduct);
-  const clubImage = imageOf(clubProduct);
+  const clubImage = clubProduct?.images.edges.find(({ node }) => node.url === CLUB_PHOTO)?.node ?? imageOf(clubProduct);
   const heroIsDrawn = Boolean(heroImage && isDrawnMockup(heroImage));
 
   return (
@@ -224,7 +225,7 @@ export default async function Home() {
         <SectionHeading
           label="001 / The wearable part"
         >
-          Popular
+          Latest
           <br />
           line items<span className="text-primary"><span className="period-pulse">.</span></span>
         </SectionHeading>

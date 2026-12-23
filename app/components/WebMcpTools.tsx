@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { MAX_QUANTITY_PER_ITEM, useCart, type CartItem } from "@/app/components/cart/CartProvider";
 import { getPrintRequests, setPrintRequest } from "@/app/components/PrintRequestButton";
 import { getAnalyticsId } from "@/app/lib/analytics";
@@ -12,7 +12,7 @@ import { SHIPPING_COUNTRIES, cartShipsNothing } from "@/app/lib/shipping";
 import { cartLineHandle } from "@/app/lib/monthly-deal";
 import { chooseSize } from "@/app/lib/sizes";
 import { getSourceTag } from "@/app/lib/source-tag";
-import { isUsOnly, usOnlySizes } from "@/app/lib/us-only";
+import { cartShippingCountries, isUsOnly, usOnlyPlace, usOnlySizes } from "@/app/lib/us-only";
 import { europeCountriesFor, europeNames, openEuropeCountries } from "@/app/lib/europe";
 
 /*
@@ -102,7 +102,10 @@ function cartView({ cart, subtotal, setSaving }: Pick<ReturnType<typeof useCart>
   // begin_checkout has no express, so the total is with standard shipping, as checkout charges it (app/lib/free-shipping.ts).
   // A cart of downloads alone pays none (app/lib/shipping.ts, cartShipsNothing).
   const totals = cartTotal(toCents(subtotal), cartShipsNothing(cart.map((item) => cartLineHandle(item))) ? 0 : undefined);
-  const shippingNote = `The total is what checkout charges with standard shipping to the US or Canada: ${formatCents(FLAT_SHIPPING_CENTS)}, free on orders from ${formatCents(FREE_SHIPPING_THRESHOLD_CENTS)}. A promotion code, if the shopper has one, is entered on Stripe's page.`;
+  // One US-only line keeps the whole order to US addresses, as the drawer says and checkout applies.
+  const countries = cartShippingCountries(cart.map((item) => ({ handle: cartLineHandle(item), color: item.color, size: item.size })));
+  const place = countries.includes("CA") ? "the US or Canada" : usOnlyPlace();
+  const shippingNote = `The total is what checkout charges with standard shipping to ${place}: ${formatCents(FLAT_SHIPPING_CENTS)}, free on orders from ${formatCents(FREE_SHIPPING_THRESHOLD_CENTS)}. A promotion code, if the shopper has one, is entered on Stripe's page.`;
   return {
     items,
     item_count: cart.reduce((n, item) => n + item.quantity, 0),
@@ -130,10 +133,9 @@ const PAGES: Record<string, string> = {
 export default function WebMcpTools() {
   const cartApi = useCart();
   const router = useRouter();
-  const pathname = usePathname();
-  // Tools are registered once; these refs give them the current cart, router and page.
-  const live = useRef({ cartApi, router, pathname });
-  live.current = { cartApi, router, pathname };
+  // Tools are registered once; these refs give them the current cart and router.
+  const live = useRef({ cartApi, router });
+  live.current = { cartApi, router };
   // Set while begin_checkout is opening a checkout, so a repeated call doesn't open a second one.
   const checkoutStarting = useRef(false);
 
@@ -356,11 +358,8 @@ export default function WebMcpTools() {
         },
         annotations: { consequentialHint: true },
         execute: async ({ dry_run, ship_to, delivery_country } = {}) => {
-          const { cart, subtotal, closeCart } = live.current.cartApi;
+          const { cart, subtotal, closeCart, noteCheckout } = live.current.cartApi;
           if (cart.length === 0) return { error: "The cart is empty." };
-          if (live.current.pathname?.startsWith("/monthly-deals")) {
-            return { error: "Monthly deals use their own checkout button on this page." };
-          }
           // Read the flag as the server does, so "true" never opens a real checkout.
           const dryRun = isDryRun(dry_run);
           if (!dryRun && checkoutStarting.current) return { error: "Checkout is already opening." };
@@ -393,6 +392,7 @@ export default function WebMcpTools() {
             }
             if (dryRun) return data;
             if (!data.url) return { error: "Checkout couldn't start. Try again." };
+            noteCheckout(data.url, cart);
             closeCart();
             opening = true;
             const { url, reused: _reused, ...order } = data as { url: string; reused?: unknown } & Record<string, unknown>;

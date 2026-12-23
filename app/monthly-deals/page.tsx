@@ -2,12 +2,17 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useCart, CartItem } from "@/app/components/cart/CartProvider";
 import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE, monthlyDealVariantId } from "@/app/lib/monthly-deal";
 import { isUsOnly } from "@/app/lib/us-only";
 import { cartOfferField } from "@/app/lib/cap-offer";
 import { checkoutProblem } from "@/app/lib/checkout-message";
 import { getSourceTag } from "@/app/lib/source-tag";
+import { expressFor, expressShortLine, standardShortLine } from "@/app/lib/delivery-time";
+import { productShippingLine, toCents } from "@/app/lib/free-shipping";
+import { returnsLines } from "@/app/lib/returns";
+import ChristmasOrderBy from "@/app/components/ChristmasOrderBy";
 import ShippingNotice from "@/app/components/ShippingNotice";
 import SizeChart from "@/app/components/product/SizeChart";
 import { sizeChartFor } from "@/app/lib/size-charts";
@@ -15,6 +20,8 @@ import { sizeChartFor } from "@/app/lib/size-charts";
 // Printful's measurements for the deal's blank, in the sizes it sells, as a catalog product page shows them.
 const DEAL_SIZE_CHART = sizeChartFor(MONTHLY_DEAL.garment, MONTHLY_DEAL.sizes);
 
+// The return rule, in the product pages' and cart's own words.
+const DEAL_RETURNS = returnsLines({ sized: true, chart: Boolean(DEAL_SIZE_CHART) });
 
 export default function MonthlyDealsPage() {
   const [selectedSize, setSelectedSize] = useState<string>("");
@@ -92,21 +99,27 @@ export default function MonthlyDealsPage() {
   const savings = MONTHLY_DEAL.originalPrice - MONTHLY_DEAL.price;
   const savingsPercent = Math.round((savings / MONTHLY_DEAL.originalPrice) * 100);
 
+  // The deal is a US-only offer (app/lib/us-only.ts): the page says where it ships and gives no reason,
+  // as it isn't slow to Canada. Checkout enforces it.
+  const countries = isUsOnly(MONTHLY_DEAL_HANDLE, selectedColor) ? ["US"] : undefined;
+  const offersExpress = expressFor([MONTHLY_DEAL_HANDLE]);
+
   return (
     <div className="container mx-auto py-6 px-8 md:px-16 lg:px-24 xl:px-32">
       {/* Compact Header */}
       <div className="text-center mb-6">
         <h1 className="text-4xl md:text-5xl font-bebas-neue text-dark mb-2">
-          MONTHLY DEALS
+          THE HOODIE DEAL
         </h1>
         <p className="text-lg text-gray-600 max-w-xl mx-auto mb-4">
           One hoodie. Marked down. Same ape.
         </p>
         {/* Inline Deal Banner. It names no month: this page is built ahead of time, so a typed or
-            computed month goes stale, as a typed one did for over a year.
+            computed month goes stale, as a typed one did for over a year. Nor does the page call
+            the deal monthly, as the hoodie doesn't change.
             tests/monthly-deal-no-month.test.ts keeps it that way. */}
         <div className="bg-gradient-to-r from-red-600 to-red-700 text-white rounded-lg py-3 px-6 inline-block">
-          <span className="font-bebas-neue text-lg mr-2">THIS MONTH&apos;S DEAL:</span>
+          <span className="font-bebas-neue text-lg mr-2">THE DEAL:</span>
           <span className="text-base">Save ${savings.toFixed(2)} ({savingsPercent}% off)</span>
         </div>
       </div>
@@ -182,15 +195,21 @@ export default function MonthlyDealsPage() {
               Save {savingsPercent}%
             </span>
           </div>
-          {/* The deal is a US-only offer (app/lib/us-only.ts). Checkout enforces it. */}
-          <ShippingNotice
-            countries={isUsOnly(MONTHLY_DEAL_HANDLE, selectedColor) ? ['US'] : undefined}
-            limit={
-              isUsOnly(MONTHLY_DEAL_HANDLE, selectedColor)
-                ? "We can't yet promise delivery to Canada within two weeks for this one."
-                : undefined
-            }
-          />
+          {/* Where it ships, what that costs, how long it takes and the Christmas line: each from the code a
+              catalog product page reads (app/products/[handle]/ProductPageClient.tsx), so they change together. */}
+          <div>
+            <ShippingNotice countries={countries} />
+            <p className="mt-1 text-xs text-dark-light">{productShippingLine(toCents(MONTHLY_DEAL.price))}</p>
+            <p className="mt-1 text-xs text-dark-light">{standardShortLine(countries)}</p>
+            {offersExpress && <p className="mt-1 text-xs text-dark-light">{expressShortLine()}</p>}
+            <ChristmasOrderBy
+              placement="product_page"
+              className="mt-1"
+              expressOffered={offersExpress}
+              lines={[{ handle: MONTHLY_DEAL_HANDLE, color: selectedColor, size: selectedSize }]}
+              countries={countries}
+            />
+          </div>
 
           {/* Color Selection */}
           <div>
@@ -230,6 +249,13 @@ export default function MonthlyDealsPage() {
                 </button>
               ))}
             </div>
+            {/* The return rule where the size is chosen, as on a catalog product page (app/lib/returns.ts). */}
+            <p className="mt-3 text-sm" data-testid="returns-line">
+              <span className="font-semibold">{DEAL_RETURNS.rule}</span> {DEAL_RETURNS.refund}{" "}
+              <Link href="/returns" className="underline underline-offset-4">
+                Return policy
+              </Link>
+            </p>
             {DEAL_SIZE_CHART && <SizeChart chart={DEAL_SIZE_CHART} selectedSize={selectedSize} />}
           </div>
 

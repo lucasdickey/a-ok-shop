@@ -14,10 +14,11 @@ import {
   pickColor,
   pickForCountry,
   pickImage,
+  pickIsUsOnly,
   type GoesWithCard,
 } from '@/app/lib/goes-with-card';
 import { sizesInColor } from '@/app/lib/sizes';
-import { isUsOnly, usOnlyPlace } from '@/app/lib/us-only';
+import { usOnlyPlace } from '@/app/lib/us-only';
 
 // One request per cart's contents per visit. A failed request is forgotten, so the next open tries again.
 // `handles` is each cart variant's product handle, as the server knows it, for the cart's shipping note.
@@ -50,8 +51,7 @@ function loadPicks(variantIds: string[]): Promise<Loaded> {
  */
 export default function GoesWithCart({ showPicks = true }: {
   /**
-   * False where picks don't belong (the monthly deal page) or another suggestion shows: it then only
-   * fills in handles for the shipping note.
+   * False while another suggestion shows: it then only fills in handles for the shipping note.
    */
   showPicks?: boolean;
 } = {}) {
@@ -103,6 +103,7 @@ export default function GoesWithCart({ showPicks = true }: {
             position={index + 1}
             preferredColors={cart.map((item) => item.color)}
             from={from}
+            country={country}
             onAdd={addToCart}
             onOpen={closeCart}
           />
@@ -117,6 +118,7 @@ function GoesWithRow({
   position,
   preferredColors,
   from,
+  country,
   onAdd,
   onOpen,
 }: {
@@ -124,6 +126,7 @@ function GoesWithRow({
   position: number;
   preferredColors: Array<string | undefined>;
   from: string;
+  country: string | null;
   onAdd: (item: CartItem) => void;
   onOpen: () => void;
 }) {
@@ -182,7 +185,8 @@ function GoesWithRow({
           </Link>
           <span className="shrink-0 font-mono">${pick.price.toFixed(2)}</span>
         </div>
-        <div className="mt-2 flex items-center gap-2">
+        {/* Closer together on the narrowest phones, so a color name like Yellow stays whole beside the size. */}
+        <div className="mt-2 flex items-center gap-2 max-[359px]:gap-1">
           {needsSize && (
             <label className="font-mono text-[11px] uppercase">
               <span className="sr-only">Size for {pick.title}</span>
@@ -192,7 +196,7 @@ function GoesWithRow({
                 aria-invalid={(sizeNeeded && !size) || undefined}
                 aria-describedby="goes-with-size-needed"
                 onChange={(e) => setChosenSize(e.target.value)}
-                className={`min-h-[40px] border-2 bg-club-slip px-1 text-xs ${
+                className={`min-h-[40px] border-2 bg-club-slip px-1 text-base ${
                   sizeNeeded && !size ? 'border-primary ring-2 ring-primary' : 'border-dark'
                 }`}
               >
@@ -222,11 +226,11 @@ function GoesWithRow({
         <p id="goes-with-size-needed" role="alert" className="text-xs font-semibold text-primary">
           {sizeNeeded && !size && <span className="mt-1 block">Pick a size first.</span>}
         </p>
-        {/* The cart says where it ships; a pick that would narrow that says so before it is added
-            (app/lib/us-only.ts). Checkout then takes US addresses only, as for any US-only line. */}
-        {isUsOnly(pick.handle, color) && (
-          <p className="mt-1 text-[11px] text-dark-light">Ships to {usOnlyPlace()}.</p>
-        )}
+        {/* The cart says where it ships; a pick that would narrow that says so before it is added, as soon as its
+            size does (app/lib/us-only.ts). Checkout then takes US addresses only, as for any US-only line. */}
+        <p role="status" className="text-[11px] text-dark-light">
+          {pickIsUsOnly(pick, color, size, country) && <span className="mt-1 block">Ships to {usOnlyPlace()}.</span>}
+        </p>
       </div>
     </li>
   );
