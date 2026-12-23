@@ -56,6 +56,12 @@ const nextConfig = {
     return config;
   },
   experimental: {
+    // Both gallery routes list pictures from a file or a fixed list in production, and read the folder only in
+    // development. Without this, Next.js packs all of public/ into each, past the 250 MB a Vercel function may hold.
+    outputFileTracingExcludes: {
+      '/api/gallery': ['./public/**/*'],
+      '/api/local-gallery': ['./public/**/*'],
+    },
   },
   // PostHog is proxied through /ingest (see app/components/analytics/PostHogInit.tsx).
   // Its API paths end in a slash, so don't let Next redirect them.
