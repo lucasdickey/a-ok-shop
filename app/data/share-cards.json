@@ -33,6 +33,17 @@
       "photoHash": "adac9a34e89971de",
       "sizes": "S–2XL"
     },
+    "a-ok-ape-in-the-middle-tee": {
+      "file": "/images/share/a-ok-ape-in-the-middle-tee.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Ape in the Middle",
+      "line": "",
+      "price": "$30",
+      "photo": "/images/products/a-ok-ape-in-the-middle-tee-white.webp",
+      "photoHash": "f9d812babfb4b1ca",
+      "sizes": "S–2XL"
+    },
     "a-ok-auto-compact-tee": {
       "file": "/images/share/a-ok-auto-compact-tee.jpg",
       "width": 1200,
@@ -119,6 +130,17 @@
       "price": "$45",
       "photo": "/images/products/a-ok-caps-lock-tee-front.webp",
       "sizes": "XS–2XL"
+    },
+    "a-ok-cron-job-tee": {
+      "file": "/images/share/a-ok-cron-job-tee.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Cron Job",
+      "line": "",
+      "price": "$30",
+      "photo": "/images/products/a-ok-cron-job-tee-white.webp",
+      "photoHash": "98d49ba5b4028f00",
+      "sizes": "S–2XL"
     },
     "a-ok-data-augmentation-tee": {
       "file": "/images/share/a-ok-data-augmentation-tee.jpg",

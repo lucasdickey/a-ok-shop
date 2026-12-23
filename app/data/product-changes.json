@@ -11,6 +11,10 @@
     "day": "2026-12-15",
     "fingerprint": "eb7e1217c930"
   },
+  "a-ok-ape-in-the-middle-tee": {
+    "day": "2026-12-23",
+    "fingerprint": "d51755d0c0a1"
+  },
   "a-ok-auto-compact-tee": {
     "day": "2026-12-22",
     "fingerprint": "bb6d95496ccb"
@@ -38,6 +42,10 @@
   "a-ok-cap": {
     "day": "2026-12-14",
     "fingerprint": "c64cb6a86bfa"
+  },
+  "a-ok-cron-job-tee": {
+    "day": "2026-12-23",
+    "fingerprint": "86cd402d3a81"
   },
   "a-ok-deep-learning-tee": {
     "day": "2026-12-22",

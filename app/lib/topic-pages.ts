@@ -297,6 +297,14 @@ export const SOFTWARE_ENGINEER_SHIRTS: TopicPage = {
           handle: "a-ok-resharded-tee",
           joke: "Resharding moves data between servers while they keep answering. The ape in a magic-trick cabinet, the middle box slid out of line, one hand still taking requests.",
         },
+        {
+          handle: "a-ok-cron-job-tee",
+          joke: "A cron job runs on a schedule, every hour if you ask, and remembers nothing of the last run. The ape bursts out of a cuckoo clock at twelve, surprised again.",
+        },
+        {
+          handle: "a-ok-ape-in-the-middle-tee",
+          joke: "A man-in-the-middle attack sits between two parties who think they are talking to each other. Two tin-can telephones, and both strings run into the ape's headphones.",
+        },
       ],
     },
     {
