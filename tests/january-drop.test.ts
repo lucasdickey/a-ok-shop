@@ -9,7 +9,6 @@ import { planPrintfulOrder, type FulfilmentOrder, type PrintfulSettings } from "
 import { setKindOf } from "@/app/lib/sets-server";
 import { getClothingSizes, sizesOnSale } from "@/app/lib/sizes";
 import { priceStoreCart, quoteStoreCheckout } from "@/app/lib/store-checkout";
-import { teePrint } from "@/app/lib/tee-print";
 import { isUsOnly } from "@/app/lib/us-only";
 
 /*
@@ -36,15 +35,18 @@ const SIZES = ["XS", "S", "M", "L", "XL", "2XL"];
 const DROP = [
   {
     handle: "a-ok-cron-job-tee",
-    file: "merch/2026-12-09-cron-job/a-ok-cron-job-tee-print.png",
+    file: "merch/tees-12x16/a-ok-cron-job-tee-print-12x16.png",
     colors: ["White", "Yellow"],
   },
   {
     handle: "a-ok-ape-in-the-middle-tee",
-    file: "merch/2026-12-09-ape-in-the-middle/a-ok-ape-in-the-middle-tee-print.png",
+    file: "merch/tees-12x16/a-ok-ape-in-the-middle-tee-print-12x16.png",
     colors: ["White"],
   },
 ] as const;
+
+// The 12 x 16 inch print files fill the front print area by themselves (app/lib/tee-print.ts).
+const FILLS_THE_FRONT = { area_width: 1800, area_height: 2400, width: 1800, height: 2400, top: 0, left: 0, limit_to_print_area: true };
 
 const SETTINGS: PrintfulSettings = {
   token: "test-printful-token",
@@ -152,8 +154,8 @@ describe("January drop: Cron Job and Ape in the Middle tees", () => {
               const file = sent.files![0];
               assert.ok("url" in file, `${color} / ${size} sends its print file as a link`);
               assert.equal(file.type, "front");
-              assert.equal(new URL(file.url).searchParams.get("path"), teePrint(item.file)?.path);
-              assert.deepEqual(file.position, teePrint(item.file)?.position);
+              assert.equal(new URL(file.url).searchParams.get("path"), item.file);
+              assert.deepEqual(file.position, FILLS_THE_FRONT);
               assert.equal(plan.request.recipient.country_code, country);
             }
           }
