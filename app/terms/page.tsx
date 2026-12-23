@@ -92,8 +92,7 @@ export default function TermsOfService() {
               If its figures change, move the last-updated line at the end of these terms too. */}
           <p className="mb-4">{deliveryTime()}</p>
           <p className="mb-4">
-            A few items and colors ship to the US only, because they can&apos;t reach Canada in
-            that time, or we don&apos;t yet know that they can. Their product pages say so.
+            A few items and colors ship to the US only. Their product pages say so.
           </p>
           <p className="mb-4">
             The delivery times are our print partner&apos;s estimates. All of these times are
