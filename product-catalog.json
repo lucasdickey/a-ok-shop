@@ -2420,7 +2420,7 @@
           "featured": true,
           "stripeProductId": "prod_TPh6ltx0CMw5HD",
           "swatches": {
-            "Beige": "#e7d3b3",
+            "Beige": "#c5b9ac",
             "Black": "#232020"
           },
           "featuredOrder": 5,
@@ -6134,7 +6134,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000029",
                   "url": "/images/products/a-ok-all-angles-tee-yellow-front.webp",
-                  "altText": "Yellow A-OK All Angles Tee — full front view",
+                  "altText": "Yellow A-OK All Angles Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Yellow"
@@ -6144,7 +6144,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000028",
                   "url": "/images/products/a-ok-all-angles-tee-yellow-front.webp",
-                  "altText": "Yellow A-OK All Angles Tee — chest artwork close-up",
+                  "altText": "Yellow A-OK All Angles Tee, on its own: chest artwork close-up",
                   "width": 1122,
                   "height": 1402,
                   "color": "Yellow",
@@ -37932,7 +37932,7 @@
             "description": "An ape calmly blows one huge, perfectly round red bubble. AI bubble satire as a stencil print on a Gildan 18500 hoodie in Bone or White."
           },
           "swatches": {
-            "Bone": "#e7d3b3",
+            "Bone": "#c5b9ac",
             "White": "#ffffff"
           },
           "supportedSizes": [

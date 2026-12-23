@@ -54,7 +54,7 @@ export const AGENT_SHIRTS_GROUPS: readonly GiftGuideGroup[] = [
       { handle: "a-ok-recursive-monk-tee", joke: giftGuideJoke("a-ok-recursive-monk-tee") },
       {
         handle: "a-ok-off-by-one-tee",
-        joke: "An orchestrator hands each agent its piece of the work. Miscount by one, and everyone gets the next one's. Five apes in a row, every cap one place over.",
+        joke: "An orchestrator hands each agent its piece of the work. Miscount by one, and everyone gets their neighbor's. Five apes in a row, every cap one place over.",
       },
       {
         handle: "a-ok-sharded-tee",
