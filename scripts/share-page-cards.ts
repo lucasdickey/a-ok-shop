@@ -62,14 +62,14 @@ const TOPIC_PAGE_CARDS: Readonly<Record<TopicPageId, { name: string; line: strin
   "software-engineer-shirts": {
     name: "Engineer shirts",
     line: "Servers, keys, runtimes.",
-    photo: "/images/products/a-ok-serverless-tee-black-alone.webp",
+    photo: "/images/products/a-ok-mechanical-tee-blue-alone.webp",
   },
 };
 
 /** Every page card, in the order the script draws them. None shows a price, so a price change never dates one. */
 export const PAGE_CARDS: readonly PageCard[] = [
   {
-    // app/agents; the photo is the March of the Agents tee.
+    // app/agents; the photo is the Virtual Machine tee: the ape at a computer.
     id: "agents",
     file: AGENTS_SHARE_IMAGE.url,
     kind: "For AI agents",
@@ -78,7 +78,7 @@ export const PAGE_CARDS: readonly PageCard[] = [
     slipTop: ["It opens checkout", "a-ok.ai/agents"],
     slipBottom: "Printed when you order",
     big: "A–OK",
-    photo: "/images/products/a-ok-march-of-the-agents-tee-red-alone.webp",
+    photo: "/images/products/a-ok-virtual-machine-tee-white-alone.webp",
     fit: "contain",
   },
   {

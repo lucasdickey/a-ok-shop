@@ -211,8 +211,8 @@ export const AI_RESEARCHER_SHIRTS: TopicPage = {
       intro: "Interpretability asks how a model reaches its answers. Evaluations test what it can do. Neither is finished.",
       picks: [
         {
-          handle: "a-ok-all-angles-tee",
-          joke: "An evaluation tests a model from a few angles. Here: front, side and back of the ape in one graphic, and the confidence to call that a complete assessment.",
+          handle: "a-ok-black-box-tee",
+          joke: "A black box is a model whose answers you can see and whose workings you can't. The ape opens the hatch in his own chest: inside, a smaller ape is turning a crank.",
         },
         // The Operator Turnaround hoodie is off sale until its art is redrawn; restore its pick here when it is back:
         // { handle: "a-ok-operator-turnaround-hoodie", joke: "A turnaround sheet shows a character from every side. The ape, documented front, side and back, and his reasoning still nowhere in view." },
@@ -263,10 +263,6 @@ export const SOFTWARE_ENGINEER_SHIRTS: TopicPage = {
       intro: "Every request lands on a machine somewhere, whatever the name of the service says.",
       picks: [
         {
-          handle: "a-ok-serverless-tee",
-          joke: "Serverless means you never manage a server. There still is one: the lid comes off the cloud, and the ape inside hand-cranks the box that answers your request.",
-        },
-        {
           handle: "a-ok-virtual-machine-tee",
           joke: "A virtual machine is a computer running inside another computer. The ape at a beige screen turns around, and so does the ape on it, again and again.",
         },
@@ -278,15 +274,21 @@ export const SOFTWARE_ENGINEER_SHIRTS: TopicPage = {
           handle: "a-ok-sovereign-tee",
           joke: "Sovereign AI means a country runs its own models on servers inside its own borders. The ape sits crowned on a throne made of one server rack.",
         },
+        {
+          handle: "a-ok-serverless-tee",
+          joke: "Serverless means you never manage a server. There still is one: the lid comes off the cloud, and the ape inside hand-cranks the box that answers your request.",
+        },
       ],
     },
     {
       id: "keeping-it-running",
       title: "Keeping it running",
-      intro: "The work after launch: keep it secure and keep it up.",
+      intro: "The work after launch: keep it secure, keep it up, keep the count right.",
       picks: [
-        // The Pinned tee is off sale. If it returns, give it a pick here again, and name pinned dependencies
-        // in the page's description, intro and share card.
+        {
+          handle: "a-ok-off-by-one-tee",
+          joke: "Start counting from one where the code starts from zero, and everything lands a place away. Here it's the caps: five apes in a row, and the first is left bareheaded.",
+        },
         {
           handle: "a-ok-key-rotation-tee",
           joke: "Rotating a key means swapping a secret for a new one on a schedule. In pixel art, the ape throws his arms up as the red key spins overhead, like an item in a game.",
