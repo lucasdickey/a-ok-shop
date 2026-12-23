@@ -13,6 +13,7 @@ import { CLOTHING_SIZES, getClothingSizes, isClothing, sizesInColor } from "@/ap
 import { garmentOf, sizeChartFor } from "@/app/lib/size-charts";
 import { ProductPageContent } from "./ProductPageClient";
 import TopicLinks from "@/app/components/product/TopicLinks";
+import { productPagePhotoOrder } from "@/app/lib/product-photo";
 import { topicLinksFor } from "@/app/lib/topic-links";
 import ProductQuestions from "@/app/components/product/ProductQuestions";
 import { productQuestions } from "@/app/lib/product-questions";
@@ -56,7 +57,7 @@ export default async function ProductPage({
   // Log the raw image data from the API
   console.log("Raw image data:", JSON.stringify(product.images.edges, null, 2));
 
-  const images = product.images.edges.map(({ node }) => {
+  const images = productPagePhotoOrder(product.images.edges.map(({ node }) => node)).map((node) => {
     // Log each image node
     console.log("Image node:", node);
 

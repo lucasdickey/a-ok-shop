@@ -62,8 +62,11 @@ export type Product = {
         height: number;
         /** The garment color this photo shows; artwork-only images have none. */
         color?: string;
-        /** Present the chest print close up while retaining the full garment asset. */
-        presentation?: "chest-detail";
+        /**
+         * "chest-detail": show the chest print close up while keeping the full garment asset. "opens-page": the picture
+         * the product page opens on in its color, listed last so every other place keeps the garment picture.
+         */
+        presentation?: "chest-detail" | "opens-page";
       };
     }>;
   };
@@ -190,7 +193,7 @@ export type SimpleProduct = {
         width?: number;
         height?: number;
         color?: string;
-        presentation?: "chest-detail";
+        presentation?: "chest-detail" | "opens-page";
       };
     }>;
   };
