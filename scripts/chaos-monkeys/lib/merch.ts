@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { MERCH_DIR, run } from "./config.ts";
+import { TALLEST_TEE_ART } from "./print-canvas.ts";
 
 export type GarmentKind = "tee" | "hoodie";
 export const GARMENT_KINDS: GarmentKind[] = ["tee", "hoodie"];
@@ -18,8 +19,6 @@ export type ShopColor = (typeof SHOP_COLORS)[number];
 export const SIZES = ["XS", "S", "M", "L", "XL", "2XL"];
 
 export const PRINT_DPI = 300;
-/** Printful's floor for DTG: below this the print looks soft. */
-export const MIN_DPI = 150;
 
 export type Blank = {
   kind: GarmentKind;
@@ -28,10 +27,12 @@ export type Blank = {
   name: string;
   productType: "T-Shirts" | "Hoodies";
   price: number;
-  /** Printful's front print area in inches; the print file is this size at 300 DPI. */
+  /** The print file's size in inches, at 300 DPI: Printful's front print area, but for a tee, whose file is cut to it. */
   area: { width: number; height: number };
   /** The widest the art should print, in inches, when its resolution allows. */
   maxWidth: number;
+  /** The tallest it can print, in inches. */
+  maxHeight: number;
   /** Shop colour → Printful colour name on this blank. */
   colors: Record<ShopColor, string>;
 };
@@ -45,6 +46,7 @@ export const BLANKS: Record<GarmentKind, Blank> = {
     price: 30,
     area: { width: 15, height: 18 },
     maxWidth: 11,
+    maxHeight: TALLEST_TEE_ART,
     colors: { Red: "Red", Yellow: "Yellow", Blue: "True Royal", Green: "Kelly", Black: "Black", White: "White", Navy: "Navy" },
   },
   hoodie: {
@@ -56,6 +58,8 @@ export const BLANKS: Record<GarmentKind, Blank> = {
     // The pouch pocket caps the height.
     area: { width: 13, height: 13 },
     maxWidth: 10,
+    // Under a 1-inch top margin.
+    maxHeight: 12,
     colors: { Red: "Red", Yellow: "Gold", Blue: "Royal", Green: "Irish Green", Black: "Black", White: "White", Navy: "Navy" },
   },
 };
@@ -138,12 +142,6 @@ export function matchesGround(swatch: string, ground: string): boolean {
 
 /** A colour where more of the print than this would be hard to see, whichever version it uses, isn't offered. */
 export const MAX_HARD_TO_SEE = 0.45;
-
-/** How wide the art prints and at what resolution: as wide as the blank allows without dropping below 150 DPI. */
-export function printSize(blank: Blank, artPixels: number): { inches: number; dpi: number } {
-  const inches = Math.floor(Math.min(blank.maxWidth, artPixels / MIN_DPI) * 10) / 10;
-  return { inches, dpi: Math.round(artPixels / inches) };
-}
 
 /** Swatch colours and variant ids for a blank, from Printful's public catalog API. */
 export async function printfulCatalog(blank: Blank): Promise<{ swatch: Record<ShopColor, string>; variant: (color: ShopColor, size: string) => number | null }> {
@@ -258,6 +256,7 @@ export function printfulNotes(merch: Merch, name: (file: string) => string = (fi
     if (original.length) lines.push(`- \`${name(p.printFile)}\`: ${original.map((c) => `${c} (${blank.colors[c]})`).join(", ")}`);
     const light = offered.filter((c) => dark.has(c));
     if (p.printFileLight && light.length) lines.push(`- \`${name(p.printFileLight)}\` (light ink): ${light.map((c) => `${c} (${blank.colors[c]})`).join(", ")}`);
+    if (p.garment === "tee") lines.push("- In Printful, use each file's copy in `merch/tees-12x16` (its name, then `-12x16.png`): cut to the 12 × 16 in print area, it fills it, with no size to set.");
     lines.push("- Each catalog variant's SKU is `printful-<variant id>`; the Stripe price for it names its print file.", "");
   }
   return lines.join("\n");

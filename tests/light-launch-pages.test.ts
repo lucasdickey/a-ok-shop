@@ -5,9 +5,8 @@ import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
 import { giftGuideSections } from "@/app/lib/gift-guide";
 import { cartLineFor, lineInputs, linePriceText, quickAddOptions } from "@/app/lib/cart-line";
 import { toCardProduct } from "@/app/lib/card-product";
-import { pickGoesWithCart, toGoesWithCard } from "@/app/lib/goes-with";
-import { cartSizePreferences, pickColor, presetPickSize } from "@/app/lib/goes-with-card";
-import { sizesInColor } from "@/app/lib/sizes";
+import { toGoesWithCard } from "@/app/lib/goes-with";
+import { cartSizePreferences, presetPickSize } from "@/app/lib/goes-with-card";
 import { cardPhotoSizes, photoCopyWidths, productPagePhotoSizes, productPhotoUrl } from "@/app/lib/product-photo";
 import { PIXEL_FADE_PATH, pixelFadeSvg } from "@/app/lib/pixel-fade";
 import sized from "@/app/data/sized-product-photos.json";
@@ -15,8 +14,7 @@ import sized from "@/app/data/sized-product-photos.json";
 /*
  * Launch pages made light for phones on slow mobile data (9 December 2026): list pages send a card's
  * worth of each product, not the whole record; the cards' halftone is one shared file; product photos
- * have phone-sized copies. And two cart snags: a line at quantity 2+ showed the single price, and the
- * cart's "Goes with your cart" picks started blank, Add greyed, when the cart held several sizes.
+ * have phone-sized copies. And a cart snag: a line at quantity 2+ showed the single price.
  */
 
 const read = (path: string) => readFileSync(path, "utf8");
@@ -42,7 +40,36 @@ test("the cart drawer shows the line total, not the single price", () => {
   assert.doesNotMatch(drawer, /\$\{item\.price\.toFixed\(2\)\}/);
 });
 
-// --- "Goes with your cart" comes ready to add -------------------------------------------------------------
+// --- The cart's picks start with no size ------------------------------------------------------------------
+
+test("the cart's picks fill in no size, and Add asks for one in the product page's words", () => {
+  // They used to come with a size from the cart, so one press added a hoodie that can't be exchanged in a size nobody
+  // had picked for it (22 December 2026).
+  const picks = [
+    ["app/components/cart/GoesWithCart.tsx", /const size = sizes\.includes\(chosenSize\) \? chosenSize : '';/, "onAdd(pickCartLine("],
+    ["app/components/cart/FreeShippingPick.tsx", /const size = choice\.handle === pick\.handle && sizes\.includes\(choice\.size\) \? choice\.size : '';/, "addToCart(pickCartLine("],
+  ] as const;
+  for (const [file, size, adds] of picks) {
+    const row = read(file);
+    assert.match(row, size, file);
+    assert.doesNotMatch(row, /cartSizePreferences|presetPickSize|item\.size/, file);
+    const add = row.slice(row.indexOf("const add = () => {"), row.indexOf(adds));
+    assert.match(add, /if \(needsSize && !size\) \{[^}]*(\}\);)?[^}]*sizeRef\.current\?\.focus\(\);\s+return;\s+\}/, file);
+    assert.match(row, /role="alert"[^>]*>\s+\{sizeNeeded[^<]*<span[^>]*>Pick a size first\.<\/span>\}/, file);
+  }
+  assert.match(read(picks[0][0]), /const \[chosenSize, setChosenSize\] = useState\(''\);/);
+  assert.match(read(picks[1][0]), /useState\(\{ handle: '', size: '', needed: false \}\)/);
+});
+
+test("a pick with one size, like the cap, still adds in one press", () => {
+  const cap = toGoesWithCard(byHandle("a-ok-cap"), { kind: "theme" }, { withVariants: true });
+  assert.deepEqual(cap.sizes, []);
+  assert.ok(cap.variants?.length);
+  for (const file of ["app/components/cart/GoesWithCart.tsx", "app/components/cart/FreeShippingPick.tsx"]) {
+    assert.match(read(file), /const needsSize = pick\.sizes\.length > 0;/);
+    assert.match(read(file), /const canAdd = Boolean\(variant && \(!needsSize \|\| sizes\.length > 0\)\);/);
+  }
+});
 
 test("the cart's sizes, best first: one size, else the one held most, a tie to the line added last", () => {
   assert.deepEqual(cartSizePreferences([{ size: "M", quantity: 1 }]), ["M"]);
@@ -59,53 +86,6 @@ test("a pick presets the first of the cart's sizes that it sells", () => {
   assert.equal(presetPickSize(["S", "M", "L"], ["L", "M"]), "L");
   assert.equal(presetPickSize(["S", "M"], ["2XL"]), "");
   assert.equal(presetPickSize([], ["M"]), "");
-});
-
-test("with several items in different sizes, every sized pick comes ready to add", () => {
-  // The same row logic as the cart (app/components/cart/GoesWithCart.tsx), on real carts.
-  const carts: Array<Array<{ handle: string; size: string; quantity: number }>> = [
-    [
-      { handle: "a-ok-local-minimum-tee", size: "M", quantity: 1 },
-      { handle: "a-ok-temperature-zero-tee", size: "L", quantity: 1 },
-    ],
-    [
-      { handle: "a-ok-for-america", size: "XL", quantity: 1 },
-      { handle: "a-ok-sovereign-tee", size: "S", quantity: 2 },
-      { handle: "a-ok-flops-tee", size: "M", quantity: 1 },
-    ],
-  ];
-  let sizedPicks = 0;
-  for (const cartLines of carts) {
-    const inCart = cartLines.map((line) => byHandle(line.handle));
-    const picks = pickGoesWithCart(inCart, catalog).map(({ product, reason }) =>
-      toGoesWithCard(product, reason, { withVariants: true })
-    );
-    assert.ok(picks.length > 0, `picks for ${cartLines.map((l) => l.handle).join(" + ")}`);
-    const cartSizes = cartSizePreferences(cartLines);
-    // Before: no preset unless every line shared one size.
-    assert.ok(new Set(cartLines.map((l) => l.size)).size > 1);
-    for (const pick of picks) {
-      if (pick.sizes.length === 0) continue;
-      sizedPicks++;
-      const color = pickColor(pick, []);
-      const sizes = sizesInColor(pick.sizes, pick.variants ?? [], color);
-      const size = presetPickSize(sizes, cartSizes);
-      assert.ok(size, `${pick.handle} has a preset size`);
-      assert.equal(size, cartSizes.find((s) => sizes.includes(s)));
-      const variant = pick.variants?.find(
-        (v) => (!color || !v.color || v.color === color) && v.size === size
-      );
-      assert.ok(variant, `${pick.handle} has a variant for ${color ?? "its colour"} ${size}`);
-    }
-  }
-  assert.ok(sizedPicks > 0);
-});
-
-test("the cart row uses the cart's sizes, not only a size every line shares", () => {
-  const row = read("app/components/cart/GoesWithCart.tsx");
-  assert.match(row, /cartSizes=\{cartSizePreferences\(cart\)\}/);
-  assert.match(row, /presetPickSize\(sizes, cartSizes\)/);
-  assert.doesNotMatch(row, /sizes\.length === 1 \? sizes\[0\] : undefined/);
 });
 
 // --- Card products: light, and the same to the shopper -----------------------------------------------------

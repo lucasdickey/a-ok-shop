@@ -54,7 +54,7 @@ export const AGENTS_PAGE_DESCRIPTION =
 export const AGENT_PROMPT = [
   "Help me buy a tee or hoodie from A-OK (Apes On Keys), a shop of nerd streetwear about AI.",
   `First read ${AGENTS_GUIDE_URL}, which explains how to shop there.`,
-  "Show me a few designs you think I'd like, with a photo and the price of each.",
+  "Show me a few designs you think I'd like, with a picture and the price of each.",
   "Ask me for the color and size; don't guess.",
   "When I've chosen, check the total, then open the checkout and give me the link.",
   "I'll enter my address and pay there myself.",
@@ -132,11 +132,11 @@ The person chooses and pays. You find, explain and open the checkout. If you can
 ## 1. Find a few options
 
 - Every product with its price: ${SITE_URL}/llms.txt (pick from this list, then open only the three or four product pages you'll show)
-- One product's colors, sizes, photos and variant IDs: add \`.md\` to its address, for example ${productMarkdownUrl(example.handle)}
+- One product's colors, sizes, pictures and variant IDs: add \`.md\` to its address, for example ${productMarkdownUrl(example.handle)}
 - All of it as JSON: ${SITE_URL}/api/feed/products.json
 - One line per color and size on sale, in OpenAI's product feed format: ${SITE_URL}/api/feed/chatgpt.jsonl
 
-Show the person three or four designs, each with a photo link and the price. Each product's description explains its joke.
+Show the person three or four designs, each with a picture link and the price. Some pictures are drawings, not photos: when a picture's label on the product page says "Drawn mockup", tell the person. Each product's description explains its joke.
 
 ## 2. Ask, don't guess
 
@@ -170,7 +170,7 @@ ${tell.map((line) => `- ${line}`).join("\n")}
 
 ## More
 
-- [OpenAPI description](${SITE_URL}/.well-known/openapi.json) and [Agentic Commerce Protocol manifest](${SITE_URL}/.well-known/acp.json)
+- [OpenAPI description](${SITE_URL}/.well-known/openapi.json) and [checkout manifest](${SITE_URL}/.well-known/acp.json)
 - The page for people: ${SITE_URL}${AGENTS_PAGE_PATH}
 `;
 }

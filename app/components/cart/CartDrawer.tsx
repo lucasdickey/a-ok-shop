@@ -16,6 +16,8 @@ import FreeShippingNote from './FreeShippingNote';
 import CapOffer from './CapOffer';
 import FreeShippingPick from './FreeShippingPick';
 import { cartOfferField } from '@/app/lib/cap-offer';
+import { checkoutProblem } from '@/app/lib/checkout-message';
+import { CART_TAB_STOPS, cartTabTarget } from '@/app/lib/cart-focus';
 import { cartSuggestion, type SuggestionState } from '@/app/lib/cart-suggestion';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyLineName, usOnlyNote } from '@/app/lib/us-only';
@@ -180,25 +182,16 @@ export default function CartDrawer() {
       }
       const drawer = drawerRef.current;
       if (event.key !== 'Tab' || !drawer) return;
-      // Tab cycles through the drawer and the header's cart button, which closes it.
-      const toggle = document.querySelector<HTMLElement>('[data-cart-toggle]');
-      const focusable = [
-        ...(toggle ? [toggle] : []),
-        ...Array.from(drawer.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), select, input')),
-      ];
-      if (focusable.length === 0) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (!focusable.includes(document.activeElement as HTMLElement)) {
-        event.preventDefault();
-        first.focus();
-      } else if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
+      // Tab goes through the header's cart button, which closes the cart, and the cart itself, and stays there.
+      const target = cartTabTarget({
+        active: document.activeElement as HTMLElement | null,
+        toggle: document.querySelector<HTMLElement>('[data-cart-toggle]'),
+        stops: Array.from(drawer.querySelectorAll<HTMLElement>(CART_TAB_STOPS)),
+        back: event.shiftKey,
+      });
+      if (!target) return;
+      event.preventDefault();
+      target.focus();
     };
 
     document.addEventListener('keydown', onKeyDown);
@@ -276,11 +269,7 @@ export default function CartDrawer() {
       const reason = error instanceof Error ? error.message : '';
       track('checkout_failed', { reason: reason || 'unknown', flow });
       setCheckingOut(false);
-      alert(
-        reason && reason !== 'Failed to create checkout session'
-          ? `${reason.replace(/\.$/, '')}. Please update your cart and try again.`
-          : 'There was an error processing your order. Please try again.'
-      );
+      alert(checkoutProblem(error));
     }
   };
 
@@ -332,8 +321,9 @@ export default function CartDrawer() {
         aria-labelledby="cart-title"
         tabIndex={-1}
         // One scrolling panel, with Checkout pinned at its foot: on a phone, a small scroll box inside a
-        // tall fixed footer cut lines and picks off.
-        className={`absolute bottom-0 right-0 top-0 flex w-full flex-col overflow-y-auto overscroll-contain border-l-2 border-dark bg-club-slip px-5 pt-5 shadow-[-10px_0_0_#22221E] outline-none transition-transform duration-300 motion-reduce:transition-none max-w-md sm:w-[420px] sm:px-6 sm:pt-6 ${
+        // tall fixed footer cut lines and picks off. What takes the focus stops above that foot (about 290px), not
+        // under it, with room for "Pick a size first." below a size box.
+        className={`absolute bottom-0 right-0 top-0 flex w-full flex-col overflow-y-auto overscroll-contain scroll-pb-[330px] border-l-2 border-dark bg-club-slip px-5 pt-5 shadow-[-10px_0_0_#22221E] outline-none transition-transform duration-300 motion-reduce:transition-none max-w-md sm:w-[420px] sm:px-6 sm:pt-6 ${
           isOpen ? 'translate-x-0 ease-out' : 'translate-x-[calc(100%+12px)] ease-in'
         }`}
       >
@@ -543,7 +533,9 @@ export default function CartDrawer() {
                 )}
               </div>
             </div>
-            <div className="sticky bottom-0 -mx-5 border-t-2 border-dashed border-dark bg-club-slip px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
+            {/* On a phone held sideways this foot covers nearly the whole cart, so it lets go while a size is asked for:
+                "Pick a size first." would be hidden under it. */}
+            <div className="sticky bottom-0 [@media(orientation:landscape)_and_(max-height:480px)]:[#cart-drawer:has([aria-invalid=true])_&]:static -mx-5 border-t-2 border-dashed border-dark bg-club-slip px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
               {/* Sets (app/lib/sets.ts): what two tees, or a tee and the cap, take off. The subtotal below includes it. */}
               {setSaving.cents > 0 && (
                 <div className="mb-1 flex justify-between text-sm">

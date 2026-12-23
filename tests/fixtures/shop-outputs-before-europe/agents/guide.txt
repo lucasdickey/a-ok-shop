@@ -7,11 +7,11 @@ The person chooses and pays. You find, explain and open the checkout. If you can
 ## 1. Find a few options
 
 - Every product with its price: https://a-ok.ai/llms.txt (pick from this list, then open only the three or four product pages you'll show)
-- One product's colors, sizes, photos and variant IDs: add `.md` to its address, for example https://a-ok.ai/products/a-ok-off-by-one-tee.md
+- One product's colors, sizes, pictures and variant IDs: add `.md` to its address, for example https://a-ok.ai/products/a-ok-off-by-one-tee.md
 - All of it as JSON: https://a-ok.ai/api/feed/products.json
 - One line per color and size on sale, in OpenAI's product feed format: https://a-ok.ai/api/feed/chatgpt.jsonl
 
-Show the person three or four designs, each with a photo link and the price. Each product's description explains its joke.
+Show the person three or four designs, each with a picture link and the price. Some pictures are drawings, not photos: when a picture's label on the product page says "Drawn mockup", tell the person. Each product's description explains its joke.
 
 ## 2. Ask, don't guess
 
@@ -50,5 +50,5 @@ If you can't send the request above or use a browser, do steps 1 and 2, then giv
 
 ## More
 
-- [OpenAPI description](https://a-ok.ai/.well-known/openapi.json) and [Agentic Commerce Protocol manifest](https://a-ok.ai/.well-known/acp.json)
+- [OpenAPI description](https://a-ok.ai/.well-known/openapi.json) and [checkout manifest](https://a-ok.ai/.well-known/acp.json)
 - The page for people: https://a-ok.ai/agents

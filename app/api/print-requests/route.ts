@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
 import { takeRateLimit } from "@/app/lib/kv";
-import { getRequests, publicCount, scrambleAddress, setRequest } from "@/app/lib/print-requests";
+import { canScrambleAddresses, getRequests, publicCount, scrambleAddress, setRequest } from "@/app/lib/print-requests";
 
 // "Print this" requests on Chaos Monkeys. See app/lib/print-requests.ts for the fairness rules.
 const VISITOR_COOKIE = "aok_visitor";
@@ -23,8 +23,10 @@ function addressFrom(request: NextRequest): string {
 }
 
 // The in-memory fallback is only for local development: on the live site it would lose
-// requests whenever the server restarts, so without Redis the feature stays off.
-const unavailable = () => process.env.NODE_ENV === "production" && !process.env.REDIS_URL;
+// requests whenever the server restarts, so without Redis the feature stays off. So it does
+// without the setting that scrambles addresses.
+const unavailable = () =>
+  (process.env.NODE_ENV === "production" && !process.env.REDIS_URL) || !canScrambleAddresses();
 
 function noStore(body: unknown, init?: ResponseInit) {
   const response = NextResponse.json(body, init);

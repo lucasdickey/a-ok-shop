@@ -157,6 +157,8 @@ export type SizeChart = {
   sizeUp?: string;
   tolerance: string;
   sleeveFrom?: string;
+  /** How to pick from the chart, and what to do between two sizes. */
+  choose: string;
   rows: Array<{ size: string; chest: string; length: string; sleeve?: string }>;
 };
 
@@ -232,6 +234,17 @@ function both([inches, cm]: Measure): string {
   return `${formatInches(inches)} / ${cm} cm`;
 }
 
+/**
+ * How to pick a size from the chart. Measuring one you own and comparing is Printful's own tip, on every size guide of
+ * its (read 22 December 2026), and the chest is measured the same way there: flat, armpit to armpit. Printful and the
+ * makers give no advice for between two sizes, so the larger one is the shop's: a loose fit can be worn, a tight one
+ * can't be exchanged.
+ */
+function chooseLine(name: string): string {
+  const kind = /hoodie/i.test(name) ? "hoodie" : /sweatshirt/i.test(name) ? "sweatshirt" : "tee";
+  return `To compare, lay a ${kind} that fits you flat and measure it from armpit to armpit. Between two sizes? Take the larger one.`;
+}
+
 /** The chart for a garment, in the sizes this product sells and in the order given; null when none fits. */
 export function sizeChartFor(garment: GarmentKey | null, sizes: readonly string[]): SizeChart | null {
   if (!garment) return null;
@@ -254,6 +267,7 @@ export function sizeChartFor(garment: GarmentKey | null, sizes: readonly string[
     ...(spec.sizeUp ? { sizeUp: spec.sizeUp } : {}),
     tolerance: spec.tolerance,
     ...(spec.sleeveFrom && rows.some((row) => row.sleeve) ? { sleeveFrom: spec.sleeveFrom } : {}),
+    choose: chooseLine(spec.name),
     rows,
   };
 }

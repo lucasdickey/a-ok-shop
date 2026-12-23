@@ -10,9 +10,12 @@ import { errorForLog } from '@/app/lib/log-safe';
 
 let redis: Redis | null = null;
 
+/** The longest an agent waits for one read or save here; after that it counts as failed. */
+const ANSWER_WITHIN_MS = 1000;
+
 function getRedisClient(): Redis | null {
   if (!redis && process.env.REDIS_URL) {
-    redis = new Redis(process.env.REDIS_URL);
+    redis = new Redis(process.env.REDIS_URL, { commandTimeout: ANSWER_WITHIN_MS });
   }
   return redis;
 }
@@ -46,8 +49,9 @@ export async function saveOrder(order: MPPOrder): Promise<void> {
 }
 
 /**
- * Read a saved MPP order. Returns null when Redis isn't configured, the order isn't
- * there, or Redis can't be reached (the caller then relies on Stripe's own repeat check).
+ * Read a saved MPP order. Returns null when Redis isn't configured, the order isn't there, or
+ * Redis doesn't answer in time. So null never means "not paid": only Stripe can say that
+ * (findStripePayment in app/lib/mpp-payment-verifier.ts, and Stripe's own repeat check).
  */
 export async function getOrder(orderId: string): Promise<MPPOrder | null> {
   const redisClient = getRedisClient();

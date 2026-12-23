@@ -74,6 +74,10 @@ test("the prompt sends the agent to the guide, and keeps the choosing and paying
   assert.deepEqual(AGENT_PROMPT.match(/https?:\/\/\S+/g), [AGENTS_GUIDE_URL + ","]);
   assert.match(AGENT_PROMPT, /Ask me for the color and size; don't guess\./);
   assert.match(AGENT_PROMPT, /give me the link/);
+  // Some pieces have only drawn mockups, so neither the prompt nor the guide promises a photo of each.
+  assert.match(AGENT_PROMPT, /with a picture and the price of each/);
+  assert.doesNotMatch(AGENT_PROMPT, /photo/);
+  assert.match(buildAgentsGuide(new Date()), /with a picture link and the price\. Some pictures are drawings, not photos/);
   assert.match(AGENT_PROMPT, /I'll enter my address and pay there myself\.$/);
   // Short enough to read before pasting, and one paragraph.
   assert.ok(AGENT_PROMPT.length <= 600, `the prompt is ${AGENT_PROMPT.length} characters`);

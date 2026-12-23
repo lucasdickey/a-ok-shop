@@ -38,8 +38,12 @@ function digest(value: string): Buffer {
  * Whether the secret in the webhook address is the shop's. Compares hashes in constant time, and
  * refuses everything while the shop's secret is unset or too short to be safe.
  */
-export function webhookSecretMatches(given: string | null | undefined, expected: string | undefined): boolean {
-  if (!expected || expected.length < MIN_WEBHOOK_SECRET_LENGTH || !given) return false;
+export function webhookSecretMatches(
+  given: string | null | undefined,
+  expected: string | undefined,
+  minLength: number = MIN_WEBHOOK_SECRET_LENGTH
+): boolean {
+  if (!expected || expected.length < minLength || !given) return false;
   return timingSafeEqual(digest(given), digest(expected));
 }
 

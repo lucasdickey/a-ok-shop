@@ -138,7 +138,12 @@ export function usOnlyLineName(
   color?: string | null,
   size?: string | null
 ): string {
-  const named = color ? `${title} in ${color}` : title;
+  // A cart line's title already ends with its size and color ("A-OK Cap - Ivory"): said once, not "Ivory in Ivory".
+  const bare = [color, size].reduce<string>(
+    (name, part) => (part && name.endsWith(` - ${part}`) ? name.slice(0, -part.length - 3) : name),
+    title
+  );
+  const named = color ? `${bare} in ${color}` : bare;
   return size && !productIsUsOnly(handle, color) && sizeIsUsOnly(size, color) ? `${named}, size ${size}` : named;
 }
 

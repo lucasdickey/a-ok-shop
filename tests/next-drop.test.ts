@@ -8,6 +8,7 @@ import { googleFeedItems } from "@/app/lib/google-feed";
 import { planPrintfulOrder, type FulfilmentOrder, type PrintfulSettings } from "@/app/lib/printful";
 import { getClothingSizes } from "@/app/lib/sizes";
 import { priceStoreCart, quoteStoreCheckout } from "@/app/lib/store-checkout";
+import { teePrint } from "@/app/lib/tee-print";
 import { isUsOnly } from "@/app/lib/us-only";
 
 /*
@@ -191,7 +192,8 @@ describe("next drop: Refusal, Distilled, Backprop and Bubble", () => {
               assert.ok("url" in file, `${shopColor} / ${size} sends its print file as a link`);
               const url = new URL(file.url);
               assert.equal(file.type, "front");
-              assert.equal(url.searchParams.get("path"), item.file);
+              // A tee is sent as its 12 x 16 inch copy (app/lib/tee-print.ts).
+              assert.equal(url.searchParams.get("path"), teePrint(item.file)?.path ?? item.file);
               assert.equal(plan.request.recipient.country_code, country);
             }
           }

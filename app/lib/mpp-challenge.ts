@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
 
 /**
  * The payment request (challenge) and receipt of the Machine Payments Protocol's "Payment" HTTP
@@ -6,8 +6,9 @@ import { createHmac, timingSafeEqual } from 'crypto';
  * charge method), for the agent purchase route (app/api/mpp/purchase/route.ts).
  *
  * - The request is JSON in canonical form (JCS), sent base64url without padding.
- * - Its id is an HMAC over realm, method, intent, request and expires, so the shop can tell a
- *   payment request it issued, unaltered and unexpired, from any other.
+ * - Its id is "<issued>.<random>.<HMAC>": the second it was issued, a random part that makes every
+ *   payment request its own, and an HMAC over both, realm, method, intent, request and expires, so
+ *   the shop can tell a payment request it issued, unaltered and unexpired, from any other.
  * - The receipt is base64url JSON: method, reference (the PaymentIntent), status and timestamp.
  */
 
@@ -66,10 +67,26 @@ function signingKey(): Buffer | null {
   return createHmac('sha256', secret).update('mpp-challenge-signing').digest();
 }
 
-/** The id binding: HMAC-SHA256 of "realm|method|intent|request|expires|digest|opaque", base64url. */
-function bindingId(params: Omit<ChallengeParams, 'id'>, key: Buffer): string {
-  const input = [params.realm, params.method, params.intent, params.request, params.expires ?? '', params.digest ?? '', params.opaque ?? ''].join('|');
-  return createHmac('sha256', key).update(input).digest('base64url');
+/** A payment request's id: its own part, "<issued>.<random>", then the HMAC. */
+const ID_FORM = /^((\d{10})\.[\w-]{12})\.[\w-]{43}$/;
+
+/**
+ * The id binding: HMAC-SHA256 of "own|realm|method|intent|request|expires|digest|opaque", base64url,
+ * after the id's own part. The first ids the shop issued have no own part, only the HMAC; they still pay.
+ */
+function bindingId(own: string | undefined, params: Omit<ChallengeParams, 'id'>, key: Buffer): string {
+  const input = [params.realm, params.method, params.intent, params.request, params.expires ?? '', params.digest ?? '', params.opaque ?? ''];
+  const hmac = createHmac('sha256', key).update((own ? [own, ...input] : input).join('|')).digest('base64url');
+  return own ? `${own}.${hmac}` : hmac;
+}
+
+/**
+ * When a payment request was issued, in ms, as its id says. Null for an id without that: one issued
+ * before ids had it, or an agent's own.
+ */
+export function issuedAt(id: string | undefined): number | null {
+  const issued = ID_FORM.exec(id ?? '')?.[2];
+  return issued ? Number(issued) * 1000 : null;
 }
 
 /** RFC 3339, to the second. */
@@ -86,7 +103,8 @@ export function issueChallenge(request: Record<string, unknown>, now = Date.now(
     request: toBase64url(canonicalJson(request)),
     expires: rfc3339(now + CHALLENGE_LIFETIME_MS),
   };
-  return { id: bindingId(params, key), ...params };
+  const own = `${Math.floor(now / 1000)}.${randomBytes(9).toString('base64url')}`;
+  return { id: bindingId(own, params, key), ...params };
 }
 
 /** The WWW-Authenticate header value for a payment request. */
@@ -105,6 +123,19 @@ export function wwwAuthenticate(challenge: ChallengeParams): string {
 /** Whether a credential echoes a whole payment request (not only its id), so it can be checked. */
 export function isWholeChallenge(echo: unknown): echo is Record<string, unknown> {
   return Boolean(echo && typeof echo === 'object' && typeof (echo as { request?: unknown }).request === 'string');
+}
+
+/**
+ * The total, in cents, that a payment request echoed whole asked for, or null if it can't be read.
+ * Not checked in any way: only for finding an order already paid at that total, never for a charge.
+ */
+export function echoedCents(echo: Record<string, unknown>): number | null {
+  try {
+    const cents = Number(JSON.parse(Buffer.from(String(echo.request), 'base64url').toString('utf8'))?.amount);
+    return Number.isSafeInteger(cents) ? cents : null;
+  } catch {
+    return null;
+  }
 }
 
 export type ChallengeCheck =
@@ -135,7 +166,7 @@ export function verifyChallenge(echo: Record<string, unknown>, now = Date.now())
   const key = signingKey();
   if (!id || !key) return invalid('This payment request was not issued by this shop.');
 
-  const expected = Buffer.from(bindingId(params, key));
+  const expected = Buffer.from(bindingId(ID_FORM.exec(id)?.[1], params, key));
   const given = Buffer.from(id);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) {
     return invalid('This payment request was not issued by this shop, or was changed after.');

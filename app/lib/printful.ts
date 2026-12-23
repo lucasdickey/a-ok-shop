@@ -14,11 +14,12 @@ import { teePrint } from "@/app/lib/tee-print";
  * Each catalog variant's SKU is "printful-<id>": the Printful catalog variant (blank, colour and
  * size). The product's `printful` field in product-catalog.json says which print file goes on which
  * colour; Printful fetches the file from a signed link to the private print-files archive
- * (app/api/printful/print-file). All-over prints are sent as a Printful product template instead,
- * and art that lives only in the owner's Printful file library as that file's id (`libraryFile`).
- * A tee's front file goes with its size and place (app/lib/tee-print.ts), as it is larger than Printful's
- * print area. If Printful refuses that, the order goes to the owner by hand like any other refusal, and
- * the email gives the size to set.
+ * (app/api/printful/print-file). Printful reuses a file it already fetched from the same address, so
+ * the link names the file's version, and a mended print gets a new address (withFileVersions).
+ * All-over prints are sent as a Printful product template instead, and art that lives only in the
+ * owner's Printful file library as that file's id (`libraryFile`).
+ * For a tee's front, the file sent is a 12 x 16 inch copy of the catalog's, with the size that fills
+ * Printful's print area (app/lib/tee-print.ts).
  * A design printed on the back as well (`backFiles`) sends that colour's back file as the "back"
  * placement beside the front one.
  * Embroidered caps send their file as the "embroidery_front" placement, with the design's thread
@@ -38,6 +39,11 @@ import { teePrint } from "@/app/lib/tee-print";
  *   whose answer can't be read (empty, cut off, no order id) is a failure too, and so is a slow one.
  * - Never after a hand-off: once the owner has been told to place an order by hand, a later
  *   delivery of the same payment never sends it to Printful (SendOptions.handedOff).
+ * - Never once the money went back: right before an order is made, its payment is read again
+ *   (SendOptions.paymentProblem). One refunded in full is dropped; one refunded in part or disputed is
+ *   the owner's to decide; and while Stripe can't be read, the order waits like after a Printful
+ *   failure. The payment is read once more after the order is made, so the owner hears of a refund that
+ *   came in between.
  * - Drafts until PRINTFUL_AUTO_CONFIRM is "true"; off without PRINTFUL_API_TOKEN or without
  *   REDIS_URL (the webhook needs Redis to remember what it has told the owner); Stripe test-mode
  *   orders are skipped unless PRINTFUL_SEND_TEST_ORDERS is "true", and then only ever drafts.
@@ -99,7 +105,7 @@ export type PrintfulSettings = {
   autoConfirm: boolean;
   /** "true": Stripe test-mode orders are sent too, always as drafts. */
   sendTestOrders: boolean;
-  /** Where Printful fetches print files: a copy of the archive at this address… */
+  /** Where Printful fetches print files: a copy of the archive at this address (which can't name a file's version)… */
   fileBaseUrl?: string;
   /** …or the private archive itself, through the shop's signed link (needs a read-only GitHub token). */
   printFilesToken?: string;
@@ -141,6 +147,11 @@ export function printfulLockKey(order: Pick<FulfilmentOrder, "sessionId" | "paym
   return `printful:${printfulExternalId(order)}`;
 }
 
+/** Remembers (runOnce) that the owner was told to place this order by hand, so the shop never sends it to Printful. */
+export function printfulHandOffKey(order: Pick<FulfilmentOrder, "sessionId">): string {
+  return `printful-handed-off:${order.sessionId}`;
+}
+
 /* ------------------------------------------------------------------ print-file links */
 
 /** A print file's path in the archive: merch/<run>/<file>.png or .jpg, nothing else. */
@@ -154,31 +165,84 @@ export function isPrintFilePath(path: string): boolean {
   );
 }
 
+/** The archive commit that last changed the file: the link gives the file exactly as that commit left it. */
+const COMMIT_VERSION = /^[0-9a-f]{40}$/;
+/** One order's own link, for when GitHub couldn't name the commit: it gives the newest file, and no other order shares it. */
+const ORDER_VERSION = /^order-[A-Za-z0-9_-]{1,32}$/;
+
+/** What a print-file link may name as its file's version. */
+export function isPrintFileVersion(version: string): boolean {
+  return COMMIT_VERSION.test(version) || ORDER_VERSION.test(version);
+}
+
+/** The archive commit to read a link's file at, or undefined for the newest file. */
+export function printFileCommit(version: string | undefined): string | undefined {
+  return version && COMMIT_VERSION.test(version) ? version : undefined;
+}
+
 function linkKey(secret: string): Buffer {
   return createHash("sha256").update(`a-ok print-file link\n${secret}`).digest();
 }
 
-/** Signature that lets Printful (and only someone with the link) fetch one print file. */
-export function signPrintFilePath(path: string, secret: string): string {
-  return createHmac("sha256", linkKey(secret)).update(path).digest("base64url");
+/**
+ * Signature that lets Printful (and only someone with the link) fetch one print file, in the one version
+ * the link names. Neither a path nor a version can hold a line break, so no two pairs sign the same text.
+ */
+export function signPrintFilePath(path: string, secret: string, version?: string): string {
+  return createHmac("sha256", linkKey(secret)).update(version === undefined ? path : `${path}\n${version}`).digest("base64url");
 }
 
-export function verifyPrintFilePath(path: string, signature: string, secret: string): boolean {
-  const expected = Buffer.from(signPrintFilePath(path, secret));
+export function verifyPrintFilePath(path: string, signature: string, secret: string, version?: string): boolean {
+  const expected = Buffer.from(signPrintFilePath(path, secret, version));
   const given = Buffer.from(signature);
   return expected.length === given.length && timingSafeEqual(expected, given);
 }
 
 /** The address Printful fetches a print file from, or null when no file source is set up. */
-export function printFileUrl(path: string, settings: PrintfulSettings): string | null {
+export function printFileUrl(path: string, settings: PrintfulSettings, version?: string): string | null {
   if (settings.fileBaseUrl) {
     return `${settings.fileBaseUrl.replace(/\/+$/, "")}/${path.split("/").map(encodeURIComponent).join("/")}`;
   }
   if (settings.printFilesToken) {
-    const query = new URLSearchParams({ path, sig: signPrintFilePath(path, settings.printFilesToken) });
+    const sig = signPrintFilePath(path, settings.printFilesToken, version);
+    const query = new URLSearchParams({ path, sig, ...(version === undefined ? {} : { v: version }) });
     return `${settings.siteUrl}/api/printful/print-file?${query.toString()}`;
   }
   return null;
+}
+
+/**
+ * The order with each print-file link naming its file's version. Printful's docs say it reuses a file it
+ * already has from the same address, so a mended print must have a new address to reach the shirt, while
+ * an unchanged one keeps its address. The version is asked for as the order is sent: the archive changes
+ * without the shop being deployed, so nothing kept in the shop could be sure to be up to date. When
+ * GitHub can't name it, the link is this order's own: the order still goes, and never on an old copy.
+ */
+async function withFileVersions(
+  request: PrintfulOrderRequest,
+  settings: PrintfulSettings,
+  fileVersion: NonNullable<SendOptions["fileVersion"]>
+): Promise<PrintfulOrderRequest> {
+  if (settings.fileBaseUrl) return request;
+  const asked = new Map<string, Promise<string>>();
+  const versionOf = (path: string) => {
+    const version =
+      asked.get(path) ??
+      fileVersion(path)
+        .catch(() => null)
+        .then((commit) => (commit && COMMIT_VERSION.test(commit) ? commit : `order-${request.external_id}`));
+    asked.set(path, version);
+    return version;
+  };
+  const withVersion = async (file: PrintfulItemFile): Promise<PrintfulItemFile> => {
+    if (!("url" in file)) return file;
+    const path = new URL(file.url).searchParams.get("path") ?? "";
+    return { ...file, url: printFileUrl(path, settings, await versionOf(path)) ?? file.url };
+  };
+  const items = await Promise.all(
+    request.items.map(async (item) => (item.files ? { ...item, files: await Promise.all(item.files.map(withVersion)) } : item))
+  );
+  return { ...request, items };
 }
 
 /* ------------------------------------------------------------------ embroidery */
@@ -220,8 +284,8 @@ export type PrintfulItemFile =
   | {
       type: string;
       url: string;
-      /** Absent: Printful fits the file to its area. Given for a tee, whose file's empty margins reach past the area. */
-      position?: PrintfulLibraryFile["position"] & { limit_to_print_area: false };
+      /** Absent: Printful fits the file to its area. Given for a tee, whose file fills the area exactly. */
+      position?: PrintfulLibraryFile["position"] & { limit_to_print_area: true };
     }
   | { type: string; id: number; position: PrintfulLibraryFile["position"] & { limit_to_print_area: true } };
 
@@ -377,12 +441,11 @@ function printfulItem(
   const path = design.files[color];
   if (!path) return { reason: `${label}: no print file on record for ${color}` };
   if (!isPrintFilePath(path)) return { reason: `${label}: the print file path ${path} isn't in the archive's merch folder` };
-  const url = printFileUrl(path, settings);
-  if (!url) return { reason: "Print files can't be reached: set PRINT_FILES_GITHUB_TOKEN (or PRINTFUL_FILE_BASE_URL)" };
-  // With limit_to_print_area true, Printful refuses a file that reaches past its area ("Invalid position").
   const tee = design.placement === "front" ? teePrint(path) : null;
+  const url = printFileUrl(tee?.path ?? path, settings);
+  if (!url) return { reason: "Print files can't be reached: set PRINT_FILES_GITHUB_TOKEN (or PRINTFUL_FILE_BASE_URL)" };
   const files: PrintfulItemFile[] = [
-    { type: design.placement, url, ...(tee ? { position: { ...tee.position, limit_to_print_area: false as const } } : {}) },
+    { type: design.placement, url, ...(tee ? { position: { ...tee.position, limit_to_print_area: true as const } } : {}) },
   ];
 
   // A design printed on the back too: that colour's back file, or the whole line goes by hand.
@@ -674,6 +737,48 @@ export async function findPrintfulOrder(
   }
 }
 
+/** One order in Printful's list, with the page to open it on. */
+export type ListedPrintfulOrder = { id: number; status: string; url: string };
+
+const LIST_PAGE_SIZE = 100;
+
+/** Printful's own link to an order when it gives one, else its dashboard asked for that order. */
+function dashboardUrl(id: number, given: unknown): string {
+  if (typeof given === "string" && /^https:\/\/(www\.)?printful\.com\//.test(given)) return given;
+  return `https://www.printful.com/dashboard?order_id=${id}`;
+}
+
+/** An order from findPrintfulOrder, as findPrintfulOrders gives it. */
+export function asListed({ id, status }: PrintfulOrder): ListedPrintfulOrder {
+  return { id, status, url: dashboardUrl(id, undefined) };
+}
+
+/**
+ * The orders Printful has for these external ids, by external id: read only, page by page until each is
+ * found or the list ends. An order can slip between two pages while the list is read, so ask for one that
+ * wasn't found by its id (findPrintfulOrder) before calling it missing. Throws a PrintfulError when
+ * Printful can't be read.
+ */
+export async function findPrintfulOrders(
+  externalIds: readonly string[],
+  settings: PrintfulSettings,
+  fetchImpl: FetchLike = fetch
+): Promise<Map<string, ListedPrintfulOrder>> {
+  const missing = new Set(externalIds);
+  const found = new Map<string, ListedPrintfulOrder>();
+  for (let offset = 0; missing.size > 0; offset += LIST_PAGE_SIZE) {
+    const { result } = await printfulRequest(settings, fetchImpl, "GET", `/orders?offset=${offset}&limit=${LIST_PAGE_SIZE}`);
+    if (!Array.isArray(result)) throw unreadableAnswer("GET /orders");
+    for (const listed of result) {
+      const order = readOrder(listed, "GET /orders");
+      if (!order.external_id || !missing.delete(order.external_id)) continue;
+      found.set(order.external_id, { id: order.id, status: order.status, url: dashboardUrl(order.id, listed.dashboard_url) });
+    }
+    if (result.length < LIST_PAGE_SIZE) break;
+  }
+  return found;
+}
+
 async function createPrintfulOrder(
   request: PrintfulOrderRequest,
   confirm: boolean,
@@ -754,8 +859,18 @@ export type FulfilmentResult =
       /** For an express order made now: Printful's rate, by name and price, as "Express rate ($12.34)". */
       shippingMethod?: string;
     }
-  /** Printful refused or failed. `retry`: it may work later. */
+  /** The payment was refunded or disputed. `printful`: the order there, "none", or "unknown" when the shop didn't look. */
+  | { status: "held"; problem: PaymentProblem; externalId: string; printful: PrintfulOrder | "none" | "unknown" }
+  /** Printful refused or failed, or Stripe couldn't be asked about the payment. `retry`: it may work later. */
   | { status: "failed"; externalId: string; reason: string; retry: boolean };
+
+type LeftToOwner = Extract<FulfilmentResult, { status: "off" | "by-hand" }>;
+
+/** Why a paid order may not be one to make any more (paymentProblem in app/lib/gift-card.ts). */
+export type PaymentProblem =
+  | { kind: "refunded" }
+  | { kind: "disputed" }
+  | { kind: "part-refunded"; refundedCents: number; paidCents: number };
 
 export type SendOptions = {
   settings?: PrintfulSettings;
@@ -771,6 +886,13 @@ export type SendOptions = {
    * records the hand-off under the same lock, so a run can't slip an order in between.
    */
   handedOff?: () => Promise<boolean>;
+  /** The payment's refund or dispute as Stripe has it now, or null for neither. Throws when Stripe can't be read. */
+  paymentProblem?: () => Promise<PaymentProblem | null>;
+  /**
+   * The archive commit that last changed this print file, or null when it can't be told (archiveFileVersion
+   * in app/lib/archive-file.ts). Absent: every order's links are its own.
+   */
+  fileVersion?: (path: string) => Promise<string | null>;
 };
 
 /**
@@ -779,6 +901,10 @@ export type SendOptions = {
  */
 export const HANDED_OFF_REASON =
   "An earlier attempt for this payment stopped sending it to Printful automatically, so the shop won't send it now";
+
+/** Why an order waits while Stripe can't be read. Also in any email that then asks the owner to place it by hand. */
+export const PAYMENT_UNREAD_REASON =
+  "Stripe didn't answer when the shop asked whether this payment had been refunded, and the shop sends nothing without knowing";
 
 /**
  * Sends a paid order to Printful once. Safe to call again for the same order (as Stripe retries
@@ -795,17 +921,46 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
   const plan = planPrintfulOrder(order, settings);
   if (plan.kind === "nothing-to-ship") return { status: "nothing-to-ship" };
 
-  if (!settings.token) return { status: "off", reason: "PRINTFUL_API_TOKEN isn't set" };
+  const externalId = printfulExternalId(order);
+  const paymentProblem = options.paymentProblem ?? (async () => null);
+  /** Why the order must not be made or, once Printful has it, needs the owner. Null when the payment is good. */
+  const heldBack = async (printful: PrintfulOrder | "none" | "unknown"): Promise<FulfilmentResult | null> => {
+    let problem: PaymentProblem | null;
+    try {
+      problem = await paymentProblem();
+    } catch {
+      // An order Printful already has can't be held back any more.
+      return typeof printful === "object" ? null : { status: "failed", externalId, reason: PAYMENT_UNREAD_REASON, retry: true };
+    }
+    return problem && { status: "held", problem, externalId, printful };
+  };
+  /**
+   * An order the shop won't send, left to the owner: they hear of a refund or dispute first, or that Stripe
+   * couldn't tell. `externalId` marks one handed off before, which they may have placed since.
+   */
+  const leftToOwner = async (result: LeftToOwner): Promise<FulfilmentResult> => {
+    const held = await heldBack("unknown");
+    if (held && held.status !== "failed") return held;
+    const unread = held ? [`${PAYMENT_UNREAD_REASON}. Check the payment in Stripe before you place it`] : [];
+    if (await options.handedOff?.()) {
+      const why = result.status === "off" ? [`Automatic Printful orders are off: ${result.reason}`] : result.reasons;
+      return { status: "by-hand", reasons: [...why, HANDED_OFF_REASON, ...unread], externalId };
+    }
+    return result.status === "off"
+      ? { ...result, reason: [result.reason, ...unread].join(". ") }
+      : { ...result, reasons: [...result.reasons, ...unread] };
+  };
+
+  if (!settings.token) return leftToOwner({ status: "off", reason: "PRINTFUL_API_TOKEN isn't set" });
   if (!settings.redis) {
-    return { status: "off", reason: "REDIS_URL isn't set, and the shop needs Redis to keep track of each order it sends" };
+    return leftToOwner({ status: "off", reason: "REDIS_URL isn't set, and the shop needs Redis to keep track of each order it sends" });
   }
   if (!order.livemode && !settings.sendTestOrders) {
     return { status: "off", reason: "this is a Stripe test-mode order (PRINTFUL_SEND_TEST_ORDERS isn't on)" };
   }
 
-  if (plan.kind === "by-hand") return { status: "by-hand", reasons: plan.reasons };
+  if (plan.kind === "by-hand") return leftToOwner({ status: "by-hand", reasons: plan.reasons });
 
-  const externalId = plan.request.external_id;
   let request = plan.request;
   let shippingMethod: string | undefined;
   // Test-mode orders are never confirmed, so they can't cost money.
@@ -826,8 +981,14 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
 
   try {
     return await lock(printfulLockKey(order), async (): Promise<FulfilmentResult> => {
-      if (await options.handedOff?.()) return { status: "by-hand", reasons: [HANDED_OFF_REASON], externalId };
-      const existing = await findPrintfulOrder(externalId, settings, fetchImpl);
+      if (await options.handedOff?.()) return leftToOwner({ status: "by-hand", reasons: [] });
+      // The payment comes before a failed look-up: a refund ends the retries while Printful is down too.
+      const existing = await findPrintfulOrder(externalId, settings, fetchImpl).catch((error: Error) => error);
+      // Before the payment is read, so that stays the last thing asked before the order is made.
+      if (!existing) request = await withFileVersions(request, settings, options.fileVersion ?? (async () => null));
+      const held = await heldBack(existing instanceof Error ? "unknown" : existing ?? "none");
+      if (held) return held;
+      if (existing instanceof Error) throw existing;
       if (existing) return sent(existing, true);
       if (plan.express) {
         const rates = await printfulRates(plan.request, settings, fetchImpl);
@@ -839,18 +1000,25 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
             reasons: [`The buyer paid for Express, but Printful offered no Express rate for this order (it offered: ${offered})`],
           };
         }
-        request = { ...plan.request, shipping: express.id };
+        request = { ...request, shipping: express.id };
         shippingMethod = rateWords(express);
+        // Asking for rates can take a while.
+        const heldNow = await heldBack("none");
+        if (heldNow) return heldNow;
       }
+      let made: PrintfulOrder;
+      let alreadyThere = false;
       try {
-        return sent(await createPrintfulOrder(request, confirm, settings, fetchImpl), false);
+        made = await createPrintfulOrder(request, confirm, settings, fetchImpl);
       } catch (error) {
         // A timeout can hide a success, and a repeat is refused by its external id:
         // either way, the order may be there now.
         const again = await findPrintfulOrder(externalId, settings, fetchImpl).catch(() => null);
-        if (again) return sent(again, true);
-        throw error;
+        if (!again) throw error;
+        made = again;
+        alreadyThere = true;
       }
+      return (await heldBack(made)) ?? sent(made, alreadyThere);
     });
   } catch (error) {
     if (!(error instanceof PrintfulError)) throw error;

@@ -177,8 +177,8 @@ const HOW_AGENTS_CAN_SHOP = `## For AI agents
 - **Markdown pages.** The home page, the Chaos Monkeys page and the page of every product sold through the cart have a markdown version: add \`.md\` to the address (for example ${SITE_URL}/index.md). Items sold to agents only, such as the $0.50 sticker, have none: they are bought only through the machine-payment purchase, and ${SITE_URL}/api/mpp/products lists them.
 - **In the browser (WebMCP).** In a browser that supports WebMCP, every page offers tools: \`search_products\`, \`get_product\`, \`add_to_cart\`, \`view_cart\`, \`update_cart_item\`, \`begin_checkout\`, \`list_chaos_monkeys\`, \`request_print\` and \`open_page\`. Tees and hoodies need a size; ask the shopper rather than guessing. \`begin_checkout\` opens Stripe's checkout page, where the shopper enters shipping and payment.
 - **Testing an agent?** Use the dry run: \`begin_checkout\` with \`{"dry_run":true}\`, or \`"dry_run":true\` in the body of the ACP checkout or of the machine-payment purchase (POST ${SITE_URL}/api/mpp/purchase, products at ${SITE_URL}/api/mpp/products). It returns the price, shipping and the countries we ship to, and opens no checkout and charges nothing. On the machine-payment purchase it also checks a payment credential's form without using it. Send \`dry_run\` once, under that name: there, other test-flag names (\`dryrun\`, \`test_mode\`, \`sandbox\`...) and repeated values are refused before any charge, never ignored. Both the machine-payment purchase and the ACP checkout refuse any field they don't read, naming it, rather than ignoring it. We ship to the US and Canada only.
-- **Product data.** [Product feed (JSON)](${SITE_URL}/api/feed/products.json), [ChatGPT shopping feed (JSONL)](${SITE_URL}/api/feed/chatgpt.jsonl), [Agentic Commerce Protocol manifest](${SITE_URL}/.well-known/acp.json).
-- **API descriptions (OpenAPI).** [Machine-payment purchase](${SITE_URL}/openapi.json): POST ${SITE_URL}/api/mpp/purchase, paid by the Machine Payments Protocol with a Stripe shared payment token (no crypto). [ACP checkout](${SITE_URL}/.well-known/openapi.json): ${SITE_URL}/api/acp/catalog and ${SITE_URL}/api/acp/checkout, which open a Stripe checkout page for the shopper.`;
+- **Product data.** [Product feed (JSON)](${SITE_URL}/api/feed/products.json), [ChatGPT shopping feed (JSONL)](${SITE_URL}/api/feed/chatgpt.jsonl), [checkout manifest](${SITE_URL}/.well-known/acp.json).
+- **API descriptions (OpenAPI).** [Machine-payment purchase](${SITE_URL}/openapi.json): POST ${SITE_URL}/api/mpp/purchase, paid by the Machine Payments Protocol with a Stripe shared payment token (no crypto). [ACP checkout](${SITE_URL}/.well-known/openapi.json), the shop's own draft and not the published Agentic Commerce Protocol flow: ${SITE_URL}/api/acp/catalog and ${SITE_URL}/api/acp/checkout, which open a Stripe checkout page for the shopper.`;
 
 /**
  * The agents' section, with one more line while a European country is open (app/lib/europe.ts);
@@ -254,7 +254,7 @@ ${howAgentsCanShop()}
 Each lists the products above as JSON, with only the sizes checkout sells.
 
 - [Catalog](${SITE_URL}/api/catalog): every product; add \`?category=t-shirts\`, \`hoodies\` or \`hats\` for one category
-- [Agentic Commerce Protocol catalog](${SITE_URL}/api/acp/catalog): for ACP checkout (${SITE_URL}/api/acp/checkout)
+- [Hosted checkout catalog](${SITE_URL}/api/acp/catalog): for the ACP checkout (${SITE_URL}/api/acp/checkout)
 - [Machine Payments Protocol catalog](${SITE_URL}/api/mpp/catalog): for Machine Payments Protocol purchases (${SITE_URL}/api/mpp/purchase); it also lists items sold to agents only
 - [ChatGPT shopping feed](${SITE_URL}/api/feed/chatgpt.jsonl): OpenAI's product feed format as JSON Lines, one line per color and size on sale, for US shoppers
 
