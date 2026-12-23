@@ -20,7 +20,7 @@ import { checkoutProblem } from '@/app/lib/checkout-message';
 import { CART_TAB_STOPS, cartTabTarget } from '@/app/lib/cart-focus';
 import { cartSuggestion, type SuggestionState } from '@/app/lib/cart-suggestion';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
-import { isUsOnly, usOnlyLineName, usOnlyNote } from '@/app/lib/us-only';
+import { isUsOnly, usOnlyItem, usOnlyNote } from '@/app/lib/us-only';
 import { cartLineHandle } from '@/app/lib/monthly-deal';
 import {
   EUROPE,
@@ -49,7 +49,7 @@ export default function CartDrawer() {
   // Checkout works this out again on the server; this is only the note.
   const usOnlyLines = cart
     .filter((item) => isUsOnly(cartLineHandle(item), item.color, item.size))
-    .map((item) => usOnlyLineName(item.title, cartLineHandle(item), item.color, item.size));
+    .map((item) => usOnlyItem(item.title, cartLineHandle(item), item.color, item.size));
   // Downloads ship nothing (app/lib/shipping.ts, DOWNLOAD_HANDLES): a cart of them alone has no shipping,
   // express, free-shipping lines or Christmas dates, and the lines that remain leave them out.
   const downloadsOnly = cartShipsNothing(cart.map((item) => cartLineHandle(item)));

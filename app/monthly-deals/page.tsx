@@ -99,9 +99,9 @@ export default function MonthlyDealsPage() {
   const savings = MONTHLY_DEAL.originalPrice - MONTHLY_DEAL.price;
   const savingsPercent = Math.round((savings / MONTHLY_DEAL.originalPrice) * 100);
 
-  // The deal is a US-only offer (app/lib/us-only.ts). Checkout enforces it.
-  const usOnly = isUsOnly(MONTHLY_DEAL_HANDLE, selectedColor);
-  const countries = usOnly ? ["US"] : undefined;
+  // The deal is a US-only offer (app/lib/us-only.ts): the page says where it ships and gives no reason,
+  // as it isn't slow to Canada. Checkout enforces it.
+  const countries = isUsOnly(MONTHLY_DEAL_HANDLE, selectedColor) ? ["US"] : undefined;
   const offersExpress = expressFor([MONTHLY_DEAL_HANDLE]);
 
   return (
@@ -198,10 +198,7 @@ export default function MonthlyDealsPage() {
           {/* Where it ships, what that costs, how long it takes and the Christmas line: each from the code a
               catalog product page reads (app/products/[handle]/ProductPageClient.tsx), so they change together. */}
           <div>
-            <ShippingNotice
-              countries={countries}
-              limit={usOnly ? "We can't yet promise delivery to Canada within two weeks for this one." : undefined}
-            />
+            <ShippingNotice countries={countries} />
             <p className="mt-1 text-xs text-dark-light">{productShippingLine(toCents(MONTHLY_DEAL.price))}</p>
             <p className="mt-1 text-xs text-dark-light">{standardShortLine(countries)}</p>
             {offersExpress && <p className="mt-1 text-xs text-dark-light">{expressShortLine()}</p>}
