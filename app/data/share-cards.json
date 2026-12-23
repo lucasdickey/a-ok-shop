@@ -356,7 +356,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-local-minimum-tee-red.webp",
-      "photoHash": "51a9775434b29356",
+      "photoHash": "2c200b96fd491507",
       "sizes": "XS–2XL"
     },
     "a-ok-long-context-tee": {
@@ -583,7 +583,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-sharded-tee-red.webp",
-      "photoHash": "7da3f0523eae5f22",
+      "photoHash": "e77ef1a85079120d",
       "sizes": "XS–2XL"
     },
     "a-ok-similarity-search-tee": {
@@ -682,7 +682,7 @@
       "line": "",
       "price": "$30",
       "photo": "/images/products/a-ok-world-model-tee-red.webp",
-      "photoHash": "9ebfa423a9cfbd3c",
+      "photoHash": "1d73602bc2d76bc9",
       "sizes": "XS–2XL"
     },
     "ape-ocalypse-drip-dress-for-the-unknown": {
@@ -865,7 +865,7 @@
     "software-engineer-shirts": {
       "file": "/images/share/software-engineer-shirts.jpg",
       "photo": "/images/products/a-ok-serverless-tee-black.webp",
-      "photoHash": "8eab60186c28af20",
+      "photoHash": "79e4f360b191c315",
       "kind": "Software engineer t-shirts",
       "name": "Engineer shirts",
       "line": "Servers, keys, pinned versions.",
