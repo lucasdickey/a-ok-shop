@@ -355,7 +355,7 @@ export default function WebMcpTools() {
         },
         annotations: { consequentialHint: true },
         execute: async ({ dry_run, ship_to, delivery_country } = {}) => {
-          const { cart, subtotal, closeCart } = live.current.cartApi;
+          const { cart, subtotal, closeCart, noteCheckout } = live.current.cartApi;
           if (cart.length === 0) return { error: "The cart is empty." };
           // Read the flag as the server does, so "true" never opens a real checkout.
           const dryRun = isDryRun(dry_run);
@@ -389,6 +389,7 @@ export default function WebMcpTools() {
             }
             if (dryRun) return data;
             if (!data.url) return { error: "Checkout couldn't start. Try again." };
+            noteCheckout(data.url, cart);
             closeCart();
             opening = true;
             const { url, reused: _reused, ...order } = data as { url: string; reused?: unknown } & Record<string, unknown>;

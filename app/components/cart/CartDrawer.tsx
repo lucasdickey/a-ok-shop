@@ -38,7 +38,7 @@ import { cartTotal, expressCartShippingLine, formatCents, toCents } from '@/app/
 const EUROPE_OPEN = openEuropeCountries();
 
 export default function CartDrawer() {
-  const { cart, isOpen, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded } =
+  const { cart, isOpen, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded, noteCheckout } =
     useCart();
   const drawerRef = useRef<HTMLDivElement>(null);
   
@@ -258,6 +258,7 @@ export default function CartDrawer() {
       }
 
       const { url } = await response.json();
+      noteCheckout(url, cart);
 
       // Close cart drawer
       closeCart();

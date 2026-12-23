@@ -9,7 +9,6 @@ import OrderPicks from "@/app/components/OrderPicks";
 import { deliveryTime } from "@/app/lib/delivery-time";
 import { SHIPPED_EMAIL_STEP, firstOpening, receiptEmailStep } from "@/app/lib/order-receipt";
 import type { ShippingCountry } from "@/app/lib/shipping";
-import { forgetSavedCart } from "@/app/lib/saved-cart";
 import { forgetLastingSourceTag } from "@/app/lib/source-tag";
 import { SITE_CONTACT_EMAIL } from "@/app/lib/site-jsonld";
 
@@ -39,11 +38,10 @@ function MonthlyDealsSuccessContent() {
 
   useEffect(() => {
     if (sessionId) {
-      if (firstOpening(sessionId.slice(-12), () => window.localStorage)) {
-        // Clear the cart, as the shop's thank-you page does: the saved one, and the one on the page, which would
-        // save itself again. All of it is paid for: the deal's checkout charges for everything in the cart.
-        forgetSavedCart(() => window.localStorage);
-        clearCart();
+      const order = sessionId.slice(-12);
+      if (firstOpening(order, () => window.localStorage)) {
+        // As the shop's thank-you page does: the deal's checkout charges for everything it was sent.
+        clearCart(order);
         // The post or ad that brought this order has its credit; a later order on this device starts afresh.
         forgetLastingSourceTag();
       }

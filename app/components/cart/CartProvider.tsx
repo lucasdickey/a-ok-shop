@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { track } from '@/app/lib/analytics';
-import { sharedCart } from '@/app/lib/saved-cart';
+import { noteCheckout, sharedCart, type DeviceStorage } from '@/app/lib/saved-cart';
 import { withHandles } from '@/app/lib/goes-with-card';
 import type { CartOfferTag } from '@/app/lib/cap-offer';
 import { afterAdd, takeCartOpenParam } from '@/app/lib/cart-open';
@@ -43,7 +43,10 @@ type CartContextType = {
   updateSize: (id: string, size: string) => void;
   /** Sets each line's product handle from the server's variant -> handle answer (lines saved without one). */
   fillHandles: (handles: Readonly<Record<string, string>>) => void;
-  clearCart: () => void;
+  /** Notes what the checkout at `url` was sent, so paying takes out only that (app/lib/saved-cart.ts). */
+  noteCheckout: (url: string, sent: CartItem[]) => void;
+  /** Empties the cart or, given the end of a paid order's id, takes out what that order held. */
+  clearCart: (paidOrder?: string) => void;
   totalItems: number;
   /** What checkout charges for the items, in dollars: the lines' prices less what sets take off. */
   subtotal: number;
@@ -55,6 +58,8 @@ type CartContextType = {
 
 // Checkout rejects more than this per line (see app/lib/store-checkout.ts).
 export const MAX_QUANTITY_PER_ITEM = 20;
+
+const tabStorage: DeviceStorage = () => window.sessionStorage;
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
@@ -190,7 +195,10 @@ export default function CartProvider({
   }, [setCart]);
 
   // Stable too, for the thank-you page's effect.
-  const clearCart = useCallback(() => setCart(() => []), [setCart]);
+  const clearCart = useCallback(
+    (paidOrder?: string) => showCart(paidOrder ? saved.paid(paidOrder, tabStorage) : saved.change(() => [])),
+    [saved]
+  );
 
   const totalItems = cart.reduce((total, item) => total + item.quantity, 0);
   
@@ -220,6 +228,7 @@ export default function CartProvider({
         updateQuantity,
         updateSize,
         fillHandles,
+        noteCheckout: (url, sent) => noteCheckout(url, sent, tabStorage),
         clearCart,
         totalItems,
         subtotal,
