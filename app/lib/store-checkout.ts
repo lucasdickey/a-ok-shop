@@ -22,6 +22,7 @@ import { standardShippingCents } from "@/app/lib/free-shipping";
 import { cartShippingCountries, isUsOnly, usOnlyItem, usOnlyNote, type UsOnlyItem } from "@/app/lib/us-only";
 import { EXPRESS_BUSINESS_DAYS, checkoutDeliveryNote, expressFor, expressLongestBusinessDays } from "@/app/lib/delivery-time";
 import { checkoutPlacingDays } from "@/app/lib/placing-days";
+import { isMonthlyDealVariant } from "@/app/lib/monthly-deal";
 import { europeNote, europeShippingCents, shipsToEurope, type EuropeCountry } from "@/app/lib/europe";
 import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 import { errorForLog } from "@/app/lib/log-safe";
@@ -64,6 +65,13 @@ const PROMOTIONS_CONSENT: Stripe.Checkout.SessionCreateParams.ConsentCollection 
 const promotionsRefusedAt = new WeakMap<Stripe, number>();
 const ASK_AGAIN_AFTER_MS = 60 * 60 * 1000;
 export { SHIPPING_COUNTRIES };
+
+/**
+ * Why the store's and the AI agents' checkouts refuse the hoodie deal (app/lib/monthly-deal.ts), and where it is sold.
+ * A shopper reads it only in a tab left open since before the cart sent the deal to its own checkout.
+ */
+export const DEAL_ELSEWHERE_NOTE =
+  "The hoodie deal is sold only through the Checkout button in the cart on a-ok.ai. If you just pressed it, reload the page and try again.";
 
 export type CartItemInput = {
   variantId: string;
@@ -335,6 +343,8 @@ export function priceStoreCart(
     const resolved = resolveVariant(products, item);
     if (resolved && "error" in resolved) return { error: resolved.error };
     if (!resolved) {
+      // Only the cart's Checkout button sells the hoodie deal, at the deal's own checkout.
+      if (isMonthlyDealVariant(item.variantId)) return { error: DEAL_ELSEWHERE_NOTE };
       // Taken off sale (archived, like the all-over prints): name it from the server's record, so the shopper knows what to remove.
       const retired = findCatalogVariant(item.variantId)?.product;
       if (retired?.archived) return { error: `${retired.title} is no longer available. Remove it from your cart.` };

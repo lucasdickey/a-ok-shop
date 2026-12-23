@@ -13,7 +13,7 @@ import { openEuropeCountries } from "@/app/lib/europe";
 /** How a checkout started. */
 export const CHECKOUT_CHANNELS = [
   "site", // the cart's Checkout button
-  "monthly_deal", // the monthly deals page
+  "monthly_deal", // the cart's Checkout button, with the monthly deal in the cart
   "agent_browser", // the begin_checkout tool, for an AI agent in the visitor's browser (WebMCP)
   "agent_api", // the agent checkout API (ACP)
 ] as const;

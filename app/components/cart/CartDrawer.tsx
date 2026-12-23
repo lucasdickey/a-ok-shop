@@ -2,7 +2,6 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
 import GoesWithCart from './GoesWithCart';
 import { MAX_QUANTITY_PER_ITEM, useCart } from './CartProvider';
 import { CLOTHING_SIZES } from '@/app/lib/sizes';
@@ -21,7 +20,7 @@ import { CART_TAB_STOPS, cartTabTarget } from '@/app/lib/cart-focus';
 import { cartSuggestion, type SuggestionState } from '@/app/lib/cart-suggestion';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyItem, usOnlyNote } from '@/app/lib/us-only';
-import { cartLineHandle } from '@/app/lib/monthly-deal';
+import { MONTHLY_DEAL_HANDLE, cartLineHandle } from '@/app/lib/monthly-deal';
 import {
   EUROPE,
   europeNote,
@@ -41,10 +40,11 @@ const EUROPE_OPEN = openEuropeCountries();
 export default function CartDrawer() {
   const { cart, isOpen, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded } =
     useCart();
-  const pathname = usePathname();
   const drawerRef = useRef<HTMLDivElement>(null);
   
-  const isMonthlyDeals = pathname?.startsWith('/monthly-deals');
+  // A cart holding the hoodie deal goes to the deal's own checkout, from any page: the store's doesn't sell the deal,
+  // while the deal's prices every other line as the store's does (app/api/monthly-deals/create-checkout-session).
+  const isMonthlyDeals = cart.some((item) => cartLineHandle(item) === MONTHLY_DEAL_HANDLE);
   // Lines that keep the whole order to US addresses (app/lib/us-only.ts), said before Stripe's page.
   // Checkout works this out again on the server; this is only the note.
   const usOnlyLines = cart
@@ -439,9 +439,8 @@ export default function CartDrawer() {
                   </div>
                 </div>
               ))}
-              {/* The monthly deal has its own checkout, so it gets no picks; the panel still fills in
-                  handles there, for the shipping note. */}
-              <GoesWithCart showPicks={!isMonthlyDeals && suggestion === 'goes-with'} />
+              {/* While another suggestion shows, the panel still fills in handles, for the shipping note. */}
+              <GoesWithCart showPicks={suggestion === 'goes-with'} />
               <div className="mt-2">
                 {offerEurope && (
                   <label className="mb-3 flex items-center justify-between gap-3 text-xs">
