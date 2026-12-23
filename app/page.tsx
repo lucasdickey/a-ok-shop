@@ -224,7 +224,7 @@ export default async function Home() {
         <SectionHeading
           label="001 / The wearable part"
         >
-          Popular
+          Latest
           <br />
           line items<span className="text-primary"><span className="period-pulse">.</span></span>
         </SectionHeading>
