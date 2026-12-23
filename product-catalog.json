@@ -9110,7 +9110,7 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Red": "merch/2026-10-05-apparel-15/a-ok-local-minimum-tee-print-light-ink.png",
+              "Red": "merch/2026-10-05-apparel-15/a-ok-local-minimum-tee-print-on-red.png",
               "Yellow": "merch/2026-10-05-apparel-15/a-ok-local-minimum-tee-print.png",
               "Blue": "merch/2026-10-05-apparel-15/a-ok-local-minimum-tee-print-light-ink.png",
               "Green": "merch/2026-10-05-apparel-15/a-ok-local-minimum-tee-print-light-ink.png",
@@ -14878,11 +14878,11 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Red": "merch/2026-10-14-4/a-ok-sharded-tee-print.png",
+              "Red": "merch/2026-10-14-4/a-ok-sharded-tee-print-on-red.png",
               "Blue": "merch/2026-10-14-4/a-ok-sharded-tee-print.png",
               "Green": "merch/2026-10-14-4/a-ok-sharded-tee-print.png",
-              "Black": "merch/2026-10-14-4/a-ok-sharded-tee-print.png",
-              "Navy": "merch/2026-10-14-4/a-ok-sharded-tee-print.png"
+              "Black": "merch/2026-10-14-4/a-ok-sharded-tee-print-light-ink.png",
+              "Navy": "merch/2026-10-14-4/a-ok-sharded-tee-print-light-ink.png"
             }
           }
         }
@@ -15752,7 +15752,7 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Red": "merch/2026-10-14-redo-9/a-ok-world-model-tee-print-light-ink.png",
+              "Red": "merch/2026-10-14-redo-9/a-ok-world-model-tee-print-on-red.png",
               "Yellow": "merch/2026-10-14-redo-9/a-ok-world-model-tee-print-light-ink.png",
               "Green": "merch/2026-10-14-redo-9/a-ok-world-model-tee-print-light-ink.png",
               "Black": "merch/2026-10-14-redo-9/a-ok-world-model-tee-print.png",
@@ -27176,7 +27176,7 @@
             "placement": "front",
             "files": {
               "Yellow": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print-clean.png",
-              "Black": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print-clean.png",
+              "Black": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print-light-ink.png",
               "White": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print-clean.png"
             }
           }
@@ -27894,7 +27894,7 @@
               "Red": "merch/2026-10-21-infra-10/a-ok-serverless-tee-print.png",
               "Blue": "merch/2026-10-21-infra-10/a-ok-serverless-tee-print.png",
               "Green": "merch/2026-10-21-infra-10/a-ok-serverless-tee-print.png",
-              "Black": "merch/2026-10-21-infra-10/a-ok-serverless-tee-print.png"
+              "Black": "merch/2026-10-21-infra-10/a-ok-serverless-tee-print-light-ink.png"
             }
           }
         }
@@ -31725,7 +31725,7 @@
               "Yellow": "merch/2026-11-08-blogs-5/a-ok-key-rotation-tee-print.png",
               "Green": "merch/2026-11-08-blogs-5/a-ok-key-rotation-tee-print.png",
               "Black": "merch/2026-11-08-blogs-5/a-ok-key-rotation-tee-print.png",
-              "White": "merch/2026-11-08-blogs-5/a-ok-key-rotation-tee-print.png"
+              "White": "merch/2026-11-08-blogs-5/a-ok-key-rotation-tee-print-on-white.png"
             }
           }
         }
