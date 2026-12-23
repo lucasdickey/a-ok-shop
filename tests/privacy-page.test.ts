@@ -64,6 +64,10 @@ test("whatever the shop keeps in the browser is a kind the page lists", () => {
   const found = code.filter(({ text }) => uses.test(text)).map(({ file }) => file.split(path.sep).join("/"));
   assert.deepEqual(found.sort(), Object.keys(listed).sort());
   for (const [file, kept] of Object.entries(listed)) assert.ok(words.includes(kept), `${file}: ${kept}`);
+  // The cart keeps a second thing, for the tab alone: what it last sent to checkout, under the end of that checkout's id.
+  const cart = readFileSync(path.join(root, "app/lib/saved-cart.ts"), "utf8");
+  assert.match(cart, /slice\(-12\);\s*tab\(\)\?\.setItem\(CHECKOUT_KEY, JSON\.stringify\(\{ order, shirts: lines\.map\(shirt\) \}\)\);/);
+  assert.match(words, /Until you close the tab: [^<]* what you last took to checkout, with the last characters of its reference/);
 });
 
 test("the page says how long a gift card checkout keeps an IP address, and that Stripe keeps the card's code and value", () => {
