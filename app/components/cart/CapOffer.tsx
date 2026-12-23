@@ -143,7 +143,7 @@ export default function CapOffer({
               <select
                 value={variant.color}
                 onChange={(e) => setColor(e.target.value)}
-                className="min-h-[40px] border-2 border-dark bg-club-slip px-1 text-xs"
+                className="min-h-[40px] border-2 border-dark bg-club-slip px-1 text-base"
               >
                 {cap.variants.map((option) => (
                   <option key={option.id} value={option.color}>
