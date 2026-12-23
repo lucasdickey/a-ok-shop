@@ -90,8 +90,8 @@ export const TEAM_PICKS: readonly TeamPick[] = [
     joke: "The ape found a comfortable dip in the loss curve and stopped looking, with a deeper one right next door.",
   },
   {
-    handle: "a-ok-serverless-tee",
-    joke: "Serverless still has a server. The lid comes off the cloud to show the ape inside, hand-cranking the box that answers your request.",
+    handle: "a-ok-refusal-tee",
+    joke: "Models are trained to turn some requests down. The pixel-art ape stands inside a shield, and the question marks bounce off it.",
   },
   {
     handle: "a-ok-insert-token-tee",

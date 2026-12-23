@@ -759,8 +759,8 @@
     },
     "agents": {
       "file": "/images/share/agents.jpg",
-      "photo": "/images/products/a-ok-march-of-the-agents-tee-red-alone.webp",
-      "photoHash": "b7a2671687675228",
+      "photo": "/images/products/a-ok-virtual-machine-tee-white-alone.webp",
+      "photoHash": "91ddc1866192c6a6",
       "kind": "For AI agents",
       "name": "Send your agent",
       "line": "Copy one prompt. You pay.",
@@ -864,11 +864,11 @@
     },
     "software-engineer-shirts": {
       "file": "/images/share/software-engineer-shirts.jpg",
-      "photo": "/images/products/a-ok-serverless-tee-black-alone.webp",
-      "photoHash": "7e3ef7e46236a7bd",
+      "photo": "/images/products/a-ok-mechanical-tee-blue-alone.webp",
+      "photoHash": "4033b3a538bf86fc",
       "kind": "Software engineer t-shirts",
       "name": "Engineer shirts",
-      "line": "Servers, keys, pinned versions.",
+      "line": "Servers, keys, runtimes.",
       "slipTop": [
         "Printed to order",
         "Tees and a hoodie"

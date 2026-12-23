@@ -73,15 +73,17 @@ export const LIST_CHANGED: Readonly<Record<string, { day: string; fingerprint: s
   // Distilled, Backprop and Bubble designs on the five topic pages below.
   "/gift-guide": { day: "2026-12-14", fingerprint: "3bf62cac5d84" },
   "/llm-shirts": { day: "2026-12-14", fingerprint: "6fbd1771c16d" },
-  "/ai-agent-shirts": { day: "2026-12-14", fingerprint: "f8d7feaa5c95" },
+  // Then the Off By One tee took the March of the Agents tee's place in "Many agents at once".
+  "/ai-agent-shirts": { day: "2026-12-23", fingerprint: "df380116305a" },
   // Then the Backprop tee's Bone went off sale (too slow even to the US), so its "Bone ships to the US
   // only" note left these two.
   "/gifts-for-data-scientists": { day: "2026-12-14", fingerprint: "9edd1acc6733" },
   "/machine-learning-shirts": { day: "2026-12-14", fingerprint: "f784c44aad6e" },
-  // Before that, the Operator Turnaround hoodie went off sale; the Deepfake Hoodie and Voice Mode tee came in (#246).
-  "/ai-researcher-shirts": { day: "2026-12-14", fingerprint: "57e06a7d0726" },
-  // The Sovereign Tee joined "Where the code runs".
-  "/software-engineer-shirts": { day: "2026-12-13", fingerprint: "fd8789fe569f" },
+  // The Black Box tee took the All Angles tee's place in "Looking inside".
+  "/ai-researcher-shirts": { day: "2026-12-23", fingerprint: "cb5353e41e18" },
+  // The Off By One tee took the Pinned tee's place in "Keeping it running", and "Where the code runs"
+  // was put in a new order.
+  "/software-engineer-shirts": { day: "2026-12-23", fingerprint: "538664b91436" },
 };
 
 /** A short fingerprint of what a page's sections show, from the page's own words and the products' handles. */

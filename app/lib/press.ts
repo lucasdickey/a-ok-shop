@@ -120,7 +120,7 @@ export const PRESS_PICK_HANDLES: readonly string[] = [
   "a-ok-voice-mode-tee",
   "a-ok-insert-token-tee",
   "a-ok-deepfake-hoodie",
-  "a-ok-march-of-the-agents-tee",
+  "a-ok-virtual-machine-tee",
   "a-ok-auto-compact-tee",
   "a-ok-local-minimum-tee",
   "a-ok-escape-key-hoodie",
