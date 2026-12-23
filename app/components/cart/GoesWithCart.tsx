@@ -50,8 +50,7 @@ function loadPicks(variantIds: string[]): Promise<Loaded> {
  */
 export default function GoesWithCart({ showPicks = true }: {
   /**
-   * False where picks don't belong (the monthly deal page) or another suggestion shows: it then only
-   * fills in handles for the shipping note.
+   * False while another suggestion shows: it then only fills in handles for the shipping note.
    */
   showPicks?: boolean;
 } = {}) {
