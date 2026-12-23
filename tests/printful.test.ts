@@ -994,7 +994,7 @@ describe("Printful's error text never carries the key or a secret into a log or 
       assertNoSecret(written);
       assertNoNote(written, NOTE);
       if (result.status !== "failed") return;
-      assert.match(result.reason, /Packing slip "\[gift note\]" refused for \S+&sig=<signature>$/);
+      assert.match(result.reason, /Packing slip "\[gift note\]" refused for \S+&sig=<signature>&v=order-pi_\w+$/);
     });
 
     it("hides the whole key when the note happens to stand inside it", async () => {
