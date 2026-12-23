@@ -5,7 +5,8 @@ import { MONTHLY_DEAL, MONTHLY_DEAL_PRINTFUL, isMonthlyDealVariant } from "@/app
 import { parseSourceTag } from "@/app/lib/source-tag";
 import { giftMessageFromSession } from "@/app/lib/gift-message";
 import { EXPRESS_COUNTRY, EXPRESS_SPEED, SHIPPING_SPEED_KEY, phoneFromSession } from "@/app/lib/shipping";
-import { PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS, addBusinessDays, shopToday } from "@/app/lib/christmas-delivery";
+import { addWorkingDays } from "@/app/lib/business-days";
+import { PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS, shopToday } from "@/app/lib/christmas-delivery";
 import { EXPRESS_BUSINESS_DAYS, expressLongestBusinessDays } from "@/app/lib/delivery-time";
 import { downloadOwnerLines } from "@/app/lib/downloads";
 import { teePrint } from "@/app/lib/tee-print";
@@ -397,9 +398,10 @@ function giftNoteHtml(message: string): string {
  * What heads an express order's email, above everything else, so a hand-placed order is placed express.
  *
  * It also gives the day the buyer was told the order arrives by (checkout's express estimate, counted
- * from the day they paid) and the day to place it for Printful's express to make that. An order goes
- * to the owner by hand when Printful offers it no Express rate (app/lib/printful.ts, sendToPrintful),
- * and placed at standard speed it could arrive after that day, so the email says so plainly.
+ * from the day they paid, public holidays left out as the shipping page says) and the day to place it
+ * for Printful's express to make that. An order goes to the owner by hand when Printful offers it no
+ * Express rate (app/lib/printful.ts, sendToPrintful), and placed at standard speed it could arrive after
+ * that day, so the email says so plainly.
  */
 export function expressLines(order: Order): string[] {
   if (!order.express) return [];
@@ -407,8 +409,8 @@ export function expressLines(order: Order): string[] {
   // a Canadian address, and express is priced for the US.
   const country = order.shippingAddress?.country?.toUpperCase() || "";
   const paidDay = shopToday(order.createdAt);
-  const placeBy = dayWords(addBusinessDays(paidDay, PLACING_BUSINESS_DAYS));
-  const arriveBy = dayWords(addBusinessDays(paidDay, expressLongestBusinessDays(PLACING_BUSINESS_DAYS)));
+  const placeBy = dayWords(addWorkingDays(paidDay, PLACING_BUSINESS_DAYS));
+  const arriveBy = dayWords(addWorkingDays(paidDay, expressLongestBusinessDays(PLACING_BUSINESS_DAYS)));
   return [
     `EXPRESS SHIPPING: the buyer paid ${formatAmount(order.amountShipping)} for Express. Ship it with Printful's Express method, not standard.`,
     ...(country && country !== EXPRESS_COUNTRY
