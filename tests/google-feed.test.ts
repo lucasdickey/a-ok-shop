@@ -167,7 +167,7 @@ test("a colour left out for a small photo comes back once the catalog holds a la
   assert.equal(blackOf(withBlackPhoto(500, 478)).length, 0);
   const black = blackOf(withBlackPhoto(1000, 1000));
   assert.ok(black.length > 0);
-  for (const item of black) assert.ok(item.imageLink.endsWith("/images/products/same-vibes-but-more-black-front.webp"));
+  for (const item of black) assert.ok(item.imageLink.endsWith("/images/products/same-vibes-but-more-black-alone.webp"));
 });
 
 test("descriptions leave shipping out; the product page keeps it", () => {
@@ -301,7 +301,7 @@ test("no photo in Google's feed is a drawn mockup: a colour shown only in them w
     assert.ok(photo && isDrawnMockup(photo), `${item.title} leaves only for its drawn photo`);
   }
   assert.equal(items.some((item) => productOf(item)?.handle === "a-ok-cap"), false, "a-ok-cap waits for a photo");
-  // Refusal's Green has a model photo; its other colours wait for one.
+  // Refusal's Green has a realistic picture; its other colours wait for one.
   const refusalColors = new Set(items.filter((item) => productOf(item)?.handle === "a-ok-refusal-tee").map((item) => item.color));
   assert.deepEqual(Array.from(refusalColors), ["Green"]);
   assert.ok(isDrawnMockup({ altText: "Drawn mockup of the Green A-OK Refusal Tee, not a photo" }));

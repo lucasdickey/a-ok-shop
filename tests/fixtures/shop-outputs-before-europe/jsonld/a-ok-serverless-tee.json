@@ -5,6 +5,10 @@
   "description": "Serverless still has a server. SERVERLESS lifts the lid off the cloud to show the ape inside, sitting on a stool and hand-cranking the box that answers your request. An exploded-view print with numbered callouts on a Bella + Canvas 3001 tee.",
   "url": "https://a-ok.ai/products/a-ok-serverless-tee",
   "image": [
+    "https://a-ok.ai/images/products/a-ok-serverless-tee-red-alone.webp",
+    "https://a-ok.ai/images/products/a-ok-serverless-tee-blue-alone.webp",
+    "https://a-ok.ai/images/products/a-ok-serverless-tee-green-alone.webp",
+    "https://a-ok.ai/images/products/a-ok-serverless-tee-black-alone.webp",
     "https://a-ok.ai/images/products/a-ok-serverless-tee-red.webp",
     "https://a-ok.ai/images/products/a-ok-serverless-tee-blue.webp",
     "https://a-ok.ai/images/products/a-ok-serverless-tee-green.webp",
@@ -26,6 +30,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Red, XS)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-red-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-red.webp"
       ],
       "color": "Red",
@@ -173,6 +178,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Red, S)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-red-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-red.webp"
       ],
       "color": "Red",
@@ -320,6 +326,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Red, M)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-red-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-red.webp"
       ],
       "color": "Red",
@@ -467,6 +474,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Red, L)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-red-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-red.webp"
       ],
       "color": "Red",
@@ -614,6 +622,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Red, XL)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-red-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-red.webp"
       ],
       "color": "Red",
@@ -761,6 +770,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Red, 2XL)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-red-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-red.webp"
       ],
       "color": "Red",
@@ -908,6 +918,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Blue, S)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-blue-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-blue.webp"
       ],
       "color": "Blue",
@@ -1055,6 +1066,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Blue, M)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-blue-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-blue.webp"
       ],
       "color": "Blue",
@@ -1202,6 +1214,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Blue, L)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-blue-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-blue.webp"
       ],
       "color": "Blue",
@@ -1349,6 +1362,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Blue, XL)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-blue-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-blue.webp"
       ],
       "color": "Blue",
@@ -1496,6 +1510,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Blue, 2XL)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-blue-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-blue.webp"
       ],
       "color": "Blue",
@@ -1643,6 +1658,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Green, XS)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-green-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-green.webp"
       ],
       "color": "Green",
@@ -1790,6 +1806,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Green, S)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-green-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-green.webp"
       ],
       "color": "Green",
@@ -1937,6 +1954,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Green, M)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-green-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-green.webp"
       ],
       "color": "Green",
@@ -2084,6 +2102,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Green, L)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-green-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-green.webp"
       ],
       "color": "Green",
@@ -2231,6 +2250,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Green, XL)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-green-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-green.webp"
       ],
       "color": "Green",
@@ -2378,6 +2398,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Green, 2XL)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-green-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-green.webp"
       ],
       "color": "Green",
@@ -2525,6 +2546,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Black, XS)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-black-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-black.webp"
       ],
       "color": "Black",
@@ -2672,6 +2694,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Black, S)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-black-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-black.webp"
       ],
       "color": "Black",
@@ -2819,6 +2842,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Black, M)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-black-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-black.webp"
       ],
       "color": "Black",
@@ -2966,6 +2990,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Black, L)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-black-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-black.webp"
       ],
       "color": "Black",
@@ -3113,6 +3138,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Black, XL)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-black-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-black.webp"
       ],
       "color": "Black",
@@ -3260,6 +3286,7 @@
       "inProductGroupWithID": "8940000000038",
       "name": "A-OK Serverless Tee (Black, 2XL)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-serverless-tee-black-alone.webp",
         "https://a-ok.ai/images/products/a-ok-serverless-tee-black.webp"
       ],
       "color": "Black",

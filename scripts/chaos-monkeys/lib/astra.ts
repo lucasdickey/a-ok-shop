@@ -91,7 +91,7 @@ END SPEC
 Save the final image in the current directory as out.png (copy it from where the image tool saved it). Then reply with the saved path and pixel size.`;
 }
 
-/** One photo of a model wearing the print, for the shop. `art` is the keyed print artwork (transparent PNG). */
+/** One photo of the printed garment on its own, for the shop. `art` is the keyed print artwork (transparent PNG). */
 function mockupPrompt(job: MockupJob): string {
   return `You are photographing one product photo for A-OK, an AI-culture streetwear label.
 
@@ -100,7 +100,7 @@ The attached image is the exact artwork printed on the garment. It is not a styl
 ${TOOL_RULES}
 
 Create ONE photorealistic ecommerce photograph, portrait, 1024x1536.
-Model: ${job.model}. An invented adult, not a real or famous person. Standing square to the camera, relaxed and calm, framed from mid-thigh up so the whole front of the garment is in view, against a seamless light grey studio backdrop with soft, even light.
+${ALONE} Seen square from the front, the whole garment in view with a little space around it, against a seamless light grey studio backdrop with soft, even light.
 Garment: a plain ${job.color} ${job.garment} (colour ${job.hex}), a ${job.blank}.${job.garment === "hoodie" ? " Hood down, drawstrings visible, kangaroo pocket below the print." : ""}
 Print: the attached artwork, screen-printed centred on the ${job.garment === "hoodie" ? "chest, above the pocket" : "chest"}, about ${job.inches} inches wide, its top about 3 inches below the collar. Reproduce it exactly: the same drawing, the same ape face (round eyes, tan face, small round O mouth), the same colours, and every word spelled the same. Do not redraw, simplify, restyle, recolour, crop, or enlarge it. Transparent parts of the artwork show the fabric. The print lies on the fabric and follows its folds gently, like a real screen print.
 No other text, logos, tags, props, or watermarks.
@@ -130,7 +130,10 @@ export async function lightInk(art: string, jobDir: string): Promise<string> {
   return generate(lightInkPrompt(), jobDir, [art], { alpha: true, minSize: 400 });
 }
 
-/** One photo of a model wearing an all-over print of `tile`. */
+/** How every garment is photographed. */
+const ALONE = "The garment is on its own, filled out as if worn but empty, so the inside of its collar or hood shows. No person, skin, hair, mannequin, or hanger anywhere in the picture.";
+
+/** One photo of a garment on its own with an all-over print of `tile`. */
 function allOverPrompt(job: AllOverJob): string {
   return `You are photographing one product photo for A-OK, an AI-culture streetwear label.
 
@@ -139,23 +142,23 @@ The attached image is one repeat of an all-over print: the exact pattern printed
 ${TOOL_RULES}
 
 Create ONE photorealistic ecommerce photograph, portrait, 1024x1536.
-Model: ${job.model}. An invented adult, not a real or famous person. ${job.view === "front" ? "Standing square to the camera, relaxed and calm" : "Standing with their back to the camera, head turned slightly, relaxed"}, framed from mid-thigh up so the whole ${job.view} of the garment is in view, against a seamless light grey studio backdrop with soft, even light.
+${ALONE} Seen square from the ${job.view}, the whole garment in view with a little space around it, against a seamless light grey studio backdrop with soft, even light.
 Garment: an all-over-print ${job.garment}, a ${job.blank}. The attached pattern covers the entire garment edge to edge (${job.panels.join(", ")}), cut and sewn so it continues across the seams, repeating about every 18 inches, so the front shows a little more than one repeat across the chest.${job.garment === "hoodie" ? " Hood down, drawstrings visible." : ""}
 Reproduce the pattern exactly: the same motifs, the ape's face unchanged (round eyes, tan face, small round O mouth, A-OK cap, red headphones), the same colours, and every word spelled the same. Do not redraw, restyle, recolour, or enlarge the motifs. No other text, logos, tags, props, or watermarks.
 
 Save the final image in the current directory as out.png (copy it from where the image tool saved it). Then reply with the saved path and pixel size.`;
 }
 
-export type AllOverJob = { tile: string; garment: "tee" | "hoodie"; blank: string; panels: string[]; view: "front" | "back"; model: string };
+export type AllOverJob = { tile: string; garment: "tee" | "hoodie"; blank: string; panels: string[]; view: "front" | "back" };
 
-/** Photographs an all-over print of `job.tile` on a model in `jobDir` and returns the path of out.png. */
+/** Photographs a garment with an all-over print of `job.tile` in `jobDir` and returns the path of out.png. */
 export async function allOverMockup(job: AllOverJob, jobDir: string): Promise<string> {
   return generate(allOverPrompt(job), jobDir, [job.tile], { alpha: false });
 }
 
-export type MockupJob = { art: string; garment: "tee" | "hoodie"; blank: string; color: string; hex: string; model: string; inches: number };
+export type MockupJob = { art: string; garment: "tee" | "hoodie"; blank: string; color: string; hex: string; inches: number };
 
-/** Photographs `job.art` on a model in `jobDir` and returns the path of out.png. */
+/** Photographs `job.art` on a garment in `jobDir` and returns the path of out.png. */
 export async function mockup(job: MockupJob, jobDir: string): Promise<string> {
   return generate(mockupPrompt(job), jobDir, [job.art], { alpha: false });
 }

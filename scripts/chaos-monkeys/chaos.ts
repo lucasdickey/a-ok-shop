@@ -72,7 +72,6 @@ import {
   TILE,
   printfulAllOver,
   type AllOverProduct,
-  MODELS,
   PRINT_DPI,
   SHOP_COLORS,
   addToStripe,
@@ -787,7 +786,7 @@ function printPicks(options: Options, record: Run): Array<{ d: Draft; garments: 
 /**
  * All-over prints, for drafts whose placement is all-over: the draft's whole motifs relaid as a seamless half-drop
  * repeat (an 18-inch tile at 150 DPI, drawn from the 4× master) and that tile pre-repeated into a fabric swatch;
- * front and back photos of a model wearing it, checked against the tile, with one retry; product copy; a sheet.
+ * front and back photos of the garment on its own, checked against the tile, with one retry; product copy; a sheet.
  */
 async function printAllOver(record: Run, pick: { d: Draft; garments: GarmentKind[] }, force: boolean): Promise<Merch> {
   const id = record.id ?? record.date;
@@ -830,8 +829,10 @@ async function printAllOver(record: Run, pick: { d: Draft; garments: GarmentKind
     await renderer.close();
   }
 
-  // Photos: the same model front and back, checked against the tile; failures get one more try.
+  // Photos: the garment on its own, front and back, checked against the tile; failures get one more try.
   const shots = allOver.filter((p) => garments.includes(p.garment) && !p.sold).flatMap((p) => p.photos.map((photo) => ({ p, photo })));
+  // A photo from before garments were photographed on their own is taken again.
+  for (const { photo } of shots) if (!photo.alone) Object.assign(photo, { image: null, web: null, score: null, note: "" });
   for (let attempt = 1; attempt <= 2; attempt++) {
     const todo = shots.filter(({ photo }) => !photo.image || (photo.score !== null && photo.score < 7));
     if (!todo.length) break;
@@ -840,12 +841,12 @@ async function printAllOver(record: Run, pick: { d: Draft; garments: GarmentKind
       const blank = ALL_OVER_BLANKS[p.garment];
       try {
         const out = await allOverMockup(
-          { tile: path.join(dir, p.tile), garment: p.garment, blank: blank.name, panels: blank.panels, view: photo.view, model: p.garment === "tee" ? MODELS.Red : MODELS.Blue },
+          { tile: path.join(dir, p.tile), garment: p.garment, blank: blank.name, panels: blank.panels, view: photo.view },
           path.join(dir, "jobs", `allover-${p.garment}-${photo.view}-${attempt}`),
         );
         photo.image = `mockups/allover-${p.garment}-${photo.view}.png`;
         fs.copyFileSync(out, path.join(dir, photo.image));
-        Object.assign(photo, { score: null, note: "" });
+        Object.assign(photo, { score: null, note: "", alone: true });
       } catch (error) {
         photo.note = `failed: ${(error as Error).message.split("\n")[0].slice(0, 160)}`;
         log(`${merchId} all-over ${p.garment} ${photo.view}: ${photo.note}`);
@@ -929,7 +930,7 @@ async function printAllOver(record: Run, pick: { d: Draft; garments: GarmentKind
 
 /**
  * Turns drafts into products: the print artwork (the draft with its background removed), a Printful print file per
- * garment, a model photo in each of the seven colours (checked against the art, with one retry), and product copy.
+ * garment, a photo on its own in each of the seven colours (checked against the art, with one retry), and product copy.
  * Everything lands in ~/.a-ok-chaos/merch/<run>-<n>/ with a contact sheet; `chaos sell` publishes it.
  */
 async function printMerch(options: Options): Promise<void> {
@@ -1118,7 +1119,7 @@ async function printMerch(options: Options): Promise<void> {
     await renderer.close();
   }
 
-  // Model photos, ASTRA_JOBS at a time; each folder's photos are checked against its art, and failures get one more try.
+  // Product photos, ASTRA_JOBS at a time; each folder's photos are checked against its art, and failures get one more try.
   type Job = { merch: Merch; product: MerchProduct; mockup: Mockup };
   const artFor = (merch: Merch, product: MerchProduct, color: ShopColor) =>
     merch.artLight && product.lightInk?.includes(color) ? merch.artLight : merch.art;
@@ -1127,9 +1128,9 @@ async function printMerch(options: Options): Promise<void> {
     (job.product.colors ?? SHOP_COLORS).includes(job.mockup.color) &&
     picks.some((p) => `${id}-${p.d.n}` === job.merch.id && p.garments.includes(job.product.garment));
   const all: Job[] = merches.flatMap((merch) => merch.products.flatMap((product) => product.mockups.map((m) => ({ merch, product, mockup: m })))).filter(wanted);
-  // A photo taken with the other artwork (say, before light ink existed) is taken again.
+  // A photo taken with the other artwork (say, before light ink existed), or not of the garment on its own, is taken again.
   for (const { merch, product, mockup: m } of all) {
-    if (m.image && (m.art ?? merch.art) !== artFor(merch, product, m.color)) Object.assign(m, { image: null, web: null, score: null, note: "" });
+    if (m.image && (!m.alone || (m.art ?? merch.art) !== artFor(merch, product, m.color))) Object.assign(m, { image: null, web: null, score: null, note: "" });
   }
   for (let attempt = 1; attempt <= 2 && !astraDown; attempt++) {
     const todo = all.filter((job) => !job.mockup.image || (job.mockup.score !== null && job.mockup.score < 7));
@@ -1148,7 +1149,6 @@ async function printMerch(options: Options): Promise<void> {
             blank: blank.name,
             color: m.color.toLowerCase(),
             hex: (printful.get(product.garment) as Awaited<ReturnType<typeof printfulCatalog>>).swatch[m.color],
-            model: MODELS[m.color],
             inches: product.inches,
           },
           path.join(dir, "jobs", `${product.garment}-${m.color}-${attempt}`),
@@ -1158,6 +1158,7 @@ async function printMerch(options: Options): Promise<void> {
         fs.copyFileSync(out, path.join(dir, m.image));
         m.score = null;
         m.note = "";
+        m.alone = true;
         log(`${merch.id} ${product.garment} ${m.color}: photographed`);
       } catch (error) {
         if (error instanceof AstraUnavailable) astraDown = true;
@@ -1306,7 +1307,7 @@ async function sell(options: Options): Promise<void> {
       if (!p.copy) throw new Error(`${merch.id} ${p.garment} has no copy yet; run chaos print`);
       const offered = p.mockups.filter((m) => (p.colors ?? SHOP_COLORS).includes(m.color));
       if (!offered.length) throw new Error(`${merch.id} ${p.garment} prints true on no shop colour (see chaos print's log); leave it unsold`);
-      const missing = offered.filter((m) => !m.web).map((m) => m.color);
+      const missing = offered.filter((m) => !m.web || !m.alone).map((m) => m.color);
       if (missing.length) throw new Error(`${merch.id} ${p.garment} is missing photos for ${missing.join(", ")}; run chaos print`);
       if (p.lightInk?.length && (merch.artLightCheck?.score ?? 0) < 7 && !options.flags.has("--force")) {
         throw new Error(`${merch.id}: the light-ink art for dark garments failed its check (${merch.artLightCheck?.note ?? "never made"}); rerun chaos print, or pass --force`);
@@ -1316,7 +1317,7 @@ async function sell(options: Options): Promise<void> {
     }
     for (const p of (merch.allOver ?? []).filter((x) => !x.sold && wanted(merch, x.garment))) {
       if (!p.copy) throw new Error(`${merch.id} all-over ${p.garment} has no copy yet; run chaos print`);
-      if (p.photos.some((photo) => !photo.web)) throw new Error(`${merch.id} all-over ${p.garment} is missing photos; run chaos print`);
+      if (p.photos.some((photo) => !photo.web || !photo.alone)) throw new Error(`${merch.id} all-over ${p.garment} is missing photos; run chaos print`);
       const weak = p.photos.filter((photo) => (photo.score ?? 0) < 7).map((photo) => photo.view);
       if (weak.length && !options.flags.has("--force")) throw new Error(`${merch.id} all-over ${p.garment}: the check flagged ${weak.join(", ")}; look at the sheet, then pass --force to sell anyway`);
     }
@@ -1359,7 +1360,7 @@ async function sell(options: Options): Promise<void> {
         fs.mkdirSync(path.dirname(path.join(SITE_DIR, relative)), { recursive: true });
         fs.writeFileSync(path.join(SITE_DIR, relative), markPhoto(fs.readFileSync(path.join(merchDir(merch.id), photo.web as string)), AI_GENERATED));
         paths.push(relative);
-        return { color: ALL_OVER_COLOR, url: `/${relative.replace(/^public\//, "")}`, ...PHOTO, alt: `${copy.title}, all-over print, ${photo.view} on a model` };
+        return { color: ALL_OVER_COLOR, url: `/${relative.replace(/^public\//, "")}`, ...PHOTO, alt: `${copy.title}, all-over print, ${photo.view}, on its own` };
       });
       const printful = printfulDesign(merch, product, [ALL_OVER_COLOR]);
       const node = catalogNode({ newId, blank, copy, images, swatch: { [ALL_OVER_COLOR]: product.ground }, variant: (_color, size) => variantBySize(size), now, printful });
@@ -1419,7 +1420,7 @@ async function sell(options: Options): Promise<void> {
         : `- ${node.title}: Chaos Monkeys ${merch.run} draft ${merch.n}, printed ${product.inches} in wide on the ${BLANKS[product.garment].name}, in ${(product.colors ?? SHOP_COLORS).join(", ")}`,
     ),
     "",
-    "Print files, model photos and copy by `chaos print`; photos by GPT-6-Astra, copy by Claude.",
+    "Print files, photos and copy by `chaos print`; photos by GPT-6-Astra, copy by Claude.",
   ].join("\n");
   // Straight to main, this commit is what puts the products on sale, so it carries their launch time for the news
   // feed: now, after lint, build and Stripe, so later than createdAt. To another branch it goes without one, and the

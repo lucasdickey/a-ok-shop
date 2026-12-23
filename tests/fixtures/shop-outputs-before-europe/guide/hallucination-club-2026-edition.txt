@@ -12,9 +12,9 @@ The models got agents, tools, memory, browsers, reasoning, and computer access. 
 
 ## Photos
 
-![Navy Hallucination Club v1.0 — 2026 Edition tee: the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING, printed in white](https://a-ok.ai/images/products/hallucination-club-2026-edition-2.webp) (Navy)
-![Green Hallucination Club v1.0 — 2026 Edition tee: the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING](https://a-ok.ai/images/products/hallucination-club-2026-edition-1.webp) (Green)
-![Oat Hallucination Club v1.0 — 2026 Edition tee: the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING](https://a-ok.ai/images/products/hallucination-club-2026-edition-0.webp) (Oat)
+![Navy Hallucination Club v1.0 — 2026 Edition tee, on its own: the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING, printed in white](https://a-ok.ai/images/products/hallucination-club-2026-edition-navy-alone.webp) (Navy)
+![Green Hallucination Club v1.0 — 2026 Edition tee, on its own: the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING](https://a-ok.ai/images/products/hallucination-club-2026-edition-green-alone.webp) (Green)
+![Oat Hallucination Club v1.0 — 2026 Edition tee, on its own: the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING](https://a-ok.ai/images/products/hallucination-club-2026-edition-oat-alone.webp) (Oat)
 ![Hallucination Club v1.0 — 2026 Edition tee artwork: the A-OK ape in cap, headphones and an Apes on Keys hoodie above a receipt-style list ending in a barcode](https://a-ok.ai/images/products/hallucination-club-2026-edition-3.webp)
 
 ## How to buy
