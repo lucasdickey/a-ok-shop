@@ -35,7 +35,7 @@ import { GET as visitorCountry } from "@/app/api/visitor-country/route";
  */
 
 /*
- * The day the date-bound outputs are taken at. The agents' home page lists products added in the 31 days
+ * The day the date-bound outputs are taken at. The agents' home page lists products put on sale in the 31 days
  * before today, so with the real clock its fingerprint would change as products age, with no code change.
  */
 const FINGERPRINT_DAY = new Date("2026-12-09T12:00:00Z");
@@ -58,6 +58,19 @@ function atClock<T>(at: Date, build: () => T): T {
   } finally {
     globalThis.Date = RealDate;
   }
+}
+
+/**
+ * The agents' home page with its featured designs in the order they were drafted. The page itself puts the latest on
+ * sale first (tests/home-page-full.test.ts checks that), and a waiting product's launch time is set only as it goes on
+ * sale, so in the page's own order this saved copy would change with every launch, with no word of it changed.
+ */
+function homeMarkdownInDraftOrder(): string {
+  const drafted = new Map(getAllProducts().map((product) => [product.handle, Date.parse(product.createdAt)]));
+  const draftedAt = (line: string) => drafted.get(/\/products\/([^)]+)\.md\)/.exec(line)?.[1] ?? "");
+  const lines = buildHomeMarkdown().split("\n");
+  const inOrder = lines.filter((line) => draftedAt(line) !== undefined).sort((a, b) => draftedAt(b)! - draftedAt(a)!);
+  return lines.map((line) => (draftedAt(line) === undefined ? line : inOrder.shift()!)).join("\n");
 }
 
 type Option = { name: string; value: string };
@@ -218,7 +231,7 @@ export async function shopOutputs(): Promise<Record<string, string>> {
   });
 
   out["agents:llms.txt"] = fingerprint(buildLlmsTxt());
-  out["agents:index.md"] = fingerprint(atClock(FINGERPRINT_DAY, buildHomeMarkdown));
+  out["agents:index.md"] = fingerprint(atClock(FINGERPRINT_DAY, homeMarkdownInDraftOrder));
   out["agents:guide"] = fingerprint(buildAgentsGuide(FINGERPRINT_DAY));
   out["agents:shipping-line"] = fingerprint(agentsShippingLine());
   out["team:shipping-line"] = fingerprint(teamShippingLine());
