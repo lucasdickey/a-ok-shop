@@ -73,8 +73,8 @@ export const LIST_CHANGED: Readonly<Record<string, { day: string; fingerprint: s
   // Distilled, Backprop and Bubble designs on the five topic pages below.
   "/gift-guide": { day: "2026-12-14", fingerprint: "3bf62cac5d84" },
   "/llm-shirts": { day: "2026-12-14", fingerprint: "6fbd1771c16d" },
-  // Then the Off By One tee took the March of the Agents tee's place in "Many agents at once".
-  "/ai-agent-shirts": { day: "2026-12-23", fingerprint: "df380116305a" },
+  // Then the Off By One tee took the March of the Agents tee's place in "Many agents at once", and its line was reworded.
+  "/ai-agent-shirts": { day: "2026-12-23", fingerprint: "22472f09893c" },
   // Then the Backprop tee's Bone went off sale (too slow even to the US), so its "Bone ships to the US
   // only" note left these two.
   "/gifts-for-data-scientists": { day: "2026-12-14", fingerprint: "9edd1acc6733" },

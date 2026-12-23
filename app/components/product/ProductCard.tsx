@@ -1,6 +1,7 @@
 'use client';
 
 import ProductPhoto from '@/app/components/ProductPhoto';
+import { isDrawnMockup } from '@/app/lib/drawn-mockup';
 import { cardPhotoSizes } from '@/app/lib/product-photo';
 import type { CardProduct } from '@/app/lib/card-product';
 import { productCardLabel } from '@/app/products/categories';
@@ -57,13 +58,17 @@ export default function ProductCard({
         aria-hidden="true"
         className={`relative block overflow-hidden border-b-2 border-dark [container-type:inline-size] ${PHOTO_BACKGROUNDS[index % PHOTO_BACKGROUNDS.length]}`}
       >
-        {/* The drawn mockups carry a red "Drawn mockup · not a photo" label painted near their top
-            left, about 11% to 16% of the card's width down, so it shrinks with the card while this
-            number doesn't. On phones the number sits at the photo's foot. From sm the foot holds
-            "Choose options", so the number sits just under the label, at 16% of the card's width
-            plus 4px: no card in the shop is wide enough (about 408px, with the hover zoom lifting
-            the label) to fit both at the top. */}
-        <span className="absolute bottom-2 left-2 z-[1] border border-dark bg-club-paper px-1.5 py-0.5 font-mono text-[10px] font-normal sm:bottom-auto sm:left-3 sm:top-[calc(16cqw+4px)] sm:px-2 sm:py-1">
+        {/* On phones the number sits at the photo's foot. From sm the foot holds "Choose options", so it
+            sits in the top corner, over the backdrop and the shoulder: any lower, it covers the print's
+            lettering on a narrow card. A drawn mockup may carry a red "Drawn mockup · not a photo" label
+            painted near its top left, about 11% to 16% of the card's width down, and no card in the shop
+            is wide enough (about 408px, with the hover zoom lifting the label) to fit both at the top. So
+            there the number sits just under that label, at 16% of the card's width plus 4px. */}
+        <span
+          className={`absolute bottom-2 left-2 z-[1] border border-dark bg-club-paper px-1.5 py-0.5 font-mono text-[10px] font-normal sm:bottom-auto ${
+            photo && isDrawnMockup(photo) ? 'sm:top-[calc(16cqw+4px)]' : 'sm:top-2'
+          }`}
+        >
           ITEM / <b className="font-bold">{itemNumber}</b>
         </span>
         <DrawnMockupBadge photo={photo} />
