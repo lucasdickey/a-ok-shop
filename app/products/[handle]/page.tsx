@@ -2,15 +2,18 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { buildProductJsonLd, productMarkdownUrl } from "@/app/lib/agent-docs";
 import { findCatalogVariant, getAllProducts, getProductByHandle, isShopOnlyDownload } from "@/app/lib/catalog";
+import { aiPhotoCaption } from "@/app/lib/press";
+import { printSizeNote } from "@/app/lib/print-size-note";
 import { offSaleProductPath } from "@/app/products/categories";
 import { keepSourceTag } from "@/app/lib/source-tag";
-import { offSaleColorRedirect } from "@/app/lib/product-link";
+import { productAddressRedirect } from "@/app/lib/product-link";
 import { productShareMetadata } from "@/app/lib/share";
 import { pickGoesWith, toGoesWithCard } from "@/app/lib/goes-with";
 import { CLOTHING_SIZES, getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 import { garmentOf, sizeChartFor } from "@/app/lib/size-charts";
 import { ProductPageContent } from "./ProductPageClient";
 import TopicLinks from "@/app/components/product/TopicLinks";
+import { productPagePhotoOrder } from "@/app/lib/product-photo";
 import { topicLinksFor } from "@/app/lib/topic-links";
 import ProductQuestions from "@/app/components/product/ProductQuestions";
 import { productQuestions } from "@/app/lib/product-questions";
@@ -40,11 +43,12 @@ export default async function ProductPage({
   params: { handle: string };
   searchParams: { [key: string]: string | string[] | undefined };
 }) {
-  const product = await getProductByHandle(params.handle);
+  // An address typed in other capitals (/products/A-OK-Cap) finds the product too, and moves below.
+  const product = await getProductByHandle(params.handle, { anyCapitals: true });
 
   if (!product) {
     // An off-sale product's page moves for good to its category, so search engines drop the old address.
-    const offSale = getProductByHandle(params.handle, { includeArchived: true });
+    const offSale = getProductByHandle(params.handle, { includeArchived: true, anyCapitals: true });
     // A post's or ad's tag (?src=x01) goes along, so an old post's link still credits it.
     if (offSale) permanentRedirect(keepSourceTag(offSaleProductPath(offSale.productType, offSale.tags), searchParams));
     notFound();
@@ -53,7 +57,7 @@ export default async function ProductPage({
   // Log the raw image data from the API
   console.log("Raw image data:", JSON.stringify(product.images.edges, null, 2));
 
-  const images = product.images.edges.map(({ node }) => {
+  const images = productPagePhotoOrder(product.images.edges.map(({ node }) => node)).map((node) => {
     // Log each image node
     console.log("Image node:", node);
 
@@ -72,6 +76,8 @@ export default async function ProductPage({
       height: node.height,
       color: node.color,
       presentation: node.presentation,
+      aiCaption: aiPhotoCaption(node),
+      printSizeNote: printSizeNote(node),
     };
   });
 
@@ -346,8 +352,10 @@ export default async function ProductPage({
 
   // An address naming a color that isn't on sale (one taken off sale, or never sold) moves for good to
   // the product's address without it, keeping a post's tag, so search engines drop the old address.
-  const offSaleColor = offSaleColorRedirect(product.handle, searchParams, colorValues);
-  if (offSaleColor) permanentRedirect(offSaleColor);
+  // A color or size in other capitals (?color=black) moves to the catalog's spelling, keeping the pick,
+  // and so does the product's own handle (/products/A-OK-Cap), all in one move.
+  const mendedAddress = productAddressRedirect(product.handle, searchParams, colorValues, sizeValues, params.handle);
+  if (mendedAddress) permanentRedirect(mendedAddress);
 
   // Other products that go with this one, by the catalog's own series, designs and tags.
   const goesWith = pickGoesWith(product, getAllProducts()).map(({ product: pick, reason }) =>

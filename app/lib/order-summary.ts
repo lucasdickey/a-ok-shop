@@ -3,8 +3,8 @@ import { findCatalogVariant } from "@/app/lib/catalog";
 import { MONTHLY_DEAL, isMonthlyDealVariant } from "@/app/lib/monthly-deal";
 import { isRefundedOrCancelled } from "@/app/lib/gift-card";
 import { isOrderRef } from "@/app/lib/gift-card-link";
-import { listAllLineItems } from "@/app/lib/paid-orders";
-import { placingBusinessDays } from "@/app/lib/placing-days";
+import { listAllLineItems, pickedExpress } from "@/app/lib/paid-orders";
+import { checkoutPlacingDays } from "@/app/lib/placing-days";
 import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
 import { EUROPE_COUNTRIES } from "@/app/lib/europe";
 import type { DeliveryCountry } from "@/app/lib/delivery-time";
@@ -14,7 +14,7 @@ import { cartDownloads, cartDownloadsOnly, downloadLink, downloadLinkSecret } fr
  * What the monthly-deal thank-you page (app/monthly-deals/success/page.tsx) shows about an order,
  * through POST /api/monthly-deals/checkout-session. Anyone who has, or guesses, an order reference
  * can ask, so the answer holds only what the page shows: each item's name, size, colour, how many
- * and its amount, the order's subtotal, shipping, tax and total, and the countries its checkout let it
+ * and its amount, the order's subtotal, shipping, tax, discount and total, and the countries its checkout let it
  * ship to (so the page names the US time alone for a US-only order). Never the buyer's name, email,
  * phone or address: Stripe's own receipt carries those. It is built field by field, so nothing
  * else from the Stripe order can slip through, and only for a Checkout Session that is paid and not
@@ -41,12 +41,16 @@ export type OrderSummary = {
   amountSubtotal: number;
   amountShipping: number;
   amountTax: number;
+  /** What discount codes took off; the lines' amounts already count it. */
+  amountDiscount: number;
   amountTotal: number;
   /**
    * The countries this order's checkout offered (app/lib/us-only.ts): ["US"] for the monthly deal, or
    * the one European country an order was made for (app/lib/europe.ts).
    */
   shipsTo: DeliveryCountry[];
+  /** True when the buyer paid for express, which has its own delivery time. */
+  express: boolean;
   /** Business days to allow for placing this order with Printful (app/lib/placing-days.ts): 0 when nobody has to. */
   placingDays: number;
   /**
@@ -123,12 +127,15 @@ export async function loadOrderSummary(
 ): Promise<OrderSummary | null> {
   if (!isOrderRef(ref) || !ref.startsWith("cs_")) return null;
   try {
-    const session = await stripe.checkout.sessions.retrieve(ref, { expand: ["payment_intent.latest_charge"] });
+    const session = await stripe.checkout.sessions.retrieve(ref, {
+      expand: ["payment_intent.latest_charge", "shipping_cost.shipping_rate"],
+    });
     if (session.status !== "complete") return null;
     if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") return null;
     if (isRefundedOrCancelled(session.payment_intent)) return null;
     const lineItems = await listAllLineItems(stripe, ref);
     const variantIds = lineItems.map((lineItem) => lineMetadata(lineItem).variantId ?? "");
+    const express = pickedExpress(session);
     const secret = downloadLinkSecret(env);
     return {
       lines: lineItems.map(toLine),
@@ -136,9 +143,11 @@ export async function loadOrderSummary(
       amountSubtotal: cents(session.amount_subtotal),
       amountShipping: cents(session.total_details?.amount_shipping),
       amountTax: cents(session.total_details?.amount_tax),
+      amountDiscount: cents(session.total_details?.amount_discount),
       amountTotal: cents(session.amount_total),
       shipsTo: offeredCountries(session),
-      placingDays: placingBusinessDays(variantIds),
+      express,
+      placingDays: checkoutPlacingDays(variantIds, express),
       downloads: cartDownloads(variantIds).map((download) => ({
         title: download.title,
         url: secret ? downloadLink(ref, download.path, secret, now) : null,

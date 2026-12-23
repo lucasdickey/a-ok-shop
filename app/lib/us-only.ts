@@ -1,5 +1,6 @@
 import { SHIPPING_COUNTRIES, type ShippingCountry } from "@/app/lib/shipping";
 import { openEuropeCountries } from "@/app/lib/europe";
+import { CLOTHING_SIZES } from "@/app/lib/sizes";
 
 /*
  * Product colors we ship to US addresses only.
@@ -14,9 +15,12 @@ import { openEuropeCountries } from "@/app/lib/europe";
  * every color. To reopen Canada for a color, delete it (or the whole entry) here: the product page, the cart, every checkout and the agent APIs
  * all read this list. Business days to Canada are Printful's estimates, read 2026-12-08.
  *
+ * `offer` marks what ships to the US only because it is a US offer, not because it is slow to Canada: buyers
+ * are told where it ships and given no reason (usOnlyNote). Only the hoodie deal is one.
+ *
  * Kept apart from product-catalog.json, and free of catalog imports, so the browser can read it.
  */
-export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[]; why: string }>> = {
+export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[]; why: string; offer?: true }>> = {
   // All-over prints: 15-17 business days to Canada.
   "a-ok-data-augmentation-tee": { colors: "all", why: "All-over tee: 15-17 business days to Canada" },
   "a-ok-infinite-monkeys-tee": { colors: "all", why: "All-over tee: 15-17 business days to Canada" },
@@ -71,7 +75,7 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
   // Since 14 December 2026 it is linked to the Gildan 18500 like the catalog's Day 2 Monkey hoodie
   // (MONTHLY_DEAL_PRINTFUL): Black, Navy, and Heather Grey as Sport Grey, which all reach Canada in 6-9
   // business days (Sport Grey 4-9). It stays US only all the same: the deal is a US offer.
-  "monthly-deal": { colors: "all", why: "Monthly deal hoodie: a US-only offer" },
+  "monthly-deal": { colors: "all", why: "Monthly deal hoodie: a US-only offer", offer: true },
 };
 
 /*
@@ -131,7 +135,12 @@ export function usOnlyLineName(
   color?: string | null,
   size?: string | null
 ): string {
-  const named = color ? `${title} in ${color}` : title;
+  // A cart line's title already ends with its size and color ("A-OK Cap - Ivory"): said once, not "Ivory in Ivory".
+  const bare = [color, size].reduce<string>(
+    (name, part) => (part && name.endsWith(` - ${part}`) ? name.slice(0, -part.length - 3) : name),
+    title
+  );
+  const named = color ? `${bare} in ${color}` : bare;
   return size && !productIsUsOnly(handle, color) && sizeIsUsOnly(size, color) ? `${named}, size ${size}` : named;
 }
 
@@ -146,6 +155,44 @@ export function usOnlyPlace(open: readonly string[] = openEuropeCountries()): st
 /** The colors of a product that ship to the US only, out of the ones it sells. */
 export function usOnlyColors(handle: string | null | undefined, colors: readonly string[]): string[] {
   return colors.filter((color) => isUsOnly(handle, color));
+}
+
+/**
+ * The sizes, of those given, that ship to the US only in a color that otherwise reaches Canada
+ * (US_ONLY_SIZES). None for a color that ships to the US only in every size.
+ */
+export function usOnlySizes(handle: string | null | undefined, color: string, sizes: readonly string[]): string[] {
+  return isUsOnly(handle, color) ? [] : sizes.filter((size) => isUsOnly(handle, color, size));
+}
+
+/** "Red", "Red and Navy", "Red, Navy and Green". */
+export const inWords = (names: readonly string[]) =>
+  names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
+/** A product's handle and the sizes it sells in each of its colors (sizesInColor, app/lib/sizes.ts). */
+export type SoldSizes = { handle: string; sizesByColor: Readonly<Record<string, readonly string[]>> };
+
+/**
+ * Each size of these products that ships to the US only in some color whose other sizes reach Canada,
+ * with the colors in which it does reach Canada, by the rule every checkout applies (isUsOnly):
+ * "size XS ships to Canada in Black only", or "size XS ships to the US only" when no color's does.
+ */
+export function sizesShortOfCanada(products: readonly SoldSizes[]): string[] {
+  return CLOTHING_SIZES.flatMap((size) => {
+    const sold = products.flatMap(({ handle, sizesByColor }) =>
+      Object.keys(sizesByColor).filter((color) => sizesByColor[color].includes(size)).map((color) => ({ handle, color }))
+    );
+    if (!sold.some(({ handle, color }) => usOnlySizes(handle, color, [size]).length > 0)) return [];
+    const toCanada = Array.from(new Set(sold.filter(({ handle, color }) => !isUsOnly(handle, color, size)).map(({ color }) => color)));
+    return [toCanada.length > 0 ? `size ${size} ships to Canada in ${inWords(toCanada)} only` : `size ${size} ships to ${usOnlyPlace()}`];
+  });
+}
+
+/** The same as sentences, "Size XS ships to Canada in Black only.", or "" when every size goes where its color goes. */
+export function canadaSizesNote(products: readonly SoldSizes[]): string {
+  return sizesShortOfCanada(products)
+    .map((words) => `${words[0].toUpperCase()}${words.slice(1)}.`)
+    .join(" ");
 }
 
 /** Where a cart can ship: every country each of its lines can go to. Empty carts ship anywhere we do. */
@@ -166,7 +213,29 @@ function listNames(names: readonly string[]): string {
   return `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}`;
 }
 
-/** One calm sentence on why an order ships to the US only, naming what makes it so. */
-export function usOnlyNote(names: readonly string[]): string {
-  return `We can't yet promise delivery to Canada within two weeks for ${listNames(names)}, so this order ships to US addresses only.`;
+/** A line that keeps an order to the US: its name for the note, and whether it is a US offer (`offer` in US_ONLY). */
+export type UsOnlyItem = { name: string; offer?: boolean };
+
+/** The UsOnlyItem for one line; call it only for a line that isUsOnly. */
+export function usOnlyItem(
+  title: string,
+  handle: string | null | undefined,
+  color?: string | null,
+  size?: string | null
+): UsOnlyItem {
+  return { name: usOnlyLineName(title, handle, color, size), offer: Boolean(handle && US_ONLY[handle]?.offer) };
+}
+
+/**
+ * Why an order ships to the US only, naming what makes it so. A US offer is said to ship to the US, with
+ * no reason; everything else, a plain name included, is slow to Canada, and the sentence says so.
+ */
+export function usOnlyNote(items: ReadonlyArray<string | UsOnlyItem>): string {
+  const lines = items.map((item): UsOnlyItem => (typeof item === "string" ? { name: item } : item));
+  const offers = lines.filter((line) => line.offer).map((line) => line.name);
+  const slow = lines.filter((line) => !line.offer).map((line) => line.name);
+  const offer = `${listNames(offers)} ${new Set(offers).size > 1 ? "ship" : "ships"} to US addresses only`;
+  if (offers.length > 0 && slow.length === 0) return `${offer}, and so does this order.`;
+  const reason = `We can't yet promise delivery to Canada within two weeks for ${listNames(slow)}, so this order ships to US addresses only.`;
+  return offers.length > 0 ? `${offer}. ${reason}` : reason;
 }

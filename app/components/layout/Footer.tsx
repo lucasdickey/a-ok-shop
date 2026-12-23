@@ -230,7 +230,9 @@ export default function Footer() {
           <a href="/feed.xml" className={linkClass}>RSS</a>
         </nav>
         <span>
-          &copy; {new Date().getFullYear()} One-Off Dev, Inc ·{" "}
+          {/* A page built last year keeps that year until the next build. Without suppressHydrationWarning,
+              React calls the difference an error and draws the whole page again. */}
+          &copy; <span suppressHydrationWarning>{new Date().getFullYear()}</span> One-Off Dev, Inc ·{" "}
           <a
             href="#main"
             className={linkClass}

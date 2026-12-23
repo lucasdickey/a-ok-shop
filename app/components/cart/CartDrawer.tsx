@@ -2,12 +2,12 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
 import GoesWithCart from './GoesWithCart';
 import { MAX_QUANTITY_PER_ITEM, useCart } from './CartProvider';
 import { CLOTHING_SIZES } from '@/app/lib/sizes';
 import { linePriceText } from '@/app/lib/cart-line';
 import { cartSetLine } from '@/app/lib/sets';
+import { returnsLines } from '@/app/lib/returns';
 import { getAnalyticsId, track } from '@/app/lib/analytics';
 import { getSourceTag } from '@/app/lib/source-tag';
 import ShippingNotice, { loadVisitorCountry } from '@/app/components/ShippingNotice';
@@ -15,10 +15,12 @@ import FreeShippingNote from './FreeShippingNote';
 import CapOffer from './CapOffer';
 import FreeShippingPick from './FreeShippingPick';
 import { cartOfferField } from '@/app/lib/cap-offer';
+import { checkoutProblem } from '@/app/lib/checkout-message';
+import { CART_TAB_STOPS, cartTabTarget } from '@/app/lib/cart-focus';
 import { cartSuggestion, type SuggestionState } from '@/app/lib/cart-suggestion';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
-import { isUsOnly, usOnlyLineName, usOnlyNote } from '@/app/lib/us-only';
-import { cartLineHandle } from '@/app/lib/monthly-deal';
+import { isUsOnly, usOnlyItem, usOnlyNote } from '@/app/lib/us-only';
+import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE, cartLineHandle } from '@/app/lib/monthly-deal';
 import {
   EUROPE,
   europeNote,
@@ -36,21 +38,23 @@ import { cartTotal, expressCartShippingLine, formatCents, toCents } from '@/app/
 const EUROPE_OPEN = openEuropeCountries();
 
 export default function CartDrawer() {
-  const { cart, isOpen, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded } =
+  const { cart, isOpen, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded, noteCheckout } =
     useCart();
-  const pathname = usePathname();
   const drawerRef = useRef<HTMLDivElement>(null);
   
-  const isMonthlyDeals = pathname?.startsWith('/monthly-deals');
+  // A cart holding the hoodie deal goes to the deal's own checkout, from any page: the store's doesn't sell the deal,
+  // while the deal's prices every other line as the store's does (app/api/monthly-deals/create-checkout-session).
+  const isMonthlyDeals = cart.some((item) => cartLineHandle(item) === MONTHLY_DEAL_HANDLE);
   // Lines that keep the whole order to US addresses (app/lib/us-only.ts), said before Stripe's page.
   // Checkout works this out again on the server; this is only the note.
   const usOnlyLines = cart
     .filter((item) => isUsOnly(cartLineHandle(item), item.color, item.size))
-    .map((item) => usOnlyLineName(item.title, cartLineHandle(item), item.color, item.size));
+    .map((item) => usOnlyItem(item.title, cartLineHandle(item), item.color, item.size));
   // Downloads ship nothing (app/lib/shipping.ts, DOWNLOAD_HANDLES): a cart of them alone has no shipping,
   // express, free-shipping lines or Christmas dates, and the lines that remain leave them out.
   const downloadsOnly = cartShipsNothing(cart.map((item) => cartLineHandle(item)));
   const shippedLines = cart.filter((item) => !isDownloadHandle(cartLineHandle(item)));
+  const returns = returnsLines({ sized: shippedLines.some((item) => item.size) });
   // Whether this cart can go express: not with the cap or the Operator Turnaround hoodie in it.
   const cartExpress = expressFor(cart.map((item) => cartLineHandle(item)));
   // The shopper's Express choice. Stripe's page can't offer a rate to the US alone, so it is made here,
@@ -178,25 +182,16 @@ export default function CartDrawer() {
       }
       const drawer = drawerRef.current;
       if (event.key !== 'Tab' || !drawer) return;
-      // Tab cycles through the drawer and the header's cart button, which closes it.
-      const toggle = document.querySelector<HTMLElement>('[data-cart-toggle]');
-      const focusable = [
-        ...(toggle ? [toggle] : []),
-        ...Array.from(drawer.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), select, input')),
-      ];
-      if (focusable.length === 0) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (!focusable.includes(document.activeElement as HTMLElement)) {
-        event.preventDefault();
-        first.focus();
-      } else if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
+      // Tab goes through the header's cart button, which closes the cart, and the cart itself, and stays there.
+      const target = cartTabTarget({
+        active: document.activeElement as HTMLElement | null,
+        toggle: document.querySelector<HTMLElement>('[data-cart-toggle]'),
+        stops: Array.from(drawer.querySelectorAll<HTMLElement>(CART_TAB_STOPS)),
+        back: event.shiftKey,
+      });
+      if (!target) return;
+      event.preventDefault();
+      target.focus();
     };
 
     document.addEventListener('keydown', onKeyDown);
@@ -263,6 +258,7 @@ export default function CartDrawer() {
       }
 
       const { url } = await response.json();
+      noteCheckout(url, cart);
 
       // Close cart drawer
       closeCart();
@@ -274,11 +270,7 @@ export default function CartDrawer() {
       const reason = error instanceof Error ? error.message : '';
       track('checkout_failed', { reason: reason || 'unknown', flow });
       setCheckingOut(false);
-      alert(
-        reason && reason !== 'Failed to create checkout session'
-          ? `${reason.replace(/\.$/, '')}. Please update your cart and try again.`
-          : 'There was an error processing your order. Please try again.'
-      );
+      alert(checkoutProblem(error));
     }
   };
 
@@ -330,8 +322,9 @@ export default function CartDrawer() {
         aria-labelledby="cart-title"
         tabIndex={-1}
         // One scrolling panel, with Checkout pinned at its foot: on a phone, a small scroll box inside a
-        // tall fixed footer cut lines and picks off.
-        className={`absolute bottom-0 right-0 top-0 flex w-full flex-col overflow-y-auto overscroll-contain border-l-2 border-dark bg-club-slip px-5 pt-5 shadow-[-10px_0_0_#22221E] outline-none transition-transform duration-300 motion-reduce:transition-none max-w-md sm:w-[420px] sm:px-6 sm:pt-6 ${
+        // tall fixed footer cut lines and picks off. What takes the focus stops above that foot (about 290px), not
+        // under it, with room for "Pick a size first." below a size box.
+        className={`absolute bottom-0 right-0 top-0 flex w-full flex-col overflow-y-auto overscroll-contain scroll-pb-[330px] border-l-2 border-dark bg-club-slip px-5 pt-5 shadow-[-10px_0_0_#22221E] outline-none transition-transform duration-300 motion-reduce:transition-none max-w-md sm:w-[420px] sm:px-6 sm:pt-6 ${
           isOpen ? 'translate-x-0 ease-out' : 'translate-x-[calc(100%+12px)] ease-in'
         }`}
       >
@@ -407,7 +400,7 @@ export default function CartDrawer() {
                           <select
                             value=""
                             onChange={(e) => updateSize(item.id, e.target.value)}
-                            className="border border-dark bg-club-paper text-xs"
+                            className="border border-dark bg-club-paper text-base"
                           >
                             <option value="" disabled>Choose</option>
                             {CLOTHING_SIZES.map((size) => (
@@ -418,6 +411,10 @@ export default function CartDrawer() {
                       )}
                       {item.color && <span>Color: {item.color}</span>}
                     </div>
+                    {/* As on the deal's page: every photo of it shows one colour. */}
+                    {cartLineHandle(item) === MONTHLY_DEAL_HANDLE && item.color !== MONTHLY_DEAL.photoColor && (
+                      <p className="mt-0.5 text-[11px] text-dark-light">Shown in {MONTHLY_DEAL.photoColor}.</p>
+                    )}
                     <div className="mt-2 flex items-center justify-between">
                       <div className="flex items-center border-2 border-dark bg-club-paper font-mono">
                         <button
@@ -447,9 +444,8 @@ export default function CartDrawer() {
                   </div>
                 </div>
               ))}
-              {/* The monthly deal has its own checkout, so it gets no picks; the panel still fills in
-                  handles there, for the shipping note. */}
-              <GoesWithCart showPicks={!isMonthlyDeals && suggestion === 'goes-with'} />
+              {/* While another suggestion shows, the panel still fills in handles, for the shipping note. */}
+              <GoesWithCart showPicks={suggestion === 'goes-with'} />
               <div className="mt-2">
                 {offerEurope && (
                   <label className="mb-3 flex items-center justify-between gap-3 text-xs">
@@ -461,7 +457,7 @@ export default function CartDrawer() {
                         const value = event.target.value;
                         setShipTo(isEuropeCountry(value) ? value : '');
                       }}
-                      className="min-h-[40px] border-2 border-dark bg-white px-2 font-mono text-xs"
+                      className="min-h-[40px] border-2 border-dark bg-white px-2 font-mono text-base"
                     >
                       <option value="">US or Canada</option>
                       {EUROPE_OPEN.map((country) => (
@@ -541,7 +537,9 @@ export default function CartDrawer() {
                 )}
               </div>
             </div>
-            <div className="sticky bottom-0 -mx-5 border-t-2 border-dashed border-dark bg-club-slip px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
+            {/* On a phone held sideways this foot covers nearly the whole cart, so it lets go while a size is asked for:
+                "Pick a size first." would be hidden under it. */}
+            <div className="sticky bottom-0 [@media(orientation:landscape)_and_(max-height:480px)]:[#cart-drawer:has([aria-invalid=true])_&]:static -mx-5 border-t-2 border-dashed border-dark bg-club-slip px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
               {/* Sets (app/lib/sets.ts): what two tees, or a tee and the cap, take off. The subtotal below includes it. */}
               {setSaving.cents > 0 && (
                 <div className="mb-1 flex justify-between text-sm">
@@ -572,6 +570,12 @@ export default function CartDrawer() {
                     <dd className="font-mono">{formatCents(totals.totalCents)}</dd>
                   </div>
                 </dl>
+              )}
+              {/* The return rule, for lines added without a product page's size box in view (the gift guide, a pick). */}
+              {!downloadsOnly && (
+                <p className="mt-2 text-xs">
+                  {returns.rule} {returns.refund}
+                </p>
               )}
               <div className="mt-3">
                 {/* aria-disabled rather than disabled, so focus stays on the button while it works. */}

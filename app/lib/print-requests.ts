@@ -34,9 +34,20 @@ const memoryHash = (key: string) => {
   return memory.get(key)!;
 };
 
-/** Scrambles an internet address so the raw address is never stored. */
+/** PRINT_REQUEST_SECRET. Production needs it set; local development and tests run without it. */
+function addressSecret(): string | null {
+  return process.env.PRINT_REQUEST_SECRET || (process.env.NODE_ENV === "production" ? null : "local-development");
+}
+
+/** False in production without PRINT_REQUEST_SECRET. Routes that scramble addresses then answer 503. */
+export function canScrambleAddresses(): boolean {
+  return addressSecret() !== null;
+}
+
+/** Scrambles an internet address so the raw address is never stored. Throws if canScrambleAddresses() is false. */
 export function scrambleAddress(address: string): string {
-  const secret = process.env.PRINT_REQUEST_SECRET || "a-ok-print-requests";
+  const secret = addressSecret();
+  if (!secret) throw new Error("PRINT_REQUEST_SECRET must be set in production");
   return createHmac("sha256", secret).update(address).digest("hex").slice(0, 32);
 }
 

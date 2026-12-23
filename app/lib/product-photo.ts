@@ -149,6 +149,20 @@ export function productPagePhotoFit(
 }
 
 /**
+ * The product page's photos in its own order: one marked "opens-page" comes before the other photos of its
+ * color, so the page opens on it. The catalog lists it last, so a shop tile, the cart, checkout, a gift note,
+ * the feeds and the share card, which take a product's or a color's first photo, keep the whole garment.
+ */
+export function productPagePhotoOrder<T extends { color?: string; presentation?: string }>(photos: readonly T[]): T[] {
+  const ordered = photos.filter((photo) => photo.presentation !== "opens-page");
+  for (const opener of photos.filter((photo) => photo.presentation === "opens-page")) {
+    const first = ordered.findIndex((photo) => photo.color === opener.color);
+    ordered.splice(first === -1 ? ordered.length : first, 0, opener);
+  }
+  return ordered;
+}
+
+/**
  * The product page's main photo: the screen less 72px on phones (pass the photo's shape); from 768px half
  * the page, which sits in a sheet at most 1360px wide (SiteChrome), so the photo is never wider than about
  * 590px.
@@ -173,4 +187,13 @@ export function productPagePhotoSizes({
   else phone = contained ? PHONE_FULL_WIDTH_BEFORE : scaledLength(100, 72, scale);
   const floor = closeUp ? CLOSE_UP_PHONE_FLOOR : "";
   return `${floor}(max-width: 767px) ${phone}, (max-width: 1360px) ${45 * zoom}vw, ${600 * zoom}px`;
+}
+
+/**
+ * The words under a product page's photo: its description, less "worn by a model" where the line below
+ * (aiCaption, from aiPhotoCaption in app/lib/press.ts) says the person isn't real. Readers took the two
+ * together for a contradiction.
+ */
+export function photoCaption(photo: { alt: string; aiCaption?: string | null }): string {
+  return photo.aiCaption ? photo.alt.replace(/(, worn by| on) a model$/, '') : photo.alt;
 }

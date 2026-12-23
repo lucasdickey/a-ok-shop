@@ -134,7 +134,7 @@ test("each Microsoft photo is the JPEG copy of Google's, keeping Google's ?v= on
     const [plain, version] = link.split("?");
     assert.equal(microsoft[index], chatGptPhoto(plain) + (version ? `?${version}` : ""));
   });
-  const replaced = google.find((link) => link.includes("?v="));
+  const replaced = google.find((link) => link.includes(".webp?v="));
   if (replaced) assert.match(microsoftPhotoLink(replaced.split("?")[0]), /\/images\/feed-photos\/[^/?]+\.jpg\?v=[0-9a-f]{12}$/);
   // A PNG product photo is sent as it is.
   assert.equal(microsoftPhotoLink("https://a-ok.ai/images/products/x.png"), "https://a-ok.ai/images/products/x.png");

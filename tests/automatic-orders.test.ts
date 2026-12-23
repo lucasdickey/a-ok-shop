@@ -5,6 +5,7 @@ import { join } from "path";
 import type Stripe from "stripe";
 import catalogData from "../product-catalog.json";
 import type { Product } from "../app/lib/catalog";
+import { teePrint } from "../app/lib/tee-print";
 import { priceStoreCart } from "../app/lib/store-checkout";
 import { toOrder } from "../app/lib/paid-orders";
 import { planPrintfulOrder, verifyPrintFilePath, type PrintfulSettings } from "../app/lib/printful";
@@ -206,8 +207,11 @@ describe("automatic Printful orders, from checkout to Printful's order", () => {
             const link = new URL(file.url);
             assert.equal(`${link.origin}${link.pathname}`, "https://a-ok.ai/api/printful/print-file", `${label}: link`);
             const path = link.searchParams.get("path") ?? "";
-            assert.equal(path, design.files[color], `${label}: print file is the colour's`);
+            // A tee's front goes as the 12 x 16 inch copy of the colour's file, with the size that fills Printful's area.
+            const tee: ReturnType<typeof teePrint> = product.productType === "T-Shirts" ? teePrint(design.files[color]) : null;
+            assert.equal(path, tee ? tee.path : design.files[color], `${label}: print file is the colour's`);
             assert.ok(verifyPrintFilePath(path, link.searchParams.get("sig") ?? "", SETTINGS.printFilesToken!), `${label}: link signature`);
+            assert.deepEqual(file.position, tee ? { ...tee.position, limit_to_print_area: true } : undefined, `${label}: position`);
             if (back) {
               // A design printed on the back too: that colour's back file, as Printful's "back" placement.
               const backFile = item.files![1];
@@ -324,10 +328,19 @@ describe("print files the automatic orders point at", { skip: printFilesDir ? fa
   for (const [path, types] of Array.from(files.entries())) {
     for (const type of Array.from(types)) {
       it(`${path} prints on ${type}`, () => {
-        const full = join(printFilesDir!, path);
-        assert.ok(existsSync(full), `${path} is not in the archive`);
+        assert.ok(existsSync(join(printFilesDir!, path)), `${path} is not in the archive`);
+        // A tee is printed from its 12 x 16 inch copy (npm run check:tee-files compares the two, pixel by pixel).
+        const sent = type === "T-Shirts" ? teePrint(path)?.path : path;
+        assert.ok(sent, `${path} has no 12 x 16 inch copy: npm run tee-files`);
+        const full = join(printFilesDir!, sent);
+        assert.ok(existsSync(full), `${sent} is not in the archive`);
         const report = checkPrintFile(full, type);
-        assert.deepEqual(report.problems, [], `${path}: ${report.problems.join("; ")}`);
+        assert.deepEqual(report.problems, [], `${sent}: ${report.problems.join("; ")}`);
+        if (type !== "T-Shirts") return;
+        assert.ok(Math.abs((report.facts.dpi ?? 0) - report.facts.width / 12) <= 1, `${sent} doesn't say it is 12 inches wide`);
+        // Printful's product page gives a smaller area for XS to M, 11.5 x 13.8 inches: the art keeps inside it.
+        const [left, , right, bottom] = report.artEdges!.map((pixels) => (pixels * 12) / report.facts.width);
+        assert.ok(left >= 0.25 && right <= 11.75 && bottom <= 13.8, `${sent}: art from ${left} to ${right} in across, ending ${bottom} in down`);
       });
     }
   }

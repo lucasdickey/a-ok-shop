@@ -6,12 +6,16 @@
 - Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
 - Blue comes in S, M, L, XL, 2XL only (XS not available in Blue right now)
 - Web page: https://a-ok.ai/products/a-ok-serverless-tee
-- Ships to: the US and Canada, in every color
+- Ships to: the US and Canada, in every color, except that size XS ships to Canada in Black only
 
 Serverless still has a server. SERVERLESS lifts the lid off the cloud to show the ape inside, sitting on a stool and hand-cranking the box that answers your request. An exploded-view print with numbered callouts on a Bella + Canvas 3001 tee.
 
 ## Photos
 
+![Red A-OK Serverless Tee, on its own](https://a-ok.ai/images/products/a-ok-serverless-tee-red-alone.webp) (Red)
+![Blue A-OK Serverless Tee, on its own](https://a-ok.ai/images/products/a-ok-serverless-tee-blue-alone.webp) (Blue)
+![Green A-OK Serverless Tee, on its own](https://a-ok.ai/images/products/a-ok-serverless-tee-green-alone.webp) (Green)
+![Black A-OK Serverless Tee, on its own](https://a-ok.ai/images/products/a-ok-serverless-tee-black-alone.webp) (Black)
 ![Red A-OK Serverless Tee, worn by a model](https://a-ok.ai/images/products/a-ok-serverless-tee-red.webp) (Red)
 ![Blue A-OK Serverless Tee, worn by a model](https://a-ok.ai/images/products/a-ok-serverless-tee-blue.webp) (Blue)
 ![Green A-OK Serverless Tee, worn by a model](https://a-ok.ai/images/products/a-ok-serverless-tee-green.webp) (Green)
