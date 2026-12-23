@@ -6,8 +6,8 @@
 import type { CartItem } from "@/app/components/cart/CartProvider";
 
 /**
- * How to reach the browser's store, such as `() => window.localStorage`. A function, because where cookies
- * are blocked just naming the store is an error, so it has to happen inside the guard.
+ * How to reach the browser's store. Each page passes a function that names it, because where cookies are
+ * blocked just naming the store is an error, so it has to happen inside the guard.
  */
 export type DeviceStorage = () => Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
 
