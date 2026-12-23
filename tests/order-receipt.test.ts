@@ -194,5 +194,11 @@ test("both thank-you pages promise only the emails that are sent, and tick nothi
   assert.ok(page.includes("setReceipt(found.receipt)"));
   assert.ok(page.includes("{receipt && <Receipt receipt={receipt} downloadsOnly={downloadsOnly} />}"));
   assert.match(page, /receipt\?\.express\s*\? \[expressDeliveryTime\(\)\]/);
-  assert.match(page, /if \(firstOpening\([^{]*\{[^}]*forgetSavedCart\(\(\) => window\.localStorage\);\s*clearCart\(\)/);
+});
+
+test("both thank-you pages empty the saved cart and the one on the page, the first time an order is opened", () => {
+  for (const file of ["app/checkout/success/page.tsx", "app/monthly-deals/success/page.tsx"]) {
+    const page = readFileSync(file, "utf8");
+    assert.match(page, /if \(firstOpening\([^{]*\{[^}]*forgetSavedCart\(\(\) => window\.localStorage\);\s*clearCart\(\)/, file);
+  }
 });
