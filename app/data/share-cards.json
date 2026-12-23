@@ -8,7 +8,7 @@
       "line": "",
       "price": "$75",
       "photo": "/images/products/1984-ape-red-alone.webp",
-      "photoHash": "7df3ac47f8799b58",
+      "photoHash": "eb1769305c325e18",
       "sizes": "S–2XL"
     },
     "a-ok-ai-powered-tee": {
@@ -389,7 +389,7 @@
       "line": "",
       "price": "$40",
       "photo": "/images/products/a-ok-march-of-the-agents-tee-red-alone.webp",
-      "photoHash": "65cbc3a2f841e38f",
+      "photoHash": "b7a2671687675228",
       "sizes": "XS–2XL"
     },
     "a-ok-mechanical-tee": {
@@ -760,7 +760,7 @@
     "agents": {
       "file": "/images/share/agents.jpg",
       "photo": "/images/products/a-ok-march-of-the-agents-tee-red-alone.webp",
-      "photoHash": "65cbc3a2f841e38f",
+      "photoHash": "b7a2671687675228",
       "kind": "For AI agents",
       "name": "Send your agent",
       "line": "Copy one prompt. You pay.",

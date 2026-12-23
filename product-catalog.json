@@ -2000,7 +2000,7 @@
           },
           "stripeProductId": "prod_TPh6ZlbhdYLpoI",
           "swatches": {
-            "Red": "#ae0c22",
+            "Red": "#da0a1a",
             "Black": "#232020",
             "White": "#efefef"
           },
@@ -3242,9 +3242,9 @@
           },
           "stripeProductId": "prod_TPh6gnPDgrEy1c",
           "swatches": {
-            "Red": "#961a38",
+            "Red": "#d0071e",
             "White": "#efefef",
-            "Blue": "#3c4b75"
+            "Blue": "#01408d"
           },
           "printful": {
             "placement": "front",
