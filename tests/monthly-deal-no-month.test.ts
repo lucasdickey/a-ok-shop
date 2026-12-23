@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { MONTHLY_DEAL } from "@/app/lib/monthly-deal";
+import { MONTHLY_DEAL, MONTHLY_DEAL_DESCRIPTION, MONTHLY_DEAL_TITLE } from "@/app/lib/monthly-deal";
 
 /*
  * The monthly deal page once read "October 2025 Only" for over a year, because the month was
@@ -30,8 +30,8 @@ test("the checks catch the wording that went stale", () => {
   assert.match("Save $25.00 (33% off) - October 2025 Only", MONTH_AND_YEAR);
   assert.match("Sept. 2026", MONTH_AND_YEAR);
   assert.match("December only", MONTH_ONLY);
-  assert.doesNotMatch("THIS MONTH'S DEAL: Save $25.00 (33% off)", MONTH_AND_YEAR);
-  assert.doesNotMatch("THIS MONTH'S DEAL: Save $25.00 (33% off)", MONTH_ONLY);
+  assert.doesNotMatch("THE DEAL: Save $25.00 (33% off)", MONTH_AND_YEAR);
+  assert.doesNotMatch("THE DEAL: Save $25.00 (33% off)", MONTH_ONLY);
 });
 
 test("the monthly deal page names no month", () => {
@@ -56,13 +56,37 @@ test("the checks catch the promise that went stale", () => {
   assert.match("Exclusive limited-time offers. New design every month.", MONTHLY_PROMISE);
   assert.match("Limited monthly release", MONTHLY_PROMISE);
   assert.doesNotMatch("One hoodie. Marked down. Same ape.", MONTHLY_PROMISE);
-  assert.doesNotMatch("MONTHLY DEALS", MONTHLY_PROMISE);
 });
 
 test("the deal page and the deal's own words promise no monthly schedule", () => {
   assert.doesNotMatch(read("app/monthly-deals/page.tsx"), MONTHLY_PROMISE);
   const shown = [MONTHLY_DEAL.title, MONTHLY_DEAL.description, ...MONTHLY_DEAL.features];
   for (const text of shown) assert.doesNotMatch(text, MONTHLY_PROMISE, `"${text}" promises a schedule`);
+});
+
+/*
+ * The page then still called it "THIS MONTH'S DEAL" under "MONTHLY DEALS", though the deal has been the
+ * same hoodie at the same price since October 2025. If the deal ever does change every month, bring the
+ * words back and drop these checks. The page's address and the names in the code keep "monthly".
+ */
+const CALLED_MONTHLY = /\bthis\s+month\b|\bmonthly\s+deals?\b|\bdeals?\s+of\s+the\s+month\b/i;
+
+test("the checks catch a deal called monthly", () => {
+  for (const said of ["THIS MONTH&apos;S DEAL:", "MONTHLY DEALS", "Shop More Monthly Deals", "Monthly deal: Day 2 Monkey Hoodie · A-OK", "Deal of the Month"]) {
+    assert.match(said, CALLED_MONTHLY);
+  }
+  for (const fine of ["THE HOODIE DEAL", "THE DEAL: Save $25.00 (33% off)", '<Link href="/monthly-deals">', "export default function MonthlyDealsPage() {"]) {
+    assert.doesNotMatch(fine, CALLED_MONTHLY);
+  }
+});
+
+test("nothing a shopper or an AI assistant reads calls the deal monthly", () => {
+  for (const file of ["app/monthly-deals/page.tsx", "app/monthly-deals/success/page.tsx", "app/components/WebMcpTools.tsx"]) {
+    assert.doesNotMatch(read(file), CALLED_MONTHLY, `${file} calls the deal monthly`);
+  }
+  for (const text of [MONTHLY_DEAL_TITLE, MONTHLY_DEAL_DESCRIPTION, MONTHLY_DEAL.title, MONTHLY_DEAL.description, ...MONTHLY_DEAL.features]) {
+    assert.doesNotMatch(text, CALLED_MONTHLY, `"${text}" calls the deal monthly`);
+  }
 });
 
 test("the deal photo shows no test label", () => {

@@ -104,7 +104,7 @@ function MonthlyDealsSuccessContent() {
             We couldn&apos;t find your order. If you just completed a purchase, please check your email for confirmation.
           </p>
           <Link href="/monthly-deals" className="btn btn-primary">
-            Return to Monthly Deals
+            Back to the hoodie deal
           </Link>
         </div>
       </div>
@@ -208,7 +208,7 @@ function MonthlyDealsSuccessContent() {
         {/* Action Buttons */}
         <div className="space-y-4">
           <Link href="/monthly-deals" className="btn btn-primary inline-block">
-            Shop More Monthly Deals
+            Back to the hoodie deal
           </Link>
           <div>
             <Link href="/" className="text-gray-600 hover:text-gray-800 underline">
