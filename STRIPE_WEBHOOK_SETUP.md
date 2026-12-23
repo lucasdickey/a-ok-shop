@@ -113,7 +113,9 @@ through MPP), `app/api/stripe/webhook/route.ts`:
    names its print file, which Printful fetches through a signed link to the private print-files
    archive (`app/api/printful/print-file`). Printful reuses a file it already fetched from the same
    address, so the link names the file's version, asked of GitHub as the order is sent: mending a print
-   in the archive is enough for the next order to print it. The Printful order's external id is the Stripe payment
+   in the archive is enough for the next order to print it, except a tee mended by hand. A tee's order prints a
+   cut copy of its file, so remake that too, with `npm run tee-files -- <the file's path in the archive>` (without
+   a path it leaves an existing copy as it is), and commit both. The Printful order's external id is the Stripe payment
    id, and it is looked up before it is created, so a retry never orders twice. Orders wait in
    Printful as drafts until `PRINTFUL_AUTO_CONFIRM=true`. An order that can't be mapped (an item
    with no Printful design, the monthly deal, an all-over print without a saved template) isn't
