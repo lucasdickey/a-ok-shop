@@ -406,9 +406,9 @@ test("it offers no photo of a person whose origin no record states, and the prod
     assert.ok(owner, `${url} is no longer a photo of a featured shirt: take it off PRESS_UNRECORDED_PHOTOS`);
     assert.ok(!isAiMadePhoto(owner.images.edges.find(({ node }) => node.url === url)!.node), `${url} is marked AI-made now: offer it`);
   }
-  // The two shirts that once had such photos are offered with every picture the catalog holds.
+  // A shirt that once had such photos is offered with every picture the catalog holds.
   const shown = new Map(pressSections().flatMap((section) => section.items.map((item) => [item.product.handle, item.product])));
-  for (const handle of ["hallucination-club-2026-edition", "a-ok-march-of-the-agents-tee"]) {
+  for (const handle of ["hallucination-club-2026-edition"]) {
     const urls = shown.get(handle)?.images.edges.map(({ node }) => node.url);
     assert.equal(urls?.length, 4, `${handle} offers its artwork and each colour`);
     assert.deepEqual(urls, onSale.get(handle)?.images.edges.map(({ node }) => node.url), handle);
@@ -446,28 +446,28 @@ test("each photo link names its shirt colour from the catalog, and is a comforta
       });
     }
   }
-  const march = pressSections()
+  const club = pressSections()
     .flatMap((section) => section.items)
-    .find((item) => item.product.handle === "a-ok-march-of-the-agents-tee");
-  assert.ok(march, "March of the Agents is on the page");
+    .find((item) => item.product.handle === "hallucination-club-2026-edition");
+  assert.ok(club, "Hallucination Club is on the page");
   // Its photos carry the catalog's own descriptions (tests/photo-alt-text.test.ts), which the links read.
   assert.deepEqual(
-    march.product.images.edges.map((_, i) => pressPhotoLabel(march.product, i)),
-    march.product.images.edges.map(({ node }) => (isAiMadePhoto(node) ? `${node.altText}, ${AI_MADE_WORDS}` : node.altText)),
+    club.product.images.edges.map((_, i) => pressPhotoLabel(club.product, i)),
+    club.product.images.edges.map(({ node }) => (isAiMadePhoto(node) ? `${node.altText}, ${AI_MADE_WORDS}` : node.altText)),
   );
   // A photo the catalog left undescribed (its description is then the title) gets its colour and number. The
-  // catalog's own March of the Agents, with all four photos.
-  const marchInCatalog = onSale.get("a-ok-march-of-the-agents-tee");
-  assert.ok(marchInCatalog, "March of the Agents is in the catalog");
+  // catalog's own Hallucination Club, with all four photos.
+  const clubInCatalog = onSale.get("hallucination-club-2026-edition");
+  assert.ok(clubInCatalog, "Hallucination Club is in the catalog");
   const undescribed = {
-    ...marchInCatalog,
+    ...clubInCatalog,
     images: {
-      edges: marchInCatalog.images.edges.map(({ node }) => ({ node: { ...node, altText: marchInCatalog.title } })),
+      edges: clubInCatalog.images.edges.map(({ node }) => ({ node: { ...node, altText: clubInCatalog.title } })),
     },
   };
   assert.deepEqual(
     undescribed.images.edges.map((_, i) => pressPhotoLabel(undescribed, i)),
-    ["Red ", "", "Blue ", "White "].map((colour, i) => `${colour}${marchInCatalog.title}, photo ${i + 1}`),
+    ["Navy ", "Green ", "Oat ", ""].map((colour, i) => `${colour}${clubInCatalog.title}, photo ${i + 1}`),
   );
   assert.match(page, /aria-label=\{pressPhotoLabel\(item\.product, i\)\}/);
   assert.match(page, /min-h-11 min-w-11[^"]*sm:min-h-0 sm:min-w-0/, "photo links are 44px tap targets on phones");

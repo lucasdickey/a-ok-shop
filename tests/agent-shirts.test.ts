@@ -83,7 +83,7 @@ test("the search description's claims hold: tees and hoodies about agents, for p
   assert.match(AGENT_SHIRTS_DESCRIPTION, /^T-shirts and hoodies about AI agents/);
   // Each thing the description names is on the page: long runs, auto-compact, sandboxes, orchestrators, the AGI group.
   const handles = items.map((p) => p.handle);
-  for (const handle of ["a-ok-long-running-tee", "a-ok-auto-compact-tee", "a-ok-virtual-machine-tee", "a-ok-march-of-the-agents-tee"]) {
+  for (const handle of ["a-ok-long-running-tee", "a-ok-auto-compact-tee", "a-ok-virtual-machine-tee", "a-ok-off-by-one-tee"]) {
     assert.ok(handles.includes(handle), handle);
   }
   assert.ok(agentShirtsSections().some((section) => section.id === "feel-the-agi"));

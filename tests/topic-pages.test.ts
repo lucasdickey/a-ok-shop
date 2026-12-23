@@ -57,7 +57,7 @@ const NAMED: Record<TopicPageId, Record<string, string>> = {
   },
   "software-engineer-shirts": {
     serverless: "a-ok-serverless-tee",
-    "pinned dependencies": "a-ok-pinned-tee",
+    "virtual machines": "a-ok-virtual-machine-tee",
     "key rotation": "a-ok-key-rotation-tee",
     runtimes: "a-ok-runtime-tee",
   },
