@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { MAX_QUANTITY_PER_ITEM, useCart, type CartItem } from "@/app/components/cart/CartProvider";
 import { getPrintRequests, setPrintRequest } from "@/app/components/PrintRequestButton";
 import { getAnalyticsId } from "@/app/lib/analytics";
@@ -130,10 +130,9 @@ const PAGES: Record<string, string> = {
 export default function WebMcpTools() {
   const cartApi = useCart();
   const router = useRouter();
-  const pathname = usePathname();
-  // Tools are registered once; these refs give them the current cart, router and page.
-  const live = useRef({ cartApi, router, pathname });
-  live.current = { cartApi, router, pathname };
+  // Tools are registered once; these refs give them the current cart and router.
+  const live = useRef({ cartApi, router });
+  live.current = { cartApi, router };
   // Set while begin_checkout is opening a checkout, so a repeated call doesn't open a second one.
   const checkoutStarting = useRef(false);
 
@@ -358,9 +357,6 @@ export default function WebMcpTools() {
         execute: async ({ dry_run, ship_to, delivery_country } = {}) => {
           const { cart, subtotal, closeCart } = live.current.cartApi;
           if (cart.length === 0) return { error: "The cart is empty." };
-          if (live.current.pathname?.startsWith("/monthly-deals")) {
-            return { error: "Monthly deals use their own checkout button on this page." };
-          }
           // Read the flag as the server does, so "true" never opens a real checkout.
           const dryRun = isDryRun(dry_run);
           if (!dryRun && checkoutStarting.current) return { error: "Checkout is already opening." };

@@ -35,6 +35,7 @@ const STAMPED_DRAWN_MOCKUPS: ReadonlySet<string> = new Set(
     "a-ok-emergent-tee-navy",
     "a-ok-emergent-tee-white",
     "a-ok-off-by-one-tee-black",
+    "a-ok-off-by-one-tee-black-chest",
     "a-ok-off-by-one-tee-black-print-close-up",
     "a-ok-off-by-one-tee-white",
     "a-ok-off-by-one-tee-white-print-close-up",

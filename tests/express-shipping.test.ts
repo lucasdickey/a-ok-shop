@@ -560,11 +560,11 @@ describe("the owner's email for an express order", () => {
     assert.match(email.html, /<p[^>]*>EXPRESS SHIPPING: [^<]*<br\/>ARRIVE BY Monday, December 22[^<]*<br\/>IF PRINTFUL OFFERS NO EXPRESS/);
   });
 
-  it("counts from the day paid in the shop's time zone, skipping weekends", () => {
-    // Saturday 01:00 UTC is Friday 20:00 in New York: paid Friday 6 November 2026.
+  it("counts from the day paid in the shop's time zone, skipping weekends and public holidays", () => {
+    // Saturday 01:00 UTC is Friday 20:00 in New York: paid Friday 6 November 2026. Veterans Day is the 11th.
     const created = Date.UTC(2026, 10, 7, 1) / 1000;
     const email = ownerAlertEmail(toOrder(paidSession({ express: true, phone: "5035550123", created }), [teeLineItem()]), off, retryUntil);
-    assert.match(email.text, /ARRIVE BY Friday, November 20: .* Place it with Printful by Tuesday, November 10,/);
+    assert.match(email.text, /ARRIVE BY Monday, November 23: .* Place it with Printful by Tuesday, November 10,/);
   });
 
   it("states the same longest time as the express rate Stripe shows at checkout", async () => {

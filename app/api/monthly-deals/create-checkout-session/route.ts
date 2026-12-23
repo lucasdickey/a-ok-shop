@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripeClient } from "@/app/lib/stripe-client";
 import { cartOfferTag } from "@/app/lib/cap-offer";
+import { cartReturnUrl } from "@/app/lib/cart-open";
 import { findCatalogVariant } from "@/app/lib/catalog";
 import { buildCheckoutLabels, parseAnalyticsId, visitorCountry } from "@/app/lib/checkout-labels";
 import { createStoreCheckoutSession, parseCartItems } from "@/app/lib/store-checkout";
@@ -10,9 +11,11 @@ import { parseSourceTag } from "@/app/lib/source-tag";
 import { refuseExtraCheckout } from "@/app/lib/checkout-limit";
 
 /*
- * Checkout from the monthly deals page. Prices come from the server, never from the
- * browser: the deal hoodie is priced from app/lib/monthly-deal.ts, and anything else in
- * the cart is priced from the catalog, the same way the main store checkout does it.
+ * Checkout for a cart that holds the monthly deal, from any page (app/components/cart/CartDrawer.tsx).
+ * Prices come from the server, never from the browser: the deal hoodie is priced from
+ * app/lib/monthly-deal.ts, and anything else in the cart is priced from the catalog, the same way
+ * the main store checkout does it. return_path is the page the shopper pressed Checkout on: Stripe's
+ * Back arrow returns there, cart open.
  */
 
 function getBaseUrl(request: NextRequest): string {
@@ -67,7 +70,7 @@ export async function POST(request: NextRequest) {
     const result = await createStoreCheckoutSession(stripe, catalogItems, {
       baseUrl,
       successUrl: `${baseUrl}/monthly-deals/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancelUrl: `${baseUrl}/monthly-deals`,
+      cancelUrl: cartReturnUrl(baseUrl, body?.return_path) ?? `${baseUrl}/monthly-deals`,
       metadata: { source: "monthly-deals", month: MONTHLY_DEAL.month },
       labels: buildCheckoutLabels({
         channel: "monthly_deal",

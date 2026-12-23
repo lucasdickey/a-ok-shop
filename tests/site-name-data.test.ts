@@ -60,7 +60,7 @@ test("the store names the company that runs it, as the Terms, privacy page and f
   assert.equal(nodeOf("OnlineStore")!.legalName, SITE_LEGAL_NAME);
   // The seller is One-Off Dev, Inc, trading as A-OK; Apes On Keys is the brand, not the company.
   // The footer gives the copyright holder alone, so it stays one line where it was one line.
-  assert.match(read("app/components/layout/Footer.tsx"), new RegExp(`&copy; \\{new Date\\(\\)\\.getFullYear\\(\\)\\} ${SITE_LEGAL_NAME} ·`));
+  assert.match(read("app/components/layout/Footer.tsx"), new RegExp(`&copy; <span suppressHydrationWarning>\\{new Date\\(\\)\\.getFullYear\\(\\)\\}</span> ${SITE_LEGAL_NAME} ·`));
   for (const file of ["app/terms/page.tsx", "app/privacy/page.tsx"]) {
     assert.ok(read(file).includes(`${SITE_LEGAL_NAME}, doing business as A-OK`), file);
   }

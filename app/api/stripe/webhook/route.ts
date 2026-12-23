@@ -32,7 +32,7 @@ import { PLACING_BUSINESS_DAYS } from "@/app/lib/placing";
 import { cartShippingCountries } from "@/app/lib/us-only";
 import { isEuropeCountry } from "@/app/lib/europe";
 import { cartDownloads, cartDownloadsOnly, downloadEmail } from "@/app/lib/downloads";
-import { checkArchiveKey, type ArchiveKeyCheck } from "@/app/lib/archive-file";
+import { archiveFileVersion, checkArchiveKey, type ArchiveKeyCheck } from "@/app/lib/archive-file";
 
 export const runtime = "nodejs";
 // Room for the Stripe, Printful and email calls; a run cut short is retried by Stripe and is safe to repeat.
@@ -262,6 +262,7 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
       lock: (key, fn) => withLock(key, PRINTFUL_LOCK_SECONDS, fn),
       handedOff: async () => (await hasRunOnce(handedOffKey(order))) === true,
       paymentProblem: () => readPaymentProblem(order),
+      fileVersion: (path) => archiveFileVersion(path),
     }),
     checkArchiveKey().catch((): ArchiveKeyCheck => ({ kind: "no-answer", why: "unreachable" })),
   ]);

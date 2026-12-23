@@ -14,8 +14,10 @@ import { teePrint } from "@/app/lib/tee-print";
  * Each catalog variant's SKU is "printful-<id>": the Printful catalog variant (blank, colour and
  * size). The product's `printful` field in product-catalog.json says which print file goes on which
  * colour; Printful fetches the file from a signed link to the private print-files archive
- * (app/api/printful/print-file). All-over prints are sent as a Printful product template instead,
- * and art that lives only in the owner's Printful file library as that file's id (`libraryFile`).
+ * (app/api/printful/print-file). Printful reuses a file it already fetched from the same address, so
+ * the link names the file's version, and a mended print gets a new address (withFileVersions).
+ * All-over prints are sent as a Printful product template instead, and art that lives only in the
+ * owner's Printful file library as that file's id (`libraryFile`).
  * For a tee's front, the file sent is a 12 x 16 inch copy of the catalog's, with the size that fills
  * Printful's print area (app/lib/tee-print.ts).
  * A design printed on the back as well (`backFiles`) sends that colour's back file as the "back"
@@ -103,7 +105,7 @@ export type PrintfulSettings = {
   autoConfirm: boolean;
   /** "true": Stripe test-mode orders are sent too, always as drafts. */
   sendTestOrders: boolean;
-  /** Where Printful fetches print files: a copy of the archive at this address… */
+  /** Where Printful fetches print files: a copy of the archive at this address (which can't name a file's version)… */
   fileBaseUrl?: string;
   /** …or the private archive itself, through the shop's signed link (needs a read-only GitHub token). */
   printFilesToken?: string;
@@ -163,31 +165,84 @@ export function isPrintFilePath(path: string): boolean {
   );
 }
 
+/** The archive commit that last changed the file: the link gives the file exactly as that commit left it. */
+const COMMIT_VERSION = /^[0-9a-f]{40}$/;
+/** One order's own link, for when GitHub couldn't name the commit: it gives the newest file, and no other order shares it. */
+const ORDER_VERSION = /^order-[A-Za-z0-9_-]{1,32}$/;
+
+/** What a print-file link may name as its file's version. */
+export function isPrintFileVersion(version: string): boolean {
+  return COMMIT_VERSION.test(version) || ORDER_VERSION.test(version);
+}
+
+/** The archive commit to read a link's file at, or undefined for the newest file. */
+export function printFileCommit(version: string | undefined): string | undefined {
+  return version && COMMIT_VERSION.test(version) ? version : undefined;
+}
+
 function linkKey(secret: string): Buffer {
   return createHash("sha256").update(`a-ok print-file link\n${secret}`).digest();
 }
 
-/** Signature that lets Printful (and only someone with the link) fetch one print file. */
-export function signPrintFilePath(path: string, secret: string): string {
-  return createHmac("sha256", linkKey(secret)).update(path).digest("base64url");
+/**
+ * Signature that lets Printful (and only someone with the link) fetch one print file, in the one version
+ * the link names. Neither a path nor a version can hold a line break, so no two pairs sign the same text.
+ */
+export function signPrintFilePath(path: string, secret: string, version?: string): string {
+  return createHmac("sha256", linkKey(secret)).update(version === undefined ? path : `${path}\n${version}`).digest("base64url");
 }
 
-export function verifyPrintFilePath(path: string, signature: string, secret: string): boolean {
-  const expected = Buffer.from(signPrintFilePath(path, secret));
+export function verifyPrintFilePath(path: string, signature: string, secret: string, version?: string): boolean {
+  const expected = Buffer.from(signPrintFilePath(path, secret, version));
   const given = Buffer.from(signature);
   return expected.length === given.length && timingSafeEqual(expected, given);
 }
 
 /** The address Printful fetches a print file from, or null when no file source is set up. */
-export function printFileUrl(path: string, settings: PrintfulSettings): string | null {
+export function printFileUrl(path: string, settings: PrintfulSettings, version?: string): string | null {
   if (settings.fileBaseUrl) {
     return `${settings.fileBaseUrl.replace(/\/+$/, "")}/${path.split("/").map(encodeURIComponent).join("/")}`;
   }
   if (settings.printFilesToken) {
-    const query = new URLSearchParams({ path, sig: signPrintFilePath(path, settings.printFilesToken) });
+    const sig = signPrintFilePath(path, settings.printFilesToken, version);
+    const query = new URLSearchParams({ path, sig, ...(version === undefined ? {} : { v: version }) });
     return `${settings.siteUrl}/api/printful/print-file?${query.toString()}`;
   }
   return null;
+}
+
+/**
+ * The order with each print-file link naming its file's version. Printful's docs say it reuses a file it
+ * already has from the same address, so a mended print must have a new address to reach the shirt, while
+ * an unchanged one keeps its address. The version is asked for as the order is sent: the archive changes
+ * without the shop being deployed, so nothing kept in the shop could be sure to be up to date. When
+ * GitHub can't name it, the link is this order's own: the order still goes, and never on an old copy.
+ */
+async function withFileVersions(
+  request: PrintfulOrderRequest,
+  settings: PrintfulSettings,
+  fileVersion: NonNullable<SendOptions["fileVersion"]>
+): Promise<PrintfulOrderRequest> {
+  if (settings.fileBaseUrl) return request;
+  const asked = new Map<string, Promise<string>>();
+  const versionOf = (path: string) => {
+    const version =
+      asked.get(path) ??
+      fileVersion(path)
+        .catch(() => null)
+        .then((commit) => (commit && COMMIT_VERSION.test(commit) ? commit : `order-${request.external_id}`));
+    asked.set(path, version);
+    return version;
+  };
+  const withVersion = async (file: PrintfulItemFile): Promise<PrintfulItemFile> => {
+    if (!("url" in file)) return file;
+    const path = new URL(file.url).searchParams.get("path") ?? "";
+    return { ...file, url: printFileUrl(path, settings, await versionOf(path)) ?? file.url };
+  };
+  const items = await Promise.all(
+    request.items.map(async (item) => (item.files ? { ...item, files: await Promise.all(item.files.map(withVersion)) } : item))
+  );
+  return { ...request, items };
 }
 
 /* ------------------------------------------------------------------ embroidery */
@@ -833,6 +888,11 @@ export type SendOptions = {
   handedOff?: () => Promise<boolean>;
   /** The payment's refund or dispute as Stripe has it now, or null for neither. Throws when Stripe can't be read. */
   paymentProblem?: () => Promise<PaymentProblem | null>;
+  /**
+   * The archive commit that last changed this print file, or null when it can't be told (archiveFileVersion
+   * in app/lib/archive-file.ts). Absent: every order's links are its own.
+   */
+  fileVersion?: (path: string) => Promise<string | null>;
 };
 
 /**
@@ -924,6 +984,8 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
       if (await options.handedOff?.()) return leftToOwner({ status: "by-hand", reasons: [] });
       // The payment comes before a failed look-up: a refund ends the retries while Printful is down too.
       const existing = await findPrintfulOrder(externalId, settings, fetchImpl).catch((error: Error) => error);
+      // Before the payment is read, so that stays the last thing asked before the order is made.
+      if (!existing) request = await withFileVersions(request, settings, options.fileVersion ?? (async () => null));
       const held = await heldBack(existing instanceof Error ? "unknown" : existing ?? "none");
       if (held) return held;
       if (existing instanceof Error) throw existing;
@@ -938,7 +1000,7 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
             reasons: [`The buyer paid for Express, but Printful offered no Express rate for this order (it offered: ${offered})`],
           };
         }
-        request = { ...plan.request, shipping: express.id };
+        request = { ...request, shipping: express.id };
         shippingMethod = rateWords(express);
         // Asking for rates can take a while.
         const heldNow = await heldBack("none");

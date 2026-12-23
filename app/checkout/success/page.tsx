@@ -7,6 +7,7 @@ import { fetchOrderDelivery, type OrderDownloadLink } from "@/app/lib/order-ship
 import { SHIPPED_EMAIL_STEP, firstOpening, receiptEmailStep, receiptMoney, type OrderReceipt } from "@/app/lib/order-receipt";
 import { DOWNLOAD_HELP_EMAIL, SHIPPING_COUNTRIES } from "@/app/lib/shipping";
 import { SITE_CONTACT_EMAIL } from "@/app/lib/site-jsonld";
+import { forgetSavedCart } from "@/app/lib/saved-cart";
 import { forgetLastingSourceTag } from "@/app/lib/source-tag";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -145,10 +146,10 @@ function CheckoutSuccessContent() {
       setLoading(false);
       return;
     }
-    if (firstOpening(sessionId.slice(-12), localStorage)) {
+    if (firstOpening(sessionId.slice(-12), () => window.localStorage)) {
       // Clear the cart after successful checkout: the saved one, for when the cart hasn't read it yet, and
       // the one on the page, for when it has (it would save itself again).
-      localStorage.removeItem('cart');
+      forgetSavedCart(() => window.localStorage);
       clearCart();
       // The post or ad that brought this order has its credit; a later order on this device starts afresh.
       forgetLastingSourceTag();

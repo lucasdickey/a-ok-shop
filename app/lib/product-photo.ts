@@ -149,6 +149,20 @@ export function productPagePhotoFit(
 }
 
 /**
+ * The product page's photos in its own order: one marked "opens-page" comes before the other photos of its
+ * color, so the page opens on it. The catalog lists it last, so a shop tile, the cart, checkout, a gift note,
+ * the feeds and the share card, which take a product's or a color's first photo, keep the whole garment.
+ */
+export function productPagePhotoOrder<T extends { color?: string; presentation?: string }>(photos: readonly T[]): T[] {
+  const ordered = photos.filter((photo) => photo.presentation !== "opens-page");
+  for (const opener of photos.filter((photo) => photo.presentation === "opens-page")) {
+    const first = ordered.findIndex((photo) => photo.color === opener.color);
+    ordered.splice(first === -1 ? ordered.length : first, 0, opener);
+  }
+  return ordered;
+}
+
+/**
  * The product page's main photo: the screen less 72px on phones (pass the photo's shape); from 768px half
  * the page, which sits in a sheet at most 1360px wide (SiteChrome), so the photo is never wider than about
  * 590px.
