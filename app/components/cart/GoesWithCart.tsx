@@ -1,24 +1,24 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCart, type CartItem } from './CartProvider';
+import DrawnMockupBadge from '@/app/components/product/DrawnMockupBadge';
 import { useVisitorCountry } from '@/app/components/ShippingNotice';
 import { track } from '@/app/lib/analytics';
 import { goesWithInCart } from '@/app/lib/cart-suggestion';
 import {
-  cartSizePreferences,
   describeReason,
   pickCartLine,
   pickColor,
   pickForCountry,
   pickImage,
-  presetPickSize,
+  pickIsUsOnly,
   type GoesWithCard,
 } from '@/app/lib/goes-with-card';
 import { sizesInColor } from '@/app/lib/sizes';
-import { isUsOnly, usOnlyPlace } from '@/app/lib/us-only';
+import { usOnlyPlace } from '@/app/lib/us-only';
 
 // One request per cart's contents per visit. A failed request is forgotten, so the next open tries again.
 // `handles` is each cart variant's product handle, as the server knows it, for the cart's shipping note.
@@ -51,8 +51,7 @@ function loadPicks(variantIds: string[]): Promise<Loaded> {
  */
 export default function GoesWithCart({ showPicks = true }: {
   /**
-   * False where picks don't belong (the monthly deal page) or another suggestion shows: it then only
-   * fills in handles for the shipping note.
+   * False while another suggestion shows: it then only fills in handles for the shipping note.
    */
   showPicks?: boolean;
 } = {}) {
@@ -103,8 +102,8 @@ export default function GoesWithCart({ showPicks = true }: {
             pick={pick}
             position={index + 1}
             preferredColors={cart.map((item) => item.color)}
-            cartSizes={cartSizePreferences(cart)}
             from={from}
+            country={country}
             onAdd={addToCart}
             onOpen={closeCart}
           />
@@ -118,17 +117,16 @@ function GoesWithRow({
   pick,
   position,
   preferredColors,
-  cartSizes,
   from,
+  country,
   onAdd,
   onOpen,
 }: {
   pick: GoesWithCard;
   position: number;
   preferredColors: Array<string | undefined>;
-  /** The cart's sizes, best first (cartSizePreferences): the first one sold here is preset. */
-  cartSizes: string[];
   from: string;
+  country: string | null;
   onAdd: (item: CartItem) => void;
   onOpen: () => void;
 }) {
@@ -138,20 +136,27 @@ function GoesWithRow({
   // Only the sizes sold in this color (White XS can be off sale while other colors keep it).
   const sizes = sizesInColor(pick.sizes, pick.variants ?? [], color);
   const [chosenSize, setChosenSize] = useState('');
-  const size =
-    (chosenSize && sizes.includes(chosenSize) ? chosenSize : '') || presetPickSize(sizes, cartSizes);
+  // Starts empty, as on the product page: clothes can't be exchanged, so nobody gets a size they didn't pick.
+  const size = sizes.includes(chosenSize) ? chosenSize : '';
+  const [sizeNeeded, setSizeNeeded] = useState(false);
+  const sizeRef = useRef<HTMLSelectElement>(null);
 
   const matchesColor = (variant: { color?: string }) => !color || !variant.color || variant.color === color;
   const variant =
     (size && pick.variants?.find((v) => matchesColor(v) && v.size === size)) ||
     pick.variants?.find(matchesColor);
-  const canAdd = Boolean(variant && (!needsSize || (size && sizes.includes(size))));
+  const canAdd = Boolean(variant && (!needsSize || sizes.length > 0));
   const href = color ? `/products/${pick.handle}?color=${encodeURIComponent(color)}` : `/products/${pick.handle}`;
   const event = (action: 'opened' | 'added') =>
     track('goes_with_pick', { placement: 'cart', action, from, pick: pick.handle, reason: pick.reason.kind, position });
 
   const add = () => {
     if (!variant || !canAdd) return;
+    if (needsSize && !size) {
+      setSizeNeeded(true);
+      sizeRef.current?.focus();
+      return;
+    }
     const lineSize = needsSize ? size : undefined;
     event('added');
     onAdd(pickCartLine(pick, variant.id, { size: lineSize, color, imageUrl: image?.url }));
@@ -159,8 +164,11 @@ function GoesWithRow({
 
   return (
     <li className="mt-3 flex gap-3 border-t border-dashed border-dark pt-3 text-sm first:mt-2 first:border-t-0 first:pt-0">
-      <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden border-2 border-dark bg-club-yellow">
-        {image && <Image src={image.url} alt="" fill className="object-cover" sizes="56px" />}
+      <div className="w-14 flex-shrink-0">
+        <div className="relative h-14 w-14 overflow-hidden border-2 border-dark bg-club-yellow">
+          {image && <Image src={image.url} alt="" fill className="object-cover" sizes="56px" />}
+        </div>
+        {image && <DrawnMockupBadge photo={{ url: image.url, altText: image.alt }} placement="below" />}
       </div>
       <div className="min-w-0 flex-1">
         <p className="micro text-[10px] text-primary">{describeReason(pick.reason)}</p>
@@ -177,14 +185,20 @@ function GoesWithRow({
           </Link>
           <span className="shrink-0 font-mono">${pick.price.toFixed(2)}</span>
         </div>
-        <div className="mt-2 flex items-center gap-2">
+        {/* Closer together on the narrowest phones, so a color name like Yellow stays whole beside the size. */}
+        <div className="mt-2 flex items-center gap-2 max-[359px]:gap-1">
           {needsSize && (
             <label className="font-mono text-[11px] uppercase">
               <span className="sr-only">Size for {pick.title}</span>
               <select
+                ref={sizeRef}
                 value={size}
+                aria-invalid={(sizeNeeded && !size) || undefined}
+                aria-describedby="goes-with-size-needed"
                 onChange={(e) => setChosenSize(e.target.value)}
-                className="min-h-[40px] border-2 border-dark bg-club-slip px-1 text-xs"
+                className={`min-h-[40px] border-2 bg-club-slip px-1 text-base ${
+                  sizeNeeded && !size ? 'border-primary ring-2 ring-primary' : 'border-dark'
+                }`}
               >
                 <option value="" disabled>
                   Size
@@ -208,11 +222,15 @@ function GoesWithRow({
             Add
           </button>
         </div>
-        {/* The cart says where it ships; a pick that would narrow that says so before it is added
-            (app/lib/us-only.ts). Checkout then takes US addresses only, as for any US-only line. */}
-        {isUsOnly(pick.handle, color) && (
-          <p className="mt-1 text-[11px] text-dark-light">Ships to {usOnlyPlace()}.</p>
-        )}
+        {/* The product page's words. Always here, so a screen reader hears it change. */}
+        <p id="goes-with-size-needed" role="alert" className="text-xs font-semibold text-primary">
+          {sizeNeeded && !size && <span className="mt-1 block">Pick a size first.</span>}
+        </p>
+        {/* The cart says where it ships; a pick that would narrow that says so before it is added, as soon as its
+            size does (app/lib/us-only.ts). Checkout then takes US addresses only, as for any US-only line. */}
+        <p role="status" className="text-[11px] text-dark-light">
+          {pickIsUsOnly(pick, color, size, country) && <span className="mt-1 block">Ships to {usOnlyPlace()}.</span>}
+        </p>
       </div>
     </li>
   );

@@ -1,11 +1,12 @@
 /**
  * Merch: a kept draft becomes a tee, a hoodie, or both. Print files follow Printful's DTG guidelines (PNG, sRGB, a
  * transparent background, a 300 DPI canvas the size of the print area, and at least 150 DPI of real detail at print
- * size); mockups put each colour on a model; products go to Stripe and to the site's catalog.
+ * size); mockups show the garment on its own in each colour; products go to Stripe and to the site's catalog.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { MERCH_DIR, run } from "./config.ts";
+import { TALLEST_TEE_ART } from "./print-canvas.ts";
 
 export type GarmentKind = "tee" | "hoodie";
 export const GARMENT_KINDS: GarmentKind[] = ["tee", "hoodie"];
@@ -18,8 +19,6 @@ export type ShopColor = (typeof SHOP_COLORS)[number];
 export const SIZES = ["XS", "S", "M", "L", "XL", "2XL"];
 
 export const PRINT_DPI = 300;
-/** Printful's floor for DTG: below this the print looks soft. */
-export const MIN_DPI = 150;
 
 export type Blank = {
   kind: GarmentKind;
@@ -28,10 +27,12 @@ export type Blank = {
   name: string;
   productType: "T-Shirts" | "Hoodies";
   price: number;
-  /** Printful's front print area in inches; the print file is this size at 300 DPI. */
+  /** The print file's size in inches, at 300 DPI: Printful's front print area, but for a tee, whose file is cut to it. */
   area: { width: number; height: number };
   /** The widest the art should print, in inches, when its resolution allows. */
   maxWidth: number;
+  /** The tallest it can print, in inches. */
+  maxHeight: number;
   /** Shop colour → Printful colour name on this blank. */
   colors: Record<ShopColor, string>;
 };
@@ -45,6 +46,7 @@ export const BLANKS: Record<GarmentKind, Blank> = {
     price: 30,
     area: { width: 15, height: 18 },
     maxWidth: 11,
+    maxHeight: TALLEST_TEE_ART,
     colors: { Red: "Red", Yellow: "Yellow", Blue: "True Royal", Green: "Kelly", Black: "Black", White: "White", Navy: "Navy" },
   },
   hoodie: {
@@ -56,6 +58,8 @@ export const BLANKS: Record<GarmentKind, Blank> = {
     // The pouch pocket caps the height.
     area: { width: 13, height: 13 },
     maxWidth: 10,
+    // Under a 1-inch top margin.
+    maxHeight: 12,
     colors: { Red: "Red", Yellow: "Gold", Blue: "Royal", Green: "Irish Green", Black: "Black", White: "White", Navy: "Navy" },
   },
 };
@@ -85,7 +89,8 @@ export const ALL_OVER_COLOR = "All-over";
 /** The repeat: an 18-inch tile of 4 × 4 cells at Printful's 150 DPI for direct-to-fabric, and a 36 × 40 in swatch. */
 export const TILE = { inches: 18, cells: 4, dpi: 150, fabric: { width: 36, height: 40 } };
 
-export type AllOverPhoto = { view: "front" | "back"; image: string | null; web: string | null; score: number | null; note: string };
+/** `alone`: see Mockup. */
+export type AllOverPhoto = { view: "front" | "back"; image: string | null; web: string | null; score: number | null; note: string; alone?: true };
 
 export type AllOverProduct = {
   garment: GarmentKind;
@@ -107,17 +112,6 @@ export async function printfulAllOver(blank: AllOverBlank): Promise<(size: strin
   return (size) => result.variants.find((v) => v.size === size)?.id ?? null;
 }
 
-/** A different model for each colour, so a product's photos don't look like one shoot repeated. */
-export const MODELS: Record<ShopColor, string> = {
-  Red: "a woman in her late twenties with short natural curls",
-  Yellow: "a man in his thirties with a close-cropped beard and glasses",
-  Blue: "a woman in her forties with straight shoulder-length dark hair",
-  Green: "a man in his twenties with a shaved head",
-  Black: "a woman in her thirties with long braids",
-  White: "a man in his fifties with grey hair and light stubble",
-  Navy: "a person in their twenties with a short bleached crop",
-};
-
 /**
  * Whether a colour prints the light-ink art instead of the original, given the share of each version's inked area
  * that would be hard to see on that fabric (under 3:1 contrast, measured by the renderer). Light ink wins only by
@@ -138,12 +132,6 @@ export function matchesGround(swatch: string, ground: string): boolean {
 
 /** A colour where more of the print than this would be hard to see, whichever version it uses, isn't offered. */
 export const MAX_HARD_TO_SEE = 0.45;
-
-/** How wide the art prints and at what resolution: as wide as the blank allows without dropping below 150 DPI. */
-export function printSize(blank: Blank, artPixels: number): { inches: number; dpi: number } {
-  const inches = Math.floor(Math.min(blank.maxWidth, artPixels / MIN_DPI) * 10) / 10;
-  return { inches, dpi: Math.round(artPixels / inches) };
-}
 
 /** Swatch colours and variant ids for a blank, from Printful's public catalog API. */
 export async function printfulCatalog(blank: Blank): Promise<{ swatch: Record<ShopColor, string>; variant: (color: ShopColor, size: string) => number | null }> {
@@ -183,6 +171,8 @@ export type Mockup = {
   /** The judge's check that the print survived: the art, the face, the colours, the words. */
   score: number | null;
   note: string;
+  /** Set when the photo was taken of the garment on its own. One without it is taken again, and never sold. */
+  alone?: true;
 };
 
 export type MerchProduct = {
@@ -258,6 +248,7 @@ export function printfulNotes(merch: Merch, name: (file: string) => string = (fi
     if (original.length) lines.push(`- \`${name(p.printFile)}\`: ${original.map((c) => `${c} (${blank.colors[c]})`).join(", ")}`);
     const light = offered.filter((c) => dark.has(c));
     if (p.printFileLight && light.length) lines.push(`- \`${name(p.printFileLight)}\` (light ink): ${light.map((c) => `${c} (${blank.colors[c]})`).join(", ")}`);
+    if (p.garment === "tee") lines.push("- In Printful, use each file's copy in `merch/tees-12x16` (its name, then `-12x16.png`): cut to the 12 × 16 in print area, it fills it, with no size to set.");
     lines.push("- Each catalog variant's SKU is `printful-<variant id>`; the Stripe price for it names its print file.", "");
   }
   return lines.join("\n");
@@ -334,7 +325,7 @@ export function idAllocator(catalog: Catalog): (kind: string) => string {
   };
 }
 
-/** The catalog entry for one product: its colours, the shop's sizes the blank comes in, a model photo per colour. */
+/** The catalog entry for one product: its colours, the shop's sizes the blank comes in, a photo of the garment on its own per colour. */
 export function catalogNode(options: {
   newId: (kind: string) => string;
   blank: { productType: string; price: number };
@@ -372,7 +363,7 @@ export function catalogNode(options: {
         node: {
           id: options.newId("ProductImage"),
           url: image.url,
-          altText: image.alt ?? `${image.color} ${copy.title}, worn by a model`,
+          altText: image.alt ?? `${image.color} ${copy.title}, on its own`,
           width: image.width,
           height: image.height,
           color: image.color,

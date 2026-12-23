@@ -25,6 +25,9 @@ export const BUILDERS_PAGE_TITLE = "A real store to test agent checkout against 
 export const BUILDERS_PAGE_DESCRIPTION =
   "A-OK, a small print-on-demand shop, takes orders from AI agents: a 402 machine-payment route and a hosted Stripe checkout. A $0.50 sticker is the test buy.";
 
+/** The shop's catalog as plain text, from a terminal (middleware.ts); the README gives the same command. */
+export const TERMINAL_TRY = "curl -L a-ok.ai";
+
 /** The day the live site's agent addresses were last looked at (plain page loads only). */
 export const LIVE_CHECK_DAY = "19 December 2026";
 
@@ -81,7 +84,7 @@ export const ADDRESSES: ReadonlyArray<{ path: string; what: string }> = [
   { path: "/.well-known/acp.json", what: "The shop's ACP manifest: endpoints, capabilities, Stripe card payment, US and Canada." },
   { path: "/api/mpp/products", what: "Every product an agent can buy with a machine payment, the sticker included." },
   { path: "/api/mpp/catalog", what: "The same products with every variant and price." },
-  { path: "/api/acp/catalog", what: "Products, variants, prices and photos for the hosted checkout." },
+  { path: "/api/acp/catalog", what: "Products, variants, prices and pictures for the hosted checkout." },
   { path: "/api/feed/products.json", what: "Product feed as JSON." },
 ];
 

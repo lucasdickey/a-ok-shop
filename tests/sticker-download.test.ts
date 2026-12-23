@@ -51,15 +51,21 @@ mockModule("ioredis", { defaultExport: FakeRedis });
 // Stripe stand-in: each payment the purchase creates is kept; the webhook's event is its body.
 type Charged = { amount: number; metadata: Record<string, string> };
 const charged: Charged[] = [];
+/** The payments Stripe has, by id. */
+const paid = new Map<string, object>();
 mockModule("@/app/lib/stripe-client", {
   namedExports: {
     getStripeClient: () => ({
       webhooks: { constructEvent: (body: string) => JSON.parse(body) },
       paymentIntents: {
+        // Stripe's own record of payments: none made before.
+        list: async function* () {},
+        search: async () => ({ data: [] }),
         create: async (params: Charged) => {
           charged.push(params);
           return { id: `pi_test_download_${charged.length}`, status: "succeeded", amount: params.amount, currency: "usd", created: 1765000000 };
         },
+        retrieve: async (id: string) => paid.get(id),
       },
     }),
   },
@@ -127,6 +133,7 @@ async function paidEmail(id: string, items: MPPItem[], shipping: unknown = null)
     shipping,
     metadata: { source: "mpp-agent", agentId: "test-agent", customerEmail: "buyer@example.com", ...agentItemsMetadata(items) },
   };
+  paid.set(id, { ...intent, status: "succeeded", amount_received: intent.amount });
   const answer = await quietly(() =>
     deliver(
       new NextRequest("https://a-ok.ai/api/stripe/webhook", {

@@ -10,12 +10,14 @@ import {
   CHECKED_LOCALLY,
   NOT_SEEN_YET,
   PURCHASE_URL,
+  TERMINAL_TRY,
   challengeBodyExcerpt,
   curlPost,
   dryRunExcerpt,
   testItem,
   testOrder,
 } from "@/app/lib/agent-builders-page";
+import { machinePaymentSetLine } from "@/app/lib/sets-server";
 import { shareMetadata } from "@/app/lib/share";
 
 /*
@@ -42,6 +44,7 @@ const json = (value: unknown) => JSON.stringify(value, null, 2);
 
 export default function AgentBuildersPage() {
   const item = testItem();
+  const setLine = machinePaymentSetLine();
 
   return (
     <div className="px-5 py-10 sm:px-8 lg:px-[4vw] lg:py-16">
@@ -61,6 +64,9 @@ export default function AgentBuildersPage() {
         </p>
         <p className="mt-4 max-w-xl text-lg leading-relaxed">
           The smallest real purchase is the {item.title}, {item.price}, sold to agents only.
+        </p>
+        <p className="mt-4 max-w-xl text-lg leading-relaxed">
+          Try: <code>{TERMINAL_TRY}</code> for the whole catalog as plain text.
         </p>
       </header>
 
@@ -83,6 +89,7 @@ export default function AgentBuildersPage() {
                 <code>Authorization: Payment …</code>. The answer is <code>200</code> with the order and a{" "}
                 <code>Payment-Receipt</code> header.
               </li>
+              {setLine && <li>{setLine}</li>}
               <li>
                 Described in{" "}
                 <a href="/openapi.json" className={LINK}>

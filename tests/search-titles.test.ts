@@ -121,7 +121,7 @@ test("the Infinite Monkeys Tee's search title names the theorem people search fo
 
 test("the monthly deal's page has its own title and address, built from the deal", () => {
   assert.equal(monthlyDealName("A-OK DAY 2 MONKEY HOODIE"), "Day 2 Monkey Hoodie");
-  assert.equal(MONTHLY_DEAL_TITLE, `Monthly deal: ${monthlyDealName(MONTHLY_DEAL.title)} · A-OK`);
+  assert.equal(MONTHLY_DEAL_TITLE, `The deal: ${monthlyDealName(MONTHLY_DEAL.title)} · A-OK`);
   assert.ok(MONTHLY_DEAL_DESCRIPTION.includes(monthlyDealName(MONTHLY_DEAL.title)));
   // No price comparison in search: no dollar figure, no "down from", "was", "off" or "save".
   assert.doesNotMatch(MONTHLY_DEAL_DESCRIPTION, /\$/);

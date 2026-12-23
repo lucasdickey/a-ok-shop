@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useCart } from './CartProvider';
+import DrawnMockupBadge from '@/app/components/product/DrawnMockupBadge';
 import { useVisitorCountryLookup } from '@/app/components/ShippingNotice';
 import { track } from '@/app/lib/analytics';
 import { CAP_OFFER_TAG, type CapOfferProduct } from '@/app/lib/cap-offer';
@@ -124,8 +125,11 @@ export default function CapOffer({
 
   return (
     <div className="mb-3 flex items-center gap-3 border-2 border-dark bg-club-paper p-2 text-sm">
-      <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden border-2 border-dark bg-club-yellow">
-        <Image src={variant.image} alt="" fill className="object-cover" sizes="48px" />
+      <div className="w-12 flex-shrink-0">
+        <div className="relative h-12 w-12 overflow-hidden border-2 border-dark bg-club-yellow">
+          <Image src={variant.image} alt="" fill className="object-cover" sizes="48px" />
+        </div>
+        <DrawnMockupBadge photo={{ url: variant.image, altText: variant.imageAlt }} placement="below" />
       </div>
       <div className="min-w-0 flex-1">
         <p>
@@ -139,7 +143,7 @@ export default function CapOffer({
               <select
                 value={variant.color}
                 onChange={(e) => setColor(e.target.value)}
-                className="min-h-[40px] border-2 border-dark bg-club-slip px-1 text-xs"
+                className="min-h-[40px] border-2 border-dark bg-club-slip px-1 text-base"
               >
                 {cap.variants.map((option) => (
                   <option key={option.id} value={option.color}>

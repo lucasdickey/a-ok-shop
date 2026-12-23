@@ -380,31 +380,31 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/43555130441947",
-                  "url": "/images/products/a-ok-the-typewriter-0.png",
-                  "altText": "Black Hallucinated Keystrokes Tee, front",
-                  "width": 950,
-                  "height": 1146,
+                  "id": "gid://a-ok/ProductImage/89500000002001",
+                  "url": "/images/products/a-ok-the-typewriter-black-alone.webp",
+                  "altText": "Black Hallucinated Keystrokes Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Black"
                 }
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000005",
-                  "url": "/images/products/a-ok-the-typewriter-beige-front.webp",
-                  "altText": "Beige Hallucinated Keystrokes Tee, front",
-                  "width": 950,
-                  "height": 1146,
+                  "id": "gid://a-ok/ProductImage/89500000002002",
+                  "url": "/images/products/a-ok-the-typewriter-beige-alone.webp",
+                  "altText": "Beige Hallucinated Keystrokes Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Beige"
                 }
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000006",
-                  "url": "/images/products/a-ok-the-typewriter-brown-front.webp",
-                  "altText": "Brown Hallucinated Keystrokes Tee, front",
-                  "width": 950,
-                  "height": 1146,
+                  "id": "gid://a-ok/ProductImage/89500000002003",
+                  "url": "/images/products/a-ok-the-typewriter-brown-alone.webp",
+                  "altText": "Brown Hallucinated Keystrokes Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Brown"
                 }
               }
@@ -1592,31 +1592,31 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/43756753027291",
-                  "url": "/images/products/1984-ape-0.png",
-                  "altText": "Red A-OK 2034 Prophecy Hoodie, front",
-                  "width": 1044,
-                  "height": 1036,
+                  "id": "gid://a-ok/ProductImage/89500000002004",
+                  "url": "/images/products/1984-ape-red-alone.webp",
+                  "altText": "Red A-OK 2034 Prophecy Hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Red"
                 }
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000015",
-                  "url": "/images/products/1984-ape-black-front.webp",
-                  "altText": "Black A-OK 2034 Prophecy Hoodie, front",
-                  "width": 1044,
-                  "height": 1036,
+                  "id": "gid://a-ok/ProductImage/89500000002005",
+                  "url": "/images/products/1984-ape-black-alone.webp",
+                  "altText": "Black A-OK 2034 Prophecy Hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Black"
                 }
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000016",
-                  "url": "/images/products/1984-ape-white-front.webp",
-                  "altText": "White A-OK 2034 Prophecy Hoodie, front",
-                  "width": 1044,
-                  "height": 1036,
+                  "id": "gid://a-ok/ProductImage/89500000002006",
+                  "url": "/images/products/1984-ape-white-alone.webp",
+                  "altText": "White A-OK 2034 Prophecy Hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "White"
                 }
               }
@@ -2000,7 +2000,7 @@
           },
           "stripeProductId": "prod_TPh6ZlbhdYLpoI",
           "swatches": {
-            "Red": "#ae0c22",
+            "Red": "#da0a1a",
             "Black": "#232020",
             "White": "#efefef"
           },
@@ -2073,21 +2073,31 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/45417430581467",
-                  "url": "/images/products/same-vibes-but-more-0.png",
-                  "altText": "Beige A-OK Day 2 Monkey Hoodie, worn outdoors with a backpack",
-                  "width": 1452,
-                  "height": 2048,
+                  "id": "gid://a-ok/ProductImage/89500000002007",
+                  "url": "/images/products/same-vibes-but-more-beige-alone.webp",
+                  "altText": "Beige A-OK Day 2 Monkey Hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Beige"
                 }
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/45417461252315",
-                  "url": "/images/products/same-vibes-but-more-1.png",
-                  "altText": "Beige A-OK Day 2 Monkey Hoodie, front",
-                  "width": 500,
-                  "height": 478,
+                  "id": "gid://a-ok/ProductImage/89500000002008",
+                  "url": "/images/products/same-vibes-but-more-black-alone.webp",
+                  "altText": "Black A-OK Day 2 Monkey Hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/45417430581467",
+                  "url": "/images/products/same-vibes-but-more-0.png",
+                  "altText": "Beige A-OK Day 2 Monkey Hoodie, worn outdoors with a backpack",
+                  "width": 1452,
+                  "height": 2048,
                   "color": "Beige"
                 }
               },
@@ -2099,16 +2109,6 @@
                   "width": 720,
                   "height": 480,
                   "color": "Beige"
-                }
-              },
-              {
-                "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000017",
-                  "url": "/images/products/same-vibes-but-more-black-front.webp",
-                  "altText": "Black A-OK Day 2 Monkey Hoodie, front",
-                  "width": 500,
-                  "height": 500,
-                  "color": "Black"
                 }
               }
             ]
@@ -2496,11 +2496,11 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/45504028836059",
-                  "url": "/images/products/a-ok-recursive-monk-tee-0.png",
-                  "altText": "Black A-OK Recursive Monk Hoodie, front",
-                  "width": 1138,
-                  "height": 1078,
+                  "id": "gid://a-ok/ProductImage/89500000002009",
+                  "url": "/images/products/a-ok-recursive-monk-tee-black-alone.webp",
+                  "altText": "Black A-OK Recursive Monk Hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Black"
                 }
               },
@@ -2753,11 +2753,11 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/45509666177243",
-                  "url": "/images/products/a-ok-march-of-the-agents-tee-0.png",
-                  "altText": "Red A-OK March of the Agents Tee, front",
-                  "width": 1074,
-                  "height": 1076,
+                  "id": "gid://a-ok/ProductImage/89500000002010",
+                  "url": "/images/products/a-ok-march-of-the-agents-tee-red-alone.webp",
+                  "altText": "Red A-OK March of the Agents Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Red"
                 }
               },
@@ -2772,21 +2772,21 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/45509666144475",
-                  "url": "/images/products/a-ok-march-of-the-agents-tee-2.png",
-                  "altText": "Blue A-OK March of the Agents Tee, front",
-                  "width": 1096,
-                  "height": 1082,
+                  "id": "gid://a-ok/ProductImage/89500000002011",
+                  "url": "/images/products/a-ok-march-of-the-agents-tee-blue-alone.webp",
+                  "altText": "Blue A-OK March of the Agents Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Blue"
                 }
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/45509666210011",
-                  "url": "/images/products/a-ok-march-of-the-agents-tee-3.png",
-                  "altText": "White A-OK March of the Agents Tee, front",
-                  "width": 1094,
-                  "height": 1084,
+                  "id": "gid://a-ok/ProductImage/89500000002012",
+                  "url": "/images/products/a-ok-march-of-the-agents-tee-white-alone.webp",
+                  "altText": "White A-OK March of the Agents Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "White"
                 }
               }
@@ -3242,9 +3242,9 @@
           },
           "stripeProductId": "prod_TPh6gnPDgrEy1c",
           "swatches": {
-            "Red": "#961a38",
+            "Red": "#d0071e",
             "White": "#efefef",
-            "Blue": "#3c4b75"
+            "Blue": "#01408d"
           },
           "printful": {
             "placement": "front",
@@ -3322,11 +3322,11 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/45613221544155",
-                  "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-0.png",
-                  "altText": "Beige Ape-ocalypse Drip — Dress for the Unknown hoodie, front",
-                  "width": 759,
-                  "height": 745,
+                  "id": "gid://a-ok/ProductImage/89500000002013",
+                  "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-beige-alone.webp",
+                  "altText": "Beige Ape-ocalypse Drip — Dress for the Unknown hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Beige"
                 }
               },
@@ -3341,11 +3341,11 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/45613221576923",
-                  "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-2.png",
+                  "id": "gid://a-ok/ProductImage/89500000002014",
+                  "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-beige-back-print.webp",
                   "altText": "Beige Ape-ocalypse Drip — Dress for the Unknown hoodie, back, printed APES ON KEYS",
-                  "width": 769,
-                  "height": 755,
+                  "width": 570,
+                  "height": 570,
                   "color": "Beige"
                 }
               },
@@ -3360,72 +3360,72 @@
               },
               {
                 "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002015",
+                  "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-white-alone.webp",
+                  "altText": "White Ape-ocalypse Drip — Dress for the Unknown hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002016",
+                  "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-white-back-print.webp",
+                  "altText": "White Ape-ocalypse Drip — Dress for the Unknown hoodie, back",
+                  "width": 570,
+                  "height": 570,
+                  "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002017",
+                  "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-gray-alone.webp",
+                  "altText": "Gray Ape-ocalypse Drip — Dress for the Unknown hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Gray"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002018",
+                  "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-gray-back-print.webp",
+                  "altText": "Gray Ape-ocalypse Drip — Dress for the Unknown hoodie, back",
+                  "width": 570,
+                  "height": 570,
+                  "color": "Gray"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002019",
+                  "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-navy-alone.webp",
+                  "altText": "Navy Ape-ocalypse Drip — Dress for the Unknown hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002020",
+                  "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-navy-back-print.webp",
+                  "altText": "Navy Ape-ocalypse Drip — Dress for the Unknown hoodie, back",
+                  "width": 570,
+                  "height": 570,
+                  "color": "Navy"
+                }
+              },
+              {
+                "node": {
                   "id": "gid://a-ok/ProductImage/45694373495003",
                   "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-4.png",
                   "altText": "Beige Ape-ocalypse Drip — Dress for the Unknown hoodie, back, worn outdoors",
                   "width": 505,
                   "height": 686,
                   "color": "Beige"
-                }
-              },
-              {
-                "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000018",
-                  "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-white-front.webp",
-                  "altText": "White Ape-ocalypse Drip — Dress for the Unknown hoodie, front",
-                  "width": 759,
-                  "height": 745,
-                  "color": "White"
-                }
-              },
-              {
-                "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000019",
-                  "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-white-back.webp",
-                  "altText": "White Ape-ocalypse Drip — Dress for the Unknown hoodie, back",
-                  "width": 769,
-                  "height": 755,
-                  "color": "White"
-                }
-              },
-              {
-                "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000020",
-                  "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-gray-front.webp",
-                  "altText": "Gray Ape-ocalypse Drip — Dress for the Unknown hoodie, front",
-                  "width": 759,
-                  "height": 745,
-                  "color": "Gray"
-                }
-              },
-              {
-                "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000021",
-                  "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-gray-back.webp",
-                  "altText": "Gray Ape-ocalypse Drip — Dress for the Unknown hoodie, back",
-                  "width": 769,
-                  "height": 755,
-                  "color": "Gray"
-                }
-              },
-              {
-                "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000022",
-                  "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-navy-front.webp",
-                  "altText": "Navy Ape-ocalypse Drip — Dress for the Unknown hoodie, front",
-                  "width": 759,
-                  "height": 745,
-                  "color": "Navy"
-                }
-              },
-              {
-                "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000023",
-                  "url": "/images/products/ape-ocalypse-drip-dress-for-the-unknown-navy-back.webp",
-                  "altText": "Navy Ape-ocalypse Drip — Dress for the Unknown hoodie, back",
-                  "width": 769,
-                  "height": 755,
-                  "color": "Navy"
                 }
               }
             ]
@@ -4115,41 +4115,41 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/45613359366363",
-                  "url": "/images/products/mixture-of-apes-finetuned-personalities-tee-0.png",
-                  "altText": "Yellow Mixture of Apes — Finetuned Personalities Tee, front",
-                  "width": 1254,
-                  "height": 1034,
+                  "id": "gid://a-ok/ProductImage/89500000002021",
+                  "url": "/images/products/mixture-of-apes-finetuned-personalities-tee-yellow-alone.webp",
+                  "altText": "Yellow Mixture of Apes — Finetuned Personalities Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Yellow"
                 }
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/45613359333595",
-                  "url": "/images/products/mixture-of-apes-finetuned-personalities-tee-1.png",
-                  "altText": "Red Mixture of Apes — Finetuned Personalities Tee, front",
-                  "width": 1266,
-                  "height": 1130,
+                  "id": "gid://a-ok/ProductImage/89500000002022",
+                  "url": "/images/products/mixture-of-apes-finetuned-personalities-tee-red-alone.webp",
+                  "altText": "Red Mixture of Apes — Finetuned Personalities Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Red"
                 }
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/45613356155099",
-                  "url": "/images/products/mixture-of-apes-finetuned-personalities-tee-2.png",
-                  "altText": "Gray Mixture of Apes — Finetuned Personalities Tee, front",
-                  "width": 1292,
-                  "height": 996,
+                  "id": "gid://a-ok/ProductImage/89500000002023",
+                  "url": "/images/products/mixture-of-apes-finetuned-personalities-tee-gray-alone.webp",
+                  "altText": "Gray Mixture of Apes — Finetuned Personalities Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Gray"
                 }
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/45613377093851",
-                  "url": "/images/products/mixture-of-apes-finetuned-personalities-tee-3.png",
-                  "altText": "Green Mixture of Apes — Finetuned Personalities Tee, front",
-                  "width": 1292,
-                  "height": 1002,
+                  "id": "gid://a-ok/ProductImage/89500000002024",
+                  "url": "/images/products/mixture-of-apes-finetuned-personalities-tee-green-alone.webp",
+                  "altText": "Green Mixture of Apes — Finetuned Personalities Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Green"
                 }
               },
@@ -4833,31 +4833,31 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/45981809869019",
-                  "url": "/images/products/hallucination-club-inference-error-edition-0.png",
-                  "altText": "Green Hallucination Club v0.0 — Inference Error Edition tee, front",
-                  "width": 1130,
-                  "height": 846,
+                  "id": "gid://a-ok/ProductImage/89500000002025",
+                  "url": "/images/products/hallucination-club-inference-error-edition-green-alone.webp",
+                  "altText": "Green Hallucination Club v0.0 — Inference Error Edition tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Green"
                 }
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/45981809836251",
-                  "url": "/images/products/hallucination-club-inference-error-edition-1.png",
-                  "altText": "Red Hallucination Club v0.0 — Inference Error Edition tee, front",
-                  "width": 1142,
-                  "height": 882,
+                  "id": "gid://a-ok/ProductImage/89500000002026",
+                  "url": "/images/products/hallucination-club-inference-error-edition-red-alone.webp",
+                  "altText": "Red Hallucination Club v0.0 — Inference Error Edition tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Red"
                 }
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000024",
-                  "url": "/images/products/hallucination-club-inference-error-edition-white-front.webp",
-                  "altText": "White Hallucination Club v0.0 — Inference Error Edition tee, front",
-                  "width": 1130,
-                  "height": 846,
+                  "id": "gid://a-ok/ProductImage/89500000002027",
+                  "url": "/images/products/hallucination-club-inference-error-edition-white-alone.webp",
+                  "altText": "White Hallucination Club v0.0 — Inference Error Edition tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "White"
                 }
               },
@@ -5609,21 +5609,21 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/aok-america-2",
-                  "url": "/images/products/a-ok-for-america-biz-rendered.png",
-                  "altText": "Dark Chocolate A-OK For America hoodie: the ape executive in a suit, striped tie, glasses and red headphones",
-                  "width": 1210,
-                  "height": 1386,
+                  "id": "gid://a-ok/ProductImage/89500000002028",
+                  "url": "/images/products/a-ok-for-america-dark-chocolate-alone.webp",
+                  "altText": "Dark Chocolate A-OK For America hoodie, on its own: the ape executive in a suit, striped tie, glasses and red headphones",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Dark Chocolate"
                 }
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000025",
-                  "url": "/images/products/a-ok-for-america-black-front.webp",
-                  "altText": "Black A-OK For America hoodie, front",
-                  "width": 1210,
-                  "height": 1386,
+                  "id": "gid://a-ok/ProductImage/89500000002029",
+                  "url": "/images/products/a-ok-for-america-black-alone.webp",
+                  "altText": "Black A-OK For America hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Black"
                 }
               },
@@ -6726,16 +6726,6 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89400000000021",
-                  "url": "/images/products/a-ok-transformer-unit-exploded-view-tee-1.webp",
-                  "altText": "Person wearing the black A-OK Transformer Unit — Exploded View Tee",
-                  "width": 1122,
-                  "height": 1402,
-                  "color": "Black"
-                }
-              },
-              {
-                "node": {
                   "id": "gid://a-ok/ProductImage/89400000000022",
                   "url": "/images/products/a-ok-transformer-unit-exploded-view-tee-2.webp",
                   "altText": "A-OK Transformer Unit — Exploded View Tee artwork: a red-hoodie ape separated into 18 labeled assemblies, from its cap to a keychain eyelet",
@@ -7428,31 +7418,31 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89400000000042",
-                  "url": "/images/products/hallucination-club-2026-edition-2.webp",
-                  "altText": "Navy Hallucination Club v1.0 — 2026 Edition tee: the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING, printed in white",
-                  "width": 1400,
-                  "height": 1048,
+                  "id": "gid://a-ok/ProductImage/89500000002030",
+                  "url": "/images/products/hallucination-club-2026-edition-navy-alone.webp",
+                  "altText": "Navy Hallucination Club v1.0 — 2026 Edition tee, on its own: the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING, printed in white",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Navy"
                 }
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89400000000041",
-                  "url": "/images/products/hallucination-club-2026-edition-1.webp",
-                  "altText": "Green Hallucination Club v1.0 — 2026 Edition tee: the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING",
-                  "width": 1400,
-                  "height": 1048,
+                  "id": "gid://a-ok/ProductImage/89500000002031",
+                  "url": "/images/products/hallucination-club-2026-edition-green-alone.webp",
+                  "altText": "Green Hallucination Club v1.0 — 2026 Edition tee, on its own: the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Green"
                 }
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89400000000040",
-                  "url": "/images/products/hallucination-club-2026-edition-0.webp",
-                  "altText": "Oat Hallucination Club v1.0 — 2026 Edition tee: the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING",
-                  "width": 1400,
-                  "height": 1048,
+                  "id": "gid://a-ok/ProductImage/89500000002032",
+                  "url": "/images/products/hallucination-club-2026-edition-oat-alone.webp",
+                  "altText": "Oat Hallucination Club v1.0 — 2026 Edition tee, on its own: the A-OK ape in a hoodie above a Club Receipt that totals STILL HALLUCINATING",
+                  "width": 1122,
+                  "height": 1402,
                   "color": "Oat"
                 }
               },
@@ -7939,7 +7929,7 @@
           "handle": "a-ok-local-minimum-tee",
           "title": "A-OK Local Minimum Tee",
           "description": "The ape found one comfortable dip in the loss curve and stopped looking, while a deeper bowl sits right next door. LOCAL MINIMUM, centered on the chest of a Bella + Canvas 3001 Unisex Staple T-Shirt.",
-          "descriptionHtml": "<p><strong>Found the bottom. Called it home.</strong></p><p>Training is a long roll downhill toward the lowest loss. Sometimes a model finds one comfortable dip and decides that's the whole park.</p><p>The ape has skated the same little bowl for days and calls it the best spot in town. The deeper bowl next door has not been evaluated.</p><p>The <strong>Local Minimum Tee</strong> draws the loss curve as a skate park, with an ape who has stopped asking whether there is anything lower. The gradient is zero, and so is the curiosity.</p><p>For anyone who has ever called a plateau a personal best.</p><p><strong>Low enough. Close enough. A-OK.</strong></p><ul><li>LOCAL MINIMUM skate-bowl graphic, about 8.3 inches wide, centered on the chest.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colorways: Red, Yellow, Blue, Green, Black, White and Navy.</li></ul>",
+          "descriptionHtml": "<p><strong>Found the bottom. Called it home.</strong></p><p>Training is a long roll downhill toward the lowest loss. Sometimes a model finds one comfortable dip and decides that's the whole park.</p><p>The ape has skated the same little bowl for days and calls it the best spot in town. The deeper bowl next door has not been evaluated.</p><p>The <strong>Local Minimum Tee</strong> draws the loss curve as a skate park, with an ape who has stopped asking whether there is anything lower. The gradient is zero, and so is the curiosity.</p><p>For anyone who has ever called a plateau a personal best.</p><p><strong>Low enough. Close enough. A-OK.</strong></p><ul><li>LOCAL MINIMUM skate-bowl graphic, about 8.3 inches wide (7.6 inches on Yellow and White), centered on the chest.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colorways: Red, Yellow, Blue, Green, Black, White and Navy.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -7987,6 +7977,76 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002033",
+                  "url": "/images/products/a-ok-local-minimum-tee-red-alone.webp",
+                  "altText": "Red A-OK Local Minimum Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002034",
+                  "url": "/images/products/a-ok-local-minimum-tee-yellow-alone.webp",
+                  "altText": "Yellow A-OK Local Minimum Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Yellow"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002035",
+                  "url": "/images/products/a-ok-local-minimum-tee-blue-alone.webp",
+                  "altText": "Blue A-OK Local Minimum Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Blue"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002036",
+                  "url": "/images/products/a-ok-local-minimum-tee-green-alone.webp",
+                  "altText": "Green A-OK Local Minimum Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Green"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002037",
+                  "url": "/images/products/a-ok-local-minimum-tee-black-alone.webp",
+                  "altText": "Black A-OK Local Minimum Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002038",
+                  "url": "/images/products/a-ok-local-minimum-tee-white-alone.webp",
+                  "altText": "White A-OK Local Minimum Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002039",
+                  "url": "/images/products/a-ok-local-minimum-tee-navy-alone.webp",
+                  "altText": "Navy A-OK Local Minimum Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000030",
@@ -9110,7 +9170,7 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Red": "merch/2026-10-05-apparel-15/a-ok-local-minimum-tee-print-light-ink.png",
+              "Red": "merch/2026-10-05-apparel-15/a-ok-local-minimum-tee-print-on-red.png",
               "Yellow": "merch/2026-10-05-apparel-15/a-ok-local-minimum-tee-print.png",
               "Blue": "merch/2026-10-05-apparel-15/a-ok-local-minimum-tee-print-light-ink.png",
               "Green": "merch/2026-10-05-apparel-15/a-ok-local-minimum-tee-print-light-ink.png",
@@ -9173,6 +9233,56 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002040",
+                  "url": "/images/products/a-ok-insert-token-tee-red-alone.webp",
+                  "altText": "Red A-OK Insert Token Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002041",
+                  "url": "/images/products/a-ok-insert-token-tee-blue-alone.webp",
+                  "altText": "Blue A-OK Insert Token Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Blue"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002042",
+                  "url": "/images/products/a-ok-insert-token-tee-green-alone.webp",
+                  "altText": "Green A-OK Insert Token Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Green"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002043",
+                  "url": "/images/products/a-ok-insert-token-tee-black-alone.webp",
+                  "altText": "Black A-OK Insert Token Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002044",
+                  "url": "/images/products/a-ok-insert-token-tee-navy-alone.webp",
+                  "altText": "Navy A-OK Insert Token Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000037",
@@ -10688,6 +10798,56 @@
             "edges": [
               {
                 "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002045",
+                  "url": "/images/products/a-ok-scaled-up-tee-red-alone.webp",
+                  "altText": "Red A-OK Scaled Up Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002046",
+                  "url": "/images/products/a-ok-scaled-up-tee-blue-alone.webp",
+                  "altText": "Blue A-OK Scaled Up Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Blue"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002047",
+                  "url": "/images/products/a-ok-scaled-up-tee-green-alone.webp",
+                  "altText": "Green A-OK Scaled Up Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Green"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002048",
+                  "url": "/images/products/a-ok-scaled-up-tee-black-alone.webp",
+                  "altText": "Black A-OK Scaled Up Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002049",
+                  "url": "/images/products/a-ok-scaled-up-tee-navy-alone.webp",
+                  "altText": "Navy A-OK Scaled Up Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
+                }
+              },
+              {
+                "node": {
                   "id": "gid://a-ok/ProductImage/89500000000042",
                   "url": "/images/products/a-ok-scaled-up-tee-red.webp",
                   "altText": "Red A-OK Scaled Up Tee, worn by a model",
@@ -11558,9 +11718,9 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000047",
-                  "url": "/images/products/a-ok-temperature-zero-tee-black.webp",
-                  "altText": "Black A-OK Temperature 0.0 Tee, worn by a model",
+                  "id": "gid://a-ok/ProductImage/89500000002050",
+                  "url": "/images/products/a-ok-temperature-zero-tee-black-alone.webp",
+                  "altText": "Black A-OK Temperature 0.0 Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Black"
@@ -13044,8 +13204,8 @@
           "id": "gid://a-ok/Product/8940000000017",
           "handle": "a-ok-out-of-distribution-tee",
           "title": "A-OK Out of Distribution Tee",
-          "description": "The ape as a chunky 8-bit sprite, one step past the edge of the level and out over the unrendered grid. No printed words. A Bella + Canvas 3001 tee in Red, Yellow, Black and White.",
-          "descriptionHtml": "<p><strong>LEFT THE MAP. NO GROUND TRUTH.</strong></p><p>Every tile in the training data stops at the edge of the level.</p><p>The ape has taken one step past it.</p><p>The <strong>Out of Distribution Tee</strong> draws our Apes on Keys operator as a chunky 8-bit sprite with hard pixel edges, standing over the unrendered grid. No floor. No labels. Confidence unchanged.</p><p>For anyone who has given a model an input it never trained on and watched it keep walking.</p><p><strong>Off the map. Still A-OK.</strong></p><ul><li>8-bit ape stepping off the edge of the level, about 11 inches wide, centered on the chest.</li><li>No printed words. The picture tells the joke.</li><li>Red, black and cream artwork. On Red and Black, the brick outlines print in bone cream and the ape gets a cream outline; his fur stays black on every color.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt in Red, Yellow, Black and White.</li></ul>",
+          "description": "The ape as a chunky 8-bit sprite, one step past the edge of the level and out over the unrendered grid. No printed words beyond his cap and hoodie. A Bella + Canvas 3001 tee in Red, Yellow, Black and White.",
+          "descriptionHtml": "<p><strong>LEFT THE MAP. NO GROUND TRUTH.</strong></p><p>Every tile in the training data stops at the edge of the level.</p><p>The ape has taken one step past it.</p><p>The <strong>Out of Distribution Tee</strong> draws our Apes on Keys operator as a chunky 8-bit sprite with hard pixel edges, standing over the unrendered grid. No floor. No labels. Confidence unchanged.</p><p>For anyone who has given a model an input it never trained on and watched it keep walking.</p><p><strong>Off the map. Still A-OK.</strong></p><ul><li>8-bit ape stepping off the edge of the level, about 11 inches wide, centered on the chest.</li><li>No printed words beyond the A-OK cap and Apes on Keys hoodie. The picture tells the joke.</li><li>Red, black and cream artwork. On Red and Black, the brick outlines print in bone cream and the ape gets a cream outline; his fur stays black on every color.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt in Red, Yellow, Black and White.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -13090,6 +13250,46 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002051",
+                  "url": "/images/products/a-ok-out-of-distribution-tee-red-alone.webp",
+                  "altText": "Red A-OK Out of Distribution Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002052",
+                  "url": "/images/products/a-ok-out-of-distribution-tee-yellow-alone.webp",
+                  "altText": "Yellow A-OK Out of Distribution Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Yellow"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002053",
+                  "url": "/images/products/a-ok-out-of-distribution-tee-black-alone.webp",
+                  "altText": "Black A-OK Out of Distribution Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002054",
+                  "url": "/images/products/a-ok-out-of-distribution-tee-white-alone.webp",
+                  "altText": "White A-OK Out of Distribution Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000058",
@@ -14019,7 +14219,7 @@
           "handle": "a-ok-sharded-tee",
           "title": "A-OK Sharded Tee",
           "description": "Our ape, cut into three neat slices, each running on its own graphics card, drawn as a FIG. 1 assembly diagram. Too big for one card. Fine in three. Bella + Canvas 3001 tee in Red, Blue, Green, Black and Navy.",
-          "descriptionHtml": "<p><strong>Too big for one card. Fine in three.</strong></p><p>When a model won't fit on one chip, you cut it into pieces, spread them across several cards and keep calling it one model.</p><p>The ape took it well.</p><p>The <strong>Sharded Tee</strong> documents the procedure as an assembly diagram: one Apes on Keys operator, three neat slices, each running on its own graphics card. Captioned FIG. 1. The rest of the manual is unavailable.</p><p>For anyone who has been told they are still one whole person, just distributed.</p><p><strong>Three cards. One ape. A-OK.</strong></p><ul><li>Exploded-view line drawing of a sharded ape, captioned FIG. 1.</li><li>Print about 5.2 inches wide, centered on the chest.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colorways: Red, Blue, Green, Black and Navy.</li></ul>",
+          "descriptionHtml": "<p><strong>Too big for one card. Fine in three.</strong></p><p>When a model won't fit on one chip, you cut it into pieces, spread them across several cards and keep calling it one model.</p><p>The ape took it well.</p><p>The <strong>Sharded Tee</strong> documents the procedure as an assembly diagram: one Apes on Keys operator, three neat slices, each running on its own graphics card. Captioned FIG. 1. The rest of the manual is unavailable.</p><p>For anyone who has been told they are still one whole person, just distributed.</p><p><strong>Three cards. One ape. A-OK.</strong></p><ul><li>Exploded-view line drawing of a sharded ape, captioned FIG. 1.</li><li>Print about 4.3 inches wide, centered on the chest.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colorways: Red, Blue, Green, Black and Navy.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -14065,6 +14265,56 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002055",
+                  "url": "/images/products/a-ok-sharded-tee-red-alone.webp",
+                  "altText": "Red A-OK Sharded Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002056",
+                  "url": "/images/products/a-ok-sharded-tee-blue-alone.webp",
+                  "altText": "Blue A-OK Sharded Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Blue"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002057",
+                  "url": "/images/products/a-ok-sharded-tee-green-alone.webp",
+                  "altText": "Green A-OK Sharded Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Green"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002058",
+                  "url": "/images/products/a-ok-sharded-tee-black-alone.webp",
+                  "altText": "Black A-OK Sharded Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002059",
+                  "url": "/images/products/a-ok-sharded-tee-navy-alone.webp",
+                  "altText": "Navy A-OK Sharded Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000064",
@@ -14878,11 +15128,11 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Red": "merch/2026-10-14-4/a-ok-sharded-tee-print.png",
+              "Red": "merch/2026-10-14-4/a-ok-sharded-tee-print-on-red.png",
               "Blue": "merch/2026-10-14-4/a-ok-sharded-tee-print.png",
               "Green": "merch/2026-10-14-4/a-ok-sharded-tee-print.png",
-              "Black": "merch/2026-10-14-4/a-ok-sharded-tee-print.png",
-              "Navy": "merch/2026-10-14-4/a-ok-sharded-tee-print.png"
+              "Black": "merch/2026-10-14-4/a-ok-sharded-tee-print-light-ink.png",
+              "Navy": "merch/2026-10-14-4/a-ok-sharded-tee-print-light-ink.png"
             }
           }
         }
@@ -14892,8 +15142,8 @@
           "id": "gid://a-ok/Product/8940000000020",
           "handle": "a-ok-world-model-tee",
           "title": "A-OK World Model Tee",
-          "description": "A pixel-art ape steps onto ground that a world model is drawing just one tile ahead. No map. No level. Just the next tile. A wordless print on a Bella + Canvas 3001 tee.",
-          "descriptionHtml": "<p><strong>No map. No level. Just the next tile.</strong></p><p>A world model doesn't load a level. It predicts one, frame by frame, as you walk into it.</p><p>The ape takes a step. The ground fills in just in time. So far, it always has.</p><p>The <strong>World Model Tee</strong> renders our Apes on Keys operator as a pixel-art sprite, mid-stride, on a world drawn exactly one tile ahead. Behind: solid ground. Ahead: a confident prediction.</p><p>For people who plan one step ahead and call it a roadmap.</p><p><strong>Next frame pending. Ground likely. A-OK.</strong></p><ul><li>Pixel-art ape and one-tile-ahead ground, with no printed words.</li><li>Print about 11 inches wide, centered on the chest.</li><li>The ape's fur and trousers print in black inside a cream outline; on Black they are left unprinted, so the shirt itself shows through.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt in Red, Yellow, Green, Black and White.</li></ul>",
+          "description": "A pixel-art ape steps onto ground that a world model is drawing just one tile ahead. No map. No level. Just the next tile. No printed words beyond the A-OK cap. On a Bella + Canvas 3001 tee.",
+          "descriptionHtml": "<p><strong>No map. No level. Just the next tile.</strong></p><p>A world model doesn't load a level. It predicts one, frame by frame, as you walk into it.</p><p>The ape takes a step. The ground fills in just in time. So far, it always has.</p><p>The <strong>World Model Tee</strong> renders our Apes on Keys operator as a pixel-art sprite, mid-stride, on a world drawn exactly one tile ahead. Behind: solid ground. Ahead: a confident prediction.</p><p>For people who plan one step ahead and call it a roadmap.</p><p><strong>Next frame pending. Ground likely. A-OK.</strong></p><ul><li>Pixel-art ape and one-tile-ahead ground, with no printed words beyond the A-OK cap.</li><li>Print about 11 inches wide, centered on the chest.</li><li>The ape's fur and trousers print in black inside a cream outline; on Black they are left unprinted, so the shirt itself shows through.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt in Red, Yellow, Green, Black and White.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -14939,6 +15189,56 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002060",
+                  "url": "/images/products/a-ok-world-model-tee-red-alone.webp",
+                  "altText": "Red A-OK World Model Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002061",
+                  "url": "/images/products/a-ok-world-model-tee-yellow-alone.webp",
+                  "altText": "Yellow A-OK World Model Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Yellow"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002062",
+                  "url": "/images/products/a-ok-world-model-tee-green-alone.webp",
+                  "altText": "Green A-OK World Model Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Green"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002063",
+                  "url": "/images/products/a-ok-world-model-tee-black-alone.webp",
+                  "altText": "Black A-OK World Model Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002064",
+                  "url": "/images/products/a-ok-world-model-tee-white-alone.webp",
+                  "altText": "White A-OK World Model Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000069",
@@ -15752,7 +16052,7 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Red": "merch/2026-10-14-redo-9/a-ok-world-model-tee-print-light-ink.png",
+              "Red": "merch/2026-10-14-redo-9/a-ok-world-model-tee-print-on-red.png",
               "Yellow": "merch/2026-10-14-redo-9/a-ok-world-model-tee-print-light-ink.png",
               "Green": "merch/2026-10-14-redo-9/a-ok-world-model-tee-print-light-ink.png",
               "Black": "merch/2026-10-14-redo-9/a-ok-world-model-tee-print.png",
@@ -15812,6 +16112,46 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002065",
+                  "url": "/images/products/a-ok-drift-tee-red-alone.webp",
+                  "altText": "Red A-OK Drift Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002066",
+                  "url": "/images/products/a-ok-drift-tee-yellow-alone.webp",
+                  "altText": "Yellow A-OK Drift Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Yellow"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002067",
+                  "url": "/images/products/a-ok-drift-tee-green-alone.webp",
+                  "altText": "Green A-OK Drift Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Green"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002068",
+                  "url": "/images/products/a-ok-drift-tee-white-alone.webp",
+                  "altText": "White A-OK Drift Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000074",
@@ -16484,7 +16824,7 @@
           "handle": "a-ok-ai-powered-tee",
           "title": "A-OK AI-Powered Tee",
           "description": "AI-powered, technically: our Apes on Keys operator caught holding a robot mask up to one side of a very surprised face, in a torn wheat-paste poster print. Centred on a Bella + Canvas 3001 tee in Red, Blue, Black and Navy.",
-          "descriptionHtml": "<p><strong>No humans involved. Technically.</strong></p><p>The product said AI-powered. The demo was flawless. Nobody asked what was inside the box.</p><p>The <strong>AI-Powered Tee</strong> catches our Apes on Keys operator mid-shift, robot mask held up to the side of the face, one wide eye and an open mouth in full view. Antenna up. Speaker grille on. Headphones still on. The cap still says A-OK.</p><p>A tribute to the long tradition of machines that are very convincing until somebody looks around the side. Fully automated. Ape-operated.</p><p><strong>Mask slipping. Inference ongoing. A-OK.</strong></p><ul><li>Torn wheat-paste poster graphic, about 11 inches wide, centred on the chest.</li><li>Red, black, cream and tan artwork with A-OK and Apes on Keys details.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colours: Red, Blue, Black and Navy.</li></ul>",
+          "descriptionHtml": "<p><strong>No humans involved. Technically.</strong></p><p>The product said AI-powered. The demo was flawless. Nobody asked what was inside the box.</p><p>The <strong>AI-Powered Tee</strong> catches our Apes on Keys operator mid-shift, robot mask held up to the side of the face, one wide eye and an open mouth in full view. Antenna up. Speaker grille on. Headphones still on. The cap still says A-OK.</p><p>A tribute to the long tradition of machines that are very convincing until somebody looks around the side. Fully automated. Ape-operated.</p><p><strong>Mask slipping. Inference ongoing. A-OK.</strong></p><ul><li>Torn wheat-paste poster graphic, about 9.6 inches wide, centred on the chest.</li><li>Red, black, cream and tan artwork with A-OK and Apes on Keys details.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colours: Red, Blue, Black and Navy.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -16529,6 +16869,46 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002069",
+                  "url": "/images/products/a-ok-ai-powered-tee-red-alone.webp",
+                  "altText": "Red A-OK AI-Powered Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002070",
+                  "url": "/images/products/a-ok-ai-powered-tee-blue-alone.webp",
+                  "altText": "Blue A-OK AI-Powered Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Blue"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002071",
+                  "url": "/images/products/a-ok-ai-powered-tee-black-alone.webp",
+                  "altText": "Black A-OK AI-Powered Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002072",
+                  "url": "/images/products/a-ok-ai-powered-tee-navy-alone.webp",
+                  "altText": "Navy A-OK AI-Powered Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000078",
@@ -17246,6 +17626,26 @@
             "edges": [
               {
                 "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002073",
+                  "url": "/images/products/a-ok-escape-key-hoodie-black-alone.webp",
+                  "altText": "Black A-OK Escape Key Hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002074",
+                  "url": "/images/products/a-ok-escape-key-hoodie-navy-alone.webp",
+                  "altText": "Navy A-OK Escape Key Hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
+                }
+              },
+              {
+                "node": {
                   "id": "gid://a-ok/ProductImage/89500000000082",
                   "url": "/images/products/a-ok-escape-key-hoodie-black.webp",
                   "altText": "Black A-OK Escape Key Hoodie, worn by a model",
@@ -17610,7 +18010,7 @@
           "handle": "a-ok-long-context-tee",
           "title": "A-OK Long Context Tee",
           "description": "Our Apes on Keys operator holds both ends of a long red scroll. The ends got read. The blank middle sags to the floor. Center-chest print on a Bella + Canvas 3001 tee in Black, White or Navy.",
-          "descriptionHtml": "<p><strong>Reads it all. Remembers the ends.</strong></p><p>We gave the ape the whole document.</p><p>It kept the first page and the last one. The middle ended up on the floor.</p><p>The <strong>Long Context Tee</strong> has our Apes on Keys operator holding a red scroll that runs from one fist down to the sneakers and back up to the other. The lines at both ends are filled in. Everything between them hangs blank and piles up on the floor. Red cap. Headphones on. Eyes wide. The middle is in there somewhere.</p><p>For anyone who has pasted in the full thread and gotten back a summary of the intro and the conclusion.</p><p><strong>Full context. Selective recall. A-OK.</strong></p><ul><li>Center-chest graphic, about 8.8 inches wide. No slogan on the shirt. The only lettering is A-OK on the cap and Apes on Keys on the hoodie.</li><li>Red, black and cream artwork. On Black and Navy, the lines at both ends of the scroll print in cream (black on White), the ape gets a cream outline, and his black trousers are flecked with cream so they show; his fur stays black.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Catalog colorways: Black, White and Navy.</li></ul>",
+          "descriptionHtml": "<p><strong>Reads it all. Remembers the ends.</strong></p><p>We gave the ape the whole document.</p><p>It kept the first page and the last one. The middle ended up on the floor.</p><p>The <strong>Long Context Tee</strong> has our Apes on Keys operator holding a red scroll that runs from one fist down to the sneakers and back up to the other. The lines at both ends are filled in. Everything between them hangs blank and piles up on the floor. Red cap. Headphones on. Eyes wide. The middle is in there somewhere.</p><p>For anyone who has pasted in the full thread and gotten back a summary of the intro and the conclusion.</p><p><strong>Full context. Selective recall. A-OK.</strong></p><ul><li>Center-chest graphic, about 7.1 inches wide. No slogan on the shirt. The only lettering is A-OK on the cap and Apes on Keys on the hoodie.</li><li>Red, black and cream artwork. On Black and Navy, the lines at both ends of the scroll print in cream (black on White), the ape gets a cream outline, and his black trousers are flecked with cream so they show; his fur stays black.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Catalog colorways: Black, White and Navy.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -17654,6 +18054,36 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002075",
+                  "url": "/images/products/a-ok-long-context-tee-black-alone.webp",
+                  "altText": "Black A-OK Long Context Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002076",
+                  "url": "/images/products/a-ok-long-context-tee-white-alone.webp",
+                  "altText": "White A-OK Long Context Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002077",
+                  "url": "/images/products/a-ok-long-context-tee-navy-alone.webp",
+                  "altText": "Navy A-OK Long Context Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000084",
@@ -18216,6 +18646,56 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002078",
+                  "url": "/images/products/a-ok-fine-tuning-tee-red-alone.webp",
+                  "altText": "Red A-OK Fine-Tuning Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002079",
+                  "url": "/images/products/a-ok-fine-tuning-tee-blue-alone.webp",
+                  "altText": "Blue A-OK Fine-Tuning Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Blue"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002080",
+                  "url": "/images/products/a-ok-fine-tuning-tee-green-alone.webp",
+                  "altText": "Green A-OK Fine-Tuning Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Green"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002081",
+                  "url": "/images/products/a-ok-fine-tuning-tee-black-alone.webp",
+                  "altText": "Black A-OK Fine-Tuning Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002082",
+                  "url": "/images/products/a-ok-fine-tuning-tee-navy-alone.webp",
+                  "altText": "Navy A-OK Fine-Tuning Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000087",
@@ -19029,11 +19509,11 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Red": "merch/2026-10-14-face2-2/a-ok-fine-tuning-tee-print.png",
-              "Blue": "merch/2026-10-14-face2-2/a-ok-fine-tuning-tee-print.png",
+              "Red": "merch/2026-10-14-face2-2/a-ok-fine-tuning-tee-print-light-ink.png",
+              "Blue": "merch/2026-10-14-face2-2/a-ok-fine-tuning-tee-print-light-ink.png",
               "Green": "merch/2026-10-14-face2-2/a-ok-fine-tuning-tee-print.png",
-              "Black": "merch/2026-10-14-face2-2/a-ok-fine-tuning-tee-print.png",
-              "Navy": "merch/2026-10-14-face2-2/a-ok-fine-tuning-tee-print.png"
+              "Black": "merch/2026-10-14-face2-2/a-ok-fine-tuning-tee-print-light-ink.png",
+              "Navy": "merch/2026-10-14-face2-2/a-ok-fine-tuning-tee-print-light-ink.png"
             }
           }
         }
@@ -19089,6 +19569,46 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002083",
+                  "url": "/images/products/a-ok-drift-hoodie-red-alone.webp",
+                  "altText": "Red A-OK Drift Hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002084",
+                  "url": "/images/products/a-ok-drift-hoodie-yellow-alone.webp",
+                  "altText": "Yellow A-OK Drift Hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Yellow"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002085",
+                  "url": "/images/products/a-ok-drift-hoodie-green-alone.webp",
+                  "altText": "Green A-OK Drift Hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Green"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002086",
+                  "url": "/images/products/a-ok-drift-hoodie-white-alone.webp",
+                  "altText": "White A-OK Drift Hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000092",
@@ -19814,6 +20334,46 @@
             "edges": [
               {
                 "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002087",
+                  "url": "/images/products/a-ok-voice-mode-tee-red-alone.webp",
+                  "altText": "Red A-OK Voice Mode Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002088",
+                  "url": "/images/products/a-ok-voice-mode-tee-yellow-alone.webp",
+                  "altText": "Yellow A-OK Voice Mode Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Yellow"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002089",
+                  "url": "/images/products/a-ok-voice-mode-tee-green-alone.webp",
+                  "altText": "Green A-OK Voice Mode Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Green"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002090",
+                  "url": "/images/products/a-ok-voice-mode-tee-white-alone.webp",
+                  "altText": "White A-OK Voice Mode Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
+              {
+                "node": {
                   "id": "gid://a-ok/ProductImage/89500000000096",
                   "url": "/images/products/a-ok-voice-mode-tee-red.webp",
                   "altText": "Red A-OK Voice Mode Tee, worn by a model",
@@ -20484,7 +21044,7 @@
           "handle": "a-ok-runtime-tee",
           "title": "A-OK Runtime Tee",
           "description": "A wide-eyed ape in an A-OK cap and Apes on Keys hoodie stands very still with a red wind-up key in his back. RUNTIME: where a program runs, and how long it lasts. Bella + Canvas 3001 tee in Red, Black and White.",
-          "descriptionHtml": "<p><strong>Wound up. Running down.</strong></p><p>A runtime is where a program runs. It is also how long it lasts.</p><p>The ape has a red wind-up key in his back. Judging by the eyes, he has just worked out what it is for.</p><p>The <strong>Runtime Tee</strong> puts our Apes on Keys operator in full standing view: A-OK cap, red headphones, cream hoodie, black trousers, mouth open. No progress bar. No time remaining. Just however many turns are left in the key.</p><p>Yes, the stare is a lot. So is finding out you run on a spring.</p><p><strong>Still running. For now. A-OK.</strong></p><ul><li>Full-length ape with wind-up key, printed about 10 inches wide, centred on the chest.</li><li>Red, cream, black and tan artwork with a worn paper texture, plus A-OK cap and Apes on Keys hoodie lettering.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Catalog colorways: Red, Black and White.</li></ul>",
+          "descriptionHtml": "<p><strong>Wound up. Running down.</strong></p><p>A runtime is where a program runs. It is also how long it lasts.</p><p>The ape has a red wind-up key in his back. Judging by the eyes, he has just worked out what it is for.</p><p>The <strong>Runtime Tee</strong> puts our Apes on Keys operator in full standing view: A-OK cap, red headphones, cream hoodie, black trousers, mouth open. No progress bar. No time remaining. Just however many turns are left in the key.</p><p>Yes, the stare is a lot. So is finding out you run on a spring.</p><p><strong>Still running. For now. A-OK.</strong></p><ul><li>Full-length ape with wind-up key, printed about 8.1 inches wide, centred on the chest.</li><li>Red, cream, black and tan artwork with a worn paper texture, plus A-OK cap and Apes on Keys hoodie lettering.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Catalog colorways: Red, Black and White.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -20528,6 +21088,36 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002091",
+                  "url": "/images/products/a-ok-runtime-tee-red-alone.webp",
+                  "altText": "Red A-OK Runtime Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002092",
+                  "url": "/images/products/a-ok-runtime-tee-black-alone.webp",
+                  "altText": "Black A-OK Runtime Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002093",
+                  "url": "/images/products/a-ok-runtime-tee-white-alone.webp",
+                  "altText": "White A-OK Runtime Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000100",
@@ -21090,6 +21680,56 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002094",
+                  "url": "/images/products/a-ok-flops-tee-red-alone.webp",
+                  "altText": "Red A-OK FLOPS Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002095",
+                  "url": "/images/products/a-ok-flops-tee-yellow-alone.webp",
+                  "altText": "Yellow A-OK FLOPS Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Yellow"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002096",
+                  "url": "/images/products/a-ok-flops-tee-green-alone.webp",
+                  "altText": "Green A-OK FLOPS Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Green"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002097",
+                  "url": "/images/products/a-ok-flops-tee-black-alone.webp",
+                  "altText": "Black A-OK FLOPS Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002098",
+                  "url": "/images/products/a-ok-flops-tee-white-alone.webp",
+                  "altText": "White A-OK FLOPS Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000103",
@@ -21966,6 +22606,56 @@
             "edges": [
               {
                 "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002099",
+                  "url": "/images/products/a-ok-deepfake-tee-red-alone.webp",
+                  "altText": "Red A-OK Deepfake Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002100",
+                  "url": "/images/products/a-ok-deepfake-tee-yellow-alone.webp",
+                  "altText": "Yellow A-OK Deepfake Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Yellow"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002101",
+                  "url": "/images/products/a-ok-deepfake-tee-black-alone.webp",
+                  "altText": "Black A-OK Deepfake Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002102",
+                  "url": "/images/products/a-ok-deepfake-tee-white-alone.webp",
+                  "altText": "White A-OK Deepfake Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002103",
+                  "url": "/images/products/a-ok-deepfake-tee-navy-alone.webp",
+                  "altText": "Navy A-OK Deepfake Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
+                }
+              },
+              {
+                "node": {
                   "id": "gid://a-ok/ProductImage/89500000000108",
                   "url": "/images/products/a-ok-deepfake-tee-red.webp",
                   "altText": "Red A-OK Deepfake Tee, worn by a model",
@@ -22840,6 +23530,56 @@
             "edges": [
               {
                 "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002104",
+                  "url": "/images/products/a-ok-deepfake-hoodie-red-alone.webp",
+                  "altText": "Red A-OK Deepfake Hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002105",
+                  "url": "/images/products/a-ok-deepfake-hoodie-green-alone.webp",
+                  "altText": "Green A-OK Deepfake Hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Green"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002106",
+                  "url": "/images/products/a-ok-deepfake-hoodie-black-alone.webp",
+                  "altText": "Black A-OK Deepfake Hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002107",
+                  "url": "/images/products/a-ok-deepfake-hoodie-white-alone.webp",
+                  "altText": "White A-OK Deepfake Hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002108",
+                  "url": "/images/products/a-ok-deepfake-hoodie-navy-alone.webp",
+                  "altText": "Navy A-OK Deepfake Hoodie, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
+                }
+              },
+              {
+                "node": {
                   "id": "gid://a-ok/ProductImage/89500000000113",
                   "url": "/images/products/a-ok-deepfake-hoodie-red.webp",
                   "altText": "Red A-OK Deepfake Hoodie, worn by a model",
@@ -23672,7 +24412,7 @@
           "handle": "a-ok-drag-and-drop-tee",
           "title": "A-OK Drag and Drop Tee",
           "description": "A giant cursor hand lifts our Apes on Keys operator by the hood, leaving a dashed outline where he used to stand. Center-chest print on a Bella + Canvas 3001 tee in Black or Navy.",
-          "descriptionHtml": "<p><strong>Picked up. Moved. Not consulted.</strong></p><p>Somewhere, someone decided the ape belongs in a different folder.</p><p>Nobody asked him.</p><p>The <strong>Drag and Drop Tee</strong> catches our Apes on Keys operator mid-transfer. A giant cursor hand has him by the hood, his sneakers are off the ground, and a dashed outline marks the spot where he stood a second ago. Cream hoodie. Headphones on. Mouth open. Destination not disclosed.</p><p>For anyone who has been reorganized without a meeting.</p><p><strong>Same ape. New location. A-OK.</strong></p><ul><li>Center-chest graphic, about 9.8 inches wide.</li><li>Red, black, cream and white artwork; the only lettering is A-OK on the cap and Apes on Keys on the hoodie.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Catalog colorways: Black and Navy.</li></ul>",
+          "descriptionHtml": "<p><strong>Picked up. Moved. Not consulted.</strong></p><p>Somewhere, someone decided the ape belongs in a different folder.</p><p>Nobody asked him.</p><p>The <strong>Drag and Drop Tee</strong> catches our Apes on Keys operator mid-transfer. A giant cursor hand has him by the hood, his sneakers are off the ground, and a dashed outline marks the spot where he stood a second ago. Cream hoodie. Headphones on. Mouth open. Destination not disclosed.</p><p>For anyone who has been reorganized without a meeting.</p><p><strong>Same ape. New location. A-OK.</strong></p><ul><li>Center-chest graphic, about 8 inches wide.</li><li>Red, black, cream and white artwork; the only lettering is A-OK on the cap and Apes on Keys on the hoodie.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Catalog colorways: Black and Navy.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -23715,6 +24455,26 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002109",
+                  "url": "/images/products/a-ok-drag-and-drop-tee-black-alone.webp",
+                  "altText": "Black A-OK Drag and Drop Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002110",
+                  "url": "/images/products/a-ok-drag-and-drop-tee-navy-alone.webp",
+                  "altText": "Navy A-OK Drag and Drop Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000118",
@@ -24063,8 +24823,8 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Black": "merch/2026-10-16-2/a-ok-drag-and-drop-tee-print.png",
-              "Navy": "merch/2026-10-16-2/a-ok-drag-and-drop-tee-print.png"
+              "Black": "merch/2026-10-16-2/a-ok-drag-and-drop-tee-print-clean.png",
+              "Navy": "merch/2026-10-16-2/a-ok-drag-and-drop-tee-print-clean.png"
             }
           }
         }
@@ -24075,7 +24835,7 @@
           "handle": "a-ok-deep-learning-tee",
           "title": "A-OK Deep Learning Tee",
           "description": "Deep learning means more layers, so the ape went deep underwater with a book. A spray-textured chest print of a waterline, a rising trail of bubbles and a reclining ape, on a Bella + Canvas 3001 unisex tee.",
-          "descriptionHtml": "<p><strong>Further down. Book still open.</strong></p><p>Deep learning works by stacking more layers.</p><p>The ape went with water.</p><p>The <strong>Deep Learning Tee</strong> puts our Apes on Keys operator far below the surface: A-OK cap on, red headphones on, red book open, one long trail of bubbles rising all the way back up to the waterline. The depth is impressive. The comprehension is under review.</p><p>For anyone who has been told to go deeper on something and took it as a direction.</p><p><strong>More layers. Less air. A-OK.</strong></p><ul><li>Tall spray-paint-textured graphic of a wavy waterline, rising bubble trail and reclining ape, about 10.4 inches wide, centered on the chest.</li><li>Black, red and cream artwork; no printed words beyond the A-OK cap. On Red, the waterline and bubbles print in bone cream and the ape gets a cream outline; his fur and hoodie stay black.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colorways: Red, Yellow, Green and White.</li></ul>",
+          "descriptionHtml": "<p><strong>Further down. Book still open.</strong></p><p>Deep learning works by stacking more layers.</p><p>The ape went with water.</p><p>The <strong>Deep Learning Tee</strong> puts our Apes on Keys operator far below the surface: A-OK cap on, red headphones on, red book open, one long trail of bubbles rising all the way back up to the waterline. The depth is impressive. The comprehension is under review.</p><p>For anyone who has been told to go deeper on something and took it as a direction.</p><p><strong>More layers. Less air. A-OK.</strong></p><ul><li>Tall spray-paint-textured graphic of a wavy waterline, rising bubble trail and reclining ape, about 8.4 inches wide, centered on the chest.</li><li>Black, red and cream artwork; no printed words beyond the A-OK cap. On Red, the waterline and bubbles print in bone cream and the ape gets a cream outline; his fur and hoodie stay black.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colorways: Red, Yellow, Green and White.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -24120,6 +24880,46 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002111",
+                  "url": "/images/products/a-ok-deep-learning-tee-red-alone.webp",
+                  "altText": "Red A-OK Deep Learning Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002112",
+                  "url": "/images/products/a-ok-deep-learning-tee-yellow-alone.webp",
+                  "altText": "Yellow A-OK Deep Learning Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Yellow"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002113",
+                  "url": "/images/products/a-ok-deep-learning-tee-green-alone.webp",
+                  "altText": "Green A-OK Deep Learning Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Green"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002114",
+                  "url": "/images/products/a-ok-deep-learning-tee-white-alone.webp",
+                  "altText": "White A-OK Deep Learning Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000120",
@@ -24791,8 +25591,8 @@
           "id": "gid://a-ok/Product/8940000000034",
           "handle": "a-ok-pinned-tee",
           "title": "A-OK Pinned Tee",
-          "description": "Our Apes on Keys ape, hung by the hood from an oversized safety pin and locked to one version for good. A dependency-pinning joke printed about 10.7 inches wide on the chest of a Bella + Canvas 3001 tee.",
-          "descriptionHtml": "<p><strong>One version. Pinned. Worn daily.</strong></p><p>Pin a dependency and it stops moving. No updates. No surprises. No breaking changes.</p><p>We pinned the ape.</p><p>The <strong>Pinned Tee</strong> hangs our Apes on Keys operator by the tip of the red hood from an oversized safety pin. A-OK cap. Headphones on. Sneakers dangling. The wide-eyed expression suggests nobody asked the ape about the version lock.</p><p>Locked to this exact release for as long as you wear it. Upgrades are someone else's problem.</p><p><strong>No updates. No breaking changes. A-OK.</strong></p><ul><li>Ape-on-a-safety-pin graphic, about 10.7 inches wide, centered on the chest.</li><li>Red, black and cream artwork with A-OK cap and Apes on Keys hoodie details.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: Red, Yellow, Green, Black and White.</li></ul>",
+          "description": "Our Apes on Keys ape, hung by the hood from an oversized safety pin and locked to one version for good. A dependency-pinning joke printed about 8.7 inches wide on the chest of a Bella + Canvas 3001 tee.",
+          "descriptionHtml": "<p><strong>One version. Pinned. Worn daily.</strong></p><p>Pin a dependency and it stops moving. No updates. No surprises. No breaking changes.</p><p>We pinned the ape.</p><p>The <strong>Pinned Tee</strong> hangs our Apes on Keys operator by the tip of the red hood from an oversized safety pin. A-OK cap. Headphones on. Sneakers dangling. The wide-eyed expression suggests nobody asked the ape about the version lock.</p><p>Locked to this exact release for as long as you wear it. Upgrades are someone else's problem.</p><p><strong>No updates. No breaking changes. A-OK.</strong></p><ul><li>Ape-on-a-safety-pin graphic, about 8.7 inches wide, centered on the chest.</li><li>Red, black and cream artwork with A-OK cap and Apes on Keys hoodie details.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: Red, Yellow, Green, Black and White.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -24838,6 +25638,56 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002115",
+                  "url": "/images/products/a-ok-pinned-tee-red-alone.webp",
+                  "altText": "Red A-OK Pinned Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002116",
+                  "url": "/images/products/a-ok-pinned-tee-yellow-alone.webp",
+                  "altText": "Yellow A-OK Pinned Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Yellow"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002117",
+                  "url": "/images/products/a-ok-pinned-tee-green-alone.webp",
+                  "altText": "Green A-OK Pinned Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Green"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002118",
+                  "url": "/images/products/a-ok-pinned-tee-black-alone.webp",
+                  "altText": "Black A-OK Pinned Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002119",
+                  "url": "/images/products/a-ok-pinned-tee-white-alone.webp",
+                  "altText": "White A-OK Pinned Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000124",
@@ -25711,9 +26561,9 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000129",
-                  "url": "/images/products/a-ok-neural-net-tee-yellow.webp",
-                  "altText": "Yellow A-OK Neural Net Tee, worn by a model",
+                  "id": "gid://a-ok/ProductImage/89500000002120",
+                  "url": "/images/products/a-ok-neural-net-tee-yellow-alone.webp",
+                  "altText": "Yellow A-OK Neural Net Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Yellow"
@@ -25721,9 +26571,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000130",
-                  "url": "/images/products/a-ok-neural-net-tee-white.webp",
-                  "altText": "White A-OK Neural Net Tee, worn by a model",
+                  "id": "gid://a-ok/ProductImage/89500000002121",
+                  "url": "/images/products/a-ok-neural-net-tee-white-alone.webp",
+                  "altText": "White A-OK Neural Net Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
@@ -26068,8 +26918,8 @@
           "id": "gid://a-ok/Product/8940000000036",
           "handle": "a-ok-mechanical-tee",
           "title": "A-OK Mechanical Tee",
-          "description": "An exploded-view diagram of a mechanical keyboard switch: keycap, spring, housing, and one ape sitting inside it with its arms up. Printed about 10.2 inches wide on the chest of a Bella + Canvas 3001 tee in Red, Blue or Green.",
-          "descriptionHtml": "<p><strong>Four parts. One of them is an ape.</strong></p><p>Mechanical keyboards are named for what sits under each key. We took one apart to check.</p><p>Part 1: keycap. Part 2: spring. Part 4: housing. Part 3 is sitting in the housing in an A-OK cap, headphones and an Apes on Keys hoodie, arms raised under the spring, looking about as surprised as we were.</p><p>The <strong>Mechanical Tee</strong> lays it all out as a numbered exploded-view diagram, the kind printed in the back of a manual nobody reads. Tactile. Clicky. Staffed.</p><p><strong>Hand-pressed. Every keystroke. A-OK.</strong></p><ul><li>Numbered exploded-view switch diagram, centered on the chest, about 10.2 inches wide.</li><li>Cream, black and red artwork with callouts 1 to 4; the only words are A-OK on the cap and Apes on Keys on the hoodie.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colorways: Red, Blue and Green.</li></ul>",
+          "description": "An exploded-view diagram of a mechanical keyboard switch: keycap, spring, housing, and one ape sitting inside it with its arms up. Printed about 8.3 inches wide on the chest of a Bella + Canvas 3001 tee in Red, Blue or Green.",
+          "descriptionHtml": "<p><strong>Four parts. One of them is an ape.</strong></p><p>Mechanical keyboards are named for what sits under each key. We took one apart to check.</p><p>Part 1: keycap. Part 2: spring. Part 4: housing. Part 3 is sitting in the housing in an A-OK cap, headphones and an Apes on Keys hoodie, arms raised under the spring, looking about as surprised as we were.</p><p>The <strong>Mechanical Tee</strong> lays it all out as a numbered exploded-view diagram, the kind printed in the back of a manual nobody reads. Tactile. Clicky. Staffed.</p><p><strong>Hand-pressed. Every keystroke. A-OK.</strong></p><ul><li>Numbered exploded-view switch diagram, centered on the chest, about 8.3 inches wide.</li><li>Cream, black and red artwork with callouts 1 to 4; the only words are A-OK on the cap and Apes on Keys on the hoodie.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colorways: Red, Blue and Green.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -26112,6 +26962,36 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002122",
+                  "url": "/images/products/a-ok-mechanical-tee-red-alone.webp",
+                  "altText": "Red A-OK Mechanical Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002123",
+                  "url": "/images/products/a-ok-mechanical-tee-blue-alone.webp",
+                  "altText": "Blue A-OK Mechanical Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Blue"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002124",
+                  "url": "/images/products/a-ok-mechanical-tee-green-alone.webp",
+                  "altText": "Green A-OK Mechanical Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Green"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000131",
@@ -26628,7 +27508,7 @@
           "handle": "a-ok-similarity-search-tee",
           "title": "A-OK Similarity Search Tee",
           "description": "The Apes on Keys operator points a telescope across a sky of embeddings, and the nearest match is a constellation of his own face. A center-chest graphic on the Bella + Canvas 3001 tee in Yellow, Black and White.",
-          "descriptionHtml": "<p><strong>Searched the space. Found himself.</strong></p><p>Every idea is a point in space. A similarity search returns the points closest to the one you asked about.</p><p>The ape set up a telescope and queried the whole sky. The nearest match came back in the same A-OK cap and the same headphones. Mouth open. Distance: zero.</p><p>The <strong>Similarity Search Tee</strong> puts our Apes on Keys operator at a tripod telescope, back to the viewer, in a red hoodie, looking into a field of red and black points. Up in the sky, the dots connect into a constellation of his own face. It is the closest result. It is not the answer anyone was looking for.</p><p>For anyone who has run a nearest-neighbor query and gotten back exactly what they put in.</p><p><strong>Top result: you. A-OK.</strong></p><ul><li>Single graphic about 11 inches wide, centered on the chest.</li><li>Red, black and cream artwork with A-OK and Apes on Keys details.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Catalog colorways: Yellow, Black and White.</li></ul>",
+          "descriptionHtml": "<p><strong>Searched the space. Found himself.</strong></p><p>Every idea is a point in space. A similarity search returns the points closest to the one you asked about.</p><p>The ape set up a telescope and queried the whole sky. The nearest match came back in the same A-OK cap and the same headphones. Mouth open. Distance: zero.</p><p>The <strong>Similarity Search Tee</strong> puts our Apes on Keys operator at a tripod telescope, back to the viewer, in a red hoodie, looking into a field of red and black points. Up in the sky, the dots connect into a constellation of his own face. It is the closest result. It is not the answer anyone was looking for.</p><p>For anyone who has run a nearest-neighbor query and gotten back exactly what they put in.</p><p><strong>Top result: you. A-OK.</strong></p><ul><li>Single graphic about 10.7 inches wide, centered on the chest.</li><li>Red, black and cream artwork with A-OK and Apes on Keys details.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Catalog colorways: Yellow, Black and White.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -26672,6 +27552,36 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002125",
+                  "url": "/images/products/a-ok-similarity-search-tee-yellow-alone.webp",
+                  "altText": "Yellow A-OK Similarity Search Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Yellow"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002126",
+                  "url": "/images/products/a-ok-similarity-search-tee-black-alone.webp",
+                  "altText": "Black A-OK Similarity Search Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002127",
+                  "url": "/images/products/a-ok-similarity-search-tee-white-alone.webp",
+                  "altText": "White A-OK Similarity Search Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000134",
@@ -27176,7 +28086,7 @@
             "placement": "front",
             "files": {
               "Yellow": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print-clean.png",
-              "Black": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print-clean.png",
+              "Black": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print-light-ink.png",
               "White": "merch/2026-10-21-infra-3/a-ok-similarity-search-tee-print-clean.png"
             }
           }
@@ -27233,6 +28143,46 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002128",
+                  "url": "/images/products/a-ok-serverless-tee-red-alone.webp",
+                  "altText": "Red A-OK Serverless Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002129",
+                  "url": "/images/products/a-ok-serverless-tee-blue-alone.webp",
+                  "altText": "Blue A-OK Serverless Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Blue"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002130",
+                  "url": "/images/products/a-ok-serverless-tee-green-alone.webp",
+                  "altText": "Green A-OK Serverless Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Green"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002131",
+                  "url": "/images/products/a-ok-serverless-tee-black-alone.webp",
+                  "altText": "Black A-OK Serverless Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000137",
@@ -27894,7 +28844,7 @@
               "Red": "merch/2026-10-21-infra-10/a-ok-serverless-tee-print.png",
               "Blue": "merch/2026-10-21-infra-10/a-ok-serverless-tee-print.png",
               "Green": "merch/2026-10-21-infra-10/a-ok-serverless-tee-print.png",
-              "Black": "merch/2026-10-21-infra-10/a-ok-serverless-tee-print.png"
+              "Black": "merch/2026-10-21-infra-10/a-ok-serverless-tee-print-light-ink.png"
             }
           }
         }
@@ -27949,9 +28899,9 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000141",
-                  "url": "/images/products/a-ok-virtual-machine-tee-white.webp",
-                  "altText": "White A-OK Virtual Machine Tee, worn by a model",
+                  "id": "gid://a-ok/ProductImage/89500000002132",
+                  "url": "/images/products/a-ok-virtual-machine-tee-white-alone.webp",
+                  "altText": "White A-OK Virtual Machine Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
@@ -28151,7 +29101,7 @@
           "handle": "a-ok-resharded-tee",
           "title": "A-OK Resharded Tee",
           "description": "An ape in an A-OK cap and red hoodie stands in a three-box magic cabinet, the middle box slid out of line and one hand still reaching out for requests. Resharding with zero downtime, on a Bella + Canvas 3001 tee.",
-          "descriptionHtml": "<p><strong>Split in three. Still serving.</strong></p><p>We needed to move the middle of the ape without taking the ape offline.</p><p>So we used the cabinet.</p><p>The <strong>Resharded Tee</strong> stages a live migration as the oldest trick in the magic cabinet. Three stacked boxes. Cap, headphones and red hoodie up top. Sweatpants and sneakers at the bottom. The middle box, in red and black hazard stripes, has slid a full step out of line, and one red sleeve still reaches out of the side port, hand open, taking requests. The face says nobody ran the migration plan past the ape.</p><p>Zero downtime. Some discomfort. For anyone who has moved a live system and would rather not talk about it.</p><p><strong>Three shards. One ape. A-OK.</strong></p><ul><li>Magic-cabinet ape graphic, about 11 inches wide, centered on the chest.</li><li>Bone, red and black spray-stencil artwork; the only lettering is A-OK on the cap.</li><li>Printed on a Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Catalog colorways: Red, Yellow, Green and White.</li></ul>",
+          "descriptionHtml": "<p><strong>Split in three. Still serving.</strong></p><p>We needed to move the middle of the ape without taking the ape offline.</p><p>So we used the cabinet.</p><p>The <strong>Resharded Tee</strong> stages a live migration as the oldest trick in the magic cabinet. Three stacked boxes. Cap, headphones and red hoodie up top. Sweatpants and sneakers at the bottom. The middle box, in red and black hazard stripes, has slid a full step out of line, and one red sleeve still reaches out of the side port, hand open, taking requests. The face says nobody ran the migration plan past the ape.</p><p>Zero downtime. Some discomfort. For anyone who has moved a live system and would rather not talk about it.</p><p><strong>Three shards. One ape. A-OK.</strong></p><ul><li>Magic-cabinet ape graphic, about 9.2 inches wide, centered on the chest.</li><li>Bone, red and black spray-stencil artwork; the only lettering is A-OK on the cap.</li><li>Printed on a Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Catalog colorways: Red, Yellow, Green and White.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -28196,6 +29146,46 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002133",
+                  "url": "/images/products/a-ok-resharded-tee-red-alone.webp",
+                  "altText": "Red A-OK Resharded Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002134",
+                  "url": "/images/products/a-ok-resharded-tee-yellow-alone.webp",
+                  "altText": "Yellow A-OK Resharded Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Yellow"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002135",
+                  "url": "/images/products/a-ok-resharded-tee-green-alone.webp",
+                  "altText": "Green A-OK Resharded Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Green"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002136",
+                  "url": "/images/products/a-ok-resharded-tee-white-alone.webp",
+                  "altText": "White A-OK Resharded Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000142",
@@ -28915,6 +29905,46 @@
             "edges": [
               {
                 "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002137",
+                  "url": "/images/products/a-ok-singularity-tee-red-alone.webp",
+                  "altText": "Red A-OK Singularity Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002138",
+                  "url": "/images/products/a-ok-singularity-tee-yellow-alone.webp",
+                  "altText": "Yellow A-OK Singularity Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Yellow"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002139",
+                  "url": "/images/products/a-ok-singularity-tee-black-alone.webp",
+                  "altText": "Black A-OK Singularity Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002140",
+                  "url": "/images/products/a-ok-singularity-tee-white-alone.webp",
+                  "altText": "White A-OK Singularity Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
+              {
+                "node": {
                   "id": "gid://a-ok/ProductImage/89500000000146",
                   "url": "/images/products/a-ok-singularity-tee-red.webp",
                   "altText": "Red A-OK Singularity Tee, worn by a model",
@@ -29630,6 +30660,46 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002141",
+                  "url": "/images/products/a-ok-inpainting-tee-red-alone.webp",
+                  "altText": "Red A-OK Inpainting Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002142",
+                  "url": "/images/products/a-ok-inpainting-tee-yellow-alone.webp",
+                  "altText": "Yellow A-OK Inpainting Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Yellow"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002143",
+                  "url": "/images/products/a-ok-inpainting-tee-black-alone.webp",
+                  "altText": "Black A-OK Inpainting Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002144",
+                  "url": "/images/products/a-ok-inpainting-tee-white-alone.webp",
+                  "altText": "White A-OK Inpainting Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000150",
@@ -30348,6 +31418,36 @@
             "edges": [
               {
                 "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002145",
+                  "url": "/images/products/a-ok-knowledge-graph-tee-red-alone.webp",
+                  "altText": "Red A-OK Knowledge Graph Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002146",
+                  "url": "/images/products/a-ok-knowledge-graph-tee-black-alone.webp",
+                  "altText": "Black A-OK Knowledge Graph Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002147",
+                  "url": "/images/products/a-ok-knowledge-graph-tee-navy-alone.webp",
+                  "altText": "Navy A-OK Knowledge Graph Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
+                }
+              },
+              {
+                "node": {
                   "id": "gid://a-ok/ProductImage/89500000000154",
                   "url": "/images/products/a-ok-knowledge-graph-tee-red.webp",
                   "altText": "Red A-OK Knowledge Graph Tee, worn by a model",
@@ -30850,8 +31950,8 @@
             "placement": "front",
             "files": {
               "Red": "merch/2026-10-27-apparel2-14/a-ok-knowledge-graph-tee-print.png",
-              "Black": "merch/2026-10-27-apparel2-14/a-ok-knowledge-graph-tee-print.png",
-              "Navy": "merch/2026-10-27-apparel2-14/a-ok-knowledge-graph-tee-print.png"
+              "Black": "merch/2026-10-27-apparel2-14/a-ok-knowledge-graph-tee-print-light-ink.png",
+              "Navy": "merch/2026-10-27-apparel2-14/a-ok-knowledge-graph-tee-print-light-ink.png"
             }
           }
         }
@@ -30862,7 +31962,7 @@
           "handle": "a-ok-key-rotation-tee",
           "title": "A-OK Key Rotation Tee",
           "description": "Our Apes on Keys ape, in pixel art, throws both arms up as a red signing key rotates overhead like a game pickup. Key rotation, played as an item get. Bella + Canvas 3001 tee.",
-          "descriptionHtml": "<p><strong>New key acquired. Old one revoked.</strong></p><p>Rotating the signing key is the chore everyone schedules for next quarter.</p><p>The ape finally did it. It felt like an item get.</p><p>The <strong>Key Rotation Tee</strong> draws that moment in pixels: our Apes on Keys operator, arms up, mouth open, while one red key turns through four frames on a dotted arc overhead. Red hoodie. Headphones on. The old key is not pictured. That is the point.</p><p>For anyone who has rotated a credential and then watched the dashboard, waiting for something to break.</p><p><strong>Fresh key. Same ape. A-OK.</strong></p><ul><li>Pixel-art graphic of the ape with a rotating key overhead, about 11 inches wide, centered on the chest.</li><li>Red, black, cream and grey artwork with A-OK and Apes on Keys details.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Catalog colorways: Red, Yellow, Green, Black and White.</li></ul>",
+          "descriptionHtml": "<p><strong>New key acquired. Old one revoked.</strong></p><p>Rotating the signing key is the chore everyone schedules for next quarter.</p><p>The ape finally did it. It felt like an item get.</p><p>The <strong>Key Rotation Tee</strong> draws that moment in pixels: our Apes on Keys operator, arms up, mouth open, while one red key turns through four frames on a dotted arc overhead. Red hoodie. Headphones on. The old key is not pictured. That is the point.</p><p>For anyone who has rotated a credential and then watched the dashboard, waiting for something to break.</p><p><strong>Fresh key. Same ape. A-OK.</strong></p><ul><li>Pixel-art graphic of the ape with a rotating key overhead, about 9.1 inches wide, centered on the chest.</li><li>Red, black, cream and grey artwork with A-OK and Apes on Keys details.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Catalog colorways: Red, Yellow, Green, Black and White.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -30908,6 +32008,56 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002148",
+                  "url": "/images/products/a-ok-key-rotation-tee-red-alone.webp",
+                  "altText": "Red A-OK Key Rotation Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002149",
+                  "url": "/images/products/a-ok-key-rotation-tee-yellow-alone.webp",
+                  "altText": "Yellow A-OK Key Rotation Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Yellow"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002150",
+                  "url": "/images/products/a-ok-key-rotation-tee-green-alone.webp",
+                  "altText": "Green A-OK Key Rotation Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Green"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002151",
+                  "url": "/images/products/a-ok-key-rotation-tee-black-alone.webp",
+                  "altText": "Black A-OK Key Rotation Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002152",
+                  "url": "/images/products/a-ok-key-rotation-tee-white-alone.webp",
+                  "altText": "White A-OK Key Rotation Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000157",
@@ -31725,7 +32875,7 @@
               "Yellow": "merch/2026-11-08-blogs-5/a-ok-key-rotation-tee-print.png",
               "Green": "merch/2026-11-08-blogs-5/a-ok-key-rotation-tee-print.png",
               "Black": "merch/2026-11-08-blogs-5/a-ok-key-rotation-tee-print.png",
-              "White": "merch/2026-11-08-blogs-5/a-ok-key-rotation-tee-print.png"
+              "White": "merch/2026-11-08-blogs-5/a-ok-key-rotation-tee-print-on-white.png"
             }
           }
         }
@@ -31736,7 +32886,7 @@
           "handle": "a-ok-embodied-tee",
           "title": "A-OK Embodied Tee",
           "description": "A stunned ape sits in the glass dome where a riveted robot's head should be, working the levers as its brain. Embodied reasoning on a torn wheat-paste print, centred on the chest of a Bella + Canvas 3001 tee.",
-          "descriptionHtml": "<p><strong>Big body. Small pilot. Thinking it through.</strong></p><p>Embodied reasoning means the model doesn't just answer. It has to stand up, reach and not knock anything over.</p><p>So we gave it a body. Riveted plating, claw hands, a chest panel with one red stripe, plain red high-tops. Then we looked in the dome where the head should be.</p><p>The <strong>Embodied Tee</strong> puts our Apes on Keys operator in the glass: A-OK cap, red headphones, red hoodie, one hand on each lever, mouth wide open. All that machine, and the reasoning is one stunned ape working out what the legs do.</p><p><strong>All that steel. Someone upstairs. A-OK.</strong></p><ul><li>Ape-piloted robot on a torn wheat-paste poster, about 11 inches wide, centred on the chest.</li><li>Red, black and cream halftone artwork, with A-OK lettering on the ape's cap.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colours: Red and Black.</li></ul>",
+          "descriptionHtml": "<p><strong>Big body. Small pilot. Thinking it through.</strong></p><p>Embodied reasoning means the model doesn't just answer. It has to stand up, reach and not knock anything over.</p><p>So we gave it a body. Riveted plating, claw hands, a chest panel with one red stripe, plain red high-tops. Then we looked in the dome where the head should be.</p><p>The <strong>Embodied Tee</strong> puts our Apes on Keys operator in the glass: A-OK cap, red headphones, red hoodie, one hand on each lever, mouth wide open. All that machine, and the reasoning is one stunned ape working out what the legs do.</p><p><strong>All that steel. Someone upstairs. A-OK.</strong></p><ul><li>Ape-piloted robot on a torn wheat-paste poster, about 8.3 inches wide, centred on the chest.</li><li>Red, black and cream halftone artwork, with A-OK lettering on the ape's cap.</li><li>Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colours: Red and Black.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -31781,9 +32931,9 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000162",
-                  "url": "/images/products/a-ok-embodied-tee-red.webp",
-                  "altText": "Red A-OK Embodied Tee, worn by a model",
+                  "id": "gid://a-ok/ProductImage/89500000002153",
+                  "url": "/images/products/a-ok-embodied-tee-red-alone.webp",
+                  "altText": "Red A-OK Embodied Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Red"
@@ -31791,9 +32941,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000163",
-                  "url": "/images/products/a-ok-embodied-tee-black.webp",
-                  "altText": "Black A-OK Embodied Tee, worn by a model",
+                  "id": "gid://a-ok/ProductImage/89500000002154",
+                  "url": "/images/products/a-ok-embodied-tee-black-alone.webp",
+                  "altText": "Black A-OK Embodied Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Black"
@@ -32138,8 +33288,8 @@
           "id": "gid://a-ok/Product/8940000000046",
           "handle": "a-ok-auto-compact-tee",
           "title": "A-OK Auto-Compact Tee",
-          "description": "The A-OK ape, vacuum-sealed knees-up in a zip-top storage bag with his cap, headphones and sneakers, the way a long chat gets squeezed when the context window fills up. Nothing deleted, just smaller. The print is about 10.6 inches wide; the shirt is a regular-fit unisex Bella + Canvas 3001 in Black, White or Navy.",
-          "descriptionHtml": "<p><strong>Whole session. Fewer tokens. Still in there.</strong></p><p>When the context window fills up, the conversation doesn't end. It gets summarised, squeezed and sealed so it can keep going.</p><p>The <strong>Auto-Compact Tee</strong> shows the process from inside the bag. Our Apes on Keys operator has been packed knees-up into a zip-top storage bag, air valve in the corner, with everything they came in with: A-OK cap, headphones, red hoodie, sneakers. Nothing was deleted. It was just made smaller.</p><p>The expression suggests the summary may have left something out.</p><p><strong>Context full. Air out. A-OK.</strong></p><ul><li>Vacuum-sealed ape graphic, about 10.6 inches wide, centred on the chest.</li><li>Red, black and cream halftone artwork with A-OK and Apes on Keys details.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colours: Black, White and Navy.</li></ul>",
+          "description": "The A-OK ape, vacuum-sealed knees-up in a zip-top storage bag with his cap, headphones and sneakers, the way a long chat gets squeezed when the context window fills up. Nothing deleted, just smaller. The print is about 8.6 inches wide; the shirt is a regular-fit unisex Bella + Canvas 3001 in Black, White or Navy.",
+          "descriptionHtml": "<p><strong>Whole session. Fewer tokens. Still in there.</strong></p><p>When the context window fills up, the conversation doesn't end. It gets summarised, squeezed and sealed so it can keep going.</p><p>The <strong>Auto-Compact Tee</strong> shows the process from inside the bag. Our Apes on Keys operator has been packed knees-up into a zip-top storage bag, air valve in the corner, with everything they came in with: A-OK cap, headphones, red hoodie, sneakers. Nothing was deleted. It was just made smaller.</p><p>The expression suggests the summary may have left something out.</p><p><strong>Context full. Air out. A-OK.</strong></p><ul><li>Vacuum-sealed ape graphic, about 8.6 inches wide, centred on the chest.</li><li>Red, black and cream halftone artwork with A-OK and Apes on Keys details.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colours: Black, White and Navy.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -32183,6 +33333,36 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002155",
+                  "url": "/images/products/a-ok-auto-compact-tee-black-alone.webp",
+                  "altText": "Black A-OK Auto-Compact Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002156",
+                  "url": "/images/products/a-ok-auto-compact-tee-white-alone.webp",
+                  "altText": "White A-OK Auto-Compact Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002157",
+                  "url": "/images/products/a-ok-auto-compact-tee-navy-alone.webp",
+                  "altText": "Navy A-OK Auto-Compact Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000164",
@@ -32745,6 +33925,56 @@
           },
           "images": {
             "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002158",
+                  "url": "/images/products/a-ok-long-running-tee-red-alone.webp",
+                  "altText": "Red A-OK Long-Running Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002159",
+                  "url": "/images/products/a-ok-long-running-tee-green-alone.webp",
+                  "altText": "Green A-OK Long-Running Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Green"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002160",
+                  "url": "/images/products/a-ok-long-running-tee-black-alone.webp",
+                  "altText": "Black A-OK Long-Running Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002161",
+                  "url": "/images/products/a-ok-long-running-tee-white-alone.webp",
+                  "altText": "White A-OK Long-Running Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002162",
+                  "url": "/images/products/a-ok-long-running-tee-navy-alone.webp",
+                  "altText": "Navy A-OK Long-Running Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
+                }
+              },
               {
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000167",
@@ -33620,6 +34850,46 @@
             "edges": [
               {
                 "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002163",
+                  "url": "/images/products/a-ok-full-pads-tee-red-alone.webp",
+                  "altText": "Red A-OK Full Pads Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002164",
+                  "url": "/images/products/a-ok-full-pads-tee-yellow-alone.webp",
+                  "altText": "Yellow A-OK Full Pads Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Yellow"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002165",
+                  "url": "/images/products/a-ok-full-pads-tee-green-alone.webp",
+                  "altText": "Green A-OK Full Pads Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Green"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002166",
+                  "url": "/images/products/a-ok-full-pads-tee-white-alone.webp",
+                  "altText": "White A-OK Full Pads Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
+              {
+                "node": {
                   "id": "gid://a-ok/ProductImage/89500000000172",
                   "url": "/images/products/a-ok-full-pads-tee-red.webp",
                   "altText": "Red A-OK Full Pads Tee, worn by a model",
@@ -34290,7 +35560,7 @@
           "handle": "a-ok-sovereign-tee",
           "title": "A-OK Sovereign Tee",
           "description": "Our Apes on Keys ape sits crowned on a single server rack, stunned by owning the whole stack. A red, black and cream torn wheat-paste poster print, centered on a Bella + Canvas 3001 tee.",
-          "descriptionHtml": "<p><strong>His model. His rack. His borders.</strong></p><p>Every nation wants its own AI now. Its own model, its own data center, its own borders around both.</p><p>The ape got all three, plus one server rack to sit on and a crown to sit under. The coronation went fine. Nobody wrote down what happens next.</p><p>The <strong>Sovereign Tee</strong> puts our Apes on Keys operator on a single-rack throne: red crown over the A-OK cap, headphones on, hands on knees, mouth open at the size of the responsibility. Printed as a torn wheat-paste poster.</p><p>For anyone who has been handed the whole stack and is still waiting for the first prompt.</p><p><strong>Fully sovereign. Mildly alarmed. A-OK.</strong></p><ul><li>Torn wheat-paste poster graphic of the crowned ape enthroned on a server rack, about 8.8 inches wide.</li><li>Red, black and cream artwork with A-OK and Apes on Keys details.</li><li>Center-front print on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: Red, Yellow, White and Black.</li></ul>",
+          "descriptionHtml": "<p><strong>His model. His rack. His borders.</strong></p><p>Every nation wants its own AI now. Its own model, its own data center, its own borders around both.</p><p>The ape got all three, plus one server rack to sit on and a crown to sit under. The coronation went fine. Nobody wrote down what happens next.</p><p>The <strong>Sovereign Tee</strong> puts our Apes on Keys operator on a single-rack throne: red crown over the A-OK cap, headphones on, hands on knees, mouth open at the size of the responsibility. Printed as a torn wheat-paste poster.</p><p>For anyone who has been handed the whole stack and is still waiting for the first prompt.</p><p><strong>Fully sovereign. Mildly alarmed. A-OK.</strong></p><ul><li>Torn wheat-paste poster graphic of the crowned ape enthroned on a server rack, about 7.1 inches wide.</li><li>Red, black and cream artwork with A-OK and Apes on Keys details.</li><li>Center-front print on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: Red, Yellow, White and Black.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -34337,6 +35607,46 @@
             "edges": [
               {
                 "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002167",
+                  "url": "/images/products/a-ok-sovereign-tee-red-alone.webp",
+                  "altText": "Red A-OK Sovereign Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002168",
+                  "url": "/images/products/a-ok-sovereign-tee-yellow-alone.webp",
+                  "altText": "Yellow A-OK Sovereign Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Yellow"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002169",
+                  "url": "/images/products/a-ok-sovereign-tee-white-alone.webp",
+                  "altText": "White A-OK Sovereign Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000303",
+                  "url": "/images/products/a-ok-sovereign-tee-black.webp",
+                  "altText": "Drawn mockup of the Black A-OK Sovereign Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
                   "id": "gid://a-ok/ProductImage/89500000000176",
                   "url": "/images/products/a-ok-sovereign-tee-red.webp",
                   "altText": "Red A-OK Sovereign Tee, worn by a model",
@@ -34363,16 +35673,6 @@
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
-                }
-              },
-              {
-                "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000303",
-                  "url": "/images/products/a-ok-sovereign-tee-black.webp",
-                  "altText": "Drawn mockup of the Black A-OK Sovereign Tee, not a photo",
-                  "width": 1122,
-                  "height": 1402,
-                  "color": "Black"
                 }
               }
             ]
@@ -35057,9 +36357,9 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000179",
-                  "url": "/images/products/a-ok-refusal-tee-green.webp",
-                  "altText": "Green A-OK Refusal Tee, worn by a model",
+                  "id": "gid://a-ok/ProductImage/89500000002170",
+                  "url": "/images/products/a-ok-refusal-tee-green-alone.webp",
+                  "altText": "Green A-OK Refusal Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Green"
@@ -36234,7 +37534,7 @@
           "handle": "a-ok-backprop-tee",
           "title": "A-OK Backprop Tee",
           "description": "Our Apes on Keys ape walks off with a potted cutting strapped on as a backpack: back propagation, taken literally. A bold riso-style print on a Bella + Canvas 3001 tee.",
-          "descriptionHtml": "<p><strong>Carry the gradient. Water weekly.</strong></p><p>Backpropagation sends the error back through every layer so the model can grow.</p><p>The ape went to the garden centre instead.</p><p>The <strong>Backprop Tee</strong> puts our Apes on Keys operator mid-stride with a leafy cutting in a red pot strapped to his back: A-OK cap, red headphones, red APES ON KEYS hoodie, plain sneakers. A back propagation, in the gardener's sense. The plant is doing well. The ape is less sure what he signed up for.</p><p>For anyone who has been told the learning happens on the way back.</p><p><strong>Back. Propagated. A-OK.</strong></p><ul><li>Tall riso-style graphic of the ape and his potted cutting, about 10.9 inches wide, centered on the chest.</li><li>Red, black, green and cream artwork with A-OK and Apes on Keys details.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Color: White.</li></ul>",
+          "descriptionHtml": "<p><strong>Carry the gradient. Water weekly.</strong></p><p>Backpropagation sends the error back through every layer so the model can grow.</p><p>The ape went to the garden centre instead.</p><p>The <strong>Backprop Tee</strong> puts our Apes on Keys operator mid-stride with a leafy cutting in a red pot strapped to his back: A-OK cap, red headphones, red APES ON KEYS hoodie, plain sneakers. A back propagation, in the gardener's sense. The plant is doing well. The ape is less sure what he signed up for.</p><p>For anyone who has been told the learning happens on the way back.</p><p><strong>Back. Propagated. A-OK.</strong></p><ul><li>Tall riso-style graphic of the ape and his potted cutting, about 8.3 inches wide, centered on the chest.</li><li>Red, black, green and cream artwork with A-OK and Apes on Keys details.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Color: White.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -36963,7 +38263,7 @@
           "handle": "a-ok-self-replicating-tee",
           "title": "A-OK Self-Replicating Tee",
           "description": "Our Apes on Keys ape sprays a red stencil copy of himself, and the copy is already holding a can of its own: self-replication, one coat at a time. A black, bone and red spray-stencil print on a Bella + Canvas 3001 tee.",
-          "descriptionHtml": "<p><strong>Makes a copy. Copy makes a copy.</strong></p><p>Self-replication is one of the capabilities AI safety tests check for: can a model copy itself, and can the copy do it again?</p><p>The ape checked with a spray can.</p><p>The <strong>Self-Replicating Tee</strong> is a two-figure street stencil. Our Apes on Keys operator, in black, with his A-OK cap, red headphones, APES ON KEYS hoodie and plain sneakers, sprays a perfect red copy of himself onto the wall beside him. The copy stands in the same pose, holding the same can, with a fresh puff of red at the nozzle and the paint still running. One pose and one can away from forever.</p><p>Nobody asked the copy to stop.</p><p><strong>Copied. Copying. A-OK.</strong></p><ul><li>Two-figure spray-stencil graphic, about 11 inches wide, centered on the chest.</li><li>Black, bone and red artwork with A-OK and Apes on Keys details; on Black, the black ape gets a bone outline and his spray prints in bone.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: White and Black.</li></ul>",
+          "descriptionHtml": "<p><strong>Makes a copy. Copy makes a copy.</strong></p><p>Self-replication is one of the capabilities AI safety tests check for: can a model copy itself, and can the copy do it again?</p><p>The ape checked with a spray can.</p><p>The <strong>Self-Replicating Tee</strong> is a two-figure street stencil. Our Apes on Keys operator, in black, with his A-OK cap, red headphones, APES ON KEYS hoodie and plain sneakers, sprays a perfect red copy of himself onto the wall beside him. The copy stands in the same pose, holding the same can, with a fresh puff of red at the nozzle and the paint still running. One pose and one can away from forever.</p><p>Nobody asked the copy to stop.</p><p><strong>Copied. Copying. A-OK.</strong></p><ul><li>Two-figure spray-stencil graphic, about 10.2 inches wide, centered on the chest.</li><li>Black, bone and red artwork with A-OK and Apes on Keys details; on Black, the black ape gets a bone outline and his spray prints in bone.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: White and Black.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -37353,7 +38653,7 @@
           "handle": "a-ok-black-box-tee",
           "title": "A-OK Black Box Tee",
           "description": "Our Apes on Keys ape opens the hatch in his own chest and finds a smaller ape inside, turning a crank on one big gear. A black, bone, tan and red torn wheat-paste poster print on a Bella + Canvas 3001 tee.",
-          "descriptionHtml": "<p><strong>Opaque outside. One ape inside.</strong></p><p>Nobody can say exactly how a large model gets from question to answer. Engineers call it a black box: input goes in, output comes out, and the middle stays dark.</p><p>The ape opened his.</p><p>The <strong>Black Box Tee</strong> is a torn wheat-paste street poster. Our Apes on Keys operator, in his A-OK cap, red headphones and APES ON KEYS hoodie, holds open a small hinged hatch in his own chest. Inside there is one big gear, and a smaller ape in the same cap and hoodie, turning its crank by hand. That is the whole mechanism.</p><p>Interpretability, solved. Sort of.</p><p><strong>Opened. Inspected. A-OK.</strong></p><ul><li>Torn wheat-paste poster graphic, about 10 inches wide and 12 inches tall, centered on the chest.</li><li>Black, bone, tan and red artwork with A-OK and Apes on Keys details, printed on its own bone paper, so the poster reads the same on both colors.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: Black and White.</li></ul>",
+          "descriptionHtml": "<p><strong>Opaque outside. One ape inside.</strong></p><p>Nobody can say exactly how a large model gets from question to answer. Engineers call it a black box: input goes in, output comes out, and the middle stays dark.</p><p>The ape opened his.</p><p>The <strong>Black Box Tee</strong> is a torn wheat-paste street poster. Our Apes on Keys operator, in his A-OK cap, red headphones and APES ON KEYS hoodie, holds open a small hinged hatch in his own chest. Inside there is one big gear, and a smaller ape in the same cap and hoodie, turning its crank by hand. That is the whole mechanism.</p><p>Interpretability, solved. Sort of.</p><p><strong>Opened. Inspected. A-OK.</strong></p><ul><li>Torn wheat-paste poster graphic, about 10 inches wide and 12 inches tall, centered on the chest.</li><li>Black, bone, tan and red artwork with A-OK and Apes on Keys details.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: Black and White.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -37743,7 +39043,7 @@
           "handle": "a-ok-emergent-tee",
           "title": "A-OK Emergent Tee",
           "description": "Our Apes on Keys ape breaks out of a red chrysalis hanging from a bare branch. A black, bone, tan and red torn wheat-paste poster print on a Bella + Canvas 3001 tee.",
-          "descriptionHtml": "<p><strong>Nobody trained this. Here it is.</strong></p><p>Make a model bigger and, now and then, it can suddenly do something nobody trained it to do. Researchers call these emergent abilities. Nobody can quite say which one shows up next, or when.</p><p>This one came out as an ape.</p><p>The <strong>Emergent Tee</strong> is a torn wheat-paste street poster. A red chrysalis hangs from a bare branch, split down the front, and our Apes on Keys operator is breaking out of it, A-OK cap, red headphones and APES ON KEYS hoodie already on, mouth open in the usual stunned O.</p><p>Fully formed. Slightly surprised.</p><p><strong>Unplanned. Unprompted. A-OK.</strong></p><ul><li>Torn wheat-paste poster graphic, about 11 inches wide and 12 inches tall, centered on the chest.</li><li>Black, bone, tan and red artwork with A-OK and Apes on Keys details, printed on its own bone paper, so the poster reads the same on both colors.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: Black and White.</li></ul>",
+          "descriptionHtml": "<p><strong>Nobody trained this. Here it is.</strong></p><p>Make a model bigger and, now and then, it can suddenly do something nobody trained it to do. Researchers call these emergent abilities. Nobody can quite say which one shows up next, or when.</p><p>This one came out as an ape.</p><p>The <strong>Emergent Tee</strong> is a torn wheat-paste street poster. A red chrysalis hangs from a bare branch, split down the front, and our Apes on Keys operator is breaking out of it, A-OK cap, red headphones and APES ON KEYS hoodie already on, mouth open in the usual stunned O.</p><p>Fully formed. Slightly surprised.</p><p><strong>Unplanned. Unprompted. A-OK.</strong></p><ul><li>Torn wheat-paste poster graphic, about 11 inches wide and 12 inches tall, centered on the chest.</li><li>Black, bone, tan and red artwork with A-OK and Apes on Keys details.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: Black, White and Navy.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -37762,13 +39062,15 @@
           },
           "swatches": {
             "Black": "#0c0c0c",
-            "White": "#ffffff"
+            "White": "#ffffff",
+            "Navy": "#212642"
           },
           "printful": {
             "placement": "front",
             "files": {
               "Black": "merch/2026-12-16-6/a-ok-emergent-tee-print.png",
-              "White": "merch/2026-12-16-6/a-ok-emergent-tee-print.png"
+              "White": "merch/2026-12-16-6/a-ok-emergent-tee-print.png",
+              "Navy": "merch/2026-12-16-6/a-ok-emergent-tee-print.png"
             }
           },
           "priceRange": {
@@ -37811,6 +39113,16 @@
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000001003",
+                  "url": "/images/products/a-ok-emergent-tee-navy.webp",
+                  "altText": "Drawn mockup of the Navy A-OK Emergent Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
                 }
               }
             ]
@@ -38092,6 +39404,144 @@
                     }
                   ]
                 }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000010013",
+                  "title": "Navy / XS",
+                  "sku": "printful-9546",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000010014",
+                  "title": "Navy / S",
+                  "sku": "printful-4111",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000010015",
+                  "title": "Navy / M",
+                  "sku": "printful-4112",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000010016",
+                  "title": "Navy / L",
+                  "sku": "printful-4113",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000010017",
+                  "title": "Navy / XL",
+                  "sku": "printful-4114",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000010018",
+                  "title": "Navy / 2XL",
+                  "sku": "printful-4115",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
               }
             ]
           },
@@ -38101,7 +39551,8 @@
               "name": "Color",
               "values": [
                 "Black",
-                "White"
+                "White",
+                "Navy"
               ]
             },
             {
@@ -38125,6 +39576,968 @@
           "createdAt": "2026-12-19T22:30:00.000Z",
           "updatedAt": "2026-12-19T22:30:00.000Z",
           "publishedAt": "2026-12-19T22:31:00.000Z"
+        }
+      },
+      {
+        "node": {
+          "id": "gid://a-ok/Product/8940000000110",
+          "handle": "a-ok-shape-mismatch-tee",
+          "title": "A-OK Shape Mismatch Tee",
+          "description": "Our Apes on Keys ape presses a cube onto the one round hole of a red shape sorter, and it won’t go in. A black, bone, tan and red torn wheat-paste poster print on a Bella + Canvas 3001 tee.",
+          "descriptionHtml": "<p><strong>Expected round. Got square. Pushing anyway.</strong></p><p>One of the most familiar errors in machine learning is a shape mismatch: the data you have doesn’t fit the slot it’s going into. Toddlers learn this with a wooden toy. Models learn it at 3 a.m.</p><p>The <strong>Shape Mismatch Tee</strong> is a torn wheat-paste street poster. Our Apes on Keys operator, A-OK cap, red headphones and APES ON KEYS hoodie on, holds a cube down over a red shape sorter with exactly one round hole, mouth open in the usual stunned O.</p><p>It is not going in. He is not stopping.</p><p><strong>Square peg. Round hole. A-OK.</strong></p><ul><li>Torn wheat-paste poster graphic, about 9 inches wide and 13 inches tall, centered on the chest.</li><li>Black, bone, tan and red artwork with A-OK and Apes on Keys details.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: Black, White and Navy.</li></ul>",
+          "productType": "T-Shirts",
+          "vendor": "A-OK Shop",
+          "tags": [
+            "T-shirts",
+            "A-OK",
+            "Apes on Keys",
+            "shape mismatch",
+            "tensor error",
+            "wheat-paste poster",
+            "shape sorter",
+            "AI satire"
+          ],
+          "seo": {
+            "title": "A-OK Shape Mismatch Tee | AI Error Wheat-Paste T-Shirt",
+            "description": "An ape pushes a cube onto a round hole. Shape-mismatch machine learning satire as a torn wheat-paste print on a Bella + Canvas 3001 tee."
+          },
+          "swatches": {
+            "Black": "#0c0c0c",
+            "White": "#ffffff",
+            "Navy": "#212642"
+          },
+          "printful": {
+            "placement": "front",
+            "files": {
+              "Black": "merch/2026-12-12-4/a-ok-shape-mismatch-tee-print-light-ink.png",
+              "White": "merch/2026-12-12-4/a-ok-shape-mismatch-tee-print.png",
+              "Navy": "merch/2026-12-12-4/a-ok-shape-mismatch-tee-print-light-ink.png"
+            }
+          },
+          "priceRange": {
+            "minVariantPrice": {
+              "amount": "30.0",
+              "currencyCode": "USD"
+            },
+            "maxVariantPrice": {
+              "amount": "30.0",
+              "currencyCode": "USD"
+            }
+          },
+          "compareAtPriceRange": {
+            "minVariantPrice": {
+              "amount": "0.0",
+              "currencyCode": "USD"
+            },
+            "maxVariantPrice": {
+              "amount": "0.0",
+              "currencyCode": "USD"
+            }
+          },
+          "images": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000001101",
+                  "url": "/images/products/a-ok-shape-mismatch-tee-black.webp",
+                  "altText": "Drawn mockup of the Black A-OK Shape Mismatch Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000001102",
+                  "url": "/images/products/a-ok-shape-mismatch-tee-white.webp",
+                  "altText": "Drawn mockup of the White A-OK Shape Mismatch Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000001103",
+                  "url": "/images/products/a-ok-shape-mismatch-tee-navy.webp",
+                  "altText": "Drawn mockup of the Navy A-OK Shape Mismatch Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
+                }
+              }
+            ]
+          },
+          "variants": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011001",
+                  "title": "Black / XS",
+                  "sku": "printful-9527",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011002",
+                  "title": "Black / S",
+                  "sku": "printful-4016",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011003",
+                  "title": "Black / M",
+                  "sku": "printful-4017",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011004",
+                  "title": "Black / L",
+                  "sku": "printful-4018",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011005",
+                  "title": "Black / XL",
+                  "sku": "printful-4019",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011006",
+                  "title": "Black / 2XL",
+                  "sku": "printful-4020",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011007",
+                  "title": "White / XS",
+                  "sku": "printful-9526",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": false,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011008",
+                  "title": "White / S",
+                  "sku": "printful-4011",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011009",
+                  "title": "White / M",
+                  "sku": "printful-4012",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011010",
+                  "title": "White / L",
+                  "sku": "printful-4013",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011011",
+                  "title": "White / XL",
+                  "sku": "printful-4014",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011012",
+                  "title": "White / 2XL",
+                  "sku": "printful-4015",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011013",
+                  "title": "Navy / XS",
+                  "sku": "printful-9546",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011014",
+                  "title": "Navy / S",
+                  "sku": "printful-4111",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011015",
+                  "title": "Navy / M",
+                  "sku": "printful-4112",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011016",
+                  "title": "Navy / L",
+                  "sku": "printful-4113",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011017",
+                  "title": "Navy / XL",
+                  "sku": "printful-4114",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000011018",
+                  "title": "Navy / 2XL",
+                  "sku": "printful-4115",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Navy"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "options": [
+            {
+              "id": "gid://a-ok/ProductOption/89400000011001",
+              "name": "Color",
+              "values": [
+                "Black",
+                "White",
+                "Navy"
+              ]
+            },
+            {
+              "id": "gid://a-ok/ProductOption/89400000011002",
+              "name": "Size",
+              "values": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "2XL"
+              ]
+            }
+          ],
+          "collections": {
+            "edges": []
+          },
+          "onlineStoreUrl": "",
+          "availableForSale": true,
+          "createdAt": "2026-12-20T05:40:00.000Z",
+          "updatedAt": "2026-12-20T05:40:00.000Z",
+          "publishedAt": "2026-12-20T05:41:00.000Z"
+        }
+      },
+      {
+        "node": {
+          "id": "gid://a-ok/Product/8940000000120",
+          "handle": "a-ok-off-by-one-tee",
+          "title": "A-OK Off By One Tee",
+          "description": "Five identical Apes on Keys apes stand in a row, and every A-OK cap and pair of red headphones has slid one ape to the right. A black, bone, tan and red chest print on a Bella + Canvas 3001 tee.",
+          "descriptionHtml": "<p><strong>Almost right. Every single time.</strong></p><p>An off-by-one error is a classic programming bug: a loop that runs once too often or once too few, a count that starts at 1 when the list starts at 0. Everything is in the right order. It’s all just one place out.</p><p>The <strong>Off By One Tee</strong> lines up five identical Apes on Keys operators, stunned O mouths and all. Every A-OK cap and pair of red headphones has moved one ape to the right. The first ape is left bare-headed. The last cap and headphones hang in the air over nobody.</p><p>Nothing is missing. Nobody is wearing their own hat.</p><p><strong>Off by one. A-OK.</strong></p><ul><li>Five ape busts and an empty cap in a band about 11 inches wide and 3 inches tall across the chest, with OFF BY ONE under the first ape.</li><li>Black, bone, tan and red artwork with A-OK details; on Black, each ape gets a bone outline and the lettering prints in bone.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Colors: White and Black.</li></ul>",
+          "productType": "T-Shirts",
+          "vendor": "A-OK Shop",
+          "tags": [
+            "T-shirts",
+            "A-OK",
+            "Apes on Keys",
+            "off by one",
+            "programming",
+            "software bug",
+            "ape graphic",
+            "AI satire"
+          ],
+          "seo": {
+            "title": "A-OK Off By One Tee | Off-by-One Error Programmer T-Shirt",
+            "description": "Five identical apes, and every cap has slid one place to the right. The off-by-one error on a Bella + Canvas 3001 tee, White or Black."
+          },
+          "swatches": {
+            "White": "#ffffff",
+            "Black": "#0c0c0c"
+          },
+          "printful": {
+            "placement": "front",
+            "files": {
+              "White": "merch/2026-10-07-apparel-4/a-ok-off-by-one-tee-print-clean.png",
+              "Black": "merch/2026-10-07-apparel-4/a-ok-off-by-one-tee-print-light-ink-clean.png"
+            }
+          },
+          "priceRange": {
+            "minVariantPrice": {
+              "amount": "30.0",
+              "currencyCode": "USD"
+            },
+            "maxVariantPrice": {
+              "amount": "30.0",
+              "currencyCode": "USD"
+            }
+          },
+          "compareAtPriceRange": {
+            "minVariantPrice": {
+              "amount": "0.0",
+              "currencyCode": "USD"
+            },
+            "maxVariantPrice": {
+              "amount": "0.0",
+              "currencyCode": "USD"
+            }
+          },
+          "images": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000001201",
+                  "url": "/images/products/a-ok-off-by-one-tee-white.webp",
+                  "altText": "Drawn mockup of the White A-OK Off By One Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000001202",
+                  "url": "/images/products/a-ok-off-by-one-tee-black.webp",
+                  "altText": "Drawn mockup of the Black A-OK Off By One Tee, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000001203",
+                  "url": "/images/products/a-ok-off-by-one-tee-white-print-close-up.webp",
+                  "altText": "Drawn mockup of the White A-OK Off By One Tee's print up close, not a photo: the bare-headed first ape over OFF BY ONE, then apes in A-OK caps",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000001204",
+                  "url": "/images/products/a-ok-off-by-one-tee-black-print-close-up.webp",
+                  "altText": "Drawn mockup of the Black A-OK Off By One Tee's print up close, not a photo: the bare-headed first ape over OFF BY ONE, then apes in A-OK caps",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000001205",
+                  "url": "/images/products/a-ok-off-by-one-tee-black-chest.webp",
+                  "altText": "Drawn mockup of the Black A-OK Off By One Tee's print, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black",
+                  "presentation": "opens-page"
+                }
+              }
+            ]
+          },
+          "variants": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000012001",
+                  "title": "White / XS",
+                  "sku": "printful-9526",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": false,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000012002",
+                  "title": "White / S",
+                  "sku": "printful-4011",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000012003",
+                  "title": "White / M",
+                  "sku": "printful-4012",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000012004",
+                  "title": "White / L",
+                  "sku": "printful-4013",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000012005",
+                  "title": "White / XL",
+                  "sku": "printful-4014",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000012006",
+                  "title": "White / 2XL",
+                  "sku": "printful-4015",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "White"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000012007",
+                  "title": "Black / XS",
+                  "sku": "printful-9527",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XS"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000012008",
+                  "title": "Black / S",
+                  "sku": "printful-4016",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "S"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000012009",
+                  "title": "Black / M",
+                  "sku": "printful-4017",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "M"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000012010",
+                  "title": "Black / L",
+                  "sku": "printful-4018",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "L"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000012011",
+                  "title": "Black / XL",
+                  "sku": "printful-4019",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "XL"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000012012",
+                  "title": "Black / 2XL",
+                  "sku": "printful-4020",
+                  "price": {
+                    "amount": "30.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    },
+                    {
+                      "name": "Size",
+                      "value": "2XL"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "options": [
+            {
+              "id": "gid://a-ok/ProductOption/89400000012001",
+              "name": "Color",
+              "values": [
+                "White",
+                "Black"
+              ]
+            },
+            {
+              "id": "gid://a-ok/ProductOption/89400000012002",
+              "name": "Size",
+              "values": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "2XL"
+              ]
+            }
+          ],
+          "collections": {
+            "edges": []
+          },
+          "onlineStoreUrl": "",
+          "availableForSale": true,
+          "createdAt": "2026-12-21T01:04:00.000Z",
+          "updatedAt": "2026-12-21T01:04:00.000Z",
+          "publishedAt": "2026-12-21T01:05:00.000Z"
         }
       }
     ]

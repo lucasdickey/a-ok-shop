@@ -13,6 +13,9 @@ The Apes on Keys operator points a telescope across a sky of embeddings, and the
 
 ## Photos
 
+![Yellow A-OK Similarity Search Tee, on its own](https://a-ok.ai/images/products/a-ok-similarity-search-tee-yellow-alone.webp) (Yellow)
+![Black A-OK Similarity Search Tee, on its own](https://a-ok.ai/images/products/a-ok-similarity-search-tee-black-alone.webp) (Black)
+![White A-OK Similarity Search Tee, on its own](https://a-ok.ai/images/products/a-ok-similarity-search-tee-white-alone.webp) (White)
 ![Yellow A-OK Similarity Search Tee, worn by a model](https://a-ok.ai/images/products/a-ok-similarity-search-tee-yellow.webp) (Yellow)
 ![Black A-OK Similarity Search Tee, worn by a model](https://a-ok.ai/images/products/a-ok-similarity-search-tee-black.webp) (Black)
 ![White A-OK Similarity Search Tee, worn by a model](https://a-ok.ai/images/products/a-ok-similarity-search-tee-white.webp) (White)

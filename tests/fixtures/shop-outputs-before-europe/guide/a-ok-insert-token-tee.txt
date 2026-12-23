@@ -6,12 +6,17 @@
 - Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
 - Blue comes in S, M, L, XL, 2XL only (XS not available in Blue right now)
 - Web page: https://a-ok.ai/products/a-ok-insert-token-tee
-- Ships to: the US and Canada, in every color
+- Ships to: the US and Canada, in every color, except that size XS ships to Canada in Black only
 
 A pixel-art A-OK ape stands under the words INSERT TOKEN, like a character waiting on an arcade continue screen. Arcades and language models both charge by the token, and this one is waiting on your budget. Printed on the Bella + Canvas 3001, a regular-fit unisex tee, in Red, Blue, Green, Black and Navy.
 
 ## Photos
 
+![Red A-OK Insert Token Tee, on its own](https://a-ok.ai/images/products/a-ok-insert-token-tee-red-alone.webp) (Red)
+![Blue A-OK Insert Token Tee, on its own](https://a-ok.ai/images/products/a-ok-insert-token-tee-blue-alone.webp) (Blue)
+![Green A-OK Insert Token Tee, on its own](https://a-ok.ai/images/products/a-ok-insert-token-tee-green-alone.webp) (Green)
+![Black A-OK Insert Token Tee, on its own](https://a-ok.ai/images/products/a-ok-insert-token-tee-black-alone.webp) (Black)
+![Navy A-OK Insert Token Tee, on its own](https://a-ok.ai/images/products/a-ok-insert-token-tee-navy-alone.webp) (Navy)
 ![Red A-OK Insert Token Tee, worn by a model](https://a-ok.ai/images/products/a-ok-insert-token-tee-red.webp) (Red)
 ![Blue A-OK Insert Token Tee, worn by a model](https://a-ok.ai/images/products/a-ok-insert-token-tee-blue.webp) (Blue)
 ![Green A-OK Insert Token Tee, worn by a model](https://a-ok.ai/images/products/a-ok-insert-token-tee-green.webp) (Green)

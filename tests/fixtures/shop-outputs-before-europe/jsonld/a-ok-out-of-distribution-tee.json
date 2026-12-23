@@ -2,9 +2,13 @@
   "@context": "https://schema.org",
   "@type": "ProductGroup",
   "name": "A-OK Out of Distribution Tee",
-  "description": "The ape as a chunky 8-bit sprite, one step past the edge of the level and out over the unrendered grid. No printed words. A Bella + Canvas 3001 tee in Red, Yellow, Black and White.",
+  "description": "The ape as a chunky 8-bit sprite, one step past the edge of the level and out over the unrendered grid. No printed words beyond his cap and hoodie. A Bella + Canvas 3001 tee in Red, Yellow, Black and White.",
   "url": "https://a-ok.ai/products/a-ok-out-of-distribution-tee",
   "image": [
+    "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-red-alone.webp",
+    "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-yellow-alone.webp",
+    "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-black-alone.webp",
+    "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-white-alone.webp",
     "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-red.webp",
     "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-yellow.webp",
     "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-black.webp",
@@ -26,6 +30,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (Red, XS)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-red-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-red.webp"
       ],
       "color": "Red",
@@ -173,6 +178,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (Red, S)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-red-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-red.webp"
       ],
       "color": "Red",
@@ -320,6 +326,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (Red, M)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-red-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-red.webp"
       ],
       "color": "Red",
@@ -467,6 +474,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (Red, L)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-red-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-red.webp"
       ],
       "color": "Red",
@@ -614,6 +622,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (Red, XL)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-red-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-red.webp"
       ],
       "color": "Red",
@@ -761,6 +770,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (Red, 2XL)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-red-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-red.webp"
       ],
       "color": "Red",
@@ -908,6 +918,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (Yellow, S)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-yellow-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-yellow.webp"
       ],
       "color": "Yellow",
@@ -1055,6 +1066,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (Yellow, M)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-yellow-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-yellow.webp"
       ],
       "color": "Yellow",
@@ -1202,6 +1214,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (Yellow, L)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-yellow-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-yellow.webp"
       ],
       "color": "Yellow",
@@ -1349,6 +1362,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (Yellow, XL)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-yellow-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-yellow.webp"
       ],
       "color": "Yellow",
@@ -1496,6 +1510,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (Yellow, 2XL)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-yellow-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-yellow.webp"
       ],
       "color": "Yellow",
@@ -1643,6 +1658,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (Black, XS)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-black-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-black.webp"
       ],
       "color": "Black",
@@ -1790,6 +1806,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (Black, S)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-black-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-black.webp"
       ],
       "color": "Black",
@@ -1937,6 +1954,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (Black, M)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-black-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-black.webp"
       ],
       "color": "Black",
@@ -2084,6 +2102,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (Black, L)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-black-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-black.webp"
       ],
       "color": "Black",
@@ -2231,6 +2250,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (Black, XL)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-black-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-black.webp"
       ],
       "color": "Black",
@@ -2378,6 +2398,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (Black, 2XL)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-black-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-black.webp"
       ],
       "color": "Black",
@@ -2525,6 +2546,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (White, S)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-white-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-white.webp"
       ],
       "color": "White",
@@ -2672,6 +2694,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (White, M)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-white-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-white.webp"
       ],
       "color": "White",
@@ -2819,6 +2842,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (White, L)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-white-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-white.webp"
       ],
       "color": "White",
@@ -2966,6 +2990,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (White, XL)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-white-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-white.webp"
       ],
       "color": "White",
@@ -3113,6 +3138,7 @@
       "inProductGroupWithID": "8940000000017",
       "name": "A-OK Out of Distribution Tee (White, 2XL)",
       "image": [
+        "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-white-alone.webp",
         "https://a-ok.ai/images/products/a-ok-out-of-distribution-tee-white.webp"
       ],
       "color": "White",

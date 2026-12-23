@@ -7,12 +7,16 @@
 - Yellow comes in S, M, L, XL, 2XL only (XS not available in Yellow right now)
 - White comes in S, M, L, XL, 2XL only (XS not available in White right now)
 - Web page: https://a-ok.ai/products/a-ok-inpainting-tee
-- Ships to: the US and Canada, in every color
+- Ships to: the US and Canada, in every color, except that size XS ships to Canada in Black only
 
 Somebody tore his street poster, so the ape picked up a brush and painted his own missing shoulder back in: a confident best guess, the way an image model fills a hole. Torn-poster graphic, about 11 inches wide, on a Bella + Canvas 3001 tee.
 
 ## Photos
 
+![Red A-OK Inpainting Tee, on its own](https://a-ok.ai/images/products/a-ok-inpainting-tee-red-alone.webp) (Red)
+![Yellow A-OK Inpainting Tee, on its own](https://a-ok.ai/images/products/a-ok-inpainting-tee-yellow-alone.webp) (Yellow)
+![Black A-OK Inpainting Tee, on its own](https://a-ok.ai/images/products/a-ok-inpainting-tee-black-alone.webp) (Black)
+![White A-OK Inpainting Tee, on its own](https://a-ok.ai/images/products/a-ok-inpainting-tee-white-alone.webp) (White)
 ![Red A-OK Inpainting Tee, worn by a model](https://a-ok.ai/images/products/a-ok-inpainting-tee-red.webp) (Red)
 ![Yellow A-OK Inpainting Tee, worn by a model](https://a-ok.ai/images/products/a-ok-inpainting-tee-yellow.webp) (Yellow)
 ![Black A-OK Inpainting Tee, worn by a model](https://a-ok.ai/images/products/a-ok-inpainting-tee-black.webp) (Black)

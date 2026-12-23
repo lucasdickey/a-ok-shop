@@ -19,9 +19,10 @@ import {
   type ShippingCountry,
 } from "@/app/lib/shipping";
 import { standardShippingCents } from "@/app/lib/free-shipping";
-import { cartShippingCountries, isUsOnly, usOnlyLineName, usOnlyNote } from "@/app/lib/us-only";
+import { cartShippingCountries, isUsOnly, usOnlyItem, usOnlyNote, type UsOnlyItem } from "@/app/lib/us-only";
 import { EXPRESS_BUSINESS_DAYS, checkoutDeliveryNote, expressFor, expressLongestBusinessDays } from "@/app/lib/delivery-time";
 import { checkoutPlacingDays } from "@/app/lib/placing-days";
+import { isMonthlyDealVariant } from "@/app/lib/monthly-deal";
 import { europeNote, europeShippingCents, shipsToEurope, type EuropeCountry } from "@/app/lib/europe";
 import { getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
 import { errorForLog } from "@/app/lib/log-safe";
@@ -55,7 +56,22 @@ import { setKindOf } from "@/app/lib/sets-server";
 const MAX_QUANTITY_PER_ITEM = 20;
 /** Stripe's own "keep me updated" box; Stripe decides where it shows (see `collectPromotionsConsent`). */
 const PROMOTIONS_CONSENT: Stripe.Checkout.SessionCreateParams.ConsentCollection = { promotions: "auto" };
+
+/**
+ * When Stripe last refused that box, for each Stripe client. Until an hour has passed, checkouts open
+ * without asking for it, which saves a call each. Then one asks again, so the box shows up by itself,
+ * with no change here, once the account may use it (its terms are at dashboard.stripe.com/settings/checkout).
+ */
+const promotionsRefusedAt = new WeakMap<Stripe, number>();
+const ASK_AGAIN_AFTER_MS = 60 * 60 * 1000;
 export { SHIPPING_COUNTRIES };
+
+/**
+ * Why the store's and the AI agents' checkouts refuse the hoodie deal (app/lib/monthly-deal.ts), and where it is sold.
+ * A shopper reads it only in a tab left open since before the cart sent the deal to its own checkout.
+ */
+export const DEAL_ELSEWHERE_NOTE =
+  "The hoodie deal is sold only through the Checkout button in the cart on a-ok.ai. If you just pressed it, reload the page and try again.";
 
 export type CartItemInput = {
   variantId: string;
@@ -244,8 +260,8 @@ export type PricedCart = {
    * (us-only.ts), or the one European country it was priced for.
    */
   shippingCountries: ShippingCountry[] | [EuropeCountry];
-  /** "Product in Color" for each line that ships to the US only. */
-  usOnlyItems: string[];
+  /** Each line that ships to the US only, named "Product in Color" (us-only.ts). */
+  usOnlyItems: UsOnlyItem[];
   /** Items priced as part of a set (app/lib/sets.ts), and what that took off the subtotal, in cents. */
   setItems: number;
   setSavingCents: number;
@@ -314,7 +330,7 @@ export function priceStoreCart(
   let subtotalCents = 0;
   // Where each line can ship comes from the product and color resolved here, never from the client.
   const shipping: Array<{ handle: string; color?: string; size?: string; title: string }> = [];
-  const usOnlyItems: string[] = [];
+  const usOnlyItems: UsOnlyItem[] = [];
   const resolvedLines: Array<Resolved & { unitAmount: number; quantity: number }> = [];
   // Each line's garment type and count, for the express price.
   const pieces: Array<{ productType?: string; quantity: number }> = [];
@@ -327,6 +343,8 @@ export function priceStoreCart(
     const resolved = resolveVariant(products, item);
     if (resolved && "error" in resolved) return { error: resolved.error };
     if (!resolved) {
+      // Only the cart's Checkout button sells the hoodie deal, at the deal's own checkout.
+      if (isMonthlyDealVariant(item.variantId)) return { error: DEAL_ELSEWHERE_NOTE };
       // Taken off sale (archived, like the all-over prints): name it from the server's record, so the shopper knows what to remove.
       const retired = findCatalogVariant(item.variantId)?.product;
       if (retired?.archived) return { error: `${retired.title} is no longer available. Remove it from your cart.` };
@@ -362,7 +380,7 @@ export function priceStoreCart(
       shipping.push({ handle: product.handle, color: variantColor, size, title: product.title });
       pieces.push({ productType: product.productType, quantity });
       if (isUsOnly(product.handle, variantColor, size)) {
-        usOnlyItems.push(usOnlyLineName(product.title, product.handle, variantColor, size));
+        usOnlyItems.push(usOnlyItem(product.title, product.handle, variantColor, size));
       }
     }
 
@@ -407,7 +425,7 @@ export function priceStoreCart(
     const { handle, color, title } = line.shipping;
     shipping.push({ handle, color, title });
     pieces.push({ productType: products.find((product) => product.handle === handle)?.productType, quantity: line.quantity });
-    if (isUsOnly(handle, color)) usOnlyItems.push(color ? `${title} in ${color}` : title);
+    if (isUsOnly(handle, color)) usOnlyItems.push(usOnlyItem(title, handle, color));
   }
 
   if (lineItems.length === 0) return { error: "No items in cart" };
@@ -465,7 +483,7 @@ export function priceStoreCart(
     subtotalCents,
     shippingCents,
     shippingCountries,
-    usOnlyItems: Array.from(new Set(usOnlyItems)),
+    usOnlyItems,
     setItems,
     setSavingCents,
     express,
@@ -491,7 +509,7 @@ export type CheckoutQuote = {
   }>;
   subtotal_cents: number;
   shipping_cents: number;
-  /** Subtotal plus shipping. Tax and any promotion code are applied on Stripe's page. */
+  /** Subtotal plus shipping. Any tax and promotion code are applied on Stripe's page. */
   total_before_tax_cents: number;
   /** Where this cart can ship. The US only when it holds a color we can't get to Canada within two weeks. */
   shipping_countries: string[];
@@ -534,7 +552,7 @@ export function quoteStoreCheckout(
     shipping_cents: priced.shippingCents,
     total_before_tax_cents: priced.subtotalCents + priced.shippingCents,
     shipping_countries: [...priced.shippingCountries],
-    ...(priced.usOnlyItems.length > 0 ? { us_only_items: priced.usOnlyItems } : {}),
+    ...(priced.usOnlyItems.length > 0 ? { us_only_items: Array.from(new Set(priced.usOnlyItems.map((item) => item.name))) } : {}),
     ...(priced.setSavingCents > 0 ? { set_saving_cents: priced.setSavingCents } : {}),
     visitor_country: options.country,
     ships_to_visitor_country: shipsTo(options.country, priced.shippingCountries),
@@ -744,7 +762,8 @@ export async function createStoreCheckoutSession(
 
   // The shop's name, badge and colours on Stripe's page, added after the fingerprint so how the page
   // looks doesn't change which open checkout a cart reuses. Opens without them if Stripe refuses them.
-  if (consentParams) {
+  const refusedAt = promotionsRefusedAt.get(stripe);
+  if (consentParams && (refusedAt === undefined || Date.now() - refusedAt >= ASK_AGAIN_AFTER_MS)) {
     try {
       const session = await createBrandedCheckoutSession(
         stripe,
@@ -756,6 +775,7 @@ export async function createStoreCheckoutSession(
     } catch (error) {
       // If Stripe won't offer the box on this account, sell without it rather than fail checkout.
       if (!isConsentParamError(error)) throw error;
+      promotionsRefusedAt.set(stripe, Date.now());
       console.error("Checkout: Stripe refused the marketing consent box; continuing without it:", errorForLog(error));
     }
   }

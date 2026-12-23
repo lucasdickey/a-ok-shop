@@ -4,6 +4,8 @@
  * Consent rules this code keeps:
  * - Nobody is added without ticking an unticked box (the site's form), or Stripe Checkout's own
  *   "keep me updated" box. Past buyers are not added.
+ * - Someone who unsubscribed stays off, whatever is typed into the form or ticked at checkout. Only the button
+ *   beside the same words on their own unsubscribe link's page puts them back (app/api/newsletter/resubscribe).
  * - Each sign-up stores the exact words the person agreed to, when, and on which page.
  * - Every marketing email must carry unsubscribeUrl() and listUnsubscribeHeaders() (newsletter-unsubscribe.ts).
  *
@@ -12,10 +14,10 @@
  */
 
 /** Where a sign-up came from. Stored with the consent and sent to PostHog. */
-export const SIGNUP_SOURCES = ["footer", "checkout_success", "wallpapers", "press", "stripe_checkout"] as const;
+export const SIGNUP_SOURCES = ["footer", "checkout_success", "wallpapers", "press", "stripe_checkout", "unsubscribe_page"] as const;
 export type SignupSource = (typeof SIGNUP_SOURCES)[number];
-/** The sources the site's own form sends. Stripe's box is recorded by the Stripe webhook, never by the form. */
-export type SiteSignupSource = Exclude<SignupSource, "stripe_checkout">;
+/** The sources the site's own form sends. The Stripe webhook and the unsubscribe page record the other two. */
+export type SiteSignupSource = Exclude<SignupSource, "stripe_checkout" | "unsubscribe_page">;
 
 /**
  * The pages with free downloads (the wallpapers, and the press page's photos) show the form beside them,
@@ -46,6 +48,18 @@ export const CONSENT_TEXT =
   "Email me new A-OK designs and the occasional offer. I can unsubscribe at any time.";
 export const CONSENT_VERSION = "site-2026-12-08";
 
+/** The button on the unsubscribe page that puts someone back on the list. */
+export const RETURN_BUTTON = "Put me back on the list";
+
+/**
+ * What the form says after every sign-up. The same words for every address, and true for each: the form must
+ * not tell a stranger that an address has unsubscribed, nor tell someone who has that they're back.
+ */
+export const SIGNUP_DONE_TITLE = "Sign-up received.";
+export const SIGNUP_DONE_TEXT =
+  "New here? You're on the list for new designs and the odd discount code. " +
+  `Unsubscribed before? Open the unsubscribe link in any list email and press “${RETURN_BUTTON}”.`;
+
 /**
  * Stripe's own label for its box (docs.stripe.com/payments/checkout/compliant-promotional-emails).
  * Stripe decides whether the box starts ticked, so these records can't show the buyer ticked it themself;
@@ -69,6 +83,11 @@ export function normalizeEmail(raw: unknown): string | null {
 
 export function isSignupSource(value: unknown): value is SignupSource {
   return typeof value === "string" && (SIGNUP_SOURCES as readonly string[]).includes(value);
+}
+
+/** True only for a source the site's own form may send. */
+export function isSiteSignupSource(value: unknown): value is SiteSignupSource {
+  return isSignupSource(value) && value !== "stripe_checkout" && value !== "unsubscribe_page";
 }
 
 /** A page path to store with the consent: same-site paths only, no query string. */

@@ -6,15 +6,15 @@
 - Sizes: XS, S, M, L, XL, 2XL (printed to order; the Variants table below shows which sizes each color comes in)
 - White comes in S, M, L, XL, 2XL only (XS not available in White right now)
 - Web page: https://a-ok.ai/products/hallucination-club-inference-error-edition
-- Ships to: the US and Canada, in every color
+- Ships to: the US and Canada, in every color, except that size XS ships to the US only
 
 You prompt. It answers. You double-check. It hallucinates. Welcome to the Hallucination Club: where apes wear headphones, models drift off-script, and the only thing more unpredictable than token generation is your own confidence score. This tee features a stunned A-OK ape mid-inference—frozen in the precise moment it realizes: “Oh no. That wasn’t in the training data.” Draped in a hoodie, lips parted in latent surprise, the A-OK ape captures the universal expression of every developer, researcher, and chatbot user who’s ever watched a model spin a confident fiction with perfect syntax and zero factual grounding—with near infinite "citations". Perfect for: Prompt engineers in denial, Founders who pushed to prod too early, Agents caught in the act, Humans caught believing them. Error-prone. Token-hungry. Unreasonably confident. Certified A-OK.
 
 ## Photos
 
-![Green Hallucination Club v0.0 — Inference Error Edition tee, front](https://a-ok.ai/images/products/hallucination-club-inference-error-edition-0.png) (Green)
-![Red Hallucination Club v0.0 — Inference Error Edition tee, front](https://a-ok.ai/images/products/hallucination-club-inference-error-edition-1.png) (Red)
-![White Hallucination Club v0.0 — Inference Error Edition tee, front](https://a-ok.ai/images/products/hallucination-club-inference-error-edition-white-front.webp) (White)
+![Green Hallucination Club v0.0 — Inference Error Edition tee, on its own](https://a-ok.ai/images/products/hallucination-club-inference-error-edition-green-alone.webp) (Green)
+![Red Hallucination Club v0.0 — Inference Error Edition tee, on its own](https://a-ok.ai/images/products/hallucination-club-inference-error-edition-red-alone.webp) (Red)
+![White Hallucination Club v0.0 — Inference Error Edition tee, on its own](https://a-ok.ai/images/products/hallucination-club-inference-error-edition-white-alone.webp) (White)
 ![Hallucination Club v0.0 — Inference Error Edition tee artwork: the A-OK ape in an Apes on Keys hoodie above HALLUCINATION CLUB](https://a-ok.ai/images/products/hallucination-club-inference-error-edition-3.png)
 
 ## How to buy

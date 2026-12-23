@@ -123,8 +123,10 @@ test("a paid order answers with its items, sizes, colours and amounts, and nothi
       amountSubtotal: 10000,
       amountShipping: 999,
       amountTax: 0,
+      amountDiscount: 0,
       amountTotal: 10999,
       shipsTo: ["US"],
+      express: false,
       // The monthly deal is always placed by hand (app/lib/placing-days.ts).
       placingDays: 2,
       // Nothing in it is a download (app/lib/downloads.ts).
@@ -134,7 +136,7 @@ test("a paid order answers with its items, sizes, colours and amounts, and nothi
   });
   assertNothingPrivate(answer.body);
   // The refund check reads the payment and its charge in the same call as the session.
-  assert.deepEqual(stripe.expands[0], ["payment_intent.latest_charge"]);
+  assert.deepEqual(stripe.expands[0], ["payment_intent.latest_charge", "shipping_cost.shipping_rate"]);
 });
 
 test("an unpaid, unfinished, refunded, cancelled or missing order gets the same not found", async () => {
@@ -244,6 +246,17 @@ test("the thank-you page shows no email, name or address, and sends the referenc
   // The privacy work on the thank-you pages stays: the gift card link is checked, the console gets no order details.
   assert.match(page, /isOrderRef\(sessionId\) &&/);
   assert.doesNotMatch(page, /console\.(log|error)\([^)]*(session|data)/i);
+});
+
+test("the thank-you page shows what a code took off, between the subtotal and the total it leads to", async () => {
+  const total_details = { amount_shipping: 0, amount_tax: 0, amount_discount: 2500 };
+  const session = paidSession({ amount_subtotal: 10000, amount_total: 7500, total_details });
+  const order = await loadOrderSummary(fakeStripe(session), SESSION_ID);
+  assert.ok(order);
+  assert.equal(order.amountDiscount, 2500);
+  assert.equal(order.amountSubtotal - order.amountDiscount + order.amountShipping + order.amountTax, order.amountTotal);
+  const page = read("app/monthly-deals/success/page.tsx");
+  assert.match(page, /<span>Subtotal:<\/span>[\s\S]*sessionData\.amountDiscount > 0 && \([\s\S]*−\{money\(sessionData\.amountDiscount\)\}[\s\S]*TOTAL PAID:/);
 });
 
 test("the answer names the countries the order's checkout offered, so a US-only order reads no Canada time", async () => {

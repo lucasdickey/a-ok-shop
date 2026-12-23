@@ -3,6 +3,7 @@ import MoreByTopic from "@/app/components/MoreByTopic";
 import ChristmasOrderBy from "@/app/components/ChristmasOrderBy";
 import ChristmasLateNote from "@/app/gift-guide/ChristmasLateNote";
 import GiftPickCard from "@/app/gift-guide/GiftPickCard";
+import { canadaSizesSentence } from "@/app/lib/agent-docs";
 import { toCardProduct } from "@/app/lib/card-product";
 import {
   DATA_SCIENTISTS_DESCRIPTION,
@@ -111,7 +112,8 @@ export default function DataScientistsPage() {
               We ship to {SHIPPING_REGION}.{" "}
               {openEuropeCountries().length === 0
                 ? "Any piece or color that ships to US addresses only is marked above."
-                : "Any piece or color that doesn't ship to Canada is marked above."}{" "}
+                : "Any piece or color that doesn't ship to Canada is marked above."}
+              {canadaSizesSentence()}{" "}
               Shipping is free from {formatCents(FREE_SHIPPING_THRESHOLD_CENTS)}, and a flat{" "}
               {formatCents(FLAT_SHIPPING_CENTS)} below that.{europeAlsoLines() ? ` ${europeAlsoLines()}` : ""}
             </li>

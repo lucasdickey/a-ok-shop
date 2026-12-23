@@ -4,8 +4,10 @@ import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { giftCardPath, isOrderRef } from "@/app/lib/gift-card-link";
+import { useCart } from "@/app/components/cart/CartProvider";
 import OrderPicks from "@/app/components/OrderPicks";
 import { deliveryTime } from "@/app/lib/delivery-time";
+import { SHIPPED_EMAIL_STEP, firstOpening, receiptEmailStep } from "@/app/lib/order-receipt";
 import type { ShippingCountry } from "@/app/lib/shipping";
 import { forgetLastingSourceTag } from "@/app/lib/source-tag";
 import { SITE_CONTACT_EMAIL } from "@/app/lib/site-jsonld";
@@ -17,6 +19,7 @@ type OrderSummary = {
   amountSubtotal: number;
   amountShipping: number;
   amountTax: number;
+  amountDiscount: number;
   amountTotal: number;
   // Where this order's checkout let it ship: the US only for the deal hoodie (app/lib/us-only.ts).
   shipsTo: ShippingCountry[];
@@ -29,16 +32,20 @@ const money = (amount: number) => `$${(amount / 100).toFixed(2)}`;
 function MonthlyDealsSuccessContent() {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id");
+  const { clearCart } = useCart();
   const [sessionData, setSessionData] = useState<OrderSummary | null>(null);
   const [tooManyLookups, setTooManyLookups] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (sessionId) {
-      // Clear the cart after successful checkout
-      localStorage.removeItem('cart');
-      // The post or ad that brought this order has its credit; a later order on this device starts afresh.
-      forgetLastingSourceTag();
+      const order = sessionId.slice(-12);
+      if (firstOpening(order, () => window.localStorage)) {
+        // As the shop's thank-you page does: the deal's checkout charges for everything it was sent.
+        clearCart(order);
+        // The post or ad that brought this order has its credit; a later order on this device starts afresh.
+        forgetLastingSourceTag();
+      }
       // The order's summary. The reference goes in the body, so it stays out of request logs.
       fetch("/api/monthly-deals/checkout-session", {
         method: "POST",
@@ -57,7 +64,7 @@ function MonthlyDealsSuccessContent() {
     } else {
       setLoading(false);
     }
-  }, [sessionId]);
+  }, [sessionId, clearCart]);
 
   if (loading) {
     return (
@@ -96,7 +103,7 @@ function MonthlyDealsSuccessContent() {
             We couldn&apos;t find your order. If you just completed a purchase, please check your email for confirmation.
           </p>
           <Link href="/monthly-deals" className="btn btn-primary">
-            Return to Monthly Deals
+            Back to the hoodie deal
           </Link>
         </div>
       </div>
@@ -153,6 +160,12 @@ function MonthlyDealsSuccessContent() {
               <span>Subtotal:</span>
               <span>{money(sessionData.amountSubtotal)}</span>
             </div>
+            {sessionData.amountDiscount > 0 && (
+              <div className="flex justify-between">
+                <span>Discount:</span>
+                <span>−{money(sessionData.amountDiscount)}</span>
+              </div>
+            )}
             {sessionData.amountShipping > 0 && (
               <div className="flex justify-between">
                 <span>Shipping:</span>
@@ -178,9 +191,9 @@ function MonthlyDealsSuccessContent() {
           <h3 className="font-bebas-neue text-lg mb-3 text-yellow-800">WHAT&apos;S NEXT?</h3>
           <div className="text-left space-y-2 text-yellow-700">
             <p>✓ Your order has been confirmed and payment processed</p>
-            <p>✓ You&apos;ll receive an email confirmation shortly</p>
-            <p>✓ Your item is made to order. {deliveryTime(sessionData.placingDays, sessionData.shipsTo)}</p>
-            <p>✓ You&apos;ll receive tracking information once shipped</p>
+            {receiptEmailStep(sessionData.amountTotal) && <p>→ {receiptEmailStep(sessionData.amountTotal)}</p>}
+            <p>→ Your item is made to order. {deliveryTime(sessionData.placingDays, sessionData.shipsTo)}</p>
+            <p>→ {SHIPPED_EMAIL_STEP}</p>
           </div>
         </div>
 
@@ -200,7 +213,7 @@ function MonthlyDealsSuccessContent() {
         {/* Action Buttons */}
         <div className="space-y-4">
           <Link href="/monthly-deals" className="btn btn-primary inline-block">
-            Shop More Monthly Deals
+            Back to the hoodie deal
           </Link>
           <div>
             <Link href="/" className="text-gray-600 hover:text-gray-800 underline">

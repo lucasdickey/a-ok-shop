@@ -4,7 +4,10 @@ import type Stripe from "stripe";
 import {
   describeFulfilment,
   listAllLineItems,
+  missingOwnerEmailSettings,
   ownerAlertEmail,
+  ownerEmailLine,
+  ownerEmailRecipients,
   printfulFollowUp,
   printfulGaveUpEmail,
   tellsOwnerToPlaceByHand,
@@ -192,7 +195,7 @@ describe("after a hand-off whose email never went out", () => {
   it("doesn't say an email already went out, and keeps the line to search Printful first", async () => {
     const order = toOrder(session, await listAllLineItems(fakeStripe(1), session.id));
     const { headline, lines } = describeFulfilment(handedOff, retryUntil, now);
-    assert.equal(headline, "place it by hand");
+    assert.equal(headline, "place it by hand, unless you already have");
     const printfulSection = lines.join("\n");
     assert.doesNotMatch(printfulSection, /email|already told|left this order to you/i);
     assert.match(printfulSection, /First search Printful for reference cs_0123456789abcdef0123456789abc, in case an earlier attempt got through\./);
@@ -247,5 +250,37 @@ describe("which alerts hand the order to the owner", () => {
 
   it("says why Printful is off without Redis", () => {
     assert.match(describeFulfilment(off, retryUntil, before).lines.join(" "), /Automatic Printful orders are off: REDIS_URL isn't set/);
+  });
+});
+
+describe("the owner's order email settings, as the webhook and the build log read them", () => {
+  const SET = { RESEND_API_KEY: "re_test", ORDER_NOTIFICATION_EMAIL: "owner@example.com" };
+
+  it("reads one address or several split by commas, skipping blanks", () => {
+    assert.deepEqual(ownerEmailRecipients({ ORDER_NOTIFICATION_EMAIL: " a@example.com , ,b@example.com " }), [
+      "a@example.com",
+      "b@example.com",
+    ]);
+    assert.deepEqual(ownerEmailRecipients({}), []);
+  });
+
+  it("names nothing when both settings are set", () => {
+    assert.deepEqual(missingOwnerEmailSettings(SET), []);
+    assert.match(ownerEmailLine(SET), /^Owner order emails \(RESEND_API_KEY, ORDER_NOTIFICATION_EMAIL\): set/);
+  });
+
+  it("names each missing setting, counting blanks and an address list with no address as missing", () => {
+    assert.deepEqual(missingOwnerEmailSettings({}), ["RESEND_API_KEY", "ORDER_NOTIFICATION_EMAIL"]);
+    assert.deepEqual(missingOwnerEmailSettings({ ...SET, RESEND_API_KEY: "  " }), ["RESEND_API_KEY"]);
+    assert.deepEqual(missingOwnerEmailSettings({ ...SET, ORDER_NOTIFICATION_EMAIL: " , " }), ["ORDER_NOTIFICATION_EMAIL"]);
+    assert.match(ownerEmailLine({ RESEND_API_KEY: "re_test" }), /^Owner order emails: off, missing ORDER_NOTIFICATION_EMAIL\./);
+  });
+
+  it("never prints a setting's value", () => {
+    const secret = { RESEND_API_KEY: "re_secret_value_123", ORDER_NOTIFICATION_EMAIL: "private@example.com" };
+    for (const env of [secret, { RESEND_API_KEY: secret.RESEND_API_KEY }, { ORDER_NOTIFICATION_EMAIL: secret.ORDER_NOTIFICATION_EMAIL }]) {
+      const line = ownerEmailLine(env);
+      assert.ok(!line.includes(secret.RESEND_API_KEY) && !line.includes(secret.ORDER_NOTIFICATION_EMAIL), line);
+    }
   });
 });

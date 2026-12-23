@@ -52,27 +52,50 @@ export function pressPhotoLabel(product: SimpleProduct, index: number): string {
 /** How the page says a photo is AI-made. */
 export const AI_MADE_WORDS = "made by an image model";
 
+/** A made-up person wears it: the design tool's model photos, which the catalog describes this way (all-over prints: "… on a model"). */
+const ON_AI_PERSON = /, (worn by a model|[^,]* on a model)$/;
+
+/** The garment on its own, with no person: made with AI, the print laid on it. The words may be followed by what the print shows. */
+const ON_ITS_OWN = /, on its own(:|$)/;
+
 /**
- * Whether an image model made this photo. The design tool's model photos are the shop's AI-made photos, and the
- * catalog describes each as "<colour> <title>, worn by a model" (all-over prints: "… on a model"). The same photos
- * carry IPTC's mark for AI-made pictures in their files, which tests/press.test.ts checks this against.
+ * Whether an image model made this photo, read from the catalog's own description of it: a made-up person wearing the
+ * garment, or the garment on its own. The same photos carry IPTC's mark for AI-made pictures in their files, which
+ * tests/press.test.ts checks this against.
  */
 export function isAiMadePhoto(photo: { altText?: string | null }): boolean {
-  return /, (worn by a model|[^,]* on a model)$/.test(photo.altText ?? "");
+  return ON_AI_PERSON.test(photo.altText ?? "") || ON_ITS_OWN.test(photo.altText ?? "");
 }
 
-/** The note under a shirt's full-size photo links saying which are AI-made, or null when none is. */
+/**
+ * What a product page says under a photo an image model made, or null for any other. Not "made by an image model"
+ * there: right after the caption's "worn by a model", readers stopped at the second "model". Only a picture with a
+ * person in it says the person isn't real.
+ */
+export function aiPhotoCaption(photo: { altText?: string | null }): string | null {
+  if (!isAiMadePhoto(photo)) return null;
+  return ON_AI_PERSON.test(photo.altText ?? "") ? "AI-made picture. The person isn't real." : "AI-made picture.";
+}
+
+/** "2", "1 and 4" or "1, 3 and 4". */
+const inWords = (numbers: number[]) => (numbers.length < 2 ? numbers.join() : `${numbers.slice(0, -1).join(", ")} and ${numbers[numbers.length - 1]}`);
+
+/**
+ * The note under a shirt's full-size photo links saying which are AI-made, and in which of those the person isn't
+ * real, or null when none is AI-made.
+ */
 export function pressAiPhotoNote(product: SimpleProduct): string | null {
   const edges = product.images.edges;
-  const numbers = edges.flatMap(({ node }, i) => (isAiMadePhoto(node) ? [i + 1] : []));
-  if (numbers.length === 0) return null;
-  const person = "The person in them is not real.";
-  if (numbers.length === edges.length) {
-    return edges.length === 1 ? `This photo is ${AI_MADE_WORDS}. The person in it is not real.` : `All ${AI_MADE_WORDS}. ${person}`;
-  }
-  if (numbers.length === 1) return `Photo ${numbers[0]} is ${AI_MADE_WORDS}. The person in it is not real.`;
-  const list = `${numbers.slice(0, -1).join(", ")} and ${numbers[numbers.length - 1]}`;
-  return `Photos ${list} are ${AI_MADE_WORDS}. ${person}`;
+  const numbersOf = (test: (photo: { altText?: string | null }) => boolean) => edges.flatMap(({ node }, i) => (test(node) ? [i + 1] : []));
+  const made = numbersOf(isAiMadePhoto);
+  if (made.length === 0) return null;
+  const people = numbersOf((photo) => ON_AI_PERSON.test(photo.altText ?? ""));
+  let note: string;
+  if (made.length === edges.length) note = made.length === 1 ? `This photo is ${AI_MADE_WORDS}.` : `All ${AI_MADE_WORDS}.`;
+  else note = made.length === 1 ? `Photo ${made[0]} is ${AI_MADE_WORDS}.` : `Photos ${inWords(made)} are ${AI_MADE_WORDS}.`;
+  if (people.length === 0) return note;
+  if (people.length === made.length) return `${note} The person in ${made.length === 1 ? "it" : "them"} is not real.`;
+  return `${note} The person in ${people.length === 1 ? `photo ${people[0]}` : `photos ${inWords(people)}`} is not real.`;
 }
 
 /** The line a topic page already gives `handle`, read from the first page that lists it. */
@@ -113,21 +136,11 @@ export const PRESS_GROUPS: readonly GiftGuideGroup[] = [
 ];
 
 /**
- * Photos of a person the page does not offer, though their shirts stay on it: they carry no AI-made mark, and no
- * record says how they were made. Hallucination Club's are copies of mockups supplied for the shop (0d6ab066), March
- * of the Agents' came over from the old store (d9301bac); neither the history, the files nor the print archive says
- * whether a camera or an image model made them. A writer would print them as real photos of a real person, so the
- * page leaves them out until their origin is known: then mark them (scripts/chaos-monkeys/lib/ai-photo.ts) and take
- * them off this list. The product pages keep them.
+ * Photos of a person that no record says a camera or an image model made, and that carry no AI-made mark. A writer
+ * would print one as a real photo of a real person, so the page leaves any listed here out until its origin is known:
+ * then mark it (scripts/chaos-monkeys/lib/ai-photo.ts) and take it off this list. None of the page's shirts has one now.
  */
-export const PRESS_UNRECORDED_PHOTOS: ReadonlySet<string> = new Set([
-  "/images/products/hallucination-club-2026-edition-0.webp",
-  "/images/products/hallucination-club-2026-edition-1.webp",
-  "/images/products/hallucination-club-2026-edition-2.webp",
-  "/images/products/a-ok-march-of-the-agents-tee-0.png",
-  "/images/products/a-ok-march-of-the-agents-tee-2.png",
-  "/images/products/a-ok-march-of-the-agents-tee-3.png",
-]);
+export const PRESS_UNRECORDED_PHOTOS: ReadonlySet<string> = new Set<string>([]);
 
 /** `product` with only the photos the page offers: its card and full-size links show no other. */
 export function withPressPhotos(product: SimpleProduct): SimpleProduct {

@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { buildGoogleFeedXml } from "@/app/lib/google-feed";
+import { isDrawnMockup, needsDrawnMockupBadge } from "@/app/lib/drawn-mockup";
 import savedRecord from "@/app/data/google-feed-photos.json";
 import {
   checkGoogleFeedPhotos,
@@ -96,6 +97,20 @@ test("the stamp check finds the stamp on the catalog's stamped drawn mockups, an
   assert.equal(await hasStamp(stamped), true);
 });
 
+test("a product card's \"Drawn mockup\" badge goes on exactly the drawings with no stamp painted in", async () => {
+  // app/lib/drawn-mockup.ts lists the stamped drawings by address; a wrong entry would leave a drawing unlabelled on
+  // its card, or label a stamped one twice.
+  const drawings = Array.from(
+    new Map(catalogImages.filter((image) => isDrawnMockup(image)).map((image) => [image.url, image])).values()
+  );
+  assert.ok(drawings.length >= 21, `${drawings.length} drawings`);
+  const wrong: string[] = [];
+  for (const image of drawings) {
+    if ((await hasStamp(photoFile(image.url))) === needsDrawnMockupBadge(image)) wrong.push(image.url);
+  }
+  assert.deepEqual(wrong, [], "stamped drawings are listed in app/lib/drawn-mockup.ts, unstamped ones are not");
+});
+
 test("the record of Google's feed photos matches every photo the feed sends", () => {
   assert.deepEqual(checkGoogleFeedPhotos("."), [], "run npm run google-feed-photos, then commit");
 });
@@ -122,10 +137,10 @@ test("in Google's XML, a replaced photo has a new address and every other photo 
     if (record.replaced.includes(url.pathname)) assert.equal(url.search, `?v=${version}`, link);
     else assert.equal(url.search, "", link);
   }
-  // The Refusal tee's Green photo, a stamped drawn mockup until 15 Dec 2026, is one.
-  const green = links.filter((link) => link.includes("/images/products/a-ok-refusal-tee-green.webp"));
-  assert.ok(green.length >= 6, "each Refusal Green size shows its photo");
-  for (const link of green) assert.match(link, /\?v=[0-9a-f]{12}$/);
+  // The All Angles tee's White photo, replaced on 13-14 Dec 2026, is one.
+  const white = links.filter((link) => link.includes("/images/products/a-ok-all-angles-tee-white-front.webp"));
+  assert.ok(white.length >= 5, `${white.length} All Angles White sizes show its photo`);
+  for (const link of white) assert.match(link, /\?v=[0-9a-f]{12}$/);
 });
 
 test("the white Key Rotation tee's photo, stuck at Google under its first new address, goes with a second one", () => {

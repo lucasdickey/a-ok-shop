@@ -5,8 +5,8 @@
   "description": "A poster-style portrait of the A-OK ape as an executive: dark suit, striped red tie, red glasses, red headphones and an A-OK pin on the lapel. Business intelligence, taken literally. Printed on the front of a Gildan 18500 hoodie, regular fit, in Black or Dark Chocolate.",
   "url": "https://a-ok.ai/products/a-ok-for-america",
   "image": [
-    "https://a-ok.ai/images/products/a-ok-for-america-biz-rendered.png",
-    "https://a-ok.ai/images/products/a-ok-for-america-black-front.webp",
+    "https://a-ok.ai/images/products/a-ok-for-america-dark-chocolate-alone.webp",
+    "https://a-ok.ai/images/products/a-ok-for-america-black-alone.webp",
     "https://a-ok.ai/images/products/AOK-for-america-large.png"
   ],
   "brand": {
@@ -25,7 +25,7 @@
       "inProductGroupWithID": "aok-for-america",
       "name": "A-OK For America Hoodie (Black, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-for-america-black-front.webp"
+        "https://a-ok.ai/images/products/a-ok-for-america-black-alone.webp"
       ],
       "color": "Black",
       "size": "S",
@@ -172,7 +172,7 @@
       "inProductGroupWithID": "aok-for-america",
       "name": "A-OK For America Hoodie (Black, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-for-america-black-front.webp"
+        "https://a-ok.ai/images/products/a-ok-for-america-black-alone.webp"
       ],
       "color": "Black",
       "size": "M",
@@ -319,7 +319,7 @@
       "inProductGroupWithID": "aok-for-america",
       "name": "A-OK For America Hoodie (Black, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-for-america-black-front.webp"
+        "https://a-ok.ai/images/products/a-ok-for-america-black-alone.webp"
       ],
       "color": "Black",
       "size": "L",
@@ -466,7 +466,7 @@
       "inProductGroupWithID": "aok-for-america",
       "name": "A-OK For America Hoodie (Black, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-for-america-black-front.webp"
+        "https://a-ok.ai/images/products/a-ok-for-america-black-alone.webp"
       ],
       "color": "Black",
       "size": "XL",
@@ -613,7 +613,7 @@
       "inProductGroupWithID": "aok-for-america",
       "name": "A-OK For America Hoodie (Black, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-for-america-black-front.webp"
+        "https://a-ok.ai/images/products/a-ok-for-america-black-alone.webp"
       ],
       "color": "Black",
       "size": "2XL",
@@ -760,7 +760,7 @@
       "inProductGroupWithID": "aok-for-america",
       "name": "A-OK For America Hoodie (Dark Chocolate, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-for-america-biz-rendered.png"
+        "https://a-ok.ai/images/products/a-ok-for-america-dark-chocolate-alone.webp"
       ],
       "color": "Dark Chocolate",
       "size": "S",
@@ -867,7 +867,7 @@
       "inProductGroupWithID": "aok-for-america",
       "name": "A-OK For America Hoodie (Dark Chocolate, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-for-america-biz-rendered.png"
+        "https://a-ok.ai/images/products/a-ok-for-america-dark-chocolate-alone.webp"
       ],
       "color": "Dark Chocolate",
       "size": "M",
@@ -974,7 +974,7 @@
       "inProductGroupWithID": "aok-for-america",
       "name": "A-OK For America Hoodie (Dark Chocolate, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-for-america-biz-rendered.png"
+        "https://a-ok.ai/images/products/a-ok-for-america-dark-chocolate-alone.webp"
       ],
       "color": "Dark Chocolate",
       "size": "L",
@@ -1081,7 +1081,7 @@
       "inProductGroupWithID": "aok-for-america",
       "name": "A-OK For America Hoodie (Dark Chocolate, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-for-america-biz-rendered.png"
+        "https://a-ok.ai/images/products/a-ok-for-america-dark-chocolate-alone.webp"
       ],
       "color": "Dark Chocolate",
       "size": "XL",
@@ -1188,7 +1188,7 @@
       "inProductGroupWithID": "aok-for-america",
       "name": "A-OK For America Hoodie (Dark Chocolate, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-for-america-biz-rendered.png"
+        "https://a-ok.ai/images/products/a-ok-for-america-dark-chocolate-alone.webp"
       ],
       "color": "Dark Chocolate",
       "size": "2XL",

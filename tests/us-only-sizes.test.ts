@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { NextRequest } from "next/server";
 import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
+import { pickIsUsOnly } from "@/app/lib/goes-with-card";
 import { quoteStoreCheckout, type CartItemInput } from "@/app/lib/store-checkout";
 import { getClothingSizes, sizesInColor } from "@/app/lib/sizes";
 import { cartShippingCountries, isUsOnly, US_ONLY_SIZES, usOnlyLineName } from "@/app/lib/us-only";
@@ -113,6 +115,9 @@ test("the rule names XS and Black alone, and takes any case", () => {
   assert.equal(usOnlyLineName("Tee", TEE, "Navy", "XS"), "Tee in Navy, size XS");
   // A colour that is slow in every size is named by colour alone.
   assert.equal(usOnlyLineName("Tee", "a-ok-all-angles-tee", "Natural", "XS"), "Tee in Natural");
+  // A cart line's title already carries its size and color, so they aren't said twice ("A-OK Cap - Ivory in Ivory").
+  assert.equal(usOnlyLineName("A-OK Cap - Ivory", "a-ok-cap", "Ivory"), "A-OK Cap in Ivory");
+  assert.equal(usOnlyLineName("Tee - XS - Navy", TEE, "Navy", "XS"), "Tee in Navy, size XS");
 });
 
 test("checkout sends Navy XS to US addresses only, and keeps Canada for Navy M and Black XS", () => {
@@ -220,4 +225,38 @@ test("the machine-payments purchase refuses a Canadian address for Navy XS, not 
       assert.notEqual(response.status, 400, JSON.stringify(items));
     }
   });
+});
+
+test("a cart suggestion says it ships to the US only once the size picked makes it so, and a US visitor sees no change", () => {
+  const tee = { handle: TEE };
+  for (const country of ["CA", "NO", null]) {
+    // No size yet, then XS, then another size.
+    assert.deepEqual(["", "XS", "M"].map((size) => pickIsUsOnly(tee, "Red", size, country)), [false, true, false], String(country));
+    // Black XS is made in Canada.
+    assert.equal(pickIsUsOnly(tee, "Black", "XS", country), false);
+  }
+  // Every item, colour and size on sale: the suggestion says beforehand what the cart says once it is added.
+  let sized = 0;
+  for (const product of getAllProducts()) {
+    for (const { node } of product.variants.edges.filter(({ node }) => node.availableForSale)) {
+      const [color, size] = [optionOf(node, "color"), optionOf(node, "size") ?? ""];
+      const inCart = cartShippingCountries([{ handle: product.handle, color, size }]);
+      assert.equal(pickIsUsOnly(product, color, size, "CA"), !inCart.includes("CA"), `${product.handle} ${node.title}`);
+      // In the US the size never adds the line: it depends on the colour alone, as before.
+      assert.equal(pickIsUsOnly(product, color, size, "US"), isUsOnly(product.handle, color), `${product.handle} ${node.title}`);
+      if (pickIsUsOnly(product, color, size, "CA") !== pickIsUsOnly(product, color, size, "US")) sized += 1;
+    }
+  }
+  assert.ok(sized > 20, `only ${sized} variants differ by size`);
+});
+
+test("both cart suggestions, and the agents' view_cart, go by the size picked", () => {
+  // These are .tsx files, which the tests can't load: this reads the calls to the rules tested above.
+  for (const file of ["FreeShippingPick", "GoesWithCart"]) {
+    const source = readFileSync(`app/components/cart/${file}.tsx`, "utf8");
+    assert.match(source, /<p role="status"[^>]*>\s*\{pickIsUsOnly\(pick, color, size, country\) && <span[^>]*>Ships to \{usOnlyPlace\(\)\}\.<\/span>\}/, file);
+  }
+  const tools = readFileSync("app/components/WebMcpTools.tsx", "utf8");
+  assert.match(tools, /cartShippingCountries\(cart\.map\(\(item\) => \(\{ handle: cartLineHandle\(item\), color: item\.color, size: item\.size \}\)\)\)/);
+  assert.match(tools, /standard shipping to \$\{place\}:/);
 });
