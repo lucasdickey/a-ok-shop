@@ -19,6 +19,7 @@ type OrderSummary = {
   amountSubtotal: number;
   amountShipping: number;
   amountTax: number;
+  amountDiscount: number;
   amountTotal: number;
   // Where this order's checkout let it ship: the US only for the deal hoodie (app/lib/us-only.ts).
   shipsTo: ShippingCountry[];
@@ -159,6 +160,12 @@ function MonthlyDealsSuccessContent() {
               <span>Subtotal:</span>
               <span>{money(sessionData.amountSubtotal)}</span>
             </div>
+            {sessionData.amountDiscount > 0 && (
+              <div className="flex justify-between">
+                <span>Discount:</span>
+                <span>−{money(sessionData.amountDiscount)}</span>
+              </div>
+            )}
             {sessionData.amountShipping > 0 && (
               <div className="flex justify-between">
                 <span>Shipping:</span>
