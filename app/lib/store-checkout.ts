@@ -19,7 +19,7 @@ import {
   type ShippingCountry,
 } from "@/app/lib/shipping";
 import { standardShippingCents } from "@/app/lib/free-shipping";
-import { cartShippingCountries, isUsOnly, usOnlyLineName, usOnlyNote } from "@/app/lib/us-only";
+import { cartShippingCountries, isUsOnly, usOnlyItem, usOnlyNote, type UsOnlyItem } from "@/app/lib/us-only";
 import { EXPRESS_BUSINESS_DAYS, checkoutDeliveryNote, expressFor, expressLongestBusinessDays } from "@/app/lib/delivery-time";
 import { checkoutPlacingDays } from "@/app/lib/placing-days";
 import { europeNote, europeShippingCents, shipsToEurope, type EuropeCountry } from "@/app/lib/europe";
@@ -252,8 +252,8 @@ export type PricedCart = {
    * (us-only.ts), or the one European country it was priced for.
    */
   shippingCountries: ShippingCountry[] | [EuropeCountry];
-  /** "Product in Color" for each line that ships to the US only. */
-  usOnlyItems: string[];
+  /** Each line that ships to the US only, named "Product in Color" (us-only.ts). */
+  usOnlyItems: UsOnlyItem[];
   /** Items priced as part of a set (app/lib/sets.ts), and what that took off the subtotal, in cents. */
   setItems: number;
   setSavingCents: number;
@@ -322,7 +322,7 @@ export function priceStoreCart(
   let subtotalCents = 0;
   // Where each line can ship comes from the product and color resolved here, never from the client.
   const shipping: Array<{ handle: string; color?: string; size?: string; title: string }> = [];
-  const usOnlyItems: string[] = [];
+  const usOnlyItems: UsOnlyItem[] = [];
   const resolvedLines: Array<Resolved & { unitAmount: number; quantity: number }> = [];
   // Each line's garment type and count, for the express price.
   const pieces: Array<{ productType?: string; quantity: number }> = [];
@@ -370,7 +370,7 @@ export function priceStoreCart(
       shipping.push({ handle: product.handle, color: variantColor, size, title: product.title });
       pieces.push({ productType: product.productType, quantity });
       if (isUsOnly(product.handle, variantColor, size)) {
-        usOnlyItems.push(usOnlyLineName(product.title, product.handle, variantColor, size));
+        usOnlyItems.push(usOnlyItem(product.title, product.handle, variantColor, size));
       }
     }
 
@@ -415,7 +415,7 @@ export function priceStoreCart(
     const { handle, color, title } = line.shipping;
     shipping.push({ handle, color, title });
     pieces.push({ productType: products.find((product) => product.handle === handle)?.productType, quantity: line.quantity });
-    if (isUsOnly(handle, color)) usOnlyItems.push(color ? `${title} in ${color}` : title);
+    if (isUsOnly(handle, color)) usOnlyItems.push(usOnlyItem(title, handle, color));
   }
 
   if (lineItems.length === 0) return { error: "No items in cart" };
@@ -473,7 +473,7 @@ export function priceStoreCart(
     subtotalCents,
     shippingCents,
     shippingCountries,
-    usOnlyItems: Array.from(new Set(usOnlyItems)),
+    usOnlyItems,
     setItems,
     setSavingCents,
     express,
@@ -542,7 +542,7 @@ export function quoteStoreCheckout(
     shipping_cents: priced.shippingCents,
     total_before_tax_cents: priced.subtotalCents + priced.shippingCents,
     shipping_countries: [...priced.shippingCountries],
-    ...(priced.usOnlyItems.length > 0 ? { us_only_items: priced.usOnlyItems } : {}),
+    ...(priced.usOnlyItems.length > 0 ? { us_only_items: Array.from(new Set(priced.usOnlyItems.map((item) => item.name))) } : {}),
     ...(priced.setSavingCents > 0 ? { set_saving_cents: priced.setSavingCents } : {}),
     visitor_country: options.country,
     ships_to_visitor_country: shipsTo(options.country, priced.shippingCountries),
