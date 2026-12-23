@@ -2,12 +2,17 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useCart, CartItem } from "@/app/components/cart/CartProvider";
 import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE, monthlyDealVariantId } from "@/app/lib/monthly-deal";
 import { isUsOnly } from "@/app/lib/us-only";
 import { cartOfferField } from "@/app/lib/cap-offer";
 import { checkoutProblem } from "@/app/lib/checkout-message";
 import { getSourceTag } from "@/app/lib/source-tag";
+import { expressFor, expressShortLine, standardShortLine } from "@/app/lib/delivery-time";
+import { productShippingLine, toCents } from "@/app/lib/free-shipping";
+import { returnsLines } from "@/app/lib/returns";
+import ChristmasOrderBy from "@/app/components/ChristmasOrderBy";
 import ShippingNotice from "@/app/components/ShippingNotice";
 import SizeChart from "@/app/components/product/SizeChart";
 import { sizeChartFor } from "@/app/lib/size-charts";
@@ -15,6 +20,8 @@ import { sizeChartFor } from "@/app/lib/size-charts";
 // Printful's measurements for the deal's blank, in the sizes it sells, as a catalog product page shows them.
 const DEAL_SIZE_CHART = sizeChartFor(MONTHLY_DEAL.garment, MONTHLY_DEAL.sizes);
 
+// The return rule, in the product pages' and cart's own words.
+const DEAL_RETURNS = returnsLines({ sized: true, chart: Boolean(DEAL_SIZE_CHART) });
 
 export default function MonthlyDealsPage() {
   const [selectedSize, setSelectedSize] = useState<string>("");
@@ -91,6 +98,11 @@ export default function MonthlyDealsPage() {
 
   const savings = MONTHLY_DEAL.originalPrice - MONTHLY_DEAL.price;
   const savingsPercent = Math.round((savings / MONTHLY_DEAL.originalPrice) * 100);
+
+  // The deal is a US-only offer (app/lib/us-only.ts). Checkout enforces it.
+  const usOnly = isUsOnly(MONTHLY_DEAL_HANDLE, selectedColor);
+  const countries = usOnly ? ["US"] : undefined;
+  const offersExpress = expressFor([MONTHLY_DEAL_HANDLE]);
 
   return (
     <div className="container mx-auto py-6 px-8 md:px-16 lg:px-24 xl:px-32">
@@ -183,15 +195,24 @@ export default function MonthlyDealsPage() {
               Save {savingsPercent}%
             </span>
           </div>
-          {/* The deal is a US-only offer (app/lib/us-only.ts). Checkout enforces it. */}
-          <ShippingNotice
-            countries={isUsOnly(MONTHLY_DEAL_HANDLE, selectedColor) ? ['US'] : undefined}
-            limit={
-              isUsOnly(MONTHLY_DEAL_HANDLE, selectedColor)
-                ? "We can't yet promise delivery to Canada within two weeks for this one."
-                : undefined
-            }
-          />
+          {/* Where it ships, what that costs, how long it takes and the Christmas line: each from the code a
+              catalog product page reads (app/products/[handle]/ProductPageClient.tsx), so they change together. */}
+          <div>
+            <ShippingNotice
+              countries={countries}
+              limit={usOnly ? "We can't yet promise delivery to Canada within two weeks for this one." : undefined}
+            />
+            <p className="mt-1 text-xs text-dark-light">{productShippingLine(toCents(MONTHLY_DEAL.price))}</p>
+            <p className="mt-1 text-xs text-dark-light">{standardShortLine(countries)}</p>
+            {offersExpress && <p className="mt-1 text-xs text-dark-light">{expressShortLine()}</p>}
+            <ChristmasOrderBy
+              placement="product_page"
+              className="mt-1"
+              expressOffered={offersExpress}
+              lines={[{ handle: MONTHLY_DEAL_HANDLE, color: selectedColor, size: selectedSize }]}
+              countries={countries}
+            />
+          </div>
 
           {/* Color Selection */}
           <div>
@@ -231,6 +252,13 @@ export default function MonthlyDealsPage() {
                 </button>
               ))}
             </div>
+            {/* The return rule where the size is chosen, as on a catalog product page (app/lib/returns.ts). */}
+            <p className="mt-3 text-sm" data-testid="returns-line">
+              <span className="font-semibold">{DEAL_RETURNS.rule}</span> {DEAL_RETURNS.refund}{" "}
+              <Link href="/returns" className="underline underline-offset-4">
+                Return policy
+              </Link>
+            </p>
             {DEAL_SIZE_CHART && <SizeChart chart={DEAL_SIZE_CHART} selectedSize={selectedSize} />}
           </div>
 

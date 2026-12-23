@@ -361,8 +361,13 @@ function christmasSentences(
 
   // Even an order placed today and made at Printful's fastest would miss 24 December; the 25th is a holiday.
   const fastest = (country: ShippingCountry) => (express ? EXPRESS_FASTEST_DAYS[country] : undefined) ?? FASTEST_DAYS[country];
+  // The deal hoodie is given no "order by" date, but its blank is known (the Gildan 18500, app/lib/monthly-deal.ts),
+  // and so is the soonest it can come: when that is too late, it says so like any other garment.
+  const unknownFastest =
+    unknownTime &&
+    lines.some((line) => !line.handle || (NO_DELIVERY_TIME.has(line.handle) && line.handle !== MONTHLY_DEAL_HANDLE));
   const after =
-    !unknownTime &&
+    !unknownFastest &&
     late.length === countries.length &&
     countries.every((country) => addBusinessDays(today, fastest(country)) > rule.deliverBy);
 
