@@ -61,7 +61,7 @@ const TOPIC_PAGE_CARDS: Readonly<Record<TopicPageId, { name: string; line: strin
   },
   "software-engineer-shirts": {
     name: "Engineer shirts",
-    line: "Servers, keys, pinned versions.",
+    line: "Servers, keys, runtimes.",
     photo: "/images/products/a-ok-serverless-tee-black.webp",
   },
 };

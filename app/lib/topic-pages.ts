@@ -241,10 +241,10 @@ export const SOFTWARE_ENGINEER_SHIRTS: TopicPage = {
   linkLabel: "software engineer shirts",
   title: "Software Engineer Joke T-Shirts and a Hoodie · A-OK",
   description:
-    "Software engineer t-shirts about the servers, keys and versions under AI: serverless, pinned dependencies, key rotation, runtimes. Each joke explained.",
+    "Software engineer t-shirts about the servers, keys and code under AI: serverless, virtual machines, key rotation, runtimes. Each joke explained.",
   heading: { lead: "Software engineer", accent: "t-shirts." },
   intro:
-    "T-shirts and a hoodie for the people who keep the software under AI running: the servers that answer each request, the keys, the pinned versions, the keyboard. An engineer reads each one at a glance.",
+    "T-shirts and a hoodie for the people who keep the software under AI running: the servers that answer each request, the keys, the keyboard. An engineer reads each one at a glance.",
   audience: "people who build and run software",
   jokeQuestion: "Do you have to be an engineer to get them?",
   sourceTag: "software-engineer-shirts",
@@ -254,7 +254,7 @@ export const SOFTWARE_ENGINEER_SHIRTS: TopicPage = {
     url: "/images/share/software-engineer-shirts.jpg",
     width: 1200,
     height: 630,
-    alt: "A-OK software engineer shirts: tees and a hoodie about serverless, pinned dependencies, key rotation and runtimes, with each joke explained.",
+    alt: "A-OK software engineer shirts: tees and a hoodie about serverless, virtual machines, key rotation and runtimes, with each joke explained.",
   },
   groups: [
     {
@@ -283,12 +283,10 @@ export const SOFTWARE_ENGINEER_SHIRTS: TopicPage = {
     {
       id: "keeping-it-running",
       title: "Keeping it running",
-      intro: "The work after launch: keep it secure, keep it the same, keep it up.",
+      intro: "The work after launch: keep it secure and keep it up.",
       picks: [
-        {
-          handle: "a-ok-pinned-tee",
-          joke: "Pinning a dependency locks it to one version, so an update can't break the build. The ape hangs by his hood from a giant safety pin, on one version for good.",
-        },
+        // The Pinned tee is off sale. If it returns, give it a pick here again, and name pinned dependencies
+        // in the page's description, intro and share card.
         {
           handle: "a-ok-key-rotation-tee",
           joke: "Rotating a key means swapping a secret for a new one on a schedule. In pixel art, the ape throws his arms up as the red key spins overhead, like an item in a game.",

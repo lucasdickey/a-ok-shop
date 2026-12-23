@@ -53,7 +53,7 @@ const photoFile = (url: string) => `public${url}`;
 test("every photo in the Google feed an image model made carries the mark, and no other photo does", () => {
   assert.equal(expected.size, feedPhotos.size, "every feed photo is a catalog photo");
   const marked = [...expected.values()].filter(Boolean).length;
-  assert.ok(marked >= 138, `the feed's ${marked} AI-made photos include the 138 of 15 Dec 2026`);
+  assert.ok(marked >= 134, `the feed's ${marked} AI-made photos are at least the 134 left on 23 Dec 2026, when a tee with five went off sale`);
   const wrong = [...expected]
     .map(([url, mark]) => ({ url, mark, found: digitalSourceType(fs.readFileSync(photoFile(url))) }))
     .filter(({ mark, found }) => found !== mark)

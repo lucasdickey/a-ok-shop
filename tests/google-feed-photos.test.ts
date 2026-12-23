@@ -70,7 +70,7 @@ const record: GoogleFeedPhotoRecord = savedRecord;
 
 test("no photo Google's feed sends carries the drawn-mockup stamp, whatever its alt text", async () => {
   const photos = googleFeedPhotoPaths();
-  assert.ok(photos.length >= 183, `${photos.length} photos, the 183 of 17 Dec 2026 or more`);
+  assert.ok(photos.length >= 178, `${photos.length} photos, the 178 left on 23 Dec 2026, when a tee with five went off sale, or more`);
   const stamped: string[] = [];
   for (const photo of photos) if (await hasStamp(photoFile(photo))) stamped.push(photo);
   assert.deepEqual(stamped, [], "a stamped picture needs a real photo before its colour goes to Google");
