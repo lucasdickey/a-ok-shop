@@ -32,8 +32,8 @@ function parseCart(raw: string | null): CartItem[] | null {
  * for ever.
  *
  * Only a saved list replaces the cart on the page, and only one that isn't the copy this tab last saw. A store that
- * can't be read, has lost its copy or refused the last save leaves the page's cart alone. An emptied cart is saved
- * as an empty list.
+ * can't be read, has lost its copy or refused the last save leaves the page's cart alone, until another tab saves
+ * one. An emptied cart is saved as an empty list.
  */
 export function sharedCart(storage: DeviceStorage) {
   let cart: CartItem[] = [];
