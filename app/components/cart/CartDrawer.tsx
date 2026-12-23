@@ -15,7 +15,6 @@ import FreeShippingNote from './FreeShippingNote';
 import CapOffer from './CapOffer';
 import FreeShippingPick from './FreeShippingPick';
 import { cartOfferField } from '@/app/lib/cap-offer';
-import { noteCheckout } from '@/app/lib/saved-cart';
 import { checkoutProblem } from '@/app/lib/checkout-message';
 import { CART_TAB_STOPS, cartTabTarget } from '@/app/lib/cart-focus';
 import { cartSuggestion, type SuggestionState } from '@/app/lib/cart-suggestion';
@@ -39,7 +38,7 @@ import { cartTotal, expressCartShippingLine, formatCents, toCents } from '@/app/
 const EUROPE_OPEN = openEuropeCountries();
 
 export default function CartDrawer() {
-  const { cart, isOpen, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded } =
+  const { cart, isOpen, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded, noteCheckout } =
     useCart();
   const drawerRef = useRef<HTMLDivElement>(null);
   
@@ -259,7 +258,7 @@ export default function CartDrawer() {
       }
 
       const { url } = await response.json();
-      noteCheckout(url, cart, () => window.sessionStorage);
+      noteCheckout(url, cart);
 
       // Close cart drawer
       closeCart();

@@ -6,7 +6,6 @@ import { MAX_QUANTITY_PER_ITEM, useCart, type CartItem } from "@/app/components/
 import { getPrintRequests, setPrintRequest } from "@/app/components/PrintRequestButton";
 import { getAnalyticsId } from "@/app/lib/analytics";
 import { cartOfferField } from "@/app/lib/cap-offer";
-import { noteCheckout } from "@/app/lib/saved-cart";
 import { isDryRun } from "@/app/lib/checkout-labels";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, cartTotal, formatCents, toCents } from "@/app/lib/free-shipping";
 import { SHIPPING_COUNTRIES, cartShipsNothing } from "@/app/lib/shipping";
@@ -356,7 +355,7 @@ export default function WebMcpTools() {
         },
         annotations: { consequentialHint: true },
         execute: async ({ dry_run, ship_to, delivery_country } = {}) => {
-          const { cart, subtotal, closeCart } = live.current.cartApi;
+          const { cart, subtotal, closeCart, noteCheckout } = live.current.cartApi;
           if (cart.length === 0) return { error: "The cart is empty." };
           // Read the flag as the server does, so "true" never opens a real checkout.
           const dryRun = isDryRun(dry_run);
@@ -390,7 +389,7 @@ export default function WebMcpTools() {
             }
             if (dryRun) return data;
             if (!data.url) return { error: "Checkout couldn't start. Try again." };
-            noteCheckout(data.url, cart, () => window.sessionStorage);
+            noteCheckout(data.url, cart);
             closeCart();
             opening = true;
             const { url, reused: _reused, ...order } = data as { url: string; reused?: unknown } & Record<string, unknown>;
