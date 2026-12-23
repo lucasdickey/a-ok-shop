@@ -33,7 +33,6 @@ const CLEAR = 8;
  * merch/tees-12x16/README.md in the archive shows what went. This script checks these but can't make them.
  */
 export const CLEANED: Readonly<Record<string, number>> = {
-  "merch/2026-10-05-apparel-15/a-ok-local-minimum-tee-print.png": 105772,
   "merch/2026-10-18-apparel-11/a-ok-deepfake-tee-print.png": 69643,
   "merch/2026-11-08-blogs-15/a-ok-embodied-tee-print.png": 825381,
 };
