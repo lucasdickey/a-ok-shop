@@ -7,9 +7,9 @@ import { productPagePhotoOrder } from "@/app/lib/product-photo";
 import { PAGE_CARDS } from "@/scripts/share-page-cards";
 
 /*
- * Every shirt, hoodie and sweatshirt opens with the garment alone: its first picture, and the first of each colour, show
- * no person. Lists, the cart, feeds, share cards and agents' pages all take one of those two, so the catalog's order
- * settles it for each of them. Pictures of people may follow.
+ * Every shirt, hoodie and sweatshirt opens with the whole garment alone: its first picture, and the first of each colour,
+ * show no person and are no close-up of the print. Lists, the cart, feeds, share cards and agents' pages all take one of
+ * those two, so the catalog's order settles it for each of them. Close-ups and pictures of people may follow.
  */
 
 /** Pictures of a garment alone whose description doesn't end "on its own" or call them a drawn mockup, each looked at. */
@@ -27,21 +27,23 @@ const ALONE_BY_SIGHT: ReadonlySet<string> = new Set(
 
 const isAlone = (photo: { url: string; altText?: string | null }) =>
   ALONE_BY_SIGHT.has(photo.url) || /, on its own(:|$)/.test(photo.altText ?? "") || /^Drawn mockup\b/.test(photo.altText ?? "");
+const isCloseUp = (photo: { altText?: string | null; presentation?: string }) =>
+  photo.presentation === "chest-detail" || /\bclose-up\b|\bup close\b|'s print\b/i.test(photo.altText ?? "");
 const showsPerson = (photo: { altText?: string | null }) => /\b(worn|wearing|on a model|person)\b/i.test(photo.altText ?? "");
 
 const garments = getAllProducts().filter((product) => /shirt|hoodie/i.test(product.productType));
 const colorsOf = (product: SimpleProduct) => product.options?.find((option) => option.name === "Color")?.values ?? [];
 
-test("every garment's first picture, and the first of each colour it is sold in, is the garment alone", () => {
+test("every garment's first picture, and the first of each colour it is sold in, is the whole garment alone", () => {
   assert.ok(garments.length > 50, `${garments.length} garments`);
   for (const product of garments) {
     const photos = product.images.edges.map(({ node }) => node);
     for (const order of [photos, productPagePhotoOrder(photos)]) {
-      assert.ok(isAlone(order[0]), `${product.handle} opens with ${order[0].url} (${order[0].altText})`);
+      assert.ok(isAlone(order[0]) && !isCloseUp(order[0]), `${product.handle} opens with ${order[0].url} (${order[0].altText})`);
       for (const color of colorsOf(product)) {
         const first = order.find((photo) => photo.color === color);
         assert.ok(first, `${product.handle} has no picture in ${color}`);
-        assert.ok(isAlone(first), `${product.handle} in ${color} opens with ${first.url} (${first.altText})`);
+        assert.ok(isAlone(first) && !isCloseUp(first), `${product.handle} in ${color} opens with ${first.url} (${first.altText})`);
       }
     }
   }
