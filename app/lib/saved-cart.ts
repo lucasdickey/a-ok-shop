@@ -12,36 +12,126 @@ import type { CartItem } from "@/app/components/cart/CartProvider";
 export type DeviceStorage = () => Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
 
 const CART_KEY = "cart";
+const CHECKOUT_KEY = "a-ok-checkout";
 
-/** The cart saved on this device, or an empty one where there is none or it can't be read. */
-export function readSavedCart(storage: DeviceStorage): CartItem[] {
-  let raw: string | null = null;
+/** What checkout charges a line for (parseCartItems, app/lib/store-checkout.ts): each color is a variant of its own. */
+const shirt = (line: CartItem) => `${line.variantId}:${line.size ?? ""}`;
+
+/**
+ * Notes what the checkout at `url` was sent, so that paying takes out only that (sharedCart, paid). It is kept for
+ * the tab alone (sessionStorage), one checkout at a time, under the end of its id, as Stripe's address has it.
+ */
+export function noteCheckout(url: string, lines: CartItem[], tab: DeviceStorage): void {
   try {
-    raw = storage()?.getItem(CART_KEY) ?? null;
+    const order = url.split(/[?#]/)[0].slice(-12);
+    tab()?.setItem(CHECKOUT_KEY, JSON.stringify({ order, shirts: lines.map(shirt) }));
   } catch {
-    // Storage blocked: start with an empty cart.
+    // Not noted: paying empties the whole cart.
   }
-  if (!raw) return [];
+}
+
+/** What this tab noted for the order, or null where it noted nothing or another checkout. */
+function notedShirts(order: string, tab: DeviceStorage): string[] | null {
+  try {
+    const noted = JSON.parse(tab()?.getItem(CHECKOUT_KEY) ?? "null");
+    return noted?.order === order && Array.isArray(noted.shirts) ? noted.shirts : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The lines in a saved copy, or null where there is none or it holds something else. */
+function parseCart(raw: string | null): CartItem[] | null {
+  if (!raw) return null;
   try {
     const saved: unknown = JSON.parse(raw);
     if (Array.isArray(saved)) return saved;
   } catch (error) {
     console.error("Failed to parse the saved cart:", error);
   }
-  forgetSavedCart(storage);
-  return [];
+  return null;
 }
 
-/** Saves the cart on this device, where the browser lets it. */
-export function saveCart(cart: readonly CartItem[], storage: DeviceStorage): void {
-  try {
-    storage()?.setItem(CART_KEY, JSON.stringify(cart));
-  } catch {
-    // Storage full or blocked: the cart on the page still works.
-  }
+/**
+ * One cart for all of a shopper's open tabs. Each tab shows a copy of the saved cart and takes over what another
+ * tab saved: before every change of its own, so neither tab's items are lost, and when the browser says so (watch).
+ * It saves only when the shopper changes something, never on taking a cart over, so tabs can't answer each other
+ * for ever.
+ *
+ * Only a saved list replaces the cart on the page, and only one that isn't the copy this tab last saw. A store that
+ * can't be read, has lost its copy or refused the last save leaves the page's cart alone, until another tab saves
+ * one. An emptied cart is saved as an empty list.
+ */
+export function sharedCart(storage: DeviceStorage) {
+  let cart: CartItem[] = [];
+  // The saved copy as this tab last read or wrote it.
+  let seen: string | null = null;
+
+  /** The cart, with whatever another tab saved since. */
+  const catchUp = (): CartItem[] => {
+    try {
+      const raw = storage()?.getItem(CART_KEY) ?? null;
+      if (raw !== seen) {
+        seen = raw;
+        cart = parseCart(raw) ?? cart;
+      }
+    } catch {
+      // Storage blocked: the cart on the page still works.
+    }
+    return cart;
+  };
+
+  /** Changes the cart as it is now in every tab, saves it where the browser lets it, and returns it. */
+  const change = (update: (cart: CartItem[]) => CartItem[]): CartItem[] => {
+    const before = catchUp();
+    cart = update(before);
+    if (cart === before) return cart;
+    try {
+      const raw = JSON.stringify(cart);
+      const store = storage();
+      if (store) {
+        store.setItem(CART_KEY, raw);
+        seen = raw;
+      }
+    } catch {
+      // Storage full or blocked: the cart on the page still works.
+    }
+    return cart;
+  };
+
+  /**
+   * Takes out what the order paid for, given the last 12 characters of its id, and returns what is left: a shirt
+   * added in another tab since. One that was in the order goes whole, however many there are now, and with no note
+   * of this very order everything goes: better an emptied cart than one that still holds what was just paid for.
+   */
+  const paid = (order: string, tab: DeviceStorage): CartItem[] => {
+    const shirts = notedShirts(order, tab);
+    const left = shirts ? catchUp().filter((line) => !shirts.includes(shirt(line))) : [];
+    // The saved copy goes first, in case the store refuses the new one.
+    forgetSavedCart(storage);
+    return change(() => left);
+  };
+
+  /**
+   * Hands `show` the cart when another tab saves one ("storage"), and when this tab comes back into view or out of
+   * the browser's Back ("visibilitychange", "pageshow"), since phones pause the tabs behind. Returns how to stop.
+   */
+  const watch = (win: EventTarget, doc: EventTarget, show: (cart: CartItem[]) => void): (() => void) => {
+    const update = () => show(catchUp());
+    win.addEventListener("storage", update);
+    win.addEventListener("pageshow", update);
+    doc.addEventListener("visibilitychange", update);
+    return () => {
+      win.removeEventListener("storage", update);
+      win.removeEventListener("pageshow", update);
+      doc.removeEventListener("visibilitychange", update);
+    };
+  };
+
+  return { catchUp, change, paid, watch };
 }
 
-/** Removes the saved copy, once its order is paid. */
+/** Removes the saved copy. */
 export function forgetSavedCart(storage: DeviceStorage): void {
   try {
     storage()?.removeItem(CART_KEY);

@@ -196,9 +196,9 @@ test("both thank-you pages promise only the emails that are sent, and tick nothi
   assert.match(page, /receipt\?\.express\s*\? \[expressDeliveryTime\(\)\]/);
 });
 
-test("both thank-you pages empty the saved cart and the one on the page, the first time an order is opened", () => {
+test("both thank-you pages take the order out of the cart, the first time it is opened", () => {
   for (const file of ["app/checkout/success/page.tsx", "app/monthly-deals/success/page.tsx"]) {
     const page = readFileSync(file, "utf8");
-    assert.match(page, /if \(firstOpening\([^{]*\{[^}]*forgetSavedCart\(\(\) => window\.localStorage\);\s*clearCart\(\)/, file);
+    assert.match(page, /const order = sessionId\.slice\(-12\);\s*if \(firstOpening\(order, [^{]*\{[^}]*clearCart\(order\);/, file);
   }
 });

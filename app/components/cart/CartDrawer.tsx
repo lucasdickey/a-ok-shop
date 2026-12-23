@@ -20,7 +20,7 @@ import { CART_TAB_STOPS, cartTabTarget } from '@/app/lib/cart-focus';
 import { cartSuggestion, type SuggestionState } from '@/app/lib/cart-suggestion';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { isUsOnly, usOnlyItem, usOnlyNote } from '@/app/lib/us-only';
-import { MONTHLY_DEAL_HANDLE, cartLineHandle } from '@/app/lib/monthly-deal';
+import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE, cartLineHandle } from '@/app/lib/monthly-deal';
 import {
   EUROPE,
   europeNote,
@@ -38,7 +38,7 @@ import { cartTotal, expressCartShippingLine, formatCents, toCents } from '@/app/
 const EUROPE_OPEN = openEuropeCountries();
 
 export default function CartDrawer() {
-  const { cart, isOpen, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded } =
+  const { cart, isOpen, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded, noteCheckout } =
     useCart();
   const drawerRef = useRef<HTMLDivElement>(null);
   
@@ -258,6 +258,7 @@ export default function CartDrawer() {
       }
 
       const { url } = await response.json();
+      noteCheckout(url, cart);
 
       // Close cart drawer
       closeCart();
@@ -399,7 +400,7 @@ export default function CartDrawer() {
                           <select
                             value=""
                             onChange={(e) => updateSize(item.id, e.target.value)}
-                            className="border border-dark bg-club-paper text-xs"
+                            className="border border-dark bg-club-paper text-base"
                           >
                             <option value="" disabled>Choose</option>
                             {CLOTHING_SIZES.map((size) => (
@@ -410,6 +411,10 @@ export default function CartDrawer() {
                       )}
                       {item.color && <span>Color: {item.color}</span>}
                     </div>
+                    {/* As on the deal's page: every photo of it shows one colour. */}
+                    {cartLineHandle(item) === MONTHLY_DEAL_HANDLE && item.color !== MONTHLY_DEAL.photoColor && (
+                      <p className="mt-0.5 text-[11px] text-dark-light">Shown in {MONTHLY_DEAL.photoColor}.</p>
+                    )}
                     <div className="mt-2 flex items-center justify-between">
                       <div className="flex items-center border-2 border-dark bg-club-paper font-mono">
                         <button
@@ -452,7 +457,7 @@ export default function CartDrawer() {
                         const value = event.target.value;
                         setShipTo(isEuropeCountry(value) ? value : '');
                       }}
-                      className="min-h-[40px] border-2 border-dark bg-white px-2 font-mono text-xs"
+                      className="min-h-[40px] border-2 border-dark bg-white px-2 font-mono text-base"
                     >
                       <option value="">US or Canada</option>
                       {EUROPE_OPEN.map((country) => (
