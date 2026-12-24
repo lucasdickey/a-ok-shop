@@ -145,13 +145,27 @@ test("the product page opens on the saved choice unless its address names a colo
 
 // --- 3. The bar at the bottom ---------------------------------------------------------------------------
 
-test("the bottom bar gives the colour its own line, so a quantity of 2 or more can't cut it off", () => {
+/** The bar, and its line with the total and the quantity. */
+function pinnedBar(): { pinned: string; priceLine: string } {
   const bar = read("app/components/product/AddToCartButton.tsx");
   const pinned = bar.slice(bar.indexOf("{showPinnedBar && ("));
-  const priceLine = pinned.slice(pinned.indexOf('<p className="truncate font-mono text-sm">'), pinned.indexOf("</p>", pinned.indexOf('<p className="truncate font-mono text-sm">')));
+  const priceLine = pinned.match(/<p className="[^"]*font-mono text-sm">[\s\S]*?<\/p>/)?.[0] ?? "";
+  assert.match(priceLine, /toFixed\(2\)[\s\S]*\{itemQuantity\}/, "the bar has a line with the total and the quantity");
+  return { pinned, priceLine };
+}
+
+test("the bottom bar gives the colour its own line, so a quantity of 2 or more can't cut it off", () => {
+  const { pinned, priceLine } = pinnedBar();
   assert.doesNotMatch(priceLine, /barLabel/, "the colour isn't on the price line");
-  assert.match(priceLine, /· × \{itemQuantity\}/);
   assert.match(pinned, /\{barLabel\?\.color && <p className="truncate[^"]*">\{barLabel\.color\}<\/p>\}/);
+});
+
+test("on a narrow phone the bottom bar's price line wraps, so the quantity is never cut to \"×…\"", () => {
+  const { priceLine } = pinnedBar();
+  // Either class keeps the line in one piece and cuts its end, which is the quantity.
+  assert.doesNotMatch(priceLine, /truncate|whitespace-nowrap/);
+  // A no-break space: the line may break before "×", never between it and the number.
+  assert.match(priceLine, / · ×&nbsp;\{itemQuantity\}/);
 });
 
 // --- 4. The Chaser hoodie's note ------------------------------------------------------------------------
