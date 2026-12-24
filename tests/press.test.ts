@@ -471,6 +471,7 @@ test("each photo link names its shirt colour from the catalog, and is a comforta
   );
   assert.match(page, /aria-label=\{pressPhotoLabel\(item\.product, i\)\}/);
   assert.match(page, /min-h-11 min-w-11[^"]*sm:min-h-0 sm:min-w-0/, "photo links are 44px tap targets on phones");
+  assert.match(page, /className="text-link [^"]*min-h-11/, "and look like links");
 });
 
 test("the copy stays dry, with no invented history, numbers or quotes", () => {
