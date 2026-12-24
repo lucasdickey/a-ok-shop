@@ -52,7 +52,6 @@ const STAMPED_DRAWN_MOCKUPS: ReadonlySet<string> = new Set(
     "a-ok-shape-mismatch-tee-white",
     "a-ok-shape-mismatch-tee-white-print-close-up",
     "a-ok-sovereign-tee-black",
-    "a-ok-transformer-unit-exploded-view-tee-black-print-close-up",
     // #368
     "a-ok-beanie-black",
     "a-ok-beanie-misty-grey",
