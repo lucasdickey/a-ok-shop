@@ -6,6 +6,7 @@ import GoesWithCart from './GoesWithCart';
 import { MAX_QUANTITY_PER_ITEM, useCart } from './CartProvider';
 import { CLOTHING_SIZES } from '@/app/lib/sizes';
 import { linePriceText } from '@/app/lib/cart-line';
+import { priceChangeLine } from '@/app/lib/cart-prices';
 import { cartSetLine } from '@/app/lib/sets';
 import { returnsLines } from '@/app/lib/returns';
 import { getAnalyticsId, track } from '@/app/lib/analytics';
@@ -39,7 +40,7 @@ import { cartTotal, expressCartShippingLine, formatCents, toCents } from '@/app/
 const EUROPE_OPEN = openEuropeCountries();
 
 export default function CartDrawer() {
-  const { cart, isOpen, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded, noteCheckout } =
+  const { cart, isOpen, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded, noteCheckout, takeLinesNow } =
     useCart();
   const drawerRef = useRef<HTMLDivElement>(null);
   
@@ -285,7 +286,9 @@ export default function CartDrawer() {
 
       if (!response.ok) {
         // Show the server's reason (e.g. "Choose a size for …") so the shopper knows what to fix.
-        const { error } = await response.json().catch(() => ({ error: undefined }));
+        const { error, lines } = await response.json().catch(() => ({ error: undefined }));
+        // A price changed while this page was open: the cart takes today's, to be looked at before paying.
+        if (Array.isArray(lines)) takeLinesNow(cart, lines);
         throw new Error(typeof error === "string" ? error : "Failed to create checkout session");
       }
 
@@ -446,8 +449,9 @@ export default function CartDrawer() {
                       )}
                       {item.color && <span>Color: {item.color}</span>}
                     </div>
-                    {/* As on the deal's page: every photo of it shows one colour. */}
-                    {cartLineHandle(item) === MONTHLY_DEAL_HANDLE && item.color !== MONTHLY_DEAL.photoColor && (
+                    {priceChangeLine(item) && <p className="mt-0.5 text-xs">{priceChangeLine(item)}</p>}
+                    {/* As on the deal's page: its photo shows one colour. A line saved with an older photo shows another. */}
+                    {item.image === MONTHLY_DEAL.images[0] && cartLineHandle(item) === MONTHLY_DEAL_HANDLE && item.color !== MONTHLY_DEAL.photoColor && (
                       <p className="mt-0.5 text-[11px] text-dark-light">Shown in {MONTHLY_DEAL.photoColor}.</p>
                     )}
                     <div className="mt-2 flex items-center justify-between">

@@ -362,7 +362,7 @@ export default function WebMcpTools() {
         },
         annotations: { consequentialHint: true },
         execute: async ({ dry_run, ship_to, delivery_country } = {}) => {
-          const { cart, subtotal, closeCart, noteCheckout } = live.current.cartApi;
+          const { cart, subtotal, closeCart, noteCheckout, takeLinesNow } = live.current.cartApi;
           if (cart.length === 0) return { error: "The cart is empty." };
           // Read the flag as the server does, so "true" never opens a real checkout.
           const dryRun = isDryRun(dry_run);
@@ -387,8 +387,10 @@ export default function WebMcpTools() {
                 ...(typeof delivery_country === "string" ? { delivery_country } : {}),
               }),
             });
-            const data = (await response.json().catch(() => ({}))) as { url?: string; error?: unknown; ships_to?: unknown };
+            const data = (await response.json().catch(() => ({}))) as { url?: string; error?: unknown; ships_to?: unknown; lines?: unknown };
             if (!response.ok) {
+              // A price changed while this page was open: view_cart gives today's from here on.
+              if (Array.isArray(data.lines)) takeLinesNow(cart, data.lines);
               return {
                 error: typeof data.error === "string" ? data.error : "Checkout couldn't start. Try again.",
                 ...(Array.isArray(data.ships_to) && { ships_to: data.ships_to }),
