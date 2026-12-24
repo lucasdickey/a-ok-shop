@@ -1,3 +1,4 @@
+import { aiMadeImages } from '@/app/lib/ai-photo';
 import { getAgentProducts } from '@/app/lib/catalog';
 import { listedForAgents } from '@/app/lib/fair-made';
 import { withSizesOnSale } from '@/app/lib/sizes';
@@ -28,6 +29,7 @@ import { NextRequest, NextResponse } from 'next/server';
  *       options: { name: string, value: string }[]
  *     }]
  *     images: [{ url: string, altText: string }]
+ *     ai_made_images?: [{ image: string, note: string }]
  *   }]
  * }
  */
@@ -67,6 +69,7 @@ export async function GET(request: NextRequest) {
         url: edge.node.url,
         altText: edge.node.altText,
       })),
+      ai_made_images: aiMadeImages((product.images?.edges || []).map(({ node }) => node)),
       options: product.options || [],
     }));
 
