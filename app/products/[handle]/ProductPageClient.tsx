@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useRef, type Ref } from 'react';
 import Link from 'next/link';
 import ProductPhoto from '@/app/components/ProductPhoto';
-import { photoCaption, productPagePhotoFit, productPagePhotoSizes } from '@/app/lib/product-photo';
+import { isPrintCloseUp, photoCaption, productPagePhotoFit, productPagePhotoSizes } from '@/app/lib/product-photo';
 import AddToCartButton from '@/app/components/product/AddToCartButton';
 import ShippingNotice, { CanadaSizesNote } from '@/app/components/ShippingNotice';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
@@ -604,11 +604,15 @@ export function ProductPageContent({
     if (index !== -1) setSelectedImageIndex(index);
   };
 
+  // A photo of the whole garment chooses its color. A close-up of the print doesn't, nor does the artwork, which has
+  // none: a shopper who only looks at the print keeps the color they chose.
   const showImage = (index: number) => {
     setSelectedImageIndex(index);
-    const color = images[index]?.color;
-    if (color && colorOptions?.includes(color)) setSelectedColor(color);
+    const image = images[index];
+    if (image?.color && colorOptions?.includes(image.color) && !isPrintCloseUp(image)) setSelectedColor(image.color);
   };
+  const closeUpInAnotherColor =
+    selectedImage?.color && selectedImage.color !== selectedColor && isPrintCloseUp(selectedImage);
 
   const imageClassName = (image?: ProductImage) => {
     const fit = productPagePhotoFit(image, images);
@@ -637,6 +641,10 @@ export function ProductPageContent({
           </div>
           <div aria-live="polite">
             <p className="micro">{(selectedImage && photoCaption(selectedImage)) || product.title}</p>
+            {/* The other photos choose their color, and "Selected:" is further down, so say that this one didn't. */}
+            {closeUpInAnotherColor && selectedColor && (
+              <p className="mt-1 text-sm">You still have {selectedColor} selected.</p>
+            )}
             {selectedImage?.aiCaption && <p className="mt-1 text-sm">{selectedImage.aiCaption}</p>}
             {selectedImage?.printSizeNote && <p className="mt-1 text-sm">{selectedImage.printSizeNote}</p>}
           </div>
