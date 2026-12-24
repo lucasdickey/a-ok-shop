@@ -120,6 +120,10 @@ Refreshed again when the agents guide's opening line said the shop's pieces are 
 ordered", not "printed", since the cap is embroidered. Only the agents guide changed. 1 value;
 nothing else.
 
+Refreshed again when Baby Ape's six pictures and Transformer Unit's shirt picture, made with an image tool,
+were described the way the shop describes its other AI-made pictures: only those two products' agent guides
+changed, in those pictures' descriptions; nothing else.
+
 Refreshed again when checkout began offering paid express to US addresses beside standard shipping
 (app/lib/shipping.ts): each Stripe session whose items all have a Printful delivery time on record,
 bar the cap (Printful has no express for it), now carries the express rate, the optional phone field
@@ -158,7 +162,3 @@ returns, save the outputs again: the same 4 come back and llms.txt takes its nam
 Refreshed again when the Refusal tee's Green took the design tool's model photo in place of its drawn
 mockup, so Google's feed lists it: only its agent guide changed, the Green photo's description now
 "Green A-OK Refusal Tee, worn by a model"; nothing else.
-
-Refreshed again when Baby Ape's six pictures and Transformer Unit's shirt picture, made with an image tool,
-were described the way the shop describes its other AI-made pictures: only those two products' agent guides
-changed, in those pictures' descriptions; nothing else.
