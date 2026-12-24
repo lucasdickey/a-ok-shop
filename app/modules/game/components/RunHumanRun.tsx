@@ -461,7 +461,8 @@ export default function RunHumanRun() {
     return (
       <div className="border-2 border-dark bg-club-blue p-5 text-club-paper shadow-hard sm:p-8">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8">
-          <div className="w-[96px] shrink-0 -rotate-6 border-2 border-dark shadow-hard sm:w-[150px]">
+          {/* Smaller on the shortest phones, to leave room for the prize in the sentence below. */}
+          <div className="w-[96px] shrink-0 -rotate-6 border-2 border-dark shadow-hard sm:w-[150px] max-sm:[@media(max-height:600px)]:w-[60px]">
             <Image src="/images/a-ok-8bit-retro.png" alt="Pixel-art A-OK ape" width={160} height={160} />
           </div>
           <div>
@@ -471,7 +472,10 @@ export default function RunHumanRun() {
               <br />
               Or dodge agents.
             </h2>
-            <p className="text-sm">The apes are on the keys. Grab the credits before they grab you.</p>
+            {/* The prize is named here because the Prize line below is out of sight on short phones. */}
+            <p className="text-sm">
+              The apes are on the keys. Grab {target} credits, get <b>25% off</b>.
+            </p>
           </div>
         </div>
 
@@ -499,8 +503,9 @@ export default function RunHumanRun() {
           </p>
         </div>
 
-        {/* Stays at the foot of the screen (or the game modal) while a card too tall for it scrolls behind. */}
-        <div className="sticky bottom-0 -mx-5 -mb-5 mt-7 bg-club-blue px-5 pb-5 pt-3 sm:-mx-8 sm:-mb-8 sm:px-8 sm:pb-8">
+        {/* Stays at the foot of the screen (or the game modal) while a card too tall for it scrolls behind.
+            One pixel past the edge: Safari rounds, and a hairline of the rules showed below it. */}
+        <div className="sticky -bottom-px -mx-5 -mb-5 mt-7 bg-club-blue px-5 pb-5 pt-3 sm:-mx-8 sm:-mb-8 sm:px-8 sm:pb-8">
           <button type="button" onClick={start} className="btn btn-secondary min-h-[52px] w-full justify-between sm:w-auto">
             Start running <span aria-hidden="true">↗</span>
           </button>

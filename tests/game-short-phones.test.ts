@@ -23,7 +23,7 @@ const FILES = {
   "./engine": "app/modules/game/engine.ts",
 };
 
-type Shown = { startShown: boolean; cardTop: number; scroll: number };
+type Shown = { startShown: boolean; prize: string; prizeShown: boolean; cardTop: number; scroll: number };
 type Popup = { opened: Shown; quit: Shown; focus: string; closed: boolean; focusAfter: string };
 type Page = { before: Shown; playing: boolean; quit: Shown };
 
@@ -45,14 +45,19 @@ async function walk(name: "popup" | "page") {
   const area = () => document.querySelector("[role=dialog]")?.children[1].getBoundingClientRect() ?? { top: 0, bottom: innerHeight };
   const look = () => {
     const start = button("Start running").getBoundingClientRect();
+    const prize = document.querySelector("h2.display-heading + p")!;
+    const { top, bottom } = prize.getBoundingClientRect();
     return {
       startShown: start.top >= area().top && start.bottom <= area().bottom,
+      prize: prize.textContent!,
+      prizeShown: top >= area().top && bottom <= start.top,
       // The picture is the first thing on the card; below 0, some of it is cut off.
       cardTop: Math.round(document.querySelector("img")!.getBoundingClientRect().top - area().top),
       scroll: Math.round(scrollY),
     };
   };
   const focused = () => document.activeElement!.textContent!.slice(0, 20);
+  await document.fonts.ready;
   await settle();
   if (name === "popup") {
     const link = document.querySelector("a")!;
@@ -82,6 +87,14 @@ async function walk(name: "popup" | "page") {
   return { before, playing, quit: look() };
 }
 
+/** The shop's fonts come with its build, so this scales one that every machine has to their widths: text wraps alike. */
+function fonts(): string {
+  const file = readFileSync("node_modules/next/dist/compiled/@vercel/og/noto-sans-v27-latin-regular.ttf").toString("base64");
+  const face = (name: string, width: string) =>
+    `@font-face { font-family: ${name}; src: url(data:font/ttf;base64,${file}); size-adjust: ${width}; }`;
+  return `${face("Heading", "72%")} ${face("Text", "103%")} :root { --font-display: Heading; } body { font-family: Text; }`;
+}
+
 /** A page with the game's own code and styles, and stand-ins for what Next.js and the visit counts provide. */
 async function frame(name: "popup" | "page"): Promise<string> {
   const config = { ...(await import("../tailwind.config.js")).default, content: [...Object.values(FILES), import.meta.filename] };
@@ -94,7 +107,7 @@ async function frame(name: "popup" | "page"): Promise<string> {
     ([id, file]) => `${JSON.stringify(id)}: (exports, require) => {${compile(readFileSync(file, "utf8"))}}`
   );
   const react = ["react/umd/react", "react-dom/umd/react-dom"].map((file) => readFileSync(`node_modules/${file}.production.min.js`, "utf8"));
-  return `<!doctype html><meta name="viewport" content="width=device-width"><style>${css}</style><body>
+  return `<!doctype html><meta name="viewport" content="width=device-width"><style>${css} ${fonts()}</style><body>
     ${react.map((code) => `<script>${code}</script>`).join("")}
     <script>
       const ready = {
@@ -170,6 +183,18 @@ test("the game's pop-up shows its whole top and Start running, on short phones t
     assert.match(focus, /^Close/, `${size}: the pop-up takes the focus`);
     assert.ok(closed, `${size}: Escape closes the pop-up`);
     assert.equal(focusAfter, "Play", `${size}: the focus goes back to the link`);
+  }
+});
+
+test("the sentence under the heading names the prize, truthfully, and shows above Start running", { skip }, async () => {
+  // What a win really gives: the coupon every game code is made from.
+  const percent = /percent_off: (\d+)/.exec(readFileSync("app/api/discount/route.ts", "utf8"))?.[1];
+  assert.ok(percent, "the code route no longer names its percent_off: update this test");
+  const seen = await walkAt<Popup>("popup", ["320x568", "375x548", "375x667", "390x664"]);
+  for (const [size, { opened }] of Object.entries(seen)) {
+    // 10 credits win everywhere but on a local dev server (creditsToWin).
+    assert.match(opened.prize, new RegExp(`\\b10 credits, get ${percent}% off\\.`), size);
+    assert.ok(opened.prizeShown, `${size}: the prize is out of sight`);
   }
 });
 
