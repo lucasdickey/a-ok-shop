@@ -240,6 +240,8 @@ describe("mapping a paid order to a Printful order", () => {
     assert.equal(planPrintfulOrder(order([tee], { shippingAddress: null }), SETTINGS).kind, "by-hand");
     assert.equal(planPrintfulOrder(order([tee], { shippingAddress: { ...ADDRESS, state: null } }), SETTINGS).kind, "by-hand");
     assert.equal(planPrintfulOrder(order([tee], { shippingAddress: { ...ADDRESS, country: "CA", state: "ON" } }), SETTINGS).kind, "order");
+    const smallLetters = planPrintfulOrder(order([tee], { shippingAddress: { ...ADDRESS, state: "or" } }), SETTINGS);
+    assert.equal(smallLetters.kind === "order" && smallLetters.request.recipient.state_code, "OR");
   });
 
   it("sends art from Printful's file library by its id, at its own size, with no link needed", () => {
