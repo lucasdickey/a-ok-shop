@@ -132,6 +132,12 @@ only, with Stripe's required phone field): a checkout without it offers standard
 before express. The same 167 Stripe sessions changed, each back to its fingerprint from before
 express exactly; nothing else.
 
+Refreshed again when the All Angles tee was archived (taken off sale): its 8 values (a quote and a Stripe
+session for each of its three colors, its agent guide and its search data) left, and llms.txt changed,
+dropping only its line. The mixed cart that reaches Canada slowly (usOnlyMix, slowCA) now holds the
+Hallucination Club tee in Oat in its place, so its 7 values changed too. 8 values changed, 8 left; nothing
+else. When it returns, save the outputs again: the same 8 come back and llms.txt takes its line back.
+
 Refreshed again when each product's search data gave every shipping option one country and a
 delivery time (handling and transit days from app/lib/delivery-time.ts), with a US express option
 where checkout offers it (tests/product-search-data.test.ts): only the 53 search data values
@@ -154,12 +160,6 @@ and a fair-made blank are in: its 4 values (quote, Stripe session, agent guide a
 llms.txt changed, dropping only its name from the express line's "isn't offered on orders with" (it was
 never listed there, its maker being on no labour list). 1 value changed, 4 left; nothing else. When it
 returns, save the outputs again: the same 4 come back and llms.txt takes its name back.
-
-Refreshed again when the All Angles tee was archived (taken off sale): its 8 values (a quote and a Stripe
-session for each of its three colors, its agent guide and its search data) left, and llms.txt changed,
-dropping only its line. The mixed cart that reaches Canada slowly (usOnlyMix, slowCA) now holds the
-Hallucination Club tee in Oat in its place, so its 7 values changed too. 8 values changed, 8 left; nothing
-else. When it returns, save the outputs again: the same 8 come back and llms.txt takes its line back.
 
 Refreshed again when the Refusal tee's Green took the design tool's model photo in place of its drawn
 mockup, so Google's feed lists it: only its agent guide changed, the Green photo's description now
