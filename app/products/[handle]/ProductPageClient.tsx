@@ -18,7 +18,7 @@ import type { SizeChart as SizeChartData } from '@/app/lib/size-charts';
 import { productShippingLine } from '@/app/lib/free-shipping';
 import { regionName, shipsNothing } from '@/app/lib/shipping';
 import { cartLineFor, optionOf } from '@/app/lib/cart-line';
-import { choiceStorage, saveChoice, savedChoice, searchWithChoice, usePickAfterBack } from '@/app/lib/product-choice';
+import { choiceStorage, saveChoice, savedChoice, searchWithChoice, useChoiceOfVisit } from '@/app/lib/product-choice';
 import { withDetailsHeading } from '@/app/lib/description-heading';
 import { returnsLines } from '@/app/lib/returns';
 import { AGENT_ONLY_NOTICE, isAgentOnly } from '@/app/lib/agent-only';
@@ -271,17 +271,17 @@ export function ProductDetails({
   const chosenSize = selectedSize && colorSizes.includes(selectedSize) ? selectedSize : null;
 
   // Back on the page: open on the shopper's last colour and size. After the browser's Back or Forward that is
-  // their last pick; after Stripe's Back arrow, or a link naming no colour, what the page last showed. Saving
-  // starts only after that, so the page's own first colour never overwrites them.
-  const choiceRestored = usePickAfterBack(
+  // what this very visit last showed; after Stripe's Back arrow, or a link naming no colour, what the tab last
+  // showed. Saving starts only after that, so the page's own first colour never overwrites them.
+  const choiceRestored = useChoiceOfVisit(
     product.handle,
     { color: selectedColor, size: chosenSize },
     colorOptions ?? [],
     sizesIn,
-    (pick) => {
-      const saved = pick ?? (restoreChoice ? savedChoice(choiceStorage(), product.handle, colorOptions ?? [], sizesIn) : null);
+    (seen) => {
+      const saved = seen ?? (restoreChoice ? savedChoice(choiceStorage(), product.handle, colorOptions ?? [], sizesIn) : null);
       if (saved?.color && saved.color !== selectedColor) onColorChange(saved.color);
-      if (saved?.size) setSelectedSize(saved.size);
+      if (seen || saved?.size) setSelectedSize(saved?.size ?? null);
     }
   );
   useEffect(() => {

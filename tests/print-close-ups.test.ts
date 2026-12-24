@@ -46,7 +46,7 @@ async function loadPage(): Promise<Record<string, Component>> {
       : { __esModule: true, default: name.split("/").pop(), CanadaSizesNote: "CanadaSizesNote" };
   }
   // Bringing a pick back after Back has tests of its own (tests/pick-after-back.test.ts).
-  modules["@/app/lib/product-choice"] = { ...(modules["@/app/lib/product-choice"] as object), usePickAfterBack: () => true };
+  modules["@/app/lib/product-choice"] = { ...(modules["@/app/lib/product-choice"] as object), useChoiceOfVisit: () => true };
   const exports: Record<string, Component> = {};
   new Function("require", "exports", outputText)((name: string) => modules[name], exports);
   return exports;

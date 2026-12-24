@@ -7,7 +7,7 @@ import ProductLink from '@/app/components/product/ProductLink';
 import { CanadaSizesNote } from '@/app/components/ShippingNotice';
 import { useCart } from '@/app/components/cart/CartProvider';
 import { cartLineFor, lineInputs, quickAddOptions } from '@/app/lib/cart-line';
-import { usePickAfterBack } from '@/app/lib/product-choice';
+import { useChoiceOfVisit } from '@/app/lib/product-choice';
 import { rememberSourceTagIfNone } from '@/app/lib/source-tag';
 
 /*
@@ -45,10 +45,10 @@ export default function GiftPickCard({
   const sizeRef = useRef<HTMLSelectElement>(null);
   const sizes = options?.sizesIn(color) ?? [];
   const chosenSize = sizes.includes(size) ? size : '';
-  // Back or Forward to this page brings back what the shopper picked on the card; a fresh visit starts anew.
-  usePickAfterBack(product.handle, { color, size: chosenSize || null }, options?.colors ?? [], options?.sizesIn ?? (() => []), (pick) => {
-    if (pick?.color) setColor(pick.color);
-    if (pick?.size) setSize(pick.size);
+  // Back or Forward to this visit brings back what the card showed; a fresh visit starts anew.
+  useChoiceOfVisit(product.handle, { color, size: chosenSize || null }, options?.colors ?? [], options?.sizesIn ?? (() => []), (seen) => {
+    if (seen?.color) setColor(seen.color);
+    if (seen) setSize(seen.size ?? '');
   });
 
   const card = (
