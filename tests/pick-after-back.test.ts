@@ -5,6 +5,7 @@ import * as jsxRuntime from "react/jsx-runtime";
 import ts from "typescript";
 import { lineInputs } from "@/app/lib/cart-line";
 import { getProductByHandle } from "@/app/lib/catalog";
+import { productLinkHrefs } from "@/app/lib/product-link";
 import { productPagePhotoOrder } from "@/app/lib/product-photo";
 
 /*
@@ -291,6 +292,11 @@ function card(handle: string) {
 }
 const pickOnCard = (handle: string, part: "color" | "size", value: string) =>
   page!.press(() => page!.find((e) => e.props.id === `gift-${handle}-${part}`).props.onChange({ target: { value } }));
+/** Presses one of a card's links to its product's page: "Size chart and details", or its photo or name (ProductCard's). */
+function pressCardLink(handle: string, which: "ProductLink" | "ProductCard") {
+  const { props } = page!.find((e) => e.type === which && (e.props.handle ?? e.props.product.handle) === handle);
+  link(productLinkHrefs(handle, props.color, props.size).clickHref);
+}
 
 beforeEach(() => {
   entries = [];
@@ -480,6 +486,55 @@ test("Back brings back every card's own pick on the gift guide; a link to the gu
   assert.deepEqual(card(first), { color: "Blue", size: "L" });
   assert.equal(card(second).size, "S");
   assert.deepEqual(card(third), untouched);
+});
+
+for (const which of ["ProductLink", "ProductCard"] as const) {
+  test(`a card's colour and size go along to the tee's own page (${which}), and each visit keeps its own`, () => {
+    const [tested] = GUIDE;
+    open("/gift-guide");
+    pickOnCard(tested, "color", "Blue");
+    pickOnCard(tested, "size", "L");
+    pressCardLink(tested, which);
+    assert.deepEqual(tee(), { address: "?color=Blue&size=L", color: "Blue", size: "L" });
+    pickColor("Red");
+    pickSize("S");
+    assert.deepEqual(tee(), { address: "?color=Red&size=S", color: "Red", size: "S" });
+    go(-1);
+    assert.deepEqual(card(tested), { color: "Blue", size: "L" });
+    go(1);
+    assert.deepEqual(tee(), { address: "?color=Red&size=S", color: "Red", size: "S" });
+    go(-1);
+    pickOnCard(tested, "size", "M");
+    pressCardLink(tested, which);
+    assert.deepEqual(tee(), { address: "?color=Blue&size=M", color: "Blue", size: "M" }, "the card's pick, not the page's earlier one");
+  });
+}
+
+test("a card with no size picked opens the tee's page without one, also after an earlier pick there", () => {
+  const [first] = GUIDE;
+  open(`/products/${first}`);
+  pickColor("Blue");
+  pickSize("M");
+  link("/gift-guide");
+  pickOnCard(first, "color", "Blue");
+  pressCardLink(first, "ProductLink");
+  assert.deepEqual(tee(), { address: "?color=Blue", color: "Blue", size: "" });
+});
+
+test("a size the card's new colour isn't sold in doesn't go along", () => {
+  open("/gift-guide");
+  pickOnCard("a-ok-world-model-tee", "color", "Black");
+  pickOnCard("a-ok-world-model-tee", "size", "XS");
+  pickOnCard("a-ok-world-model-tee", "color", "White");
+  pressCardLink("a-ok-world-model-tee", "ProductLink");
+  assert.deepEqual(tee(), { address: "?color=White", color: "White", size: "" });
+});
+
+test("a size in an address counts only if the tee is sold in it, in that colour", () => {
+  for (const size of ["XS", "9XL", "", "%3Cb%3EM%3C%2Fb%3E", "constructor"]) {
+    open(`${TEE}?color=White&size=${size}`);
+    assert.deepEqual([tee().color, tee().size], ["White", ""], size);
+  }
 });
 
 test("a Back between a page's own #sections brings its picks too, and isn't kept for the next link to the page", () => {
