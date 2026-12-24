@@ -78,6 +78,16 @@ test("the JSON product feed, which describes no picture, notes each AI-made one 
   assert.ok(noted > 0);
 });
 
+test("the JSON product feed links each picture once, a photo the product shows twice included", async () => {
+  for (const item of await generateProductFeed()) {
+    const linked = [item.image_link, ...(item.additional_image_link?.split(",") ?? [])];
+    assert.equal(new Set(linked).size, linked.length, `${item.id} links a picture twice`);
+    // The repeat is all that goes: every picture among the product's first ten is still linked.
+    const shown = products.find(({ handle }) => handle === item.id)!.images.edges.slice(0, 10).map(({ node }) => absoluteUrl(node.url));
+    assert.deepEqual(new Set(linked), new Set(shown), item.id);
+  }
+});
+
 test("the in-browser tools give each picture's note beside it", async () => {
   type Picture = { image: string | null; imageNote: string | null };
   type Item = Picture & { handle: string; colors: Picture[] };

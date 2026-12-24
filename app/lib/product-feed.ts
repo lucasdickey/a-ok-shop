@@ -77,6 +77,8 @@ export async function generateProductFeed(): Promise<ProductFeedItem[]> {
     // Get additional images
     const additionalImages = product.images.edges
       .slice(1, 10) // Max 10 additional images
+      // A photo the product shows twice (whole, then a close-up of the same file) is one link here.
+      .filter(({ node }, i) => product.images.edges.findIndex((other) => other.node.url === node.url) === i + 1)
       .map((edge) => {
         const url = edge.node.url;
         return url.startsWith('http') ? url : `${baseUrl}${url}`;
