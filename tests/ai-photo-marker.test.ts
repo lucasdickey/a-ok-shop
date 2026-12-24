@@ -32,8 +32,6 @@ const AI_GENERATED_PHOTOS: Record<string, string> = Object.fromEntries(
 const AI_EDITED_PHOTOS: Record<string, string> = {
   // artwork/all-angles-yellow/README.md: "Generated with the built-in imagegen tool from the existing white-front mockup".
   "/images/products/a-ok-all-angles-tee-yellow-front.webp": "artwork/all-angles-yellow/README.md",
-  // Made with an image tool; #406 then laid the shop's own print file on the shirt.
-  "/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp": "the notes kept with the design's artwork",
 };
 
 type CatalogImage = { url: string; altText?: string | null };
