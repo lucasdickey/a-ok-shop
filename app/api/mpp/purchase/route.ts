@@ -682,6 +682,12 @@ export async function POST(request: NextRequest) {
         .map((line) => (line.color ? `${line.title} in ${line.color}` : line.title));
       if (refused.length > 0) return NextResponse.json({ error: europeNote(europe, refused) }, { status: 400 });
     }
+    // Printful takes a state or province as its code, and nobody can ask the agent for it once it has paid.
+    // Only checked, never rewritten: the address is part of the order's id, which keeps a repeat from being charged twice.
+    const stateError =
+      shipping && !europe && !/^[A-Z]{2}$/i.test(shipping.address.state)
+        ? '`shipping.address.state` must be the two-letter code of the state or province, not its name: "TX" for Texas, "ON" for Ontario. Nothing was charged.'
+        : undefined;
     // Same rule as the Stripe checkout: a color we can't get to Canada within two weeks ships to the US only.
     if (shipping && !europe && !shipsTo(shipping.address.country, cartShippingCountries(shippingLines))) {
       return NextResponse.json({ error: usOnlyNote(usOnlyItems) }, { status: 400 });
@@ -696,6 +702,13 @@ export async function POST(request: NextRequest) {
     // Check for Authorization: Payment header (second step of flow)
     const authHeader = request.headers.get('Authorization');
 
+    // Sent with a payment, the order may be a repeat of one paid when a state's name was still taken.
+    // handlePaymentAuthorization looks for that payment before it refuses: told only to send the code,
+    // the agent would pay again, as a new order.
+    if (stateError && (dryRun || !authHeader)) {
+      return NextResponse.json({ error: stateError }, { status: 400 });
+    }
+
     // A dry run stops here, before Stripe: it only reports what would happen.
     if (dryRun) {
       return dryRunAnswer(lineItems, items, totalAmount, shippingCost, amountInCents, email, shipping, authHeader);
@@ -703,7 +716,7 @@ export async function POST(request: NextRequest) {
 
     if (authHeader) {
       console.log('[MPP] Payment authorization header received, processing payment');
-      return handlePaymentAuthorization(request, authHeader, items, lineItems, amountInCents, agentId, email, shipping);
+      return handlePaymentAuthorization(request, authHeader, items, lineItems, amountInCents, agentId, email, shipping, stateError);
     }
 
     // First step: return 402 Payment Required with payment challenge
@@ -883,7 +896,8 @@ function challengeProblem(echo: Record<string, unknown>, items: MPPPurchaseReque
 
 /**
  * Handle payment authorization with SPT (second step)
- * Creates PaymentIntent, confirms with SPT, and returns order confirmation
+ * Creates PaymentIntent, confirms with SPT, and returns order confirmation.
+ * An order with a `refusedBecause` is never charged: it gets its earlier payment's answer, or the refusal.
  */
 async function handlePaymentAuthorization(
   request: NextRequest,
@@ -893,7 +907,8 @@ async function handlePaymentAuthorization(
   amountInCents: number,
   agentId: string,
   email?: string,
-  shipping?: MPPShipping
+  shipping?: MPPShipping,
+  refusedBecause?: string
 ): Promise<NextResponse> {
   try {
     // Parse the SPT from base64url-encoded Authorization header
@@ -975,9 +990,12 @@ async function handlePaymentAuthorization(
         return canPayUnread ? null : paymentUnclear(orderId);
       }
     };
-    if (problem || !echoed) {
-      const answer = await answerFromStripe(!problem && repeatKnown);
+    if (problem || !echoed || refusedBecause) {
+      const answer = await answerFromStripe(!problem && !refusedBecause && repeatKnown);
       if (answer) return answer;
+    }
+    if (refusedBecause) {
+      return NextResponse.json({ error: refusedBecause }, { status: 400 });
     }
     if (problem) {
       console.warn('[MPP] Payment request refused:', problem.type);

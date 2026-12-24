@@ -506,7 +506,8 @@ export function planPrintfulOrder(order: FulfilmentOrder, settings: PrintfulSett
         address1: address!.line1!,
         ...(address!.line2 ? { address2: address!.line2 } : {}),
         city: address!.city!,
-        ...(address!.state ? { state_code: address!.state } : {}),
+        // An agent may write the code in small letters (app/api/mpp/purchase/route.ts).
+        ...(address!.state ? { state_code: NEEDS_STATE.has(country) ? address!.state.toUpperCase() : address!.state } : {}),
         country_code: country,
         zip: address!.postal_code!,
         ...(order.customerPhone ? { phone: order.customerPhone } : {}),
