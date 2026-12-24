@@ -28,6 +28,8 @@ export interface MPPProduct {
     url: string;
     altText: string;
   }>;
+  /** Which of those pictures an image model made, each with what its product page says under it (app/lib/ai-photo.ts). */
+  ai_made_images?: Array<{ image: string; note: string }>;
   options?: Array<{
     name: string;
     values: string[];
