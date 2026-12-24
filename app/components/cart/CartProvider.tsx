@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, Re
 import { track } from '@/app/lib/analytics';
 import { noteCheckout, sharedCart, type DeviceStorage } from '@/app/lib/saved-cart';
 import { withHandles } from '@/app/lib/goes-with-card';
+import { loadLinesNow, withLinesNow, type LineNow } from '@/app/lib/cart-prices';
 import type { CartOfferTag } from '@/app/lib/cap-offer';
 import { afterAdd, takeCartOpenParam } from '@/app/lib/cart-open';
 import { setSaving as savingFromSets, type SetKind } from '@/app/lib/sets';
@@ -12,6 +13,8 @@ export type CartItem = {
   id: string;
   title: string;
   price: number;
+  /** What it cost when it was added, only while that isn't `price` (app/lib/cart-prices.ts). */
+  addedPrice?: number;
   quantity: number;
   image: string;
   variantId: string;
@@ -43,6 +46,8 @@ type CartContextType = {
   updateSize: (id: string, size: string) => void;
   /** Sets each line's product handle from the server's variant -> handle answer (lines saved without one). */
   fillHandles: (handles: Readonly<Record<string, string>>) => void;
+  /** Puts the lines the server was `asked` about at its prices (app/lib/cart-prices.ts), as when checkout refuses an old one. */
+  takeLinesNow: (asked: CartItem[], now: readonly LineNow[]) => void;
   /** Notes what the checkout at `url` was sent, so paying takes out only that (app/lib/saved-cart.ts). */
   noteCheckout: (url: string, sent: CartItem[]) => void;
   /** Empties the cart or, given the end of a paid order's id, takes out what that order held. */
@@ -194,6 +199,26 @@ export default function CartProvider({
     setCart((prevCart) => withHandles(prevCart, handles));
   }, [setCart]);
 
+  const takeLinesNow = useCallback(
+    (asked: CartItem[], now: readonly LineNow[]) => setCart((prevCart) => withLinesNow(prevCart, asked, now)),
+    [setCart]
+  );
+
+  // Today's prices for a cart that may be days old: on each page, when the cart opens or its lines change, and when
+  // the tab comes back into view. With no answer the saved prices stay, and checkout refuses any that is out of date.
+  const lineIds = cart.map((item) => `${item.id}/${item.size}`).join();
+  useEffect(() => {
+    if (!lineIds) return;
+    const refresh = () => {
+      if (document.visibilityState === 'hidden') return;
+      const asked = saved.catchUp();
+      loadLinesNow(asked).then((now) => takeLinesNow(asked, now), () => {});
+    };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
+  }, [lineIds, isOpen, saved, takeLinesNow]);
+
   // Stable too, for the thank-you page's effect.
   const clearCart = useCallback(
     (paidOrder?: string) => showCart(paidOrder ? saved.paid(paidOrder, tabStorage) : saved.change(() => [])),
@@ -228,6 +253,7 @@ export default function CartProvider({
         updateQuantity,
         updateSize,
         fillHandles,
+        takeLinesNow,
         noteCheckout: (url, sent) => noteCheckout(url, sent, tabStorage),
         clearCart,
         totalItems,
