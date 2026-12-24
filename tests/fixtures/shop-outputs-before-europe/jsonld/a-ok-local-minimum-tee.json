@@ -11,10 +11,7 @@
     "https://a-ok.ai/images/products/a-ok-local-minimum-tee-green-alone.webp",
     "https://a-ok.ai/images/products/a-ok-local-minimum-tee-black-alone.webp",
     "https://a-ok.ai/images/products/a-ok-local-minimum-tee-white-alone.webp",
-    "https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy-alone.webp",
-    "https://a-ok.ai/images/products/a-ok-local-minimum-tee-red.webp",
-    "https://a-ok.ai/images/products/a-ok-local-minimum-tee-yellow.webp",
-    "https://a-ok.ai/images/products/a-ok-local-minimum-tee-blue.webp"
+    "https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy-alone.webp"
   ],
   "brand": {
     "@type": "Brand",
@@ -32,8 +29,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Red, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "XS",
@@ -180,8 +176,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Red, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "S",
@@ -328,8 +323,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Red, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "M",
@@ -476,8 +470,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Red, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "L",
@@ -624,8 +617,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Red, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "XL",
@@ -772,8 +764,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Red, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "2XL",
@@ -920,8 +911,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Yellow, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-yellow-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "S",
@@ -1068,8 +1058,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Yellow, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-yellow-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "M",
@@ -1216,8 +1205,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Yellow, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-yellow-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "L",
@@ -1364,8 +1352,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Yellow, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-yellow-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "XL",
@@ -1512,8 +1499,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Yellow, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-yellow-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "2XL",
@@ -1660,8 +1646,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Blue, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-blue-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-blue.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-blue-alone.webp"
       ],
       "color": "Blue",
       "size": "S",
@@ -1808,8 +1793,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Blue, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-blue-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-blue.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-blue-alone.webp"
       ],
       "color": "Blue",
       "size": "M",
@@ -1956,8 +1940,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Blue, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-blue-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-blue.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-blue-alone.webp"
       ],
       "color": "Blue",
       "size": "L",
@@ -2104,8 +2087,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Blue, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-blue-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-blue.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-blue-alone.webp"
       ],
       "color": "Blue",
       "size": "XL",
@@ -2252,8 +2234,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Blue, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-blue-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-blue.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-blue-alone.webp"
       ],
       "color": "Blue",
       "size": "2XL",
@@ -2400,8 +2381,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Green, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "XS",
@@ -2548,8 +2528,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Green, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "S",
@@ -2696,8 +2675,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Green, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "M",
@@ -2844,8 +2822,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Green, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "L",
@@ -2992,8 +2969,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Green, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "XL",
@@ -3140,8 +3116,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Green, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "2XL",
@@ -3288,8 +3263,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Black, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "XS",
@@ -3436,8 +3410,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Black, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "S",
@@ -3584,8 +3557,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Black, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "M",
@@ -3732,8 +3704,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Black, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "L",
@@ -3880,8 +3851,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Black, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "XL",
@@ -4028,8 +3998,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Black, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "2XL",
@@ -4176,8 +4145,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (White, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "S",
@@ -4324,8 +4292,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (White, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "M",
@@ -4472,8 +4439,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (White, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "L",
@@ -4620,8 +4586,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (White, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "XL",
@@ -4768,8 +4733,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (White, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "2XL",
@@ -4916,8 +4880,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Navy, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "XS",
@@ -5064,8 +5027,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Navy, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "S",
@@ -5212,8 +5174,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Navy, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "M",
@@ -5360,8 +5321,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Navy, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "L",
@@ -5508,8 +5468,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Navy, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "XL",
@@ -5656,8 +5615,7 @@
       "inProductGroupWithID": "8940000000005",
       "name": "A-OK Local Minimum Tee (Navy, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-local-minimum-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "2XL",

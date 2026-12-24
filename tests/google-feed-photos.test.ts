@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
-import { buildGoogleFeedXml } from "@/app/lib/google-feed";
+import { buildGoogleFeedXml, googlePhotoLink } from "@/app/lib/google-feed";
 import { isDrawnMockup, needsDrawnMockupBadge } from "@/app/lib/drawn-mockup";
 import savedRecord from "@/app/data/google-feed-photos.json";
 import {
@@ -146,8 +146,8 @@ test("in Google's XML, a replaced photo has a new address and every other photo 
 test("the white Key Rotation tee's photo, stuck at Google under its first new address, goes with a second one", () => {
   // Merchant Center showed "Missing image / In progress" for items …841 and …843 from the 19 Dec 2026 fetch to at least
   // 20 Dec 01:07 UTC, with no warning, while 10 other photos given new addresses the same day showed within an hour.
-  const white = feedPhotoLinks().filter((link) => new URL(link).pathname === REFETCHED);
-  assert.ok(white.length >= 5, `${white.length} White items carry the photo`);
+  // The shop holds this picture back now (isHeldBackPhoto), so no item carries it; its address is settled if one does again.
+  const white = [googlePhotoLink(`https://a-ok.ai${REFETCHED}`), ...feedPhotoLinks().filter((link) => new URL(link).pathname === REFETCHED)];
   for (const link of white) {
     assert.match(link, /\?v=[0-9a-f]{12}$/, "the same shape as every other new address");
     assert.doesNotMatch(link, /\?v=4a5dbcdac171$/, "not the address Google left stuck");

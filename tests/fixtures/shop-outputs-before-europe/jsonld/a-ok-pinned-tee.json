@@ -9,12 +9,7 @@
     "https://a-ok.ai/images/products/a-ok-pinned-tee-yellow-alone.webp",
     "https://a-ok.ai/images/products/a-ok-pinned-tee-green-alone.webp",
     "https://a-ok.ai/images/products/a-ok-pinned-tee-black-alone.webp",
-    "https://a-ok.ai/images/products/a-ok-pinned-tee-white-alone.webp",
-    "https://a-ok.ai/images/products/a-ok-pinned-tee-red.webp",
-    "https://a-ok.ai/images/products/a-ok-pinned-tee-yellow.webp",
-    "https://a-ok.ai/images/products/a-ok-pinned-tee-green.webp",
-    "https://a-ok.ai/images/products/a-ok-pinned-tee-black.webp",
-    "https://a-ok.ai/images/products/a-ok-pinned-tee-white.webp"
+    "https://a-ok.ai/images/products/a-ok-pinned-tee-white-alone.webp"
   ],
   "brand": {
     "@type": "Brand",
@@ -32,8 +27,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Red, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "XS",
@@ -180,8 +174,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Red, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "S",
@@ -328,8 +321,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Red, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "M",
@@ -476,8 +468,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Red, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "L",
@@ -624,8 +615,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Red, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "XL",
@@ -772,8 +762,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Red, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "2XL",
@@ -920,8 +909,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Yellow, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-yellow-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "S",
@@ -1068,8 +1056,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Yellow, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-yellow-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "M",
@@ -1216,8 +1203,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Yellow, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-yellow-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "L",
@@ -1364,8 +1350,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Yellow, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-yellow-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "XL",
@@ -1512,8 +1497,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Yellow, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-yellow-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "2XL",
@@ -1660,8 +1644,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Green, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "XS",
@@ -1808,8 +1791,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Green, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "S",
@@ -1956,8 +1938,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Green, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "M",
@@ -2104,8 +2085,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Green, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "L",
@@ -2252,8 +2232,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Green, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "XL",
@@ -2400,8 +2379,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Green, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "2XL",
@@ -2548,8 +2526,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Black, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "XS",
@@ -2696,8 +2673,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Black, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "S",
@@ -2844,8 +2820,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Black, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "M",
@@ -2992,8 +2967,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Black, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "L",
@@ -3140,8 +3114,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Black, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "XL",
@@ -3288,8 +3261,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (Black, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "2XL",
@@ -3436,8 +3408,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (White, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "S",
@@ -3584,8 +3555,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (White, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "M",
@@ -3732,8 +3702,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (White, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "L",
@@ -3880,8 +3849,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (White, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "XL",
@@ -4028,8 +3996,7 @@
       "inProductGroupWithID": "8940000000034",
       "name": "A-OK Pinned Tee (White, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-pinned-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-pinned-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "2XL",
