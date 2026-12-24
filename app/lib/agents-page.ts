@@ -1,3 +1,4 @@
+import { AI_PHOTO_RULE } from "@/app/lib/ai-photo";
 import { canadaSizesSentence, productMarkdownUrl, productUrl } from "@/app/lib/agent-docs";
 import { getAllProducts } from "@/app/lib/catalog";
 import { christmasOrderByLine } from "@/app/lib/christmas-delivery";
@@ -136,7 +137,7 @@ The person chooses and pays. You find, explain and open the checkout. If you can
 - All of it as JSON: ${SITE_URL}/api/feed/products.json
 - One line per color and size on sale, in OpenAI's product feed format: ${SITE_URL}/api/feed/chatgpt.jsonl
 
-Show the person three or four designs, each with a picture link and the price. Some pictures are drawings, not photos: when a picture's label on the product page says "Drawn mockup", tell the person. Each product's description explains its joke.
+Show the person three or four designs, each with a picture link and the price. Some pictures are drawings, not photos: when a picture's label on the product page says "Drawn mockup", tell the person. ${AI_PHOTO_RULE} Each product's description explains its joke.
 
 ## 2. Ask, don't guess
 

@@ -34,8 +34,10 @@ type StoreProduct = {
   currency: string;
   description: string;
   image: string | null;
+  /** What the product page says under that picture when it's AI-made (app/lib/ai-photo.ts); null for any other. */
+  imageNote: string | null;
   /** sizes: the ones sold in this color (a size can be off sale in one color only). */
-  colors: Array<{ name: string; swatch: string | null; image: string | null; sizes?: string[] }>;
+  colors: Array<{ name: string; swatch: string | null; image: string | null; imageNote: string | null; sizes?: string[] }>;
   /** Sizes sold in any color. */
   sizes: string[];
   variants: Array<{ id: string; color?: string; size?: string; available: boolean }>;
@@ -193,7 +195,7 @@ export default function WebMcpTools() {
         name: "get_product",
         title: "Product details",
         description:
-          "Full details for one product: description, price, the colors and sizes it's sold in, and a photo for each color. Each color lists its own sizes: pick a size from the chosen color's list. Each color also lists the countries it ships to, and in us_only_sizes any sizes that ship to the US but not Canada.",
+          "Full details for one product: description, price, the colors and sizes it's sold in, and a photo for each color, with a photo_note to pass on when the photo is AI-made. Each color lists its own sizes: pick a size from the chosen color's list. Each color also lists the countries it ships to, and in us_only_sizes any sizes that ship to the US but not Canada.",
         inputSchema: {
           type: "object",
           properties: { handle: { type: "string", description: "The product's handle from search_products." } },
@@ -210,6 +212,7 @@ export default function WebMcpTools() {
               name: c.name,
               swatch: c.swatch,
               photo: absolute(c.image),
+              photo_note: c.imageNote,
               sizes: c.sizes ?? product.sizes,
               // Some colors can't reach Canada within two weeks, so they ship to the US only. Open
               // European countries (app/lib/europe.ts) follow for the colors that may go there.
@@ -221,6 +224,7 @@ export default function WebMcpTools() {
               us_only_sizes: usOnlySizes(product.handle, c.name, c.sizes ?? product.sizes),
             })),
             photo: absolute(product.image),
+            photo_note: product.imageNote,
             printed_on_demand: product.sizes.length > 0,
             ...(!product.listed && {
               in_search: false,

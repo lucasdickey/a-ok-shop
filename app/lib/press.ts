@@ -1,4 +1,5 @@
 import { AGENT_SHIRTS_GROUPS } from "@/app/lib/agent-shirts";
+import { aiPhotoCaption, isAiMadePhoto, showsAiPerson } from "@/app/lib/ai-photo";
 import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
 import { DATA_SCIENTISTS_GROUPS } from "@/app/lib/data-scientist-gifts";
 import { isDrawnMockup } from "@/app/lib/drawn-mockup";
@@ -53,30 +54,8 @@ export function pressPhotoLabel(product: SimpleProduct, index: number): string {
 /** How the page says a photo is AI-made. */
 export const AI_MADE_WORDS = "made by an image model";
 
-/** A made-up person wears it: the design tool's model photos, which the catalog describes this way (all-over prints: "… on a model"). */
-const ON_AI_PERSON = /, (worn by a model|[^,]* on a model)$/;
-
-/** The garment on its own, with no person: made with AI, the print laid on it. The words may be followed by what the print shows. */
-const ON_ITS_OWN = /, on its own(:|$)/;
-
-/**
- * Whether an image model made this photo, read from the catalog's own description of it: a made-up person wearing the
- * garment, or the garment on its own. The same photos carry IPTC's mark for AI-made pictures in their files, which
- * tests/press.test.ts checks this against.
- */
-export function isAiMadePhoto(photo: { altText?: string | null }): boolean {
-  return ON_AI_PERSON.test(photo.altText ?? "") || ON_ITS_OWN.test(photo.altText ?? "");
-}
-
-/**
- * What a product page says under a photo an image model made, or null for any other. Not "made by an image model"
- * there: right after the caption's "worn by a model", readers stopped at the second "model". Only a picture with a
- * person in it says the person isn't real.
- */
-export function aiPhotoCaption(photo: { altText?: string | null }): string | null {
-  if (!isAiMadePhoto(photo)) return null;
-  return ON_AI_PERSON.test(photo.altText ?? "") ? "AI-made picture. The person isn't real." : "AI-made picture.";
-}
+/** Which photos those are, and what a product page says under one (app/lib/ai-photo.ts). */
+export { aiPhotoCaption, isAiMadePhoto };
 
 /** "2", "1 and 4" or "1, 3 and 4". */
 const inWords = (numbers: number[]) => (numbers.length < 2 ? numbers.join() : `${numbers.slice(0, -1).join(", ")} and ${numbers[numbers.length - 1]}`);
@@ -90,7 +69,7 @@ export function pressAiPhotoNote(product: SimpleProduct): string | null {
   const numbersOf = (test: (photo: { altText?: string | null }) => boolean) => edges.flatMap(({ node }, i) => (test(node) ? [i + 1] : []));
   const made = numbersOf(isAiMadePhoto);
   if (made.length === 0) return null;
-  const people = numbersOf((photo) => ON_AI_PERSON.test(photo.altText ?? ""));
+  const people = numbersOf(showsAiPerson);
   let note: string;
   if (made.length === edges.length) note = made.length === 1 ? `This photo is ${AI_MADE_WORDS}.` : `All ${AI_MADE_WORDS}.`;
   else note = made.length === 1 ? `Photo ${made[0]} is ${AI_MADE_WORDS}.` : `Photos ${inWords(made)} are ${AI_MADE_WORDS}.`;
