@@ -467,7 +467,7 @@ describe("which orders count", () => {
     assert.doesNotMatch((await runOn("2026-12-10")).email.text, /disputed|was refunded/);
   });
 
-  it("a draft may lack its print files (GitHub refused the shop's key as it was made), so it says to look before confirming", async () => {
+  it("a draft may lack a print file, so it says to look before confirming", async () => {
     orders = [DRAFT];
     assert.match((await runOn("2026-12-08")).email.text, /isn't being made\. If Printful lacks an item's print file, put in the one named in the email about this order before you confirm it\./);
   });
