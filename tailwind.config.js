@@ -54,5 +54,9 @@ module.exports = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // sideways: a phone held on its side, where height is what runs short. Tailwind writes sm: rules after these,
+    // so a class that also has an sm: version needs a "!" here.
+    ({ addVariant }) => addVariant("sideways", "@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px)"),
+  ],
 };
