@@ -1,0 +1,119 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { NextRequest } from "next/server";
+import { GET as acpCatalog } from "@/app/api/acp/catalog/route";
+import { GET as catalogList } from "@/app/api/catalog/route";
+import { GET as mppCatalog } from "@/app/api/mpp/catalog/route";
+import { GET as storefront } from "@/app/api/storefront/route";
+import { buildHomeMarkdown, buildLlmsTxt, buildProductMarkdown, buildTerminalCatalog } from "@/app/lib/agent-docs";
+import { buildAgentsGuide } from "@/app/lib/agents-page";
+import { AI_PHOTO_RULE, aiPhotoCaption } from "@/app/lib/ai-photo";
+import { getAllProducts } from "@/app/lib/catalog";
+import { generateProductFeed } from "@/app/lib/product-feed";
+import { absoluteUrl } from "@/app/lib/site";
+
+/*
+ * The shop's pages say which pictures are AI-made; what AI agents read has to say the same, or an agent shows a buyer
+ * such a picture and can't pass it on. Everything is compared with aiPhotoCaption (app/lib/ai-photo.ts), the words
+ * under the picture on its product page, which tests/misread-page-facts.test.ts checks against each picture's file.
+ */
+
+const root = path.resolve(fileURLToPath(import.meta.url), "../..");
+const products = getAllProducts();
+const photos = products.flatMap((product) => product.images.edges.map(({ node }) => ({ handle: product.handle, ...node })));
+/** What the product page says under each picture, by its full address. */
+const captionOf = new Map(photos.map((photo) => [absoluteUrl(photo.url), aiPhotoCaption(photo)]));
+
+/** The caption an agent gives a picture by following AI_PHOTO_RULE to the letter, read out of the rule itself. */
+function captionByRule(description: string): string | null {
+  const parts = AI_PHOTO_RULE.match(/says "([^"]+)", it's an "([^"]+)" When it ends "([^"]+)" or "([^"]+)", it's an "([^"]+)"/);
+  assert.ok(parts, AI_PHOTO_RULE);
+  const [, says, garment, end, otherEnd, person] = parts;
+  if (description.endsWith(end) || description.endsWith(otherEnd)) return person;
+  return description.includes(says) ? garment : null;
+}
+
+test("an agent that follows the rule's words says of every picture just what the product page says under it", () => {
+  for (const photo of photos) {
+    assert.equal(captionByRule(photo.altText ?? ""), aiPhotoCaption(photo), `${photo.handle}: ${photo.altText}`);
+  }
+  // Both captions are on the shop today, and so are pictures the shop says nothing about.
+  assert.deepEqual(new Set(captionOf.values()), new Set(["AI-made picture.", "AI-made picture. The person isn't real.", null]));
+  // The words a new design's model photos carry, whether or not one is on sale today.
+  assert.equal(captionByRule("Red Tee, worn by a model"), aiPhotoCaption({ altText: "Red Tee, worn by a model" }));
+});
+
+test("the agents' guide, llms.txt and the home page's copy give the rule, and each product's copy the descriptions it reads", () => {
+  for (const [name, text] of Object.entries({
+    "agents.md": buildAgentsGuide(new Date("2026-12-24T12:00:00Z")),
+    "llms.txt": buildLlmsTxt(),
+    "index.md": buildHomeMarkdown(),
+  })) {
+    assert.equal(text.split(AI_PHOTO_RULE).length - 1, 1, name);
+  }
+  for (const photo of photos.filter((photo) => aiPhotoCaption(photo))) {
+    assert.ok(buildProductMarkdown(photo.handle)!.includes(`![${photo.altText}](${absoluteUrl(photo.url)})`), photo.url);
+  }
+});
+
+test("the terminal's catalog, which shows no picture, says the product pages mark theirs", () => {
+  assert.match(
+    buildTerminalCatalog().replace(/\s+/g, " "),
+    /Some product pictures there are AI-made; the product's page says "AI-made picture\." under those\./
+  );
+});
+
+test("the JSON product feed, which describes no picture, notes each AI-made one it links and no other", async () => {
+  let noted = 0;
+  for (const item of await generateProductFeed()) {
+    const linked = [item.image_link, ...(item.additional_image_link?.split(",") ?? [])];
+    const expected = linked.flatMap((image) => (captionOf.get(image) ? [{ image, note: captionOf.get(image) }] : []));
+    assert.deepEqual(item.ai_made_images ?? [], expected, item.id);
+    noted += expected.length;
+  }
+  assert.ok(noted > 0);
+});
+
+test("the in-browser tools give each picture's note beside it", async () => {
+  type Picture = { image: string | null; imageNote: string | null };
+  type Item = Picture & { handle: string; colors: Picture[] };
+  const { products: listed, unlisted } = (await (await storefront()).json()) as { products: Item[]; unlisted: Item[] };
+  let noted = 0;
+  for (const item of [...listed, ...unlisted]) {
+    for (const { image, imageNote } of [item, ...item.colors]) {
+      assert.equal(imageNote, image && captionOf.get(absoluteUrl(image)), `${item.handle}: ${image}`);
+      if (imageNote) noted += 1;
+    }
+  }
+  assert.ok(noted > 0);
+  const tools = readFileSync(path.join(root, "app/components/WebMcpTools.tsx"), "utf8");
+  assert.match(tools, /photo: absolute\(c\.image\),\s+photo_note: c\.imageNote,/);
+  assert.match(tools, /photo: absolute\(product\.image\),\s+photo_note: product\.imageNote,/);
+});
+
+test("the catalog lists that llms.txt names give every picture the description the rule reads", async () => {
+  type Described = { url: string; altText?: string | null };
+  const read = async (response: Promise<Response>) => (await response).json();
+  const request = (address: string) => new NextRequest(`https://a-ok.ai${address}`);
+  const lists: Record<string, Described[]> = {
+    "/api/catalog": (await read(catalogList(request("/api/catalog")))).products.flatMap(
+      (product: { images: { edges: Array<{ node: Described }> } }) => product.images.edges.map(({ node }) => node)
+    ),
+    "/api/acp/catalog": (await read(acpCatalog(request("/api/acp/catalog")))).catalog.products.flatMap(
+      (product: { media: Described[] }) => product.media
+    ),
+    "/api/mpp/catalog": (await read(mppCatalog(request("/api/mpp/catalog")))).products.flatMap(
+      (product: { images: Described[] }) => product.images
+    ),
+  };
+  for (const [name, pictures] of Object.entries(lists)) {
+    const made = pictures.filter((picture) => captionOf.get(absoluteUrl(picture.url)));
+    assert.ok(made.length > 0, name);
+    for (const picture of made) {
+      assert.equal(captionByRule(picture.altText ?? ""), captionOf.get(absoluteUrl(picture.url)), `${name}: ${picture.url}`);
+    }
+  }
+});

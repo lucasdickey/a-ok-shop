@@ -3,6 +3,7 @@ import { formatDropDate, getChaosMonkeys, getLatestDrop, type ChaosMonkey } from
 import { absoluteUrl, SITE_URL } from "@/app/lib/site";
 import { BUILDERS_PAGE_URL, testItem } from "@/app/lib/agent-builders-page";
 import { noReturnsPolicyJsonLd } from "@/app/lib/site-jsonld";
+import { AI_PHOTO_RULE, aiPhotoCaption } from "@/app/lib/ai-photo";
 import { EXPRESS_COUNTRY, EXPRESS_SHIPPING_CENTS, FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_COUNTRIES, shipsNothing } from "@/app/lib/shipping";
 import { CLOTHING_SIZES, isClothing, showsOneSize, sizesInColor, sizesOnSale } from "@/app/lib/sizes";
 import { canadaSizesNote, inWords, isUsOnly, sizesShortOfCanada, usOnlyPlace } from "@/app/lib/us-only";
@@ -175,6 +176,7 @@ function llmsDeliveryLines(): string[] {
 const HOW_AGENTS_CAN_SHOP = `## For AI agents
 
 - **Markdown pages.** The home page, the Chaos Monkeys page and the page of every product sold through the cart have a markdown version: add \`.md\` to the address (for example ${SITE_URL}/index.md). Items sold to agents only, such as the $0.50 sticker, have none: they are bought only through the machine-payment purchase, and ${SITE_URL}/api/mpp/products lists them.
+- **Pictures.** ${AI_PHOTO_RULE}
 - **In the browser (WebMCP).** In a browser that supports WebMCP, every page offers tools: \`search_products\`, \`get_product\`, \`add_to_cart\`, \`view_cart\`, \`update_cart_item\`, \`begin_checkout\`, \`list_chaos_monkeys\`, \`request_print\` and \`open_page\`. Tees and hoodies need a size; ask the shopper rather than guessing. \`begin_checkout\` opens Stripe's checkout page, where the shopper enters shipping and payment.
 - **Testing an agent?** Use the dry run: \`begin_checkout\` with \`{"dry_run":true}\`, or \`"dry_run":true\` in the body of the ACP checkout or of the machine-payment purchase (POST ${SITE_URL}/api/mpp/purchase, products at ${SITE_URL}/api/mpp/products). It returns the price, shipping and the countries we ship to, and opens no checkout and charges nothing. On the machine-payment purchase it also checks a payment credential's form without using it. Send \`dry_run\` once, under that name: there, other test-flag names (\`dryrun\`, \`test_mode\`, \`sandbox\`...) and repeated values are refused before any charge, never ignored. Both the machine-payment purchase and the ACP checkout refuse any field they don't read, naming it, rather than ignoring it. We ship to the US and Canada only.
 - **Product data.** [Product feed (JSON)](${SITE_URL}/api/feed/products.json), [ChatGPT shopping feed (JSONL)](${SITE_URL}/api/feed/chatgpt.jsonl), [checkout manifest](${SITE_URL}/.well-known/acp.json).
@@ -352,6 +354,7 @@ BUILDING AN AI SHOPPING AGENT?
 ${wrapText(`A ${testItem().price} sticker is sold to agents only, as a real test purchase through a 402 machine payment. The requests, and a dry run that charges nothing: ${BUILDERS_PAGE_URL}`, "  ")}
 
 Photos and checkout: ${SITE_URL}/ in a browser.
+${wrapText(`Some product pictures there are AI-made; the product's page says "${aiPhotoCaption({ altText: "Tee, on its own" })}" under those.`)}
 For AI agents: ${SITE_URL}/llms.txt
 `;
 }
@@ -465,6 +468,9 @@ export function buildProductMarkdown(handle: string): string | null {
   const { price, currency, category, colors, sizes, sizesByColor, variants, images } = describeProduct(product);
   // Colors that lack a size the product is otherwise sold in (White XS while Printful is out of it).
   const shortColors = colors.filter((color) => sizesByColor[color].length < sizes.length);
+  const rows = variantRows(variants, colors);
+  // Sizes the Variants table lists that no color sells, by sizesOnSale: XS on the Day 2 Monkey hoodie.
+  const unsold = Array.from(new Set(rows.flatMap((v) => v.size ?? []))).filter((size) => !sizes.includes(size));
 
   const facts = [
     `- Price: ${money(price, currency)}`,
@@ -472,9 +478,11 @@ export function buildProductMarkdown(handle: string): string | null {
     colors.length > 0 ? `- Colors: ${colors.join(", ")}` : null,
     sizes.length > 0
       ? `- Sizes: ${sizes.join(", ")} (${
-          everyColorHasEvery(product, colors, sizes)
-            ? "printed to order, so every size is available"
-            : "printed to order; the Variants table below shows which sizes each color comes in"
+          !everyColorHasEvery(product, colors, sizes)
+            ? "printed to order; the Variants table below shows which sizes each color comes in"
+            : unsold.length > 0
+              ? `printed to order; ${inWords(unsold)} ${unsold.length === 1 ? "is" : "are"} not available`
+              : "printed to order, so every size is available"
         })`
       : null,
     ...shortColors.map((color) => {
@@ -514,7 +522,7 @@ ${images.map((image) => `![${label(image.altText || product.title)}](${image.url
 
 | Variant ID | Color | Size | Available |
 | --- | --- | --- | --- |
-${variantRows(variants, colors).map((v) => `| ${v.id} | ${v.color ?? ""} | ${v.size ?? (sizes.length > 0 ? "any size listed above" : "")} | ${v.available ? "yes" : "no"} |`).join("\n")}
+${rows.map((v) => `| ${v.id} | ${v.color ?? ""} | ${v.size ?? (sizes.length > 0 ? "any size listed above" : "")} | ${v.available ? "yes" : "no"} |`).join("\n")}
 `;
 }
 
