@@ -113,6 +113,9 @@ export default function ShippingNotice({
     elsewhere && shipsTo(country, [...SHIPPING_COUNTRIES, ...openEuropeCountries()]) === true
       ? normaliseCountry(country)
       : null;
+  // Where the page says "Ships to the US only" itself, that goes for a gift too: Express, say, of things that
+  // could go to Canada without it.
+  const gift = (place: string) => `A gift to ${saysPlace ? `an address in ${place}` : 'a US address'} works.`;
 
   return (
     <div className={className}>
@@ -125,10 +128,10 @@ export default function ShippingNotice({
       {elsewhere && (
         <p role="note" className="mt-2 border-2 border-dark bg-club-yellow px-3 py-2 text-xs">
           {shopCountry
-            ? `We can't ship this to ${regionName([shopCountry])} yet. A gift to an address in ${region} works.`
+            ? `We can't ship this to ${regionName([shopCountry])} yet. ${gift(region)}`
             : everywhere && alsoTo.length === 0
-              ? `Outside ${region}? We can't ship there. A gift to an address in either works.`
-              : `Outside ${region}? We can't ship this there. A gift to an address in ${region} works.`}
+              ? `Outside ${region}? We can't ship there. ${gift('either')}`
+              : `Outside ${region}? We can't ship this there. ${gift(region)}`}
         </p>
       )}
     </div>

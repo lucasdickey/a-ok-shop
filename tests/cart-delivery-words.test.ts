@@ -1,13 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import * as React from "react";
+import * as jsxRuntime from "react/jsx-runtime";
+import { renderToStaticMarkup } from "react-dom/server";
+import ts from "typescript";
 import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { CAP_OFFER_HANDLE } from "@/app/lib/cap-offer";
 import { NO_EXPRESS_HANDLES, expressFor } from "@/app/lib/delivery-time";
 import { expressGoneNote } from "@/app/lib/express-gone";
 import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE } from "@/app/lib/monthly-deal";
-import { DOWNLOAD_HANDLES } from "@/app/lib/shipping";
-import { bareLineTitle, isUsOnly, usOnlyItem, usOnlyNote } from "@/app/lib/us-only";
+import * as europe from "@/app/lib/europe";
+import * as shipping from "@/app/lib/shipping";
+import * as usOnly from "@/app/lib/us-only";
 
 /*
  * What the cart says about delivery, in view with Checkout: that an order goes to the US only, and why Express
@@ -15,6 +20,8 @@ import { bareLineTitle, isUsOnly, usOnlyItem, usOnlyNote } from "@/app/lib/us-on
  * second wasn't said at all: adding the cap took Express and its price away without a word.
  */
 
+const { DOWNLOAD_HANDLES } = shipping;
+const { bareLineTitle, isUsOnly, usOnlyItem, usOnlyNote } = usOnly;
 const read = (file: string) => readFileSync(file, "utf8");
 const drawer = read("app/components/cart/CartDrawer.tsx");
 /** The part of the cart pinned at its foot, with the total and Checkout, and the part above it that scrolls. */
@@ -98,4 +105,35 @@ test("the cart's cap offer says the order then goes to the US only, while the ca
     read("app/components/cart/CapOffer.tsx"),
     /and this order ships free\s+\{isUsOnly\(cap\.handle, variant\.color\) && `, to \$\{usOnlyPlace\(\)\}`\}\./
   );
+});
+
+/** The yellow note a visitor in `country` reads under where we ship, or "": the real component, drawn. */
+function giftNote(country: string, props: Record<string, unknown>): string {
+  const { outputText } = ts.transpileModule(read("app/components/ShippingNotice.tsx"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+  });
+  const known: Record<string, unknown> = {
+    react: { ...React, useState: () => [{ country, known: true }, () => {}] },
+    "react/jsx-runtime": jsxRuntime,
+    "@/app/lib/shipping": shipping,
+    "@/app/lib/europe": europe,
+    "@/app/lib/us-only": usOnly,
+  };
+  const exports: { default?: React.FunctionComponent<Record<string, unknown>> } = {};
+  new Function("require", "exports", outputText)((name: string) => known[name], exports);
+  const html = renderToStaticMarkup(React.createElement(exports.default!, props));
+  return /<p role="note"[^>]*>(.*?)<\/p>/.exec(html)?.[1].replace(/&#x27;/g, "'") ?? "";
+}
+
+test("a visitor elsewhere is told where a gift can go, and with Express ticked that is the US only", () => {
+  const standard = { saysPlace: true };
+  const express = { saysPlace: false }; // As the cart draws it once the total says "Ships Express to the US only".
+  const usOnlyItems = { saysPlace: false, countries: ["US"] };
+  assert.equal(giftNote("GB", standard), "Outside the US and Canada? We can't ship there. A gift to an address in either works.");
+  assert.equal(giftNote("GB", express), "Outside the US and Canada? We can't ship there. A gift to a US address works.");
+  assert.equal(giftNote("GB", usOnlyItems), "Outside the US? We can't ship this there. A gift to a US address works.");
+  assert.equal(giftNote("CA", usOnlyItems), "We can't ship this to Canada yet. A gift to a US address works.");
+  // A product's own page, which says where it ships itself.
+  assert.equal(giftNote("CA", { countries: ["US"] }), "We can't ship this to Canada yet. A gift to an address in the US works.");
+  assert.equal(giftNote("US", express), "");
 });
