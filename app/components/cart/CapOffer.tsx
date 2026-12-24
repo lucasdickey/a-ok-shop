@@ -11,6 +11,7 @@ import { capOfferState, type SuggestionState } from '@/app/lib/cart-suggestion';
 import { formatCents, toCents } from '@/app/lib/free-shipping';
 import { cartLineHandle } from '@/app/lib/monthly-deal';
 import { joinsASet, SET_PERCENT_OFF } from '@/app/lib/sets';
+import { isUsOnly, usOnlyPlace } from '@/app/lib/us-only';
 
 // The cap, loaded once per visit. A failed request is forgotten, so the next open tries again.
 let loading: Promise<CapOfferProduct | null> | null = null;
@@ -133,7 +134,8 @@ export default function CapOffer({
       </div>
       <div className="min-w-0 flex-1">
         <p>
-          Add the {cap.title} (<span className="font-mono">{price}</span>) and this order ships free.
+          Add the {cap.title} (<span className="font-mono">{price}</span>) and this order ships free
+          {isUsOnly(cap.handle, variant.color) && `, to ${usOnlyPlace()}`}.
           {makesASet && ` With your tee it's a set: ${SET_PERCENT_OFF}% off both.`}
         </p>
         <div className="mt-1.5 flex items-center gap-2">

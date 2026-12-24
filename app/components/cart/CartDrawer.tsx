@@ -19,7 +19,8 @@ import { checkoutProblem } from '@/app/lib/checkout-message';
 import { CART_TAB_STOPS, cartTabTarget } from '@/app/lib/cart-focus';
 import { cartSuggestion, type SuggestionState } from '@/app/lib/cart-suggestion';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
-import { isUsOnly, usOnlyItem, usOnlyNote } from '@/app/lib/us-only';
+import { expressGoneNote } from '@/app/lib/express-gone';
+import { isUsOnly, usOnlyItem, usOnlyNote, usOnlyPlace } from '@/app/lib/us-only';
 import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE, cartLineHandle } from '@/app/lib/monthly-deal';
 import {
   EUROPE,
@@ -84,6 +85,13 @@ export default function CartDrawer() {
   // Express goes to the US only, never with a European destination or the monthly deal's own checkout.
   const offerExpress = cartExpress && !destination && !isMonthlyDeals;
   const express = offerExpress && expressPicked;
+  // An order that can go to US addresses only, for a line in it or for Express: said beside the total, in view with Checkout.
+  const orderUsOnly = !destination && !downloadsOnly && (express || usOnlyLines.length > 0);
+  // Express was ticked, and something added or picked since took it away: said there too, so its price doesn't vanish unexplained.
+  const expressGone =
+    expressPicked && !offerExpress && !downloadsOnly
+      ? expressGoneNote(cart.map((item) => ({ ...item, handle: cartLineHandle(item) })), destination)
+      : '';
   // What the order costs, as checkout will charge it (app/lib/free-shipping.ts): standard shipping, or express
   // when ticked. A promotion code is entered on Stripe's page, after this.
   const totals = cartTotal(
@@ -320,6 +328,8 @@ export default function CartDrawer() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="cart-title"
+        // Read out as the cart opens, for an item added while it was shut; its own live region speaks while it is open.
+        aria-describedby={expressGone ? 'cart-express-gone' : undefined}
         tabIndex={-1}
         // One scrolling panel, with Checkout pinned at its foot: on a phone, a small scroll box inside a
         // tall fixed footer cut lines and picks off. What takes the focus stops above that foot (about 290px), not
@@ -509,7 +519,8 @@ export default function CartDrawer() {
                       className="mt-1"
                       countries={usOnlyLines.length > 0 ? ['US'] : undefined}
                       alsoTo={cartAlsoTo}
-                      limit={usOnlyLines.length > 0 ? usOnlyNote(usOnlyLines) : undefined}
+                      limit={usOnlyLines.length > 0 ? usOnlyNote(usOnlyLines, { saysOrder: false }) : undefined}
+                      saysPlace={!orderUsOnly}
                     />
                     {/* Paid express, chosen here, where this cart can go express (expressFor). */}
                     {offerExpress && (
@@ -560,7 +571,9 @@ export default function CartDrawer() {
                     <dd className="font-mono">{formatCents(totals.subtotalCents)}</dd>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <dt>{express ? 'Express shipping' : 'Shipping'}</dt>
+                    <dt className={orderUsOnly ? 'font-semibold' : undefined}>
+                      {orderUsOnly ? `${express ? 'Ships Express' : 'Ships'} to ${usOnlyPlace()}` : 'Shipping'}
+                    </dt>
                     <dd className="font-mono">
                       {downloadsOnly ? 'None' : totals.shippingCents === 0 ? 'Free' : formatCents(totals.shippingCents)}
                     </dd>
@@ -571,6 +584,10 @@ export default function CartDrawer() {
                   </div>
                 </dl>
               )}
+              {/* Always here, so a screen reader hears Express go. */}
+              <p id="cart-express-gone" role="status" className="text-xs font-semibold">
+                {expressGone && <span className="mt-1 block">{expressGone}</span>}
+              </p>
               {/* The return rule, for lines added without a product page's size box in view (the gift guide, a pick). */}
               {!downloadsOnly && (
                 <p className="mt-2 text-xs">

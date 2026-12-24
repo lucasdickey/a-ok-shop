@@ -125,6 +125,14 @@ export function isUsOnly(handle: string | null | undefined, color?: string | nul
   return productIsUsOnly(handle, color) || sizeIsUsOnly(size, color);
 }
 
+/** A cart line's product alone: its title ends with its size and color ("A-OK Cap - Ivory", "Tee - XS - Navy"). */
+export function bareLineTitle(title: string, color?: string | null, size?: string | null): string {
+  return [color, size].reduce<string>(
+    (name, part) => (part && name.endsWith(` - ${part}`) ? name.slice(0, -part.length - 3) : name),
+    title
+  );
+}
+
 /**
  * How a note names a line that ships to the US only: "Tee in Navy", with the size too when only the
  * size makes it so ("Tee in Navy, size XS").
@@ -135,11 +143,8 @@ export function usOnlyLineName(
   color?: string | null,
   size?: string | null
 ): string {
-  // A cart line's title already ends with its size and color ("A-OK Cap - Ivory"): said once, not "Ivory in Ivory".
-  const bare = [color, size].reduce<string>(
-    (name, part) => (part && name.endsWith(` - ${part}`) ? name.slice(0, -part.length - 3) : name),
-    title
-  );
+  // The title's own size and color come off first, so they are said once, not "Ivory in Ivory".
+  const bare = bareLineTitle(title, color, size);
   const named = color ? `${bare} in ${color}` : bare;
   return size && !productIsUsOnly(handle, color) && sizeIsUsOnly(size, color) ? `${named}, size ${size}` : named;
 }
@@ -229,13 +234,16 @@ export function usOnlyItem(
 /**
  * Why an order ships to the US only, naming what makes it so. A US offer is said to ship to the US, with
  * no reason; everything else, a plain name included, is slow to Canada, and the sentence says so.
+ * `saysOrder` false leaves out "so this order ships to US addresses only", for the cart, which says that
+ * beside its total.
  */
-export function usOnlyNote(items: ReadonlyArray<string | UsOnlyItem>): string {
+export function usOnlyNote(items: ReadonlyArray<string | UsOnlyItem>, { saysOrder = true } = {}): string {
   const lines = items.map((item): UsOnlyItem => (typeof item === "string" ? { name: item } : item));
   const offers = lines.filter((line) => line.offer).map((line) => line.name);
   const slow = lines.filter((line) => !line.offer).map((line) => line.name);
   const offer = `${listNames(offers)} ${new Set(offers).size > 1 ? "ship" : "ships"} to US addresses only`;
-  if (offers.length > 0 && slow.length === 0) return `${offer}, and so does this order.`;
-  const reason = `We can't yet promise delivery to Canada within two weeks for ${listNames(slow)}, so this order ships to US addresses only.`;
+  if (offers.length > 0 && slow.length === 0) return saysOrder ? `${offer}, and so does this order.` : `${offer}.`;
+  const order = saysOrder ? ", so this order ships to US addresses only" : "";
+  const reason = `We can't yet promise delivery to Canada within two weeks for ${listNames(slow)}${order}.`;
   return offers.length > 0 ? `${offer}. ${reason}` : reason;
 }
