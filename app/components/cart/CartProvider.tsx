@@ -6,6 +6,7 @@ import { noteCheckout, sharedCart, type DeviceStorage } from '@/app/lib/saved-ca
 import { withHandles } from '@/app/lib/goes-with-card';
 import type { CartOfferTag } from '@/app/lib/cap-offer';
 import { afterAdd, takeCartOpenParam } from '@/app/lib/cart-open';
+import { useBackCloses } from '@/app/lib/back-closes';
 import { setSaving as savingFromSets, type SetKind } from '@/app/lib/sets';
 
 export type CartItem = {
@@ -87,6 +88,7 @@ export default function CartProvider({
   // Every change goes through the saved cart, so it adds to what another tab did. Stable, for effects.
   const setCart = useCallback((change: (cart: CartItem[]) => CartItem[]) => showCart(saved.change(change)), [saved]);
   const [isOpen, setIsOpen] = useState(false);
+  useBackCloses('cart', isOpen, setIsOpen);
   const [added, setAdded] = useState<CartAddedNote | null>(null);
   // Whether this page visit has added anything yet: its first add opens the cart.
   const hasAdded = useRef(false);

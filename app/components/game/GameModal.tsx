@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import GamePlayer from "./GamePlayer";
+import { useBackCloses } from "@/app/lib/back-closes";
 
 /**
  * Plays Run, Human, Run! in a large modal. Any plain click on a /game link opens it;
@@ -32,6 +33,8 @@ export default function GameModal() {
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
+
+  useBackCloses("game", open, setOpen);
 
   // While open: lock page scroll, move focus in, keep Tab inside, Escape closes,
   // and return focus afterwards. The lock sits on <html> so the game's own
