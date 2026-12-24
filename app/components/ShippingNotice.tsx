@@ -85,6 +85,7 @@ export default function ShippingNotice({
   countries = SHIPPING_COUNTRIES,
   alsoTo = [],
   limit,
+  saysPlace = true,
 }: {
   /** Said after the shipping line, such as when tax is worked out. */
   detail?: string;
@@ -95,6 +96,8 @@ export default function ShippingNotice({
   alsoTo?: readonly string[];
   /** One plain line on why it ships to fewer places, or which colors do. */
   limit?: string;
+  /** False where the page says "Ships to the US only" itself, as the cart does beside its total. */
+  saysPlace?: boolean;
 }) {
   const country = useVisitorCountry();
   const dollars = dollarsNote(country);
@@ -113,9 +116,11 @@ export default function ShippingNotice({
 
   return (
     <div className={className}>
-      <p className="micro text-[10px] text-dark-light">
-        Ships to {everywhere || alsoTo.length > 0 ? region : `${region} only`}.{detail ? ` ${detail}` : ''}{dollars ? ` ${dollars}` : ''}
-      </p>
+      {(saysPlace || detail || dollars) && (
+        <p className="micro text-[10px] text-dark-light">
+          {saysPlace && `Ships to ${everywhere || alsoTo.length > 0 ? region : `${region} only`}.`}{detail ? ` ${detail}` : ''}{dollars ? ` ${dollars}` : ''}
+        </p>
+      )}
       {limit && <p className="mt-1 text-xs text-dark-light">{limit}</p>}
       {elsewhere && (
         <p role="note" className="mt-2 border-2 border-dark bg-club-yellow px-3 py-2 text-xs">
