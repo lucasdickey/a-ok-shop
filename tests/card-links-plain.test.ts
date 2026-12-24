@@ -2,7 +2,7 @@
  * Product links carry the product's own address, never a color or a page's visit tag. Tiles pick
  * their color at random on each visit, so a color in the address gave search engines a new address for
  * the same product every time, and on 11 December 2026 Google had never fetched 14 product pages. A
- * plain click still opens the color the link shows. Every product link on a page goes through
+ * plain click still opens the color the link shows, and the size picked on its card. Every product link on a page goes through
  * ProductLink (app/components/product/ProductLink.tsx): shop cards, topic pages, the gift guide and
  * Goes with. This test fails when code writes a color into a product link anywhere else.
  */
@@ -14,19 +14,24 @@ import { productAddressRedirect, productLinkHrefs } from "@/app/lib/product-link
 
 const read = (path: string) => readFileSync(path, "utf8");
 
-test("a product link's address is the plain one; a plain click opens the color shown", () => {
+test("a product link's address is the plain one; a plain click opens the color shown and the size picked", () => {
   assert.deepEqual(productLinkHrefs("a-ok-drift-tee", "Heather Navy"), {
     href: "/products/a-ok-drift-tee",
     clickHref: "/products/a-ok-drift-tee?color=Heather%20Navy",
   });
+  assert.deepEqual(productLinkHrefs("a-ok-drift-tee", "Heather Navy", "2XL"), {
+    href: "/products/a-ok-drift-tee",
+    clickHref: "/products/a-ok-drift-tee?color=Heather%20Navy&size=2XL",
+  });
+  assert.equal(productLinkHrefs("a-ok-drift-tee", "Black", "").clickHref, "/products/a-ok-drift-tee?color=Black", "no size picked");
   assert.deepEqual(productLinkHrefs("a-ok-cap", undefined), { href: "/products/a-ok-cap", clickHref: "/products/a-ok-cap" });
   assert.deepEqual(productLinkHrefs("a-ok-cap", null), { href: "/products/a-ok-cap", clickHref: "/products/a-ok-cap" });
 });
 
 test("ProductLink writes the plain address, and only a plain click opens the color", () => {
   const link = read("app/components/product/ProductLink.tsx");
-  assert.match(link, /const \{ href, clickHref \} = productLinkHrefs\(handle, color\);/);
-  assert.match(link, /<Link \{\.\.\.rest\} href=\{href\} onClick=\{openShownColor\} \/>/);
+  assert.match(link, /const \{ href, clickHref \} = productLinkHrefs\(handle, color, size\);/);
+  assert.match(link, /<Link \{\.\.\.rest\} href=\{href\} onClick=\{openAsShown\} \/>/);
   // The caller's own click (a count, say) runs first.
   assert.match(link, /onClick\?\.\(event\);\s*if \(event\.defaultPrevented \|\| clickHref === href\) return;/);
   // A new tab or window (modifier keys, middle click) opens the address as written.
@@ -36,7 +41,7 @@ test("ProductLink writes the plain address, and only a plain click opens the col
 
 test("shop cards, gift and topic cards, and Goes with link products through ProductLink", () => {
   const card = read("app/components/product/ProductCard.tsx");
-  assert.match(card, /const link = \{ handle, color: photo\?\.color \};/);
+  assert.match(card, /const link = \{ handle, color: photo\?\.color, size \};/);
   assert.equal((card.match(/<ProductLink\s+\{\.\.\.link\}/g) ?? []).length, 2, "the photo link and the name link");
   assert.doesNotMatch(card, /<Link\b/);
 
@@ -45,7 +50,7 @@ test("shop cards, gift and topic cards, and Goes with link products through Prod
   assert.doesNotMatch(goesWith, /<Link\b/);
 
   const gift = read("app/gift-guide/GiftPickCard.tsx");
-  assert.match(gift, /<ProductLink handle=\{product\.handle\} color=\{color\} className=/);
+  assert.match(gift, /<ProductLink handle=\{product\.handle\} color=\{color\} size=\{chosenSize\} className=/);
   assert.doesNotMatch(gift, /<Link\b/);
 });
 

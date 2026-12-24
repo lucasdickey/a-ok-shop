@@ -8,11 +8,21 @@
  * 14 December Google had products filed under ?src=press, ?src=team and ?src=gift-guide. A page's
  * tag is now kept for the visit by the page's tracker when a link is clicked (app/lib/source-tag.ts).
  *
- * `clickHref` is where a plain click goes: the same page, opened on the color the link shows.
+ * `clickHref` is where a plain click goes: the same page, opened on the color the link shows and on
+ * the size picked beside it, if any (a gift guide or topic page card). The page checks both against
+ * what it sells.
  */
-export function productLinkHrefs(handle: string, color?: string | null): { href: string; clickHref: string } {
+export function productLinkHrefs(
+  handle: string,
+  color?: string | null,
+  size?: string | null
+): { href: string; clickHref: string } {
   const plain = `/products/${encodeURIComponent(handle)}`;
-  return { href: plain, clickHref: color ? `${plain}?color=${encodeURIComponent(color)}` : plain };
+  const shown = [
+    ["color", color],
+    ["size", size],
+  ].flatMap(([name, value]) => (value ? [`${name}=${encodeURIComponent(value)}`] : []));
+  return { href: plain, clickHref: shown.length > 0 ? `${plain}?${shown.join("&")}` : plain };
 }
 
 /**
