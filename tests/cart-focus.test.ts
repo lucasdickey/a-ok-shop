@@ -53,6 +53,12 @@ test("an empty cart has one stop, and a page with no cart button still keeps Tab
   assert.equal(cartTabTarget({ active: "x", toggle: null, stops: [], back: false }), null);
 });
 
+test("the cart opens at its top, not where it was last scrolled to", () => {
+  // On a short window an item just added was out of sight above (24 December 2026). Before it is drawn, so it never jumps.
+  const cart = readFileSync("app/components/cart/CartDrawer.tsx", "utf8");
+  assert.match(cart, /useLayoutEffect\(\(\) => \{\s+if \(isOpen && drawerRef\.current\) drawerRef\.current\.scrollTop = 0;\s+\}, \[isOpen\]\);/);
+});
+
 test("the cart uses this order, counts a folded line as a stop, and still closes on Escape", () => {
   const cart = readFileSync("app/components/cart/CartDrawer.tsx", "utf8");
   assert.match(cart, /cartTabTarget\(\{\s+active: document\.activeElement/);

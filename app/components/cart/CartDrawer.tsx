@@ -165,6 +165,10 @@ export default function CartDrawer() {
     const header = document.querySelector('header');
     setTop(header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 0);
   }, [isOpen, added]);
+  // It opens at its top, not where it was last scrolled to: on a short window, an item just added was out of sight above.
+  useLayoutEffect(() => {
+    if (isOpen && drawerRef.current) drawerRef.current.scrollTop = 0;
+  }, [isOpen]);
 
   // The note after an add that left the cart closed goes away on its own.
   useEffect(() => {
