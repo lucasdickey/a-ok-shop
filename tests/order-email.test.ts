@@ -63,7 +63,7 @@ const DOWNLOAD_VARIANT = "gid://a-ok/ProductVariant/990000000001";
 // No download is on sale yet, so this adds one to the in-memory catalog.
 (catalogData.products.edges as unknown[]).push({
   node: {
-    ...structuredClone(getProductByHandle("a-ok-sovereign-tee")),
+    ...structuredClone(getProductByHandle("a-ok-world-model-tee")),
     id: "gid://a-ok/Product/990000000000",
     handle: "test-desk-download",
     title: "Test Desk Download",
@@ -75,7 +75,7 @@ const DOWNLOAD_VARIANT = "gid://a-ok/ProductVariant/990000000001";
   },
 });
 
-const tee = () => line("a-ok-sovereign-tee", "Red", "M", 1, 3000);
+const tee = () => line("a-ok-world-model-tee", "Red", "M", 1, 3000);
 
 /** The charge of an order whose money went back, or may. */
 const MONEY_BACK = {
@@ -530,7 +530,7 @@ test("one tee: the item with color, size and price, shipping, the total, the add
     text,
     `Thanks for your A-OK order. This is what we have:
 
-1 × ${getProductByHandle("a-ok-sovereign-tee")?.title}, Red, size M: $30.00
+1 × ${getProductByHandle("a-ok-world-model-tee")?.title}, Red, size M: $30.00
 Shipping: $9.99
 Total, in US dollars: $39.99
 
@@ -601,7 +601,7 @@ test("a hostile name or address stays text", () => {
 
 test("two sizes of one tee are told apart, and Canada reads its own time", () => {
   const { text } = orderEmailFor(
-    paidOrder([line("a-ok-sovereign-tee", "Red", "S", 1, 3000), line("a-ok-sovereign-tee", "Red", "M", 1, 3000)], { collected_information: { shipping_details: TORONTO } })
+    paidOrder([line("a-ok-world-model-tee", "Red", "S", 1, 3000), line("a-ok-world-model-tee", "Red", "M", 1, 3000)], { collected_information: { shipping_details: TORONTO } })
   );
   assert.match(text, /Red, size S: \$30\.00\n1 × .*Red, size M: \$30\.00\nShipping: Free\nTotal, in US dollars: \$60\.00/);
   assert.match(text, /Toronto, ON M5V 2T6\nCanada/);
@@ -611,7 +611,7 @@ test("two sizes of one tee are told apart, and Canada reads its own time", () =>
 
 test("a free order promises no Stripe receipt; a code's saving and express read as on the thank-you page", () => {
   const free = orderEmailFor(
-    paidOrder([line("a-ok-sovereign-tee", "Red", "M", 1, 0)], {
+    paidOrder([line("a-ok-world-model-tee", "Red", "M", 1, 0)], {
       payment_status: "no_payment_required",
       amount_total: 0,
       total_details: { amount_shipping: 0, amount_tax: 0, amount_discount: 3000 },
@@ -632,7 +632,7 @@ test("a free order promises no Stripe receipt; a code's saving and express read 
 });
 
 test("tees priced in pairs: the email says why two cost less than twice a third, and only then", () => {
-  const three = [line("a-ok-sovereign-tee", "Red", "M", 2, 5400), line("a-ok-sovereign-tee", "Red", "M", 1, 3000)];
+  const three = [line("a-ok-world-model-tee", "Red", "M", 2, 5400), line("a-ok-world-model-tee", "Red", "M", 1, 3000)];
   const pairs = orderEmailFor(paidOrder(three, { metadata: { source: "a-ok-shop-catalog", set_items: "2" } }));
   assert.match(
     pairs.text,
