@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import { forgetPastReturn } from "@/app/lib/product-choice";
 
 /** Routes that render their own full-bleed layout, without the site header and footer. */
 const CHROME_FREE_ROUTES = ["/concepts"];
@@ -14,6 +15,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
   const firstPath = useRef(pathname);
   const hasNavigated = useRef(false);
   if (pathname !== firstPath.current) hasNavigated.current = true;
+  useEffect(forgetPastReturn, [pathname]);
   const isChromeFree = CHROME_FREE_ROUTES.some(
     (route) => pathname === route || pathname.startsWith(`${route}/`)
   );

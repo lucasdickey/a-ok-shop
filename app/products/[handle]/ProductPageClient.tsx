@@ -18,7 +18,7 @@ import type { SizeChart as SizeChartData } from '@/app/lib/size-charts';
 import { productShippingLine } from '@/app/lib/free-shipping';
 import { regionName, shipsNothing } from '@/app/lib/shipping';
 import { cartLineFor, optionOf } from '@/app/lib/cart-line';
-import { choiceStorage, saveChoice, savedChoice, searchWithChoice } from '@/app/lib/product-choice';
+import { choiceStorage, saveChoice, savedChoice, searchWithChoice, useChoiceOfVisit } from '@/app/lib/product-choice';
 import { withDetailsHeading } from '@/app/lib/description-heading';
 import { returnsLines } from '@/app/lib/returns';
 import { AGENT_ONLY_NOTICE, isAgentOnly } from '@/app/lib/agent-only';
@@ -270,30 +270,32 @@ export function ProductDetails({
   // A size kept from another color that this color isn't sold in counts as no choice yet.
   const chosenSize = selectedSize && colorSizes.includes(selectedSize) ? selectedSize : null;
 
-  // Back on the page (from Stripe's Back arrow, say): open on the shopper's last colour and size. Saving
-  // starts only after that, so the page's own first colour never overwrites them.
-  const [choiceRestored, setChoiceRestored] = useState(false);
-  useEffect(() => {
-    if (restoreChoice) {
-      const saved = savedChoice(choiceStorage(), product.handle, colorOptions ?? [], sizesIn);
+  // Back on the page: open on the shopper's last colour and size. After the browser's Back or Forward that is
+  // what this very visit last showed; after Stripe's Back arrow, or a link naming no colour, what the tab last
+  // showed. Saving starts only after that, so the page's own first colour never overwrites them.
+  const choiceRestored = useChoiceOfVisit(
+    product.handle,
+    { color: selectedColor, size: chosenSize },
+    colorOptions ?? [],
+    sizesIn,
+    (seen) => {
+      const saved = seen ?? (restoreChoice ? savedChoice(choiceStorage(), product.handle, colorOptions ?? [], sizesIn) : null);
       if (saved?.color && saved.color !== selectedColor) onColorChange(saved.color);
-      if (saved?.size) setSelectedSize(saved.size);
+      if (seen || saved?.size) setSelectedSize(saved?.size ?? null);
     }
-    setChoiceRestored(true);
-    // Once, when the page opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  );
   useEffect(() => {
     if (choiceRestored) saveChoice(choiceStorage(), product.handle, { color: selectedColor, size: chosenSize });
   }, [choiceRestored, product.handle, selectedColor, chosenSize]);
   // An address that names the colour or size (?color=Black from a shop tile) follows the pick, so a
   // reload or a shared link opens on it. Replaced, not added: Back still leaves the page in one step.
   useEffect(() => {
+    if (!choiceRestored) return;
     const search = searchWithChoice(window.location.search, { color: selectedColor, size: chosenSize });
     if (search !== null) {
       window.history.replaceState(window.history.state, '', `${window.location.pathname}${search}${window.location.hash}`);
     }
-  }, [selectedColor, chosenSize]);
+  }, [choiceRestored, selectedColor, chosenSize]);
 
   // The cart line (app/lib/cart-line.ts, shared with the gift guide's Add buttons): the variant is
   // picked by color, preferring the one carrying the chosen size, as checkout does.
