@@ -8,6 +8,10 @@ import { useEffect, useRef } from "react";
  * Nothing else may ever leave from that step, or it would stay behind and cost an extra press of Back later. So a
  * panel closed any other way takes its step out, and a link pressed in or beside it, or Checkout, first steps back
  * and then goes on, from the page itself.
+ *
+ * And while another page is on its way, no panel touches the history: a step back then calls the browser off, so a
+ * cart opened and closed while Stripe's page was loading kept the shopper from paying. A panel opened in that time
+ * gets no step, and Back does what it did before there were any: it leaves the page.
  */
 
 const PANEL = "aokPanel";
@@ -18,13 +22,49 @@ const panelHere = (): string | undefined => window.history.state?.[PANEL];
 /** While our own step back is on its way: what to do once there. The browser takes a moment over it. */
 let onArrival: (() => void)[] | null = null;
 
-/** Takes an open panel's step out of the history, then goes on; at once when there is none. */
-export function leavePanelStep(goOn: () => void = () => {}): void {
+/** The browser is loading another page, Stripe's say. It never tells if it gave up, so this holds until a page is shown. */
+let leaving = false;
+
+/** Where a link was pressed, while Next.js fetches its page; `samePage` when only the ?query will change. */
+let pressedOn: { pathname: string; search: string; samePage: boolean } | null = null;
+
+function pageOnItsWay(): boolean {
+  if (leaving) return true;
+  const { pathname, search } = window.location;
+  // A color or size picked meanwhile changes the ?query too, so for another page only the path counts.
+  return pressedOn?.pathname === pathname && (!pressedOn.samePage || pressedOn.search === search);
+}
+
+/** Notes where the shop's router was sent. A page that is already here isn't on its way. */
+function sentTo(to: { origin: string; pathname: string; search: string }): void {
+  const { origin, pathname, search } = window.location;
+  const samePage = to.origin === origin && to.pathname === pathname;
+  pressedOn = samePage && to.search === search ? null : { pathname, search, samePage };
+}
+
+/** Leaves the app for another address, from the page itself. Every such trip goes through here. */
+export function goAway(url: string): void {
+  leavePanelStep(() => {
+    leaving = true;
+    window.location.href = url;
+  });
+}
+
+/** Has the shop's router open a page when no link is pressed. */
+export function goInShop(path: string, open: (path: string) => void): void {
+  leavePanelStep(() => {
+    open(path);
+    sentTo(new URL(path, window.location.href));
+  });
+}
+
+/** Takes an open panel's step out of the history, then goes on; at once when there is none, or a page is on its way. */
+function leavePanelStep(goOn: () => void = () => {}): void {
   if (onArrival) {
     onArrival.push(goOn);
     return;
   }
-  if (!panelHere()) {
+  if (!panelHere() || pageOnItsWay()) {
     goOn();
     return;
   }
@@ -58,7 +98,12 @@ export function useBackCloses(panel: string, open: boolean, setOpen: (open: bool
 
   useEffect(() => {
     const follow = () => {
+      pressedOn = null; // Back and Forward call a link's page off.
       if (!onArrival) setOpen(panelHere() === panel);
+    };
+    // Back from Stripe can show this page as it was left.
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) leaving = false;
     };
     // The page was loaded on the panel's step: a reload, say.
     if (panelHere() === panel) setOpen(true);
@@ -74,11 +119,20 @@ export function useBackCloses(panel: string, open: boolean, setOpen: (open: bool
         setOpen(false);
       });
     };
+    // On the way up, once the page has taken the press. The game's own link never gets here: it opens no page.
+    const onPressed = (event: MouseEvent) => {
+      const link = linkPressed(event);
+      if (link?.protocol.startsWith("http")) sentTo(link);
+    };
     window.addEventListener("popstate", follow);
+    window.addEventListener("pageshow", onPageShow);
     window.addEventListener("click", onClick, true);
+    window.addEventListener("click", onPressed);
     return () => {
       window.removeEventListener("popstate", follow);
+      window.removeEventListener("pageshow", onPageShow);
       window.removeEventListener("click", onClick, true);
+      window.removeEventListener("click", onPressed);
     };
   }, [panel, setOpen]);
 
@@ -90,7 +144,7 @@ export function useBackCloses(panel: string, open: boolean, setOpen: (open: bool
       return;
     }
     const step = () => {
-      if (!wanted.current || panelHere() === panel) return;
+      if (!wanted.current || panelHere() === panel || pageOnItsWay()) return;
       // No address, so Next.js leaves the page alone; its own notes and the color picked (product-choice.ts) go along.
       window.history.pushState({ ...window.history.state, [PANEL]: panel }, "");
     };

@@ -16,7 +16,7 @@ import CapOffer from './CapOffer';
 import FreeShippingPick from './FreeShippingPick';
 import { cartOfferField } from '@/app/lib/cap-offer';
 import { checkoutProblem } from '@/app/lib/checkout-message';
-import { leavePanelStep } from '@/app/lib/back-closes';
+import { goAway } from '@/app/lib/back-closes';
 import { CART_TAB_STOPS, cartTabTarget } from '@/app/lib/cart-focus';
 import { cartSuggestion, type SuggestionState } from '@/app/lib/cart-suggestion';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
@@ -279,9 +279,7 @@ export default function CartDrawer() {
       closeCart();
 
       // Redirect to Stripe Checkout, from the page itself, so Back from there finds it (app/lib/back-closes.ts)
-      leavePanelStep(() => {
-        window.location.href = url;
-      });
+      goAway(url);
     } catch (error) {
       console.error('Error creating checkout:', error);
       const reason = error instanceof Error ? error.message : '';

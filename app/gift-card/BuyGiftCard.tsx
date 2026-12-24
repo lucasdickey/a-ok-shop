@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { getAnalyticsId } from '@/app/lib/analytics';
+import { goAway } from '@/app/lib/back-closes';
 import { getSourceTag } from '@/app/lib/source-tag';
 
 type Choice = { cents: number; label: string };
@@ -28,7 +29,7 @@ export default function BuyGiftCard({ choices }: { choices: readonly Choice[] })
       if (!response.ok || typeof answer?.url !== 'string') {
         throw new Error(typeof answer?.error === 'string' ? answer.error : "Couldn't open the checkout. Please try again.");
       }
-      window.location.href = answer.url;
+      goAway(answer.url);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Couldn't open the checkout. Please try again.");
       setBusy(null);

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { MAX_QUANTITY_PER_ITEM, useCart, type CartItem } from "@/app/components/cart/CartProvider";
 import { getPrintRequests, setPrintRequest } from "@/app/components/PrintRequestButton";
 import { getAnalyticsId } from "@/app/lib/analytics";
+import { goAway, goInShop } from "@/app/lib/back-closes";
 import { cartOfferField } from "@/app/lib/cap-offer";
 import { isDryRun } from "@/app/lib/checkout-labels";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, cartTotal, formatCents, toCents } from "@/app/lib/free-shipping";
@@ -397,7 +398,7 @@ export default function WebMcpTools() {
             opening = true;
             const { url, reused: _reused, ...order } = data as { url: string; reused?: unknown } & Record<string, unknown>;
             // Leave a moment for this result to reach the agent before the page changes.
-            window.setTimeout(() => window.location.assign(url), 400);
+            window.setTimeout(() => goAway(url), 400);
             // order: the total with shipping, where it ships, when the link expires, and the shopper's next step.
             return { status: "Opening secure checkout. The shopper completes shipping and payment there.", checkout_url: url, ...order };
           } finally {
@@ -479,7 +480,7 @@ export default function WebMcpTools() {
             path = product.url;
           }
           if (!path) return { error: "Unknown page." };
-          live.current.router.push(path);
+          goInShop(path, (to) => live.current.router.push(to));
           return { opened: absolute(path) };
         },
       },

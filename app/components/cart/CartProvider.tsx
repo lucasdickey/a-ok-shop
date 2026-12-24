@@ -1,12 +1,12 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
+import { useBackCloses } from '@/app/lib/back-closes';
 import { track } from '@/app/lib/analytics';
 import { noteCheckout, sharedCart, type DeviceStorage } from '@/app/lib/saved-cart';
 import { withHandles } from '@/app/lib/goes-with-card';
 import type { CartOfferTag } from '@/app/lib/cap-offer';
 import { afterAdd, takeCartOpenParam } from '@/app/lib/cart-open';
-import { useBackCloses } from '@/app/lib/back-closes';
 import { setSaving as savingFromSets, type SetKind } from '@/app/lib/sets';
 
 export type CartItem = {

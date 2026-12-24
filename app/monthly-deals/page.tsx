@@ -7,6 +7,7 @@ import { useCart, CartItem } from "@/app/components/cart/CartProvider";
 import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE, monthlyDealVariantId } from "@/app/lib/monthly-deal";
 import { isUsOnly } from "@/app/lib/us-only";
 import { cartOfferField } from "@/app/lib/cap-offer";
+import { goAway } from "@/app/lib/back-closes";
 import { checkoutProblem } from "@/app/lib/checkout-message";
 import { getSourceTag } from "@/app/lib/source-tag";
 import { expressFor, expressShortLine, standardShortLine } from "@/app/lib/delivery-time";
@@ -88,7 +89,7 @@ export default function MonthlyDealsPage() {
       clearCart();
       
       // Redirect to Stripe Checkout
-      window.location.href = url;
+      goAway(url);
     } catch (error) {
       console.error("Error creating checkout session:", error);
       alert(checkoutProblem(error));

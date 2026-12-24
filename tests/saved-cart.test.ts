@@ -305,9 +305,9 @@ test("a full store never keeps a paid shirt: its old copy goes even if the new o
 
 test("the cart's Checkout, the deal's included, and the agents' tool note what they sent before leaving for Stripe", () => {
   const drawer = readFileSync("app/components/cart/CartDrawer.tsx", "utf8");
-  assert.match(drawer, /items: cart,[\s\S]*const \{ url \} = await response\.json\(\);\s*noteCheckout\(url, cart\);[\s\S]*window\.location\.href = url;/);
+  assert.match(drawer, /items: cart,[\s\S]*const \{ url \} = await response\.json\(\);\s*noteCheckout\(url, cart\);[\s\S]*goAway\(url\);/);
   const tools = readFileSync("app/components/WebMcpTools.tsx", "utf8");
-  assert.match(tools, /items: cart,[\s\S]*if \(dryRun\) return data;[\s\S]*noteCheckout\(data\.url, cart\);[\s\S]*window\.location\.assign\(url\)/);
+  assert.match(tools, /items: cart,[\s\S]*if \(dryRun\) return data;[\s\S]*noteCheckout\(data\.url, cart\);[\s\S]*goAway\(url\)/);
   const provider = readFileSync("app/components/cart/CartProvider.tsx", "utf8");
   assert.match(provider, /const tabStorage: DeviceStorage = \(\) => window\.sessionStorage;/);
   assert.match(provider, /paidOrder \? saved\.paid\(paidOrder, tabStorage\) : saved\.change\(\(\) => \[\]\)/);
