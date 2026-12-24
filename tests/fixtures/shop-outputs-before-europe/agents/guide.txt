@@ -11,7 +11,7 @@ The person chooses and pays. You find, explain and open the checkout. If you can
 - All of it as JSON: https://a-ok.ai/api/feed/products.json
 - One line per color and size on sale, in OpenAI's product feed format: https://a-ok.ai/api/feed/chatgpt.jsonl
 
-Show the person three or four designs, each with a picture link and the price. Some pictures are drawings, not photos: when a picture's label on the product page says "Drawn mockup", tell the person. Each product's description explains its joke.
+Show the person three or four designs, each with a picture link and the price. Some pictures are drawings, not photos: when a picture's label on the product page says "Drawn mockup", tell the person. When a product picture's description (its alt text) says "on its own", it's an "AI-made picture." When it ends "worn by a model" or "on a model", it's an "AI-made picture. The person isn't real." Pass that on when you show it. Each product's description explains its joke.
 
 ## 2. Ask, don't guess
 
