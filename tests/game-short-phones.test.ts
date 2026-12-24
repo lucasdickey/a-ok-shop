@@ -1,7 +1,8 @@
 /*
  * The game on a short phone. Its pop-up once lost the top of its card, with "Start running" out of sight below, and
  * on the game's own page Quit left people down at the mailing-list form. The receipt that holds a winner's code lost
- * its top the same way. This runs the real components in Chrome.
+ * its top the same way. On a phone held sideways, the direction pad once left the board 4 pixels wide.
+ * This runs the real components in Chrome.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -30,9 +31,11 @@ type Shown = { startShown: boolean; prize: string; prizeShown: boolean; cardTop:
 type Popup = { opened: Shown; quit: Shown; focus: string; closed: boolean; focusAfter: string };
 type Page = { before: Shown; playing: boolean; quit: Shown };
 
+type Play = { board: number[]; boardShown: boolean; arrows: Record<string, { size: number; shown: boolean }> };
 type Won = { padBefore: boolean; padAfter: boolean; top: number; code: string; codeShown: boolean; copyShown: boolean };
-type Win = { won: Won; lateTap: boolean };
-type Walk = "popup" | "page" | "win";
+type Win = { play: Play; won: Won };
+type Late = { lostAfter: number; again: boolean };
+type Walk = "popup" | "page" | "win" | "late";
 
 /** Runs inside each phone-sized frame, so it can use nothing from this file. Presses as a person would and reports. */
 async function walk(name: Walk) {
@@ -76,7 +79,7 @@ async function walk(name: Walk) {
   const press = async (text: string) => (await until(() => button(text))).click();
   const receipt = () => document.querySelector("#run-result")?.parentElement;
   await document.fonts.ready;
-  if (name === "win") {
+  if (name === "win" || name === "late") {
     // The next step of the round wins it, and the shop hands out a code.
     const engine = load("../engine");
     const update = engine.update;
@@ -87,15 +90,61 @@ async function walk(name: Walk) {
     const pad = () => (document.querySelector("[aria-label='Direction pad']")?.getClientRects().length ?? 0) > 0;
     await until(() => document.querySelector("canvas"));
     const padBefore = pad();
+    // Nothing covers its middle or its corners, and all of it is on the screen.
+    const clear = (part: Element) => {
+      const { left, right, top, bottom } = part.getBoundingClientRect();
+      const points = [[left + 3, top + 3], [right - 3, top + 3], [(left + right) / 2, (top + bottom) / 2], [left + 3, bottom - 3], [right - 3, bottom - 3]];
+      return points.every(([x, y]) => part.contains(document.elementFromPoint(x, y)));
+    };
+    // The Touch grass time is one more line on the ticker, so measure with it on.
+    engine.update = (game: any) => {
+      game.powerMs = 5000;
+      return [];
+    };
+    await until(() => document.body.textContent!.includes("Touch grass 5s"));
+    const canvas = document.querySelector("canvas")!;
+    const play = {
+      board: [canvas.offsetWidth, canvas.offsetHeight],
+      boardShown: clear(canvas),
+      arrows: Object.fromEntries(
+        Array.from(document.querySelectorAll<HTMLElement>("[aria-label^='Move ']")).map((arrow) => [
+          arrow.ariaLabel!,
+          { size: Math.min(arrow.offsetWidth, arrow.offsetHeight), shown: clear(arrow) },
+        ])
+      ),
+    };
     engine.update = (game: any) => {
       engine.update = update;
       Object.assign(game, { phase: "won", creditsCollected: game.creditsToWin });
       return ["won"];
     };
     while (!receipt()) await frames(1);
-    button("Play again").click();
-    await frames(3);
-    if (!receipt()) return { lateTap: true };
+    if (name === "late") {
+      // Someone who hasn't noticed the end taps on, 5 times a second. The first taps land on the receipt, and
+      // the later ones on Play again, as when the code arrives and moves it under the finger.
+      const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+      const ended = performance.now();
+      const since = () => Math.round(performance.now() - ended);
+      let stuck = false;
+      while (since() < 3000) {
+        if (since() > 1500 && !stuck) {
+          // The page hangs for a second, as on a slow phone. The taps made meanwhile arrive after it.
+          stuck = true;
+          for (const from = since(); since() - from < 1000; );
+        }
+        const target = since() < 1000 ? receipt()! : button("Play again");
+        target.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+        target.click();
+        await frames(3);
+        if (!receipt()) return { lostAfter: since(), again: false };
+        await wait(200);
+      }
+      // After a pause, one press starts a new round. A bare click is what a keyboard or a screen reader sends.
+      await wait(900);
+      button("Play again").click();
+      await frames(3);
+      return { lostAfter: 0, again: !receipt() };
+    }
     const code = (await until(() => document.querySelector("code")))!;
     const room = receipt()!.parentElement!.getBoundingClientRect();
     const shown = (part: Element) => part.getBoundingClientRect().top >= room.top && part.getBoundingClientRect().bottom <= room.bottom;
@@ -107,12 +156,7 @@ async function walk(name: Walk) {
       codeShown: shown(code),
       copyShown: shown(button("Copy code")),
     };
-    // A moment later the same button works. If it never does, the test runs out of time.
-    while (receipt()) {
-      button("Play again").click();
-      await frames(3);
-    }
-    return { won, lateTap: false };
+    return { play, won };
   }
   if (name === "popup") {
     const link = (await until(() => document.querySelector("a")))!;
@@ -152,9 +196,10 @@ function fonts(): string {
 async function frame(name: Walk): Promise<string> {
   const config = { ...(await import("../tailwind.config.js")).default, content: [...Object.values(FILES), import.meta.filename] };
   const { css } = await postcss([tailwindcss(config)]).process(readFileSync("app/globals.css", "utf8"), { from: "app/globals.css" });
-  // Headless Chrome has a mouse; phones have the direction pad.
-  const phoneCss = css.replaceAll("@media(pointer:coarse)", "@media all");
-  assert.notEqual(phoneCss, css, "the direction pad no longer waits for a touch screen: update this test");
+  // Headless Chrome has a mouse; phones have the direction pad, and a layout of their own when held sideways.
+  const padCss = css.replaceAll("@media(pointer:coarse)", "@media all");
+  assert.notEqual(padCss, css, "the direction pad no longer waits for a touch screen: update this test");
+  const phoneCss = padCss.replaceAll("(pointer: coarse) and ", "");
   const compile = (code: string) =>
     ts.transpileModule(code, {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React },
@@ -265,7 +310,7 @@ test("the sentence under the heading names the prize, truthfully, and shows abov
   // What a win really gives: the coupon every game code is made from.
   const percent = /percent_off: (\d+)/.exec(readFileSync("app/api/discount/route.ts", "utf8"))?.[1];
   assert.ok(percent, "the code route no longer names its percent_off: update this test");
-  const seen = await walkAt<Popup>("popup", ["320x568", "375x548", "375x667", "390x664"]);
+  const seen = await walkAt<Popup>("popup", ["320x568", "375x548", "375x667", "390x664", "568x320", "667x375", "740x280", "844x390"]);
   for (const [size, { opened }] of Object.entries(seen)) {
     // 10 credits win everywhere but on a local dev server (creditsToWin).
     assert.match(opened.prize, new RegExp(`\\b10 credits, get ${percent}% off\\.`), size);
@@ -273,16 +318,38 @@ test("the sentence under the heading names the prize, truthfully, and shows abov
   }
 });
 
-test("the win receipt shows its top, the code and Copy code at once on a phone, and a late tap doesn't lose the code", { skip }, async () => {
-  const seen = await walkAt<Win>("win", ["320x568", "375x548", "375x667", "390x664", "390x844"]);
-  for (const [size, { won, lateTap }] of Object.entries(seen)) {
-    assert.ok(!lateTap, `${size}: a tap just as the round ends started a new one, and the code is gone`);
+const UPRIGHT = ["320x568", "375x548", "375x667", "390x664", "390x844"];
+// 740x280 is about what a phone 360 wide has left under Chrome's address bar.
+const SIDEWAYS = ["568x320", "667x375", "740x280", "844x390"];
+
+test("the win receipt shows its top, the code and Copy code at once on a phone", { skip }, async () => {
+  const seen = await walkAt<Win>("win", [...UPRIGHT, ...SIDEWAYS]);
+  for (const [size, { won }] of Object.entries(seen)) {
     assert.ok(won.padBefore, `${size}: this test should play with the direction pad on screen`);
     assert.ok(won.top >= 0, `${size}: the top ${-won.top}px of the receipt is cut off`);
     assert.equal(won.code, "AOK0123456789AB", size);
     assert.ok(won.codeShown, `${size}: the code is out of sight`);
     assert.ok(won.copyShown, `${size}: Copy code is out of sight`);
     assert.ok(!won.padAfter, `${size}: the direction pad takes the receipt's room`);
+  }
+});
+
+test("tapping on after a win doesn't lose the code, and after a pause one press plays again", { skip }, async () => {
+  const { lostAfter, again } = (await walkAt<Late>("late", ["375x667"]))["375x667"];
+  assert.equal(lostAfter, 0, `the taps started a new round ${lostAfter} ms after the win, and the code is gone`);
+  assert.ok(again, "after a pause, one press on Play again should start a round");
+});
+
+test("on a phone held sideways, the board and all four arrows are in view and big enough to play", { skip }, async () => {
+  const seen = await walkAt<Win>("win", SIDEWAYS);
+  for (const [size, { play }] of Object.entries(seen)) {
+    assert.ok(play.board[0] >= 270, `${size}: the board is only ${play.board[0]}px wide`); // 285 on the smallest upright phone
+    assert.ok(play.boardShown, `${size}: something covers the board, or it runs off the screen`);
+    assert.equal(Object.keys(play.arrows).length, 4, size);
+    for (const [arrow, { size: across, shown }] of Object.entries(play.arrows)) {
+      assert.ok(across >= 44, `${size}: ${arrow} is only ${across}px across`);
+      assert.ok(shown, `${size}: ${arrow} is covered or off the screen`);
+    }
   }
 });
 
