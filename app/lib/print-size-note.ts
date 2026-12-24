@@ -1,7 +1,8 @@
 /*
  * Pictures that show the print a fifth or more wider than it comes on the shirt. Each says so in one line under the
  * picture. They were compared with the print files on 22 December 2026, and the other tee pictures that far off were
- * remade with the print at its true size. These stayed as they are, because we don't know who the people in them are.
+ * remade with the print at its true size. These stayed as they are, because no record then said who the people in them
+ * are. They have since been marked as AI-made.
  *
  * When one of them is replaced by a picture that shows the print at its true size, take it off this list.
  *
