@@ -4821,11 +4821,11 @@
           },
           "compareAtPriceRange": {
             "minVariantPrice": {
-              "amount": "50.0",
+              "amount": "0.0",
               "currencyCode": "USD"
             },
             "maxVariantPrice": {
-              "amount": "50.0",
+              "amount": "0.0",
               "currencyCode": "USD"
             }
           },
@@ -4883,10 +4883,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -4910,10 +4907,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -4937,10 +4931,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -4964,10 +4955,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -4991,10 +4979,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5018,10 +5003,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5045,10 +5027,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5072,10 +5051,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5099,10 +5075,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5126,10 +5099,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5153,10 +5123,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": false,
                   "selectedOptions": [
                     {
@@ -5180,10 +5147,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": false,
                   "selectedOptions": [
                     {
@@ -5207,10 +5171,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": false,
                   "selectedOptions": [
                     {
@@ -5234,10 +5195,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": false,
                   "selectedOptions": [
                     {
@@ -5261,10 +5219,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": false,
                   "selectedOptions": [
                     {
@@ -5288,10 +5243,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": false,
                   "selectedOptions": [
                     {
@@ -5315,10 +5267,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5342,10 +5291,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5369,10 +5315,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5396,10 +5339,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5423,10 +5363,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5450,10 +5387,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5477,10 +5411,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": false,
                   "selectedOptions": [
                     {
@@ -5504,10 +5435,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
