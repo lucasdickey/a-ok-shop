@@ -64,6 +64,8 @@ export default function CartDrawer() {
   // True from the Checkout press until Stripe's page opens, so a second press
   // doesn't open a second checkout.
   const [checkingOut, setCheckingOut] = useState(false);
+  // Stripe's page that the browser was sent to, for which order and when; null while the shop's server is still asked.
+  const sentTo = useRef<{ url: string; order: string; at: number } | null>(null);
 
   // Where the order goes, once a European country is open (app/lib/europe.ts): '' is the US and
   // Canada, as always. It starts on the visitor's own country when that one is open, until the
@@ -122,13 +124,24 @@ export default function CartDrawer() {
     : [];
 
   // Coming back from Stripe with the Back button can restore this page as it was left,
-  // button still busy: free it again.
+  // button still busy: free it again. Back or Forward pressed while Stripe's page loads needs the same: Chrome
+  // then stays in the shop, with this drawer still on the page. While the shop's server is still being asked,
+  // the button stays busy, as Stripe's page is yet to open.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) setCheckingOut(false);
+      if (!event.persisted) return;
+      sentTo.current = null;
+      setCheckingOut(false);
+    };
+    const onPopState = () => {
+      if (sentTo.current) setCheckingOut(false);
     };
     window.addEventListener('pageshow', onPageShow);
-    return () => window.removeEventListener('pageshow', onPageShow);
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('pageshow', onPageShow);
+      window.removeEventListener('popstate', onPopState);
+    };
   }, []);
 
   // Handle click outside to close
@@ -233,6 +246,17 @@ export default function CartDrawer() {
       flow,
     });
 
+    // Pressed again right after Back or Forward: on to the same page of Stripe's. Safari may still be loading it,
+    // and until then it fails whatever the shop's server is asked.
+    const order = JSON.stringify([cart, destination, express]);
+    const last = sentTo.current;
+    if (last?.order === order && Date.now() - last.at < 60_000) {
+      closeCart();
+      window.location.href = last.url;
+      return;
+    }
+    sentTo.current = null;
+
     try {
       // Use Stripe checkout for all products
       const apiEndpoint = isMonthlyDeals
@@ -272,6 +296,7 @@ export default function CartDrawer() {
       closeCart();
 
       // Redirect to Stripe Checkout
+      sentTo.current = { url, order, at: Date.now() };
       window.location.href = url;
     } catch (error) {
       console.error('Error creating checkout:', error);
