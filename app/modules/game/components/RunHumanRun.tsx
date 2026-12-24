@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { track } from "@/app/lib/analytics";
 import { DebugRecorder, frameStep, type InputSource } from "../debug";
@@ -234,6 +234,7 @@ export default function RunHumanRun() {
   const gameRef = useRef<GameState | null>(null);
   const ticketRef = useRef<Promise<string | null>>(Promise.resolve(null)); // this round's run ticket
   const swipeFrom = useRef<Point | null>(null);
+  const startedAtScroll = useRef<number | null>(null); // where the page stood when Start was pressed
   const [recorder] = useState(() => (isDebug() ? new DebugRecorder() : null));
   const recentFrames = useRef<number[]>([]); // raw frame lengths, newest last (debug only)
   const pausedRef = useRef(false); // debug only: frozen while a mark's note is written
@@ -354,9 +355,18 @@ export default function RunHumanRun() {
   };
 
   const start = () => {
+    startedAtScroll.current = window.scrollY;
     newRound();
     setPlaying(true);
   };
+
+  // The start card leaves the page during play, so the page gets shorter and the browser moves it. After
+  // Quit, go back to where Start was pressed: on /game, phones ended up at the mailing-list form.
+  useLayoutEffect(() => {
+    if (playing || startedAtScroll.current === null) return;
+    window.scrollTo(0, startedAtScroll.current);
+    startedAtScroll.current = null;
+  }, [playing]);
 
   // The game loop: runs while the board is on screen.
   useEffect(() => {
@@ -489,9 +499,12 @@ export default function RunHumanRun() {
           </p>
         </div>
 
-        <button type="button" onClick={start} className="btn btn-secondary mt-10 min-h-[52px] w-full justify-between sm:w-auto">
-          Start running <span aria-hidden="true">↗</span>
-        </button>
+        {/* Stays at the foot of the screen (or the game modal) while a card too tall for it scrolls behind. */}
+        <div className="sticky bottom-0 -mx-5 -mb-5 mt-7 bg-club-blue px-5 pb-5 pt-3 sm:-mx-8 sm:-mb-8 sm:px-8 sm:pb-8">
+          <button type="button" onClick={start} className="btn btn-secondary min-h-[52px] w-full justify-between sm:w-auto">
+            Start running <span aria-hidden="true">↗</span>
+          </button>
+        </div>
         {debugPanel}
       </div>
     );
