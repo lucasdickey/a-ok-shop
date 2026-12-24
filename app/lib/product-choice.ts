@@ -1,8 +1,13 @@
+import { useEffect, useRef, useState } from "react";
+
 /*
  * The colour and size a shopper last chose on a product page, kept for the browser tab
  * (sessionStorage), so the page opens on them again when the shopper comes back: from Stripe's Back
  * arrow (app/lib/cart-open.ts), which returns to the page's plain address, or by any other link that
  * names no colour. A link that names one (?color=, as the shop's tiles send) still wins.
+ *
+ * The browser's own Back and Forward are not links: they return to a page the shopper was on, so there
+ * the shopper's last pick wins, whatever the address said when the page opened (usePickAfterBack).
  */
 
 export type ProductChoice = { color: string | null; size: string | null };
@@ -52,6 +57,62 @@ export function savedChoice(
   const keptSize = typeof size === "string" && sizesIn(keptColor).includes(size) ? size : null;
   if (!keptColor && !keptSize) return null;
   return { color: keptColor, size: keptSize };
+}
+
+/**
+ * The page Back or Forward is bringing the tab to, until it has opened. Null after a link, a fresh visit or a
+ * reload. Every page loads this file (app/components/layout/SiteChrome.tsx), so none misses the browser's word.
+ */
+let returningTo: string | null = null;
+if (typeof window !== "undefined") {
+  const load = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  if (load?.type === "back_forward") returningTo = window.location.pathname; // Back from Stripe's page, say.
+  window.addEventListener("popstate", () => {
+    returningTo = window.location.pathname;
+  });
+}
+
+/**
+ * Keeps what the shopper picks for a product on this page, and hands it to `open` when Back or Forward
+ * returns here; `open` gets null on any other visit, or when nothing picked is still sold. After Back, Next.js
+ * redraws a page from what the server sent when it was first opened, with the colour that address named, so
+ * neither the page's props nor its rewritten address can bring the pick back.
+ *
+ * True once the page has opened: from then on, a change of colour or size is the shopper's.
+ */
+export function usePickAfterBack(
+  handle: string,
+  { color, size }: ProductChoice,
+  colors: readonly string[],
+  sizesIn: (color: string | null) => readonly string[],
+  open: (pick: ProductChoice | null) => void
+): boolean {
+  const [opened, setOpened] = useState(false);
+  const key = useRef("");
+  const openedOn = useRef<ProductChoice | null>(null);
+  useEffect(() => {
+    const page = window.location.pathname;
+    // By page too: the gift guide, each topic page and the product's own page keep their own picks.
+    key.current = `picked:${page}:${handle}`;
+    open(returningTo === page ? savedChoice(choiceStorage(), key.current, colors, sizesIn) : null);
+    setOpened(true);
+    return () => {
+      // Left by a link after a Back within the page (to a #section): the next link here is no return.
+      if (returningTo === page) returningTo = null;
+    };
+    // Once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!opened) return;
+    if (openedOn.current) {
+      saveChoice(choiceStorage(), key.current, { color, size });
+      return;
+    }
+    openedOn.current = { color, size };
+    returningTo = null; // Only now: every card on the page has read it.
+  }, [opened, color, size]);
+  return opened;
 }
 
 /**

@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { usePathname } from "next/navigation";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import "@/app/lib/product-choice"; // On every page, to hear the browser's Back and Forward.
 
 /** Routes that render their own full-bleed layout, without the site header and footer. */
 const CHROME_FREE_ROUTES = ["/concepts"];

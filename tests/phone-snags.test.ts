@@ -137,7 +137,7 @@ test("the product page keeps the shopper's colour and size for the tab, and give
 test("the product page opens on the saved choice unless its address names a colour, and saves only after", () => {
   const page = read("app/products/[handle]/ProductPageClient.tsx");
   assert.match(page, /restoreChoice=\{!\(requestedColor && colorOptions\?\.includes\(requestedColor\)\)\}/);
-  assert.match(page, /if \(restoreChoice\) \{\s+const saved = savedChoice\(/);
+  assert.match(page, /const saved = pick \?\? \(restoreChoice \? savedChoice\(/);
   assert.match(page, /if \(choiceRestored\) saveChoice\(choiceStorage\(\), product\.handle, \{ color: selectedColor, size: chosenSize \}\)/);
   // Stripe's Back address is the page's plain path, which names no colour, so the saved one is used.
   assert.equal(cartReturnUrl("https://a-ok.ai", "/products/a-ok-sovereign-tee"), "https://a-ok.ai/products/a-ok-sovereign-tee?cart=open");
