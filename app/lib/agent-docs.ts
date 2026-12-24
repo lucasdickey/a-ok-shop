@@ -468,6 +468,9 @@ export function buildProductMarkdown(handle: string): string | null {
   const { price, currency, category, colors, sizes, sizesByColor, variants, images } = describeProduct(product);
   // Colors that lack a size the product is otherwise sold in (White XS while Printful is out of it).
   const shortColors = colors.filter((color) => sizesByColor[color].length < sizes.length);
+  const rows = variantRows(variants, colors);
+  // Sizes the Variants table lists that no color sells, by sizesOnSale: XS on the Day 2 Monkey hoodie.
+  const unsold = Array.from(new Set(rows.flatMap((v) => v.size ?? []))).filter((size) => !sizes.includes(size));
 
   const facts = [
     `- Price: ${money(price, currency)}`,
@@ -475,9 +478,11 @@ export function buildProductMarkdown(handle: string): string | null {
     colors.length > 0 ? `- Colors: ${colors.join(", ")}` : null,
     sizes.length > 0
       ? `- Sizes: ${sizes.join(", ")} (${
-          everyColorHasEvery(product, colors, sizes)
-            ? "printed to order, so every size is available"
-            : "printed to order; the Variants table below shows which sizes each color comes in"
+          !everyColorHasEvery(product, colors, sizes)
+            ? "printed to order; the Variants table below shows which sizes each color comes in"
+            : unsold.length > 0
+              ? `printed to order; ${inWords(unsold)} ${unsold.length === 1 ? "is" : "are"} not available`
+              : "printed to order, so every size is available"
         })`
       : null,
     ...shortColors.map((color) => {
@@ -517,7 +522,7 @@ ${images.map((image) => `![${label(image.altText || product.title)}](${image.url
 
 | Variant ID | Color | Size | Available |
 | --- | --- | --- | --- |
-${variantRows(variants, colors).map((v) => `| ${v.id} | ${v.color ?? ""} | ${v.size ?? (sizes.length > 0 ? "any size listed above" : "")} | ${v.available ? "yes" : "no"} |`).join("\n")}
+${rows.map((v) => `| ${v.id} | ${v.color ?? ""} | ${v.size ?? (sizes.length > 0 ? "any size listed above" : "")} | ${v.available ? "yes" : "no"} |`).join("\n")}
 `;
 }
 

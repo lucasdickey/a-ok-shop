@@ -110,6 +110,10 @@ page, the garment makers, the delivery, shipping and express lines the shipping 
 links to the catalog feeds and the press page (tests/llms-txt.test.ts). Only llms.txt changed.
 1 value; nothing else.
 
+Refreshed again when agent guides stopped saying "every size is available" where XS is off sale in every
+color: ten guides now say "XS is not available" (tests/sizes-on-sale-text.test.ts). 10 values, one line
+each; nothing else.
+
 Refreshed again when the delivery wording stopped saying every piece is printed, since the cap is
 embroidered: "Made to order" above Stripe's Pay button and in the order email, "made for your order"
 and "printing or embroidery included" in the delivery lines. Only the 180 Stripe sessions, the 24
