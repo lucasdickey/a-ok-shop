@@ -262,6 +262,24 @@ function idKey(id: string): string {
 // The agent-only tag and its check live in app/lib/agent-only.ts, which the browser can load too.
 export { AGENT_ONLY_TAG } from "./agent-only";
 
+/**
+ * Whether the shop holds a picture back. It shows its garments on their own, so the pictures the catalog describes as
+ * "worn by a model" stay in the catalog, and their files open at the same addresses, but no page, cart, feed or list
+ * for agents shows them. Everything reads the catalog through loadMappedProducts, which leaves them out.
+ */
+export function isHeldBackPhoto(photo: { altText?: string | null }): boolean {
+  return /, worn by a model$/.test(photo.altText ?? "");
+}
+
+/** The pictures held back from products still on sale, each with its product's handle. */
+export function heldBackPhotos(): Array<{ handle: string; url: string }> {
+  return loadProducts()
+    .filter((product) => !product.archived)
+    .flatMap(({ handle, images }) =>
+      images.edges.filter(({ node }) => isHeldBackPhoto(node)).map(({ node }) => ({ handle, url: node.url }))
+    );
+}
+
 // Every product, agent-only and archived ones included, sorted newest first.
 function loadMappedProducts(): SimpleProduct[] {
   const products = [...loadProducts()].sort(
@@ -290,7 +308,7 @@ function loadMappedProducts(): SimpleProduct[] {
       },
     },
     images: {
-      edges: product.images.edges.map((edge) => ({
+      edges: product.images.edges.filter((edge) => !isHeldBackPhoto(edge.node)).map((edge) => ({
         node: {
           id: edge.node.id,
           url: edge.node.url,

@@ -8,11 +8,7 @@
     "https://a-ok.ai/images/products/a-ok-ai-powered-tee-red-alone.webp",
     "https://a-ok.ai/images/products/a-ok-ai-powered-tee-blue-alone.webp",
     "https://a-ok.ai/images/products/a-ok-ai-powered-tee-black-alone.webp",
-    "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy-alone.webp",
-    "https://a-ok.ai/images/products/a-ok-ai-powered-tee-red.webp",
-    "https://a-ok.ai/images/products/a-ok-ai-powered-tee-blue.webp",
-    "https://a-ok.ai/images/products/a-ok-ai-powered-tee-black.webp",
-    "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy.webp"
+    "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy-alone.webp"
   ],
   "brand": {
     "@type": "Brand",
@@ -30,8 +26,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Red, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "XS",
@@ -178,8 +173,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Red, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "S",
@@ -326,8 +320,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Red, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "M",
@@ -474,8 +467,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Red, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "L",
@@ -622,8 +614,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Red, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "XL",
@@ -770,8 +761,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Red, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "2XL",
@@ -918,8 +908,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Blue, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-blue-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-blue.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-blue-alone.webp"
       ],
       "color": "Blue",
       "size": "S",
@@ -1066,8 +1055,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Blue, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-blue-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-blue.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-blue-alone.webp"
       ],
       "color": "Blue",
       "size": "M",
@@ -1214,8 +1202,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Blue, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-blue-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-blue.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-blue-alone.webp"
       ],
       "color": "Blue",
       "size": "L",
@@ -1362,8 +1349,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Blue, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-blue-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-blue.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-blue-alone.webp"
       ],
       "color": "Blue",
       "size": "XL",
@@ -1510,8 +1496,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Blue, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-blue-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-blue.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-blue-alone.webp"
       ],
       "color": "Blue",
       "size": "2XL",
@@ -1658,8 +1643,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Black, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "XS",
@@ -1806,8 +1790,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Black, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "S",
@@ -1954,8 +1937,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Black, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "M",
@@ -2102,8 +2084,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Black, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "L",
@@ -2250,8 +2231,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Black, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "XL",
@@ -2398,8 +2378,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Black, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "2XL",
@@ -2546,8 +2525,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Navy, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "XS",
@@ -2694,8 +2672,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Navy, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "S",
@@ -2842,8 +2819,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Navy, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "M",
@@ -2990,8 +2966,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Navy, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "L",
@@ -3138,8 +3113,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Navy, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "XL",
@@ -3286,8 +3260,7 @@
       "inProductGroupWithID": "8940000000022",
       "name": "A-OK AI-Powered Tee (Navy, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-ai-powered-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "2XL",

@@ -7,10 +7,7 @@
   "image": [
     "https://a-ok.ai/images/products/a-ok-runtime-tee-red-alone.webp",
     "https://a-ok.ai/images/products/a-ok-runtime-tee-black-alone.webp",
-    "https://a-ok.ai/images/products/a-ok-runtime-tee-white-alone.webp",
-    "https://a-ok.ai/images/products/a-ok-runtime-tee-red.webp",
-    "https://a-ok.ai/images/products/a-ok-runtime-tee-black.webp",
-    "https://a-ok.ai/images/products/a-ok-runtime-tee-white.webp"
+    "https://a-ok.ai/images/products/a-ok-runtime-tee-white-alone.webp"
   ],
   "brand": {
     "@type": "Brand",
@@ -28,8 +25,7 @@
       "inProductGroupWithID": "8940000000028",
       "name": "A-OK Runtime Tee (Red, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-runtime-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "XS",
@@ -176,8 +172,7 @@
       "inProductGroupWithID": "8940000000028",
       "name": "A-OK Runtime Tee (Red, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-runtime-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "S",
@@ -324,8 +319,7 @@
       "inProductGroupWithID": "8940000000028",
       "name": "A-OK Runtime Tee (Red, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-runtime-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "M",
@@ -472,8 +466,7 @@
       "inProductGroupWithID": "8940000000028",
       "name": "A-OK Runtime Tee (Red, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-runtime-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "L",
@@ -620,8 +613,7 @@
       "inProductGroupWithID": "8940000000028",
       "name": "A-OK Runtime Tee (Red, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-runtime-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "XL",
@@ -768,8 +760,7 @@
       "inProductGroupWithID": "8940000000028",
       "name": "A-OK Runtime Tee (Red, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-runtime-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "2XL",
@@ -916,8 +907,7 @@
       "inProductGroupWithID": "8940000000028",
       "name": "A-OK Runtime Tee (Black, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-runtime-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "XS",
@@ -1064,8 +1054,7 @@
       "inProductGroupWithID": "8940000000028",
       "name": "A-OK Runtime Tee (Black, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-runtime-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "S",
@@ -1212,8 +1201,7 @@
       "inProductGroupWithID": "8940000000028",
       "name": "A-OK Runtime Tee (Black, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-runtime-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "M",
@@ -1360,8 +1348,7 @@
       "inProductGroupWithID": "8940000000028",
       "name": "A-OK Runtime Tee (Black, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-runtime-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "L",
@@ -1508,8 +1495,7 @@
       "inProductGroupWithID": "8940000000028",
       "name": "A-OK Runtime Tee (Black, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-runtime-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "XL",
@@ -1656,8 +1642,7 @@
       "inProductGroupWithID": "8940000000028",
       "name": "A-OK Runtime Tee (Black, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-runtime-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "2XL",
@@ -1804,8 +1789,7 @@
       "inProductGroupWithID": "8940000000028",
       "name": "A-OK Runtime Tee (White, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-runtime-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "S",
@@ -1952,8 +1936,7 @@
       "inProductGroupWithID": "8940000000028",
       "name": "A-OK Runtime Tee (White, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-runtime-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "M",
@@ -2100,8 +2083,7 @@
       "inProductGroupWithID": "8940000000028",
       "name": "A-OK Runtime Tee (White, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-runtime-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "L",
@@ -2248,8 +2230,7 @@
       "inProductGroupWithID": "8940000000028",
       "name": "A-OK Runtime Tee (White, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-runtime-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "XL",
@@ -2396,8 +2377,7 @@
       "inProductGroupWithID": "8940000000028",
       "name": "A-OK Runtime Tee (White, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-runtime-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-runtime-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "2XL",

@@ -1,7 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
+import { existsSync, readFileSync } from "node:fs";
+import {
+  getAgentProducts,
+  getAllProducts,
+  getProductByHandle,
+  heldBackPhotos,
+  isHeldBackPhoto,
+  type SimpleProduct,
+} from "@/app/lib/catalog";
+import { chatGptFeedItems } from "@/app/lib/chatgpt-feed";
+import { buildGoogleFeedXml } from "@/app/lib/google-feed";
+import { imageSitemapXml, productImageEntries } from "@/app/lib/image-sitemap";
 import { MONTHLY_DEAL } from "@/app/lib/monthly-deal";
 import { productPagePhotoOrder } from "@/app/lib/product-photo";
 import { PAGE_CARDS } from "@/scripts/share-page-cards";
@@ -49,15 +59,38 @@ test("every garment's first picture, and the first of each colour it is sold in,
   }
 });
 
-test("pictures of people come after every garment picture, and never in one colour alone", () => {
+test("pictures of people come after every garment picture", () => {
   for (const product of garments) {
     const photos = product.images.edges.map(({ node }) => node);
     const firstPerson = photos.findIndex(showsPerson);
     if (firstPerson === -1) continue;
     assert.ok(photos.slice(firstPerson).every(showsPerson), `${product.handle} shows a garment after a person`);
-    // One made-up person on one colour would stand for the whole design. Photos of real people are what they are.
-    const models = photos.filter((photo) => /worn by a model$/.test(photo.altText ?? ""));
-    if (models.length) assert.ok(new Set(models.map((photo) => photo.color)).size > 1, `${product.handle} shows one model`);
+  }
+});
+
+test("pictures worn by a model are held back everywhere, with their entries, files and feed copies kept", () => {
+  const heldBack = heldBackPhotos();
+  assert.ok(heldBack.length > 100, `${heldBack.length} held back`);
+  const lists = {
+    "the shop": getAllProducts(),
+    "agents' lists": getAgentProducts(),
+    "a product page": heldBack.map(({ handle }) => getProductByHandle(handle)!),
+    "a paid order": heldBack.map(({ handle }) => getProductByHandle(handle, { includeArchived: true })!),
+  };
+  for (const [where, products] of Object.entries(lists)) {
+    for (const product of products) {
+      const shown = product.images.edges.filter(({ node }) => isHeldBackPhoto(node)).map(({ node }) => node.url);
+      assert.deepEqual(shown, [], `${where}: ${product.handle}`);
+      assert.ok(product.images.edges.length > 0, `${where}: ${product.handle} has no picture left`);
+    }
+  }
+  const pages = JSON.stringify([buildGoogleFeedXml(), chatGptFeedItems(), imageSitemapXml(productImageEntries())]);
+  for (const { url } of heldBack) {
+    assert.ok(!pages.includes(url), `${url} is in a feed or the image sitemap`);
+    // Feeds, search engines and old emails may still ask for these addresses.
+    assert.ok(existsSync(`public${url}`), url);
+    const copy = `public/images/feed-photos/${url.split("/").pop()!.replace(/\.webp$/, ".jpg")}`;
+    assert.ok(existsSync(copy), copy);
   }
 });
 
