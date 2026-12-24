@@ -30,7 +30,8 @@ export function productLinkHrefs(
  * shows as it is (no color or size named, or each spelled as the catalog spells it).
  *
  * - A color the product doesn't sell (one taken off sale, or never sold) is left out, so search
- *   engines drop the off-sale color's address for good.
+ *   engines drop the off-sale color's address for good. A size goes with it: it was chosen for that
+ *   color, and the page would open on another one with it already picked.
  * - A color or size the product sells, written in other capitals (?color=black, ?size=xs, as a link
  *   typed by hand in a post or chat often is), takes the catalog's own spelling (?color=Black,
  *   ?size=XS), so the page opens on what the link asked for.
@@ -57,7 +58,9 @@ export function productAddressRedirect(
     if (spelled !== color) mended.color = spelled;
   }
   const size = searchParams.size;
-  if (typeof size === "string") {
+  if (mended.color === null) {
+    mended.size = null;
+  } else if (typeof size === "string") {
     const spelled = catalogSpelling(size, sizesOnSale);
     if (spelled !== null && spelled !== size) mended.size = spelled;
   }

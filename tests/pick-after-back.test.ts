@@ -465,6 +465,45 @@ test("a colour or size no longer sold is not brought back", () => {
   assert.deepEqual([tee().color, tee().size], ["White", ""]);
 });
 
+/** As if a colour had been taken off sale while the shopper was on another page. */
+function takeOffSale(visit: Entry, color: string) {
+  visit.state = JSON.parse(JSON.stringify(visit.state).replaceAll(`"${color}"`, '"Sold out"'));
+  assert.match(JSON.stringify(visit.state), /"color":"Sold out","size":"L"/);
+}
+
+test("a size picked in a colour no longer sold isn't left chosen in another colour, on a tee or a card", () => {
+  open(`${TEE}?color=White`);
+  pickColor("Black");
+  pickSize("L");
+  link(OTHER);
+  takeOffSale(entries[0], "Black");
+  go(-1);
+  assert.deepEqual([tee().color, tee().size], ["White", ""]);
+
+  const [first] = GUIDE;
+  link("/gift-guide");
+  const start = card(first);
+  pickOnCard(first, "color", "Blue");
+  pickOnCard(first, "size", "L");
+  const visit = entries[at];
+  link(OTHER);
+  takeOffSale(visit, "Blue");
+  go(-1);
+  assert.deepEqual(card(first), start);
+  assert.equal(start.size, "");
+});
+
+test("nor by the tab's saved choice, which a plain address opens on", () => {
+  open(TEE);
+  const { color } = tee();
+  pickColor("Black");
+  pickSize("L");
+  for (const [key, value] of Array.from(stored)) stored.set(key, value.replace('"Black"', '"Sold out"'));
+  assert.match(Array.from(stored.values()).join(), /"color":"Sold out","size":"L"/);
+  open(TEE);
+  assert.deepEqual(tee(), { address: "", color, size: "" });
+});
+
 test("Back brings back every card's own pick on the gift guide; a link to the guide starts anew", () => {
   const [first, second, third] = GUIDE;
   open("/gift-guide");

@@ -144,9 +144,15 @@ test("an address naming a color that isn't on sale moves to the product's addres
     "/products/a-ok-drift-tee?src=team-check"
   );
   assert.equal(
-    productAddressRedirect("a-ok-drift-tee", { utm_source: "x", color: "Bone", utm_content: "x01", size: ["M", "L"] }, onSale),
-    "/products/a-ok-drift-tee?utm_source=x&utm_content=x01&size=M&size=L"
+    productAddressRedirect("a-ok-drift-tee", { utm_source: "x", color: "Bone", utm_content: ["x01", "x02"] }, onSale),
+    "/products/a-ok-drift-tee?utm_source=x&utm_content=x01&utm_content=x02"
   );
+  // The size chosen for that color goes too, or the page would open on another color with it already picked.
+  assert.equal(
+    productAddressRedirect("a-ok-drift-tee", { color: "Bone", size: "M", src: "x01" }, onSale, ["S", "M"]),
+    "/products/a-ok-drift-tee?src=x01"
+  );
+  assert.equal(productAddressRedirect("a-ok-drift-tee", { color: "Bone", size: ["M", "L"] }, onSale), "/products/a-ok-drift-tee");
   assert.equal(productAddressRedirect("a-ok-drift-tee", { color: "Bone", src: undefined }, onSale), "/products/a-ok-drift-tee");
 });
 
@@ -172,8 +178,8 @@ test("a color or size in other capitals moves to the catalog's spelling, keeping
   assert.equal(move({ color: "Black", size: "XS", src: "x01" }), null);
   const settled = new URL(move({ color: "black", size: "xs" }) ?? "", "https://a-ok.ai");
   assert.equal(move(Object.fromEntries(settled.searchParams)), null);
-  // A color not on sale still goes, while a size in other capitals is mended in the same move.
-  assert.equal(move({ color: "bone", size: "xs" }), "/products/a-ok-drift-tee?size=XS");
+  // A color not on sale still goes, and the size with it.
+  assert.equal(move({ color: "bone", size: "xs" }), "/products/a-ok-drift-tee");
   // A size the product doesn't sell, or given twice, is left as it is.
   assert.equal(move({ size: "3xl" }), null);
   assert.equal(move({ color: "Black", size: ["m", "L"] }), null);

@@ -114,9 +114,9 @@ test("the product page keeps the shopper's colour and size for the tab, and give
   // A size this colour isn't sold in is dropped; the colour stays.
   saveChoice(storage, "a-ok-sovereign-tee", { color: "White", size: "XS" });
   assert.deepEqual(savedChoice(storage, "a-ok-sovereign-tee", colors, sizesIn), { color: "White", size: null });
-  // A colour taken off sale since is dropped.
+  // A colour taken off sale since is dropped, and the size picked in it: no other colour opens with it chosen.
   saveChoice(storage, "a-ok-sovereign-tee", { color: "Navy", size: "M" });
-  assert.deepEqual(savedChoice(storage, "a-ok-sovereign-tee", colors, sizesIn), { color: null, size: "M" });
+  assert.equal(savedChoice(storage, "a-ok-sovereign-tee", colors, sizesIn), null);
 
   // Junk, no storage, or a storage that refuses: nothing, and no error.
   storage.values.set("a-ok:choice:a-ok-sovereign-tee", "{not json");
