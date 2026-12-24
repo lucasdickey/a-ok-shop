@@ -106,8 +106,9 @@ export default function GameModal() {
             </button>
           </div>
           {/* translateZ keeps the game's full-screen layers inside this area, below the title bar. */}
-          <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto [transform:translateZ(0)]">
-            <div className="w-full max-w-4xl">
+          <div className="relative flex min-h-0 flex-1 overflow-auto [transform:translateZ(0)]">
+            {/* m-auto, not items-center: centered that way, a card taller than this area loses its top. */}
+            <div className="m-auto w-full max-w-4xl">
               <GamePlayer />
             </div>
           </div>
