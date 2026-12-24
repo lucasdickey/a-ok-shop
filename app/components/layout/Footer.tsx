@@ -133,7 +133,7 @@ export default function Footer() {
               </Link>
             </li>
             <li>
-              <Link href="https://apesonkeys.com" target="_blank" className={linkClass}>
+              <Link href="/press" className={linkClass}>
                 About
               </Link>
             </li>

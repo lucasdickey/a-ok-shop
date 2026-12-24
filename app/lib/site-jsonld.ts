@@ -15,8 +15,8 @@ import { absoluteUrl, SITE_URL } from "@/app/lib/site";
  *
  * Names are only those the shop already uses: "A-OK" (page titles, the press page), "Apes On Keys"
  * (the maker, as the press page and the home page title say it) and the domain. `sameAs` lists only
- * the shop's own profiles that the footer already links: X, YouTube and the Apes On Keys site (the
- * footer's About). The logo is the round A-OK badge that the brand guide names as the logo.
+ * the shop's own profiles that the footer already links: X and YouTube. The logo is the round A-OK
+ * badge that the brand guide names as the logo.
  * `legalName` is the company that runs the shop, as the owner gave it: A-OK is its trading name.
  * `hasMerchantReturnPolicy` is the shop's returns rule, the same one every product's offer carries
  * (noReturnsPolicyJsonLd below): Google reads a store's policy for any offer that lacks its own. Here it
@@ -43,7 +43,6 @@ export const CONTACT_PATH = "/contact";
 export const SITE_PROFILES = [
   "https://x.com/apesonkeys",
   "https://www.youtube.com/@apesonkeys",
-  "https://apesonkeys.com",
 ] as const;
 
 /**

@@ -87,6 +87,15 @@ test("sameAs names only profiles the site's own footer already links", () => {
   for (const profile of SITE_PROFILES) assert.ok(footer.includes(`"${profile}"`) || footer.includes(`"${profile}/`), profile);
 });
 
+test("the footer's About opens the shop's own press page, and neither it nor sameAs names apesonkeys.com", () => {
+  // No site is published at apesonkeys.com, so a visitor or a search engine sent there meets an error page.
+  const footer = read("app/components/layout/Footer.tsx");
+  assert.match(footer, /<Link href="\/press" className=\{linkClass\}>\s+About\s+<\/Link>/);
+  assert.ok(existsSync(path.join(root, "app/press/page.tsx")));
+  assert.doesNotMatch(footer, /\/\/(www\.)?apesonkeys\.com/);
+  assert.doesNotMatch(SITE_PROFILES.join(" "), /apesonkeys\.com/);
+});
+
 test("the store gives the footer's email and the contact page as its customer support contact", () => {
   const store = nodeOf("OnlineStore")!;
   assert.equal(store.email, SITE_CONTACT_EMAIL);
