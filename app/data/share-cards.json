@@ -52,7 +52,7 @@
       "line": "Little Operator",
       "price": "$30",
       "photo": "/images/products/a-ok-baby-ape-little-operator-0.webp",
-      "photoHash": "6f816b2edd8a94f4",
+      "photoHash": "f12b91e569736180",
       "sizes": "S–2XL"
     },
     "a-ok-backprop-tee": {
@@ -649,7 +649,7 @@
       "line": "Exploded View",
       "price": "$30",
       "photo": "/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp",
-      "photoHash": "4b07c14ca2c937bf",
+      "photoHash": "cd2ce71a825ddc7a",
       "sizes": "XS–2XL"
     },
     "a-ok-virtual-machine-tee": {
@@ -775,7 +775,7 @@
     "ai-researcher-shirts": {
       "file": "/images/share/ai-researcher-shirts.jpg",
       "photo": "/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp",
-      "photoHash": "4b07c14ca2c937bf",
+      "photoHash": "cd2ce71a825ddc7a",
       "kind": "AI researcher t-shirts",
       "name": "AI researcher shirts",
       "line": "Transformers, scale, what's inside.",

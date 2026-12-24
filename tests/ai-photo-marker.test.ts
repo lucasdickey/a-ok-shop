@@ -19,13 +19,21 @@ import { copyPath, jpegCopy } from "../scripts/make-feed-photos";
  * - The garment on its own: the catalog says "<colour> <title>, on its own". A "-alone.webp" picture is an AI-made empty
  *   garment with the real print laid on it, so it carries the mark for a composite; one `chaos print` has GPT-6-Astra
  *   draw whole carries the mark for an AI-made picture.
- * - AI_EDITED_PHOTOS below: photos an image model changed, each with the record that says so.
+ * - AI_GENERATED_PHOTOS and AI_EDITED_PHOTOS below: older photos an image model made or changed, each with the record
+ *   that says so.
  * Older photos (Printful renders, recoloured photos, photos from before the design tool) have no such record and stay
  * unmarked; a photo found to be AI-made goes in the list with its record.
  */
+// Baby Ape's pictures were made with an image tool, the shirt-only ones too; later the neck label was painted out of
+// those two and their own print made smaller (#240, #406).
+const AI_GENERATED_PHOTOS: Record<string, string> = Object.fromEntries(
+  [0, 1, 2, 3, 4, 5].map((n) => [`/images/products/a-ok-baby-ape-little-operator-${n}.webp`, "the notes kept with the design's artwork"]),
+);
 const AI_EDITED_PHOTOS: Record<string, string> = {
   // artwork/all-angles-yellow/README.md: "Generated with the built-in imagegen tool from the existing white-front mockup".
   "/images/products/a-ok-all-angles-tee-yellow-front.webp": "artwork/all-angles-yellow/README.md",
+  // Made with an image tool; #406 then laid the shop's own print file on the shirt.
+  "/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp": "the notes kept with the design's artwork",
 };
 
 type CatalogImage = { url: string; altText?: string | null };
@@ -39,6 +47,7 @@ const ON_ITS_OWN = /, on its own(:|$)/;
 
 /** The mark each catalog photo should carry, by URL, or null. */
 function expectedMark(product: CatalogNode, image: CatalogImage): string | null {
+  if (AI_GENERATED_PHOTOS[image.url]) return AI_GENERATED;
   if (AI_EDITED_PHOTOS[image.url]) return AI_EDITED;
   if (ON_ITS_OWN.test(image.altText ?? "")) return image.url.endsWith("-alone.webp") ? AI_EDITED : AI_GENERATED;
   return fromDesignTool(product) && MODEL_PHOTO.test(image.altText ?? "") ? AI_GENERATED : null;

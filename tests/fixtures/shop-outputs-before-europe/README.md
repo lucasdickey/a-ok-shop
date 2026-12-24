@@ -158,3 +158,7 @@ returns, save the outputs again: the same 4 come back and llms.txt takes its nam
 Refreshed again when the Refusal tee's Green took the design tool's model photo in place of its drawn
 mockup, so Google's feed lists it: only its agent guide changed, the Green photo's description now
 "Green A-OK Refusal Tee, worn by a model"; nothing else.
+
+Refreshed again when Baby Ape's six pictures and Transformer Unit's shirt picture, made with an image tool,
+were described the way the shop describes its other AI-made pictures: only those two products' agent guides
+changed, in those pictures' descriptions; nothing else.
