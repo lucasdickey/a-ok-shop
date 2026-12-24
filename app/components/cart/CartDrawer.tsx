@@ -195,6 +195,8 @@ export default function CartDrawer() {
       }
       const drawer = drawerRef.current;
       if (event.key !== 'Tab' || !drawer) return;
+      // The button just pressed has gone (Remove, or Add on a pick): the browser goes on from where it was.
+      if (!event.shiftKey && document.activeElement === document.body) return;
       // Tab goes through the header's cart button, which closes the cart, and the cart itself, and stays there.
       const target = cartTabTarget({
         active: document.activeElement as HTMLElement | null,

@@ -10,7 +10,7 @@ export const CART_TAB_STOPS = "a[href], button:not([disabled]), select, input, s
 
 /** What Tab (or, with `back`, Shift+Tab) moves to; null leaves it to the browser. */
 export function cartTabTarget<T>({ active, toggle, stops, back }: {
-  /** What has the focus: the cart itself when it opens, or the page when the button just pressed has gone. */
+  /** What has the focus: the cart itself when it opens, or the page when the button just pressed has gone (Shift+Tab only: Tab is the browser's then). */
   active: T | null;
   /** The header's cart button. */
   toggle: T | null;

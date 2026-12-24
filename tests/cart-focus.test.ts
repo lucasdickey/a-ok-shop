@@ -38,11 +38,14 @@ test("Shift+Tab goes the same way backwards and stays in the cart too", () => {
   assert.deepEqual(walk("cart", STOPS.length + 2, true), ["toggle", ...[...STOPS].reverse(), "toggle"]);
 });
 
-test("when the button just pressed is gone (Remove, Add on a pick), Tab starts again inside the cart", () => {
+test("when the button just pressed is gone (Remove, Add on a pick), Shift+Tab stays with the cart", () => {
   for (const lost of [null, "body"]) {
-    assert.equal(press(lost), STOPS[0]);
     assert.equal(press(lost, true), "toggle");
   }
+  // Tab itself is the browser's, which goes on from where that button was: the top of the cart lost a shopper's place.
+  const cart = readFileSync("app/components/cart/CartDrawer.tsx", "utf8");
+  const leaves = cart.indexOf("if (!event.shiftKey && document.activeElement === document.body) return;");
+  assert.ok(leaves > 0 && leaves < cart.indexOf("const target = cartTabTarget("));
 });
 
 test("an empty cart has one stop, and a page with no cart button still keeps Tab in the cart", () => {
