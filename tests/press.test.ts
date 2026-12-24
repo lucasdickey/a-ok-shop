@@ -106,7 +106,11 @@ test("every product shown is on sale in at least one size, and every photo it sh
   for (const handle of PRESS_PICK_HANDLES) {
     const product = onSale.get(handle);
     assert.ok(product, `${handle} is not on sale`);
-    assert.ok(product.images.edges.every(({ node }) => !isDrawnMockup(node)), `${handle} has a drawn mockup`);
+    // The page leaves out a drawing, such as a close-up of the print, so each colour needs a real photo of its own.
+    for (const color of product.options?.find((option) => option.name === "Color")?.values ?? []) {
+      const hasPhoto = product.images.edges.some(({ node }) => node.color === color && !isDrawnMockup(node));
+      assert.ok(hasPhoto, `${handle} has no real photo of its own in ${color}`);
+    }
   }
   // The check itself: a drawn mockup's own description is caught.
   assert.ok(isDrawnMockup({ altText: "Drawn mockup of the Red A-OK Refusal Tee, not a photo" }));

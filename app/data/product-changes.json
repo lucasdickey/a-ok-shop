@@ -100,8 +100,8 @@
     "fingerprint": "9cb4118ee129"
   },
   "a-ok-insert-token-tee": {
-    "day": "2026-12-23",
-    "fingerprint": "611b01c667ae"
+    "day": "2026-12-24",
+    "fingerprint": "221e546c4fcf"
   },
   "a-ok-key-rotation-tee": {
     "day": "2026-12-23",
@@ -112,8 +112,8 @@
     "fingerprint": "ddc37797f7b9"
   },
   "a-ok-local-minimum-tee": {
-    "day": "2026-12-23",
-    "fingerprint": "88ba30f2e300"
+    "day": "2026-12-24",
+    "fingerprint": "ed9a96144d71"
   },
   "a-ok-long-context-tee": {
     "day": "2026-12-23",
@@ -164,8 +164,8 @@
     "fingerprint": "8b2967bc1655"
   },
   "a-ok-scaled-up-tee": {
-    "day": "2026-12-23",
-    "fingerprint": "e4c947c7e17d"
+    "day": "2026-12-24",
+    "fingerprint": "c5201861ae11"
   },
   "a-ok-self-replicating-tee": {
     "day": "2026-12-22",
@@ -176,8 +176,8 @@
     "fingerprint": "8e4068c50c82"
   },
   "a-ok-shape-mismatch-tee": {
-    "day": "2026-12-22",
-    "fingerprint": "a68c7535a277"
+    "day": "2026-12-24",
+    "fingerprint": "3dc7e38abfa5"
   },
   "a-ok-sharded-tee": {
     "day": "2026-12-23",
