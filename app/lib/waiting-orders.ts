@@ -4,7 +4,7 @@ import { findCatalogVariant } from "@/app/lib/catalog";
 import { shopToday } from "@/app/lib/christmas-delivery";
 import { EXPRESS_BUSINESS_DAYS, longestBusinessDays } from "@/app/lib/delivery-time";
 import { isEuropeCountry } from "@/app/lib/europe";
-import { isRefundedOrCancelled, problemOf } from "@/app/lib/gift-card";
+import { problemOf } from "@/app/lib/gift-card";
 import { isGiftCardSession } from "@/app/lib/gift-code";
 import { hasRunOnce, releaseRateLimit, runOnce, takeLock, takeRateLimit } from "@/app/lib/kv";
 import { errorForLog, maskEmails } from "@/app/lib/log-safe";
@@ -39,10 +39,12 @@ import {
 import { getStripeClient } from "@/app/lib/stripe-client";
 
 /*
- * The owner's daily reminder (app/api/orders/waiting/route.ts), about two kinds of paid order:
+ * The owner's daily reminder (app/api/orders/waiting/route.ts), about these kinds of paid order:
  *   - Waiting for the owner: a Printful draft, an order Printful stopped, or one to place by hand. The
  *     webhook emails the owner once per order, and if that email is missed, nobody notices.
  *   - Confirmed, but not shipped by the day it had to be to arrive in the time the buyer was given.
+ * And of an order refunded in full that still waits in Printful: nobody else tells the owner to delete it there,
+ * and the email that asked them to confirm it is still in their inbox.
  * Once a day this compares Stripe's paid orders with Printful's and emails the owner, at the order alerts'
  * address, from a business day after payment. For a late order it adds a text the owner can send the buyer.
  * It only reads Stripe and Printful, and never writes to a buyer.
@@ -56,10 +58,10 @@ import { getStripeClient } from "@/app/lib/stripe-client";
  * Printful lock (claimForOwner). If the email then fails, the order still isn't lost: a late delivery makes
  * the webhook ask the owner to place it, and the next day's reminder names it again.
  *
- * How often: an order seen waiting in Printful is in every day's email until it is confirmed, cancelled or
- * refunded, or REMIND_FOR_DAYS pass. The shop can't see an order the owner placed by hand, nor any while
- * Printful can't be read, and the owner can't hurry one that is being made or in a state the shop doesn't
- * know: those are named once per stage.
+ * How often: an order seen waiting in Printful is in every day's email until it is confirmed or cancelled
+ * there (one refunded in full: until it is gone from there), or REMIND_FOR_DAYS pass. The shop can't see an
+ * order the owner placed by hand, nor any while Printful can't be read, and the owner can't hurry one that is
+ * being made or in a state the shop doesn't know: those are named once per stage.
  *
  * Anyone may call the address (CRON_SECRET is optional), so runDailyReminder leaves a stranger nothing to
  * gain: it acts only in the hours Vercel calls it, RUNS_A_DAY times at most, and sends one email a day.
@@ -157,10 +159,10 @@ function agentOrder(payment: Stripe.PaymentIntent): Order {
   };
 }
 
-/** A paid order, and whether the buyer disputed the payment or got part of it back: then making it is the owner's call. */
+/** A paid order, and whether the buyer disputed the payment or got money back: in part, making it is the owner's call. */
 type PaidOrder = Order & { problem: PaymentProblem | null };
 
-/** Live orders paid since `since` and not refunded in full: the ones the webhook hands on, gift cards left out. */
+/** Live orders paid since `since`, refunded ones too: the ones the webhook hands on, gift cards left out. */
 async function paidOrders(stripe: Stripe, since: Date): Promise<PaidOrder[]> {
   const created = { gte: Math.floor(since.getTime() / 1000) };
   const [fromCheckout, fromAgents] = await Promise.all([checkoutOrders(stripe, created), agentOrders(stripe, created)]);
@@ -180,7 +182,7 @@ async function checkoutOrders(stripe: Stripe, created: Stripe.RangeQueryParam): 
   );
   for await (const session of sessions) {
     if (!session.livemode || session.payment_status === "unpaid" || isGiftCardSession(session)) continue;
-    if (!isRefundedOrCancelled(session.payment_intent)) paid.push(session);
+    paid.push(session);
   }
   const orders: PaidOrder[] = [];
   for (let i = 0; i < paid.length; i += AT_ONCE) {
@@ -202,7 +204,7 @@ async function agentOrders(stripe: Stripe, created: Stripe.RangeQueryParam): Pro
   const payments = stripe.paymentIntents.list({ created, limit: 100, expand: ["data.latest_charge"] }, STRIPE_LIMITS);
   for await (const payment of payments) {
     if (!payment.livemode || payment.status !== "succeeded" || payment.metadata?.source !== "mpp-agent") continue;
-    if (!isRefundedOrCancelled(payment)) orders.push({ ...agentOrder(payment), problem: problemOf(payment) });
+    orders.push({ ...agentOrder(payment), problem: problemOf(payment) });
   }
   return orders;
 }
@@ -212,9 +214,10 @@ async function agentOrders(stripe: Stripe, created: Stripe.RangeQueryParam): Pro
 /**
  * What an order waits for: Printful's own status; "by-hand" when Printful has no such order; "unsure" when
  * the shop may still be sending it there; "unread" when Printful can't be read; "unknown" when its status
- * is one the shop doesn't know; "unshipped" when it is confirmed and should have shipped.
+ * is one the shop doesn't know; "unshipped" when it is confirmed and should have shipped; "refunded" when the
+ * buyer has all their money back and Printful has it as a draft, failed or on hold, so it could still be made.
  */
-type Waits = "draft" | "failed" | "onhold" | "by-hand" | "unsure" | "unread" | "unknown" | "unshipped";
+type Waits = "draft" | "failed" | "onhold" | "by-hand" | "unsure" | "unread" | "unknown" | "unshipped" | "refunded";
 type Stage = "soon" | "last-day" | "late";
 
 type Days = {
@@ -260,6 +263,8 @@ function daysOf(order: Order, today: string, env: Env): Days | null {
 
 /** Printful's statuses for an order that is confirmed, with nothing shipped yet. */
 const UNSHIPPED = new Set(["inreview", "pending", "inprocess"]);
+/** Its statuses for an order that isn't made until the owner acts. */
+const WAITS_FOR_OWNER = ["draft", "failed", "onhold"] as const;
 /** Its statuses that leave the owner nothing to do. One in none of these lists is named, as the shop can't tell. */
 const NOTHING_TO_DO = new Set(["partial", "fulfilled", "canceled", "archived"]);
 
@@ -270,16 +275,18 @@ const NOTHING_TO_DO = new Set(["partial", "fulfilled", "canceled", "archived"]);
  */
 function waitsFor(
   inPrintful: Map<string, ListedPrintfulOrder> | null,
-  order: Order,
+  order: PaidOrder,
   days: Days
 ): Pick<WaitingOrder, "waits" | "stage" | "printful"> | null {
   const { today } = days;
   const stage: Stage = today < days.actBy ? "soon" : today === days.actBy ? "last-day" : "late";
+  const printful = inPrintful?.get(printfulExternalId(order));
+  const waitsForOwner = WAITS_FOR_OWNER.find((status) => status === printful?.status);
+  if (order.problem?.kind === "refunded") return waitsForOwner ? { waits: "refunded", stage, printful } : null;
   if (!inPrintful) return today <= days.promisedBy ? { waits: "unread", stage } : null;
-  const printful = inPrintful.get(printfulExternalId(order));
   if (!printful) return { waits: "by-hand", stage };
   const { status } = printful;
-  if (status === "draft" || status === "failed" || status === "onhold") return { waits: status, stage, printful };
+  if (waitsForOwner) return { waits: waitsForOwner, stage, printful };
   if (NOTHING_TO_DO.has(status)) return null;
   if (!UNSHIPPED.has(status)) return { waits: "unknown", stage, printful };
   if (today <= days.shipBy) return null;
@@ -299,7 +306,7 @@ const ACT: Readonly<Partial<Record<Waits, string>>> = {
 function statusLine({ order, waits, printful }: WaitingOrder): string {
   switch (waits) {
     case "draft":
-      return `Printful draft #${printful!.id}: not confirmed yet, so it isn't being made.`;
+      return `Printful draft #${printful!.id}: not confirmed yet, so it isn't being made. If Printful lacks an item's print file, put in the one named in the email about this order before you confirm it.`;
     case "failed":
       return `Printful order #${printful!.id} failed: open it, fix what Printful asks for, and confirm it again.`;
     case "onhold":
@@ -314,6 +321,10 @@ function statusLine({ order, waits, printful }: WaitingOrder): string {
       return `Printful gives order #${printful!.id} the status "${printful!.status}", which the shop doesn't know. Open it to see whether it needs you.`;
     case "unshipped":
       return `Printful order #${printful!.id} is confirmed, but Printful doesn't show it as shipped yet.`;
+    case "refunded":
+      return printful!.status === "onhold"
+        ? `Printful has order #${printful!.id} on hold, and may still make it once that is settled. Cancel it there, or ask Printful's support to.`
+        : `Printful still has order #${printful!.id} (status: ${printful!.status}), and would make and charge for it if you confirmed it. Delete it there.`;
   }
 }
 
@@ -326,6 +337,7 @@ function paymentLine({ order: { problem } }: WaitingOrder): string | null {
 
 function dueLine(entry: WaitingOrder): string {
   const { waits, stage, actBy, shipBy, promisedBy, arrivesBy } = entry;
+  if (waits === "refunded") return "REFUNDED IN FULL: it isn't to be made.";
   if (waits === "unshipped") {
     return stage === "late"
       ? `NOT SHIPPED: the buyer was told to expect it by ${dayWords(promisedBy)}. Write to them with a new date and the choice of a full refund.`
@@ -559,7 +571,7 @@ export type WaitingOutcome = { waiting: number; emailed: boolean };
  * One the shop is unsure about is named again the next day, when it knows.
  */
 function toldKey({ order, waits, stage, printful }: WaitingOrder): string | null {
-  const everyDay = waits === "draft" || waits === "failed" || waits === "onhold" || waits === "unsure";
+  const everyDay = waits === "draft" || waits === "failed" || waits === "onhold" || waits === "unsure" || waits === "refunded";
   if (everyDay) return null;
   return `waiting-order:${order.sessionId}:${waits === "unknown" ? `status-${printful!.status}` : waits}:${stage}`;
 }

@@ -417,16 +417,45 @@ describe("which orders count", () => {
     }
   });
 
-  it("not one refunded in full, unpaid, in test mode, a gift card or a download; a part refund still counts", async () => {
+  it("one refunded in full only while Printful would still make it: it is to be deleted or cancelled there", async () => {
+    for (const change of [{ printful: "draft" }, { printful: "failed" }, { printful: "onhold" }, { printful: "draft", agent: true }]) {
+      redisData.clear();
+      resendKeys.clear();
+      orders = [{ ...DRAFT, ...change, refunded: 3000 }];
+      const { email } = await runOn("2026-12-10");
+      assert.equal(email.subject, "Check Printful yourself: 1 paid A-OK order");
+      const toDo =
+        change.printful === "onhold"
+          ? "Printful has order #9001 on hold, and may still make it.* Cancel it there, or ask Printful's support to\\."
+          : `Printful still has order #9001 \\(status: ${change.printful}\\).* Delete it there\\.`;
+      assert.match(email.text, new RegExp(`REFUNDED IN FULL: it isn't to be made\\.\n${toDo}`));
+      assert.doesNotMatch(email.text, /LATE|Last day|running late|place it by hand/);
+      assert.ok((await runOn("2026-12-11")).email, "named again every day until it is deleted");
+    }
+    for (const printful of [undefined, "pending", "inprocess", "fulfilled", "canceled"]) {
+      redisData.clear();
+      resendKeys.clear();
+      orders = [{ ...DRAFT, printful, refunded: 3000 }];
+      assert.equal((await runOn("2026-12-10")).email, undefined, String(printful));
+    }
+    orders = [{ ...DRAFT, refunded: 3000 }];
+    printfulAnswer = () => new Response("down", { status: 503 });
+    assert.equal((await runOn("2026-12-10")).email, undefined, "with Printful unread, nobody is asked to look for a refunded order");
+  });
+
+  it("not one unpaid, in test mode, a gift card or a download; a part refund still counts", async () => {
     const none: Array<Partial<MadeUpOrder>> = [
-      { refunded: 3000 }, { unpaid: true }, { livemode: false }, { source: "a-ok-gift-card" }, { digital: true, printful: undefined },
+      { unpaid: true }, { livemode: false }, { source: "a-ok-gift-card" }, { digital: true, printful: undefined },
     ];
     for (const change of none) {
       orders = [{ ...DRAFT, ...change }];
       assert.equal((await runOn("2026-12-10")).email, undefined, JSON.stringify(change));
     }
-    orders = [{ ...DRAFT, refunded: 500 }];
-    assert.ok((await runOn("2026-12-10")).email);
+    for (const change of [{ refunded: 500 }, { disputed: true }]) {
+      resendKeys.clear();
+      orders = [{ ...DRAFT, ...change }];
+      assert.doesNotMatch((await runOn("2026-12-10")).email.text, /REFUNDED IN FULL|Delete it|Cancel it there/);
+    }
   });
 
   it("says when the buyer disputed the payment or got part of it back, as making it is then the owner's call", async () => {
@@ -436,6 +465,11 @@ describe("which orders count", () => {
     assert.match((await runOn("2026-12-09")).email.text, /\$10\.00 of the \$30\.00 paid was refunded, so leave out anything that was cancelled\. Printful draft/);
     orders = [DRAFT];
     assert.doesNotMatch((await runOn("2026-12-10")).email.text, /disputed|was refunded/);
+  });
+
+  it("a draft may lack a print file, so it says to look before confirming", async () => {
+    orders = [DRAFT];
+    assert.match((await runOn("2026-12-08")).email.text, /isn't being made\. If Printful lacks an item's print file, put in the one named in the email about this order before you confirm it\./);
   });
 
   it("not a draft that no paid order made", async () => {
