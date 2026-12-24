@@ -6726,6 +6726,16 @@
               },
               {
                 "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002205",
+                  "url": "/images/products/a-ok-transformer-unit-exploded-view-tee-black-print-close-up.webp",
+                  "altText": "Drawn mockup of the Black A-OK Transformer Unit — Exploded View Tee's print up close, not a photo: the ape's cap, headphones, head and face plate pulled apart, with numbered labels",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
                   "id": "gid://a-ok/ProductImage/89400000000022",
                   "url": "/images/products/a-ok-transformer-unit-exploded-view-tee-2.webp",
                   "altText": "A-OK Transformer Unit — Exploded View Tee artwork: a red-hoodie ape separated into 18 labeled assemblies, from its cap to a keychain eyelet",
@@ -8049,6 +8059,16 @@
               },
               {
                 "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002203",
+                  "url": "/images/products/a-ok-local-minimum-tee-red-print-close-up.webp",
+                  "altText": "Drawn mockup of the Red A-OK Local Minimum Tee's print up close, not a photo: LOCAL MINIMUM over an ape skating the shallow dip of a curve, with a ball resting in the deeper dip beside it",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
+                }
+              },
+              {
+                "node": {
                   "id": "gid://a-ok/ProductImage/89500000000030",
                   "url": "/images/products/a-ok-local-minimum-tee-red.webp",
                   "altText": "Red A-OK Local Minimum Tee, worn by a model",
@@ -9281,6 +9301,16 @@
                   "width": 1122,
                   "height": 1402,
                   "color": "Navy"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002201",
+                  "url": "/images/products/a-ok-insert-token-tee-red-print-close-up.webp",
+                  "altText": "Drawn mockup of the Red A-OK Insert Token Tee's print up close, not a photo: INSERT TOKEN over a pixel-art ape in an A-OK cap, waiting above a round button",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
                 }
               },
               {
@@ -10844,6 +10874,16 @@
                   "width": 1122,
                   "height": 1402,
                   "color": "Navy"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002202",
+                  "url": "/images/products/a-ok-scaled-up-tee-red-print-close-up.webp",
+                  "altText": "Drawn mockup of the Red A-OK Scaled Up Tee's print up close, not a photo: SCALED UP over a computer chip and three pixel-art apes, each bigger than the last, all in the same small cap",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
                 }
               },
               {
@@ -39664,6 +39704,16 @@
                   "width": 1122,
                   "height": 1402,
                   "color": "Navy"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002204",
+                  "url": "/images/products/a-ok-shape-mismatch-tee-white-print-close-up.webp",
+                  "altText": "Drawn mockup of the White A-OK Shape Mismatch Tee's print up close, not a photo: an ape presses a cube onto a round hole, and it won't go in",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
                 }
               }
             ]

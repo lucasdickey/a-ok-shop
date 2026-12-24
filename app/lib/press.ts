@@ -1,6 +1,7 @@
 import { AGENT_SHIRTS_GROUPS } from "@/app/lib/agent-shirts";
 import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
 import { DATA_SCIENTISTS_GROUPS } from "@/app/lib/data-scientist-gifts";
+import { isDrawnMockup } from "@/app/lib/drawn-mockup";
 import { garmentFor } from "@/app/lib/fair-made";
 import { GIFT_GUIDE_GROUPS, sectionsFromGroups, type GiftGuideGroup, type GiftGuideSection } from "@/app/lib/gift-guide";
 import { LLM_SHIRTS_GROUPS } from "@/app/lib/llm-shirts";
@@ -142,9 +143,9 @@ export const PRESS_GROUPS: readonly GiftGuideGroup[] = [
  */
 export const PRESS_UNRECORDED_PHOTOS: ReadonlySet<string> = new Set<string>([]);
 
-/** `product` with only the photos the page offers: its card and full-size links show no other. */
+/** `product` with only the photos the page offers, and no drawn mockup: its card and full-size links show no other. */
 export function withPressPhotos(product: SimpleProduct): SimpleProduct {
-  const edges = product.images.edges.filter(({ node }) => !PRESS_UNRECORDED_PHOTOS.has(node.url));
+  const edges = product.images.edges.filter(({ node }) => !PRESS_UNRECORDED_PHOTOS.has(node.url) && !isDrawnMockup(node));
   return edges.length === product.images.edges.length ? product : { ...product, images: { ...product.images, edges } };
 }
 
