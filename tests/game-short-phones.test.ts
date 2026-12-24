@@ -1,14 +1,17 @@
 /*
  * The game on a short phone. Its pop-up once lost the top of its card, with "Start running" out of sight below, and
- * on the game's own page Quit left people down at the mailing-list form. This runs the real components in Chrome.
+ * on the game's own page Quit left people down at the mailing-list form. The receipt that holds a winner's code lost
+ * its top the same way. This runs the real components in Chrome.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { promisify } from "node:util";
 import postcss from "postcss";
 import tailwindcss from "tailwindcss";
 import ts from "typescript";
@@ -27,8 +30,12 @@ type Shown = { startShown: boolean; prize: string; prizeShown: boolean; cardTop:
 type Popup = { opened: Shown; quit: Shown; focus: string; closed: boolean; focusAfter: string };
 type Page = { before: Shown; playing: boolean; quit: Shown };
 
+type Won = { padBefore: boolean; padAfter: boolean; top: number; code: string; codeShown: boolean; copyShown: boolean };
+type Win = { won: Won; lateTap: boolean };
+type Walk = "popup" | "page" | "win";
+
 /** Runs inside each phone-sized frame, so it can use nothing from this file. Presses as a person would and reports. */
-async function walk(name: "popup" | "page") {
+async function walk(name: Walk) {
   const { React, ReactDOM } = window as any;
   const load = (window as any).load;
   const h = React.createElement;
@@ -36,11 +43,20 @@ async function walk(name: "popup" | "page") {
   const root = document.body.appendChild(document.createElement("div"));
   const mailingList = Array.from({ length: 30 }, (_, i) => h("p", { key: i, className: "p-4" }, `Mailing list ${i}`));
   ReactDOM.createRoot(root).render(
-    name === "popup"
+    name !== "page"
       ? h("div", null, h("a", { href: "/game" }, "Play"), h(load("./GameModal").default))
       : h("div", null, h("div", { className: "h-32" }, "Header"), h(Game), mailingList)
   );
-  const settle = () => new Promise((done) => setTimeout(done, 500));
+  const frames = async (count: number) => {
+    for (let i = 0; i < count; i++) await new Promise(requestAnimationFrame);
+  };
+  /** Waits for something to be on the page, then for the page to come to rest. */
+  const until = async <Found,>(find: () => Found) => {
+    while (!find()) await frames(1);
+    await frames(3);
+    await Promise.all(document.getAnimations().map((animation) => animation.finished));
+    return find();
+  };
   const button = (text: string) => Array.from(document.querySelectorAll("button")).find((b) => b.textContent!.startsWith(text))!;
   const area = () => document.querySelector("[role=dialog]")?.children[1].getBoundingClientRect() ?? { top: 0, bottom: innerHeight };
   const look = () => {
@@ -57,33 +73,70 @@ async function walk(name: "popup" | "page") {
     };
   };
   const focused = () => document.activeElement!.textContent!.slice(0, 20);
+  const press = async (text: string) => (await until(() => button(text))).click();
+  const receipt = () => document.querySelector("#run-result")?.parentElement;
   await document.fonts.ready;
-  await settle();
+  if (name === "win") {
+    // The next step of the round wins it, and the shop hands out a code.
+    const engine = load("../engine");
+    const update = engine.update;
+    window.fetch = async (address) =>
+      new Response(JSON.stringify(String(address).endsWith("/ticket") ? { ticket: "ticket" } : { code: "AOK0123456789AB" }));
+    (await until(() => document.querySelector("a")))!.click();
+    await press("Start running");
+    const pad = () => (document.querySelector("[aria-label='Direction pad']")?.getClientRects().length ?? 0) > 0;
+    await until(() => document.querySelector("canvas"));
+    const padBefore = pad();
+    engine.update = (game: any) => {
+      engine.update = update;
+      Object.assign(game, { phase: "won", creditsCollected: game.creditsToWin });
+      return ["won"];
+    };
+    while (!receipt()) await frames(1);
+    button("Play again").click();
+    await frames(3);
+    if (!receipt()) return { lateTap: true };
+    const code = (await until(() => document.querySelector("code")))!;
+    const room = receipt()!.parentElement!.getBoundingClientRect();
+    const shown = (part: Element) => part.getBoundingClientRect().top >= room.top && part.getBoundingClientRect().bottom <= room.bottom;
+    const won = {
+      padBefore,
+      padAfter: pad(),
+      top: Math.round(receipt()!.getBoundingClientRect().top - room.top),
+      code: code.textContent!,
+      codeShown: shown(code),
+      copyShown: shown(button("Copy code")),
+    };
+    // A moment later the same button works. If it never does, the test runs out of time.
+    while (receipt()) {
+      button("Play again").click();
+      await frames(3);
+    }
+    return { won, lateTap: false };
+  }
   if (name === "popup") {
-    const link = document.querySelector("a")!;
+    const link = (await until(() => document.querySelector("a")))!;
     link.focus();
     link.click();
-    await settle();
+    await until(() => button("Start running"));
     const opened = look();
     const focus = focused();
-    button("Start running").click();
-    await settle();
-    button("Quit").click();
-    await settle();
+    await press("Start running");
+    await press("Quit");
+    await until(() => button("Start running"));
     const quit = look();
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    await settle();
+    await until(() => true);
     return { opened, quit, focus, closed: !document.querySelector("[role=dialog]"), focusAfter: focused() };
   }
   // Someone who read the rules first has scrolled to the foot of the card.
-  document.querySelector(".receipt-slip")!.scrollIntoView({ block: "start" });
-  await settle();
+  (await until(() => document.querySelector(".receipt-slip")))!.scrollIntoView({ block: "start" });
+  await until(() => true);
   const before = look();
-  button("Start running").click();
-  await settle();
-  const playing = !!document.querySelector("canvas");
-  button("Quit").click();
-  await settle();
+  await press("Start running");
+  const playing = !!(await until(() => document.querySelector("canvas")));
+  await press("Quit");
+  await until(() => button("Start running"));
   return { before, playing, quit: look() };
 }
 
@@ -96,9 +149,12 @@ function fonts(): string {
 }
 
 /** A page with the game's own code and styles, and stand-ins for what Next.js and the visit counts provide. */
-async function frame(name: "popup" | "page"): Promise<string> {
+async function frame(name: Walk): Promise<string> {
   const config = { ...(await import("../tailwind.config.js")).default, content: [...Object.values(FILES), import.meta.filename] };
   const { css } = await postcss([tailwindcss(config)]).process(readFileSync("app/globals.css", "utf8"), { from: "app/globals.css" });
+  // Headless Chrome has a mouse; phones have the direction pad.
+  const phoneCss = css.replaceAll("@media(pointer:coarse)", "@media all");
+  assert.notEqual(phoneCss, css, "the direction pad no longer waits for a touch screen: update this test");
   const compile = (code: string) =>
     ts.transpileModule(code, {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React },
@@ -107,7 +163,7 @@ async function frame(name: "popup" | "page"): Promise<string> {
     ([id, file]) => `${JSON.stringify(id)}: (exports, require) => {${compile(readFileSync(file, "utf8"))}}`
   );
   const react = ["react/umd/react", "react-dom/umd/react-dom"].map((file) => readFileSync(`node_modules/${file}.production.min.js`, "utf8"));
-  return `<!doctype html><meta name="viewport" content="width=device-width"><style>${css} ${fonts()}</style><body>
+  return `<!doctype html><meta name="viewport" content="width=device-width"><style>${phoneCss} ${fonts()}</style><body>
     ${react.map((code) => `<script>${code}</script>`).join("")}
     <script>
       const ready = {
@@ -131,43 +187,62 @@ const chrome = [process.env.CHROME_PATH, "/usr/bin/google-chrome", "/usr/bin/chr
 );
 
 /** Walks through the game in a frame of each size (Chrome's own window can't be as narrow as a phone). */
-async function walkAt<Seen>(name: "popup" | "page", sizes: string[]): Promise<Record<string, Seen>> {
+async function walkAt<Seen extends object>(name: Walk, sizes: string[]): Promise<Record<string, Seen>> {
+  const phone = await frame(name);
+  // One at a time: side by side, the frames take the focus from each other.
+  const page = `<!doctype html><body><script>
+    const seen = {};
+    const sizes = ${JSON.stringify(sizes)};
+    (function next() {
+      const size = sizes.shift();
+      if (!size) return void fetch("/seen", { method: "POST", body: JSON.stringify(seen) });
+      const phone = document.createElement("iframe");
+      [phone.width, phone.height] = size.split("x");
+      window.report = (what) => {
+        seen[size] = what;
+        phone.remove();
+        next();
+      };
+      phone.src = "/phone";
+      document.body.append(phone);
+    })();
+  </script>`;
+  let report: (seen: string) => void;
+  const reported = new Promise<string>((resolve) => (report = resolve));
+  const server = createServer(async (request, response) => {
+    response.setHeader("Content-Type", "text/html; charset=utf-8");
+    if (request.url === "/seen") report(Buffer.concat(await request.toArray()).toString());
+    response.end(request.url === "/" ? page : request.url === "/phone" ? phone : "");
+  }).listen(0, "127.0.0.1");
+  await once(server, "listening");
   const dir = mkdtempSync(path.join(tmpdir(), "game-short-"));
+  const browser = spawn(
+    chrome!,
+    ["--headless", "--no-sandbox", "--disable-gpu", "--no-first-run", "--disable-background-networking", "--disable-component-update",
+      "--no-proxy-server", "--hide-scrollbars", "--window-size=1600,1200", "--remote-debugging-port=0", `--user-data-dir=${dir}/profile`,
+      `http://127.0.0.1:${(server.address() as AddressInfo).port}/`],
+    { stdio: "ignore", detached: true } // a group of its own, so its helpers end with it
+  );
+  let timer: NodeJS.Timeout | undefined;
   try {
-    const file = path.join(dir, "page.html");
-    const html = JSON.stringify(await frame(name)).replaceAll("<", "\\u003c");
-    writeFileSync(
-      file,
-      `<!doctype html><script>
-        const seen = {};
-        const sizes = ${JSON.stringify(sizes)};
-        // One at a time: side by side, the frames take the focus from each other.
-        onload = function next() {
-          const size = sizes.shift();
-          if (!size) return void (document.documentElement.textContent = "SEEN" + JSON.stringify(seen) + "SEEN");
-          const phone = document.createElement("iframe");
-          [phone.width, phone.height] = size.split("x");
-          phone.srcdoc = ${html};
-          window.report = (what) => {
-            seen[size] = what;
-            phone.remove();
-            next();
-          };
-          document.body.append(phone);
-        };
-      </script><body>`
-    );
-    const { stdout } = await promisify(execFile)(
-      chrome!,
-      ["--headless", "--no-sandbox", "--disable-gpu", "--no-first-run", "--disable-background-networking", "--disable-component-update",
-        "--hide-scrollbars", "--window-size=1600,1200", "--virtual-time-budget=20000", `--user-data-dir=${dir}/profile`, "--dump-dom", `file://${file}`],
-      { encoding: "utf8", timeout: 60_000, maxBuffer: 2 ** 26 }
-    );
-    const found = /SEEN(.*)SEEN/.exec(stdout)?.[1];
-    assert.ok(found, "the walk through the game didn't finish");
-    return JSON.parse(found.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&"));
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("the walk through the game didn't finish")), 60_000);
+    });
+    const seen: Record<string, Seen> = JSON.parse(await Promise.race([reported, late]));
+    for (const [size, what] of Object.entries(seen)) assert.ok(typeof what === "object", `${size}: the walk stopped, ${what}`);
+    return seen;
   } finally {
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    clearTimeout(timer);
+    const closed = once(browser, "exit");
+    process.kill(-browser.pid!, "SIGKILL");
+    await closed;
+    server.closeAllConnections();
+    server.close();
+    try {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+    } catch {
+      // Chrome's last writes can outlive it for a moment. A leftover temporary folder is no fault of the game's.
+    }
   }
 }
 
@@ -195,6 +270,19 @@ test("the sentence under the heading names the prize, truthfully, and shows abov
     // 10 credits win everywhere but on a local dev server (creditsToWin).
     assert.match(opened.prize, new RegExp(`\\b10 credits, get ${percent}% off\\.`), size);
     assert.ok(opened.prizeShown, `${size}: the prize is out of sight`);
+  }
+});
+
+test("the win receipt shows its top, the code and Copy code at once on a phone, and a late tap doesn't lose the code", { skip }, async () => {
+  const seen = await walkAt<Win>("win", ["320x568", "375x548", "375x667", "390x664", "390x844"]);
+  for (const [size, { won, lateTap }] of Object.entries(seen)) {
+    assert.ok(!lateTap, `${size}: a tap just as the round ends started a new one, and the code is gone`);
+    assert.ok(won.padBefore, `${size}: this test should play with the direction pad on screen`);
+    assert.ok(won.top >= 0, `${size}: the top ${-won.top}px of the receipt is cut off`);
+    assert.equal(won.code, "AOK0123456789AB", size);
+    assert.ok(won.codeShown, `${size}: the code is out of sight`);
+    assert.ok(won.copyShown, `${size}: Copy code is out of sight`);
+    assert.ok(!won.padAfter, `${size}: the direction pad takes the receipt's room`);
   }
 });
 
