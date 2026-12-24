@@ -34,6 +34,23 @@ export function aiPhotoCaption(photo: Photo): string | null {
   return showsAiPerson(photo) ? "AI-made picture. The person isn't real." : "AI-made picture.";
 }
 
+/** One picture an image model made, by its address as the list around it gives it, and what its product page says under it. */
+export type AiMadeImage = { image: string; note: string };
+
+/**
+ * A product's AI-made pictures, for the lists of products that AI agents read (`ai_made_images` in the JSON feed and
+ * the three catalogs): each picture once, even when the product shows it twice, and undefined when it has none, so the
+ * JSON leaves the field out.
+ */
+export function aiMadeImages(pictures: ReadonlyArray<Photo & { url: string }>): AiMadeImage[] | undefined {
+  const notes = new Map<string, string>();
+  for (const picture of pictures) {
+    const note = aiPhotoCaption(picture);
+    if (note) notes.set(picture.url, note);
+  }
+  return notes.size > 0 ? Array.from(notes, ([image, note]) => ({ image, note })) : undefined;
+}
+
 /**
  * The same rule in words, for an AI agent that reads a picture's description on our plain-text pages or in our product
  * data, so it can tell the person it shows the picture to. It says nothing about any other picture.

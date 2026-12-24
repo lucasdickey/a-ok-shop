@@ -8,7 +8,7 @@
  * merchandise from sweatshops. The others stay on sale with their own pages.
  */
 
-import { aiPhotoCaption } from './ai-photo';
+import { aiMadeImages, type AiMadeImage } from './ai-photo';
 import { getAllProducts } from './catalog';
 import { listedForAgents } from './fair-made';
 import { absoluteUrl, SITE_URL } from './site';
@@ -43,7 +43,7 @@ export interface ProductFeedItem {
   // Optional
   additional_image_link?: string;
   /** Which of the item's pictures an image model made, each with what its product page says under it. Not a field of OpenAI's. */
-  ai_made_images?: Array<{ image: string; note: string }>;
+  ai_made_images?: AiMadeImage[];
   item_group_id?: string;
   color?: string;
   size?: string;
@@ -77,6 +77,8 @@ export async function generateProductFeed(): Promise<ProductFeedItem[]> {
     // Get additional images
     const additionalImages = product.images.edges
       .slice(1, 10) // Max 10 additional images
+      // A photo the product shows twice (whole, then a close-up of the same file) is one link here.
+      .filter(({ node }, i) => product.images.edges.findIndex((other) => other.node.url === node.url) === i + 1)
       .map((edge) => {
         const url = edge.node.url;
         return url.startsWith('http') ? url : `${baseUrl}${url}`;
@@ -84,10 +86,7 @@ export async function generateProductFeed(): Promise<ProductFeedItem[]> {
       .join(',');
 
     // This feed gives no picture's description, so it says itself which of those above are AI-made.
-    const aiMadeImages = product.images.edges.slice(0, 10).flatMap(({ node }) => {
-      const note = aiPhotoCaption(node);
-      return note ? [{ image: absoluteUrl(node.url), note }] : [];
-    });
+    const aiMade = aiMadeImages(product.images.edges.slice(0, 10).map(({ node }) => ({ ...node, url: absoluteUrl(node.url) })));
 
     feed.push({
       id: product.handle, // Use handle as the product ID for the feed
@@ -96,7 +95,7 @@ export async function generateProductFeed(): Promise<ProductFeedItem[]> {
       link: `${baseUrl}/products/${product.handle}`,
       image_link: fullImageUrl,
       additional_image_link: additionalImages || undefined,
-      ai_made_images: aiMadeImages.length > 0 ? aiMadeImages : undefined,
+      ai_made_images: aiMade,
       price: `${price.toFixed(2)} USD`,
       availability: product.availableForSale ? 'in_stock' : 'out_of_stock',
       brand: 'A-OK Shop',

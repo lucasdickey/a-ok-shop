@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { NextRequest } from "next/server";
 import { GET as acpCatalog } from "@/app/api/acp/catalog/route";
+import { GET as catalogOne } from "@/app/api/catalog/[handle]/route";
 import { GET as catalogList } from "@/app/api/catalog/route";
 import { GET as mppCatalog } from "@/app/api/mpp/catalog/route";
 import { GET as storefront } from "@/app/api/storefront/route";
@@ -69,12 +70,22 @@ test("the terminal's catalog, which shows no picture, says the product pages mar
 test("the JSON product feed, which describes no picture, notes each AI-made one it links and no other", async () => {
   let noted = 0;
   for (const item of await generateProductFeed()) {
-    const linked = [item.image_link, ...(item.additional_image_link?.split(",") ?? [])];
-    const expected = linked.flatMap((image) => (captionOf.get(image) ? [{ image, note: captionOf.get(image) }] : []));
+    const linked = new Set([item.image_link, ...(item.additional_image_link?.split(",") ?? [])]);
+    const expected = Array.from(linked).flatMap((image) => (captionOf.get(image) ? [{ image, note: captionOf.get(image) }] : []));
     assert.deepEqual(item.ai_made_images ?? [], expected, item.id);
     noted += expected.length;
   }
   assert.ok(noted > 0);
+});
+
+test("the JSON product feed links each picture once, a photo the product shows twice included", async () => {
+  for (const item of await generateProductFeed()) {
+    const linked = [item.image_link, ...(item.additional_image_link?.split(",") ?? [])];
+    assert.equal(new Set(linked).size, linked.length, `${item.id} links a picture twice`);
+    // The repeat is all that goes: every picture among the product's first ten is still linked.
+    const shown = products.find(({ handle }) => handle === item.id)!.images.edges.slice(0, 10).map(({ node }) => absoluteUrl(node.url));
+    assert.deepEqual(new Set(linked), new Set(shown), item.id);
+  }
 });
 
 test("the in-browser tools give each picture's note beside it", async () => {
@@ -115,5 +126,41 @@ test("the catalog lists that llms.txt names give every picture the description t
     for (const picture of made) {
       assert.equal(captionByRule(picture.altText ?? ""), captionOf.get(absoluteUrl(picture.url)), `${name}: ${picture.url}`);
     }
+  }
+});
+
+test("each of those lists names a product's AI-made pictures, as the JSON feed does, and no other picture", async () => {
+  type Picture = { url: string; altText?: string | null };
+  type Listed = { handle: string; ai_made_images?: Array<{ image: string; note: string }> };
+  const read = async (response: Promise<Response>) => (await response).json();
+  const request = (address: string) => new NextRequest(`https://a-ok.ai${address}`);
+  const nodes = (product: { images: { edges: Array<{ node: Picture }> } }) => product.images.edges.map(({ node }) => node);
+
+  const catalog = (await read(catalogList(request("/api/catalog")))).products;
+  const single = await Promise.all(
+    catalog.map(async ({ handle }: Listed) => (await read(catalogOne(request(`/api/catalog/${handle}`), { params: { handle } }))).product)
+  );
+  const lists: Array<[name: string, listed: Listed[], pictures: Picture[][]]> = [
+    ["/api/catalog", catalog, catalog.map(nodes)],
+    ["/api/catalog/<handle>", single, single.map(nodes)],
+  ];
+  const acp = (await read(acpCatalog(request("/api/acp/catalog")))).catalog.products;
+  lists.push(["/api/acp/catalog", acp, acp.map((product: { media: Picture[] }) => product.media)]);
+  const mpp = (await read(mppCatalog(request("/api/mpp/catalog")))).products;
+  lists.push(["/api/mpp/catalog", mpp, mpp.map((product: { images: Picture[] }) => product.images)]);
+
+  for (const [name, listed, pictures] of lists) {
+    let noted = 0;
+    listed.forEach((product, i) => {
+      // By the same address as in the list, each picture once: All Angles shows one photo twice.
+      const addresses = Array.from(new Set(pictures[i].map(({ url }) => url)));
+      const expected = addresses.flatMap((image) => {
+        const note = captionOf.get(absoluteUrl(image));
+        return note ? [{ image, note }] : [];
+      });
+      assert.deepEqual(product.ai_made_images, expected.length > 0 ? expected : undefined, `${name}: ${product.handle}`);
+      noted += expected.length;
+    });
+    assert.ok(noted > 0, name);
   }
 });

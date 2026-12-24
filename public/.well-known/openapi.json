@@ -190,6 +190,22 @@
               }
             }
           },
+          "ai_made_images": {
+            "type": "array",
+            "description": "Which of the product's pictures are AI-made, each by its address, with the note its product page shows under it. Left out when none is known to be.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "image": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string",
+                  "example": "AI-made picture."
+                }
+              }
+            }
+          },
           "options": {
             "type": "array",
             "items": {
