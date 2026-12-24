@@ -79,3 +79,11 @@ test("the product cards and every pick beside the cart and the order show the ba
   }
   assert.match(source("app/gift-guide/GiftPickCard.tsx"), /<ProductCard /);
 });
+
+test("from two cards a row, the item number sits in the top corner, and under the painted stamp on a drawing only", () => {
+  // Lower down on a photo it covered the print: the L of LOCAL MINIMUM on /team-orders, 23 Dec 2026.
+  assert.match(
+    source("app/components/product/ProductCard.tsx"),
+    /photo && isDrawnMockup\(photo\) \? 'sm:top-\[calc\(16cqw\+4px\)\]' : 'sm:top-2'/
+  );
+});
