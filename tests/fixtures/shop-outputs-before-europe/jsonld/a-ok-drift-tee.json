@@ -8,11 +8,7 @@
     "https://a-ok.ai/images/products/a-ok-drift-tee-red-alone.webp",
     "https://a-ok.ai/images/products/a-ok-drift-tee-yellow-alone.webp",
     "https://a-ok.ai/images/products/a-ok-drift-tee-green-alone.webp",
-    "https://a-ok.ai/images/products/a-ok-drift-tee-white-alone.webp",
-    "https://a-ok.ai/images/products/a-ok-drift-tee-red.webp",
-    "https://a-ok.ai/images/products/a-ok-drift-tee-yellow.webp",
-    "https://a-ok.ai/images/products/a-ok-drift-tee-green.webp",
-    "https://a-ok.ai/images/products/a-ok-drift-tee-white.webp"
+    "https://a-ok.ai/images/products/a-ok-drift-tee-white-alone.webp"
   ],
   "brand": {
     "@type": "Brand",
@@ -30,8 +26,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (Red, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "XS",
@@ -178,8 +173,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (Red, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "S",
@@ -326,8 +320,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (Red, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "M",
@@ -474,8 +467,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (Red, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "L",
@@ -622,8 +614,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (Red, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "XL",
@@ -770,8 +761,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (Red, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "2XL",
@@ -918,8 +908,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (Yellow, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-yellow-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "S",
@@ -1066,8 +1055,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (Yellow, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-yellow-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "M",
@@ -1214,8 +1202,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (Yellow, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-yellow-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "L",
@@ -1362,8 +1349,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (Yellow, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-yellow-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "XL",
@@ -1510,8 +1496,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (Yellow, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-yellow-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "2XL",
@@ -1658,8 +1643,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (Green, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "XS",
@@ -1806,8 +1790,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (Green, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "S",
@@ -1954,8 +1937,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (Green, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "M",
@@ -2102,8 +2084,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (Green, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "L",
@@ -2250,8 +2231,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (Green, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "XL",
@@ -2398,8 +2378,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (Green, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "2XL",
@@ -2546,8 +2525,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (White, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "S",
@@ -2694,8 +2672,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (White, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "M",
@@ -2842,8 +2819,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (White, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "L",
@@ -2990,8 +2966,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (White, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "XL",
@@ -3138,8 +3113,7 @@
       "inProductGroupWithID": "8940000000021",
       "name": "A-OK Drift Tee (White, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drift-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "2XL",

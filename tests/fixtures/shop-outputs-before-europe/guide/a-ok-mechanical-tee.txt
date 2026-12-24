@@ -15,9 +15,6 @@ An exploded-view diagram of a mechanical keyboard switch: keycap, spring, housin
 ![Red A-OK Mechanical Tee, on its own](https://a-ok.ai/images/products/a-ok-mechanical-tee-red-alone.webp) (Red)
 ![Blue A-OK Mechanical Tee, on its own](https://a-ok.ai/images/products/a-ok-mechanical-tee-blue-alone.webp) (Blue)
 ![Green A-OK Mechanical Tee, on its own](https://a-ok.ai/images/products/a-ok-mechanical-tee-green-alone.webp) (Green)
-![Red A-OK Mechanical Tee, worn by a model](https://a-ok.ai/images/products/a-ok-mechanical-tee-red.webp) (Red)
-![Blue A-OK Mechanical Tee, worn by a model](https://a-ok.ai/images/products/a-ok-mechanical-tee-blue.webp) (Blue)
-![Green A-OK Mechanical Tee, worn by a model](https://a-ok.ai/images/products/a-ok-mechanical-tee-green.webp) (Green)
 
 ## How to buy
 

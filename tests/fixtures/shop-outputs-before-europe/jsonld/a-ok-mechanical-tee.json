@@ -7,10 +7,7 @@
   "image": [
     "https://a-ok.ai/images/products/a-ok-mechanical-tee-red-alone.webp",
     "https://a-ok.ai/images/products/a-ok-mechanical-tee-blue-alone.webp",
-    "https://a-ok.ai/images/products/a-ok-mechanical-tee-green-alone.webp",
-    "https://a-ok.ai/images/products/a-ok-mechanical-tee-red.webp",
-    "https://a-ok.ai/images/products/a-ok-mechanical-tee-blue.webp",
-    "https://a-ok.ai/images/products/a-ok-mechanical-tee-green.webp"
+    "https://a-ok.ai/images/products/a-ok-mechanical-tee-green-alone.webp"
   ],
   "brand": {
     "@type": "Brand",
@@ -28,8 +25,7 @@
       "inProductGroupWithID": "8940000000036",
       "name": "A-OK Mechanical Tee (Red, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-mechanical-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "XS",
@@ -176,8 +172,7 @@
       "inProductGroupWithID": "8940000000036",
       "name": "A-OK Mechanical Tee (Red, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-mechanical-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "S",
@@ -324,8 +319,7 @@
       "inProductGroupWithID": "8940000000036",
       "name": "A-OK Mechanical Tee (Red, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-mechanical-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "M",
@@ -472,8 +466,7 @@
       "inProductGroupWithID": "8940000000036",
       "name": "A-OK Mechanical Tee (Red, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-mechanical-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "L",
@@ -620,8 +613,7 @@
       "inProductGroupWithID": "8940000000036",
       "name": "A-OK Mechanical Tee (Red, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-mechanical-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "XL",
@@ -768,8 +760,7 @@
       "inProductGroupWithID": "8940000000036",
       "name": "A-OK Mechanical Tee (Red, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-mechanical-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "2XL",
@@ -916,8 +907,7 @@
       "inProductGroupWithID": "8940000000036",
       "name": "A-OK Mechanical Tee (Blue, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-blue-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-blue.webp"
+        "https://a-ok.ai/images/products/a-ok-mechanical-tee-blue-alone.webp"
       ],
       "color": "Blue",
       "size": "S",
@@ -1064,8 +1054,7 @@
       "inProductGroupWithID": "8940000000036",
       "name": "A-OK Mechanical Tee (Blue, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-blue-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-blue.webp"
+        "https://a-ok.ai/images/products/a-ok-mechanical-tee-blue-alone.webp"
       ],
       "color": "Blue",
       "size": "M",
@@ -1212,8 +1201,7 @@
       "inProductGroupWithID": "8940000000036",
       "name": "A-OK Mechanical Tee (Blue, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-blue-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-blue.webp"
+        "https://a-ok.ai/images/products/a-ok-mechanical-tee-blue-alone.webp"
       ],
       "color": "Blue",
       "size": "L",
@@ -1360,8 +1348,7 @@
       "inProductGroupWithID": "8940000000036",
       "name": "A-OK Mechanical Tee (Blue, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-blue-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-blue.webp"
+        "https://a-ok.ai/images/products/a-ok-mechanical-tee-blue-alone.webp"
       ],
       "color": "Blue",
       "size": "XL",
@@ -1508,8 +1495,7 @@
       "inProductGroupWithID": "8940000000036",
       "name": "A-OK Mechanical Tee (Blue, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-blue-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-blue.webp"
+        "https://a-ok.ai/images/products/a-ok-mechanical-tee-blue-alone.webp"
       ],
       "color": "Blue",
       "size": "2XL",
@@ -1656,8 +1642,7 @@
       "inProductGroupWithID": "8940000000036",
       "name": "A-OK Mechanical Tee (Green, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-mechanical-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "XS",
@@ -1804,8 +1789,7 @@
       "inProductGroupWithID": "8940000000036",
       "name": "A-OK Mechanical Tee (Green, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-mechanical-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "S",
@@ -1952,8 +1936,7 @@
       "inProductGroupWithID": "8940000000036",
       "name": "A-OK Mechanical Tee (Green, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-mechanical-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "M",
@@ -2100,8 +2083,7 @@
       "inProductGroupWithID": "8940000000036",
       "name": "A-OK Mechanical Tee (Green, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-mechanical-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "L",
@@ -2248,8 +2230,7 @@
       "inProductGroupWithID": "8940000000036",
       "name": "A-OK Mechanical Tee (Green, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-mechanical-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "XL",
@@ -2396,8 +2377,7 @@
       "inProductGroupWithID": "8940000000036",
       "name": "A-OK Mechanical Tee (Green, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-green-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-mechanical-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-mechanical-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "2XL",

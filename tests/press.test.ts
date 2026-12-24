@@ -359,8 +359,8 @@ test("it says which offered photos an image model made, matching the mark in eac
     else assert.equal(note, null, `${product.handle} has no AI-made photo, so no note`);
   }
   assert.ok(made > 0, "today the page offers AI-made photos");
-  assert.match(page, /Some photos, people included, are made by an image model\. Each says so under its shirt, and in its\s+file\./);
-  assert.match(page, /Please say so if you use one\./);
+  assert.match(page, /Some photos are made by an image model\. Each says so under its shirt, and in its file\./);
+  assert.match(page, /Please say so\s+if you use one\./);
   assert.match(page, /\{aiNote \? <p[^>]*>\{aiNote\}<\/p> : null\}/, "each shirt shows its note under its photo links");
   // Writers must not skim past it: body-text size and full ink, never the small faint grey.
   const noteClass = page.match(/\{aiNote \? <p className="([^"]*)">/)?.[1] ?? "";

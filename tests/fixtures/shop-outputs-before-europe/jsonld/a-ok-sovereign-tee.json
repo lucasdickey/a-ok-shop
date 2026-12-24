@@ -8,10 +8,7 @@
     "https://a-ok.ai/images/products/a-ok-sovereign-tee-red-alone.webp",
     "https://a-ok.ai/images/products/a-ok-sovereign-tee-yellow-alone.webp",
     "https://a-ok.ai/images/products/a-ok-sovereign-tee-white-alone.webp",
-    "https://a-ok.ai/images/products/a-ok-sovereign-tee-black.webp",
-    "https://a-ok.ai/images/products/a-ok-sovereign-tee-red.webp",
-    "https://a-ok.ai/images/products/a-ok-sovereign-tee-yellow.webp",
-    "https://a-ok.ai/images/products/a-ok-sovereign-tee-white.webp"
+    "https://a-ok.ai/images/products/a-ok-sovereign-tee-black.webp"
   ],
   "brand": {
     "@type": "Brand",
@@ -29,8 +26,7 @@
       "inProductGroupWithID": "8940000000049",
       "name": "A-OK Sovereign Tee (Red, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-sovereign-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "XS",
@@ -177,8 +173,7 @@
       "inProductGroupWithID": "8940000000049",
       "name": "A-OK Sovereign Tee (Red, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-sovereign-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "S",
@@ -325,8 +320,7 @@
       "inProductGroupWithID": "8940000000049",
       "name": "A-OK Sovereign Tee (Red, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-sovereign-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "M",
@@ -473,8 +467,7 @@
       "inProductGroupWithID": "8940000000049",
       "name": "A-OK Sovereign Tee (Red, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-sovereign-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "L",
@@ -621,8 +614,7 @@
       "inProductGroupWithID": "8940000000049",
       "name": "A-OK Sovereign Tee (Red, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-sovereign-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "XL",
@@ -769,8 +761,7 @@
       "inProductGroupWithID": "8940000000049",
       "name": "A-OK Sovereign Tee (Red, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-sovereign-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "2XL",
@@ -917,8 +908,7 @@
       "inProductGroupWithID": "8940000000049",
       "name": "A-OK Sovereign Tee (Yellow, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-yellow-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-sovereign-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "S",
@@ -1065,8 +1055,7 @@
       "inProductGroupWithID": "8940000000049",
       "name": "A-OK Sovereign Tee (Yellow, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-yellow-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-sovereign-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "M",
@@ -1213,8 +1202,7 @@
       "inProductGroupWithID": "8940000000049",
       "name": "A-OK Sovereign Tee (Yellow, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-yellow-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-sovereign-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "L",
@@ -1361,8 +1349,7 @@
       "inProductGroupWithID": "8940000000049",
       "name": "A-OK Sovereign Tee (Yellow, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-yellow-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-sovereign-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "XL",
@@ -1509,8 +1496,7 @@
       "inProductGroupWithID": "8940000000049",
       "name": "A-OK Sovereign Tee (Yellow, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-yellow-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-sovereign-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "2XL",
@@ -1657,8 +1643,7 @@
       "inProductGroupWithID": "8940000000049",
       "name": "A-OK Sovereign Tee (White, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-sovereign-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "S",
@@ -1805,8 +1790,7 @@
       "inProductGroupWithID": "8940000000049",
       "name": "A-OK Sovereign Tee (White, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-sovereign-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "M",
@@ -1953,8 +1937,7 @@
       "inProductGroupWithID": "8940000000049",
       "name": "A-OK Sovereign Tee (White, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-sovereign-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "L",
@@ -2101,8 +2084,7 @@
       "inProductGroupWithID": "8940000000049",
       "name": "A-OK Sovereign Tee (White, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-sovereign-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "XL",
@@ -2249,8 +2231,7 @@
       "inProductGroupWithID": "8940000000049",
       "name": "A-OK Sovereign Tee (White, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-white-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-sovereign-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-sovereign-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "2XL",

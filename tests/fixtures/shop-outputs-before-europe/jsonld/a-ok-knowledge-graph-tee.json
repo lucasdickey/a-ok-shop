@@ -7,10 +7,7 @@
   "image": [
     "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-red-alone.webp",
     "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-black-alone.webp",
-    "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy-alone.webp",
-    "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-red.webp",
-    "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-black.webp",
-    "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy.webp"
+    "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy-alone.webp"
   ],
   "brand": {
     "@type": "Brand",
@@ -28,8 +25,7 @@
       "inProductGroupWithID": "8940000000043",
       "name": "A-OK Knowledge Graph Tee (Red, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "XS",
@@ -176,8 +172,7 @@
       "inProductGroupWithID": "8940000000043",
       "name": "A-OK Knowledge Graph Tee (Red, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "S",
@@ -324,8 +319,7 @@
       "inProductGroupWithID": "8940000000043",
       "name": "A-OK Knowledge Graph Tee (Red, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "M",
@@ -472,8 +466,7 @@
       "inProductGroupWithID": "8940000000043",
       "name": "A-OK Knowledge Graph Tee (Red, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "L",
@@ -620,8 +613,7 @@
       "inProductGroupWithID": "8940000000043",
       "name": "A-OK Knowledge Graph Tee (Red, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "XL",
@@ -768,8 +760,7 @@
       "inProductGroupWithID": "8940000000043",
       "name": "A-OK Knowledge Graph Tee (Red, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-red-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-red.webp"
+        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "2XL",
@@ -916,8 +907,7 @@
       "inProductGroupWithID": "8940000000043",
       "name": "A-OK Knowledge Graph Tee (Black, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "XS",
@@ -1064,8 +1054,7 @@
       "inProductGroupWithID": "8940000000043",
       "name": "A-OK Knowledge Graph Tee (Black, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "S",
@@ -1212,8 +1201,7 @@
       "inProductGroupWithID": "8940000000043",
       "name": "A-OK Knowledge Graph Tee (Black, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "M",
@@ -1360,8 +1348,7 @@
       "inProductGroupWithID": "8940000000043",
       "name": "A-OK Knowledge Graph Tee (Black, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "L",
@@ -1508,8 +1495,7 @@
       "inProductGroupWithID": "8940000000043",
       "name": "A-OK Knowledge Graph Tee (Black, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "XL",
@@ -1656,8 +1642,7 @@
       "inProductGroupWithID": "8940000000043",
       "name": "A-OK Knowledge Graph Tee (Black, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "2XL",
@@ -1804,8 +1789,7 @@
       "inProductGroupWithID": "8940000000043",
       "name": "A-OK Knowledge Graph Tee (Navy, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "XS",
@@ -1952,8 +1936,7 @@
       "inProductGroupWithID": "8940000000043",
       "name": "A-OK Knowledge Graph Tee (Navy, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "S",
@@ -2100,8 +2083,7 @@
       "inProductGroupWithID": "8940000000043",
       "name": "A-OK Knowledge Graph Tee (Navy, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "M",
@@ -2248,8 +2230,7 @@
       "inProductGroupWithID": "8940000000043",
       "name": "A-OK Knowledge Graph Tee (Navy, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "L",
@@ -2396,8 +2377,7 @@
       "inProductGroupWithID": "8940000000043",
       "name": "A-OK Knowledge Graph Tee (Navy, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "XL",
@@ -2544,8 +2524,7 @@
       "inProductGroupWithID": "8940000000043",
       "name": "A-OK Knowledge Graph Tee (Navy, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-knowledge-graph-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "2XL",

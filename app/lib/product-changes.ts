@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import catalogData from "../../product-catalog.json";
 import productChanges from "../data/product-changes.json";
+import { heldBackPhotos } from "./catalog";
 
 /*
  * The day each product's own record in product-catalog.json last changed, for its sitemap date
@@ -75,7 +76,19 @@ export function currentCatalogRecords(): Map<string, Record<string, unknown>> {
   return catalogRecords(catalogData);
 }
 
-/** The stored day a product's record last changed; undefined for a product with no stored day. */
+/**
+ * The day the shop began to hold some pictures back (isHeldBackPhoto in app/lib/catalog.ts). It changed those
+ * products' pages but not their records, so no fingerprint shows it.
+ */
+export const PHOTOS_HELD_BACK_DAY = "2026-12-24";
+
+const HOLDS_PHOTOS_BACK: ReadonlySet<string> = new Set(heldBackPhotos().map(({ handle }) => handle));
+
+/**
+ * The day a product's page last changed: the stored day of its record, or PHOTOS_HELD_BACK_DAY where that is newer and
+ * touched it; undefined for a product with no stored day.
+ */
 export function productChangedDay(handle: string): string | undefined {
-  return PRODUCT_CHANGES[handle]?.day;
+  const day = PRODUCT_CHANGES[handle]?.day;
+  return day && HOLDS_PHOTOS_BACK.has(handle) && day < PHOTOS_HELD_BACK_DAY ? PHOTOS_HELD_BACK_DAY : day;
 }
