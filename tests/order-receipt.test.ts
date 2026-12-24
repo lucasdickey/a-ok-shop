@@ -31,7 +31,7 @@ function line(handle: string, color: string, size: string, quantity: number, amo
   };
 }
 
-const TEE = getProductByHandle("a-ok-sovereign-tee")?.title;
+const TEE = getProductByHandle("a-ok-world-model-tee")?.title;
 const CAP = getProductByHandle("a-ok-cap")?.title;
 
 /** A Stripe client that holds one paid order. */
@@ -69,7 +69,7 @@ async function lookUp(lines: unknown[], session: Record<string, unknown>) {
 
 test("each item shows its color, size, how many and price, then shipping and the total, and nobody's details", async () => {
   const found = await lookUp(
-    [line("a-ok-sovereign-tee", "Red", "S", 1, 3000), line("a-ok-sovereign-tee", "Red", "M", 2, 6000), line("a-ok-cap", "Black", "", 1, 3200)],
+    [line("a-ok-world-model-tee", "Red", "S", 1, 3000), line("a-ok-world-model-tee", "Red", "M", 2, 6000), line("a-ok-cap", "Black", "", 1, 3200)],
     { amount_subtotal: 12200, amount_total: 13199, total_details: { amount_shipping: 999, amount_tax: 0, amount_discount: 0 } }
   );
   assert.deepEqual(found?.receipt, {
@@ -89,7 +89,7 @@ test("each item shows its color, size, how many and price, then shipping and the
 });
 
 test("a discount code's saving is named, and the lines and shipping still add up to the total", async () => {
-  const found = await lookUp([line("a-ok-sovereign-tee", "Red", "M", 1, 2250)], {
+  const found = await lookUp([line("a-ok-world-model-tee", "Red", "M", 1, 2250)], {
     amount_subtotal: 3000,
     amount_total: 3249,
     total_details: { amount_shipping: 999, amount_tax: 0, amount_discount: 750 },
@@ -101,7 +101,7 @@ test("a discount code's saving is named, and the lines and shipping still add up
 });
 
 test("an express order is known as one, with the wait checkout counted", async () => {
-  const express = await lookUp([line("a-ok-sovereign-tee", "Red", "M", 1, 3000)], {
+  const express = await lookUp([line("a-ok-world-model-tee", "Red", "M", 1, 3000)], {
     amount_subtotal: 3000,
     amount_total: 4299,
     total_details: { amount_shipping: 1299, amount_tax: 0, amount_discount: 0 },
@@ -114,7 +114,7 @@ test("an express order is known as one, with the wait checkout counted", async (
 
 test("tax, should it ever be switched on, is named and not counted twice", async () => {
   // Stripe's line total holds the line's tax.
-  const found = await lookUp([line("a-ok-sovereign-tee", "Red", "M", 1, 3240)], {
+  const found = await lookUp([line("a-ok-world-model-tee", "Red", "M", 1, 3240)], {
     amount_subtotal: 3000,
     amount_total: 4239,
     total_details: { amount_shipping: 999, amount_tax: 240, amount_discount: 0 },
@@ -124,7 +124,7 @@ test("tax, should it ever be switched on, is named and not counted twice", async
 });
 
 test("an order a code made free lists its items, and its gift note opens like any other", async () => {
-  const lines = [line("a-ok-sovereign-tee", "Red", "M", 1, 0)];
+  const lines = [line("a-ok-world-model-tee", "Red", "M", 1, 0)];
   const session = {
     payment_status: "no_payment_required",
     amount_subtotal: 3000,

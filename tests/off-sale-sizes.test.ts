@@ -240,7 +240,7 @@ test("the monthly-deal checkout refuses a White XS tee in the same cart", async 
 
   const refused = await dealCheckout(
     post("https://a-ok.ai/api/monthly-deals/create-checkout-session", {
-      items: [deal, line("a-ok-sovereign-tee", "White", "XS", "S")],
+      items: [deal, line("a-ok-world-model-tee", "White", "XS", "S")],
     })
   );
   assert.equal(refused.status, 400);
@@ -248,7 +248,7 @@ test("the monthly-deal checkout refuses a White XS tee in the same cart", async 
 
   const sold = await dealCheckout(
     post("https://a-ok.ai/api/monthly-deals/create-checkout-session", {
-      items: [deal, line("a-ok-sovereign-tee", "White", "S")],
+      items: [deal, line("a-ok-world-model-tee", "White", "S")],
     })
   );
   assert.equal(sold.status, 200);

@@ -51,7 +51,6 @@ Each lists the products above as JSON, with only the sizes checkout sells.
 - [A-OK Backprop Tee](https://a-ok.ai/products/a-ok-backprop-tee.md): $30.00; 1 color; sizes S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-backprop-tee
 - [A-OK Distilled Tee](https://a-ok.ai/products/a-ok-distilled-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-distilled-tee
 - [A-OK Refusal Tee](https://a-ok.ai/products/a-ok-refusal-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL; web page https://a-ok.ai/products/a-ok-refusal-tee
-- [A-OK Sovereign Tee](https://a-ok.ai/products/a-ok-sovereign-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-sovereign-tee
 - [A-OK Full Pads Tee](https://a-ok.ai/products/a-ok-full-pads-tee.md): $30.00; 4 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-full-pads-tee
 - [A-OK Long-Running Tee](https://a-ok.ai/products/a-ok-long-running-tee.md): $30.00; 5 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-long-running-tee
 - [A-OK Auto-Compact Tee](https://a-ok.ai/products/a-ok-auto-compact-tee.md): $30.00; 3 colors; sizes XS, S, M, L, XL, 2XL (not every color in every size); web page https://a-ok.ai/products/a-ok-auto-compact-tee

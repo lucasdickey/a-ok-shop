@@ -227,13 +227,13 @@ describe("an agent order is judged as it will really be placed", () => {
   // An agent sends its size apart from the variant, and the purchase accepts any size sold in the
   // variant's colour. The order planner refuses a line whose size or colour differs from its variant's,
   // and the owner places it by hand, so the promise must not drop the wait for it.
-  const sovereignRed = (size: string) => {
-    const product = getProductByHandle("a-ok-sovereign-tee");
-    assert.ok(product, "the Sovereign Tee is in the catalog");
+  const worldModelRed = (size: string) => {
+    const product = getProductByHandle("a-ok-world-model-tee");
+    assert.ok(product, "the World Model Tee is in the catalog");
     const variant = product.variants.edges
       .map((edge) => edge.node)
       .find((node) => node.availableForSale && colorOf(node) === "Red" && sizeOf(node) === size);
-    assert.ok(variant, `the Sovereign Tee sells Red ${size}`);
+    assert.ok(variant, `the World Model Tee sells Red ${size}`);
     return variant.id;
   };
 
@@ -248,13 +248,13 @@ describe("an agent order is judged as it will really be placed", () => {
       customerPhone: "",
       shippingName: "Test Buyer",
       shippingAddress: { line1: "1 Main St", city: "New York", state: "NY", postal_code: "10001", country: "US" },
-      items: [{ name: "A-OK Sovereign Tee", quantity: 1, size, color, variantId, sku: "", amountTotal: 3600 }],
+      items: [{ name: "A-OK World Model Tee", quantity: 1, size, color, variantId, sku: "", amountTotal: 3600 }],
     };
     return planPrintfulOrder(order, printfulSettings(ALL_ON)).kind !== "by-hand";
   };
 
   it("the Red XS variant sent with size S keeps the wait, as the planner sends it to the owner", () => {
-    const xs = sovereignRed("XS");
+    const xs = worldModelRed("XS");
     assert.equal(placingBusinessDays([xs], ALL_ON), 0, "the variant alone can go by itself");
     assert.equal(plannerSendsIt(xs, "S", "Red"), false, "the planner refuses the mismatch");
     assert.equal(sendsByItself({ variantId: xs, size: "S", color: "Red" }), false);
@@ -263,23 +263,23 @@ describe("an agent order is judged as it will really be placed", () => {
   });
 
   it("the same variant sent with its own size still has no wait", () => {
-    const xs = sovereignRed("XS");
+    const xs = worldModelRed("XS");
     assert.equal(placingBusinessDays([{ variantId: xs, size: "XS", color: "Red" }], ALL_ON), 0);
   });
 
   it("a colour that differs from the variant's keeps the wait too", () => {
-    const m = sovereignRed("M");
+    const m = worldModelRed("M");
     assert.equal(plannerSendsIt(m, "M", "Black"), false);
     assert.equal(placingBusinessDays([{ variantId: m, size: "M", color: "Black" }], ALL_ON), PLACING_BUSINESS_DAYS);
   });
 
   it("one mismatched line keeps the wait for the whole order", () => {
-    const lines = [{ variantId: sovereignRed("M"), size: "M", color: "Red" }, { variantId: sovereignRed("XS"), size: "L", color: "Red" }];
+    const lines = [{ variantId: worldModelRed("M"), size: "M", color: "Red" }, { variantId: worldModelRed("XS"), size: "L", color: "Red" }];
     assert.equal(placingBusinessDays(lines, ALL_ON), PLACING_BUSINESS_DAYS);
   });
 
   it("for every size sent with the Red XS variant, the promise agrees with the planner", () => {
-    const xs = sovereignRed("XS");
+    const xs = worldModelRed("XS");
     for (const size of ["XS", "S", "M", "L", "XL", "2XL", ""]) {
       const expected = plannerSendsIt(xs, size, "Red") ? 0 : PLACING_BUSINESS_DAYS;
       assert.equal(placingBusinessDays([{ variantId: xs, size, color: "Red" }], ALL_ON), expected, size || "(no size)");

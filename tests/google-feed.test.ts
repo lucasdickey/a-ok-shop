@@ -404,11 +404,12 @@ test("Google titles come from the catalog's SEO titles", () => {
   assert.equal(googleTitle(product("a-ok-the-typewriter")), "A-OK Hallucinated Keystrokes T-Shirt, Typewriter AI Satire");
 });
 
-test("the title test changes the Google titles of 15 of the feed's products and no other", () => {
+test("the title test changes the Google titles of its 15 products and no other", () => {
   const handles = new Set(items.map((item) => productOf(item)!.handle));
   const tested = Object.keys(TITLE_TEST);
   assert.equal(tested.length, 15);
-  for (const handle of tested) assert.ok(handles.has(handle), `${handle}: a product in the feed`);
+  // The Sovereign tee is off sale (archived), so it isn't in the feed; its test title waits in case it returns.
+  for (const handle of tested) assert.equal(handles.has(handle), handle !== "a-ok-sovereign-tee", `${handle}: a product in the feed`);
   // A tested product keeps its control title everywhere but its Google title: the plain title is the catalog's.
   const product = getAllProducts().find((candidate) => candidate.handle === "mixture-of-apes-finetuned-personalities-tee")!;
   assert.equal(googleTitle(product, "Yellow"), "LLM Joke T-Shirt, Mixture of Experts Ape Lineup, Yellow");
@@ -502,7 +503,6 @@ const AI_TITLED_HANDLES = [
   "a-ok-sharded-tee",
   "a-ok-similarity-search-tee",
   "a-ok-singularity-tee",
-  "a-ok-sovereign-tee",
   "a-ok-temperature-zero-tee",
   "a-ok-the-typewriter",
   "a-ok-virtual-machine-tee",

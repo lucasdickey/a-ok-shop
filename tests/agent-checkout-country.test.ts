@@ -49,8 +49,8 @@ function lineOf(handle: string, color: string): CartItemInput {
   return { variantId: variant.id, quantity: 1, size: "M", color };
 }
 
-const tee = () => [lineOf("a-ok-sovereign-tee", "Red")];
-const teeCents = Math.round(parseFloat(getProductByHandle("a-ok-sovereign-tee")!.priceRange.minVariantPrice.amount) * 100);
+const tee = () => [lineOf("a-ok-world-model-tee", "Red")];
+const teeCents = Math.round(parseFloat(getProductByHandle("a-ok-world-model-tee")!.priceRange.minVariantPrice.amount) * 100);
 
 /** A tee colour that ships to the US only (too slow for Canada). */
 function usOnlyTee(): CartItemInput {

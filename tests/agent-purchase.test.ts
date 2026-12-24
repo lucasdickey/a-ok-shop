@@ -78,7 +78,7 @@ function forSale(handle: string) {
   return { product, variant, cents: Math.round(parseFloat(variant.price.amount) * 100) };
 }
 
-const tee = forSale("a-ok-sovereign-tee");
+const tee = forSale("a-ok-world-model-tee");
 // The Blueprint sweatshirt's blank starts at S (supportedSizes in product-catalog.json).
 const sweatshirt = forSale("a-ok-blueprint-sweatshirt");
 
@@ -87,7 +87,7 @@ const address = {
   address: { line1: "1 Test St", city: "Portland", state: "OR", postal_code: "97201", country: "US" },
 };
 
-function order(extra: Record<string, unknown> = {}, item: { handle: string; variantId: string; size?: string; color?: string } = { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "M" }) {
+function order(extra: Record<string, unknown> = {}, item: { handle: string; variantId: string; size?: string; color?: string } = { handle: "a-ok-world-model-tee", variantId: tee.variant.id, size: "M" }) {
   return { items: [{ ...item, quantity: 1 }], email: "buyer@example.com", shipping: address, agentId: "test-agent", ...extra };
 }
 
@@ -201,7 +201,7 @@ test("an agent that sends the request id is keyed on it, so a new payment reques
 
 test("a different order without a request id is a new order", async () => {
   await POST(post(order(), credential("spt_one")));
-  const other = await POST(post(order({}, { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "L" }), credential("spt_two")));
+  const other = await POST(post(order({}, { handle: "a-ok-world-model-tee", variantId: tee.variant.id, size: "L" }), credential("spt_two")));
   assert.equal(other.status, 200);
   assert.equal(stripe.charges, 2);
 });
@@ -246,7 +246,7 @@ test("B4: a size the sweatshirt comes in is accepted", async () => {
 });
 
 test("B4: a tee still takes XS", async () => {
-  const xs = { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "XS" };
+  const xs = { handle: "a-ok-world-model-tee", variantId: tee.variant.id, size: "XS" };
   const response = await POST(post(order({ dry_run: true }, xs)));
   assert.equal(response.status, 200);
 });
@@ -267,7 +267,7 @@ test("dry run: prices the order like the payment request, and calls nothing", as
   assert.equal(quote.line_items[0].size, "M");
   // The route uses the variant of the size chosen (#185), here M in the tee's own color.
   const teeColor = tee.variant.selectedOptions?.find((option) => option.name === "Color")?.value ?? "";
-  assert.equal(quote.line_items[0].variant_id, inColor("a-ok-sovereign-tee", teeColor).variantId);
+  assert.equal(quote.line_items[0].variant_id, inColor("a-ok-world-model-tee", teeColor).variantId);
   assert.deepEqual(quote.shipping_countries, ["US", "CA"]);
   assert.equal(quote.ships_to, "US");
   assert.match(quote.note, /nothing was charged/);
@@ -311,7 +311,7 @@ test("dry run with a bad credential: refused the same way, nothing charged", asy
 });
 
 test("dry run gives the same errors as a real order", async () => {
-  const noSize = await POST(post(order({ dry_run: true }, { handle: "a-ok-sovereign-tee", variantId: tee.variant.id })));
+  const noSize = await POST(post(order({ dry_run: true }, { handle: "a-ok-world-model-tee", variantId: tee.variant.id })));
   assert.equal(noSize.status, 400);
   assert.match((await noSize.json()).error, /Choose a size/);
 
@@ -405,7 +405,7 @@ test("misspelt or other test-flag names in the body are refused, not charged", a
 test("a test flag inside the body, not at its top, is refused, not charged", async () => {
   await assertRefused([
     { label: "options.dry_run", request: () => post(order({ options: { dry_run: true } }), credential("spt_flag")), error: /at the top of the body/ },
-    { label: "items[0].dryRun", request: () => post(order({}, { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "M", dryRun: true } as never), credential("spt_flag")), error: /at the top of the body/ },
+    { label: "items[0].dryRun", request: () => post(order({}, { handle: "a-ok-world-model-tee", variantId: tee.variant.id, size: "M", dryRun: true } as never), credential("spt_flag")), error: /at the top of the body/ },
     { label: "metadata.test", request: () => post(order({ metadata: { test: true } }), credential("spt_flag")), error: /Unknown flag "metadata.test"/ },
   ]);
 });
@@ -493,7 +493,7 @@ test("a guessed test field the purchase doesn't read is refused, not charged", a
 });
 
 test("an unknown field inside an item or the address is refused, naming where it is", async () => {
-  const item = { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "M" };
+  const item = { handle: "a-ok-world-model-tee", variantId: tee.variant.id, size: "M" };
   await assertRefused([
     { label: "items[0].preview", request: () => post(order({}, { ...item, preview: true } as never), credential("spt_unknown")), error: /Unknown field "items\[0\]\.preview"/ },
     { label: "items[0].colour", request: () => post(order({}, { ...item, colour: "Black" } as never), credential("spt_unknown")), error: /Unknown field "items\[0\]\.colour"/ },
@@ -538,7 +538,7 @@ test("an unknown query parameter is refused, not charged", async () => {
 
 test("every field the shop documents is still read: the full order is charged once", async () => {
   const full = {
-    items: [{ handle: "a-ok-sovereign-tee", variantId: tee.variant.id, quantity: 2, size: "L" }],
+    items: [{ handle: "a-ok-world-model-tee", variantId: tee.variant.id, quantity: 2, size: "L" }],
     email: "buyer@example.com",
     shipping: { name: "Test Buyer", address: { line1: "1 Test St", line2: "Apt 2", city: "Portland", state: "OR", postal_code: "97201", country: "US" } },
     agentId: "test-agent",
@@ -565,8 +565,8 @@ test("every field the shop documents is still read: the full order is charged on
 // --- Harmless extras: accepted, so agents aren't turned away for nothing ---
 
 test("an item color that matches its variant, a USD currency and Vercel's preview-access query parameters are accepted and charged once each", async () => {
-  // tee.variant is the Sovereign Tee in Red.
-  const item = { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "M" };
+  // tee.variant is the World Model Tee in Red.
+  const item = { handle: "a-ok-world-model-tee", variantId: tee.variant.id, size: "M" };
   const cases: Array<{ label: string; body: unknown; query?: string }> = [
     { label: "color Red", body: order({}, { ...item, color: "Red" } as never) },
     { label: "color in other capitals and spaces", body: order({ email: "b@example.com" }, { ...item, color: " rED " } as never) },
@@ -585,7 +585,7 @@ test("an item color that matches its variant, a USD currency and Vercel's previe
 });
 
 test("the harmless extras work on a dry run too, which still charges nothing", async () => {
-  const item = { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "M", color: "red" };
+  const item = { handle: "a-ok-world-model-tee", variantId: tee.variant.id, size: "M", color: "red" };
   const response = await POST(post(order({ currency: "USD", dry_run: true }, item as never), credential("spt_extra_dry"), "?x-vercel-protection-bypass=secret"));
   assert.equal(response.status, 200);
   const quote = await response.json();
@@ -595,7 +595,7 @@ test("the harmless extras work on a dry run too, which still charges nothing", a
 });
 
 test("a retry that adds or drops a matching color is the same order, charged once", async () => {
-  const item = { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "M" };
+  const item = { handle: "a-ok-world-model-tee", variantId: tee.variant.id, size: "M" };
   const first = await POST(post(order(), credential("spt_color_first")));
   assert.equal(first.status, 200);
   const retry = await POST(post(order({}, { ...item, color: "Red" } as never), credential("spt_color_second")));
@@ -607,23 +607,23 @@ test("a retry that adds or drops a matching color is the same order, charged onc
 });
 
 test("a color that isn't the variant's is refused, naming the variant to send, with nothing charged", async () => {
-  const item = { handle: "a-ok-sovereign-tee", variantId: tee.variant.id, size: "M" };
-  const product = getProductByHandle("a-ok-sovereign-tee");
+  const item = { handle: "a-ok-world-model-tee", variantId: tee.variant.id, size: "M" };
+  const product = getProductByHandle("a-ok-world-model-tee");
   const whiteM = product?.variants.edges
     .map((edge) => edge.node)
     .find((node) => node.selectedOptions?.some((o) => o.name === "Color" && o.value === "White") && node.selectedOptions?.some((o) => o.name === "Size" && o.value === "M"));
-  assert.ok(whiteM, "the Sovereign Tee comes in White, M");
+  assert.ok(whiteM, "the World Model Tee comes in White, M");
   const sticker = forSale("a-ok-machine-payable-sticker");
   await assertRefused([
     {
       label: "White asked, Red variant sent",
       request: () => post(order({}, { ...item, color: "white" } as never), credential("spt_clash")),
-      error: new RegExp(`items\\[0\\]: variant .* is A-OK Sovereign Tee in Red, not "white"\\. For White, send variantId ${whiteM.id.replace(/[/]/g, "\\/")}\\.`),
+      error: new RegExp(`items\\[0\\]: variant .* is A-OK World Model Tee in Red, not "white"\\. For White, send variantId ${whiteM.id.replace(/[/]/g, "\\/")}\\.`),
     },
     {
       label: "a color the tee doesn't come in",
       request: () => post(order({}, { ...item, color: "Navy" } as never), credential("spt_clash")),
-      error: /comes in Red, Yellow, White, Black; "Navy" isn't one of them/,
+      error: /comes in Red, Yellow, Green, Black, White; "Navy" isn't one of them/,
     },
     {
       label: "a color on the digital sticker",
