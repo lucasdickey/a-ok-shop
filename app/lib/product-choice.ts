@@ -36,8 +36,7 @@ export function saveChoice(storage: ChoiceStorage | null, handle: string, choice
 
 /**
  * The saved choice, kept only where it still holds: a colour the page offers, and a size sold in it
- * (`sizesIn`). Anything else is dropped, so a colour taken off sale since never comes back, nor does
- * the size picked in it: nothing can be returned, so the shopper picks one again in the colour now shown.
+ * (`sizesIn`). Anything else is dropped, so a colour taken off sale since never comes back.
  */
 export function savedChoice(
   storage: ChoiceStorage | null,
@@ -64,8 +63,7 @@ function stillSold(
 ): ProductChoice {
   const { color, size } = choice;
   const keptColor = typeof color === "string" && colors.includes(color) ? color : null;
-  const colorGone = typeof color === "string" && keptColor === null;
-  const keptSize = !colorGone && typeof size === "string" && sizesIn(keptColor).includes(size) ? size : null;
+  const keptSize = typeof size === "string" && sizesIn(keptColor).includes(size) ? size : null;
   return { color: keptColor, size: keptSize };
 }
 
