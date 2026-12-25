@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as jsxRuntime from "react/jsx-runtime";
 import ts from "typescript";
+import { OPENING_PAUSE_MS } from "@/app/lib/cart-open";
 
 /*
  * A shopper pressed Checkout, then Back while Stripe's page was loading. Chrome stayed in the shop, and the cart's
@@ -27,11 +28,14 @@ let told: string[];
 let now: number;
 let draw: (props?: Props) => Element;
 
-const useEffect = (run: () => void, deps?: unknown[]) => {
+const useEffect = (run: () => unknown, deps?: unknown[]) => {
   const held = (slots[next++] ??= {});
   if (held.deps && deps?.every((dep, i) => Object.is(dep, held.deps[i]))) return;
   held.deps = deps;
-  effects.push(run);
+  effects.push(() => {
+    held.undo?.();
+    held.undo = run();
+  });
 };
 const react = {
   useState(first: unknown) {
@@ -49,8 +53,9 @@ const react = {
 };
 
 const CART = [{ id: "1", title: "A-OK World Model Tee", price: 30, quantity: 1, image: "/tee.png", variantId: "1", size: "M", color: "Black" }];
-const cartApi = { cart: CART, isOpen: true, subtotal: 30, setSaving: { cents: 0 }, added: null, closeCart() {}, noteCheckout() {} };
+const cartApi = { cart: CART as Props[], isOpen: true, openedByAdd: false, subtotal: 30, setSaving: { cents: 0 }, added: null, closeCart() {}, noteCheckout() {}, takeLinesNow() {} };
 const windowStandIn = {
+  innerWidth: 1280,
   location: {
     pathname: "/products/a-ok-world-model-tee",
     set href(url: string) {
@@ -61,9 +66,15 @@ const windowStandIn = {
   removeEventListener: () => {},
 };
 const documentStandIn = {
-  body: { style: {} },
+  body: { style: {} as Record<string, string> },
+  // A desktop window, with a scrollbar 15 wide while the page scrolls.
+  documentElement: {
+    get clientWidth() {
+      return documentStandIn.body.style.overflow === "hidden" ? 1280 : 1265;
+    },
+  },
   querySelector: () => null,
-  addEventListener() {},
+  addEventListener: (type: string, hear: () => void) => void listeners.push({ type, hear }),
   removeEventListener() {},
 };
 
@@ -100,7 +111,8 @@ const nodes = (node: any): Element[] =>
 const text = (node: any): string =>
   Array.isArray(node) ? node.map(text).join("") : node?.props ? text(node.props.children) : typeof node === "string" ? node : "";
 const button = () => nodes(settle()).find((e) => e.type === "button" && /^(Checkout|Opening checkout…)/.test(text(e)))!;
-const says = () => text(button()).replace(/\s*↗$/, "");
+/** The button's words, without the total that a phone held sideways shows after "Checkout". */
+const says = () => text(button()).replace(/( \$[\d.]+)?\s*↗$/, "");
 
 const press = () => void button().props.onClick();
 const say = (type: string, event = {}) => listeners.filter((listener) => listener.type === type).forEach(({ hear }) => hear(event));
@@ -116,8 +128,10 @@ const OPENS = opens(STRIPE);
 /** Opens a page with this component on it. */
 function open(file: string) {
   [slots, listeners, waiting, sentTo, told, now, cartApi.cart] = [[], [], [], [], [], 0, CART];
+  Object.assign(cartApi, { isOpen: true, openedByAdd: false, subtotal: 30, closeCart() {} });
+  documentStandIn.body.style = {};
   const exports: Record<string, any> = {};
-  new Function("require", "exports", "window", "document", "fetch", "alert", "console", "Date", code.get(file)!)(
+  new Function("require", "exports", "window", "document", "fetch", "alert", "console", "Date", "performance", code.get(file)!)(
     (name: string) => real[name],
     exports,
     windowStandIn,
@@ -125,6 +139,7 @@ function open(file: string) {
     () => new Promise((resolve) => waiting.push(resolve)),
     (message: string) => told.push(message),
     { ...console, error() {} },
+    { now: () => now },
     { now: () => now }
   );
   draw = exports.default;
@@ -201,10 +216,110 @@ test("so it is after coming back from Stripe to the page as it was left", async 
   assert.equal(says(), "Opening checkout…");
 });
 
+/** The line above Checkout that says why it failed. */
+const problem = () => text(nodes(settle()).find((e) => e.props.role === "alert")!);
+const refuses = (body: object) => ({ ok: false, json: async () => body });
+
 test("a checkout the server refuses says why and frees the button, as before", async () => {
   press();
-  await answer({ ok: false, json: async () => ({ error: "Choose a size for A-OK World Model Tee." }) });
+  await answer(refuses({ error: "Choose a size for A-OK World Model Tee." }));
   assert.deepEqual([says(), told.length, sentTo.length], ["Checkout", 1, 0]);
+});
+
+test("the cart itself gives the reason too, beside Checkout, for apps whose browsers hide message boxes", async () => {
+  assert.equal(problem(), "", "the line is there before it has anything to say, so a screen reader hears it change");
+  press();
+  await answer(refuses({ error: "Choose a size for A-OK World Model Tee." }));
+  assert.equal(problem(), "Choose a size for A-OK World Model Tee. Please update your cart and try again.");
+  assert.deepEqual(told, [problem()]);
+  // In the row that a phone held sideways keeps on screen.
+  const row = nodes(settle()).find((e) => /(^| )shallow:sticky shallow:bottom-0( |$)/.test(e.props.className))!;
+  assert.deepEqual(nodes(row).filter((e) => e.props.role === "alert" || e.type === "button").map((e) => e.type), ["p", "button"]);
+});
+
+test("the reason goes with the next press, or once the shopper changes the cart, but not when only a price does", async () => {
+  const fail = async () => {
+    press();
+    assert.equal(problem(), "");
+    await answer(refuses({}));
+    assert.match(problem(), /^There was an error/);
+  };
+  await fail();
+  await fail();
+  cartApi.cart = [{ ...CART[0], price: 32, addedPrice: 30 }];
+  assert.match(problem(), /^There was an error/);
+  cartApi.cart = [{ ...CART[0], quantity: 2 }];
+  assert.equal(problem(), "");
+  await fail();
+  press();
+  await answer(OPENS);
+  assert.deepEqual([problem(), sentTo], ["", [STRIPE]]);
+});
+
+test("a price that changed stays explained when the cart takes the new one; a line removed meanwhile isn't", async () => {
+  const changed = { error: "The price of A-OK World Model Tee is now $32.00", lines: [{ price: 32, handle: "a-ok-world-model-tee" }] };
+  cartApi.takeLinesNow = () => void (cartApi.cart = [{ ...CART[0], price: 32, addedPrice: 30 }]);
+  press();
+  await answer(refuses(changed));
+  assert.match(problem(), /is now \$32\.00/);
+  cartApi.takeLinesNow = () => {};
+  press();
+  cartApi.cart = [{ ...CART[0], id: "2" }];
+  await answer(refuses(changed));
+  assert.equal(problem(), "");
+});
+
+/** The part of the page the cart covers, and what a press there does: whether the cart lets it through to its button. */
+const layer = () => nodes(settle()).find((e) => e.props.onClickCapture)!;
+function getsThrough(detail: number, timeStamp: number) {
+  let stopped = 0;
+  const stop = () => void stopped++;
+  layer().props.onClickCapture({ detail, timeStamp, preventDefault: stop, stopPropagation: stop });
+  assert.ok(stopped === 0 || stopped === 2, "neither the button nor a checkbox's own tick");
+  return stopped === 0;
+}
+
+test("a cart that an add opened ignores a double tap's second tap for a second, never a key", () => {
+  [cartApi.isOpen, now] = [false, 5000];
+  settle();
+  Object.assign(cartApi, { isOpen: true, openedByAdd: true });
+  assert.ok(nodes(layer()).some((e) => e.type === "button" && /^Checkout/.test(text(e))), "Checkout is inside");
+  assert.deepEqual([4990, 5150, 5999].map((at) => getsThrough(1, at)), [false, false, false]);
+  assert.deepEqual([5150, 5999].map((at) => getsThrough(0, at)), [true, true], "Enter, Space");
+  assert.equal(getsThrough(1, 5000 + OPENING_PAUSE_MS), true);
+  // By the press's own time, not by when a slow phone gets round to it.
+  now = 9000;
+  assert.equal(getsThrough(2, 5400), false);
+});
+
+test("a cart that the shopper opened takes every press at once", () => {
+  [cartApi.isOpen, now] = [false, 5000];
+  settle();
+  cartApi.isOpen = true;
+  assert.equal(getsThrough(1, 5001), true);
+});
+
+test("in that second, a press beside the cart doesn't shut it, while the header stays in use", () => {
+  let shut = 0;
+  [cartApi.isOpen, now] = [false, 5000];
+  settle();
+  Object.assign(cartApi, { isOpen: true, openedByAdd: true, closeCart: () => void shut++ });
+  const drawer = nodes(settle()).find((e) => e.props.id === "cart-drawer")!;
+  drawer.props.ref.current = { contains: () => false, focus() {} };
+  layer().props.ref.current = { contains: (target: Props) => target.beside };
+  const down = (beside: boolean, timeStamp: number) => {
+    shut = 0;
+    say("mousedown", { detail: 1, timeStamp, target: { beside, closest: () => null } });
+    return shut > 0;
+  };
+  assert.deepEqual([down(true, 5150), down(false, 5150), down(true, 6000)], [false, true, true]);
+});
+
+test("only an add that opens the cart starts that second", () => {
+  const provider = readFileSync("app/components/cart/CartProvider.tsx", "utf8");
+  assert.equal(provider.split("setOpenedByAdd(true)").length, 2);
+  assert.match(provider, /if \(next === 'open'\) \{\s+openCart\(\);\s+setOpenedByAdd\(true\);/);
+  assert.match(provider, /const openCart = \(\) => \{[^}]*setOpenedByAdd\(false\);/);
 });
 
 test("the gift card buttons work again after coming back from Stripe to the page as it was left", async () => {
@@ -217,4 +332,61 @@ test("the gift card buttons work again after coming back from Stripe to the page
   assert.deepEqual([buy().props.disabled, sentTo], [true, [STRIPE]]);
   say("pageshow", { persisted: true });
   assert.equal(buy().props.disabled, false);
+});
+
+test("the open cart keeps the scrollbar's width free, so the header doesn't shift sideways", () => {
+  assert.deepEqual(documentStandIn.body.style, { paddingRight: "15px", overflow: "hidden" });
+  cartApi.isOpen = false;
+  settle();
+  assert.deepEqual(documentStandIn.body.style, { paddingRight: "", overflow: "unset" }, "and gives it back when it closes");
+});
+
+test("the Checkout button carries the same total as the cart's TOTAL line, and drops it while Stripe's page opens", () => {
+  const rows = () => nodes(settle()).filter((e) => e.type === "div" && /^TOTAL/.test(text(e)));
+  assert.deepEqual(rows().map(text), ["TOTAL$39.99"]);
+  assert.match(text(button()), /^Checkout \$39\.99\s*↗$/);
+  cartApi.subtotal = 84;
+  assert.deepEqual([rows().map(text), says(), text(button()).includes(" $84.00")], [["TOTAL$84.00"], "Checkout", true]);
+  press();
+  assert.match(text(button()), /^Opening checkout…\s*↗$/);
+});
+
+test("one spoken line gives the number of items and the total, and stays there while its words change", () => {
+  const line = () => {
+    const drawer = nodes(settle()).find((e) => e.props.id === "cart-drawer")!;
+    return drawer.props.children.find((e: Element) => e.props.role === "status") as Element;
+  };
+  assert.equal(line().props.className, "sr-only");
+  assert.equal(text(line()), "1 item in your cart. Total $39.99.");
+  Object.assign(cartApi, { cart: [{ ...CART[0], quantity: 2 }], subtotal: 54 });
+  assert.match(text(line()), /^2 items in your cart\. Total \$[\d.]+\.$/);
+  Object.assign(cartApi, { cart: [], subtotal: 0 });
+  assert.equal(text(line()), "Your cart is empty.");
+});
+
+test("with two shirts in the cart, each line's buttons say which shirt they are for", () => {
+  cartApi.cart = [CART[0], { ...CART[0], id: "2", title: "A-OK Off By One Tee" }];
+  const names = nodes(settle()).map((e) => e.props["aria-label"]).filter(Boolean);
+  assert.deepEqual(
+    names,
+    CART.concat({ ...CART[0], title: "A-OK Off By One Tee" }).flatMap(({ title }) => [`Decrease quantity, ${title}`, `Increase quantity, ${title}`, `Remove ${title}`])
+  );
+});
+
+test("held sideways, and only there, the return rule and the total stay on screen with Checkout", () => {
+  /** The words in the pinned row above and on the button, each with the classes that show or hide it. */
+  const pinned = () => {
+    const row = nodes(settle()).find((e) => /(^| )shallow:sticky shallow:bottom-0( |$)/.test(e.props.className))!;
+    assert.ok(nodes(row).some((e) => e.type === "button" && /^Checkout/.test(text(e))), "Checkout is in the pinned row");
+    return nodes(row)
+      .map((e) => [text(e).trim(), (e.props.className ?? "").split(" ").filter((name: string) => /(^|:)(hidden|block|inline|flex)$/.test(name)).join(" ")])
+      .filter(([words, shown]) => words && shown);
+  };
+  assert.deepEqual(pinned(), [["No returns or exchanges, even for size.", "hidden shallow:block"], ["$39.99", "hidden shallow:inline"]]);
+  // The full rule, with the refund, is read just before the button, so a screen reader skips the short one.
+  const rules = nodes(settle()).filter((e) => e.type === "p" && /no returns or exchanges/i.test(text(e)));
+  assert.deepEqual(rules.map((e) => [/we'll refund it\.$/.test(text(e)), e.props["aria-hidden"]]), [[true, undefined], [false, "true"]]);
+  // The cap has no size to speak of.
+  cartApi.cart = [{ ...CART[0], title: "A-OK Cap", size: undefined }];
+  assert.equal(pinned()[0][0], "No returns or exchanges.");
 });

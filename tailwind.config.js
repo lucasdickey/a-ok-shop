@@ -58,5 +58,7 @@ module.exports = {
     // sideways: a phone held on its side, where height is what runs short. Tailwind writes sm: rules after these,
     // so a class that also has an sm: version needs a "!" here.
     ({ addVariant }) => addVariant("sideways", "@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px)"),
+    // shallow: any screen that low and wide, a small or zoomed-in computer window too. The cart uses it. Same "!" rule.
+    ({ addVariant }) => addVariant("shallow", "@media (orientation: landscape) and (max-height: 480px)"),
   ],
 };
