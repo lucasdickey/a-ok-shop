@@ -26,15 +26,16 @@
  * Once an add or open tap is carried out, taps on buttons and links are ignored for EARLY_TAP_SETTLE_MS. The cart
  * then slides in under a finger that may still be tapping, and on a phone its Checkout button can sit just where
  * Add to Cart was; until it is there, a press beside it (a mousedown, app/components/cart/CartDrawer.tsx) would
- * shut it, as a second tap on the menu button would shut the menu. The cart takes 0.3 seconds to slide in, and a
- * person about as long again to see it. Keys still work: they press what has the focus, not what is in that spot.
+ * shut it, as a second tap on the menu button would shut the menu. The cart takes 0.3 seconds to slide in, more on
+ * a slow phone, and a person half a second to see it and stop. Keys still work: they press what has the focus, not
+ * what is in that spot.
  *
  * A kept button dims after a quarter of a second, so on a fast connection nothing flickers, and only as long as
  * its tap may still be carried out. The browser's own animation does it: the page React takes over is unchanged.
  * Plain ES5, as it runs before any polyfill.
  */
 export const EARLY_TAP_LIMIT_MS = 10_000;
-export const EARLY_TAP_SETTLE_MS = 700;
+export const EARLY_TAP_SETTLE_MS = 1_000;
 
 declare global {
   interface Window {
