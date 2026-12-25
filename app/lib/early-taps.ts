@@ -31,10 +31,11 @@ import { OPENING_PAUSE_MS } from "@/app/lib/cart-open";
  * choice does come back, and from that moment the script holds no pick or add: an add tapped before the choice is
  * drawn would otherwise go in with it, unseen, while React still adds what the page shows.
  *
- * After Back, Chrome may also refill the product page's size box with a size picked before the page worked, while
- * React starts with the one the address names (?size=M). Until the shopper picks a size here or React has put the box
- * right, an add is neither kept nor let through: it would add the other size. Unlike a card's boxes, the box doesn't
- * count as picked, as the browser brings back only the size, not the colour chosen with it.
+ * After Back, Chrome may also refill the product page's size box, while React starts with the size the address names
+ * (?size=M). It does so once the page has arrived whole, even over a size just picked. So an add there goes nowhere
+ * unless the box shows what React will hold: the size last picked here or, without one, the size the server sent. An
+ * add kept before such a refill, also on a card, is forgotten as React takes over. Unlike a card's boxes, this box
+ * doesn't count as picked, as the browser brings back only the size, not the colour chosen with it.
  *
  * An add or open tap is forgotten after EARLY_TAP_LIMIT_MS, or when the shopper has moved on: they pressed a
  * link or another button, or left for another tab or app. Ten seconds is about as long as people keep their
@@ -67,8 +68,9 @@ export const EARLY_TAPS_SCRIPT = `(function () {
   var limit = ${EARLY_TAP_LIMIT_MS};
   var picks = [];
   var presses = [];
-  var told = [];
+  var known = [];
   var playing = false;
+  var asked = false;
   var over = false;
   function marked(event) {
     var target = event.target;
@@ -101,6 +103,7 @@ export const EARLY_TAPS_SCRIPT = `(function () {
       return !replaced;
     });
     picks.push(tap);
+    if (tap.value !== undefined) known.unshift(tap);
   }
   function card(control) {
     return control.closest("[data-early-card]");
@@ -108,16 +111,19 @@ export const EARLY_TAPS_SCRIPT = `(function () {
   function pickBoxes(root) {
     if (!root) return;
     [].forEach.call(root.querySelectorAll("select[data-early-tap]"), function (select) {
-      var kept = picks.some(function (tap) {
+      var kept = asked && picks.some(function (tap) {
         return tap.control === select;
       });
       if (select.value && !kept) pick({ control: select, value: select.value });
     });
   }
-  function refilled() {
-    return [].some.call(document.querySelectorAll("select[data-early-tap]"), function (select) {
+  function refilled(root) {
+    return [].some.call(root.querySelectorAll("select[data-early-tap]"), function (select) {
       var option = select.options[select.selectedIndex];
-      return option && !option.defaultSelected && told.indexOf(select) < 0;
+      var last = known.filter(function (tap) {
+        return tap.control === select;
+      })[0];
+      return option && (last ? option.value !== last.value : !option.defaultSelected);
     });
   }
   function cancelAdd(control) {
@@ -131,7 +137,6 @@ export const EARLY_TAPS_SCRIPT = `(function () {
     if (playing || !select || select.tagName !== "SELECT") return;
     event.stopImmediatePropagation();
     cancelAdd(select);
-    told.push(select);
     pick({ control: select, value: select.value });
     pickBoxes(card(select));
   }
@@ -139,9 +144,10 @@ export const EARLY_TAPS_SCRIPT = `(function () {
     if (playing) return;
     var button = marked(event);
     var kind = button && button.getAttribute("data-early-tap");
-    if (kind === "add" && !card(button) && refilled()) {
+    if (kind === "add" && !card(button) && refilled(document)) {
       event.stopImmediatePropagation();
-      return forgetPresses();
+      if (!asked) forgetPresses();
+      return;
     }
     if (!button || (over && kind !== "open")) {
       if (event.target.closest && event.target.closest("a,button,input,textarea,summary")) forgetPresses();
@@ -195,6 +201,12 @@ export const EARLY_TAPS_SCRIPT = `(function () {
   self.addEventListener("click", onClick, true);
   document.addEventListener("visibilitychange", onHide);
   self.earlyChoice = function () {
+    if (!asked) {
+      forgetPresses(function (tap) {
+        return !isAdd(tap) || !refilled(card(tap.control) || document);
+      });
+    }
+    asked = true;
     if (!picks.length && !addWaits()) over = true;
     return !over;
   };

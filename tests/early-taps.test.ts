@@ -305,9 +305,10 @@ function giftGuide() {
       size: page.control(`Size, ${name}`, "SELECT", "pick", {}, ["S", "M", "L"]),
       add: page.control(`Add, ${name}`, "BUTTON", "add"),
     };
-    controls.color.value = "White";
+    controls.color.value = controls.color.served = "White";
     const card = new Card();
     card.boxes.push(controls.color, controls.size);
+    page.boxes.push(controls.color, controls.size);
     Object.values(controls).forEach((control) => (control.card = card));
     return controls;
   });
@@ -451,6 +452,51 @@ test("an Add is kept with the size the address names, or once the shopper has pi
   add.click();
   assert.deepEqual(page.reached.splice(0), ["change Size S"]);
   assert.deepEqual(page.works(), ["click Add"]);
+});
+
+test("a size the browser puts back over an early pick isn't added, nor the pick it hides", () => {
+  const { page, size, add } = refilledPage();
+  size.value = "M";
+  page.pick(size, "S");
+  size.value = "L"; // The page has arrived whole.
+  add.click();
+  assert.equal(add.dimmed, 0);
+  assert.deepEqual(page.works(), ["change Size S"]);
+});
+
+test("an Add kept before the browser refills the box is forgotten as React takes over", () => {
+  const plain = refilledPage();
+  plain.size.value = "M";
+  plain.add.click();
+  plain.size.value = "L";
+  assert.equal(plain.page.earlyChoice(), false);
+  assert.deepEqual(plain.page.works(), []);
+  const { page, first, second } = giftGuide();
+  page.pick(first.size, "M");
+  first.add.click();
+  page.pick(second.size, "M");
+  second.add.click();
+  first.color.value = "Navy";
+  assert.equal(page.earlyChoice(), true);
+  assert.deepEqual(page.works().filter((what) => what.startsWith("click")), ["click Add, second"]);
+});
+
+test("an Add tapped twice survives React's own first drawing of the box", () => {
+  const { page, size, add } = productPage();
+  page.pick(size, "L");
+  add.click();
+  assert.equal(page.earlyChoice(), true);
+  size.value = "";
+  add.click();
+  assert.deepEqual(page.works(), ["change Size L", "click Add"]);
+});
+
+test("a card's Add takes what its boxes show, also over an earlier pick", () => {
+  const { page, first } = giftGuide();
+  page.pick(first.size, "L");
+  first.color.value = "Navy";
+  first.add.click();
+  assert.deepEqual(page.works().sort(), ["change Color, first Navy", "change Size, first L", "click Add, first"]);
 });
 
 test("opening the size box after Add cancels the add, as it may be about to change", () => {
