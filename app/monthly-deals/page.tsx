@@ -215,7 +215,7 @@ export default function MonthlyDealsPage() {
           {/* Color Selection */}
           <div>
             <h3 className="text-lg font-medium mb-3">Color</h3>
-            <div className="flex gap-3 flex-wrap">
+            <div className="flex gap-3 snug:flex-wrap">
               {MONTHLY_DEAL.colors.map((color) => (
                 <button
                   key={color}
