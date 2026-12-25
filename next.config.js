@@ -72,10 +72,13 @@ const nextConfig = {
   // Every visitor gets a page's title, main address and share card in its head. Without this, Next.js sends them
   // later, in the body, to all but the bots it knows need them early.
   htmlLimitedBots: /.*/,
-  // `next dev` would otherwise write its own notes into AGENTS.md.
+  // `next dev` would otherwise write its own notes into AGENTS.md (agentUpgrade, below, too).
   agentRules: false,
-  // Type-checks the shop's code in the build, not its *.test.ts files, as before Next.js 16.
-  experimental: { useTypeScriptCli: false },
+  experimental: {
+    agentUpgrade: false,
+    // Type-checks the shop's code in the build, not its *.test.ts files, as before Next.js 16.
+    useTypeScriptCli: false,
+  },
   // PostHog is proxied through /ingest (see app/components/analytics/PostHogInit.tsx).
   // Its API paths end in a slash, so don't let Next redirect them.
   skipTrailingSlashRedirect: true,
