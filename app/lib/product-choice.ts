@@ -112,9 +112,10 @@ function noteShown(page: string, handle: string, choice: ProductChoice): void {
 /**
  * Notes the colour and size a page shows for a product with this visit to the page, and hands them to `open`
  * when Back or Forward returns to the visit, less what is no longer sold. `open` gets null on any other
- * opening, and when the visit left no note. It isn't called for a shopper who picked or added before the page worked. After Back, Next.js redraws a page from what the server sent when
- * it was first opened, with the colour that address named, so neither the page's props nor its rewritten
- * address can bring the choice back.
+ * opening, and when the visit left no note. It isn't called for a shopper who picked or added before the page
+ * worked (app/lib/early-taps.ts). After Back, Next.js redraws a page from what the server sent when it was
+ * first opened, with the colour that address named, so neither the page's props nor its rewritten address can
+ * bring the choice back.
  *
  * True once the page has opened: from then on, a change of colour or size is the shopper's.
  */
