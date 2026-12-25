@@ -189,7 +189,7 @@ function fonts(): string {
   const file = readFileSync("node_modules/next/dist/compiled/@vercel/og/Geist-Regular.ttf").toString("base64");
   const face = (name: string, width: string) =>
     `@font-face { font-family: ${name}; src: url(data:font/ttf;base64,${file}); size-adjust: ${width}; }`;
-  return `${face("Heading", "72%")} ${face("Text", "103%")} :root { --font-display: Heading; } body { font-family: Text; }`;
+  return `${face("Heading", "73%")} ${face("Text", "104.7%")} :root { --font-display: Heading; } body { font-family: Text; }`;
 }
 
 /** A page with the game's own code and styles, and stand-ins for what Next.js and the visit counts provide. */

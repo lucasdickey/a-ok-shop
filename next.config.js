@@ -64,18 +64,20 @@ const nextConfig = {
   images: {
     // The one quality the shop's pages ask for.
     qualities: [75],
-    // Seconds a resized picture is kept, as before Next.js 16, whose own default is four hours.
+    // The least time, in seconds, a resized picture is kept: as before Next.js 16, whose own default is four hours.
     minimumCacheTTL: 60,
     // Opening a resized picture's address shows it, as before, instead of saving it.
     contentDispositionType: 'inline',
   },
-  // Every visitor gets a page's title, main address and share card in its head. Without this, Next.js sends them
+  // Every browser and crawler gets a page's title, main address and share card in its head. Without this, Next.js sends them
   // later, in the body, to all but the bots it knows need them early.
   htmlLimitedBots: /.*/,
   // `next dev` would otherwise write its own notes into AGENTS.md (agentUpgrade, below, too).
   agentRules: false,
   experimental: {
     agentUpgrade: false,
+    // For 30 seconds a link back to a page just seen shows that page again, tee colors and all, as before Next.js 15.
+    staleTimes: { dynamic: 30 },
     // Type-checks the shop's code in the build, not its *.test.ts files, as before Next.js 16.
     useTypeScriptCli: false,
   },
