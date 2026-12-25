@@ -6,9 +6,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
-import { EARLY_TAPS_SCRIPT, EARLY_TAP_LIMIT_MS } from "@/app/lib/early-taps";
+import { EARLY_TAPS_SCRIPT, EARLY_TAP_LIMIT_MS, EARLY_TAP_SETTLE_MS } from "@/app/lib/early-taps";
 
-type Tapped = { type: string; target: Control; stopped: boolean; stopImmediatePropagation: () => void };
+type Tapped = {
+  type: string;
+  target: Control;
+  stopped: boolean;
+  prevented: boolean;
+  preventDefault: () => void;
+  stopImmediatePropagation: () => void;
+};
 type Listener = (event: Tapped) => void;
 
 class Control {
@@ -54,10 +61,11 @@ class Control {
 }
 
 function openPage() {
-  const listeners: Record<string, Listener[]> = { click: [], change: [], visibilitychange: [] };
+  const listeners: Record<string, Listener[]> = { click: [], change: [], mousedown: [], visibilitychange: [] };
   /** What reached React, in order: "click Add", "change Size L". */
   const reached: string[] = [];
   let now = 1_000;
+  let timers: Array<{ at: number; run: () => void }> = [];
   const on = (type: string, listener: Listener) => void listeners[type].push(listener);
   const off = (type: string, listener: Listener) => void (listeners[type] = listeners[type].filter((one) => one !== listener));
   const document = { visibilityState: "visible", addEventListener: on, removeEventListener: off };
@@ -66,6 +74,7 @@ function openPage() {
     addEventListener: on,
     removeEventListener: off,
     Date: { now: () => now },
+    setTimeout: (run: () => void, ms: number) => void timers.push({ at: now + ms, run }),
     Event: class {
       readonly type: string;
       constructor(type: string) {
@@ -75,9 +84,17 @@ function openPage() {
   };
   window.self = window;
   const send = (type: string, target: Control) => {
-    const event: Tapped = { type, target, stopped: false, stopImmediatePropagation: () => void (event.stopped = true) };
+    const event: Tapped = {
+      type,
+      target,
+      stopped: false,
+      prevented: false,
+      preventDefault: () => void (event.prevented = true),
+      stopImmediatePropagation: () => void (event.stopped = true),
+    };
     for (const listener of [...listeners[type]]) if (!event.stopped) listener(event);
     if (!event.stopped) reached.push([type, target.name, target.value].filter(Boolean).join(" "));
+    return event;
   };
   const page = {
     reached,
@@ -88,7 +105,12 @@ function openPage() {
       select.value = value;
       send("change", select);
     },
-    wait: (ms: number) => void (now += ms),
+    wait: (ms: number) => {
+      now += ms;
+      const due = timers.filter((timer) => timer.at <= now);
+      timers = timers.filter((timer) => timer.at > now);
+      due.forEach((timer) => timer.run());
+    },
     hide: () => {
       document.visibilityState = "hidden";
       listeners.visibilitychange.forEach((listener) => listener({} as Tapped));
@@ -170,11 +192,34 @@ test("an early tap reaches React only when it is carried out, and later taps go 
   add.click();
   assert.deepEqual(page.reached, []);
   assert.deepEqual(page.works(), ["click Add"]);
+  page.wait(EARLY_TAP_SETTLE_MS);
   menu.click();
   menu.click();
   assert.deepEqual(page.reached, ["click Add", "click Menu", "click Menu"]);
   page.step();
   assert.equal(page.reached.length, 3);
+});
+
+test("a finger still tapping as the cart slides in presses neither Checkout nor a link", () => {
+  const { page, size, add, checkout, link } = productPage();
+  add.click();
+  assert.deepEqual(page.works(), ["click Add"]);
+  page.wait(EARLY_TAP_SETTLE_MS - 1);
+  assert.equal(page.send("mousedown", add).stopped, true);
+  assert.equal(page.send("click", checkout).stopped, true);
+  assert.equal(page.send("click", link).prevented, true);
+  assert.equal(page.send("click", size).prevented, false);
+  page.wait(1);
+  checkout.click();
+  assert.deepEqual(page.reached, ["click Add", "click Size", "click Checkout"]);
+});
+
+test("with no tap to carry out, nothing is ignored", () => {
+  const { page, size, checkout } = productPage();
+  page.pick(size, "L");
+  page.works();
+  checkout.click();
+  assert.deepEqual(page.reached, ["change Size L", "click Checkout"]);
 });
 
 test("a tap made while the kept ones are being carried out counts too", () => {

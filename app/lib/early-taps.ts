@@ -21,11 +21,18 @@
  * mind on a page that doesn't answer; a cart that opens later than that would come out of nowhere. It also
  * covers the longest wait measured at one bar of signal (4.3 seconds) twice over.
  *
+ * Once an add or open tap is carried out, presses on buttons and links are ignored for EARLY_TAP_SETTLE_MS. The
+ * cart then slides in under a finger that may still be tapping, and on a phone its Checkout button can sit just
+ * where Add to Cart was; until it is there, a press beside it (a mousedown, app/components/cart/CartDrawer.tsx)
+ * would shut it, as a second tap on the menu button would shut the menu. The cart takes 0.3 seconds to slide in,
+ * and a person about as long again to see it.
+ *
  * A kept button dims after a quarter of a second, so on a fast connection nothing flickers, and only as long as
  * its tap may still be carried out. The browser's own animation does it: the page React takes over is unchanged.
  * Plain ES5, as it runs before any polyfill.
  */
 export const EARLY_TAP_LIMIT_MS = 10_000;
+export const EARLY_TAP_SETTLE_MS = 700;
 
 export const EARLY_TAPS_SCRIPT = `(function () {
   var limit = ${EARLY_TAP_LIMIT_MS};
@@ -82,6 +89,11 @@ export const EARLY_TAPS_SCRIPT = `(function () {
   function onHide() {
     if (document.visibilityState === "hidden") forgetPress();
   }
+  function ignore(event) {
+    if (!event.target.closest || !event.target.closest("a,button")) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
   function play(tap) {
     var control = tap.control;
     light(tap);
@@ -112,8 +124,17 @@ export const EARLY_TAPS_SCRIPT = `(function () {
     };
     if (!last) return false;
     var open = last.kind === "open" && last.control.getAttribute("aria-expanded") === "true";
-    if (open || Date.now() - last.at > limit) light(last);
-    else play(last);
+    if (open || Date.now() - last.at > limit) {
+      light(last);
+      return false;
+    }
+    play(last);
+    self.addEventListener("mousedown", ignore, true);
+    self.addEventListener("click", ignore, true);
+    setTimeout(function () {
+      self.removeEventListener("mousedown", ignore, true);
+      self.removeEventListener("click", ignore, true);
+    }, ${EARLY_TAP_SETTLE_MS});
     return false;
   };
 })();`;
