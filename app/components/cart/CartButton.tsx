@@ -9,6 +9,7 @@ export default function CartButton() {
     // One button opens and closes the cart, so the cursor never has to move.
     <button
       data-cart-toggle
+      data-early-tap="open"
       onClick={isOpen ? closeCart : openCart}
       aria-expanded={isOpen}
       aria-controls="cart-drawer"

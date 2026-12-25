@@ -142,6 +142,7 @@ export default function AddToCartButton({
         </div>
         
         <button
+          data-early-tap="add"
           onClick={handleAddToCart}
           disabled={isAdding}
           // aria-disabled (not disabled) keeps the button focusable so the reason is reachable.

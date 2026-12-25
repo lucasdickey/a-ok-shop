@@ -99,6 +99,7 @@ export function SizeSelector({
       <select
         ref={selectRef}
         id="size-select"
+        data-early-tap="pick"
         value={selectedSize}
         onChange={handleSizeChange}
         aria-invalid={needed || undefined}
@@ -169,6 +170,7 @@ export function ColorSelector({
           <button
             type="button"
             key={color}
+            data-early-tap="pick"
             onClick={() => onColorSelect(color)}
             aria-pressed={selectedColor === color}
             style={swatches?.[color] ? { backgroundColor: swatches[color] } : undefined}
