@@ -18,19 +18,20 @@ type Loader = { e: (chunk: string | number) => Promise<unknown> };
 /** Runs the script in a fresh page, with the loader's queue as it is before the loader starts. */
 function runScript() {
   const listeners: Listener[] = [];
-  const page: { addEventListener: (...args: unknown[]) => void; webpackChunk_N_E?: QueueEntry[]; self?: unknown } = {
+  const page: { addEventListener: (...args: unknown[]) => void; webpackChunk_N_E?: QueueEntry[]; self?: unknown; document?: unknown } = {
     addEventListener: (type, handler, capture) =>
       listeners.push({ type: type as string, handler: handler as Listener["handler"], capture }),
+    document: { addEventListener: () => undefined },
   };
   page.self = page;
   runInNewContext(KEEP_SERVER_PAGE_SCRIPT, page);
   return { listeners, queue: page.webpackChunk_N_E ?? [] };
 }
 
-/** A script element in a page, removable as the browser's is. */
-function scriptIn(src: string) {
+/** A script element in a page, removable as the browser's is. The server's own have an async attribute; the loader's don't. */
+function scriptIn(src: string, { fromServer = true } = {}) {
   const parent = { children: [] as unknown[], removeChild(child: unknown) { this.children = this.children.filter((c) => c !== child); } };
-  const script = { tagName: "SCRIPT", src, parentNode: parent };
+  const script = { tagName: "SCRIPT", src, parentNode: parent, hasAttribute: (name: string) => name === "async" && fromServer };
   parent.children.push(script);
   return { parent, script };
 }
@@ -114,8 +115,9 @@ test("a file that fails twice is never answered, so React leaves the server's pa
 test("the script works whether it runs before the loader starts or after", async () => {
   // After: the loader's queue already exists, and runs each new entry's function as it is pushed.
   const loader: Loader = { e: () => Promise.reject(new Error("ChunkLoadError")) };
-  const page: { addEventListener: () => void; webpackChunk_N_E: { push: (entry: QueueEntry) => void }; self?: unknown } = {
+  const page: { addEventListener: () => void; webpackChunk_N_E: { push: (entry: QueueEntry) => void }; self?: unknown; document?: unknown } = {
     addEventListener: () => undefined,
+    document: { addEventListener: () => undefined },
     webpackChunk_N_E: { push: (entry) => entry[2]?.(loader) },
   };
   page.self = page;
@@ -167,11 +169,21 @@ function runScriptAt(address: string) {
     assign(to: string) {
       this.assigned.push(to);
     },
+    reloads: 0,
+    reload() {
+      this.reloads++;
+    },
   };
+  // What the document hears. Kept apart: a file's load event never reaches the window, as an error does.
+  const onDocument: Listener[] = [];
   const page: Record<string, unknown> = {
     location,
     addEventListener: (type: string, handler: Listener["handler"], capture: unknown) =>
       listeners.push({ type, handler, capture }),
+    document: {
+      addEventListener: (type: string, handler: Listener["handler"], capture: unknown) =>
+        onDocument.push({ type, handler, capture }),
+    },
   };
   page.self = page;
   runInNewContext(KEEP_SERVER_PAGE_SCRIPT, page);
@@ -182,7 +194,11 @@ function runScriptAt(address: string) {
       if (listener.type === type && (listener.capture === true || !stoppedBeforeBubbling))
         (listener.handler as (e: unknown) => void)(event);
   };
-  return { listeners, queue: (page.webpackChunk_N_E ?? []) as QueueEntry[], location, fire };
+  /** A script file arrives and runs. */
+  const arrive = (script: unknown) => {
+    for (const listener of onDocument) if (listener.type === "load" && listener.capture === true) listener.handler({ target: script });
+  };
+  return { listeners, queue: (page.webpackChunk_N_E ?? []) as QueueEntry[], location, fire, arrive };
 }
 
 /** A link as the browser gives it, with what a click on it (or on something inside it) did. */
@@ -197,7 +213,11 @@ function linkTo(address: string, attributes: { target?: string; download?: boole
     parentNode: null,
   };
 }
-function clickOn(target: unknown, keys: Partial<Record<"button" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey", unknown>> = {}) {
+/** A click, by default one that Next.js or the game takes, so that the browser itself goes nowhere. */
+function clickOn(
+  target: unknown,
+  keys: Partial<Record<"button" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey" | "defaultPrevented", unknown>> = {}
+) {
   const event = {
     target,
     button: 0,
@@ -205,6 +225,7 @@ function clickOn(target: unknown, keys: Partial<Record<"button" | "metaKey" | "c
     ctrlKey: false,
     shiftKey: false,
     altKey: false,
+    defaultPrevented: true,
     ...keys,
     prevented: false,
     stopped: false,
@@ -354,4 +375,51 @@ test("a click whose navigation finished is forgotten, even if the shopper comes 
   fail = true;
   assert.equal(await settled(loader.e(6207)), "pending");
   assert.deepEqual(page.location.assigned, []);
+});
+
+test("a click the browser itself follows is never followed again by the script, so Back finds the page", async () => {
+  // Before the page works a link is a plain link. WebKit cuts off the files still on their way at the click, and
+  // the loader sees each fail twice. Going to the address again would replace this page in the history. React, half
+  // started, stops such a click before it reaches the window's bubbling listener.
+  for (const stoppedBeforeBubbling of [true, false]) {
+    const page = runScriptAt("https://a-ok.ai/products/a-ok-refusal-tee");
+    const loader = failingLoader(page.queue);
+    page.fire("click", clickOn(linkTo("https://a-ok.ai/returns"), { defaultPrevented: false }), { stoppedBeforeBubbling });
+    assert.equal(await settled(loader.e(6207)), "pending");
+    assert.deepEqual(page.location.assigned, []);
+  }
+});
+
+const OWN_FILE = "https://a-ok.ai/_next/static/chunks/app/gift-guide/page-6374d218ade05249.js";
+
+test("a page left before all its files came is loaded again when Back brings it back whole", () => {
+  const page = runScriptAt("https://a-ok.ai/gift-guide");
+  page.fire("error", { target: scriptIn(OWN_FILE).script });
+  assert.equal(page.location.reloads, 0, "not while the page is open: the loader may still get the file");
+  page.fire("pageshow", { persisted: false });
+  assert.equal(page.location.reloads, 0, "not as a page first shows: a slow page is left to load");
+  page.fire("pageshow", { persisted: true });
+  assert.equal(page.location.reloads, 1);
+});
+
+test("a page that has all its files is never loaded again", () => {
+  const untouched = runScriptAt("https://a-ok.ai/gift-guide");
+  untouched.arrive(scriptIn(OWN_FILE).script);
+  untouched.fire("pageshow", { persisted: true });
+  assert.equal(untouched.location.reloads, 0);
+
+  // A file failed, and the loader's second try brought it: the page works, and may hold a picked size.
+  const recovered = runScriptAt("https://a-ok.ai/gift-guide");
+  recovered.fire("error", { target: scriptIn(OWN_FILE).script });
+  recovered.arrive(scriptIn(OWN_FILE, { fromServer: false }).script);
+  recovered.fire("pageshow", { persisted: true });
+  assert.equal(recovered.location.reloads, 0);
+
+  // What was cut off belongs to another page, fetched ahead for a link, or isn't the shop's own.
+  const working = runScriptAt("https://a-ok.ai/gift-guide");
+  working.fire("error", { target: scriptIn("https://a-ok.ai/_next/static/chunks/app/terms/page-1.js", { fromServer: false }).script });
+  working.fire("error", { target: scriptIn("https://va.vercel-scripts.com/v1/script.js").script });
+  working.fire("error", { target: { tagName: "IMG", src: "https://a-ok.ai/_next/static/media/x.png" } });
+  working.fire("pageshow", { persisted: true });
+  assert.equal(working.location.reloads, 0);
 });

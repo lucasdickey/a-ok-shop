@@ -9,7 +9,7 @@
  * that came at once, and React swapped the whole page for the error screen. Blocking any one of 11 of
  * the product page's 15 own script files did the same in Chromium.
  *
- * This script, in every page's head (app/layout.tsx), does four things:
+ * This script, in every page's head (app/layout.tsx), does five things:
  * 1. A script file of the site's own that fails is taken out of the page at once, so the loader asks
  *    for it afresh instead of waiting two minutes on the failed copy: a passing hiccup recovers.
  * 2. The loader tries a failed file once more; if that fails too, it never answers, so React leaves
@@ -26,6 +26,16 @@
  *    /game link there and opens the game on the same page. Such a click is kept only until the shopper's
  *    next key or pointer press, so the game's own file failing twice straight away still loads /game in
  *    full, but a failure after they play, press Escape or close the window sends them nowhere.
+ *    Nor does a click count that nothing on the page took (with preventDefault): the browser is loading its
+ *    address in full already. WebKit, Safari's engine, cuts off every file still on its way as soon as such a
+ *    link is clicked, and each reports an error like a failed one. Loading the address again took this page's
+ *    place in the history, so Back skipped the page.
+ * 5. A page never comes back dead. WebKit keeps a page that is left before all its files came, brings it back
+ *    whole on Back, and doesn't ask for the cut-off files again. So when a page comes back whole and a file the
+ *    server named in it failed and hasn't come since, the page loads once more. The page needs every one of those
+ *    (they have an async attribute; the tags the loader adds later don't), so nothing on it worked fully, and a
+ *    page that works is never loaded again. (The document listens for files that came: their load events, unlike
+ *    errors, never reach the window.)
  *
  * It reaches the loader through the queue every Next.js script file registers on, self.webpackChunk_N_E
  * (Next names it after its "_N_E" library): the loader hands itself to an entry's function when it
@@ -36,9 +46,14 @@
 export const KEEP_SERVER_PAGE_SCRIPT = `(function () {
   var own = /\\/_next\\/static\\//;
   var lost = false;
+  var missing = {};
   var click = null;
   function bare(address) {
     return address.split("#")[0];
+  }
+  function ownFile(event) {
+    var file = event.target;
+    return file && file.tagName === "SCRIPT" && own.test(file.src) ? file : null;
   }
   function linkInSite(event) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
@@ -71,9 +86,18 @@ export const KEEP_SERVER_PAGE_SCRIPT = `(function () {
     click = null;
   });
   self.addEventListener("error", function (event) {
-    var file = event.target;
-    if (file && file.tagName === "SCRIPT" && own.test(file.src) && file.parentNode) file.parentNode.removeChild(file);
+    var file = ownFile(event);
+    if (!file || !file.parentNode) return;
+    file.parentNode.removeChild(file);
+    if (file.hasAttribute("async")) missing[file.src] = true;
   }, true);
+  document.addEventListener("load", function (event) {
+    var file = ownFile(event);
+    if (file) delete missing[file.src];
+  }, true);
+  self.addEventListener("pageshow", function (event) {
+    if (event.persisted && Object.keys(missing).length) location.reload();
+  });
   (self.webpackChunk_N_E = self.webpackChunk_N_E || []).push([["keep-server-page"], {}, function (loader) {
     var load = loader.e;
     loader.e = function (chunk) {
@@ -82,7 +106,7 @@ export const KEEP_SERVER_PAGE_SCRIPT = `(function () {
         return load(chunk);
       })["catch"](function () {
         lost = true;
-        if (click && click.from === location.href) location.assign(click.to);
+        if (click && click.event.defaultPrevented && click.from === location.href) location.assign(click.to);
         click = null;
         return new Promise(function () {});
       });
