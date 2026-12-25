@@ -12,7 +12,7 @@ import { ownerEmailLine } from "@/app/lib/paid-orders";
 import { checkResendKey, resendKeyLine } from "@/app/lib/resend-key";
 import { waitingOrdersLine } from "@/app/lib/waiting-orders";
 
-// Neither throws, and they run side by side, so the build waits a few seconds at most.
+// Neither throws, and they run side by side, so the second adds little or no wait.
 // Automatic orders count on the key too (printFilesKeyWorks in app/lib/placing-days.ts).
 const [archiveKey, emailKey] = await Promise.all([checkArchiveKey(), checkResendKey()]);
 process.env.AOK_PRINT_FILES_KEY_ENDS = archiveKeyEnds(archiveKey);
