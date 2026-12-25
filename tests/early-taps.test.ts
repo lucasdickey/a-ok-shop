@@ -36,20 +36,29 @@ class Control {
   readonly name: string;
   readonly tagName: string;
   readonly attributes: Record<string, string>;
-  readonly options: string[];
+  /** What a select offers, besides its empty first option. */
+  readonly offers: string[];
+  /** The option the server sent as selected. */
+  served = "";
   constructor(send: Control["send"], name: string, tagName: string, attributes: Record<string, string>, options: string[]) {
     this.send = send;
     this.name = name;
     this.tagName = tagName;
     this.attributes = attributes;
-    this.options = options;
+    this.offers = options;
   }
   get value() {
     return this.shown;
   }
   /** As in a browser: a select takes only a value it offers. */
   set value(value: string) {
-    this.shown = this.options.includes(value) ? value : "";
+    this.shown = this.offers.includes(value) ? value : "";
+  }
+  get options() {
+    return ["", ...this.offers].map((value) => ({ value, defaultSelected: value === this.served }));
+  }
+  get selectedIndex() {
+    return this.offers.indexOf(this.shown) + 1;
   }
   getAttribute(name: string) {
     return this.attributes[name] ?? null;
@@ -88,7 +97,13 @@ function openPage() {
   const frames: Array<() => void> = [];
   const on = (type: string, listener: Listener) => void listeners[type].push(listener);
   const off = (type: string, listener: Listener) => void (listeners[type] = listeners[type].filter((one) => one !== listener));
-  const document = { visibilityState: "visible", addEventListener: on, removeEventListener: off };
+  const boxes: Control[] = [];
+  const document = {
+    visibilityState: "visible",
+    addEventListener: on,
+    removeEventListener: off,
+    querySelectorAll: () => boxes,
+  };
   const window: Record<string, unknown> = {
     document,
     addEventListener: on,
@@ -120,6 +135,8 @@ function openPage() {
   const page = {
     reached,
     send,
+    /** The marked selects on the page. */
+    boxes,
     control: (name: string, tag: string, mark?: string, more: Record<string, string> = {}, options: string[] = []) =>
       new Control(send, name, tag, { ...(mark ? { "data-early-tap": mark } : {}), ...more }, options),
     pick: (select: Control, value: string) => {
@@ -154,6 +171,7 @@ function openPage() {
 function productPage() {
   const page = openPage();
   const size = page.control("Size", "SELECT", "pick", {}, ["S", "M", "L"]);
+  page.boxes.push(size);
   return {
     page,
     size,
@@ -227,7 +245,7 @@ test("a size that is no longer offered is left alone", () => {
   const { page, size } = productPage();
   page.pick(size, "L");
   size.value = "S";
-  size.options.splice(0, 3, "S", "M");
+  size.offers.splice(0, 3, "S", "M");
   assert.deepEqual(page.works(), []);
   assert.equal(size.value, "S");
 });
@@ -391,6 +409,48 @@ test("Add tapped again after React has redrawn a card's boxes keeps the picks ma
   first.size.value = "";
   first.add.click();
   assert.deepEqual(page.works(), ["change Color, first Navy", "change Size, first L", "click Add, first"]);
+});
+
+/** A link that names size M, after Back: the browser has put back the L picked before, without a word to React. */
+function refilledPage() {
+  const all = productPage();
+  all.size.served = "M";
+  all.size.value = "L";
+  return all;
+}
+
+test("an Add isn't kept while the box shows a size the browser put back, also after a color", () => {
+  const { page, size, white, menu, add } = refilledPage();
+  menu.click();
+  add.click();
+  white.click();
+  add.click();
+  assert.equal(add.dimmed, 0);
+  size.value = "M";
+  assert.deepEqual(page.works(), ["click White"]);
+});
+
+test("nor does it reach React before the box is put right", () => {
+  const { page, size, add } = refilledPage();
+  assert.equal(page.earlyChoice(), false);
+  add.click();
+  assert.deepEqual(page.reached, []);
+  size.value = "M";
+  add.click();
+  assert.deepEqual(page.reached, ["click Add"]);
+});
+
+test("an Add is kept with the size the address names, or once the shopper has picked one, also while it is carried out", () => {
+  const link = productPage();
+  link.size.served = link.size.value = "M";
+  link.add.click();
+  assert.deepEqual(link.page.works(), ["click Add"]);
+  const { page, size, add } = refilledPage();
+  page.pick(size, "S");
+  assert.equal(page.step(), true);
+  add.click();
+  assert.deepEqual(page.reached.splice(0), ["change Size S"]);
+  assert.deepEqual(page.works(), ["click Add"]);
 });
 
 test("opening the size box after Add cancels the add, as it may be about to change", () => {
