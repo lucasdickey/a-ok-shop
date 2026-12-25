@@ -31,6 +31,11 @@ import { OPENING_PAUSE_MS } from "@/app/lib/cart-open";
  * choice does come back, and from that moment the script holds no pick or add: an add tapped before the choice is
  * drawn would otherwise go in with it, unseen, while React still adds what the page shows.
  *
+ * After Back, Chrome may also refill the product page's size box with a size picked before the page worked, while
+ * React starts with the one the address names (?size=M). Until the shopper picks a size here or React has put the box
+ * right, an add is neither kept nor let through: it would add the other size. Unlike a card's boxes, the box doesn't
+ * count as picked, as the browser brings back only the size, not the colour chosen with it.
+ *
  * An add or open tap is forgotten after EARLY_TAP_LIMIT_MS, or when the shopper has moved on: they pressed a
  * link or another button, or left for another tab or app. Ten seconds is about as long as people keep their
  * mind on a page that doesn't answer; a cart that opens later than that would come out of nowhere. It also
@@ -62,6 +67,7 @@ export const EARLY_TAPS_SCRIPT = `(function () {
   var limit = ${EARLY_TAP_LIMIT_MS};
   var picks = [];
   var presses = [];
+  var told = [];
   var playing = false;
   var over = false;
   function marked(event) {
@@ -108,6 +114,12 @@ export const EARLY_TAPS_SCRIPT = `(function () {
       if (select.value && !kept) pick({ control: select, value: select.value });
     });
   }
+  function refilled() {
+    return [].some.call(document.querySelectorAll("select[data-early-tap]"), function (select) {
+      var option = select.options[select.selectedIndex];
+      return option && !option.defaultSelected && told.indexOf(select) < 0;
+    });
+  }
   function cancelAdd(control) {
     forgetPresses(function (tap) {
       return isAdd(tap) && card(tap.control) !== card(control);
@@ -119,6 +131,7 @@ export const EARLY_TAPS_SCRIPT = `(function () {
     if (playing || !select || select.tagName !== "SELECT") return;
     event.stopImmediatePropagation();
     cancelAdd(select);
+    told.push(select);
     pick({ control: select, value: select.value });
     pickBoxes(card(select));
   }
@@ -126,6 +139,10 @@ export const EARLY_TAPS_SCRIPT = `(function () {
     if (playing) return;
     var button = marked(event);
     var kind = button && button.getAttribute("data-early-tap");
+    if (kind === "add" && !card(button) && refilled()) {
+      event.stopImmediatePropagation();
+      return forgetPresses();
+    }
     if (!button || (over && kind !== "open")) {
       if (event.target.closest && event.target.closest("a,button,input,textarea,summary")) forgetPresses();
       return;
