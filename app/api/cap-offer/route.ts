@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { getCapOffer } from "@/app/lib/cap-offer-server";
 
+// The same for everyone until the next deploy, so it's drawn once, with the build.
+export const dynamic = "force-static";
+
 /**
  * GET /api/cap-offer
  * The cap the cart offers to a US cart under the free-shipping mark (app/lib/cap-offer.ts): its

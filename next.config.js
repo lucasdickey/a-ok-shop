@@ -55,14 +55,25 @@ const nextConfig = {
 
     return config;
   },
-  experimental: {
-    // Both gallery routes list pictures from a file or a fixed list in production, and read the folder only in
-    // development. Without this, Next.js packs all of public/ into each, past the 250 MB a Vercel function may hold.
-    outputFileTracingExcludes: {
-      '/api/gallery': ['./public/**/*'],
-      '/api/local-gallery': ['./public/**/*'],
-    },
+  // Both gallery routes list pictures from a file or a fixed list in production, and read the folder only in
+  // development. Without this, Next.js packs all of public/ into each, past the 250 MB a Vercel function may hold.
+  outputFileTracingExcludes: {
+    '/api/gallery': ['./public/**/*'],
+    '/api/local-gallery': ['./public/**/*'],
   },
+  images: {
+    // The one quality the shop's pages ask for.
+    qualities: [75],
+    // Seconds a resized picture is kept, as before Next.js 16, whose own default is four hours.
+    minimumCacheTTL: 60,
+  },
+  // Every visitor gets a page's title, main address and share card in its head. Without this, Next.js sends them
+  // later, in the body, to all but the bots it knows need them early.
+  htmlLimitedBots: /.*/,
+  // `next dev` would otherwise write its own notes into AGENTS.md.
+  agentRules: false,
+  // Type-checks the shop's code in the build, not its *.test.ts files, as before Next.js 16.
+  experimental: { useTypeScriptCli: false },
   // PostHog is proxied through /ingest (see app/components/analytics/PostHogInit.tsx).
   // Its API paths end in a slash, so don't let Next redirect them.
   skipTrailingSlashRedirect: true,

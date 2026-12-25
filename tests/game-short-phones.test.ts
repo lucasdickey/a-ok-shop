@@ -186,7 +186,7 @@ async function walk(name: Walk) {
 
 /** The shop's fonts come with its build, so this scales one that every machine has to their widths: text wraps alike. */
 function fonts(): string {
-  const file = readFileSync("node_modules/next/dist/compiled/@vercel/og/noto-sans-v27-latin-regular.ttf").toString("base64");
+  const file = readFileSync("node_modules/next/dist/compiled/@vercel/og/Geist-Regular.ttf").toString("base64");
   const face = (name: string, width: string) =>
     `@font-face { font-family: ${name}; src: url(data:font/ttf;base64,${file}); size-adjust: ${width}; }`;
   return `${face("Heading", "72%")} ${face("Text", "103%")} :root { --font-display: Heading; } body { font-family: Text; }`;
@@ -207,21 +207,26 @@ async function frame(name: Walk): Promise<string> {
   const modules = Object.entries(FILES).map(
     ([id, file]) => `${JSON.stringify(id)}: (exports, require) => {${compile(readFileSync(file, "utf8"))}}`
   );
-  const react = ["react/umd/react", "react-dom/umd/react-dom"].map((file) => readFileSync(`node_modules/${file}.production.min.js`, "utf8"));
+  const react = Object.entries({
+    react: "react/cjs/react",
+    scheduler: "scheduler/cjs/scheduler",
+    "react-dom": "react-dom/cjs/react-dom",
+    "react-dom/client": "react-dom/cjs/react-dom-client",
+  }).map(([id, file]) => `${JSON.stringify(id)}: (exports, require) => {${readFileSync(`node_modules/${file}.production.js`, "utf8")}}`);
   return `<!doctype html><meta name="viewport" content="width=device-width"><style>${phoneCss} ${fonts()}</style><body>
-    ${react.map((code) => `<script>${code}</script>`).join("")}
     <script>
       const ready = {
-        react: React,
-        "next/image": { default: ({ src, alt }) => React.createElement("img", { alt, style: { display: "block", height: 96 } }) },
+        "next/image": { default: ({ src, alt }) => window.React.createElement("img", { alt, style: { display: "block", height: 96 } }) },
         "next/navigation": { usePathname: () => "/" },
         "@/app/lib/analytics": { track() {} },
       };
-      const modules = {${modules.join(",\n")}};
+      const modules = {${[...react, ...modules].join(",\n")}};
       window.load = (id) => {
         if (!ready[id]) modules[id]((ready[id] = {}), window.load);
         return ready[id];
       };
+      window.React = window.load("react");
+      window.ReactDOM = window.load("react-dom/client");
       (${ts.transpile(walk.toString(), { target: ts.ScriptTarget.ES2022 }).replace(/;\s*$/, "")})("${name}").catch(String).then(parent.report);
     </script>`;
 }

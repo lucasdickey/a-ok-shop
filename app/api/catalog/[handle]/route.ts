@@ -5,8 +5,9 @@ import { withSizesOnSale } from "@/app/lib/sizes";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { handle: string } }
+  props: { params: Promise<{ handle: string }> }
 ) {
+  const params = await props.params;
   try {
     const product = getProductByHandle(params.handle);
 

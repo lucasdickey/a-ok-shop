@@ -7,7 +7,8 @@ import { shareMetadata } from "@/app/lib/share";
 
 // The shop page's search title. A category with its own (the hoodies list) gets that, at its own address; another
 // category names itself in the tab but stays the shop page for search (categoryPageTitle).
-export function generateMetadata({ searchParams }: { searchParams: { [key: string]: string | string[] | undefined } }) {
+export async function generateMetadata(props: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
+  const searchParams = await props.searchParams;
   const category = typeof searchParams.category === "string" ? searchParams.category : "";
   return shareMetadata(
     categorySearchPage(category) ?? {
@@ -21,11 +22,10 @@ export function generateMetadata({ searchParams }: { searchParams: { [key: strin
 export const dynamic = "force-dynamic";
 export const revalidate = 0; // Disable caching for this page
 
-export default async function ProductsPage({
-  searchParams,
-}: {
-  searchParams: { [key: string]: string | string[] | undefined };
+export default async function ProductsPage(props: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  const searchParams = await props.searchParams;
   let products: SimpleProduct[] = [];
   // Product ids in each category, worked out here with the catalog's own rules so the
   // browser can switch categories in place without asking the server again.

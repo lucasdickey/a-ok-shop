@@ -469,7 +469,7 @@ describe("the build log line", () => {
 
   it("runs before the build, and a failure can't stop it", () => {
     const scripts = JSON.parse(readFileSync("package.json", "utf8")).scripts as Record<string, string>;
-    assert.match(scripts["vercel-build"], /npm run --silent automatic-orders-line && npm run --silent check:phone-photos && next build$/);
+    assert.match(scripts["vercel-build"], /npm run --silent automatic-orders-line && npm run --silent check:phone-photos && next build --webpack$/);
     assert.match(scripts.prebuild, /npm run --silent automatic-orders-line/);
     assert.match(scripts["automatic-orders-line"], / \|\| echo "Automatic Printful orders: couldn't check at build time\."$/);
   });

@@ -138,7 +138,7 @@ test("each of those lists names a product's AI-made pictures, as the JSON feed d
 
   const catalog = (await read(catalogList(request("/api/catalog")))).products;
   const single = await Promise.all(
-    catalog.map(async ({ handle }: Listed) => (await read(catalogOne(request(`/api/catalog/${handle}`), { params: { handle } }))).product)
+    catalog.map(async ({ handle }: Listed) => (await read(catalogOne(request(`/api/catalog/${handle}`), { params: Promise.resolve({ handle }) }))).product)
   );
   const lists: Array<[name: string, listed: Listed[], pictures: Picture[][]]> = [
     ["/api/catalog", catalog, catalog.map(nodes)],
