@@ -52,7 +52,7 @@ const react = {
 };
 
 const CART = [{ id: "1", title: "A-OK World Model Tee", price: 30, quantity: 1, image: "/tee.png", variantId: "1", size: "M", color: "Black" }];
-const cartApi = { cart: CART as Props[], isOpen: true, subtotal: 30, setSaving: { cents: 0 }, added: null, closeCart() {}, noteCheckout() {} };
+const cartApi = { cart: CART as Props[], isOpen: true, subtotal: 30, setSaving: { cents: 0 }, added: null, closeCart() {}, noteCheckout() {}, takeLinesNow() {} };
 const windowStandIn = {
   innerWidth: 1280,
   location: {
@@ -214,10 +214,57 @@ test("so it is after coming back from Stripe to the page as it was left", async 
   assert.equal(says(), "Opening checkout…");
 });
 
+/** The line above Checkout that says why it failed. */
+const problem = () => text(nodes(settle()).find((e) => e.props.role === "alert")!);
+const refuses = (body: object) => ({ ok: false, json: async () => body });
+
 test("a checkout the server refuses says why and frees the button, as before", async () => {
   press();
-  await answer({ ok: false, json: async () => ({ error: "Choose a size for A-OK World Model Tee." }) });
+  await answer(refuses({ error: "Choose a size for A-OK World Model Tee." }));
   assert.deepEqual([says(), told.length, sentTo.length], ["Checkout", 1, 0]);
+});
+
+test("the cart itself gives the reason too, beside Checkout, for apps whose browsers hide message boxes", async () => {
+  assert.equal(problem(), "", "the line is there before it has anything to say, so a screen reader hears it change");
+  press();
+  await answer(refuses({ error: "Choose a size for A-OK World Model Tee." }));
+  assert.equal(problem(), "Choose a size for A-OK World Model Tee. Please update your cart and try again.");
+  assert.deepEqual(told, [problem()]);
+  // In the row that a phone held sideways keeps on screen.
+  const row = nodes(settle()).find((e) => /(^| )shallow:sticky shallow:bottom-0( |$)/.test(e.props.className))!;
+  assert.deepEqual(nodes(row).filter((e) => e.props.role === "alert" || e.type === "button").map((e) => e.type), ["p", "button"]);
+});
+
+test("the reason goes with the next press, or once the shopper changes the cart, but not when only a price does", async () => {
+  const fail = async () => {
+    press();
+    assert.equal(problem(), "");
+    await answer(refuses({}));
+    assert.match(problem(), /^There was an error/);
+  };
+  await fail();
+  await fail();
+  cartApi.cart = [{ ...CART[0], price: 32, addedPrice: 30 }];
+  assert.match(problem(), /^There was an error/);
+  cartApi.cart = [{ ...CART[0], quantity: 2 }];
+  assert.equal(problem(), "");
+  await fail();
+  press();
+  await answer(OPENS);
+  assert.deepEqual([problem(), sentTo], ["", [STRIPE]]);
+});
+
+test("a price that changed stays explained when the cart takes the new one; a line removed meanwhile isn't", async () => {
+  const changed = { error: "The price of A-OK World Model Tee is now $32.00", lines: [{ price: 32, handle: "a-ok-world-model-tee" }] };
+  cartApi.takeLinesNow = () => void (cartApi.cart = [{ ...CART[0], price: 32, addedPrice: 30 }]);
+  press();
+  await answer(refuses(changed));
+  assert.match(problem(), /is now \$32\.00/);
+  cartApi.takeLinesNow = () => {};
+  press();
+  cartApi.cart = [{ ...CART[0], id: "2" }];
+  await answer(refuses(changed));
+  assert.equal(problem(), "");
 });
 
 test("the gift card buttons work again after coming back from Stripe to the page as it was left", async () => {

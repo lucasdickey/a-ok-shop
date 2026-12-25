@@ -65,6 +65,8 @@ export default function CartDrawer() {
   // True from the Checkout press until Stripe's page opens, so a second press
   // doesn't open a second checkout.
   const [checkingOut, setCheckingOut] = useState(false);
+  // Why the last Checkout press failed, in words for the shopper, and the order it was about (`contents`).
+  const [refused, setRefused] = useState<{ reason: string; contents: string } | null>(null);
   // Stripe's page that the browser was sent to, for which order and when; null while the shop's server is still asked.
   const sentTo = useRef<{ url: string; order: string; at: number } | null>(null);
 
@@ -106,6 +108,10 @@ export default function CartDrawer() {
         : undefined
   );
   const total = formatCents(totals.totalCents);
+  // What the shopper can change about the order. Prices are left out: a refused checkout may bring in today's
+  // (takeLinesNow), and its reason has to stay then.
+  const contents = JSON.stringify([cart.map(({ id, size, quantity }) => [id, size, quantity]), destination, express]);
+  const problem = refused?.contents === contents ? refused.reason : '';
   // The cart shows one suggestion at a time (app/lib/cart-suggestion.ts): the cap's line or the free-shipping
   // pick where one fits, else one "goes with" pick. Both lines report here; neither shows with a European destination.
   const [capOfferState, setCapOfferState] = useState<SuggestionState>('pending');
@@ -243,6 +249,7 @@ export default function CartDrawer() {
   const handleCheckout = async () => {
     if (cart.length === 0 || checkingOut) return;
     setCheckingOut(true);
+    setRefused(null);
 
     const flow = isMonthlyDeals ? 'monthly_deals' : 'catalog';
     track('checkout_started', {
@@ -310,6 +317,8 @@ export default function CartDrawer() {
       const reason = error instanceof Error ? error.message : '';
       track('checkout_failed', { reason: reason || 'unknown', flow });
       setCheckingOut(false);
+      // In the cart as well as in a message box: some apps' own browsers hide those without a word.
+      setRefused({ reason: checkoutProblem(error), contents });
       alert(checkoutProblem(error));
     }
   };
@@ -637,6 +646,10 @@ export default function CartDrawer() {
                     {returns.short}
                   </p>
                 )}
+                {/* Always here, so a screen reader hears the reason arrive. */}
+                <p role="alert" className="text-sm font-semibold text-primary">
+                  {problem && <span className="mb-2 block shallow:mb-1">{problem}</span>}
+                </p>
                 {/* aria-disabled rather than disabled, so focus stays on the button while it works. */}
                 <button
                   onClick={handleCheckout}
