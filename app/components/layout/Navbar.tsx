@@ -82,20 +82,21 @@ export default function Navbar() {
         </span>
 
         <nav aria-label="Main navigation" className="ml-auto hidden gap-4 text-sm lg:flex xl:gap-6">
-          <CurrentEntry>
-            {(current) =>
-              NAV_LINKS.map((link) => (
+          {/* One CurrentEntry for each link: React sends a bigger piece after the rest of the page, and until then
+              the wrong entry would be marked. */}
+          {NAV_LINKS.map((link) => (
+            <CurrentEntry key={link.href}>
+              {(current) => (
                 <Link
-                  key={link.href}
                   href={link.href}
                   aria-current={link.href === current ? "page" : undefined}
                   className="flex min-h-[44px] items-center no-underline decoration-2 underline-offset-[6px] hover:underline aria-[current=page]:underline"
                 >
                   {link.label}
                 </Link>
-              ))
-            }
-          </CurrentEntry>
+              )}
+            </CurrentEntry>
+          ))}
         </nav>
 
         <div className="ml-auto flex items-center gap-2 lg:ml-0">

@@ -136,6 +136,7 @@ export default function MonthlyDealsPage() {
               fill
               className="object-cover"
               priority
+              fetchPriority="high"
               key={selectedImageIndex} // Force re-render when index changes
             />
           </div>
