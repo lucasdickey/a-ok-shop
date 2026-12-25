@@ -8,7 +8,8 @@
  *
  * So the letters are measured once, as the page starts to work, and <html data-room> says what they leave: "short",
  * "snug" and "narrow", as many as fit, or nothing. Tailwind's shallow:, snug: and narrow: (tailwind.config.js) read it
- * beside their media query, which draws the line at the same sizes. At the usual letter size nothing is marked.
+ * beside their media query, which draws the line at the same sizes; only shallow: starts a little sooner by page zoom,
+ * which leaves the cart less room than larger letters do. At the usual letter size nothing is marked.
  */
 export const SHORT_BELOW = 481;
 export const SNUG_BELOW = 320;

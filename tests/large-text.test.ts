@@ -69,7 +69,7 @@ test("the styles draw the line at the same sizes for page zoom as for letters al
   const content = [{ raw: "shallow:hidden snug:hidden narrow:hidden" }];
   const { css } = await postcss([tailwindcss({ ...config, content })]).process("@tailwind utilities;", { from: undefined });
   for (const [name, word, query] of [
-    ["shallow", "short", `(max-height: ${SHORT_BELOW - 1}px)`],
+    ["shallow", "short", `(max-height: ${SHORT_BELOW - 1}px), (max-width: ${SNUG_BELOW - 1}px) and (max-height: 540px) and (min-device-width: 320px)`],
     ["snug", "snug", `(max-width: ${SNUG_BELOW - 1}px)`],
     ["narrow", "narrow", `(max-width: ${NARROW_BELOW - 1}px)`],
   ]) {

@@ -370,7 +370,7 @@ test("the cart scrolls as one panel with Checkout pinned at its foot", () => {
   // On a low screen, like a phone held sideways, it would cover the whole cart, items, quantity and Remove. There its
   // box goes and only the Checkout button is pinned, under one line with the return rule; what takes the focus stops
   // above them.
-  assert.match(read("tailwind.config.js"), /addVariant\("shallow", \["@media \(max-height: 480px\)", /);
+  assert.match(read("tailwind.config.js"), /addVariant\("shallow", \[\s+"@media \(max-height: 480px\), /);
   assert.ok(footer.startsWith('className="sticky bottom-0 shallow:contents '));
   assert.match(footer, /<div className="mt-3 shallow:sticky shallow:bottom-0 [^>]*>(?:(?!<\/?div)[\s\S])*<button\s+onClick=\{handleCheckout\}/);
   assert.equal(drawer.split("onClick={handleCheckout}").length, 2, "one Checkout button");
