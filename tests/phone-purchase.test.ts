@@ -367,10 +367,13 @@ test("the cart scrolls as one panel with Checkout pinned at its foot", () => {
   assert.doesNotMatch(drawer, /flex-1 overflow-y-auto px-1/);
   const footer = drawer.slice(drawer.indexOf('className="sticky bottom-0'));
   assert.ok(footer.indexOf("SUBTOTAL") > 0 && footer.indexOf("handleCheckout") > 0);
-  // Sideways on a phone it would cover the whole cart, items, quantity and Remove, so there it scrolls with the rest,
-  // and what takes the focus no longer stops above it.
-  assert.ok(footer.startsWith('className="sticky bottom-0 [@media(orientation:landscape)_and_(max-height:480px)]:static '));
-  assert.match(drawer, / scroll-pb-\[330px\] \[@media\(orientation:landscape\)_and_\(max-height:480px\)\]:scroll-pb-10 /);
+  // Sideways on a phone it would cover the whole cart, items, quantity and Remove. There its box goes and only the
+  // Checkout button is pinned; what takes the focus stops above the button.
+  assert.match(read("tailwind.config.js"), /addVariant\("shallow", "@media \(orientation: landscape\) and \(max-height: 480px\)"\)/);
+  assert.ok(footer.startsWith('className="sticky bottom-0 shallow:contents '));
+  assert.match(footer, /<div className="mt-3 shallow:sticky shallow:bottom-0 [^>]*>\s*(\{\/\*.*\*\/\}\s*)?<button\s+onClick=\{handleCheckout\}/);
+  assert.equal(drawer.split("onClick={handleCheckout}").length, 2, "one Checkout button");
+  assert.match(drawer, / scroll-pb-\[330px\] shallow:scroll-pb-\[105px\] /);
   // The free-shipping line still sits just below the cart's picks.
   assert.ok(drawer.indexOf("<GoesWithCart") < drawer.indexOf("<FreeShippingNote"));
 });
