@@ -393,6 +393,21 @@ test("an add isn't carried out with a size that the browser put in the box witho
   assert.deepEqual([before.add, over.add, between.add].map((add) => add.dimmed), [0, 0, 0]);
 });
 
+test("nor, for a moment, on a page that React built anew, without the size picked", () => {
+  const { page, held, size, add } = productPage({ size: "M" });
+  page.pick(size, "S");
+  size.isConnected = false;
+  size.value = "M"; // The new page's own box.
+  page.works();
+  assert.equal(held.size, "M");
+  add.click();
+  assert.deepEqual(page.cart, []);
+  page.frame();
+  page.wait(OPENING_PAUSE_MS);
+  add.click();
+  assert.deepEqual(page.cart, ["White M"]);
+});
+
 test("nor when the browser changes the box after the tap", () => {
   const { page, size, add } = productPage({ size: "M" });
   add.click();
@@ -578,7 +593,7 @@ test("a finger still tapping doesn't shut the menu or cart it has just opened", 
     assert.equal(page.send("click", button).stopped, true); // Just as the page takes over.
     page.works();
     const early = [`click ${button.name}`];
-    page.wait(5_000); // However long the page takes to draw it.
+    page.wait(5_000); // However long the page takes to draw it, within reason.
     assert.equal(page.send("click", button).stopped, true);
     page.frame();
     page.wait(OPENING_PAUSE_MS - 1);
@@ -592,6 +607,15 @@ test("a finger still tapping doesn't shut the menu or cart it has just opened", 
     button.click();
     assert.equal(page.reached.length, 4);
   }
+});
+
+test("a button works again even if the page is never drawn", () => {
+  const { page, menu } = productPage();
+  menu.click();
+  page.works();
+  page.wait(EARLY_TAP_LIMIT_MS);
+  menu.click();
+  assert.deepEqual(page.reached, ["click Menu", "click Menu"]);
 });
 
 test("after an add only its own button ignores taps: the cart it opens does that itself", () => {
@@ -613,7 +637,7 @@ test("an add that is too old doesn't keep the cart shut", () => {
   assert.deepEqual(page.works(), ["click Cart"]);
 });
 
-test("with no tap to carry out, nothing is ignored", () => {
+test("with no tap to carry out and nothing changed, nothing is ignored", () => {
   const { page, size, checkout } = productPage();
   page.pick(size, "L");
   page.works();
@@ -676,6 +700,10 @@ test("a button taken out of the page is not pressed", () => {
   add.click();
   add.isConnected = false;
   assert.deepEqual(page.works(), []);
+  const { page: other, menu } = productPage();
+  menu.click();
+  menu.isConnected = false;
+  assert.deepEqual(other.works(), []);
 });
 
 test("a kept button is dimmed until its tap is carried out or forgotten", () => {
