@@ -351,6 +351,19 @@ test("the Checkout button carries the same total as the cart's TOTAL line, and d
   assert.match(text(button()), /^Opening checkout…\s*↗$/);
 });
 
+test("one spoken line gives the number of items and the total, and stays there while its words change", () => {
+  const line = () => {
+    const drawer = nodes(settle()).find((e) => e.props.id === "cart-drawer")!;
+    return drawer.props.children.find((e: Element) => e.props.role === "status") as Element;
+  };
+  assert.equal(line().props.className, "sr-only");
+  assert.equal(text(line()), "1 item in your cart. Total $39.99.");
+  Object.assign(cartApi, { cart: [{ ...CART[0], quantity: 2 }], subtotal: 54 });
+  assert.match(text(line()), /^2 items in your cart\. Total \$[\d.]+\.$/);
+  Object.assign(cartApi, { cart: [], subtotal: 0 });
+  assert.equal(text(line()), "Your cart is empty.");
+});
+
 test("held sideways, and only there, the return rule and the total stay on screen with Checkout", () => {
   /** The words in the pinned row above and on the button, each with the classes that show or hide it. */
   const pinned = () => {

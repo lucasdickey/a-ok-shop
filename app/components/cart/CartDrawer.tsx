@@ -406,6 +406,15 @@ export default function CartDrawer() {
           </div>
         </div>
 
+        {/* Said by a screen reader after +, − and Remove, or when a price changes. It stays here while its words
+            change, also when the cart empties: a line that comes with its words already in it isn't always read. */}
+        <p role="status" className="sr-only">
+          {itemCount === 0
+            ? 'Your cart is empty.'
+            : `${itemCount} item${itemCount === 1 ? '' : 's'} in your cart. ${
+                destination ? `Subtotal ${formatCents(totals.subtotalCents)}` : `Total ${total}`
+              }.`}
+        </p>
         {cart.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center pb-5 text-center">
             <svg
