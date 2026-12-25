@@ -8,6 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { runInNewContext } from "node:vm";
 import { KEEP_SERVER_PAGE_SCRIPT } from "@/app/lib/keep-server-page";
 
@@ -21,7 +22,7 @@ function runScript() {
   const page: { addEventListener: (...args: unknown[]) => void; webpackChunk_N_E?: QueueEntry[]; self?: unknown; document?: unknown } = {
     addEventListener: (type, handler, capture) =>
       listeners.push({ type: type as string, handler: handler as Listener["handler"], capture }),
-    document: { addEventListener: () => undefined },
+    document: { addEventListener: () => undefined, querySelectorAll: () => [] },
   };
   page.self = page;
   runInNewContext(KEEP_SERVER_PAGE_SCRIPT, page);
@@ -31,7 +32,13 @@ function runScript() {
 /** A script element in a page, removable as the browser's is. The server's own have an async attribute; the loader's don't. */
 function scriptIn(src: string, { fromServer = true } = {}) {
   const parent = { children: [] as unknown[], removeChild(child: unknown) { this.children = this.children.filter((c) => c !== child); } };
-  const script = { tagName: "SCRIPT", src, parentNode: parent, hasAttribute: (name: string) => name === "async" && fromServer };
+  const script = {
+    tagName: "SCRIPT",
+    src,
+    parentNode: parent,
+    hasAttribute: (name: string) => name === "async" && fromServer,
+    getAttribute: (name: string) => (name === "src" ? src.replace("https://a-ok.ai", "") : null),
+  };
   parent.children.push(script);
   return { parent, script };
 }
@@ -153,14 +160,21 @@ test("Next.js still names the loader's queue webpackChunk_N_E, as the script exp
   assert.match(config, /library: isClient \|\| isEdgeServer \? \{\s*name: '_N_E',/);
   assert.doesNotMatch(config, /chunkLoadingGlobal/);
   assert.match(KEEP_SERVER_PAGE_SCRIPT, /self\.webpackChunk_N_E = self\.webpackChunk_N_E \|\| \[\]/);
-  // Next.js 16 builds with Turbopack unless told otherwise, whose loader has no such queue.
+  // Next.js 16 builds with Turbopack unless told otherwise, whose loader has no such queue. It also knows its files by
+  // their exact addresses, so asking for a lost one under another address (point 6) doesn't start the page.
   const { scripts } = JSON.parse(readFileSync("package.json", "utf8")) as { scripts: Record<string, string> };
   assert.match(scripts.build, /next build --webpack$/);
   assert.match(scripts["vercel-build"], /next build --webpack$/);
 });
 
-/** A page at an address, with the script run in it: its listeners, the loader's queue and where it went. */
-function runScriptAt(address: string) {
+/** A script tag the script adds, as the browser gives it. */
+type AddedScript = { src: string; onload?: () => void };
+
+/**
+ * A page at an address, with the script run in it: its listeners, the loader's queue and where it went. The page asks
+ * for the files in askedAhead ahead of time, with a preload link each.
+ */
+function runScriptAt(address: string, { askedAhead = [] as string[] } = {}) {
   const listeners: Listener[] = [];
   const location = {
     href: address,
@@ -176,13 +190,20 @@ function runScriptAt(address: string) {
   };
   // What the document hears. Kept apart: a file's load event never reaches the window, as an error does.
   const onDocument: Listener[] = [];
+  const navigator = { onLine: true };
+  const added: AddedScript[] = [];
   const page: Record<string, unknown> = {
     location,
+    navigator,
     addEventListener: (type: string, handler: Listener["handler"], capture: unknown) =>
       listeners.push({ type, handler, capture }),
     document: {
       addEventListener: (type: string, handler: Listener["handler"], capture: unknown) =>
         onDocument.push({ type, handler, capture }),
+      querySelectorAll: (selector: string) =>
+        selector === 'link[rel="preload"][as="script"]' ? askedAhead.map((href) => ({ href })) : [],
+      createElement: () => ({ src: "" }),
+      head: { appendChild: (script: AddedScript) => added.push(script) },
     },
   };
   page.self = page;
@@ -198,7 +219,7 @@ function runScriptAt(address: string) {
   const arrive = (script: unknown) => {
     for (const listener of onDocument) if (listener.type === "load" && listener.capture === true) listener.handler({ target: script });
   };
-  return { listeners, queue: (page.webpackChunk_N_E ?? []) as QueueEntry[], location, fire, arrive };
+  return { listeners, queue: (page.webpackChunk_N_E ?? []) as QueueEntry[], location, navigator, added, fire, arrive };
 }
 
 /** A link as the browser gives it, with what a click on it (or on something inside it) did. */
@@ -402,6 +423,27 @@ test("a page left before all its files came is loaded again when Back brings it 
   assert.equal(page.location.reloads, 1);
 });
 
+test("with no signal at Back, the page stays readable and loads again once the signal returns", () => {
+  const page = runScriptAt("https://a-ok.ai/gift-guide");
+  page.fire("error", { target: scriptIn(OWN_FILE).script });
+  page.navigator.onLine = false;
+  page.fire("pageshow", { persisted: true });
+  assert.equal(page.location.reloads, 0, "the browser's no-connection page would take its place");
+  page.navigator.onLine = true;
+  page.fire("online", {});
+  assert.equal(page.location.reloads, 1);
+
+  // The missing file came while the page waited: it works now, and is left alone.
+  const healed = runScriptAt("https://a-ok.ai/gift-guide");
+  healed.fire("error", { target: scriptIn(OWN_FILE).script });
+  healed.navigator.onLine = false;
+  healed.fire("pageshow", { persisted: true });
+  healed.arrive(scriptIn(OWN_FILE, { fromServer: false }).script);
+  healed.navigator.onLine = true;
+  healed.fire("online", {});
+  assert.equal(healed.location.reloads, 0);
+});
+
 test("a page that has all its files is never loaded again", () => {
   const untouched = runScriptAt("https://a-ok.ai/gift-guide");
   untouched.arrive(scriptIn(OWN_FILE).script);
@@ -422,4 +464,64 @@ test("a page that has all its files is never loaded again", () => {
   working.fire("error", { target: { tagName: "IMG", src: "https://a-ok.ai/_next/static/media/x.png" } });
   working.fire("pageshow", { persisted: true });
   assert.equal(working.location.reloads, 0);
+});
+
+const LOADER = "/_next/static/chunks/webpack-ffdcc1aa78d761c9.js";
+
+test("the loader's own file, once lost, is asked for once more under an address WebKit hasn't seen fail", () => {
+  const page = runScriptAt("https://a-ok.ai/gift-guide", { askedAhead: ["https://a-ok.ai" + LOADER] });
+  const { parent, script } = scriptIn("https://a-ok.ai" + LOADER);
+  page.fire("error", { target: script });
+  assert.deepEqual(parent.children, []);
+  assert.deepEqual(page.added.map((again) => again.src), [LOADER + "?again"]);
+
+  // It came: the page works, so Back leaves it alone.
+  page.added[0].onload?.();
+  page.fire("pageshow", { persisted: true });
+  assert.equal(page.location.reloads, 0);
+});
+
+test("a second request for the loader's file that fails too is the last on that page, and Back loads the page again", () => {
+  const page = runScriptAt("https://a-ok.ai/gift-guide", { askedAhead: ["https://a-ok.ai" + LOADER] });
+  page.fire("error", { target: scriptIn("https://a-ok.ai" + LOADER).script });
+  page.fire("error", { target: scriptIn("https://a-ok.ai" + LOADER + "?again", { fromServer: false }).script });
+  assert.equal(page.added.length, 1);
+  assert.equal(page.location.reloads, 0, "the server's page stays, readable, its links plain links");
+  page.fire("pageshow", { persisted: true });
+  assert.equal(page.location.reloads, 1);
+});
+
+test("the lost file is known by its preload link, whatever its name, and keeps the rest of its address", () => {
+  // Next.js can add the deployment to every file's address (deploymentId), so that a page gets its own build's files.
+  const address = "/_next/static/chunks/2-jw2lm306laj.js?dpl=dpl_1";
+  const page = runScriptAt("https://a-ok.ai/gift-guide", { askedAhead: ["https://a-ok.ai" + address] });
+  page.fire("error", { target: scriptIn("https://a-ok.ai" + address).script });
+  assert.deepEqual(page.added.map((again) => again.src), [address + "&again"]);
+});
+
+test("nothing is asked for again when nothing failed, or when what failed wasn't asked for ahead of time", () => {
+  const page = runScriptAt("https://a-ok.ai/gift-guide", { askedAhead: ["https://a-ok.ai" + LOADER] });
+  page.arrive(scriptIn("https://a-ok.ai" + LOADER).script);
+  page.fire("pageshow", { persisted: false });
+  page.fire("pageshow", { persisted: true });
+  // The loader asks for these itself, under their own addresses.
+  page.fire("error", { target: scriptIn(OWN_FILE).script });
+  page.fire("error", { target: scriptIn("https://a-ok.ai/_next/static/chunks/6207-1.js", { fromServer: false }).script });
+  // The preload link's own error, ahead of the script tag's.
+  page.fire("error", { target: { tagName: "LINK", href: "https://a-ok.ai" + LOADER } });
+  assert.deepEqual(page.added, []);
+});
+
+test("Next.js still asks for the loader's file, and no other script, ahead of time with a preload link", async () => {
+  // Its own copy of React writes both tags. Without the link the script wouldn't ask for the file again.
+  const load = createRequire(import.meta.url);
+  const React = load("next/dist/compiled/react") as typeof import("react");
+  const { renderToReadableStream } = load("next/dist/compiled/react-dom/server.edge") as typeof import("react-dom/server.edge");
+  const page = React.createElement("html", null, React.createElement("body", null, React.createElement("script", { src: "/_next/static/chunks/1.js", async: true })));
+  const html = await new Response(await renderToReadableStream(page, { bootstrapScripts: [LOADER] })).text();
+  const links = html.match(/<link [^>]*>/g) ?? [];
+  assert.equal(links.length, 1);
+  assert.match(links[0], /rel="preload" as="script"/);
+  assert.ok(links[0].includes(`href="${LOADER}"`));
+  assert.match(html, new RegExp(`<script src="${LOADER}"[^>]* async=""`));
 });

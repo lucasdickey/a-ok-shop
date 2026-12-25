@@ -9,7 +9,7 @@
  * that came at once, and React swapped the whole page for the error screen. Blocking any one of 11 of
  * the product page's 15 own script files did the same in Chromium.
  *
- * This script, in every page's head (app/layout.tsx), does five things:
+ * This script, in every page's head (app/layout.tsx), does six things:
  * 1. A script file of the site's own that fails is taken out of the page at once, so the loader asks
  *    for it afresh instead of waiting two minutes on the failed copy: a passing hiccup recovers.
  * 2. The loader tries a failed file once more; if that fails too, it never answers, so React leaves
@@ -35,7 +35,13 @@
  *    server named in it failed and hasn't come since, the page loads once more. The page needs every one of those
  *    (they have an async attribute; the tags the loader adds later don't), so nothing on it worked fully, and a
  *    page that works is never loaded again. (The document listens for files that came: their load events, unlike
- *    errors, never reach the window.)
+ *    errors, never reach the window.) With no signal, a load would swap the readable page for the browser's
+ *    no-connection page, so it waits until the browser is online again.
+ * 6. The loader's own file is asked for once more when it fails, under another address. Nothing on the page works
+ *    without it, and nothing else asks for it again. It is also the one script the page asks for ahead of time (a
+ *    preload link), and WebKit answers every later request for such a file with the first one's failure, on a
+ *    reload and on every other page too: one lost file left all of the shop's buttons dead for the whole visit.
+ *    An address it hasn't seen fail is a fresh request. The rule goes by the preload link, not by the file's name.
  *
  * It reaches the loader through the queue every Next.js script file registers on, self.webpackChunk_N_E
  * (Next names it after its "_N_E" library): the loader hands itself to an entry's function when it
@@ -85,18 +91,39 @@ export const KEEP_SERVER_PAGE_SCRIPT = `(function () {
   self.addEventListener("popstate", function () {
     click = null;
   });
+  function askedAhead(file) {
+    return [].some.call(document.querySelectorAll('link[rel="preload"][as="script"]'), function (link) {
+      return link.href === file.src;
+    });
+  }
+  function askAgain(file) {
+    var again = document.createElement("script");
+    var address = file.getAttribute("src");
+    again.src = address + (address.indexOf("?") < 0 ? "?" : "&") + "again";
+    again.onload = function () {
+      delete missing[file.src];
+    };
+    document.head.appendChild(again);
+  }
   self.addEventListener("error", function (event) {
     var file = ownFile(event);
     if (!file || !file.parentNode) return;
     file.parentNode.removeChild(file);
-    if (file.hasAttribute("async")) missing[file.src] = true;
+    if (!file.hasAttribute("async")) return;
+    missing[file.src] = true;
+    if (askedAhead(file)) askAgain(file);
   }, true);
   document.addEventListener("load", function (event) {
     var file = ownFile(event);
     if (file) delete missing[file.src];
   }, true);
+  function loadIfMissing() {
+    if (!Object.keys(missing).length) return;
+    if (navigator.onLine === false) self.addEventListener("online", loadIfMissing);
+    else location.reload();
+  }
   self.addEventListener("pageshow", function (event) {
-    if (event.persisted && Object.keys(missing).length) location.reload();
+    if (event.persisted) loadIfMissing();
   });
   (self.webpackChunk_N_E = self.webpackChunk_N_E || []).push([["keep-server-page"], {}, function (loader) {
     var load = loader.e;
