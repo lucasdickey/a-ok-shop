@@ -499,7 +499,7 @@ export default function CartDrawer() {
                         <button
                           onClick={() => updateQuantity(item.id, item.quantity - 1)}
                           className="min-h-[40px] min-w-[40px] text-xs hover:bg-club-yellow"
-                          aria-label="Decrease quantity"
+                          aria-label={`Decrease quantity, ${item.title}`}
                         >
                           -
                         </button>
@@ -508,13 +508,14 @@ export default function CartDrawer() {
                           onClick={() => updateQuantity(item.id, item.quantity + 1)}
                           disabled={item.quantity >= MAX_QUANTITY_PER_ITEM}
                           className="min-h-[40px] min-w-[40px] text-xs hover:bg-club-yellow disabled:cursor-not-allowed disabled:opacity-40"
-                          aria-label="Increase quantity"
+                          aria-label={`Increase quantity, ${item.title}`}
                         >
                           +
                         </button>
                       </div>
                       <button
                         onClick={() => removeFromCart(item.id)}
+                        aria-label={`Remove ${item.title}`}
                         className="min-h-[44px] px-1 font-mono text-[11px] uppercase text-primary underline underline-offset-4 hover:text-primary-dark"
                       >
                         Remove

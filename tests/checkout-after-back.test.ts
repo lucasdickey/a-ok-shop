@@ -364,6 +364,15 @@ test("one spoken line gives the number of items and the total, and stays there w
   assert.equal(text(line()), "Your cart is empty.");
 });
 
+test("with two shirts in the cart, each line's buttons say which shirt they are for", () => {
+  cartApi.cart = [CART[0], { ...CART[0], id: "2", title: "A-OK Off By One Tee" }];
+  const names = nodes(settle()).map((e) => e.props["aria-label"]).filter(Boolean);
+  assert.deepEqual(
+    names,
+    CART.concat({ ...CART[0], title: "A-OK Off By One Tee" }).flatMap(({ title }) => [`Decrease quantity, ${title}`, `Increase quantity, ${title}`, `Remove ${title}`])
+  );
+});
+
 test("held sideways, and only there, the return rule and the total stay on screen with Checkout", () => {
   /** The words in the pinned row above and on the button, each with the classes that show or hide it. */
   const pinned = () => {
