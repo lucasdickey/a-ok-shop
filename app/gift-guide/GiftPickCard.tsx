@@ -101,6 +101,7 @@ export default function GiftPickCard({
             <span className="micro block">Color</span>
             <select
               id={`${id}-color`}
+              data-early-tap="pick"
               value={color ?? ''}
               onChange={(e) => {
                 setColor(e.target.value);
@@ -127,6 +128,7 @@ export default function GiftPickCard({
           <select
             ref={sizeRef}
             id={`${id}-size`}
+            data-early-tap="pick"
             value={chosenSize}
             onChange={(e) => {
               setSize(e.target.value);
@@ -146,6 +148,7 @@ export default function GiftPickCard({
         </label>
         <button
           type="button"
+          data-early-tap="add"
           onClick={add}
           aria-describedby={`${id}-status`}
           className="btn btn-primary min-h-[48px] shrink-0 px-4"

@@ -271,6 +271,9 @@ test("only sizes, colors, adds, the cart button and the menu carry the mark", ()
     "app/components/cart/CartButton.tsx open",
     "app/components/layout/Navbar.tsx open",
     "app/components/product/AddToCartButton.tsx add",
+    "app/gift-guide/GiftPickCard.tsx add",
+    "app/gift-guide/GiftPickCard.tsx pick",
+    "app/gift-guide/GiftPickCard.tsx pick",
     "app/products/[handle]/ProductPageClient.tsx pick",
     "app/products/[handle]/ProductPageClient.tsx pick",
   ]);
