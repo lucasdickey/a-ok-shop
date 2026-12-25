@@ -517,3 +517,8 @@ test("a photo is marked just when a tap on it chooses its color, and the gift gu
   assert.ok(product.includes("const color = images[index] && colorChosenBy(images[index]);"));
   assert.ok(readFileSync("app/gift-guide/GiftPickCard.tsx", "utf8").includes("<div data-early-card "));
 });
+
+test("an add kept from before the visit counter has loaded is counted once it has", () => {
+  const cart = readFileSync("app/components/cart/CartProvider.tsx", "utf8");
+  assert.ok(cart.includes("void trackOnceStarted('product_added_to_cart', {"));
+});

@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
-import { track } from '@/app/lib/analytics';
+import { trackOnceStarted } from '@/app/lib/analytics';
 import { noteCheckout, sharedCart, type DeviceStorage } from '@/app/lib/saved-cart';
 import { withHandles } from '@/app/lib/goes-with-card';
 import { loadLinesNow, withLinesNow, type LineNow } from '@/app/lib/cart-prices';
@@ -145,7 +145,8 @@ export default function CartProvider({
       }
     });
     if (addedQuantity > 0) {
-      track('product_added_to_cart', {
+      // An add kept from before the page worked (app/lib/early-taps.ts) can come before PostHog has loaded.
+      void trackOnceStarted('product_added_to_cart', {
         product_id: item.id,
         variant_id: item.variantId,
         title: item.title,
