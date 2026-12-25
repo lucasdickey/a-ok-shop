@@ -18,6 +18,7 @@ import FreeShippingPick from './FreeShippingPick';
 import { cartOfferField } from '@/app/lib/cap-offer';
 import { checkoutProblem } from '@/app/lib/checkout-message';
 import { CART_TAB_STOPS, cartTabTarget } from '@/app/lib/cart-focus';
+import { isStrayPress } from '@/app/lib/cart-open';
 import { cartSuggestion, type SuggestionState } from '@/app/lib/cart-suggestion';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { expressGoneNote } from '@/app/lib/express-gone';
@@ -40,9 +41,16 @@ import { cartTotal, expressCartShippingLine, formatCents, toCents } from '@/app/
 const EUROPE_OPEN = openEuropeCountries();
 
 export default function CartDrawer() {
-  const { cart, isOpen, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded, noteCheckout, takeLinesNow } =
+  const { cart, isOpen, openedByAdd, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded, noteCheckout, takeLinesNow } =
     useCart();
   const drawerRef = useRef<HTMLDivElement>(null);
+  // The drawer and the dark area beside it.
+  const layerRef = useRef<HTMLDivElement>(null);
+  // When an add opened the cart, for isStrayPress; null while the shopper opened it, or it is shut.
+  const openedAt = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    openedAt.current = isOpen && openedByAdd ? performance.now() : null;
+  }, [isOpen, openedByAdd]);
   
   // A cart holding the hoodie deal goes to the deal's own checkout, from any page: the store's doesn't sell the deal,
   // while the deal's prices every other line as the store's does (app/api/monthly-deals/create-checkout-session).
@@ -158,6 +166,8 @@ export default function CartDrawer() {
       const target = event.target as HTMLElement;
       // The header's cart button toggles the drawer itself.
       if (target.closest('[data-cart-toggle]')) return;
+      // The second tap of a double tap on Add to Cart lands beside the drawer while it slides in.
+      if (layerRef.current?.contains(target) && isStrayPress(event, openedAt.current)) return;
       if (drawerRef.current && !drawerRef.current.contains(target)) {
         closeCart();
       }
@@ -351,6 +361,13 @@ export default function CartDrawer() {
       </div>
     )}
     <div
+      ref={layerRef}
+      // Before anything in the cart hears it: Checkout, Express, Remove and the rest.
+      onClickCapture={(event) => {
+        if (!isStrayPress(event, openedAt.current)) return;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
       style={{ top }}
       className={`fixed inset-x-0 bottom-0 z-[35] motion-reduce:[transition:none] ${
         isOpen ? 'visible [transition:visibility_0s]' : 'pointer-events-none invisible [transition:visibility_0s_linear_300ms]'

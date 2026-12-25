@@ -35,6 +35,8 @@ export type CartAddedNote = { title: string; key: number; options?: string };
 type CartContextType = {
   cart: CartItem[];
   isOpen: boolean;
+  /** The open cart was opened by an add, not by the shopper, so a tap may still be on its way (app/lib/cart-open.ts). */
+  openedByAdd: boolean;
   /** Set after an add to a cart that already held items: the page stays in view, with a note. */
   added: CartAddedNote | null;
   dismissAdded: () => void;
@@ -92,6 +94,7 @@ export default function CartProvider({
   // Every change goes through the saved cart, so it adds to what another tab did. Stable, for effects.
   const setCart = useCallback((change: (cart: CartItem[]) => CartItem[]) => showCart(saved.change(change)), [saved]);
   const [isOpen, setIsOpen] = useState(false);
+  const [openedByAdd, setOpenedByAdd] = useState(false);
   const [added, setAdded] = useState<CartAddedNote | null>(null);
   // Whether this page visit has added anything yet: its first add opens the cart.
   const hasAdded = useRef(false);
@@ -111,6 +114,7 @@ export default function CartProvider({
 
   const openCart = () => {
     setAdded(null);
+    setOpenedByAdd(false);
     setIsOpen(true);
   };
   const closeCart = () => setIsOpen(false);
@@ -154,7 +158,10 @@ export default function CartProvider({
     // The visit's first add opens the cart; later ones show a short note instead (app/lib/cart-open.ts).
     const next = afterAdd({ addedThisVisit: hasAdded.current, linesBefore: cart.length, isOpen });
     hasAdded.current = true;
-    if (next === 'open') openCart();
+    if (next === 'open') {
+      openCart();
+      setOpenedByAdd(true);
+    }
     // Size and colour lead, so a second size of the same shirt reads plainly on a narrow screen.
     else if (next === 'note') {
       const options = [item.size, item.color].filter(Boolean).join(' ');
@@ -244,6 +251,7 @@ export default function CartProvider({
       value={{
         cart,
         isOpen,
+        openedByAdd,
         added,
         dismissAdded,
         openCart,

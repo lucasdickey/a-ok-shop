@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as jsxRuntime from "react/jsx-runtime";
 import ts from "typescript";
+import { OPENING_PAUSE_MS } from "@/app/lib/cart-open";
 
 /*
  * A shopper pressed Checkout, then Back while Stripe's page was loading. Chrome stayed in the shop, and the cart's
@@ -52,7 +53,7 @@ const react = {
 };
 
 const CART = [{ id: "1", title: "A-OK World Model Tee", price: 30, quantity: 1, image: "/tee.png", variantId: "1", size: "M", color: "Black" }];
-const cartApi = { cart: CART as Props[], isOpen: true, subtotal: 30, setSaving: { cents: 0 }, added: null, closeCart() {}, noteCheckout() {}, takeLinesNow() {} };
+const cartApi = { cart: CART as Props[], isOpen: true, openedByAdd: false, subtotal: 30, setSaving: { cents: 0 }, added: null, closeCart() {}, noteCheckout() {}, takeLinesNow() {} };
 const windowStandIn = {
   innerWidth: 1280,
   location: {
@@ -73,7 +74,7 @@ const documentStandIn = {
     },
   },
   querySelector: () => null,
-  addEventListener() {},
+  addEventListener: (type: string, hear: () => void) => void listeners.push({ type, hear }),
   removeEventListener() {},
 };
 
@@ -127,10 +128,10 @@ const OPENS = opens(STRIPE);
 /** Opens a page with this component on it. */
 function open(file: string) {
   [slots, listeners, waiting, sentTo, told, now, cartApi.cart] = [[], [], [], [], [], 0, CART];
-  Object.assign(cartApi, { isOpen: true, subtotal: 30 });
+  Object.assign(cartApi, { isOpen: true, openedByAdd: false, subtotal: 30, closeCart() {} });
   documentStandIn.body.style = {};
   const exports: Record<string, any> = {};
-  new Function("require", "exports", "window", "document", "fetch", "alert", "console", "Date", code.get(file)!)(
+  new Function("require", "exports", "window", "document", "fetch", "alert", "console", "Date", "performance", code.get(file)!)(
     (name: string) => real[name],
     exports,
     windowStandIn,
@@ -138,6 +139,7 @@ function open(file: string) {
     () => new Promise((resolve) => waiting.push(resolve)),
     (message: string) => told.push(message),
     { ...console, error() {} },
+    { now: () => now },
     { now: () => now }
   );
   draw = exports.default;
@@ -265,6 +267,59 @@ test("a price that changed stays explained when the cart takes the new one; a li
   cartApi.cart = [{ ...CART[0], id: "2" }];
   await answer(refuses(changed));
   assert.equal(problem(), "");
+});
+
+/** The part of the page the cart covers, and what a press there does: whether the cart lets it through to its button. */
+const layer = () => nodes(settle()).find((e) => e.props.onClickCapture)!;
+function getsThrough(detail: number, timeStamp: number) {
+  let stopped = 0;
+  const stop = () => void stopped++;
+  layer().props.onClickCapture({ detail, timeStamp, preventDefault: stop, stopPropagation: stop });
+  assert.ok(stopped === 0 || stopped === 2, "neither the button nor a checkbox's own tick");
+  return stopped === 0;
+}
+
+test("a cart that an add opened ignores a double tap's second tap for a second, never a key", () => {
+  [cartApi.isOpen, now] = [false, 5000];
+  settle();
+  Object.assign(cartApi, { isOpen: true, openedByAdd: true });
+  assert.ok(nodes(layer()).some((e) => e.type === "button" && /^Checkout/.test(text(e))), "Checkout is inside");
+  assert.deepEqual([4990, 5150, 5999].map((at) => getsThrough(1, at)), [false, false, false]);
+  assert.deepEqual([5150, 5999].map((at) => getsThrough(0, at)), [true, true], "Enter, Space");
+  assert.equal(getsThrough(1, 5000 + OPENING_PAUSE_MS), true);
+  // By the press's own time, not by when a slow phone gets round to it.
+  now = 9000;
+  assert.equal(getsThrough(2, 5400), false);
+});
+
+test("a cart that the shopper opened takes every press at once", () => {
+  [cartApi.isOpen, now] = [false, 5000];
+  settle();
+  cartApi.isOpen = true;
+  assert.equal(getsThrough(1, 5001), true);
+});
+
+test("in that second, a press beside the cart doesn't shut it, while the header stays in use", () => {
+  let shut = 0;
+  [cartApi.isOpen, now] = [false, 5000];
+  settle();
+  Object.assign(cartApi, { isOpen: true, openedByAdd: true, closeCart: () => void shut++ });
+  const drawer = nodes(settle()).find((e) => e.props.id === "cart-drawer")!;
+  drawer.props.ref.current = { contains: () => false, focus() {} };
+  layer().props.ref.current = { contains: (target: Props) => target.beside };
+  const down = (beside: boolean, timeStamp: number) => {
+    shut = 0;
+    say("mousedown", { detail: 1, timeStamp, target: { beside, closest: () => null } });
+    return shut > 0;
+  };
+  assert.deepEqual([down(true, 5150), down(false, 5150), down(true, 6000)], [false, true, true]);
+});
+
+test("only an add that opens the cart starts that second", () => {
+  const provider = readFileSync("app/components/cart/CartProvider.tsx", "utf8");
+  assert.equal(provider.split("setOpenedByAdd(true)").length, 2);
+  assert.match(provider, /if \(next === 'open'\) \{\s+openCart\(\);\s+setOpenedByAdd\(true\);/);
+  assert.match(provider, /const openCart = \(\) => \{[^}]*setOpenedByAdd\(false\);/);
 });
 
 test("the gift card buttons work again after coming back from Stripe to the page as it was left", async () => {
