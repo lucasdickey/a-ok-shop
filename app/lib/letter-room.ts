@@ -12,9 +12,10 @@
  * less room than larger letters do. At the usual letter size nothing is marked.
  *
  * It happens in a script at the top of the page's body (app/layout.tsx), before anything shows: marked only once the
- * page's code was at work, the header changed its height in front of the shopper. The script also marks the page again
- * when the phone is turned. If React ever has to draw the whole page afresh it clears <html>, so SiteChrome marks it
- * once more as it starts. Plain ES5, as it runs before any polyfill.
+ * page's code was at work, the header changed its height in front of the shopper. The script marks the page again when
+ * the phone is turned, and whenever the page is shown, as Back can bring back one that slept through a turn. If React
+ * ever has to draw the whole page afresh it clears <html>, so SiteChrome marks it once more as it starts. Plain ES5, as
+ * it runs before any polyfill.
  */
 export const SHORT_BELOW = 481;
 export const SNUG_BELOW = 320;
@@ -50,5 +51,6 @@ export const LETTER_ROOM_SCRIPT = `(function () {
   }
   mark();
   window.addEventListener("resize", mark);
+  window.addEventListener("pageshow", mark);
   window.markLetterRoom = mark;
 })();`;

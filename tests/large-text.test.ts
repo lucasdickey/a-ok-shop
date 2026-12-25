@@ -12,19 +12,19 @@ import { LETTER_ROOM_SCRIPT, NARROW_BELOW, NARROW_SHORT_BELOW, SHORT_BELOW, SNUG
 function page(width: number, height: number, scale: number) {
   const marks: Record<string, string> = {};
   const documentElement = { clientWidth: width, clientHeight: height, setAttribute: (name: string, value: string) => (marks[name] = value) };
-  const heard = new Set<() => void>();
+  const heard: Record<string, () => void> = {};
   const inBody = new Set<unknown>();
   const document = {
     documentElement,
     createElement: () => ({ style: {}, getBoundingClientRect: () => ({ height: 160 * scale }) }),
     body: { appendChild: (node: unknown) => inBody.add(node), removeChild: (node: unknown) => inBody.delete(node) },
   };
-  const window: { addEventListener: unknown; markLetterRoom?: () => void } = { addEventListener: (_: "resize", listener: () => void) => heard.add(listener) };
+  const window: { addEventListener: unknown; markLetterRoom?: () => void } = { addEventListener: (event: string, listener: () => void) => (heard[event] = listener) };
   new Function("document", "window", LETTER_ROOM_SCRIPT)(document, window);
   assert.equal(inBody.size, 0, "what measures the letters is taken out again");
-  const turn = (w: number, h: number) => {
+  const turn = (w: number, h: number, event = "resize") => {
     Object.assign(documentElement, { clientWidth: w, clientHeight: h });
-    heard.forEach((listener) => listener());
+    heard[event]();
   };
   return { marks, heard, window, turn };
 }
@@ -33,7 +33,7 @@ const room = (width: number, height: number, scale: number) => page(width, heigh
 test("a page at its usual letter size is left alone, however small the screen", () => {
   for (const [width, height, scale] of [[320, 455, 1], [195, 332, 1], [390, 664, 1.04], [390, 664, 0.85], [390, 664, 0], [390, 664, NaN]]) {
     const { marks, heard, window } = page(width, height, scale);
-    assert.deepEqual([marks, heard.size, window.markLetterRoom], [{}, 0, undefined], `${width}x${height} at ${scale}`);
+    assert.deepEqual([marks, heard, window.markLetterRoom], [{}, {}, undefined], `${width}x${height} at ${scale}`);
   }
 });
 
@@ -54,7 +54,7 @@ test("the mark follows the phone when it is turned, and can be set again", () =>
   assert.equal(marks["data-room"], "short snug narrow");
   turn(844, 340);
   assert.equal(marks["data-room"], "short");
-  turn(390, 664);
+  turn(390, 664, "pageshow"); // turned on another page, then Back: no resize reaches a page kept in memory
   assert.equal(marks["data-room"], "short snug narrow");
   delete marks["data-room"];
   window.markLetterRoom?.();
