@@ -58,7 +58,13 @@ module.exports = {
     // sideways: a phone held on its side, where height is what runs short. Tailwind writes sm: rules after these,
     // so a class that also has an sm: version needs a "!" here.
     ({ addVariant }) => addVariant("sideways", "@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px)"),
-    // shallow: any screen that low and wide, a small or zoomed-in computer window too. The cart uses it. Same "!" rule.
-    ({ addVariant }) => addVariant("shallow", "@media (orientation: landscape) and (max-height: 480px)"),
+    // shallow: any screen that low, however it is held: a phone on its side, one whose owner enlarges the page, a small
+    // or zoomed-in computer window. The cart uses it. Same "!" rule.
+    // snug: narrower than any phone at its usual text size, so an enlarged page. narrow: one enlarged to about 150% or
+    // more, where things that stand side by side have to go under each other.
+    // All three also take the mark app/lib/letter-room.ts sets when only the letters are enlarged.
+    ({ addVariant }) => addVariant("shallow", ["@media (max-height: 480px)", ":root[data-room~='short'] &"]),
+    ({ addVariant }) => addVariant("snug", ["@media (max-width: 319px)", ":root[data-room~='snug'] &"]),
+    ({ addVariant }) => addVariant("narrow", ["@media (max-width: 269px)", ":root[data-room~='narrow'] &"]),
   ],
 };

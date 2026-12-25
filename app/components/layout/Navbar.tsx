@@ -66,11 +66,12 @@ export default function Navbar() {
       <Suspense fallback={null}>
         <OnAddressChange onChange={closeMenu} />
       </Suspense>
-      {/* Under 360px wide, the logo and gaps shrink a little so the row still fits on one line. */}
-      <div className="flex items-center gap-4 px-4 py-4 max-[359px]:gap-2 max-[359px]:px-3 sm:px-6 lg:gap-5 lg:px-8 lg:py-5 xl:gap-7 xl:px-10">
+      {/* Under 360px wide, the logo and gaps shrink a little so the row still fits on one line, and once more where
+          text is enlarged (snug). With very large text it can't fit: the buttons go on a second line. */}
+      <div className="flex flex-wrap items-center gap-4 px-4 py-4 max-[359px]:gap-2 max-[359px]:px-3 snug:!gap-1 snug:!px-2 narrow:!gap-y-2 narrow:py-2 sm:px-6 lg:gap-5 lg:px-8 lg:py-5 xl:gap-7 xl:px-10">
         <Link
           href="/"
-          className="flex min-h-[44px] items-center whitespace-nowrap font-[Arial,sans-serif] text-[40px] font-bold leading-[0.9] tracking-[-4px] no-underline max-[359px]:text-[34px] max-[359px]:tracking-[-3px] lg:text-[48px] lg:tracking-[-5px]"
+          className="flex min-h-[44px] items-center whitespace-nowrap font-[Arial,sans-serif] text-[40px] font-bold leading-[0.9] tracking-[-4px] no-underline max-[359px]:text-[34px] max-[359px]:tracking-[-3px] snug:!text-[28px] narrow:min-h-0 lg:text-[48px] lg:tracking-[-5px]"
           aria-label="A-OK home"
         >
           A–OK
@@ -99,11 +100,11 @@ export default function Navbar() {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 lg:ml-0">
+        <div className="ml-auto flex items-center gap-2 snug:gap-1 narrow:w-full narrow:justify-between lg:ml-0">
           <CartButton />
           <button
             type="button"
-            className="min-h-[44px] whitespace-nowrap px-2 text-sm font-semibold lg:hidden"
+            className="min-h-[44px] whitespace-nowrap px-2 text-sm font-semibold narrow:px-0 lg:hidden"
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
             data-early-tap="open"
@@ -118,8 +119,9 @@ export default function Navbar() {
         <nav
           id="mobile-nav"
           aria-label="Mobile navigation"
-          // Drops over the page (instead of pushing it down) so nothing below moves.
-          className="absolute inset-x-0 top-full border-y-2 border-dark bg-club-paper px-4 py-3 shadow-[0_6px_0_#22221E] lg:hidden"
+          // Drops over the page (instead of pushing it down) so nothing below moves. Never taller than the screen
+          // below the header (100% is the header's height), so with large text its last links can be scrolled to.
+          className="absolute inset-x-0 top-full max-h-[calc(100dvh-100%)] overflow-y-auto border-y-2 border-dark bg-club-paper px-4 py-3 shadow-[0_6px_0_#22221E] lg:hidden"
         >
           <CurrentEntry>
             {(current) =>

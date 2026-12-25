@@ -174,14 +174,14 @@ export default function FreeShippingPick({
   };
 
   return (
-    <div className="mb-3 flex items-start gap-3 border-2 border-dark bg-club-paper p-2 text-sm">
+    <div className="mb-3 flex narrow:flex-wrap items-start gap-3 border-2 border-dark bg-club-paper p-2 text-sm">
       <div className="w-12 flex-shrink-0">
         <div className="relative h-12 w-12 overflow-hidden border-2 border-dark bg-club-yellow">
           {image && <Image src={image.url} alt="" fill className="object-cover" sizes="48px" />}
         </div>
         {image && <DrawnMockupBadge photo={{ url: image.url, altText: image.alt }} placement="below" />}
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 narrow:basis-full">
         {pick.matched && <p className="micro text-[10px] text-primary">{describeReason(pick.reason)}</p>}
         <p>
           Add the{' '}
@@ -192,7 +192,7 @@ export default function FreeShippingPick({
           {left === 0 ? ' and this order ships free.' : ` and you are ${formatCents(left)} from free shipping.`}
           {sets?.partner && ` ${setOfferLine(sets.partner)}`}
         </p>
-        <div className="mt-1.5 flex items-center gap-2">
+        <div className="mt-1.5 flex narrow:flex-wrap items-center gap-2">
           {needsSize && (
             <label className="font-mono text-[11px] uppercase">
               <span className="sr-only">Size for the {pick.title}</span>

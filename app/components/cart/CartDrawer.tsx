@@ -351,12 +351,12 @@ export default function CartDrawer() {
     {added && !isOpen && (
       <div
         style={{ top: top + 8 }}
-        className="fixed inset-x-3 z-[36] flex items-center gap-3 border-2 border-dark bg-club-slip px-3 py-2 shadow-hard-sm sm:left-auto sm:right-4 sm:w-[380px]"
+        className="fixed inset-x-3 z-[36] flex narrow:flex-wrap items-center gap-3 narrow:gap-1 border-2 border-dark bg-club-slip px-3 py-2 narrow:py-1 shadow-hard-sm sm:left-auto sm:right-4 sm:w-[380px]"
       >
-        <p role="status" className="min-w-0 flex-1 truncate text-sm">
+        <p role="status" className="min-w-0 flex-1 truncate text-sm narrow:basis-full">
           <span className="font-semibold">Added{added.options ? ` ${added.options}` : ''}:</span> {added.title}
         </p>
-        <button onClick={openCart} className="btn btn-primary min-h-[44px] shrink-0 px-3 text-sm">
+        <button onClick={openCart} className="btn btn-primary min-h-[44px] shrink-0 px-3 text-sm narrow:flex-1 narrow:px-1">
           View cart ({itemCount})
         </button>
         <button
@@ -399,9 +399,10 @@ export default function CartDrawer() {
         tabIndex={-1}
         // One scrolling panel, with Checkout pinned at its foot: on a phone, a small scroll box inside a
         // tall fixed footer cut lines and picks off. What takes the focus stops above that foot (about 290px), not
-        // under it, with room for "Pick a size first." below a size box. On a phone held sideways (shallow) only the
-        // Checkout button and one line above it are pinned, about 80px.
-        className={`absolute bottom-0 right-0 top-0 flex w-full flex-col overflow-y-auto overscroll-contain scroll-pb-[330px] shallow:scroll-pb-[120px] border-l-2 border-dark bg-club-slip px-5 pt-5 shadow-[-10px_0_0_#22221E] outline-none transition-transform duration-300 motion-reduce:transition-none max-w-md sm:w-[420px] sm:px-6 sm:pt-6 shallow:!pt-2 ${
+        // under it, with room for "Pick a size first." below a size box. On a low screen (shallow: a phone held sideways, or
+        // one with large text) only the Checkout button and one line above it are pinned, about 80px, and up to half
+        // the cart in the largest text (narrow).
+        className={`absolute bottom-0 right-0 top-0 flex w-full flex-col overflow-y-auto overscroll-contain scroll-pb-[330px] shallow:scroll-pb-[120px] narrow:scroll-pb-[50%] border-l-2 border-dark bg-club-slip px-5 pt-5 shadow-[-10px_0_0_#22221E] outline-none transition-transform duration-300 motion-reduce:transition-none max-w-md sm:w-[420px] sm:px-6 sm:pt-6 shallow:!pt-2 ${
           isOpen ? 'translate-x-0 ease-out' : 'translate-x-[calc(100%+12px)] ease-in'
         }`}
       >
@@ -454,7 +455,7 @@ export default function CartDrawer() {
           <>
             <div className="flex-1 py-2 shallow:pt-0">
               {cart.map((item) => (
-                <div key={item.id} className="flex border-b border-dashed border-dark py-3 text-sm">
+                <div key={item.id} className="flex narrow:flex-wrap border-b border-dashed border-dark py-3 text-sm">
                   <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden border-2 border-dark bg-club-yellow">
                     <Image
                       src={item.image || '/product-placeholder.jpg'}
@@ -464,9 +465,9 @@ export default function CartDrawer() {
                       sizes="(max-width: 768px) 12vw, 10vw"
                     />
                   </div>
-                  <div className="ml-3 flex min-w-0 flex-1 flex-col">
+                  <div className="ml-3 flex min-w-0 flex-1 flex-col narrow:ml-0 narrow:mt-2 narrow:basis-full">
                     <div className="flex justify-between gap-2 text-sm font-semibold">
-                      <h3 className="truncate text-sm font-semibold">{item.title}</h3>
+                      <h3 className="truncate text-sm font-semibold narrow:whitespace-normal">{item.title}</h3>
                       {/* The line's total; from 2 on, the single price under it. */}
                       <p className="shrink-0 text-right font-mono text-sm">
                         {linePriceText(item.price, item.quantity).total}
@@ -502,7 +503,7 @@ export default function CartDrawer() {
                     {item.image === MONTHLY_DEAL.images[0] && cartLineHandle(item) === MONTHLY_DEAL_HANDLE && item.color !== MONTHLY_DEAL.photoColor && (
                       <p className="mt-0.5 text-[11px] text-dark-light">Shown in {MONTHLY_DEAL.photoColor}.</p>
                     )}
-                    <div className="mt-2 flex items-center justify-between">
+                    <div className="mt-2 flex flex-wrap items-center justify-between">
                       <div className="flex items-center border-2 border-dark bg-club-paper font-mono">
                         <button
                           onClick={() => updateQuantity(item.id, item.quantity - 1)}
@@ -626,7 +627,7 @@ export default function CartDrawer() {
                 )}
               </div>
             </div>
-            {/* On a phone held sideways (shallow) this foot would cover the whole cart, items and all. There its box goes
+            {/* On a low screen (shallow) this foot would cover the whole cart, items and all. There its box goes
                 (contents), and of what it holds only the Checkout button stays pinned, with the total on it and the return
                 rule in short above it. */}
             <div className="sticky bottom-0 shallow:contents -mx-5 border-t-2 border-dashed border-dark bg-club-slip px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
@@ -657,7 +658,7 @@ export default function CartDrawer() {
                       {downloadsOnly ? 'None' : totals.shippingCents === 0 ? 'Free' : formatCents(totals.shippingCents)}
                     </dd>
                   </div>
-                  <div className="mt-1 flex justify-between text-lg font-bold">
+                  <div className="mt-1 flex narrow:flex-wrap justify-between text-lg font-bold">
                     <dt>TOTAL</dt>
                     <dd className="font-mono">{total}</dd>
                   </div>
@@ -674,7 +675,7 @@ export default function CartDrawer() {
                 </p>
               )}
               <div className="mt-3 shallow:sticky shallow:bottom-0 shallow:border-t-2 shallow:border-dashed shallow:border-dark shallow:bg-club-slip shallow:pb-2 shallow:pt-1">
-                {/* Sideways the return rule above scrolls out of view, so its short form stays with the button. A screen
+                {/* There the return rule above scrolls out of view, so its short form stays with the button. A screen
                     reader has just read the full one. */}
                 {!downloadsOnly && (
                   <p aria-hidden="true" className="hidden text-xs shallow:mb-1 shallow:block">
@@ -689,7 +690,7 @@ export default function CartDrawer() {
                 <button
                   onClick={handleCheckout}
                   aria-disabled={checkingOut}
-                  className="btn btn-primary min-h-[52px] shallow:min-h-[44px] w-full justify-between aria-disabled:cursor-wait aria-disabled:opacity-60"
+                  className="btn btn-primary min-h-[52px] shallow:min-h-[44px] narrow:px-2 narrow:py-1 w-full justify-between aria-disabled:cursor-wait aria-disabled:opacity-60"
                 >
                   <span>
                     {checkingOut ? 'Opening checkout…' : 'Checkout'}

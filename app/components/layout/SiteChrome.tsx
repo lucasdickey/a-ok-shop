@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 import { forgetPastReturn } from "@/app/lib/product-choice";
+import { markLetterRoom } from "@/app/lib/letter-room";
 
 /** Routes that render their own full-bleed layout, without the site header and footer. */
 const CHROME_FREE_ROUTES = ["/concepts"];
@@ -16,6 +17,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
   const hasNavigated = useRef(false);
   if (pathname !== firstPath.current) hasNavigated.current = true;
   useEffect(forgetPastReturn, [pathname]);
+  useEffect(markLetterRoom, []);
   const isChromeFree = CHROME_FREE_ROUTES.some(
     (route) => pathname === route || pathname.startsWith(`${route}/`)
   );
@@ -27,7 +29,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
   // Club Receipt: every page is a paper sheet laid on the blue background,
   // with wider blue margins at the sides than the top as the screen grows.
   return (
-    <div className="px-3 pb-6 pt-2.5 sm:px-6 sm:pb-10 sm:pt-4 md:px-8 lg:px-10 xl:px-16 2xl:px-20">
+    <div className="px-3 pb-6 pt-2.5 narrow:px-1.5 sm:px-6 sm:pb-10 sm:pt-4 md:px-8 lg:px-10 xl:px-16 2xl:px-20">
       {/* Hidden in print: Chromium otherwise prints it over the page (seen on the gift note). */}
       <a
         href="#main"

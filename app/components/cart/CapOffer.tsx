@@ -125,20 +125,20 @@ export default function CapOffer({
   };
 
   return (
-    <div className="mb-3 flex items-center gap-3 border-2 border-dark bg-club-paper p-2 text-sm">
+    <div className="mb-3 flex narrow:flex-wrap items-center gap-3 border-2 border-dark bg-club-paper p-2 text-sm">
       <div className="w-12 flex-shrink-0">
         <div className="relative h-12 w-12 overflow-hidden border-2 border-dark bg-club-yellow">
           <Image src={variant.image} alt="" fill className="object-cover" sizes="48px" />
         </div>
         <DrawnMockupBadge photo={{ url: variant.image, altText: variant.imageAlt }} placement="below" />
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 narrow:basis-full">
         <p>
           Add the {cap.title} (<span className="font-mono">{price}</span>) and this order ships free
           {isUsOnly(cap.handle, variant.color) && `, to ${usOnlyPlace()}`}.
           {makesASet && ` With your tee it's a set: ${SET_PERCENT_OFF}% off both.`}
         </p>
-        <div className="mt-1.5 flex items-center gap-2">
+        <div className="mt-1.5 flex narrow:flex-wrap items-center gap-2">
           {cap.variants.length > 1 ? (
             <label className="font-mono text-[11px] uppercase">
               <span className="sr-only">Color for the {cap.title}</span>

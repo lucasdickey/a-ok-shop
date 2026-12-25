@@ -185,7 +185,7 @@ export default function MonthlyDealsPage() {
           </div>
 
           {/* Pricing */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 narrow:flex-wrap">
             <span className="text-3xl font-bebas-neue text-[#8B1E24]">
               ${MONTHLY_DEAL.price.toFixed(2)}
             </span>
@@ -215,7 +215,7 @@ export default function MonthlyDealsPage() {
           {/* Color Selection */}
           <div>
             <h3 className="text-lg font-medium mb-3">Color</h3>
-            <div className="flex gap-3">
+            <div className="flex gap-3 flex-wrap">
               {MONTHLY_DEAL.colors.map((color) => (
                 <button
                   key={color}

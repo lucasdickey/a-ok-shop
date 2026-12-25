@@ -13,7 +13,7 @@ export default function CartButton() {
       onClick={isOpen ? closeCart : openCart}
       aria-expanded={isOpen}
       aria-controls="cart-drawer"
-      className="relative flex min-h-[44px] w-[84px] items-center justify-center gap-2 sm:w-[100px] border-2 border-dark bg-club-paper px-3 py-2 text-xs font-semibold shadow-[4px_4px_0_#22221E] transition-[transform,box-shadow] duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_#22221E] motion-reduce:transition-none sm:px-5 sm:text-sm"
+      className="relative flex min-h-[44px] min-w-[84px] items-center justify-center gap-2 sm:min-w-[100px] border-2 border-dark bg-club-paper px-3 py-2 narrow:min-w-0 narrow:px-2 text-xs font-semibold shadow-[4px_4px_0_#22221E] transition-[transform,box-shadow] duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_#22221E] motion-reduce:transition-none sm:px-5 sm:text-sm"
       aria-label={
         isOpen
           ? 'Close cart'

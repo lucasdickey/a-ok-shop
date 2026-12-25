@@ -163,14 +163,14 @@ function GoesWithRow({
   };
 
   return (
-    <li className="mt-3 flex gap-3 border-t border-dashed border-dark pt-3 text-sm first:mt-2 first:border-t-0 first:pt-0">
+    <li className="mt-3 flex narrow:flex-wrap gap-3 border-t border-dashed border-dark pt-3 text-sm first:mt-2 first:border-t-0 first:pt-0">
       <div className="w-14 flex-shrink-0">
         <div className="relative h-14 w-14 overflow-hidden border-2 border-dark bg-club-yellow">
           {image && <Image src={image.url} alt="" fill className="object-cover" sizes="56px" />}
         </div>
         {image && <DrawnMockupBadge photo={{ url: image.url, altText: image.alt }} placement="below" />}
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 narrow:basis-full">
         <p className="micro text-[10px] text-primary">{describeReason(pick.reason)}</p>
         <div className="flex justify-between gap-2">
           <Link
@@ -179,14 +179,14 @@ function GoesWithRow({
               event('opened');
               onOpen();
             }}
-            className="truncate font-semibold underline-offset-4 hover:underline"
+            className="truncate narrow:whitespace-normal font-semibold underline-offset-4 hover:underline"
           >
             {pick.title}
           </Link>
           <span className="shrink-0 font-mono">${pick.price.toFixed(2)}</span>
         </div>
         {/* Closer together on the narrowest phones, so a color name like Yellow stays whole beside the size. */}
-        <div className="mt-2 flex items-center gap-2 max-[359px]:gap-1">
+        <div className="mt-2 flex narrow:flex-wrap items-center gap-2 max-[359px]:gap-1">
           {needsSize && (
             <label className="font-mono text-[11px] uppercase">
               <span className="sr-only">Size for {pick.title}</span>

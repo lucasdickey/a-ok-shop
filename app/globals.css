@@ -11,6 +11,11 @@
     @apply bg-club-blue text-dark antialiased;
     /* Don't leave a single word alone on the last line of a paragraph. */
     text-wrap: pretty;
+    /* In the largest text sizes a long word breaks rather than make the page wider than the phone. */
+    @apply narrow:[overflow-wrap:anywhere];
+  }
+  main .whitespace-nowrap {
+    @apply narrow:!whitespace-normal;
   }
 
   /* Links inside running text look like links: underlined in the shop's red, as on the returns and

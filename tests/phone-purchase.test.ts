@@ -367,9 +367,10 @@ test("the cart scrolls as one panel with Checkout pinned at its foot", () => {
   assert.doesNotMatch(drawer, /flex-1 overflow-y-auto px-1/);
   const footer = drawer.slice(drawer.indexOf('className="sticky bottom-0'));
   assert.ok(footer.indexOf("SUBTOTAL") > 0 && footer.indexOf("handleCheckout") > 0);
-  // Sideways on a phone it would cover the whole cart, items, quantity and Remove. There its box goes and only the
-  // Checkout button is pinned, under one line with the return rule; what takes the focus stops above them.
-  assert.match(read("tailwind.config.js"), /addVariant\("shallow", "@media \(orientation: landscape\) and \(max-height: 480px\)"\)/);
+  // On a low screen, like a phone held sideways, it would cover the whole cart, items, quantity and Remove. There its
+  // box goes and only the Checkout button is pinned, under one line with the return rule; what takes the focus stops
+  // above them.
+  assert.match(read("tailwind.config.js"), /addVariant\("shallow", \["@media \(max-height: 480px\)", /);
   assert.ok(footer.startsWith('className="sticky bottom-0 shallow:contents '));
   assert.match(footer, /<div className="mt-3 shallow:sticky shallow:bottom-0 [^>]*>(?:(?!<\/?div)[\s\S])*<button\s+onClick=\{handleCheckout\}/);
   assert.equal(drawer.split("onClick={handleCheckout}").length, 2, "one Checkout button");

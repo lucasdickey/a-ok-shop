@@ -121,7 +121,7 @@ export default function AddToCartButton({
 
   return (
     <div>
-      <div ref={mainRowRef} className="flex items-center gap-4">
+      <div ref={mainRowRef} className="flex flex-wrap items-center gap-4">
         <div className="flex min-h-[48px] items-center border-2 border-dark bg-club-slip font-mono">
           <button
             onClick={() => setItemQuantity(prev => Math.max(1, prev - 1))}
@@ -148,7 +148,7 @@ export default function AddToCartButton({
           // aria-disabled (not disabled) keeps the button focusable so the reason is reachable.
           aria-disabled={unavailable || undefined}
           aria-describedby={unavailable ? 'add-to-cart-reason' : undefined}
-          className={`btn btn-primary min-h-[52px] flex-1 disabled:cursor-not-allowed disabled:opacity-50 ${
+          className={`btn btn-primary min-h-[52px] flex-1 narrow:basis-full disabled:cursor-not-allowed disabled:opacity-50 ${
             unavailable ? 'cursor-not-allowed opacity-50' : ''
           }`}
         >
@@ -166,9 +166,11 @@ export default function AddToCartButton({
 
       {showPinnedBar && (
         <div
+          // Closer together on a slightly enlarged page, so the price stays whole. Gone where there is no room for it,
+          // and in a low computer window, where it covered what the keyboard was on.
           role="region"
           aria-label="Quick add to cart"
-          className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t-2 border-dark bg-club-yellow px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_0_#22221E] md:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 snug:gap-2 snug:px-3 narrow:hidden shallow:[@media(pointer:fine)]:hidden border-t-2 border-dark bg-club-yellow px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_0_#22221E] md:hidden"
         >
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-bold leading-tight">{barLabel?.name ?? product.title}</p>
@@ -201,7 +203,7 @@ export default function AddToCartButton({
           <button
             onClick={handlePinnedAdd}
             disabled={isAdding}
-            className={`btn btn-primary min-h-[48px] shrink-0 px-4 disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={`btn btn-primary min-h-[48px] shrink-0 px-4 snug:px-3 disabled:cursor-not-allowed disabled:opacity-50 ${
               unavailable ? 'opacity-50' : ''
             }`}
           >
