@@ -6,6 +6,7 @@ import { expressDeliveryTime, thankYouDeliverySteps, type DeliveryCountry } from
 import { fetchOrderDelivery, type OrderDownloadLink } from "@/app/lib/order-ships-to";
 import { SHIPPED_EMAIL_STEP, firstOpening, receiptEmailStep, receiptMoney, type OrderReceipt } from "@/app/lib/order-receipt";
 import { DOWNLOAD_HELP_EMAIL, SHIPPING_COUNTRIES } from "@/app/lib/shipping";
+import { ORDER_LOADING_SPOKEN, orderSpoken, type OrderLookup } from "@/app/lib/order-spoken";
 import { SITE_CONTACT_EMAIL } from "@/app/lib/site-jsonld";
 import { forgetLastingSourceTag } from "@/app/lib/source-tag";
 import { useSearchParams } from "next/navigation";
@@ -118,16 +119,17 @@ function Downloads({ downloads, orderId }: { downloads: readonly OrderDownloadLi
   );
 }
 
+/** The spinner, for the eye only: the page's spoken line says that the order is loading. */
 function Processing({ label }: { label: string }) {
   return (
-    <div className="space-y-4 py-16 text-center" role="status">
+    <div className="space-y-4 py-16 text-center" aria-hidden="true">
       <div className="mx-auto h-14 w-14 animate-spin rounded-full border-4 border-dark border-t-transparent motion-reduce:animate-none" />
       <p className="micro">{label}</p>
     </div>
   );
 }
 
-function CheckoutSuccessContent() {
+function CheckoutSuccessContent({ speak }: { speak: (words: string) => void }) {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id");
   const { clearCart } = useCart();
@@ -137,8 +139,9 @@ function CheckoutSuccessContent() {
   const [downloads, setDownloads] = useState<OrderDownloadLink[]>([]);
   const [downloadsOnly, setDownloadsOnly] = useState(false);
   const [receipt, setReceipt] = useState<OrderReceipt | null>(null);
+  const [lookup, setLookup] = useState<OrderLookup>("waiting");
   // True when the order lookup gave no answer: a download's button can't be shown, so the page says what to do.
-  const [lookupFailed, setLookupFailed] = useState(false);
+  const lookupFailed = lookup === "failed";
 
   useEffect(() => {
     if (!sessionId) {
@@ -159,9 +162,10 @@ function CheckoutSuccessContent() {
     const countries = fetchOrderDelivery(sessionId).then((found) => {
       if (cancelled) return;
       if (!found) {
-        setLookupFailed(true);
+        setLookup("failed");
         return;
       }
+      setLookup("found");
       if (found.shipsTo) setShipsTo(found.shipsTo);
       if (found.placingDays !== null) setPlacingDays(found.placingDays);
       setDownloads(found.downloads);
@@ -175,6 +179,9 @@ function CheckoutSuccessContent() {
       cancelled = true;
     };
   }, [sessionId, clearCart]);
+
+  const spoken = orderSpoken(Boolean(sessionId), loading, lookup);
+  useEffect(() => speak(spoken), [speak, spoken]);
 
   if (!sessionId) {
     return (
@@ -296,9 +303,14 @@ function CheckoutSuccessContent() {
 }
 
 export default function CheckoutSuccessPage() {
+  const [spoken, setSpoken] = useState(ORDER_LOADING_SPOKEN);
   return (
-    <Suspense fallback={<Processing label="Loading..." />}>
-      <CheckoutSuccessContent />
-    </Suspense>
+    <>
+      {/* Outside Suspense, so it is on the page from the start: only a change to a line already there is spoken. */}
+      <p role="status" className="sr-only">{spoken}</p>
+      <Suspense fallback={<Processing label="Loading..." />}>
+        <CheckoutSuccessContent speak={setSpoken} />
+      </Suspense>
+    </>
   );
 }
