@@ -28,7 +28,7 @@ import { OPENING_PAUSE_MS } from "@/app/lib/cart-open";
  *
  * A choice saved from an earlier visit is not brought back under an early pick or add: the shopper hasn't seen it on
  * this page (window.earlyChoice, asked in app/lib/product-choice.ts as the page starts to work). If there is none, the
- * choice does come back, and from that moment the script holds nothing more: an add tapped before the choice is
+ * choice does come back, and from that moment the script holds no pick or add: an add tapped before the choice is
  * drawn would otherwise go in with it, unseen, while React still adds what the page shows.
  *
  * An add or open tap is forgotten after EARLY_TAP_LIMIT_MS, or when the shopper has moved on: they pressed a
@@ -52,7 +52,7 @@ declare global {
     playEarlyTaps?: () => boolean;
     /**
      * Whether the shopper picked a size or colour, or tapped Add, before the page worked, and it is still to be
-     * carried out. If not, taps go straight to the page from now on.
+     * carried out. If not, picks and adds go straight to the page from now on.
      */
     earlyChoice?: () => boolean;
   }
@@ -124,15 +124,15 @@ export const EARLY_TAPS_SCRIPT = `(function () {
   }
   function onClick(event) {
     if (playing) return;
-    var button = over ? null : marked(event);
-    if (!button) {
+    var button = marked(event);
+    var kind = button && button.getAttribute("data-early-tap");
+    if (!button || (over && kind !== "open")) {
       if (event.target.closest && event.target.closest("a,button,input,textarea,summary")) forgetPresses();
       return;
     }
     if (button.tagName === "SELECT") cancelAdd(button);
     if (button.tagName !== "BUTTON") return;
     event.stopImmediatePropagation();
-    var kind = button.getAttribute("data-early-tap");
     if (kind === "pick") {
       cancelAdd(button);
       return pick({ control: button, dimmed: dim(button) });

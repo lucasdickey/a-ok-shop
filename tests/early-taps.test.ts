@@ -354,7 +354,7 @@ test("an early pick or add keeps a choice saved earlier from being brought back"
   assert.ok(hook.includes("if (!window.earlyChoice?.()) open("));
 });
 
-test("once a saved choice may come back, taps go straight to the page, which adds what it shows", () => {
+test("once a saved choice may come back, picks and adds go straight to the page, which adds what it shows", () => {
   const { page, size, add, menu } = productPage();
   menu.click();
   assert.equal(page.earlyChoice(), false);
@@ -363,6 +363,22 @@ test("once a saved choice may come back, taps go straight to the page, which add
   assert.deepEqual(page.reached, ["click Add", "change Size L"]);
   while (page.step());
   assert.equal(page.reached.length, 2); // Nor is the menu opened over it.
+});
+
+test("a finger on the cart or menu button just as the page takes over still opens it, once", () => {
+  for (const name of ["menu", "cart"] as const) {
+    const opened = productPage();
+    const { page } = opened;
+    const button = opened[name];
+    button.click();
+    assert.equal(page.earlyChoice(), false);
+    assert.equal(page.send("click", button).stopped, true);
+    page.works();
+    page.draw();
+    page.wait(270);
+    page.send("click", button);
+    assert.deepEqual(page.reached, [`click ${button.name}`]);
+  }
 });
 
 test("Add tapped again after React has redrawn a card's boxes keeps the picks made before", () => {
