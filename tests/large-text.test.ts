@@ -87,5 +87,13 @@ test("rows that ran off the screen may wrap, and the bar at the bottom goes wher
   const add = readFileSync("app/components/product/AddToCartButton.tsx", "utf8");
   assert.match(add, /ref=\{mainRowRef\} className="flex flex-wrap /);
   assert.match(add, /className="fixed inset-x-0 bottom-0 [^"]*\bnarrow:hidden\b/);
-  assert.match(readFileSync("app/components/layout/Navbar.tsx", "utf8"), /<div className="flex flex-wrap items-center /);
+});
+
+test("the header stays on one row on laptops and sideways phones until text is very large", () => {
+  // A row that may wrap does so before its words do: at 125% a laptop's header broke in two, and on a phone held
+  // sideways it left the cart no room for the shirt. An upright phone needs it at once: on a weak signal Menu was
+  // off the screen for as long as the page's code took.
+  assert.match(readFileSync("app/components/layout/Navbar.tsx", "utf8"), /<div className="flex narrow:flex-wrap max-\[479px\]:flex-wrap items-center /);
+  // Nor may the Cart button grow there, which sent it or Menu off the screen's edge.
+  assert.match(readFileSync("app/components/cart/CartButton.tsx", "utf8"), / sm:w-\[100px\] /);
 });
