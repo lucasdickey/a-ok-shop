@@ -10,41 +10,37 @@ import { OPENING_PAUSE_MS } from "@/app/lib/cart-open";
  * tap is carried out by one of the two and never by both. Once the page works, app/components/EarlyTaps.tsx
  * calls window.playEarlyTaps() until it returns false; from then on the script lets every tap through.
  *
+ * AN ADD GOES IN ONLY AS THE SHOPPER SAW IT, for the shop takes no returns. The Add button says in data-early-color and
+ * data-early-size what React would add, from the same values its own press uses. The script notes the colour and size
+ * on the screen at each tap on it, when React starts, and once React has drawn the early picks. All of those must be
+ * what the button says by then; else the add is dropped, and a first tap a moment later is ignored too. No cause needs
+ * a rule of its own: a size box that Chrome refilled after Back without a word to React, a choice saved from an earlier
+ * visit, a size in the address that the first colour isn't sold in, or a colour button tapped before the page could
+ * show that colour. A lost tap costs one more tap.
+ *
  * It keeps taps only on controls that carry data-early-tap, so it can never press Checkout, a buy button or the
  * game. Don't mark anything that leads to payment (tests/early-taps.test.ts). The marks:
- * - "pick": a size or colour, also by a photo that chooses its colour. The last pick on each select, and the last
- *   colour, is carried out first, however long ago it was: a select still shows it, and an add without it would put
- *   the wrong shirt in the cart.
+ * - "size", "color": a box, or a button with its colour as its value, like a photo that chooses one. The last pick on
+ *   each box, and the last colour button, is carried out first, however long ago it was.
  * - "add": an Add button. Once for each button (the gift guide has many), however often it was tapped. A pick made
- *   after it, or a size box opened, cancels it: nobody can tell whether the shopper wanted the first shirt, the
- *   second or both, and the shop takes no returns. A tap on Add after that counts again.
+ *   after it, or a box opened, cancels it: nobody can tell whether the shopper wanted the first shirt, the second or
+ *   both. A tap on Add after that counts again.
  * - "open": the cart and menu buttons. Only the last one tapped, only if it is still shut, and not after an add,
  *   which opens the cart itself.
- * Mark a control that changes what an add would add, or the add goes in without it.
+ * data-early-card goes on a card with its own boxes and Add, one of many on a page.
  *
- * data-early-card goes on a card with its own boxes and Add, one of many on a page. A pick there cancels only that
- * card's add. And both its boxes count as picked once one is, or its Add is tapped: after Back the browser may have
- * put an earlier colour in its box without a word to React, which would then add the colour it started with.
- *
- * A choice saved from an earlier visit is not brought back under an early pick or add: the shopper hasn't seen it on
- * this page (window.earlyChoice, asked in app/lib/product-choice.ts as the page starts to work). If there is none, the
- * choice does come back, and from that moment the script holds no pick or add: an add tapped before the choice is
- * drawn would otherwise go in with it, unseen, while React still adds what the page shows.
- *
- * After Back, Chrome may also refill the product page's size box, while React starts with the size the address names
- * (?size=M). It does so once the page has arrived whole, even over a size just picked. So an add there goes nowhere
- * unless the box shows what React will hold: the size last picked here or, without one, the size the server sent. An
- * add kept before such a refill, also on a card, is forgotten as React takes over. Unlike a card's boxes, this box
- * doesn't count as picked, as the browser brings back only the size, not the colour chosen with it.
+ * A choice saved from an earlier visit is not brought back over an early pick (window.earlyChoice, asked in
+ * app/lib/product-choice.ts as the page starts to work).
  *
  * An add or open tap is forgotten after EARLY_TAP_LIMIT_MS, or when the shopper has moved on: they pressed a
  * link or another button, or left for another tab or app. Ten seconds is about as long as people keep their
  * mind on a page that doesn't answer; a cart that opens later than that would come out of nowhere. It also
  * covers the longest wait measured at one bar of signal (4.3 seconds) twice over.
  *
- * A finger may still be tapping when a kept tap is carried out. A cart opened by an add ignores that by itself
- * (isStrayPress in app/lib/cart-open.ts). A second tap on the cart or menu button would shut what the first has just
- * opened, so that one button ignores taps for as long, from when the page is next drawn. Keys still work.
+ * A finger may still be on its way when a kept tap is carried out or dropped. A second tap on the cart or menu button
+ * would shut what the first has just opened, and one on an Add would add what the page has only just changed to.
+ * So that one button ignores taps and keys for as long as a cart that has just opened ignores taps
+ * (isStrayPress in app/lib/cart-open.ts), from when the page is next drawn.
  *
  * A kept button dims after a quarter of a second, so on a fast connection nothing flickers, and only as long as
  * its tap may still be carried out. The browser's own animation does it: the page React takes over is unchanged.
@@ -54,12 +50,12 @@ export const EARLY_TAP_LIMIT_MS = 10_000;
 
 declare global {
   interface Window {
-    /** Carries out what was kept, one step at a time. True while there may be more. */
-    playEarlyTaps?: () => boolean;
     /**
-     * Whether the shopper picked a size or colour, or tapped Add, before the page worked, and it is still to be
-     * carried out. If not, picks and adds go straight to the page from now on.
+     * Carries out what was kept, one step at a time: the picks, also in step 0, as React's first effects run; then,
+     * in a step with none left, the rest. True while there may be more.
      */
+    playEarlyTaps?: (step: number) => boolean;
+    /** Whether the shopper picked a size or colour before the page worked, still to be carried out. */
     earlyChoice?: () => boolean;
   }
 }
@@ -68,10 +64,8 @@ export const EARLY_TAPS_SCRIPT = `(function () {
   var limit = ${EARLY_TAP_LIMIT_MS};
   var picks = [];
   var presses = [];
-  var known = [];
+  var start = [];
   var playing = false;
-  var asked = false;
-  var over = false;
   function marked(event) {
     var target = event.target;
     return target && target.closest ? target.closest("[data-early-tap]") : null;
@@ -84,7 +78,7 @@ export const EARLY_TAPS_SCRIPT = `(function () {
     );
   }
   function light(tap) {
-    if (tap && tap.dimmed) tap.dimmed.cancel();
+    if (tap.dimmed) tap.dimmed.cancel();
   }
   function forgetPresses(except) {
     presses = presses.filter(function (tap) {
@@ -96,76 +90,63 @@ export const EARLY_TAPS_SCRIPT = `(function () {
   function isAdd(tap) {
     return tap.kind === "add";
   }
-  function pick(tap) {
-    picks = picks.filter(function (other) {
-      var replaced = tap.value === undefined ? other.value === undefined : other.control === tap.control;
-      if (replaced) light(other);
-      return !replaced;
-    });
-    picks.push(tap);
-    if (tap.value !== undefined) known.unshift(tap);
+  function isBox(control) {
+    return control.tagName === "SELECT";
   }
   function card(control) {
     return control.closest("[data-early-card]");
   }
-  function pickBoxes(root) {
-    if (!root) return;
-    [].forEach.call(root.querySelectorAll("select[data-early-tap]"), function (select) {
-      var kept = asked && picks.some(function (tap) {
-        return tap.control === select;
-      });
-      if (select.value && !kept) pick({ control: select, value: select.value });
-    });
+  function says(add, what) {
+    return add.getAttribute("data-early-" + what) || "";
   }
-  function refilled(root) {
-    return [].some.call(root.querySelectorAll("select[data-early-tap]"), function (select) {
-      var option = select.options[select.selectedIndex];
-      var last = known.filter(function (tap) {
-        return tap.control === select;
-      })[0];
-      return option && (last ? option.value !== last.value : !option.defaultSelected);
-    });
+  function adds(add) {
+    return says(add, "color") + "/" + says(add, "size");
+  }
+  function shown(add) {
+    var root = card(add) || document;
+    var size = root.querySelector("select[data-early-tap=size]");
+    var color = root.querySelector("select[data-early-tap=color]");
+    return (color ? color.value : says(add, "color")) + "/" + (size ? size.value : "");
   }
   function cancelAdd(control) {
     forgetPresses(function (tap) {
       return isAdd(tap) && card(tap.control) !== card(control);
     });
   }
+  function pick(control) {
+    cancelAdd(control);
+    picks = picks.filter(function (other) {
+      var replaced = other.control === control || (!isBox(control) && !isBox(other.control));
+      if (replaced) light(other);
+      return !replaced;
+    });
+    picks.push({ control: control, value: control.value, dimmed: isBox(control) ? null : dim(control) });
+  }
   function onChange(event) {
-    if (over) return forgetPresses();
-    var select = marked(event);
-    if (playing || !select || select.tagName !== "SELECT") return;
+    var box = marked(event);
+    if (playing || !box) return;
     event.stopImmediatePropagation();
-    cancelAdd(select);
-    pick({ control: select, value: select.value });
-    pickBoxes(card(select));
+    pick(box);
   }
   function onClick(event) {
     if (playing) return;
     var button = marked(event);
-    var kind = button && button.getAttribute("data-early-tap");
-    if (kind === "add" && !card(button) && refilled(document)) {
-      event.stopImmediatePropagation();
-      if (!asked) forgetPresses();
-      return;
-    }
-    if (!button || (over && kind !== "open")) {
+    if (!button) {
       if (event.target.closest && event.target.closest("a,button,input,textarea,summary")) forgetPresses();
       return;
     }
-    if (button.tagName === "SELECT") cancelAdd(button);
-    if (button.tagName !== "BUTTON") return;
+    if (isBox(button)) return cancelAdd(button);
     event.stopImmediatePropagation();
-    if (kind === "pick") {
-      cancelAdd(button);
-      return pick({ control: button, dimmed: dim(button) });
-    }
+    var kind = button.getAttribute("data-early-tap");
+    if (kind === "color") return pick(button);
     if (kind === "open" && addWaits()) return;
-    if (kind === "add") pickBoxes(card(button));
+    var tap = { control: button, kind: kind, at: Date.now(), dimmed: dim(button) };
+    if (isAdd(tap)) tap.saw = shown(button);
     forgetPresses(function (other) {
-      return kind === "add" && isAdd(other) && other.control !== button;
+      if (other.control === button && other.saw !== tap.saw) tap.saw = null;
+      return isAdd(tap) && isAdd(other) && other.control !== button;
     });
-    presses.push({ control: button, kind: kind, at: Date.now(), dimmed: dim(button) });
+    presses.push(tap);
   }
   function onHide() {
     if (document.visibilityState === "hidden") forgetPresses();
@@ -177,46 +158,54 @@ export const EARLY_TAPS_SCRIPT = `(function () {
     });
     self.addEventListener("click", function ignore(event) {
       if (event.timeStamp >= until) return self.removeEventListener("click", ignore, true);
-      if (event.detail && button.contains(event.target)) event.stopImmediatePropagation();
+      if (button.contains(event.target)) event.stopImmediatePropagation();
     }, true);
   }
   function stillWanted(tap) {
     var open = tap.kind === "open" && tap.control.getAttribute("aria-expanded") === "true";
-    return !open && Date.now() - tap.at <= limit;
+    return !open && tap.control.isConnected && Date.now() - tap.at <= limit;
   }
   function addWaits() {
     return presses.filter(stillWanted).some(isAdd);
   }
-  function play(tap) {
+  function playPick(tap) {
     var control = tap.control;
     light(tap);
     if (!control.isConnected) return;
-    if (tap.value === undefined) return control.click();
-    var shown = control.value;
+    if (!isBox(control)) return control.click();
+    var before = control.value;
     control.value = tap.value;
     if (control.value === tap.value) control.dispatchEvent(new Event("change", { bubbles: true }));
-    else control.value = shown;
+    else control.value = before;
+  }
+  function changed(add) {
+    return start.some(function (one) {
+      return one.add === add && one.saw !== adds(add);
+    });
+  }
+  function playPress(tap) {
+    var button = tap.control;
+    if (!isAdd(tap) || (!changed(button) && tap.saw === adds(button) && tap.saw === shown(button))) button.click();
+    rest(button);
   }
   self.addEventListener("change", onChange, true);
   self.addEventListener("click", onClick, true);
   document.addEventListener("visibilitychange", onHide);
   self.earlyChoice = function () {
-    if (!asked) {
-      forgetPresses(function (tap) {
-        return !isAdd(tap) || !refilled(card(tap.control) || document);
+    return picks.length > 0;
+  };
+  self.playEarlyTaps = function (step) {
+    if (!step) {
+      start = [].map.call(document.querySelectorAll("[data-early-tap=add]"), function (add) {
+        return { add: add, saw: shown(add) };
       });
     }
-    asked = true;
-    if (!picks.length && !addWaits()) over = true;
-    return !over;
-  };
-  self.playEarlyTaps = function () {
     var now = picks;
     picks = [];
     playing = true;
-    now.forEach(play);
+    now.forEach(playPick);
     playing = false;
-    if (now.length) return true;
+    if (now.length || !step) return true;
     self.removeEventListener("change", onChange, true);
     self.removeEventListener("click", onClick, true);
     document.removeEventListener("visibilitychange", onHide);
@@ -225,8 +214,10 @@ export const EARLY_TAPS_SCRIPT = `(function () {
     };
     var last = presses.filter(stillWanted);
     forgetPresses();
-    last.forEach(play);
-    if (last.length && !isAdd(last[0])) rest(last[0].control);
+    last.forEach(playPress);
+    start.forEach(function (one) {
+      if (changed(one.add)) rest(one.add);
+    });
     return false;
   };
 })();`;
