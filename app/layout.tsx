@@ -19,6 +19,7 @@ import SourceTagInit from "./components/analytics/SourceTagInit";
 import { KEEP_SERVER_PAGE_SCRIPT } from "./lib/keep-server-page";
 import { REDRAW_AFTER_BACK_SCRIPT } from "./lib/redraw-after-back";
 import { EARLY_TAPS_SCRIPT } from "./lib/early-taps";
+import { LETTER_ROOM_SCRIPT } from "./lib/letter-room";
 import { NEWS_FEED_PATH, NEWS_FEED_TITLE } from "./lib/news-feed";
 
 const spaceGrotesk = Space_Grotesk({ 
@@ -74,7 +75,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    // The script below may mark <html> before React sees it. This quiets only that: what is inside is still compared.
+    <html lang="en" suppressHydrationWarning>
       <head>
         {/* If a script file fails to load, the page the server sent stays on screen instead of the
             error screen, for Google and shoppers alike (app/lib/keep-server-page.ts). */}
@@ -95,6 +97,8 @@ export default function RootLayout({
         <link rel="alternate" type="application/rss+xml" title={NEWS_FEED_TITLE} href={`${SITE_URL}${NEWS_FEED_PATH}`} />
       </head>
       <body className={`${spaceGrotesk.className} ${spaceGrotesk.variable} ${barlowCondensed.variable}`}>
+        {/* First of all, as it measures the letters before anything shows (app/lib/letter-room.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: LETTER_ROOM_SCRIPT }} />
         {/* Which products go in a set (app/lib/sets.ts), worked out from the catalog here for the cart. */}
         {/* Whether gift cards are on sale (SELL_GIFT_CARDS, read here on the server), for the Christmas notices. */}
         <GiftCardsOnProvider on={giftCardsOn()}>

@@ -6,43 +6,49 @@
  * points, no media query notices, and the cart's pinned foot grew taller than the cart. A larger letter size chosen
  * in a browser's settings does much the same.
  *
- * So the letters are measured once, as the page starts to work, and <html data-room> says what they leave: "short",
- * "snug" and "narrow", as many as fit, or nothing. Tailwind's shallow:, snug: and narrow: (tailwind.config.js) read it
- * beside their media query, which draws the line at the same sizes; only shallow: starts a little sooner by page zoom,
- * which leaves the cart less room than larger letters do. At the usual letter size nothing is marked.
+ * So the letters are measured once, and <html data-room> says what they leave: "short", "snug" and "narrow", as many
+ * as fit, or nothing. Tailwind's shallow:, snug: and narrow: (tailwind.config.js) read it beside their media query,
+ * which draws the line at the same sizes; only shallow: starts a little sooner by page zoom, which leaves the cart
+ * less room than larger letters do. At the usual letter size nothing is marked.
+ *
+ * It happens in a script at the top of the page's body (app/layout.tsx), before anything shows: marked only once the
+ * page's code was at work, the header changed its height in front of the shopper. The script also marks the page again
+ * when the phone is turned. If React ever has to draw the whole page afresh it clears <html>, so SiteChrome marks it
+ * once more as it starts. Plain ES5, as it runs before any polyfill.
  */
 export const SHORT_BELOW = 481;
 export const SNUG_BELOW = 320;
 export const NARROW_BELOW = 270;
+/** What counts as short when narrow: there the cart's lines stack, so the full cart needs a taller screen. */
+export const NARROW_SHORT_BELOW = 641;
 
-/** How short of room a screen is, once its size is counted in letters `scale` times as large as usual. */
-export function roomLeft(width: number, height: number, scale: number): string {
-  // Phones and browsers round a little; less than 5% is not a choice anybody made.
-  if (scale < 1.05) return "";
-  const w = width / scale;
-  return [height / scale < SHORT_BELOW && "short", w < SNUG_BELOW && "snug", w < NARROW_BELOW && "narrow"].filter(Boolean).join(" ");
+declare global {
+  interface Window {
+    /** Marks <html> with the room there is now. Only there when the letters are enlarged. */
+    markLetterRoom?: () => void;
+  }
 }
 
-/** How many times as large as usual this browser draws letters. */
-function letterScale(): number {
-  const probe = document.createElement("span");
+// Phones and browsers round a little; less than 5% is not a choice anybody made.
+export const LETTER_ROOM_SCRIPT = `(function () {
+  var root = document.documentElement;
+  var probe = document.createElement("span");
   probe.textContent = "A";
   probe.style.cssText = "position:absolute;top:0;visibility:hidden;font-size:10rem;line-height:1";
-  document.body.append(probe);
-  const { height } = probe.getBoundingClientRect();
-  probe.remove();
-  return height / 160;
-}
-
-/** Marks the page, and again whenever the screen turns or changes size. Returns what stops that, for useEffect. */
-export function markLetterRoom(): (() => void) | undefined {
-  const scale = letterScale();
-  const root = document.documentElement;
-  if (!roomLeft(0, 0, scale)) return undefined;
-  const mark = () => {
-    root.dataset.room = roomLeft(root.clientWidth, root.clientHeight, scale);
-  };
+  document.body.appendChild(probe);
+  var scale = probe.getBoundingClientRect().height / 160;
+  document.body.removeChild(probe);
+  if (!(scale >= 1.05)) return;
+  function mark() {
+    var width = root.clientWidth / scale;
+    var height = root.clientHeight / scale;
+    var room = [];
+    if (height < (width < ${NARROW_BELOW} ? ${NARROW_SHORT_BELOW} : ${SHORT_BELOW})) room.push("short");
+    if (width < ${SNUG_BELOW}) room.push("snug");
+    if (width < ${NARROW_BELOW}) room.push("narrow");
+    root.setAttribute("data-room", room.join(" "));
+  }
   mark();
   window.addEventListener("resize", mark);
-  return () => window.removeEventListener("resize", mark);
-}
+  window.markLetterRoom = mark;
+})();`;

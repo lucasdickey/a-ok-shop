@@ -68,8 +68,8 @@ export default function Navbar() {
       </Suspense>
       {/* Under 360px wide, the logo and gaps shrink a little so the row still fits on one line, and once more where
           text is enlarged (snug). With very large text it can't fit: the buttons go on a second line. Upright phones
-          may do so from the start, before letter-room.ts has marked the page; a wider screen only once it's narrow, as
-          a row that may wrap does so before the menu's words do, on a laptop with letters at 125% too. */}
+          may do so unmarked too, so Menu never runs off if letter-room.ts can't tell; a wider screen only once it's
+          narrow, as a row that may wrap does so before the menu's words do, on a laptop with letters at 125% too. */}
       <div className="flex narrow:flex-wrap max-[479px]:flex-wrap items-center gap-4 px-4 py-4 max-[359px]:gap-2 max-[359px]:px-3 snug:!gap-1 snug:!px-2 narrow:!gap-y-2 narrow:py-2 sm:px-6 lg:gap-5 lg:px-8 lg:py-5 xl:gap-7 xl:px-10">
         <Link
           href="/"

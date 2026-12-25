@@ -60,13 +60,14 @@ module.exports = {
     ({ addVariant }) => addVariant("sideways", "@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px)"),
     // shallow: any screen that low, however it is held: a phone on its side, one whose owner enlarges the page, a small
     // or zoomed-in computer window. The cart uses it. Same "!" rule. An enlarged page counts up to 540px high, where
-    // the full cart still opened with the shirt hidden. It is one narrower than 320px on a device that isn't: zoom
-    // leaves min-device-width alone, so a very narrow phone at its usual text size keeps the full cart.
+    // the full cart still opened with the shirt hidden, and up to 640px where it is narrow and the cart's lines stack.
+    // It is one narrower than 320px on a device that isn't: zoom leaves min-device-width alone, so a very narrow phone
+    // at its usual text size keeps the full cart.
     // snug: narrower than any phone at its usual text size, so an enlarged page. narrow: one enlarged to about 150% or
     // more, where things that stand side by side have to go under each other.
     // All three also take the mark app/lib/letter-room.ts sets when only the letters are enlarged.
     ({ addVariant }) => addVariant("shallow", [
-      "@media (max-height: 480px), (max-width: 319px) and (max-height: 540px) and (min-device-width: 320px)",
+      "@media (max-height: 480px), (max-width: 319px) and (max-height: 540px) and (min-device-width: 320px), (max-width: 269px) and (max-height: 640px) and (min-device-width: 320px)",
       ":root[data-room~='short'] &",
     ]),
     ({ addVariant }) => addVariant("snug", ["@media (max-width: 319px)", ":root[data-room~='snug'] &"]),
