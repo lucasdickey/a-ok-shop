@@ -51,6 +51,7 @@ const react = {
 const CART = [{ id: "1", title: "A-OK World Model Tee", price: 30, quantity: 1, image: "/tee.png", variantId: "1", size: "M", color: "Black" }];
 const cartApi = { cart: CART, isOpen: true, subtotal: 30, setSaving: { cents: 0 }, added: null, closeCart() {}, noteCheckout() {} };
 const windowStandIn = {
+  innerWidth: 1280,
   location: {
     pathname: "/products/a-ok-world-model-tee",
     set href(url: string) {
@@ -61,7 +62,8 @@ const windowStandIn = {
   removeEventListener: () => {},
 };
 const documentStandIn = {
-  body: { style: {} },
+  body: { style: {} as Record<string, string> },
+  documentElement: { clientWidth: 1265 }, // A desktop window, with a scrollbar 15 wide.
   querySelector: () => null,
   addEventListener() {},
   removeEventListener() {},
@@ -217,4 +219,8 @@ test("the gift card buttons work again after coming back from Stripe to the page
   assert.deepEqual([buy().props.disabled, sentTo], [true, [STRIPE]]);
   say("pageshow", { persisted: true });
   assert.equal(buy().props.disabled, false);
+});
+
+test("the open cart keeps the scrollbar's width free, so the header doesn't shift sideways", () => {
+  assert.deepEqual(documentStandIn.body.style, { paddingRight: "15px", overflow: "hidden" });
 });

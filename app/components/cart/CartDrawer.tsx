@@ -226,12 +226,15 @@ export default function CartDrawer() {
   // Prevent scrolling when drawer is open
   useEffect(() => {
     if (isOpen) {
+      // As wide as the scrollbar that goes away, so the header doesn't shift sideways.
+      document.body.style.paddingRight = `${window.innerWidth - document.documentElement.clientWidth}px`;
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = 'unset';
     }
 
     return () => {
+      document.body.style.paddingRight = '';
       document.body.style.overflow = 'unset';
     };
   }, [isOpen]);
@@ -361,8 +364,8 @@ export default function CartDrawer() {
         tabIndex={-1}
         // One scrolling panel, with Checkout pinned at its foot: on a phone, a small scroll box inside a
         // tall fixed footer cut lines and picks off. What takes the focus stops above that foot (about 290px), not
-        // under it, with room for "Pick a size first." below a size box.
-        className={`absolute bottom-0 right-0 top-0 flex w-full flex-col overflow-y-auto overscroll-contain scroll-pb-[330px] border-l-2 border-dark bg-club-slip px-5 pt-5 shadow-[-10px_0_0_#22221E] outline-none transition-transform duration-300 motion-reduce:transition-none max-w-md sm:w-[420px] sm:px-6 sm:pt-6 ${
+        // under it, with room for "Pick a size first." below a size box. Sideways the foot isn't pinned, so only that room stays.
+        className={`absolute bottom-0 right-0 top-0 flex w-full flex-col overflow-y-auto overscroll-contain scroll-pb-[330px] [@media(orientation:landscape)_and_(max-height:480px)]:scroll-pb-10 border-l-2 border-dark bg-club-slip px-5 pt-5 shadow-[-10px_0_0_#22221E] outline-none transition-transform duration-300 motion-reduce:transition-none max-w-md sm:w-[420px] sm:px-6 sm:pt-6 ${
           isOpen ? 'translate-x-0 ease-out' : 'translate-x-[calc(100%+12px)] ease-in'
         }`}
       >
@@ -577,9 +580,8 @@ export default function CartDrawer() {
                 )}
               </div>
             </div>
-            {/* On a phone held sideways this foot covers nearly the whole cart, so it lets go while a size is asked for:
-                "Pick a size first." would be hidden under it. */}
-            <div className="sticky bottom-0 [@media(orientation:landscape)_and_(max-height:480px)]:[#cart-drawer:has([aria-invalid=true])_&]:static -mx-5 border-t-2 border-dashed border-dark bg-club-slip px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
+            {/* On a phone held sideways this foot would cover the whole cart, items and all, so there it scrolls with the rest. */}
+            <div className="sticky bottom-0 [@media(orientation:landscape)_and_(max-height:480px)]:static -mx-5 border-t-2 border-dashed border-dark bg-club-slip px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
               {/* Sets (app/lib/sets.ts): what two tees, or a tee and the cap, take off. The subtotal below includes it. */}
               {setSaving.cents > 0 && (
                 <div className="mb-1 flex justify-between text-sm">
