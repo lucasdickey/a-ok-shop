@@ -6,6 +6,7 @@
     "dev": "next dev --webpack",
     "prebuild": "node scripts/generate-image-list.js && npm run --silent check:plain-links && npm run --silent automatic-orders-line && npm run --silent check:phone-photos",
     "build": "next build --webpack",
+    "postbuild": "npm run --silent check:browser-scripts",
     "vercel-build": "node scripts/generate-image-list.js && npm run --silent check:plain-links && npm run --silent automatic-orders-line && npm run --silent check:phone-photos && next build --webpack",
     "automatic-orders-line": "node --no-warnings --import ./scripts/test/register.mjs scripts/automatic-orders-line.ts || echo \"Automatic Printful orders: couldn't check at build time.\"",
     "start": "next start",
@@ -21,6 +22,7 @@
     "wallpapers": "node --import ./scripts/test/register.mjs scripts/make-wallpapers.ts",
     "google-feed-photos": "node --import ./scripts/test/register.mjs scripts/google-feed-photos.ts",
     "product-dates": "node --import ./scripts/test/register.mjs scripts/product-dates.ts",
+    "check:browser-scripts": "eslint --no-eslintrc --config scripts/browser-scripts.eslintrc.js --no-ignore --no-inline-config .next/static",
     "check:plain-links": "node --import ./scripts/test/register.mjs --test tests/card-links-plain.test.ts",
     "check:product-pages": "node --import ./scripts/test/register.mjs scripts/check-product-pages.ts",
     "test": "PRINT_FILES_GITHUB_TOKEN= node --import ./scripts/test/register.mjs --experimental-test-module-mocks --test tests/*.test.ts && node verification/run.mjs"

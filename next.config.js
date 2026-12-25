@@ -36,7 +36,7 @@ const nextConfig = {
   // Read by europePlacingBusinessDays (app/lib/placing.ts) and printFilesKeyWorks (app/lib/placing-days.ts).
   env: { AOK_EUROPE_PLACING_DAYS: europePlacingDays, AOK_PRINT_FILES_KEY_ENDS: printFilesKeyEnds },
   // Tell webpack to ignore the v0-retro-style-game-concept directory
-  webpack: (config, { dev, isServer }) => {
+  webpack: (config, { dev, isServer, defaultLoaders }) => {
     config.plugins = config.plugins || [];
 
     // Allow importing JSON files
@@ -51,6 +51,15 @@ const nextConfig = {
       //   ...config.watchOptions,
       //   ignored: /v0-retro-style-game-concept/,
       // };
+    } else {
+      // Next.js rewrites the browser files in its own client folders for the browsers in package.json's browserslist, but not
+      // this one from its server folder, which every page loads too. Chrome before 85 and Safari before 14 can't read it as it
+      // is, and the page's buttons wouldn't work. `npm run build` looks for this in every browser script
+      // (scripts/browser-scripts.eslintrc.js).
+      config.module.rules.push({
+        test: /[\\/]next[\\/]dist[\\/](?:esm[\\/])?server[\\/]app-render[\\/]async-local-storage\.js$/,
+        use: { ...defaultLoaders.babel, options: { ...defaultLoaders.babel.options, transpilePackages: ['next'] } },
+      });
     }
 
     return config;
