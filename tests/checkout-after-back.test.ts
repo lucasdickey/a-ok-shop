@@ -52,7 +52,7 @@ const react = {
 };
 
 const CART = [{ id: "1", title: "A-OK World Model Tee", price: 30, quantity: 1, image: "/tee.png", variantId: "1", size: "M", color: "Black" }];
-const cartApi = { cart: CART, isOpen: true, subtotal: 30, setSaving: { cents: 0 }, added: null, closeCart() {}, noteCheckout() {} };
+const cartApi = { cart: CART as Props[], isOpen: true, subtotal: 30, setSaving: { cents: 0 }, added: null, closeCart() {}, noteCheckout() {} };
 const windowStandIn = {
   innerWidth: 1280,
   location: {
@@ -247,4 +247,22 @@ test("the Checkout button carries the same total as the cart's TOTAL line, and d
   assert.deepEqual([rows().map(text), says(), text(button()).includes(" $84.00")], [["TOTAL$84.00"], "Checkout", true]);
   press();
   assert.match(text(button()), /^Opening checkout…\s*↗$/);
+});
+
+test("held sideways, and only there, the return rule and the total stay on screen with Checkout", () => {
+  /** The words in the pinned row above and on the button, each with the classes that show or hide it. */
+  const pinned = () => {
+    const row = nodes(settle()).find((e) => /(^| )shallow:sticky shallow:bottom-0( |$)/.test(e.props.className))!;
+    assert.ok(nodes(row).some((e) => e.type === "button" && /^Checkout/.test(text(e))), "Checkout is in the pinned row");
+    return nodes(row)
+      .map((e) => [text(e).trim(), (e.props.className ?? "").split(" ").filter((name: string) => /(^|:)(hidden|block|inline|flex)$/.test(name)).join(" ")])
+      .filter(([words, shown]) => words && shown);
+  };
+  assert.deepEqual(pinned(), [["No returns or exchanges, even for size.", "hidden shallow:block"], ["$39.99", "hidden shallow:inline"]]);
+  // The full rule, with the refund, is read just before the button, so a screen reader skips the short one.
+  const rules = nodes(settle()).filter((e) => e.type === "p" && /no returns or exchanges/i.test(text(e)));
+  assert.deepEqual(rules.map((e) => [/we'll refund it\.$/.test(text(e)), e.props["aria-hidden"]]), [[true, undefined], [false, "true"]]);
+  // The cap has no size to speak of.
+  cartApi.cart = [{ ...CART[0], title: "A-OK Cap", size: undefined }];
+  assert.equal(pinned()[0][0], "No returns or exchanges.");
 });
