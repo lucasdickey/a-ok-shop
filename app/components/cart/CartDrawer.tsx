@@ -120,6 +120,14 @@ export default function CartDrawer() {
   // (takeLinesNow), and its reason has to stay then.
   const contents = JSON.stringify([cart.map(({ id, size, quantity }) => [id, size, quantity]), destination, express]);
   const problem = refused?.contents === contents ? refused.reason : '';
+  // Forgotten, not just hidden, once the order changes or the cart is shut: an old reason mustn't come back over a
+  // Checkout that works. One that comes while the cart is shut stays for the next opening.
+  useEffect(() => {
+    if (refused && refused.contents !== contents) setRefused(null);
+  }, [refused, contents]);
+  useEffect(() => {
+    if (!isOpen) setRefused(null);
+  }, [isOpen]);
   // The cart shows one suggestion at a time (app/lib/cart-suggestion.ts): the cap's line or the free-shipping
   // pick where one fits, else one "goes with" pick. Both lines report here; neither shows with a European destination.
   const [capOfferState, setCapOfferState] = useState<SuggestionState>('pending');

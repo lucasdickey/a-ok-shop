@@ -269,6 +269,50 @@ test("a price that changed stays explained when the cart takes the new one; a li
   assert.equal(problem(), "");
 });
 
+test("a reason that went with a change stays gone when the shopper changes back", async () => {
+  press();
+  await answer(refuses({}));
+  assert.match(problem(), /^There was an error/);
+  cartApi.cart = [{ ...CART[0], quantity: 2 }];
+  assert.equal(problem(), "");
+  cartApi.cart = CART;
+  assert.equal(problem(), "", "+ and then −");
+
+  // Express is offered for a shirt the shop knows.
+  cartApi.cart = [{ ...CART[0], handle: "a-ok-shape-mismatch-tee" }];
+  press();
+  await answer(refuses({}));
+  assert.match(problem(), /^There was an error/);
+  const tickExpress = (checked: boolean) =>
+    nodes(settle()).find((e) => e.type === "input" && e.props.type === "checkbox")!.props.onChange({ target: { checked } });
+  tickExpress(true);
+  assert.equal(problem(), "");
+  tickExpress(false);
+  assert.equal(problem(), "", "Express on and off");
+});
+
+test("a reason goes when the cart is shut; one that comes while it is shut waits for the next opening", async () => {
+  const shut = (isShut: boolean) => {
+    cartApi.isOpen = !isShut;
+    settle();
+  };
+  press();
+  await answer(refuses({}));
+  assert.match(problem(), /^There was an error/);
+  shut(true);
+  shut(false);
+  assert.equal(problem(), "");
+
+  press();
+  shut(true);
+  await answer(refuses({}));
+  shut(false);
+  assert.match(problem(), /^There was an error/);
+  shut(true);
+  shut(false);
+  assert.equal(problem(), "", "shown once");
+});
+
 /** The part of the page the cart covers, and what a press there does: whether the cart lets it through to its button. */
 const layer = () => nodes(settle()).find((e) => e.props.onClickCapture)!;
 function getsThrough(detail: number, timeStamp: number) {
