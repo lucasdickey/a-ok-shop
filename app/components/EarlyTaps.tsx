@@ -2,13 +2,6 @@
 
 import { useEffect, useState } from 'react';
 
-declare global {
-  interface Window {
-    /** From the script in the page's head (app/lib/early-taps.ts). True while there may be more to carry out. */
-    playEarlyTaps?: () => boolean;
-  }
-}
-
 /**
  * Carries out the taps made before the page's buttons worked (app/lib/early-taps.ts). Renders nothing.
  *

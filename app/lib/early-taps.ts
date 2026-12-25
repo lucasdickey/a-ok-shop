@@ -12,7 +12,9 @@
  * game. Don't mark anything that leads to payment (tests/early-taps.test.ts). The marks:
  * - "pick": a size or colour. The last pick on each select, and the last colour, is carried out first, however
  *   long ago it was: a select still shows it, and an add without it would put the wrong shirt in the cart.
- * - "add": an Add button. Once, however often it was tapped, with the picks the page shows by then.
+ * - "add": an Add button. Once for each button (the gift guide has many), however often it was tapped, with the
+ *   picks the page shows by then. A choice saved from an earlier visit is not brought back under an early pick or
+ *   add (window.earlyChoice, asked in app/lib/product-choice.ts): the shopper hasn't seen it on this page.
  * - "open": the cart and menu buttons. Only the last one tapped, only if it is still shut, and not after an add,
  *   which opens the cart itself.
  *
@@ -21,11 +23,11 @@
  * mind on a page that doesn't answer; a cart that opens later than that would come out of nowhere. It also
  * covers the longest wait measured at one bar of signal (4.3 seconds) twice over.
  *
- * Once an add or open tap is carried out, presses on buttons and links are ignored for EARLY_TAP_SETTLE_MS. The
- * cart then slides in under a finger that may still be tapping, and on a phone its Checkout button can sit just
- * where Add to Cart was; until it is there, a press beside it (a mousedown, app/components/cart/CartDrawer.tsx)
- * would shut it, as a second tap on the menu button would shut the menu. The cart takes 0.3 seconds to slide in,
- * and a person about as long again to see it.
+ * Once an add or open tap is carried out, taps on buttons and links are ignored for EARLY_TAP_SETTLE_MS. The cart
+ * then slides in under a finger that may still be tapping, and on a phone its Checkout button can sit just where
+ * Add to Cart was; until it is there, a press beside it (a mousedown, app/components/cart/CartDrawer.tsx) would
+ * shut it, as a second tap on the menu button would shut the menu. The cart takes 0.3 seconds to slide in, and a
+ * person about as long again to see it. Keys still work: they press what has the focus, not what is in that spot.
  *
  * A kept button dims after a quarter of a second, so on a fast connection nothing flickers, and only as long as
  * its tap may still be carried out. The browser's own animation does it: the page React takes over is unchanged.
@@ -34,10 +36,19 @@
 export const EARLY_TAP_LIMIT_MS = 10_000;
 export const EARLY_TAP_SETTLE_MS = 700;
 
+declare global {
+  interface Window {
+    /** Carries out what was kept, one step at a time. True while there may be more. */
+    playEarlyTaps?: () => boolean;
+    /** Whether the shopper picked a size or colour, or tapped Add, before the page worked, and it is still to be carried out. */
+    earlyChoice?: () => boolean;
+  }
+}
+
 export const EARLY_TAPS_SCRIPT = `(function () {
   var limit = ${EARLY_TAP_LIMIT_MS};
   var picks = [];
-  var press = null;
+  var presses = [];
   var playing = false;
   function marked(event) {
     var target = event.target;
@@ -53,9 +64,12 @@ export const EARLY_TAPS_SCRIPT = `(function () {
   function light(tap) {
     if (tap && tap.dimmed) tap.dimmed.cancel();
   }
-  function forgetPress() {
-    light(press);
-    press = null;
+  function forgetPresses() {
+    presses.forEach(light);
+    presses = [];
+  }
+  function isAdd(tap) {
+    return tap.kind === "add";
   }
   function pick(tap) {
     picks = picks.filter(function (other) {
@@ -75,24 +89,34 @@ export const EARLY_TAPS_SCRIPT = `(function () {
     if (playing) return;
     var button = marked(event);
     if (!button) {
-      if (event.target.closest && event.target.closest("a,button,input,textarea,summary")) forgetPress();
+      if (event.target.closest && event.target.closest("a,button,input,textarea,summary")) forgetPresses();
       return;
     }
     if (button.tagName !== "BUTTON") return;
     event.stopImmediatePropagation();
     var kind = button.getAttribute("data-early-tap");
     if (kind === "pick") return pick({ control: button, dimmed: dim(button) });
-    if (kind === "open" && press && press.kind === "add") return;
-    forgetPress();
-    press = { control: button, kind: kind, at: Date.now(), dimmed: dim(button) };
+    if (kind === "open" && presses.some(isAdd)) return;
+    presses = presses.filter(function (other) {
+      var kept = kind === "add" && isAdd(other) && other.control !== button;
+      if (!kept) light(other);
+      return kept;
+    });
+    presses.push({ control: button, kind: kind, at: Date.now(), dimmed: dim(button) });
   }
   function onHide() {
-    if (document.visibilityState === "hidden") forgetPress();
+    if (document.visibilityState === "hidden") forgetPresses();
   }
   function ignore(event) {
-    if (!event.target.closest || !event.target.closest("a,button")) return;
+    if (event.type === "mousedown") return event.stopImmediatePropagation();
+    var byKey = event.detail === 0;
+    if (byKey || !event.target.closest || !event.target.closest("a,button")) return;
     event.preventDefault();
     event.stopImmediatePropagation();
+  }
+  function stillWanted(tap) {
+    var open = tap.kind === "open" && tap.control.getAttribute("aria-expanded") === "true";
+    return !open && Date.now() - tap.at <= limit;
   }
   function play(tap) {
     var control = tap.control;
@@ -107,6 +131,9 @@ export const EARLY_TAPS_SCRIPT = `(function () {
   self.addEventListener("change", onChange, true);
   self.addEventListener("click", onClick, true);
   document.addEventListener("visibilitychange", onHide);
+  self.earlyChoice = function () {
+    return picks.length > 0 || presses.some(isAdd);
+  };
   self.playEarlyTaps = function () {
     var now = picks;
     picks = [];
@@ -117,18 +144,13 @@ export const EARLY_TAPS_SCRIPT = `(function () {
     self.removeEventListener("change", onChange, true);
     self.removeEventListener("click", onClick, true);
     document.removeEventListener("visibilitychange", onHide);
-    var last = press;
-    press = null;
     self.playEarlyTaps = function () {
       return false;
     };
-    if (!last) return false;
-    var open = last.kind === "open" && last.control.getAttribute("aria-expanded") === "true";
-    if (open || Date.now() - last.at > limit) {
-      light(last);
-      return false;
-    }
-    play(last);
+    var last = presses.filter(stillWanted);
+    forgetPresses();
+    if (!last.length) return false;
+    last.forEach(play);
     self.addEventListener("mousedown", ignore, true);
     self.addEventListener("click", ignore, true);
     setTimeout(function () {

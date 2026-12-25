@@ -13,6 +13,7 @@ type Tapped = {
   target: Control;
   stopped: boolean;
   prevented: boolean;
+  detail: number;
   preventDefault: () => void;
   stopImmediatePropagation: () => void;
 };
@@ -50,7 +51,13 @@ class Control {
   }
   animate() {
     this.dimmed += 1;
-    return { cancel: () => void (this.dimmed -= 1) };
+    let running = true;
+    return {
+      cancel: () => {
+        if (running) this.dimmed -= 1;
+        running = false;
+      },
+    };
   }
   click() {
     this.send("click", this);
@@ -83,12 +90,13 @@ function openPage() {
     },
   };
   window.self = window;
-  const send = (type: string, target: Control) => {
+  const send = (type: string, target: Control, detail = 1) => {
     const event: Tapped = {
       type,
       target,
       stopped: false,
       prevented: false,
+      detail,
       preventDefault: () => void (event.prevented = true),
       stopImmediatePropagation: () => void (event.stopped = true),
     };
@@ -118,6 +126,7 @@ function openPage() {
     },
     /** One step of app/components/EarlyTaps.tsx. */
     step: () => (window.playEarlyTaps as () => boolean)(),
+    earlyChoice: () => (window.earlyChoice as () => boolean)(),
     /** React has taken over: it shows its own values, and EarlyTaps carries out what was kept. */
     works: () => {
       reached.length = 0; // Before this, a tap that reached the page did nothing.
@@ -206,12 +215,50 @@ test("a finger still tapping as the cart slides in presses neither Checkout nor 
   assert.deepEqual(page.works(), ["click Add"]);
   page.wait(EARLY_TAP_SETTLE_MS - 1);
   assert.equal(page.send("mousedown", add).stopped, true);
+  assert.equal(page.send("mousedown", size).stopped, true); // Any press outside the cart would shut it.
   assert.equal(page.send("click", checkout).stopped, true);
   assert.equal(page.send("click", link).prevented, true);
   assert.equal(page.send("click", size).prevented, false);
   page.wait(1);
   checkout.click();
   assert.deepEqual(page.reached, ["click Add", "click Size", "click Checkout"]);
+});
+
+test("a key pressed in that moment still works", () => {
+  const { page, add, checkout } = productPage();
+  add.click();
+  page.works();
+  page.send("click", checkout, 0);
+  assert.deepEqual(page.reached, ["click Add", "click Checkout"]);
+});
+
+test("each card's Add on the gift guide is carried out", () => {
+  const { page, add, cart } = productPage();
+  const other = page.control("Add the other", "BUTTON", "add");
+  add.click();
+  other.click();
+  add.click();
+  cart.click();
+  assert.deepEqual([add, other, cart].map((button) => button.dimmed), [1, 1, 0]);
+  assert.deepEqual(page.works(), ["click Add the other", "click Add"]);
+  assert.deepEqual([add, other].map((button) => button.dimmed), [0, 0]);
+});
+
+test("an early pick or add keeps a choice saved earlier from being brought back", () => {
+  const picked = productPage();
+  assert.equal(picked.page.earlyChoice(), false);
+  picked.page.pick(picked.size, "L");
+  assert.equal(picked.page.earlyChoice(), true);
+  picked.page.works();
+  assert.equal(picked.page.earlyChoice(), false);
+  const added = productPage();
+  added.add.click();
+  assert.equal(added.page.earlyChoice(), true);
+  const opened = productPage();
+  opened.menu.click();
+  assert.equal(opened.page.earlyChoice(), false);
+  const hook = readFileSync("app/lib/product-choice.ts", "utf8");
+  assert.ok(hook.includes("if (!window.earlyChoice?.()) open("));
 });
 
 test("with no tap to carry out, nothing is ignored", () => {
