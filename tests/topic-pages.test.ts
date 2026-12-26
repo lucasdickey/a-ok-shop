@@ -363,7 +363,7 @@ test("the shared page draws the shop's own delivery wording, its cards, and both
   assert.match(component, /itemListJsonLd\(page\.name, page\.path, listed\)/);
   assert.match(component, /faqJsonLd\(questions\)/);
   assert.match(component, /<TopicPageTracker sourceTag=\{page\.sourceTag\} event=\{page\.viewedEvent\}>/);
-  assert.match(component, /sourceTag=\{page\.sourceTag\} \/>/);
+  assert.match(component, /<ProductGroups sections=\{sections\} sourceTag=\{page\.sourceTag\} /);
   assert.doesNotMatch(component, /business days|weeks|arrives? by|in time for|guarantee|\$\d/i);
   assert.doesNotMatch(read("app/lib/topic-pages.ts"), /business days|weeks|arrives? by|in time for|guarantee|\$\d/i);
   assert.match(read("app/components/TopicPageTracker.tsx"), /trackOnceStarted\(event, \{\}\)/);
