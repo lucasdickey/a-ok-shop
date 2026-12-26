@@ -144,8 +144,10 @@ export function productCardFacts(product: Pick<SimpleProduct, "title" | "product
   };
 }
 
-/** The card's first slip line: how the product is made. An embroidered cap isn't printed. */
-export function shareCardMadeLine(placement: string | null | undefined): string {
+/** The card's first slip line: how the product is made. An embroidered cap isn't printed; a download is neither. */
+export function shareCardMadeLine(placement: string | null | undefined, { download = false }: { download?: boolean } = {}): string {
+  // A download (shipsNothing) is neither printed nor embroidered: its link comes on the page after paying.
+  if (download) return "Download right after you pay";
   return placement === "embroidery_front" ? "Embroidered when you order" : "Printed when you order";
 }
 

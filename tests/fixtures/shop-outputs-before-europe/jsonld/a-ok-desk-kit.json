@@ -1,0 +1,33 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": "A-OK Desk Kit (Download)",
+  "description": "More screens. Same ape. Eleven A-OK designs, made for the screens you look at all day: 11 video-call backgrounds (1920 × 1080), the ape off to one side and room for you; 10 team-chat emoji (128 × 128): the stunned face and the apes from our shirts; and wallpapers: 11 for phones (1290 × 2796), 11 for laptops and monitors (2560 × 1440), 11 for ultrawide monitors (3440 × 1440) and 5 for two screens side by side (5120 × 1440). Cut from the same art as our tees and hoodies. One ZIP file, 17.7 MB. Your download link is on the page right after you pay, and in your email. Nothing is printed or shipped, so it's a present that arrives today: forward the email. For your own use, at home or at work, or for the one person you give it to. Please don't resell it, share the files publicly, or print it on anything. Sold to buyers in the US and Canada.",
+  "url": "https://a-ok.ai/products/a-ok-desk-kit",
+  "image": [
+    "https://a-ok.ai/images/products/a-ok-desk-kit.webp",
+    "https://a-ok.ai/images/products/a-ok-desk-kit-contents.webp"
+  ],
+  "brand": {
+    "@type": "Brand",
+    "name": "A-OK"
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": "https://a-ok.ai/products/a-ok-desk-kit",
+    "price": "10.00",
+    "priceCurrency": "USD",
+    "availability": "https://schema.org/InStock",
+    "itemCondition": "https://schema.org/NewCondition",
+    "shippingDetails": [],
+    "hasMerchantReturnPolicy": {
+      "@type": "MerchantReturnPolicy",
+      "applicableCountry": [
+        "US",
+        "CA"
+      ],
+      "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted",
+      "url": "https://a-ok.ai/returns"
+    }
+  }
+}

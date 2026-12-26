@@ -25,6 +25,7 @@ import React from "react";
 import sharp from "sharp";
 import { ImageResponse } from "next/dist/compiled/@vercel/og/index.node.js";
 import { findCatalogVariant, getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
+import { shipsNothing } from "@/app/lib/shipping";
 import {
   productCardFacts,
   shareCardMadeLine,
@@ -226,7 +227,7 @@ async function main() {
         kind: facts.kind,
         name: facts.name,
         line: facts.line,
-        slipTop: [shareCardMadeLine(placement), sizes],
+        slipTop: [shareCardMadeLine(placement, { download: shipsNothing(product) }), sizes],
         slipBottom: `1 × ${facts.kind}`,
         big: facts.price,
         photo: await pngData(source),

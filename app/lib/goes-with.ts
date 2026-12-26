@@ -1,4 +1,5 @@
 import { AGENT_ONLY_TAG, designOf, isSameId, type SimpleProduct } from "./catalog";
+import { shipsNothing } from "./shipping";
 import { sizesOnSale } from "./sizes";
 import type { GoesWithCard, GoesWithReason, GoesWithReasonKind } from "./goes-with-card";
 
@@ -44,12 +45,16 @@ const optionOf = (
   name: string
 ): string | undefined => variant.selectedOptions?.find((option) => option.name.toLowerCase() === name)?.value;
 
-/** On sale to people: not archived, not agent-only, and with at least one variant for sale. */
+/**
+ * On sale to people as a printed piece: not archived, not agent-only, not a download (shipsNothing: a
+ * download has no design, colour or garment to match by), and with at least one variant for sale.
+ */
 export function isPickable(product: SimpleProduct): boolean {
   return (
     !product.archived &&
     product.availableForSale &&
     !product.tags.some((tag) => tag.toLowerCase() === AGENT_ONLY_TAG) &&
+    !shipsNothing(product) &&
     product.variants.edges.some((edge) => edge.node.availableForSale)
   );
 }

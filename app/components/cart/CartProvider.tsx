@@ -7,6 +7,8 @@ import { withHandles } from '@/app/lib/goes-with-card';
 import { loadLinesNow, withLinesNow, type LineNow } from '@/app/lib/cart-prices';
 import type { CartOfferTag } from '@/app/lib/cap-offer';
 import { afterAdd, takeCartOpenParam } from '@/app/lib/cart-open';
+import { cartLineHandle } from '@/app/lib/monthly-deal';
+import { lineQuantityLimit } from '@/app/lib/shipping';
 import { setSaving as savingFromSets, type SetKind } from '@/app/lib/sets';
 
 export type CartItem = {
@@ -117,9 +119,10 @@ export default function CartProvider({
   const dismissAdded = useCallback(() => setAdded(null), []);
 
   const addToCart = (item: CartItem) => {
-    // Report only what actually lands in the cart; lines are capped at MAX_QUANTITY_PER_ITEM.
+    // Report only what actually lands in the cart; lines are capped at MAX_QUANTITY_PER_ITEM, a download at one.
+    const limit = lineQuantityLimit(cartLineHandle(item), MAX_QUANTITY_PER_ITEM);
     const existingQuantity = cart.find((cartItem) => cartItem.id === item.id)?.quantity ?? 0;
-    const addedQuantity = Math.min(MAX_QUANTITY_PER_ITEM, existingQuantity + item.quantity) - existingQuantity;
+    const addedQuantity = Math.min(limit, existingQuantity + item.quantity) - existingQuantity;
 
     setCart((prevCart) => {
       const existingItemIndex = prevCart.findIndex((cartItem) => cartItem.id === item.id);
@@ -131,13 +134,13 @@ export default function CartProvider({
           index === existingItemIndex
             ? {
                 ...cartItem,
-                quantity: Math.min(MAX_QUANTITY_PER_ITEM, cartItem.quantity + item.quantity),
+                quantity: Math.min(limit, cartItem.quantity + item.quantity),
               }
             : cartItem
         );
       } else {
         // Add new item
-        return [...prevCart, { ...item, quantity: Math.min(MAX_QUANTITY_PER_ITEM, item.quantity) }];
+        return [...prevCart, { ...item, quantity: Math.min(limit, item.quantity) }];
       }
     });
     if (addedQuantity > 0) {
@@ -174,7 +177,9 @@ export default function CartProvider({
     
     setCart((prevCart) =>
       prevCart.map((item) =>
-        item.id === id ? { ...item, quantity: Math.min(MAX_QUANTITY_PER_ITEM, quantity) } : item
+        item.id === id
+          ? { ...item, quantity: Math.min(lineQuantityLimit(cartLineHandle(item), MAX_QUANTITY_PER_ITEM), quantity) }
+          : item
       )
     );
   };

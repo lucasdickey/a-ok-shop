@@ -32,11 +32,16 @@ export function shipsNothing(product: { tags?: readonly string[] }): boolean {
  * and the catalog is too big for the browser. Checkout reads the tag itself (priceStoreCart). A test
  * checks this list against the catalog (tests/cart-downloads.test.ts).
  */
-export const DOWNLOAD_HANDLES: ReadonlySet<string> = new Set<string>([]);
+export const DOWNLOAD_HANDLES: ReadonlySet<string> = new Set<string>(["a-ok-desk-kit"]);
 
 /** True for a cart line that is a download: it ships nothing and has no express. */
 export function isDownloadHandle(handle: string | null | undefined): boolean {
   return Boolean(handle) && DOWNLOAD_HANDLES.has(handle!);
+}
+
+/** A download is one file, so its cart line holds one copy; any other line holds up to `limit`. */
+export function lineQuantityLimit(handle: string | null | undefined, limit: number): number {
+  return isDownloadHandle(handle) ? 1 : limit;
 }
 
 /** True for a cart holding downloads alone: no shipping charge, no address, nothing to wait for. */
@@ -56,8 +61,8 @@ export const DOWNLOAD_CHECKOUT_NOTE =
 export const DOWNLOAD_COUNTRY_NOTE =
   "Downloads are sold to buyers in the US and Canada only, and we couldn't confirm you're there. Remove the download from your cart to check out.";
 
-/** Where a buyer writes when a download won't download or open. */
-export const DOWNLOAD_HELP_EMAIL = "info@a-ok.ai";
+/** Where a buyer writes when a download won't download or open: the same address as a damaged item (the Return Policy). */
+export const DOWNLOAD_HELP_EMAIL = "returns@a-ok.ai";
 
 /** Why the AI-agent, ChatGPT and monthly-deal checkouts refuse a download. */
 export const DOWNLOAD_SHOP_ONLY_NOTE = "Downloads are sold through the shop's own cart only. Remove the download to check out here.";

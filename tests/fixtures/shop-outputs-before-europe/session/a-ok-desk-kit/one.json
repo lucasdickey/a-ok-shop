@@ -1,0 +1,46 @@
+{
+  "line_items": [
+    {
+      "price_data": {
+        "currency": "usd",
+        "product_data": {
+          "name": "A-OK Desk Kit (Download) - Digital",
+          "images": [
+            "https://a-ok.ai/images/products/a-ok-desk-kit.webp"
+          ],
+          "metadata": {
+            "size": "",
+            "color": "",
+            "variantId": "gid://a-ok/ProductVariant/47200000009001",
+            "sku": "AOK-DESK-KIT-V1"
+          }
+        },
+        "unit_amount": 1000
+      },
+      "quantity": 1
+    }
+  ],
+  "mode": "payment",
+  "success_url": "https://a-ok.ai/checkout/success?session_id={CHECKOUT_SESSION_ID}",
+  "cancel_url": "https://a-ok.ai/products",
+  "billing_address_collection": "required",
+  "allow_promotion_codes": true,
+  "customer_creation": "always",
+  "metadata": {
+    "source": "a-ok-shop-catalog"
+  },
+  "custom_text": {
+    "submit": {
+      "message": "Your download link appears on the next page as soon as you pay, and comes by email too. Nothing is printed or shipped."
+    }
+  },
+  "branding_settings": {
+    "display_name": "A-OK",
+    "icon": {
+      "type": "url",
+      "url": "https://a-ok.ai/images/a-ok-checkout-icon.png"
+    },
+    "background_color": "#F7F3DF",
+    "button_color": "#C52224"
+  }
+}

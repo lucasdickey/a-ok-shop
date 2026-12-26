@@ -25,6 +25,7 @@ import {
   SHIPPING_SPEED_KEY,
   expressCartCents,
   expressShippingCents,
+  isDownloadHandle,
   phoneFromSession,
 } from "@/app/lib/shipping";
 import { createStoreCheckoutSession, priceStoreCart, type CartItemInput } from "@/app/lib/store-checkout";
@@ -230,7 +231,8 @@ describe("express price and times", () => {
     assert.equal(expressFor([HOODIE, SWEATSHIRT]), true);
     assert.equal(expressFor([]), false);
     assert.equal(expressFor([TEE, null]), false);
-    for (const handle of Array.from(NO_DELIVERY_TIME)) assert.equal(expressFor([TEE, handle]), false, handle);
+    // A download on the storefront (DOWNLOAD_HANDLES) ships nothing, so it neither offers express nor stops it.
+    for (const handle of Array.from(NO_DELIVERY_TIME)) assert.equal(expressFor([TEE, handle]), isDownloadHandle(handle), handle);
   });
 });
 
