@@ -90,9 +90,17 @@ test("rows that ran off the screen may wrap, and the bar at the bottom goes wher
 
 test("the header stays on one row on laptops and sideways phones until text is very large", () => {
   // A row that may wrap does so before its words do: at 125% a laptop's header broke in two, and on a phone held
-  // sideways it left the cart no room for the shirt. An upright phone may wrap unmarked too, or Menu is off the screen
-  // wherever the script can't tell that the letters are larger.
-  assert.match(readFileSync("app/components/layout/Navbar.tsx", "utf8"), /<div className="flex narrow:flex-wrap max-\[479px\]:flex-wrap items-center /);
+  // sideways it left the cart no room for the shirt. An unmarked upright phone may wrap too, or Menu is off the screen
+  // wherever the script can't tell that the letters are larger. A marked one may not: at 120% it did as the cart opened.
+  assert.ok(readFileSync("app/components/layout/Navbar.tsx", "utf8").includes('<div className="flex narrow:flex-wrap [:root:not([data-room])_&]:max-[479px]:flex-wrap items-center '));
   // Nor may the Cart button grow there, which sent it or Menu off the screen's edge.
   assert.match(readFileSync("app/components/cart/CartButton.tsx", "utf8"), / sm:w-\[100px\] /);
+});
+
+test("prices have room to stay whole where long words may break", () => {
+  // At 200% two shirts side by side leave a price no room, and "$30.00" broke after "$30."
+  for (const file of ["app/products/ProductBrowser.tsx", "app/components/product/GoesWith.tsx"]) {
+    assert.match(readFileSync(file, "utf8"), /grid grid-cols-2 narrow:grid-cols-1 /, file);
+  }
+  assert.match(readFileSync("app/products/[handle]/ProductPageClient.tsx", "utf8"), /<div className="mt-6 flex narrow:flex-wrap [^"]*">\s+<span className="micro">Price<\/span>/);
 });

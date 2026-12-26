@@ -67,10 +67,10 @@ export default function Navbar() {
         <OnAddressChange onChange={closeMenu} />
       </Suspense>
       {/* Under 360px wide, the logo and gaps shrink a little so the row still fits on one line, and once more where
-          text is enlarged (snug). With very large text it can't fit: the buttons go on a second line. Upright phones
-          may do so unmarked too, so Menu never runs off if letter-room.ts can't tell; a wider screen only once it's
-          narrow, as a row that may wrap does so before the menu's words do, on a laptop with letters at 125% too. */}
-      <div className="flex narrow:flex-wrap max-[479px]:flex-wrap items-center gap-4 px-4 py-4 max-[359px]:gap-2 max-[359px]:px-3 snug:!gap-1 snug:!px-2 narrow:!gap-y-2 narrow:py-2 sm:px-6 lg:gap-5 lg:px-8 lg:py-5 xl:gap-7 xl:px-10">
+          text is enlarged (snug). With very large text it can't fit: the buttons go on a second line. An upright phone
+          that letter-room.ts hasn't marked may do so too, so Menu never runs off if it can't tell. No other row may: it
+          would break before its words do, on a laptop with letters at 125%, or as "Close" replaces "Cart" at 120%. */}
+      <div className="flex narrow:flex-wrap [:root:not([data-room])_&]:max-[479px]:flex-wrap items-center gap-4 px-4 py-4 max-[359px]:gap-2 max-[359px]:px-3 snug:!gap-1 snug:!px-2 narrow:!gap-y-2 narrow:py-2 sm:px-6 lg:gap-5 lg:px-8 lg:py-5 xl:gap-7 xl:px-10">
         <Link
           href="/"
           className="flex min-h-[44px] items-center whitespace-nowrap font-[Arial,sans-serif] text-[40px] font-bold leading-[0.9] tracking-[-4px] no-underline max-[359px]:text-[34px] max-[359px]:tracking-[-3px] snug:!text-[28px] narrow:min-h-0 lg:text-[48px] lg:tracking-[-5px]"

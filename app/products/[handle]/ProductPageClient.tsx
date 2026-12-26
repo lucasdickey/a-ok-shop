@@ -345,7 +345,7 @@ export function ProductDetails({
       <p className="micro">A–OK / Line item</p>
       <h1 className="display-heading mt-4 text-[clamp(48px,6vw,84px)]">{product.title}</h1>
 
-      <div className="mt-6 flex items-baseline justify-between gap-4 border-y-2 border-dashed border-dark py-4">
+      <div className="mt-6 flex narrow:flex-wrap items-baseline justify-between gap-4 border-y-2 border-dashed border-dark py-4">
         <span className="micro">Price</span>
         <p className="text-3xl font-bold">${price.toFixed(2)}</p>
       </div>

@@ -31,7 +31,7 @@ export default function GoesWith({
       <h2 id="goes-with-title" className="display-heading mt-2 text-[clamp(32px,4vw,48px)]">
         Goes with
       </h2>
-      <ul className="mt-6 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
+      <ul className="mt-6 grid grid-cols-2 narrow:grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-4">
         {picks.map((pick, index) => {
           const color = pickColor(pick, [selectedColor]);
           const image = pickImage(pick, color);

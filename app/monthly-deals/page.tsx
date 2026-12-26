@@ -118,7 +118,7 @@ export default function MonthlyDealsPage() {
             computed month goes stale, as a typed one did for over a year. Nor does the page call
             the deal monthly, as the hoodie doesn't change.
             tests/monthly-deal-no-month.test.ts keeps it that way. */}
-        <div className="bg-gradient-to-r from-red-600 to-red-700 text-white rounded-lg py-3 px-6 inline-block">
+        <div className="bg-gradient-to-r from-red-600 to-red-700 text-white rounded-lg py-3 px-6 narrow:px-2 inline-block">
           <span className="font-bebas-neue text-lg mr-2">THE DEAL:</span>
           <span className="text-base">Save ${savings.toFixed(2)} ({savingsPercent}% off)</span>
         </div>
