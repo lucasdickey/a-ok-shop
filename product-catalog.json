@@ -165,6 +165,136 @@
       },
       {
         "node": {
+          "id": "gid://a-ok/Product/8940000000070",
+          "handle": "a-ok-beanie",
+          "title": "A-OK Beanie",
+          "description": "The A-OK Cap's red \"A-OK\", embroidered on the cuff of a one-size Stanley/Stella Rib Knit Beanie 2.0, in Black or Misty Grey. Ships to the US only.",
+          "descriptionHtml": "<p><strong>The cap, for winter.</strong></p><p>The same four characters as the A-OK Cap, drawn for thread rather than set in a font, stitched flat in red across the cuff of a rib-knit beanie. On Black it reads loud; on Misty Grey, a little quieter.</p><p>Low temperature. Status: nominal.</p><ul><li>\"A-OK\" embroidered in red (thread 1839 Red), about 2.8 inches wide, centred on the cuff.</li><li>Stanley/Stella Rib Knit Beanie 2.0, one size.</li><li>Colors: Black and Misty Grey.</li><li>Ships to the US only: we can't yet get it to Canada within two weeks.</li></ul>",
+          "productType": "Hats",
+          "vendor": "A-OK Shop",
+          "tags": [
+            "Hats",
+            "A-OK",
+            "Apes on Keys",
+            "beanie",
+            "embroidery"
+          ],
+          "seo": {
+            "title": "A-OK Beanie | Embroidered Rib-Knit Beanie",
+            "description": "The A-OK Cap's red A-OK, embroidered on the cuff of a Stanley/Stella rib-knit beanie, in Black or Misty Grey. Ships to the US."
+          },
+          "swatches": {
+            "Black": "#262628",
+            "Misty Grey": "#B0B2AF"
+          },
+          "printful": {
+            "placement": "embroidery_front",
+            "files": {
+              "Black": "merch/2026-12-18-beanie/a-ok-beanie-front-embroidery.png",
+              "Misty Grey": "merch/2026-12-18-beanie/a-ok-beanie-front-embroidery.png"
+            },
+            "threadColors": [
+              "#CC3333"
+            ]
+          },
+          "priceRange": {
+            "minVariantPrice": {
+              "amount": "36.0",
+              "currencyCode": "USD"
+            },
+            "maxVariantPrice": {
+              "amount": "36.0",
+              "currencyCode": "USD"
+            }
+          },
+          "images": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000700",
+                  "url": "/images/products/a-ok-beanie-black.webp",
+                  "altText": "Drawn mockup of the Black A-OK Beanie, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Black"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000000701",
+                  "url": "/images/products/a-ok-beanie-misty-grey.webp",
+                  "altText": "Drawn mockup of the Misty Grey A-OK Beanie, not a photo",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Misty Grey"
+                }
+              }
+            ]
+          },
+          "variants": {
+            "edges": [
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000007001",
+                  "title": "Black",
+                  "sku": "printful-53657",
+                  "price": {
+                    "amount": "36.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Black"
+                    }
+                  ]
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductVariant/47200000007002",
+                  "title": "Misty Grey",
+                  "sku": "printful-54428",
+                  "price": {
+                    "amount": "36.0",
+                    "currencyCode": "USD"
+                  },
+                  "compareAtPrice": null,
+                  "availableForSale": true,
+                  "selectedOptions": [
+                    {
+                      "name": "Color",
+                      "value": "Misty Grey"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "options": [
+            {
+              "id": "gid://a-ok/ProductOption/89400000007000",
+              "name": "Color",
+              "values": [
+                "Black",
+                "Misty Grey"
+              ]
+            }
+          ],
+          "collections": {
+            "edges": []
+          },
+          "onlineStoreUrl": "",
+          "availableForSale": true,
+          "createdAt": "2026-12-18T22:00:00.000Z",
+          "updatedAt": "2026-12-18T22:00:00.000Z",
+          "publishedAt": "2026-12-18T23:00:00.000Z"
+        }
+      },
+      {
+        "node": {
           "id": "gid://a-ok/Product/8755818758363",
           "handle": "a-ok-glitch-art-face-mask-t-shirt",
           "title": "A-OK GLITCHED VECTORS TEE",

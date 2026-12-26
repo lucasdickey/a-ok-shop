@@ -39,6 +39,8 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
 
   // The embroidered cap: 9-11 business days to Canada, one day past two weeks (Ivory and Black read; Granite not).
   "a-ok-cap": { colors: "all", why: "Comfort Colors Coastal Washed Cap: 9-11 business days to Canada" },
+  // The embroidered beanie: 9-11 business days to Canada (Black read, 9 December 2026), one day past two weeks.
+  "a-ok-beanie": { colors: "all", why: "Stanley/Stella Rib Knit Beanie 2.0: 9-11 business days to Canada" },
 
   // One slow color; the product's other colors reach Canada in 6-9 business days.
   "a-ok-all-angles-tee": { colors: ["Natural"], why: "Bella + Canvas 3001 Natural: 10-12 business days to Canada" },

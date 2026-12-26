@@ -9,6 +9,7 @@ import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } f
 import { europeAlsoSentence, europeNames, openEuropeCountries } from "@/app/lib/europe";
 import { europeShortLine } from "@/app/lib/delivery-time";
 import { isFairMade } from "@/app/lib/fair-made";
+import { isClothing } from "@/app/lib/sizes";
 import { SITE_URL } from "@/app/lib/site";
 import { withSourceTag } from "@/app/lib/source-tag";
 import { agentSetLine } from "@/app/lib/sets-server";
@@ -113,7 +114,9 @@ export function agentsCheckoutExample(dryRun: boolean): string {
 
 /** /agents.md: the guide the prompt points to, written for the agent. `now` sets the Christmas line. */
 export function buildAgentsGuide(now: Date): string {
-  const example = offeredProducts()[0];
+  // The example asks for a colour and a size, so it is the newest piece that comes in sizes (not a one-size hat).
+  const offered = offeredProducts();
+  const example = offered.find((product) => isClothing(product.productType, product.tags)) ?? offered[0];
   const christmas = christmasOrderByLine(agentsDeliveryLines(), now);
   const sets = agentSetLine();
   const tell = [

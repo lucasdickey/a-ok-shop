@@ -186,8 +186,9 @@ test("what is too slow, or unknown, never goes to Europe", () => {
     "ape-ocalypse-drip-dress-for-the-unknown", "a-ok-baby-ape-little-operator",
     // The monthly deal (garment unrecorded) and the sticker.
     "monthly-deal", "a-ok-machine-payable-sticker",
-    // The embroidered cap (Comfort Colors Coastal Washed Cap): sold in the US only, and not read for Europe.
-    "a-ok-cap",
+    // The embroidered cap (Comfort Colors Coastal Washed Cap) and beanie (Stanley/Stella Rib Knit Beanie 2.0):
+    // sold in the US only, and not read for Europe.
+    "a-ok-cap", "a-ok-beanie",
   ];
   for (const handle of never) {
     assert.equal(handle in EUROPE_COLORS, false, handle);

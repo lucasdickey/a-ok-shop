@@ -311,9 +311,9 @@ test("the figures match the shop's own records", () => {
   }
 });
 
-// Non-garments whose Printful time was read: the embroidered cap, 6-9 business days to the US
-// (Printful's Shipping tab, 9 December 2026), inside SLOWEST_BUSINESS_DAYS.US. It ships to the US only.
-const TIMED_NON_GARMENTS: ReadonlySet<string> = new Set(["a-ok-cap"]);
+// Non-garments whose Printful time was read: the embroidered cap and beanie, 6-9 business days to the US
+// (Printful's Shipping tabs, 9 December 2026), inside SLOWEST_BUSINESS_DAYS.US. Both ship to the US only.
+const TIMED_NON_GARMENTS: ReadonlySet<string> = new Set(["a-ok-cap", "a-ok-beanie"]);
 
 test("every product on sale has a delivery time on record, or is listed as having none", () => {
   // Agent-only products (the sticker) included: getAgentProducts is everything not archived.
