@@ -169,7 +169,7 @@ test("every row is bought through checkout at its price, colour, size and US shi
   }
 });
 
-test("shipping is checkout's US rule: $9.99 below $50, free from it, never left out", () => {
+test("shipping is checkout's US rule: $9.99 below $30, free from it, never left out", () => {
   for (const row of rows) {
     assert.match(row.shipping_price, /^\d+\.\d{2} USD$/, row.title);
     const expected = cents(row.price) >= FREE_SHIPPING_THRESHOLD_CENTS ? 0 : FLAT_SHIPPING_CENTS;

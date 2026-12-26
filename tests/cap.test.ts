@@ -24,7 +24,7 @@ import { isClothing, showsOneSize } from "@/app/lib/sizes";
  * The embroidered A-OK cap: Comfort Colors Coastal Washed Cap CCWC0 (Printful product 1686), "A-OK" in
  * thread 1839 Red on the front, $32, US only (9-11 business days to Canada). A paid order must reach
  * Printful as exactly the cap colour bought, with its embroidery file, front placement and thread, or
- * go to the owner by hand. And the cart's offer: one line, for US carts the cap takes past $50.
+ * go to the owner by hand. And the cart's offer: one line, for US carts the cap takes to free shipping.
  */
 
 const root = path.resolve(fileURLToPath(import.meta.url), "../..");
