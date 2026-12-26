@@ -219,6 +219,10 @@ export function shareMetadata({ path, title, description, shareTitle, shareDescr
     title,
     description,
     alternates: { canonical: url },
+    // Lets Google show the page's photos large in its results, instead of at its default size. Here, not in the root
+    // layout, so it stays off the "not found" page and order pages (tests/large-photos.test.ts). A page that sets its
+    // own `robots` to stay out of search replaces this whole.
+    robots: { "max-image-preview": "large" },
     openGraph: { type: "website", locale: "en_US", siteName: SITE_NAME, url, title: cardTitle, description: cardDescription, images },
     twitter: { card: "summary_large_image", title: cardTitle, description: cardDescription, images },
   };
