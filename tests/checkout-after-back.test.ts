@@ -84,6 +84,12 @@ before(async () => {
         : { __esModule: true, default: name.split("/").pop(), useCart: () => cartApi, loadVisitorCountry: async () => null };
     }
   }
+  // A made-up shipping charge under $50, whatever the shop's own line is, so this cart's total differs from its subtotal.
+  const shipping = await import("@/app/lib/free-shipping");
+  real["@/app/lib/free-shipping"] = {
+    ...shipping,
+    cartTotal: (subtotalCents: number, expressCents = subtotalCents < 5000 ? 999 : 0) => shipping.cartTotal(subtotalCents, expressCents),
+  };
 });
 
 const settle = () => {
