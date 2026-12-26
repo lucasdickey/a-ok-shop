@@ -94,40 +94,52 @@ export default async function Home() {
   const clubImage = clubProduct?.images.edges.find(({ node }) => node.url === CLUB_PHOTO)?.node ?? imageOf(clubProduct);
   const heroIsDrawn = Boolean(heroImage && isDrawnMockup(heroImage));
 
+  // On phones the jokes and the small line follow the first product's ticket, so the first screen shows its shirt;
+  // from sm they sit around the button. Each is written into both places, with the other hidden, so that
+  // a screen reader meets them where the eye does.
+  const heroJokes = (
+    <p className="mb-7 text-[17px] leading-normal lg:text-[clamp(16px,1.5vw,22px)]">
+      For the confidently incorrect.
+      <br />
+      The creatively misaligned.
+      <br />
+      The extremely well-dressed.
+    </p>
+  );
+  const heroSmallLine = (
+    <div className="micro flex flex-wrap gap-x-[0.6em] text-[10px] sm:mt-8">
+      <span>No login. No secret handshake.</span>
+      <span className="hidden sm:inline">Just good clothes.</span>
+    </div>
+  );
+
   return (
     <>
       {/* The site's name and the store behind it, for search engines (app/lib/site-jsonld.ts). */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(siteJsonLd()) }} />
       {/* Hero */}
       <section className="grid grid-cols-1 bg-club-yellow lg:grid-cols-[0.82fr_1fr]">
-        <div className="px-5 pb-2 pt-8 sm:px-8 lg:pb-8 lg:pl-[4vw] lg:pr-[2vw] lg:pt-12">
+        <div className="px-5 pt-3.5 sm:px-8 sm:pb-2 sm:pt-8 lg:pb-8 lg:pl-[4vw] lg:pr-[2vw] lg:pt-12">
           <p className="micro flex items-center gap-2 text-[10px] sm:text-[11px]">
             <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
             The hallucination club / open to all
           </p>
-          <h1 className="display-heading my-6 text-[clamp(76px,19vw,125px)] lg:text-[clamp(74px,8.4vw,126px)]">
-            Good
-            <br />
+          {/* Two lines on phones, as large as "Bad models." fits on one; four from sm. */}
+          <h1 className="display-heading mb-2.5 mt-2 text-[min(19vw,calc((100vw-68px)/4.55))] sm:my-6 sm:text-[clamp(76px,19vw,125px)] lg:text-[clamp(74px,8.4vw,126px)]">
+            Good <br className="hidden sm:inline" />
             taste.
             <br />
             <span className="text-primary">
-              Bad
-              <br />
+              Bad <br className="hidden sm:inline" />
               models.
             </span>
           </h1>
           {/* The shop's name, as people search for it, and who it is for, in one plain line before the jokes. */}
-          <p className="mb-4 text-[17px] font-semibold leading-normal lg:text-[clamp(16px,1.5vw,22px)]">
+          <p className="mb-3.5 text-[17px] font-semibold leading-[1.4] sm:mb-4 sm:leading-normal lg:text-[clamp(16px,1.5vw,22px)]">
             A-OK is the Apes On Keys shop. Tees and hoodies with jokes for people who build with AI.
           </p>
-          <p className="mb-7 text-[17px] leading-normal lg:text-[clamp(16px,1.5vw,22px)]">
-            For the confidently incorrect.
-            <br />
-            The creatively misaligned.
-            <br />
-            The extremely well-dressed.
-          </p>
-          <Link href="/products" className="btn btn-primary min-h-[52px] justify-between gap-6 px-5">
+          <div className="hidden sm:block">{heroJokes}</div>
+          <Link href="/products" className="btn btn-primary min-h-[52px] justify-between gap-3 px-4 sm:gap-6 sm:px-5">
             {/* On the narrowest phones this breaks between the two sentences, never inside one. */}
             <span>
               <span className="whitespace-nowrap">Shop the collection.</span>{" "}
@@ -135,18 +147,15 @@ export default async function Home() {
             </span>
             <span aria-hidden="true">↗</span>
           </Link>
-          <div className="micro mt-8 flex flex-wrap gap-x-[0.6em] text-[10px]">
-            <span>No login. No secret handshake.</span>
-            <span className="hidden sm:inline">Just good clothes.</span>
-          </div>
+          <div className="hidden sm:block">{heroSmallLine}</div>
         </div>
 
-        <div className="star-trigger relative flex min-h-[575px] min-w-0 items-center justify-center overflow-hidden px-7 pb-[142px] pt-12 lg:px-12 lg:pb-[155px] lg:pt-16">
+        <div className="star-trigger relative flex min-h-[536px] min-w-0 items-center justify-center overflow-hidden px-7 pb-[142px] pt-6 sm:min-h-[575px] sm:pt-12 lg:px-12 lg:pb-[155px] lg:pt-16">
           <div
             className="absolute h-[60%] w-[90%] -rotate-[35deg] rounded-[50%] border border-dark"
             aria-hidden="true"
           />
-          <span className="absolute left-4 top-6 z-[1] text-[66px] text-primary lg:top-16 lg:text-[84px]" aria-hidden="true">
+          <span className="absolute left-4 top-3 z-[1] text-[66px] text-primary sm:top-6 lg:top-16 lg:text-[84px]" aria-hidden="true">
             <span className="star-spin">
               <Asterisk />
             </span>
@@ -169,7 +178,7 @@ export default async function Home() {
               </div>
             </div>
           )}
-          <div className="absolute right-2.5 top-7 flex h-[123px] w-[123px] rotate-12 flex-col items-center justify-center rounded-full border-2 border-dark bg-primary text-center font-display text-[22px] font-bold leading-none text-club-paper shadow-[5px_5px_0_#22221E] lg:right-5 lg:top-16 lg:h-[164px] lg:w-[164px] lg:text-[27px]">
+          <div className="absolute right-2.5 top-3 flex h-[123px] w-[123px] rotate-12 flex-col items-center justify-center rounded-full border-2 border-dark bg-primary text-center font-display text-[22px] font-bold leading-none text-club-paper shadow-[5px_5px_0_#22221E] sm:top-7 lg:right-5 lg:top-16 lg:h-[164px] lg:w-[164px] lg:text-[27px]">
             APES
             <br />
             ON KEYS
@@ -196,6 +205,11 @@ export default async function Home() {
               </span>
             </Link>
           )}
+        </div>
+
+        <div className="px-5 pb-7 sm:hidden">
+          {heroJokes}
+          {heroSmallLine}
         </div>
       </section>
 
