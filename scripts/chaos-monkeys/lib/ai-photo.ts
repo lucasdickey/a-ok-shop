@@ -6,9 +6,13 @@
  *
  * - AI_GENERATED (trainedAlgorithmicMedia): the picture was drawn by an image model, like the product photos
  *   `chaos print` has GPT-6-Astra draw, also after a retouch such as a flattened background;
- * - AI_EDITED (compositeWithTrainedAlgorithmicMedia): a picture an image model changed, like a photo whose shirt
- *   colour an image model repainted, or one laid together from an AI-made picture and something else, like the shop's
- *   garment-alone pictures (public/images/products/*-alone.webp): an AI-made empty garment with the real print on it.
+ * - AI_COMPOSITE (compositeSynthetic, "mix or composite of several elements, at least one of which is Generative AI"):
+ *   a picture laid together from an AI-made one and something else, like the shop's garment-alone pictures
+ *   (public/images/products/*-alone.webp): an AI-made empty garment with the real print on it. Google's page names this
+ *   value. The garment-alone pictures of 23 December 2026 carry AI_EDITED instead;
+ * - AI_EDITED (compositeWithTrainedAlgorithmicMedia, "edited using Generative AI"): a picture an image model changed,
+ *   like a photo whose shirt colour an image model repainted. Google's image search page names it, its Merchant Center
+ *   page doesn't (both read 26 December 2026).
  *
  * Only metadata is added: a WebP gets an XMP chunk (and the VP8X header that announces it, when it has none), a JPEG
  * an XMP APP1 segment. The image data is copied byte for byte, so the picture looks exactly as before. Marking a file
@@ -19,6 +23,7 @@
  *
  *   node scripts/chaos-monkeys/lib/ai-photo.ts generated public/images/products/<name>.webp …   drawn by an image model
  *   node scripts/chaos-monkeys/lib/ai-photo.ts edited public/images/products/<name>.webp …      changed by an image model
+ *   node scripts/chaos-monkeys/lib/ai-photo.ts composite public/images/products/<name>.webp …   laid together with an AI-made one
  *
  * then `npm run phone-photos` and `npm run feed-photos`, which note the photo's new fingerprint.
  */
@@ -28,7 +33,14 @@ import { fileURLToPath } from "node:url";
 
 export const AI_GENERATED = "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia";
 export const AI_EDITED = "http://cv.iptc.org/newscodes/digitalsourcetype/compositeWithTrainedAlgorithmicMedia";
-export type AiSource = typeof AI_GENERATED | typeof AI_EDITED;
+export const AI_COMPOSITE = "http://cv.iptc.org/newscodes/digitalsourcetype/compositeSynthetic";
+export type AiSource = typeof AI_GENERATED | typeof AI_EDITED | typeof AI_COMPOSITE;
+
+/** The mark for each kind the command line takes. */
+const SOURCES: Readonly<Record<string, AiSource>> = { generated: AI_GENERATED, edited: AI_EDITED, composite: AI_COMPOSITE };
+
+/** Whether a file's Digital Source Type is one of the marks above. */
+export const isAiSource = (mark: string | null): mark is AiSource => Object.values<string | null>(SOURCES).includes(mark);
 
 /** The XMP packet that carries the mark. */
 export function aiXmp(source: AiSource): string {
@@ -160,13 +172,13 @@ export function markPhoto(file: Buffer, source: AiSource): Buffer {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [kind, ...files] = process.argv.slice(2);
-  const source = kind === "generated" ? AI_GENERATED : kind === "edited" ? AI_EDITED : null;
+  const source = Object.hasOwn(SOURCES, kind ?? "") ? SOURCES[kind] : null;
   if (!source || !files.length) {
-    console.error("usage: node scripts/chaos-monkeys/lib/ai-photo.ts generated|edited <photo> …");
+    console.error("usage: node scripts/chaos-monkeys/lib/ai-photo.ts generated|edited|composite <photo> …");
     process.exit(1);
   }
   for (const file of files) {
     fs.writeFileSync(file, markPhoto(fs.readFileSync(file), source));
-    console.log(`marked as ${kind} by an image model: ${file}`);
+    console.log(`marked as ${kind}: ${file}`);
   }
 }

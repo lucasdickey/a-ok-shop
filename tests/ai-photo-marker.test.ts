@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import sharp from "sharp";
 import { googleFeedItems } from "@/app/lib/google-feed";
-import { AI_EDITED, AI_GENERATED, digitalSourceType, markJpeg, markPhoto, markWebp } from "../scripts/chaos-monkeys/lib/ai-photo";
+import { AI_COMPOSITE, AI_EDITED, AI_GENERATED, digitalSourceType, markJpeg, markPhoto, markWebp } from "../scripts/chaos-monkeys/lib/ai-photo";
 import { copyPath, jpegCopy } from "../scripts/make-feed-photos";
 
 /*
@@ -17,8 +17,9 @@ import { copyPath, jpegCopy } from "../scripts/make-feed-photos";
  *   are a design-tool run's (merch/<date>…). On 15 Dec 2026 each such photo in the feed was byte for byte a model photo
  *   in a-ok-print-files' merch/<run>/mockups/. Pictures the shop drew from print files say "Drawn mockup … not a photo".
  * - The garment on its own: the catalog says "<colour> <title>, on its own". A "-alone.webp" picture is an AI-made empty
- *   garment with the real print laid on it, so it carries the mark for a composite; one `chaos print` has GPT-6-Astra
- *   draw whole carries the mark for an AI-made picture.
+ *   garment with the real print laid on it, so it carries IPTC's mark for a composite with an AI-made part, which
+ *   Google's page names. Those of 23 December 2026 (EDITED_ALONE_UNTIL) carry the mark for a picture edited with AI
+ *   instead. One `chaos print` has GPT-6-Astra draw whole carries the mark for an AI-made picture.
  * - AI_GENERATED_PHOTOS and AI_EDITED_PHOTOS below: older photos an image model made or changed, each with the record
  *   that says so.
  * Older photos (Printful renders, recoloured photos, photos from before the design tool) have no such record and stay
@@ -34,7 +35,10 @@ const AI_EDITED_PHOTOS: Record<string, string> = {
   "/images/products/a-ok-all-angles-tee-yellow-front.webp": "artwork/all-angles-yellow/README.md",
 };
 
-type CatalogImage = { url: string; altText?: string | null };
+/** The catalog's picture ids count up. The "-alone.webp" pictures up to this one, all of 23 December 2026, carry AI_EDITED. */
+const EDITED_ALONE_UNTIL = 89500000002204;
+
+type CatalogImage = { id: string; url: string; altText?: string | null };
 type CatalogNode = { handle: string; printful?: { files?: Record<string, string> }; images: { edges: { node: CatalogImage }[] } };
 const catalog = JSON.parse(fs.readFileSync("product-catalog.json", "utf8")) as { products: { edges: { node: CatalogNode }[] } };
 
@@ -47,7 +51,10 @@ const ON_ITS_OWN = /, on its own(:|$)/;
 function expectedMark(product: CatalogNode, image: CatalogImage): string | null {
   if (AI_GENERATED_PHOTOS[image.url]) return AI_GENERATED;
   if (AI_EDITED_PHOTOS[image.url]) return AI_EDITED;
-  if (ON_ITS_OWN.test(image.altText ?? "")) return image.url.endsWith("-alone.webp") ? AI_EDITED : AI_GENERATED;
+  if (ON_ITS_OWN.test(image.altText ?? "")) {
+    if (!image.url.endsWith("-alone.webp")) return AI_GENERATED;
+    return Number(image.id.split("/").pop()) <= EDITED_ALONE_UNTIL ? AI_EDITED : AI_COMPOSITE;
+  }
   return fromDesignTool(product) && MODEL_PHOTO.test(image.altText ?? "") ? AI_GENERATED : null;
 }
 
@@ -70,7 +77,7 @@ test("every photo in the Google feed an image model made carries the mark, and n
     .map(([url, mark]) => ({ url, mark, found: digitalSourceType(fs.readFileSync(photoFile(url))) }))
     .filter(({ mark, found }) => found !== mark)
     .map(({ url, mark, found }) => `${url}: carries ${found ?? "no mark"}, should carry ${mark ?? "none"}`);
-  assert.deepEqual(wrong, [], "mark a photo with: node scripts/chaos-monkeys/lib/ai-photo.ts generated|edited <photo>");
+  assert.deepEqual(wrong, [], "mark a photo with: node scripts/chaos-monkeys/lib/ai-photo.ts generated|edited|composite <photo>");
 });
 
 test("drawn mockups are never marked as made by an image model", () => {
@@ -178,4 +185,5 @@ test("the ChatGPT feed's JPEG copy keeps a photo's mark, and an unmarked photo's
   assert.equal(digitalSourceType(await jpegCopy(plain)), null);
   assert.equal(digitalSourceType(await jpegCopy(markWebp(plain, AI_GENERATED))), AI_GENERATED);
   assert.equal(digitalSourceType(await jpegCopy(markWebp(plain, AI_EDITED))), AI_EDITED);
+  assert.equal(digitalSourceType(await jpegCopy(markWebp(plain, AI_COMPOSITE))), AI_COMPOSITE);
 });
