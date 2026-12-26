@@ -144,12 +144,26 @@ export const PRINT_AREAS: Record<string, { blank: string; inches: [number, numbe
     inches: [5.5, 2],
     source: "Printful's product page, read 9 Dec 2026",
   },
+  Beanies: {
+    blank: "Stanley/Stella Rib Knit Beanie 2.0, front cuff embroidery",
+    inches: [5, 1.75],
+    source:
+      "not read for this beanie (Printful is blocked from the team's machine): the front-cuff area Printful's product pages give the Yupoong 1501KC and Atlantis NELSON beanies, read 9 Dec 2026",
+  },
   Sweatshirts: {
     blank: "Gildan 18000 (the Cotton Heritage M2480's is the same)",
     inches: [12, 16],
     source: "Printful's product pages, M2480 read 8 Dec 2026, Gildan 18000 read 9 Dec 2026 (size S: 11.5 x 15.3 in)",
   },
 };
+
+/**
+ * The key of a product's print area in PRINT_AREAS: its catalog product type, except that a beanie, a hat in the
+ * catalog's categories, has its own cuff area apart from the cap's front.
+ */
+export function printAreaKey(product: { productType: string; tags: readonly string[] }): string {
+  return product.productType === "Hats" && product.tags.some((tag) => tag.toLowerCase() === "beanie") ? "Beanies" : product.productType;
+}
 
 /** Back print areas, in inches, by catalog product type, for designs printed on the back too. */
 export const BACK_PRINT_AREAS: Record<string, { blank: string; inches: [number, number]; source: string }> = {

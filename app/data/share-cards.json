@@ -66,6 +66,17 @@
       "photoHash": "915c3b7da2a5c3f3",
       "sizes": "S–2XL"
     },
+    "a-ok-beanie": {
+      "file": "/images/share/a-ok-beanie.jpg",
+      "width": 1200,
+      "height": 630,
+      "name": "Beanie",
+      "line": "",
+      "price": "$36",
+      "photo": "/images/products/a-ok-beanie-black.webp",
+      "photoHash": "d4b905fe0f096ecb",
+      "sizes": ""
+    },
     "a-ok-black-box-tee": {
       "file": "/images/share/a-ok-black-box-tee.jpg",
       "width": 1200,

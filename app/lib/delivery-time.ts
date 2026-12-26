@@ -200,6 +200,8 @@ export const EXPRESS_BUSINESS_DAYS = { fastest: 3, slowest: 8 } as const;
  */
 export const NO_EXPRESS_HANDLES: ReadonlySet<string> = new Set([
   "a-ok-cap",
+  // The embroidered beanie: Printful's express on it isn't read, so none is promised.
+  "a-ok-beanie",
   "a-ok-operator-turnaround-hoodie",
   // Off sale since 14 December 2026 until its original art and a fair-made blank are in; kept for its return.
   "a-ok-fuzzy-spectrum-sweatshirt",

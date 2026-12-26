@@ -9,7 +9,7 @@ import { teePrint } from "../app/lib/tee-print";
 import { priceStoreCart } from "../app/lib/store-checkout";
 import { toOrder } from "../app/lib/paid-orders";
 import { planPrintfulOrder, verifyPrintFilePath, type PrintfulSettings } from "../app/lib/printful";
-import { BACK_PRINT_AREAS, checkPrintFile, compareWithRecord, PRINT_AREAS, readProductRecords } from "../scripts/print-file-check";
+import { BACK_PRINT_AREAS, checkPrintFile, compareWithRecord, PRINT_AREAS, printAreaKey, readProductRecords } from "../scripts/print-file-check";
 
 /*
  * Every product the shop expects Printful to make with nobody placing the order, checked the way a
@@ -292,7 +292,7 @@ describe("print files the automatic orders point at", { skip: printFilesDir ? fa
   for (const product of automatic) {
     for (const path of Object.values(product.printful?.files ?? {})) {
       if (!files.has(path)) files.set(path, new Set());
-      files.get(path)!.add(product.productType);
+      files.get(path)!.add(printAreaKey(product));
     }
   }
 

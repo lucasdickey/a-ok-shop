@@ -17,7 +17,7 @@ const GARMENT_WORDS: Record<string, RegExp> = {
   "Long Sleeve T-Shirts": /\blong[- ]sleeve (tee|t-shirt)\b/i,
   Hoodies: /\bhoodie\b/i,
   Sweatshirts: /\bsweatshirt\b/i,
-  Hats: /\bcap\b/i,
+  Hats: /\b(cap|beanie)\b/i,
   Stickers: /\bsticker\b/i,
 };
 

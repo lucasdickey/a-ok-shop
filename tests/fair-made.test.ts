@@ -50,13 +50,15 @@ test("every topic page picks only products whose garment maker is on a labour gr
 });
 
 test("the rule follows the shop's maker record: listed makers in, the rest out", () => {
-  // Listed: Bella + Canvas 3001 tee, Gildan 18500 hoodie, Gildan 18000 crewneck, Stanley/Stella Chaser hoodie, Comfort Colors cap.
-  assert.deepEqual(Object.keys(MAKERS).sort(), ["bc3001", "ccCap", "chaser", "gildan18000", "gildan18500"]);
+  // Listed: Bella + Canvas 3001 tee, Gildan 18500 hoodie, Gildan 18000 crewneck, Stanley/Stella Chaser hoodie, Comfort Colors cap,
+  // Stanley/Stella Rib Knit Beanie 2.0.
+  assert.deepEqual(Object.keys(MAKERS).sort(), ["bc3001", "ccCap", "chaser", "gildan18000", "gildan18500", "ssBeanie"]);
   for (const handle of [
     "a-ok-long-running-tee",
     "a-ok-escape-key-hoodie",
     "a-ok-baby-ape-little-operator",
     "a-ok-cap",
+    "a-ok-beanie",
   ]) {
     assert.equal(isFairMade(byHandle.get(handle)!), true, handle);
   }
