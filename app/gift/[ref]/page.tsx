@@ -30,13 +30,14 @@ const lookUpCard = cache(async (ref: string): Promise<GiftCard | "busy" | null> 
   if (!isOrderRef(ref)) return null;
   // Each lookup asks Stripe, so a visitor (and the whole site) may make only so many (gift-card-limit.ts).
   // Checked before the lookup, so this answer says nothing about whether the order exists.
-  if (!(await giftCardLookupAllowed(headers()))) return "busy";
+  if (!(await giftCardLookupAllowed(await headers()))) return "busy";
   return loadGiftCard(stripe, ref);
 });
 
 // Not indexed, no referrer, and a link preview with no picture or price (see ./share.ts). A
 // reference with no card gets a plain "Gift card not found" title, never the card's own.
-export async function generateMetadata({ params }: { params: { ref: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ ref: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const card = await lookUpCard(params.ref);
   if (card === "busy") return giftCardBusyMetadata;
   return card ? giftCardMetadata : giftCardNotFoundMetadata;
@@ -62,7 +63,8 @@ const PRINT_CSS = `
 }
 `;
 
-export default async function GiftCardPage({ params }: { params: { ref: string } }) {
+export default async function GiftCardPage(props: { params: Promise<{ ref: string }> }) {
+  const params = await props.params;
   const card = await lookUpCard(params.ref);
   if (card === "busy") return <TooManyLookups />;
   if (!card) notFound();

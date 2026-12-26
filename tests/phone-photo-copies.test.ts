@@ -31,7 +31,7 @@ test("the shop's photos all have current phone copies (else run npm run phone-ph
 test("the build and the design tool's sell step run it", () => {
   const scripts = JSON.parse(fs.readFileSync("package.json", "utf8")).scripts as Record<string, string>;
   assert.match(scripts.prebuild, /check:phone-photos/);
-  assert.match(scripts["vercel-build"], /check:phone-photos && next build/);
+  assert.match(scripts["vercel-build"], /check:phone-photos && next build --webpack/);
   assert.match(scripts["check:phone-photos"], /make-phone-photos\.ts --check/);
   const chaos = fs.readFileSync("scripts/chaos-monkeys/chaos.ts", "utf8");
   const sell = chaos.slice(chaos.indexOf("async function sell("));

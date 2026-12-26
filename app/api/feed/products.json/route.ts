@@ -9,6 +9,9 @@
 import { NextResponse } from 'next/server';
 import { generateProductFeed } from '@/app/lib/product-feed';
 
+// The same for everyone until the next deploy, so it's drawn once, with the build.
+export const dynamic = 'force-static';
+
 export async function GET() {
   try {
     const feed = await generateProductFeed();

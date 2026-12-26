@@ -895,7 +895,7 @@ test("the thank-you page shows a paid card's code whatever the switch, and asks 
   // It doesn't read the switch: off, nobody can open a checkout, and one paid before keeps its code.
   assert.doesNotMatch(thanks, /giftCardsOn/);
   // Not found for any address that isn't a Checkout Session's, before Stripe is asked or a lookup counted.
-  assert.match(body, /^export default async function GiftCardThanksPage\([^)]*\) \{\n  const sessionId = searchParams\.session_id;\n  if \(!isCheckoutSessionId\(sessionId\)\) notFound\(\);/);
+  assert.match(body, /^export default async function GiftCardThanksPage\([^)]*\) \{\n  const sessionId = \(await searchParams\)\.session_id;\n  if \(!isCheckoutSessionId\(sessionId\)\) notFound\(\);/);
   const idAt = body.indexOf("if (!isCheckoutSessionId(sessionId)) notFound();");
   assert.ok(body.indexOf("giftCardLookupAllowed(") > idAt);
   assert.ok(body.indexOf("issueGiftCode(") > body.indexOf("giftCardLookupAllowed("));

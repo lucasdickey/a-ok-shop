@@ -5,6 +5,9 @@ import { withSizesOnSale } from '@/app/lib/sizes';
 import type { MPPCatalogResponse, MPPProduct } from '@/app/types/mpp';
 import { NextRequest, NextResponse } from 'next/server';
 
+// The same for everyone until the next deploy, so it's drawn once, with the build.
+export const dynamic = 'force-static';
+
 /**
  * MPP Catalog Endpoint
  *

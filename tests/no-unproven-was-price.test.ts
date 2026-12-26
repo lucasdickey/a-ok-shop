@@ -38,7 +38,7 @@ test("no list for agents gives a comparison price", async () => {
     "/api/acp/catalog": await acpCatalog(request("/api/acp/catalog")),
     "/api/mpp/catalog": await mppCatalog(request("/api/mpp/catalog")),
     "/api/catalog": await catalogList(request("/api/catalog")),
-    [`/api/catalog/${TEE}`]: await catalogOne(request(`/api/catalog/${TEE}`), { params: { handle: TEE } }),
+    [`/api/catalog/${TEE}`]: await catalogOne(request(`/api/catalog/${TEE}`), { params: Promise.resolve({ handle: TEE }) }),
   };
   for (const [path, answer] of Object.entries(answers)) {
     const text = await answer.text();
