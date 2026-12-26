@@ -27,12 +27,22 @@ const spaceGrotesk = Space_Grotesk({
   variable: '--font-space-grotesk',
   display: 'swap',
 });
-// Headline face for the Club Receipt design.
+// Headline face for the Club Receipt design. Every page asks for this file ahead of its style sheet, without which
+// nothing shows, and on a weak signal each file ahead costs time. So this is only the weight that headlines use.
 const barlowCondensed = Barlow_Condensed({
   subsets: ["latin"],
   variable: '--font-display',
-  weight: ['700', '800', '900'],
+  weight: '800',
   display: 'swap',
+});
+// Its lighter weight, for a badge and a few labels: a page that shows one fetches it. It has the same family name,
+// so the browser picks the file by font-weight.
+const barlowCondensedBold = Barlow_Condensed({
+  subsets: ["latin"],
+  variable: '--font-display',
+  weight: '700',
+  display: 'swap',
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -96,7 +106,7 @@ export default function RootLayout({
             own alternates (its canonical address, app/lib/share.ts) replace the layout's, feed link and all. */}
         <link rel="alternate" type="application/rss+xml" title={NEWS_FEED_TITLE} href={`${SITE_URL}${NEWS_FEED_PATH}`} />
       </head>
-      <body className={`${spaceGrotesk.className} ${spaceGrotesk.variable} ${barlowCondensed.variable}`}>
+      <body className={`${spaceGrotesk.className} ${spaceGrotesk.variable} ${barlowCondensed.variable} ${barlowCondensedBold.variable}`}>
         {/* First of all, as it measures the letters before anything shows (app/lib/letter-room.ts). */}
         <script dangerouslySetInnerHTML={{ __html: LETTER_ROOM_SCRIPT }} />
         {/* Which products go in a set (app/lib/sets.ts), worked out from the catalog here for the cart. */}
