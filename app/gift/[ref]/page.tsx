@@ -4,6 +4,8 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+// The items' names are in this weight.
+import "@/app/lib/headline-bold";
 import { getStripeClient } from "@/app/lib/stripe-client";
 import { isOrderRef, loadGiftCard, type GiftCard } from "@/app/lib/gift-card";
 import { giftCardLookupAllowed } from "@/app/lib/gift-card-limit";

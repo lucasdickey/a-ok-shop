@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+// The deal's banner, price and buy button are in this weight: without it first, the photo jumps as the page loads.
+import "@/app/lib/headline-bold";
 import { MONTHLY_DEAL_DESCRIPTION, MONTHLY_DEAL_TITLE } from "@/app/lib/monthly-deal";
 import { shareMetadata } from "@/app/lib/share";
 
