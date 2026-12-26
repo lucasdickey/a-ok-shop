@@ -26,6 +26,7 @@ import { SITE_URL } from "@/app/lib/site";
 import { productShareMetadata } from "@/app/lib/share";
 import { offSaleProductPath } from "@/app/products/categories";
 import sitemap, { PRODUCT_SEARCH_DATA_CHANGED, productLastModified } from "@/app/sitemap";
+import { soldInstead } from "./support/sold-instead";
 
 /*
  * What Google reads on each product page (Search Console's merchant listings report, 11 December
@@ -43,7 +44,7 @@ type Detail = {
 };
 
 /** Every offer on a product's page: its one, or one per colour and size (a ProductGroup's variants). */
-const offersOf = (handle: string): ProductOfferJsonLd[] => productJsonLdOffers(buildProductJsonLd(getProductByHandle(handle)!));
+const offersOf = (handle: string): ProductOfferJsonLd[] => productJsonLdOffers(buildProductJsonLd(getProductByHandle(soldInstead(handle))!));
 /** The first offer's shipping options. */
 const detailsOf = (handle: string): Detail[] => offersOf(handle)[0].shippingDetails as Detail[];
 

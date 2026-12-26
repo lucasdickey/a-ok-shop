@@ -171,7 +171,7 @@ test("the hosted checkout refuses the sticker, and prices a tee in a dry run wit
   const sticker = await checkout({ cart: { items: [{ variantId: testItem().variantId, quantity: 1 }] }, dry_run: true });
   assert.equal(sticker.status, 400);
 
-  const product = getProductByHandle("a-ok-sovereign-tee");
+  const product = getProductByHandle("a-ok-world-model-tee");
   const variant = product?.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale);
   assert.ok(variant);
   const color = variant.selectedOptions?.find((o) => o.name === "Color")?.value;

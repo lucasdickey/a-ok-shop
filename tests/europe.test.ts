@@ -34,6 +34,7 @@ import { POST as mppPurchase } from "@/app/api/mpp/purchase/route";
 import { GET as visitorCountry } from "@/app/api/visitor-country/route";
 import { readSavedOutputs, shopOutputs } from "./support/shop-outputs";
 import { paidAtStripe, standInPayment } from "./support/good-payment";
+import { soldInstead } from "./support/sold-instead";
 
 /*
  * With a European country's setting on (app/lib/europe.ts), only its allowed products and colors can
@@ -83,7 +84,7 @@ const optionOf = (node: { selectedOptions?: Option[] | null }, name: string) =>
   node.selectedOptions?.find((option) => option.name.toLowerCase() === name)?.value;
 
 function line(handle: string, color: string, size = "M", quantity = 1): CartItemInput {
-  const product = getProductByHandle(handle);
+  const product = getProductByHandle(soldInstead(handle));
   assert.ok(product, handle);
   const variant = product.variants.edges.map((e) => e.node).find((n) => n.availableForSale && optionOf(n, "color") === color);
   assert.ok(variant, `${handle} in ${color}`);
@@ -208,8 +209,8 @@ test("what is too slow, or unknown, never goes to Europe", () => {
     for (const country of EUROPE_COUNTRIES) assert.ok(shipsToEurope(country, handle, color), `${handle} ${color} to ${country}`);
   }
   // A color is needed, and matched without regard to case.
-  assert.equal(shipsToEurope("NO", "a-ok-sovereign-tee"), false);
-  assert.equal(shipsToEurope("NO", "a-ok-sovereign-tee", "red"), true);
+  assert.equal(shipsToEurope("NO", "a-ok-world-model-tee"), false);
+  assert.equal(shipsToEurope("NO", "a-ok-world-model-tee", "red"), true);
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -279,7 +280,7 @@ test("Norway stays closed while orders are placed by hand, even with its setting
           ).json();
           assert.deepEqual(visitor.shipping_countries, ["US", "CA"]);
           assert.doesNotMatch(buildLlmsTxt(), /Norway/);
-          assert.doesNotMatch(buildProductMarkdown("a-ok-sovereign-tee") ?? "", /Norway/);
+          assert.doesNotMatch(buildProductMarkdown("a-ok-world-model-tee") ?? "", /Norway/);
         })
       )
     );
@@ -478,7 +479,7 @@ const address = (country: string) => ({
 });
 
 function mppLine(handle: string, color: string, quantity = 1) {
-  return { handle, variantId: line(handle, color).variantId, quantity, size: "M" };
+  return { handle: soldInstead(handle), variantId: line(handle, color).variantId, quantity, size: "M" };
 }
 
 test("the agent payment route charges an open country's shipping, and refuses what can't go there", async () => {
@@ -699,7 +700,7 @@ describe("the email to an agent buyer in Norway", () => {
         source: "mpp-agent",
         agentId: "test-agent",
         customerEmail: "buyer@example.com",
-        items: JSON.stringify([{ handle: "a-ok-sovereign-tee", variantId: line("a-ok-sovereign-tee", "Red").variantId, quantity: 1, size: "M" }]),
+        items: JSON.stringify([{ handle: "a-ok-world-model-tee", variantId: line("a-ok-sovereign-tee", "Red").variantId, quantity: 1, size: "M" }]),
       },
       shipping: {
         name: "Test Buyer",
@@ -737,7 +738,7 @@ describe("the email to an agent buyer in Norway", () => {
 
 test("with Norway on, the agent guides say which pieces go there, at what charge, and how to ask", async () => {
   await withOpen(["NO"], () => {
-    const tee = buildProductMarkdown("a-ok-sovereign-tee") ?? "";
+    const tee = buildProductMarkdown("a-ok-world-model-tee") ?? "";
     assert.match(tee, /- Also ships to Norway, in every color: send `"ship_to":"NO"` at checkout\. Shipping \$15\.99 on every order\./);
     assert.match(tee, /allow up to 12 business days in Norway/);
     const slowGuide = buildProductMarkdown("a-ok-blueprint-sweatshirt") ?? "";
@@ -766,7 +767,7 @@ test("with Norway on, the agent guides say which pieces go there, at what charge
 
     const countryOf = (detail: { shippingDestination: { addressCountry: string }[] }) => detail.shippingDestination[0].addressCountry;
     // Every colour and size of the tee goes to Norway, at its rate, and its return policy names Norway.
-    const offers = productJsonLdOffers(buildProductJsonLd(getProductByHandle("a-ok-sovereign-tee")!));
+    const offers = productJsonLdOffers(buildProductJsonLd(getProductByHandle("a-ok-world-model-tee")!));
     assert.ok(offers.length > 0);
     for (const offer of offers) {
       const norway = offer.shippingDetails.filter((detail) => countryOf(detail) === "NO");
@@ -792,8 +793,8 @@ test("with Norway on, the visitor answer and the checkout label count Norway as 
 
 test("a product's open countries follow its color", async () => {
   await withOpen(["NO", "GB"], () => {
-    assert.deepEqual(europeCountriesFor("a-ok-sovereign-tee", "Red"), ["GB", "NO"]);
+    assert.deepEqual(europeCountriesFor("a-ok-world-model-tee", "Red"), ["GB", "NO"]);
     assert.deepEqual(europeCountriesFor("a-ok-operator-turnaround-hoodie", "Khaki Green"), []);
-    assert.deepEqual(europeCountriesFor("a-ok-sovereign-tee", null), []);
+    assert.deepEqual(europeCountriesFor("a-ok-world-model-tee", null), []);
   }, { automatic: true });
 });

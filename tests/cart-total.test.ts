@@ -85,7 +85,7 @@ async function checkoutSide(lines: Line[], express: boolean) {
   return { subtotalCents: linesCents, shippingCents, totalCents: linesCents + shippingCents };
 }
 
-const TEE = "a-ok-sovereign-tee";
+const TEE = "a-ok-world-model-tee";
 const HOODIE = "a-ok-escape-key-hoodie";
 
 const standardCarts: Array<[string, Line[]]> = [

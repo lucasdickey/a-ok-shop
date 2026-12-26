@@ -73,7 +73,7 @@ test("every colour and size a gift card offers is one checkout takes, at the cat
 });
 
 test("a gift card's line is the product page's line, so the cart merges an add from either", () => {
-  const product = getAllProducts().find((p) => p.handle === "a-ok-sovereign-tee")!;
+  const product = getAllProducts().find((p) => p.handle === "a-ok-world-model-tee")!;
   const fromGuide = cartLineFor({ product, ...lineInputs(product), color: "White", size: "L" }).line;
   // The product page builds its line from the same function, with the same colour and size.
   const page = read("app/products/[handle]/ProductPageClient.tsx");
@@ -104,24 +104,24 @@ test("the product page keeps the shopper's colour and size for the tab, and give
   const storage = memoryStorage();
   const colors = ["Red", "Yellow", "White"];
   const sizesIn = (color: string | null) => (color === "White" ? ["S", "M", "L"] : ["XS", "S", "M", "L"]);
-  assert.equal(savedChoice(storage, "a-ok-sovereign-tee", colors, sizesIn), null, "nothing saved yet");
+  assert.equal(savedChoice(storage, "a-ok-world-model-tee", colors, sizesIn), null, "nothing saved yet");
 
-  saveChoice(storage, "a-ok-sovereign-tee", { color: "White", size: "L" });
-  assert.deepEqual(savedChoice(storage, "a-ok-sovereign-tee", colors, sizesIn), { color: "White", size: "L" });
+  saveChoice(storage, "a-ok-world-model-tee", { color: "White", size: "L" });
+  assert.deepEqual(savedChoice(storage, "a-ok-world-model-tee", colors, sizesIn), { color: "White", size: "L" });
   // Kept per product.
   assert.equal(savedChoice(storage, "a-ok-drift-tee", colors, sizesIn), null);
 
   // A size this colour isn't sold in is dropped; the colour stays.
-  saveChoice(storage, "a-ok-sovereign-tee", { color: "White", size: "XS" });
-  assert.deepEqual(savedChoice(storage, "a-ok-sovereign-tee", colors, sizesIn), { color: "White", size: null });
+  saveChoice(storage, "a-ok-world-model-tee", { color: "White", size: "XS" });
+  assert.deepEqual(savedChoice(storage, "a-ok-world-model-tee", colors, sizesIn), { color: "White", size: null });
   // A colour taken off sale since is dropped.
-  saveChoice(storage, "a-ok-sovereign-tee", { color: "Navy", size: "M" });
-  assert.deepEqual(savedChoice(storage, "a-ok-sovereign-tee", colors, sizesIn), { color: null, size: "M" });
+  saveChoice(storage, "a-ok-world-model-tee", { color: "Navy", size: "M" });
+  assert.deepEqual(savedChoice(storage, "a-ok-world-model-tee", colors, sizesIn), { color: null, size: "M" });
 
   // Junk, no storage, or a storage that refuses: nothing, and no error.
-  storage.values.set("a-ok:choice:a-ok-sovereign-tee", "{not json");
-  assert.equal(savedChoice(storage, "a-ok-sovereign-tee", colors, sizesIn), null);
-  assert.equal(savedChoice(null, "a-ok-sovereign-tee", colors, sizesIn), null);
+  storage.values.set("a-ok:choice:a-ok-world-model-tee", "{not json");
+  assert.equal(savedChoice(storage, "a-ok-world-model-tee", colors, sizesIn), null);
+  assert.equal(savedChoice(null, "a-ok-world-model-tee", colors, sizesIn), null);
   const refusing = {
     getItem: () => {
       throw new Error("refused");
@@ -130,8 +130,8 @@ test("the product page keeps the shopper's colour and size for the tab, and give
       throw new Error("refused");
     },
   };
-  saveChoice(refusing, "a-ok-sovereign-tee", { color: "Red", size: "M" });
-  assert.equal(savedChoice(refusing, "a-ok-sovereign-tee", colors, sizesIn), null);
+  saveChoice(refusing, "a-ok-world-model-tee", { color: "Red", size: "M" });
+  assert.equal(savedChoice(refusing, "a-ok-world-model-tee", colors, sizesIn), null);
 });
 
 test("the product page opens on the saved choice unless its address names a colour, and saves only after", () => {
@@ -140,7 +140,7 @@ test("the product page opens on the saved choice unless its address names a colo
   assert.match(page, /const saved = seen \?\? \(restoreChoice \? savedChoice\(/);
   assert.match(page, /if \(choiceRestored\) saveChoice\(choiceStorage\(\), product\.handle, \{ color: selectedColor, size: chosenSize \}\)/);
   // Stripe's Back address is the page's plain path, which names no colour, so the saved one is used.
-  assert.equal(cartReturnUrl("https://a-ok.ai", "/products/a-ok-sovereign-tee"), "https://a-ok.ai/products/a-ok-sovereign-tee?cart=open");
+  assert.equal(cartReturnUrl("https://a-ok.ai", "/products/a-ok-world-model-tee"), "https://a-ok.ai/products/a-ok-world-model-tee?cart=open");
 });
 
 // --- 3. The bar at the bottom ---------------------------------------------------------------------------
@@ -192,8 +192,8 @@ test("the Back address is checked after '..' is resolved and the path decoded; i
   for (const path of refused) assert.equal(cartReturnUrl("https://a-ok.ai", path), undefined, path);
   // A '..' that ends on an ordinary page is that page, on this site.
   assert.equal(
-    cartReturnUrl("https://a-ok.ai", "/products/a-ok-drift-tee/../a-ok-sovereign-tee"),
-    "https://a-ok.ai/products/a-ok-sovereign-tee?cart=open"
+    cartReturnUrl("https://a-ok.ai", "/products/a-ok-drift-tee/../a-ok-world-model-tee"),
+    "https://a-ok.ai/products/a-ok-world-model-tee?cart=open"
   );
   assert.equal(cartReturnUrl("https://a-ok.ai", "/gift-guide"), "https://a-ok.ai/gift-guide?cart=open");
 });

@@ -253,10 +253,10 @@ test("a checkout's labels carry the tag only when there is one", () => {
 });
 
 // A real tee from the catalog, priced the way checkout does.
-const tee = getProductByHandle("a-ok-sovereign-tee");
-assert.ok(tee, "the Sovereign Tee is in the catalog");
+const tee = getProductByHandle("a-ok-world-model-tee");
+assert.ok(tee, "the World Model Tee is in the catalog");
 const variant = tee.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale);
-assert.ok(variant, "the Sovereign Tee has a variant for sale");
+assert.ok(variant, "the World Model Tee has a variant for sale");
 const color = variant.selectedOptions?.find((option) => option.name.toLowerCase() === "color")?.value;
 const oneTee: CartItemInput[] = [{ variantId: variant.id, quantity: 1, size: "M", color }];
 

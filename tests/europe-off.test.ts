@@ -82,7 +82,7 @@ test("while every setting is off, ship_to is ignored, whatever it says", async (
     delete process.env.STRIPE_SECRET_KEY;
     try {
       const { getProductByHandle } = await import("@/app/lib/catalog");
-      const tee = getProductByHandle("a-ok-sovereign-tee")!;
+      const tee = getProductByHandle("a-ok-world-model-tee")!;
       const variant = tee.variants.edges.map((e) => e.node).find((n) => n.availableForSale)!;
       const response = await catalogCheckout(
         new NextRequest("https://a-ok.ai/api/catalog/checkout", {

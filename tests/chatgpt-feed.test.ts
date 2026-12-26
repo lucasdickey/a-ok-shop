@@ -317,3 +317,14 @@ test("chaos sell makes the JPEG copies with the phone copies, so a new product's
   assert.ok(make.indexOf('"feed-photos"') > 0 && make.indexOf('"feed-photos"') < make.indexOf("\n}\n"));
   assert.match(publish, /PHONE_PHOTO_PATHS = \[[^\]]*"public\/images\/feed-photos",\s*"app\/data\/feed-photos\.json"/);
 });
+
+test("a tee taken off sale keeps the copies of its photos, out of the feed and not reported as left over", () => {
+  const copies = fs.readdirSync(FEED_PHOTO_DIR).filter((file) => file.startsWith("a-ok-sovereign-tee-"));
+  assert.equal(copies.length, 7);
+  const listed = new Set(Object.keys(JSON.parse(fs.readFileSync("app/data/feed-photos.json", "utf8"))).map(copyPath));
+  const reported = checkFeedPhotos(".").join("\n");
+  for (const copy of copies) {
+    assert.ok(!listed.has(`${FEED_PHOTO_DIR}/${copy}`), `${copy} is out of the feed`);
+    assert.ok(!reported.includes(copy), `${copy} is not a left-over`);
+  }
+});

@@ -31,7 +31,7 @@ mockModule("@/app/lib/stripe-client", {
 const route = import("@/app/api/acp/checkout/route");
 
 test("an ACP checkout records the country as unknown, whatever the agent's server's country", async () => {
-  const tee = getProductByHandle("a-ok-sovereign-tee");
+  const tee = getProductByHandle("a-ok-world-model-tee");
   assert.ok(tee);
   const variant = tee.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale);
   assert.ok(variant);

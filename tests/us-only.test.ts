@@ -11,6 +11,7 @@ import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE } from "@/app/lib/monthly-deal";
 import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
 import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
 import { POST as mppPurchase } from "@/app/api/mpp/purchase/route";
+import { soldInstead } from "./support/sold-instead";
 
 /*
  * Some colors can't reach Canada within two weeks, so a cart holding one ships to US
@@ -22,7 +23,7 @@ const colorOf = (node: { selectedOptions?: Array<{ name: string; value: string }
 
 /** A variant of a real catalog product in one color, for sale. */
 function variantIn(handle: string, color: string) {
-  const product = getProductByHandle(handle);
+  const product = getProductByHandle(soldInstead(handle));
   assert.ok(product, `${handle} is in the catalog`);
   const node = product.variants.edges
     .map((edge) => edge.node)
@@ -112,6 +113,7 @@ test("a mixed cart with one slow item goes to the US only", async () => {
   const message = stripeText(params, "shipping_address") ?? "";
   assert.match(message, /All Angles Tee in Natural/);
   assert.doesNotMatch(message, /Sovereign/);
+  assert.doesNotMatch(message, /World Model/);
 });
 
 test("a cart of fast items keeps both countries", async () => {
@@ -289,7 +291,7 @@ const usAddress = {
 };
 
 function mppItem(handle: string, color: string) {
-  return { handle, variantId: variantIn(handle, color).variant.id, quantity: 1, size: "M" };
+  return { handle: soldInstead(handle), variantId: variantIn(handle, color).variant.id, quantity: 1, size: "M" };
 }
 
 test("the machine-payments purchase refuses a Canadian address for a slow color", async () => {

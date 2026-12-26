@@ -71,7 +71,8 @@ export const LIST_PAGES: ReadonlyArray<{ path: string; sections: () => GiftGuide
 export const LIST_CHANGED: Readonly<Record<string, { day: string; fingerprint: string }>> = {
   // The next drop came in: the Refusal tee and Bubble hoodie on the gift guide, and the Refusal,
   // Distilled, Backprop and Bubble designs on the five topic pages below.
-  "/gift-guide": { day: "2026-12-14", fingerprint: "3bf62cac5d84" },
+  // Then the Sovereign tee came off the gift guide, archived.
+  "/gift-guide": { day: "2026-12-24", fingerprint: "50a8e0be74a9" },
   "/llm-shirts": { day: "2026-12-14", fingerprint: "6fbd1771c16d" },
   // Then the Off By One tee took the March of the Agents tee's place in "Many agents at once", and its line was reworded.
   "/ai-agent-shirts": { day: "2026-12-23", fingerprint: "22472f09893c" },
@@ -82,8 +83,8 @@ export const LIST_CHANGED: Readonly<Record<string, { day: string; fingerprint: s
   // The Black Box tee took the All Angles tee's place in "Looking inside".
   "/ai-researcher-shirts": { day: "2026-12-23", fingerprint: "cb5353e41e18" },
   // The Off By One tee took the Pinned tee's place in "Keeping it running", and "Where the code runs"
-  // was put in a new order.
-  "/software-engineer-shirts": { day: "2026-12-23", fingerprint: "538664b91436" },
+  // was put in a new order. Then the Sovereign tee left it, archived.
+  "/software-engineer-shirts": { day: "2026-12-24", fingerprint: "3e88e07fc3f1" },
 };
 
 /** A short fingerprint of what a page's sections show, from the page's own words and the products' handles. */

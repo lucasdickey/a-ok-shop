@@ -50,10 +50,11 @@ test("the sitemap gives each list page the date its own content gives it", () =>
   assert.deepEqual(sitemap(), entries);
 });
 
-test("today's dates: three pages from their own last list change, the others from the next drop on 14 December", () => {
+test("today's dates: four pages from their own last list change, the others from the next drop on 14 December", () => {
   const dates = Object.fromEntries(sitemap().map((entry) => [entry.url, entry.lastModified]));
   const ownDay: Record<string, string> = {
-    "/software-engineer-shirts": "2026-12-23",
+    "/gift-guide": "2026-12-24",
+    "/software-engineer-shirts": "2026-12-24",
     "/ai-agent-shirts": "2026-12-23",
     "/ai-researcher-shirts": "2026-12-23",
   };

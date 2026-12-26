@@ -23,6 +23,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { heldBackPhotos } from "@/app/lib/catalog";
 import { chatGptFeedItems } from "@/app/lib/chatgpt-feed";
+import catalog from "@/product-catalog.json";
 import { AI_EDITED, AI_GENERATED, digitalSourceType, markJpeg, type AiSource } from "./chaos-monkeys/lib/ai-photo";
 
 export const PHOTO_DIR = "public/images/products";
@@ -94,15 +95,23 @@ function writeList(root: string, list: List): void {
   fs.writeFileSync(path.join(root, FEED_PHOTO_LIST), `${JSON.stringify(sorted, null, 1)}\n`);
 }
 
-/** The copies on disk that neither a photo in `list` nor KEPT_COPIES accounts for. */
+/** The copies of archived products' photos. They stay as well: feed readers may still ask for them, and a product can return. */
+function archivedCopies(): Set<string> {
+  const products = catalog.products.edges.map(({ node }) => node as { archived?: boolean; images: { edges: Array<{ node: { url: string } }> } });
+  const urls = products.filter((product) => product.archived).flatMap((product) => product.images.edges.map(({ node }) => node.url));
+  return new Set(urls.map((url) => copyPath(path.basename(url))));
+}
+
+/** The copies on disk that no photo in `list`, no archived product and no entry in KEPT_COPIES accounts for. */
 function leftOverCopies(root: string, list: List): string[] {
   const folder = path.join(root, FEED_PHOTO_DIR);
   if (!fs.existsSync(folder)) return [];
   const listed = new Set(Object.keys(list).map(copyPath));
+  const archived = archivedCopies();
   return fs
     .readdirSync(folder)
     .map((file) => `${FEED_PHOTO_DIR}/${file}`)
-    .filter((copy) => !listed.has(copy) && !KEPT_COPIES.has(copy));
+    .filter((copy) => !listed.has(copy) && !archived.has(copy) && !KEPT_COPIES.has(copy));
 }
 
 /** What is wrong with the copies, one line each; empty when every feed photo has a current copy. Reads files only. */
