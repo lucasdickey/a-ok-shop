@@ -161,7 +161,7 @@ test("every file is there, at the size the page says, and nothing else is in the
       if (!name.startsWith(".") && statSync(publicFile(`${dir}/${name}`)).isFile()) onDisk.add(`${dir}/${name}`);
     }
   }
-  assert.deepEqual([...onDisk].sort(), [...expected].sort());
+  assert.deepEqual(Array.from(onDisk).sort(), Array.from(expected).sort());
 });
 
 test("its own search title, description, address and share card, open to search engines", () => {

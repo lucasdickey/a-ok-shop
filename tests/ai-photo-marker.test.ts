@@ -64,9 +64,9 @@ const photoFile = (url: string) => `public${url}`;
 
 test("every photo in the Google feed an image model made carries the mark, and no other photo does", () => {
   assert.equal(expected.size, feedPhotos.size, "every feed photo is a catalog photo");
-  const marked = [...expected.values()].filter(Boolean).length;
+  const marked = Array.from(expected.values()).filter(Boolean).length;
   assert.ok(marked >= 138, `the feed's ${marked} AI-made photos include the 138 of 15 Dec 2026`);
-  const wrong = [...expected]
+  const wrong = Array.from(expected)
     .map(([url, mark]) => ({ url, mark, found: digitalSourceType(fs.readFileSync(photoFile(url))) }))
     .filter(({ mark, found }) => found !== mark)
     .map(({ url, mark, found }) => `${url}: carries ${found ?? "no mark"}, should carry ${mark ?? "none"}`);
@@ -81,7 +81,7 @@ test("drawn mockups are never marked as made by an image model", () => {
 });
 
 test("each marked photo's JPEG copy for the ChatGPT feed carries the same mark", () => {
-  for (const [url, mark] of expected) {
+  for (const [url, mark] of Array.from(expected)) {
     const copy = copyPath(url.split("/").pop() as string);
     if (url.endsWith(".webp") && fs.existsSync(copy)) assert.equal(digitalSourceType(fs.readFileSync(copy)), mark, copy);
   }
