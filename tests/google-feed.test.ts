@@ -301,30 +301,31 @@ test("no photo in Google's feed is a drawn mockup: a colour shown only in them w
     assert.ok(photo && isDrawnMockup(photo), `${item.title} leaves only for its drawn photo`);
   }
   assert.equal(items.some((item) => productOf(item)?.handle === "a-ok-cap"), false, "a-ok-cap waits for a photo");
-  // Refusal's Green has a realistic picture; its other colours wait for one.
+  assert.equal(items.some((item) => productOf(item)?.handle === "a-ok-emergent-tee"), false, "a-ok-emergent-tee waits for a photo");
+  // Every Refusal colour has a realistic picture.
   const refusalColors = new Set(items.filter((item) => productOf(item)?.handle === "a-ok-refusal-tee").map((item) => item.color));
-  assert.deepEqual(Array.from(refusalColors), ["Green"]);
+  assert.deepEqual(Array.from(refusalColors), ["Green", "Red", "Black", "Navy"]);
   assert.ok(isDrawnMockup({ altText: "Drawn mockup of the Green A-OK Refusal Tee, not a photo" }));
   assert.ok(!isDrawnMockup({ altText: "Green A-OK Refusal Tee on a model" }));
   assert.ok(!isDrawnMockup({ altText: null }));
 });
 
 test("a colour shown only in drawn mockups comes back once the catalog holds a photo", () => {
-  const tee = getAllProducts().find((product) => product.handle === "a-ok-refusal-tee")!;
-  const redOf = (product: typeof tee) => googleFeedItems([product]).filter((item) => item.color === "Red");
-  assert.equal(redOf(tee).length, 0);
+  const tee = getAllProducts().find((product) => product.handle === "a-ok-emergent-tee")!;
+  const blackOf = (product: typeof tee) => googleFeedItems([product]).filter((item) => item.color === "Black");
+  assert.equal(blackOf(tee).length, 0);
   const photographed = {
     ...tee,
     images: {
       edges: tee.images.edges.map(({ node }) =>
-        node.color === "Red" ? { node: { ...node, altText: "Red A-OK Refusal Tee, worn by a model" } } : { node }
+        node.color === "Black" ? { node: { ...node, altText: "Black A-OK Emergent Tee, worn by a model" } } : { node }
       ),
     },
   };
-  const red = redOf(photographed);
-  assert.ok(red.length > 0);
+  const black = blackOf(photographed);
+  assert.ok(black.length > 0);
   // Never another colour's photo in the meantime.
-  for (const item of red) assert.ok(item.imageLink.endsWith("/images/products/a-ok-refusal-tee-red.webp"));
+  for (const item of black) assert.ok(item.imageLink.endsWith("/images/products/a-ok-emergent-tee-black.webp"));
 });
 
 /** The garment word each catalog product type must show in its Google title ("Long Sleeve T-Shirts" too). */

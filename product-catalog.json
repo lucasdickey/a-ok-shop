@@ -36325,9 +36325,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000180",
-                  "url": "/images/products/a-ok-refusal-tee-red.webp",
-                  "altText": "Drawn mockup of the Red A-OK Refusal Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002216",
+                  "url": "/images/products/a-ok-refusal-tee-red-alone.webp",
+                  "altText": "Red A-OK Refusal Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Red"
@@ -36335,9 +36335,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000181",
-                  "url": "/images/products/a-ok-refusal-tee-black.webp",
-                  "altText": "Drawn mockup of the Black A-OK Refusal Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002217",
+                  "url": "/images/products/a-ok-refusal-tee-black-alone.webp",
+                  "altText": "Black A-OK Refusal Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Black"
@@ -36345,9 +36345,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000182",
-                  "url": "/images/products/a-ok-refusal-tee-navy.webp",
-                  "altText": "Drawn mockup of the Navy A-OK Refusal Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002218",
+                  "url": "/images/products/a-ok-refusal-tee-navy-alone.webp",
+                  "altText": "Navy A-OK Refusal Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Navy"

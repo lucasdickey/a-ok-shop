@@ -61,6 +61,9 @@ const colorsOnSale = (item: (typeof DROP)[number]) =>
  */
 const REALISTIC_PICTURES = new Set([
   "a-ok-refusal-tee Green",
+  "a-ok-refusal-tee Red",
+  "a-ok-refusal-tee Black",
+  "a-ok-refusal-tee Navy",
   "a-ok-distilled-tee Red",
   "a-ok-distilled-tee Green",
   "a-ok-distilled-tee White",

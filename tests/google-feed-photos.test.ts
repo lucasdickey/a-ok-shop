@@ -103,7 +103,7 @@ test("a product card's \"Drawn mockup\" badge goes on exactly the drawings with 
   const drawings = Array.from(
     new Map(catalogImages.filter((image) => isDrawnMockup(image)).map((image) => [image.url, image])).values()
   );
-  assert.ok(drawings.length >= 21, `${drawings.length} drawings`);
+  assert.ok(drawings.length >= 18, `${drawings.length} drawings`);
   const wrong: string[] = [];
   for (const image of drawings) {
     if ((await hasStamp(photoFile(image.url))) === needsDrawnMockupBadge(image)) wrong.push(image.url);
