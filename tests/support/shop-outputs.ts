@@ -61,8 +61,8 @@ function atClock<T>(at: Date, build: () => T): T {
 }
 
 /**
- * The agents' home page with its featured designs in the order they were drafted. The page itself puts the latest on
- * sale first (tests/home-page-full.test.ts checks that), and a waiting product's launch time is set only as it goes on
+ * The agents' home page with its featured designs in the order they were drafted. After its hand-set ones, the page
+ * itself puts the latest on sale first (tests/home-page-full.test.ts checks that), and a waiting product's launch time is set only as it goes on
  * sale, so in the page's own order this saved copy would change with every launch, with no word of it changed.
  */
 function homeMarkdownInDraftOrder(): string {
