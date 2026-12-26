@@ -76,7 +76,7 @@ export default function GiftGuidePage() {
           {giftCardsOn() && (
             <p className="mt-4 max-w-xl text-lg leading-relaxed">
               An <Link href={GIFT_CARD_PATH}>A–OK gift card</Link> needs no shipping: it is a code you get as soon as you
-              pay, to print or send on. {giftCardAmountsText()}.
+              pay, to print or send on. {giftCardAmountsText()}, sold in the US only.
             </p>
           )}
         </header>
@@ -119,7 +119,7 @@ export default function GiftGuidePage() {
           <ul className="mt-4 space-y-3 text-sm leading-relaxed">
             <li>{deliveryTime()}</li>
             <li>
-              Each piece is printed for your order, so there are no returns or exchanges, only a refund if it arrives damaged, misprinted or wrong (
+              Each piece is printed for your order, so there are no returns or exchanges, but a refund if it arrives damaged, misprinted or wrong (
               <Link href="/returns">returns</Link>). Each product page lists its sizes.
             </li>
             <li>

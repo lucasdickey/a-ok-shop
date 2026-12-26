@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { findCatalogVariant, getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { deliveryTime } from "@/app/lib/delivery-time";
 import { productShippingLine } from "@/app/lib/free-shipping";
+import { PRIVACY_DATE, RETURNS_DATE, TERMS_DATE } from "@/app/lib/legal-dates";
 import { garmentOf, sizeChartFor, type GarmentKey } from "@/app/lib/size-charts";
 import { getClothingSizes, isClothing } from "@/app/lib/sizes";
 import { isUsOnly } from "@/app/lib/us-only";
@@ -155,8 +156,8 @@ test("who makes it is answered only for a maker on a labour group's list", () =>
 
 test("shipping follows the checkout's rule on both sides of the free-shipping line", () => {
   const input = inputFor("a-ok-local-minimum-tee");
-  assert.equal(answer({ ...input, priceCents: 3000 }, "shipping"), "Shipping $9.99, free on orders from $50.");
-  assert.equal(answer({ ...input, priceCents: 5500 }, "shipping"), "Ships free: every order from $50 does.");
+  assert.equal(answer({ ...input, priceCents: 2500 }, "shipping"), "Shipping $9.99, free on orders from $30.");
+  assert.equal(answer({ ...input, priceCents: 3000 }, "shipping"), "Ships free: every order from $30 does.");
 });
 
 test("an open European country adds its time and charge", () => {
@@ -198,14 +199,22 @@ test("the Terms, the return policy and the agent notes state one return rule, wi
   }
 });
 
-test("the Terms and the return policy each carry one date: the effective date is the last-updated date", () => {
-  for (const file of ["app/returns/page.tsx", "app/terms/page.tsx"]) {
+test("the legal pages each carry one date, kept in app/lib/legal-dates.ts: the effective date is the last-updated date", () => {
+  const pages = { "app/returns/page.tsx": "RETURNS_DATE", "app/terms/page.tsx": "TERMS_DATE", "app/privacy/page.tsx": "PRIVACY_DATE" };
+  for (const [file, name] of Object.entries(pages)) {
     const text = readFileSync(file, "utf8");
-    const effective = text.match(/<strong>Effective Date:<\/strong> ([A-Z][a-z]+ \d{1,2}, \d{4})/)?.[1];
-    const updated = text.match(/last updated on ([A-Z][a-z]+ \d{1,2}, \d{4})\./)?.[1];
-    assert.ok(effective, `${file}: effective date`);
-    assert.equal(effective, updated, file);
+    assert.ok(text.includes(`<strong>Effective Date:</strong> {${name}}`), `${file}: effective date`);
+    assert.ok(text.includes(`last updated on {${name}}.`), `${file}: last-updated date`);
+    assert.doesNotMatch(text, /[A-Z][a-z]+ \d{1,2}, 20\d\d/, `${file}: a date written by hand`);
   }
+  for (const date of [RETURNS_DATE, TERMS_DATE, PRIVACY_DATE]) assert.match(date, /^[A-Z][a-z]+ \d{1,2}, 20\d\d$/);
+});
+
+test("no page says damage is the only reason for a refund, and the Terms' line on delays leaves room for the Return Policy", () => {
+  for (const file of readdirSync("app", { recursive: true, encoding: "utf8" }).filter((name) => /\.tsx?$/.test(name))) {
+    assert.doesNotMatch(readFileSync(`app/${file}`, "utf8"), /only a refund if/, file);
+  }
+  assert.match(readFileSync("app/terms/page.tsx", "utf8"), /Except as our Return Policy says,\s+we are not responsible for delays/);
 });
 
 test("the FAQ markup is valid FAQPage JSON-LD with the shown words", () => {

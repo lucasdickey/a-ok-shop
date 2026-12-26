@@ -98,6 +98,12 @@ test("the deal's page gives no reason", () => {
   assert.doesNotMatch(readFileSync("app/monthly-deals/page.tsx", "utf8"), REASON);
 });
 
+test("the Terms give no reason, as they speak of the deal and the slow items together", () => {
+  const terms = readFileSync("app/terms/page.tsx", "utf8").replace(/\s+/g, " ");
+  assert.match(terms, /> A few items and colors ship to the US only\. Their product pages say so\. </);
+  assert.doesNotMatch(terms, /reach Canada/);
+});
+
 test("the deal is the only US offer: every other entry is here because it is slow to Canada", () => {
   // A catalog product marked as an offer would still be given the reason on its own page, in its questions and
   // in the assistants' guide (ProductPageClient.tsx, product-questions.ts, agent-docs.ts): change those with it.

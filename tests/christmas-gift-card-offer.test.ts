@@ -78,7 +78,7 @@ test("never on the gift guide's header line, the agents page or team orders", ()
 
 test("the offer links the gift card page and is calm and plain", () => {
   assert.equal(GIFT_CARD_OFFER_PATH, GIFT_CARD_PATH);
-  assert.equal(GIFT_CARD_OFFER_TEXT, "An A–OK gift card arrives at once: a code you get as soon as you pay, to print or send on.");
+  assert.equal(GIFT_CARD_OFFER_TEXT, "An A–OK gift card arrives at once: a code you get as soon as you pay, to print or send on. Sold in the US only.");
   assert.doesNotMatch(GIFT_CARD_OFFER_TEXT, /\d|!|hurry|last chance|don't miss|guarantee|perfect|free|still time/i);
   assert.doesNotMatch(GIFT_CARD_OFFER_TEXT, /a-ok\.ai|https?:/);
 });

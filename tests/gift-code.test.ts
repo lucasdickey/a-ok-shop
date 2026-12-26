@@ -7,8 +7,10 @@ import { getStripeClient } from "@/app/lib/stripe-client";
 import {
   GIFT_CARD_AMOUNTS_CENTS,
   GIFT_CARD_CHECKOUT_SECONDS,
+  GIFT_CARD_COUNTRY_NOTE,
   GIFT_CARD_SOURCE,
   GIFT_CARD_TERMS,
+  GIFT_CARD_TERMS_PATH,
   PROMOTION_CODE_KEY,
   TURNED_OFF_KEY,
   giftCardAmountsText,
@@ -660,12 +662,12 @@ describe("the gift card's checkout route", () => {
     process.env = { ...savedEnv };
   });
 
-  const ask = (body: unknown, address = "203.0.113.7") =>
+  const ask = (body: unknown, address = "203.0.113.7", country: string | null = "US") =>
     checkoutPost(
       new NextRequest("https://a-ok.ai/api/gift-card/checkout", {
         method: "POST",
         body: JSON.stringify(body),
-        headers: { "content-type": "application/json", host: "a-ok.ai", "x-vercel-ip-country": "US", "x-real-ip": address },
+        headers: { "content-type": "application/json", host: "a-ok.ai", "x-real-ip": address, ...(country === null ? {} : { "x-vercel-ip-country": country }) },
       })
     );
 
@@ -708,6 +710,33 @@ describe("the gift card's checkout route", () => {
     assert.ok(params.expires_at, "payable for an hour");
     // POST alone: every other ask still answers nothing.
     assert.deepEqual(otherAsks(), [404, 404, 404, 404, 404]);
+  });
+
+  it("sells in the US only: refuses a visitor elsewhere, or whose country isn't known, before anything opens", async () => {
+    process.env.SELL_GIFT_CARDS = "true";
+    const address = "198.51.100.77";
+    // More often than the ten checkouts one visitor may open: a refused ask isn't counted, so keeps no address.
+    for (const country of ["CA", "GB", "DE", "MX", "XX", "T1", "", "USA", "CA", "FR", "AU", null]) {
+      const response = await ask({ cents: 5000 }, address, country);
+      assert.equal(response.status, 403, String(country));
+      assert.deepEqual(await response.json(), { error: GIFT_CARD_COUNTRY_NOTE }, String(country));
+    }
+    assert.equal(created.length, 0);
+    assert.equal((await ask({ cents: 5000 }, address)).status, 200, "the same visitor, once in the US");
+    assert.match(GIFT_CARD_COUNTRY_NOTE, /sold in the US only/);
+    // While the switch is off, a visitor abroad learns no more than anyone else.
+    delete process.env.SELL_GIFT_CARDS;
+    assert.equal((await ask({ cents: 5000 }, address, "CA")).status, 404);
+  });
+
+  it("says so wherever a gift card is offered, on Stripe's page, and in the terms and the privacy page", () => {
+    assert.match(read("app/gift-card/page.tsx"), /\{giftCardAmountsText\(\)\}, sold in the US only\./);
+    assert.match(read("app/gift-guide/page.tsx"), /\{giftCardAmountsText\(\)\}, sold in the US only\./);
+    const params = giftCardCheckoutParams(5000, { baseUrl: "https://a-ok.ai" });
+    assert.match(String((params.custom_text?.submit as { message: string }).message), /^Sold in the US only\./);
+    assert.match(read("app/terms/page.tsx"), /Gift cards are sold in the US, in US dollars, for use at a-ok\.ai\./);
+    const privacy = read("app/privacy/page.tsx").replace(/\s+/g, " ");
+    assert.match(privacy, /Check, when you start to buy a gift card, that your connection seems to be in the US, the only place we sell them/);
   });
 
   it("refuses an amount the shop doesn't sell", async () => {
@@ -920,4 +949,30 @@ test("the gift card's words follow the brand: plain, no hype, and the terms show
   assert.match(GIFT_CARD_TERMS[0], /at least the card's value/);
   assert.match(read("app/lib/gift-code.ts"), /restrictions: \{ minimum_amount: cents, minimum_amount_currency: "usd" \}/);
   assert.match(GIFT_CARD_TERMS[1], /doesn't expire/);
+});
+
+test("the Terms page holds the full gift card terms, always shown, where the buying page links", () => {
+  const terms = read("app/terms/page.tsx");
+  const [path, anchor] = GIFT_CARD_TERMS_PATH.split("#");
+  assert.equal(path, "/terms");
+  const start = terms.indexOf(`<section id="${anchor}"`);
+  assert.ok(start > 0, "the Terms page has a gift card section at the linked address");
+  const section = terms.slice(start, terms.indexOf("</section>", start));
+  // Shown whether or not cards are on sale: a code already sold keeps working after the switch goes off.
+  assert.doesNotMatch(terms, /giftCardsOn/);
+  assert.match(section, /Gift card terms/);
+  assert.match(section, /sold by One-Off Dev, Inc, doing business as A-OK\./);
+  // The amounts the terms name are the ones sold, and the rules match the short list on the buying page.
+  assert.match(section, new RegExp(giftCardAmountsText().replace(/\$/g, "\\$")));
+  assert.match(GIFT_CARD_TERMS[0], /at least the card's value/);
+  assert.match(section, /at least the card&apos;s value/);
+  assert.match(GIFT_CARD_TERMS[1], /doesn't expire/);
+  assert.match(section, /doesn&apos;t expire, and there are no fees/);
+  assert.match(GIFT_CARD_TERMS[2], /Once it has been used, it can't be refunded\./);
+  assert.match(section, /Once a gift card has been used, it can&apos;t be refunded\./);
+  // Section 6, on refunds in general, makes the same exception.
+  assert.match(section, /we send a new code for the gift\s+card&apos;s part/);
+  assert.match(terms, /original payment method; a gift card&apos;s part comes back as a new code \(see\s+section 16\)/);
+  // The buying page points to them.
+  assert.match(read("app/gift-card/page.tsx"), /<Link href=\{GIFT_CARD_TERMS_PATH\}>Terms page<\/Link>/);
 });

@@ -94,7 +94,7 @@ test("while every setting is off, ship_to is ignored, whatever it says", async (
       assert.equal(response.status, 200);
       const quote = await response.json();
       assert.deepEqual(quote.shipping_countries, ["US", "CA"]);
-      assert.equal(quote.shipping_cents, 999);
+      assert.equal(quote.shipping_cents, 0, "a $30 tee reaches the US and Canada free-shipping line");
       assert.equal(quote.ships_to_visitor_country, false);
     } finally {
       if (saved !== undefined) process.env.STRIPE_SECRET_KEY = saved;

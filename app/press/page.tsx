@@ -170,7 +170,7 @@ export default function PressPage() {
                 </li>
               ) : null}
               <li>
-                Because each piece is made for its order, there are no returns or exchanges, only a refund if it arrives
+                Because each piece is made for its order, there are no returns or exchanges, but a refund if it arrives
                 damaged, misprinted or wrong and the buyer emails a photo of it
                 (<Link href="/returns">Return Policy</Link>).
               </li>

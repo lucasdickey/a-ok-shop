@@ -24,7 +24,8 @@ import { CATEGORY_FILTERS, categorySearchPage } from "@/app/products/categories"
 export const TOPIC_PAGES_REWORDED = "2026-12-12";
 
 /**
- * The day every product page's search data last changed: on 16 December 2026 each page with Google feed
+ * The day every product page's search data last changed: standard shipping became
+ * free from $30 (#377), so every garment's offer lists $0.00 shipping. On 16 December each page with Google feed
  * items began listing them as its colour and size variants, with the feed's ids and links. On 14 December
  * the offers' shipping options took their current form (#288, #298) and each product kept one plain
  * address (#302). Before
@@ -35,7 +36,7 @@ export const TOPIC_PAGES_REWORDED = "2026-12-12";
  * change to the product pages' search data (buildProductJsonLd in app/lib/agent-docs.ts) goes live,
  * and only then: a fixed day, never the build time, as for TOPIC_PAGES_REWORDED above.
  */
-export const PRODUCT_SEARCH_DATA_CHANGED = "2026-12-16";
+export const PRODUCT_SEARCH_DATA_CHANGED = "2026-12-22";
 
 /**
  * A product page's date: the day its own catalog record last changed (productChangedDay, stored in

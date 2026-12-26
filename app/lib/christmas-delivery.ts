@@ -269,7 +269,7 @@ export const GIFT_CARD_OFFER_PATH = "/gift-card";
 
 /** The offer's words around its link, calm and plain: "An A–OK gift card arrives at once: ..." */
 export const GIFT_CARD_OFFER_LINK_TEXT = "A–OK gift card";
-export const GIFT_CARD_OFFER_AFTER = " arrives at once: a code you get as soon as you pay, to print or send on.";
+export const GIFT_CARD_OFFER_AFTER = " arrives at once: a code you get as soon as you pay, to print or send on. Sold in the US only.";
 export const GIFT_CARD_OFFER_TEXT = `An ${GIFT_CARD_OFFER_LINK_TEXT}${GIFT_CARD_OFFER_AFTER}`;
 
 /** Placements of the Christmas line that never offer the gift card (see above). */

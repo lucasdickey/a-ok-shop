@@ -15,6 +15,11 @@ import type Stripe from "stripe";
  *   value needs terms the owner approves, so it stays off until they turn it on with the terms.
  *   The thank-you page still shows a card someone has paid for, so a buyer who paid as the switch
  *   went off isn't left without their code; to anything else it answers "not found".
+ * - Sold in the US only, as the terms say: the checkout opens only for a visitor whose connection
+ *   seems to be in the US (GIFT_CARD_COUNTRY), the way downloads are limited to the US and Canada.
+ *   Stripe Checkout has no setting for the buyer's or the card's country, only for shipping. A VPN,
+ *   or a checkout link passed on to someone abroad, can still get past it. The code itself works
+ *   on any order the shop takes, wherever the person given it lives.
  * - The checkout holds one line and nothing to ship, takes cards only (wallets like Apple Pay are
  *   cards; pay-later and bank methods aren't, and some refuse gift cards), takes no discount code,
  *   and can be paid for an hour, not Stripe's usual day, so turning the switch off ends sales soon.
@@ -52,6 +57,14 @@ export type GiftCardCents = (typeof GIFT_CARD_AMOUNTS_CENTS)[number];
 /** The buying page and the thank-you page's paths. */
 export const GIFT_CARD_PATH = "/gift-card";
 export const GIFT_CARD_THANKS_PATH = "/checkout/gift-card";
+/** Where the card's full terms are: their own section of the Terms page. */
+export const GIFT_CARD_TERMS_PATH = "/terms#gift-cards";
+
+/** Gift cards are sold in the US only: the country a buyer's connection has to be in. */
+export const GIFT_CARD_COUNTRY = "US";
+/** Why a gift card checkout is refused for a visitor outside the US, or whose country is unknown. */
+export const GIFT_CARD_COUNTRY_NOTE =
+  "Gift cards are sold in the US only, and we couldn't confirm you're there. If you're in the US and using a VPN, turn it off and try again.";
 
 /** Marks a Stripe checkout and payment as a gift card, so the webhook never sends it to Printful. */
 export const GIFT_CARD_SOURCE = "a-ok-gift-card";
@@ -156,7 +169,7 @@ export function giftCardCheckoutParams(
       metadata: { source: GIFT_CARD_SOURCE, [CENTS_KEY]: String(cents) },
     },
     custom_text: {
-      submit: { message: "Your code shows on the next page as soon as you pay." },
+      submit: { message: "Sold in the US only. Your code shows on the next page as soon as you pay." },
     },
   };
 }

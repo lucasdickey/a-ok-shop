@@ -8,7 +8,7 @@ import { beforeSendToPostHog, orderRefParams, postHogConfig } from "@/app/lib/an
 
 /*
  * PostHog keeps the first page it starts on in a browser, with its referrer, as the visitor's
- * first-visit record. It goes in PostHog's cookie and in the feature-flag request (/ingest/flags/),
+ * first-visit record. It goes in PostHog's cookie and in the feature-flag request (/flags/, switched off),
  * neither of which passes through before_send. A buyer paying for an order an AI agent started
  * usually lands on the thank-you page (?session_id=<order reference>) as their first visit, so the
  * settings the shop starts PostHog with must keep the reference out of that record. These tests run
@@ -181,9 +181,20 @@ test("other pages start PostHog as before, with their address and tags whole", (
   const config = postHogConfig(href, "")!;
   assert.deepEqual(config.custom_campaign_params, ["src"]);
   assert.equal(config.disable_session_recording, true);
-  assert.equal(config.api_host, "/ingest");
   // Alone, or in a list beside other cleaning steps (PostHog runs a list in order).
   assert.ok([config.before_send].flat().includes(beforeSendToPostHog));
+});
+
+test("visits go to PostHog's own address, on the path ad blockers' lists name", () => {
+  const config = postHogConfig("https://a-ok.ai/", "")!;
+  assert.equal(config.api_host, "https://us.i.posthog.com");
+  const sentTo = (url: string) => config.rewriteRequestPath!(new URL(url)).href;
+  // EasyPrivacy's rule is ||i.posthog.com/i/, which /e/, where PostHog sends a visit's first events, would slip past.
+  assert.equal(sentTo("https://us.i.posthog.com/e/?retry_count=1"), "https://us.i.posthog.com/i/v0/e/?retry_count=1");
+  assert.equal(sentTo("https://us.i.posthog.com/i/v0/e/"), "https://us.i.posthog.com/i/v0/e/");
+  assert.equal(sentTo("https://us-assets.i.posthog.com/array/key/config.js"), "https://us-assets.i.posthog.com/array/key/config.js");
+  // The feature-flag request carries the visitor number and first page, and no list names it.
+  assert.equal(config.advanced_disable_feature_flags, true);
 });
 
 test("only parameters holding a reference are added to the masked list", () => {
