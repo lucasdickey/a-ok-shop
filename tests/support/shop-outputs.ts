@@ -170,7 +170,7 @@ export async function shopOutputs(): Promise<Record<string, string>> {
   };
   const carts: Record<string, CartItemInput[]> = {
     twoTees: [line("a-ok-sovereign-tee", "Red", "M", 2)],
-    usOnlyMix: [line("a-ok-sovereign-tee", "Red"), line("a-ok-all-angles-tee", "Natural")],
+    usOnlyMix: [line("a-ok-sovereign-tee", "Red"), line("hallucination-club-2026-edition", "Oat")],
     teeAndHoodie: [line("a-ok-sovereign-tee", "Red"), line("a-ok-drift-hoodie", "Yellow", "L")],
     allOver: [line("a-ok-infinite-monkeys-tee", "All-over")],
   };
@@ -220,7 +220,7 @@ export async function shopOutputs(): Promise<Record<string, string>> {
       teeNO: { items: [mppLine("a-ok-sovereign-tee", "Red")], shipping: address("NO") },
       teeGB: { items: [mppLine("a-ok-sovereign-tee", "Red")], shipping: address("GB") },
       twoTeesDE: { items: [mppLine("a-ok-sovereign-tee", "Red", 2)], shipping: address("DE") },
-      slowCA: { items: [mppLine("a-ok-all-angles-tee", "Natural")], shipping: address("CA") },
+      slowCA: { items: [mppLine("hallucination-club-2026-edition", "Oat")], shipping: address("CA") },
       noAddress: { items: [mppLine("a-ok-sovereign-tee", "Red")] },
     };
     for (const [name, body] of Object.entries(cases)) {

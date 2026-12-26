@@ -30,18 +30,18 @@ test("a US-only pick added from the cart shows the US-only note; a fast pick doe
   assert.equal(slow.handle, "a-ok-blueprint-sweatshirt");
   assert.deepEqual(usOnlyLines([slow]), [slow.title]);
 
-  const fast = addPick("a-ok-all-angles-tee", "White");
-  assert.equal(fast.handle, "a-ok-all-angles-tee");
+  const fast = addPick("hallucination-club-2026-edition", "Navy");
+  assert.equal(fast.handle, "hallucination-club-2026-edition");
   assert.deepEqual(usOnlyLines([fast]), []);
 
-  // The All Angles tee's slow colour, added from the cart, also shows it.
-  const natural = addPick("a-ok-all-angles-tee", "Natural");
-  assert.deepEqual(usOnlyLines([fast, natural]), [natural.title]);
+  // The Hallucination Club tee's slow colour, added from the cart, also shows it.
+  const oat = addPick("hallucination-club-2026-edition", "Oat");
+  assert.deepEqual(usOnlyLines([fast, oat]), [oat.title]);
 });
 
 test("a cart saved without handles gets them from the server, and the note with them", async () => {
   const slow = addPick("a-ok-blueprint-sweatshirt", card("a-ok-blueprint-sweatshirt").colors[0]);
-  const fast = addPick("a-ok-all-angles-tee", "White");
+  const fast = addPick("hallucination-club-2026-edition", "Navy");
   // As saved before the note existed: no handle on the line.
   const saved = [slow, fast].map(({ handle: _handle, ...line }) => line);
   assert.deepEqual(usOnlyLines(saved), []);
@@ -52,7 +52,7 @@ test("a cart saved without handles gets them from the server, and the note with 
   const body = (await response.json()) as { handles?: Record<string, string> };
   assert.deepEqual(body.handles, {
     [slow.variantId]: "a-ok-blueprint-sweatshirt",
-    [fast.variantId]: "a-ok-all-angles-tee",
+    [fast.variantId]: "hallucination-club-2026-edition",
   });
 
   const filled = withHandles(saved, body.handles);
@@ -60,7 +60,7 @@ test("a cart saved without handles gets them from the server, and the note with 
 });
 
 test("filling handles leaves the cart as it is when nothing changes", () => {
-  const line = addPick("a-ok-all-angles-tee", "White");
+  const line = addPick("hallucination-club-2026-edition", "Navy");
   const cart = [line];
   assert.equal(withHandles(cart, { [line.variantId]: line.handle }), cart);
   assert.equal(withHandles(cart, {}), cart);

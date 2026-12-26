@@ -28,7 +28,7 @@ import {
 
 // A tee open to Canada in every colour, and one with a US-only colour (app/lib/us-only.ts).
 const TEE = { handle: "a-ok-local-minimum-tee", color: "Black" };
-const ALL_ANGLES = "a-ok-all-angles-tee";
+const HALLUCINATION_CLUB = "hallucination-club-2026-edition";
 
 test("business days skip weekends and don't count the start day", () => {
   assert.equal(addBusinessDays("2026-12-04", 1), "2026-12-07"); // Friday + 1 = Monday
@@ -150,13 +150,13 @@ test("each country gets its own date, only where the item can ship", () => {
     "Order by 7 December for delivery by Christmas in the US, or by 9 December in Canada."
   );
   // A US-only colour, alone or in a cart: the US only.
-  const natural = { handle: ALL_ANGLES, color: "Natural" };
+  const oat = { handle: HALLUCINATION_CLUB, color: "Oat" };
   assert.equal(
-    christmasOrderByLine([natural], early, { rules: BOTH }),
+    christmasOrderByLine([oat], early, { rules: BOTH }),
     "Order by 7 December for delivery by Christmas in the US."
   );
   assert.equal(
-    christmasOrderByLine([TEE, natural], early, { rules: BOTH }),
+    christmasOrderByLine([TEE, oat], early, { rules: BOTH }),
     "Order by 7 December for delivery by Christmas in the US."
   );
   // The page's own limit, as the product page passes it.

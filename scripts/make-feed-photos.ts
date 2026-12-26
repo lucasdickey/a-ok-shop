@@ -38,6 +38,9 @@ export const KEPT_COPIES: ReadonlySet<string> = new Set(
   [
     "1984-ape-black-front.jpg",
     "1984-ape-white-front.jpg",
+    "a-ok-all-angles-tee-natural-front.jpg",
+    "a-ok-all-angles-tee-white-front.jpg",
+    "a-ok-all-angles-tee-yellow-front.jpg",
     "a-ok-embodied-tee-black.jpg",
     "a-ok-embodied-tee-red.jpg",
     "a-ok-for-america-black-front.jpg",

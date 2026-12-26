@@ -199,7 +199,6 @@ test("what is too slow, or unknown, never goes to Europe", () => {
   }
   // The colors too slow for Canada, but made in Europe, do go.
   for (const [handle, color] of [
-    ["a-ok-all-angles-tee", "Natural"],
     ["hallucination-club-2026-edition", "Oat"],
     ["same-vibes-but-more", "Beige"],
     ["a-ok-for-america", "Dark Chocolate"],
@@ -362,8 +361,8 @@ for (const c of CASES) {
 
     it("takes only its allowed products and colors, and says which can't go", async () => {
       await withOpen([c.country], async () => {
-        const ok = quoteStoreCheckout([line("a-ok-all-angles-tee", "Natural")], { country: null, shipTo: c.country });
-        assert.ok(!("error" in ok), "Natural, too slow for Canada, is made in Europe");
+        const ok = quoteStoreCheckout([line("hallucination-club-2026-edition", "Oat")], { country: null, shipTo: c.country });
+        assert.ok(!("error" in ok), "Oat, too slow for Canada, is made in Europe");
         // The all-over prints were here until 10 December 2026, when they were archived (taken off sale), and the
         // Operator Turnaround hoodie (Khaki Green) until 13 December 2026, archived until its art is redrawn, and the
         // Fuzzy Spectrum sweatshirt (Khaki) until 14 December 2026, archived until its original art and a fair-made
@@ -517,9 +516,9 @@ test("the agent payment route charges an open country's shipping, and refuses wh
         const oneToUk = await buy({ items: [mppLine("a-ok-sovereign-tee", "Red")], shipping: address("GB") });
         assert.equal(oneToUk.body.amount, 3999);
 
-        // Natural is too slow for Canada but made in Europe.
-        const natural = await buy({ items: [mppLine("a-ok-all-angles-tee", "Natural")], shipping: address("NO") });
-        assert.equal(natural.status, 402);
+        // Oat is too slow for Canada but made in Europe.
+        const oat = await buy({ items: [mppLine("hallucination-club-2026-edition", "Oat")], shipping: address("NO") });
+        assert.equal(oat.status, 402);
 
         const slow = await buy({ items: [mppLine("a-ok-blueprint-sweatshirt", "Team Royal")], shipping: address("NO") });
         assert.equal(slow.status, 400);
@@ -532,7 +531,7 @@ test("the agent payment route charges an open country's shipping, and refuses wh
         // The US and Canada as before.
         const us = await buy({ items: [mppLine("a-ok-sovereign-tee", "Red")], shipping: address("US") });
         assert.equal(us.body.amount, 3999);
-        const slowToCanada = await buy({ items: [mppLine("a-ok-all-angles-tee", "Natural")], shipping: address("CA") });
+        const slowToCanada = await buy({ items: [mppLine("hallucination-club-2026-edition", "Oat")], shipping: address("CA") });
         assert.equal(slowToCanada.status, 400);
       }),
       { automatic: true }

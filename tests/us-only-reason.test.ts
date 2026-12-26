@@ -17,7 +17,7 @@ import { US_ONLY } from "@/app/lib/us-only";
 const REASON = /can't yet promise|two weeks/;
 const DEAL_ALONE = "A-OK Day 2 Monkey Hoodie in Navy ships to US addresses only, and so does this order.";
 const SLOW_ALONE =
-  "We can't yet promise delivery to Canada within two weeks for A-OK All Angles Tee in Natural, so this order ships to US addresses only.";
+  "We can't yet promise delivery to Canada within two weeks for Hallucination Club v1.0 — 2026 Edition in Oat, so this order ships to US addresses only.";
 
 const deal = (color: string, size = "M"): CartItemInput => ({
   variantId: monthlyDealVariantId(size, color),
@@ -78,11 +78,11 @@ test("the deal alone says where it ships and gives no reason, in every color", a
 });
 
 test("a slow color alone keeps its reason", async () => {
-  assert.equal(await addressNote([tee("a-ok-all-angles-tee", "Natural")]), SLOW_ALONE);
+  assert.equal(await addressNote([tee("hallucination-club-2026-edition", "Oat")]), SLOW_ALONE);
 });
 
 test("with both in one cart, the reason names the slow color and not the deal", async () => {
-  const note = await addressNote([tee("a-ok-all-angles-tee", "Natural"), deal("Navy")]);
+  const note = await addressNote([tee("hallucination-club-2026-edition", "Oat"), deal("Navy")]);
   assert.equal(note, `A-OK Day 2 Monkey Hoodie in Navy ships to US addresses only. ${SLOW_ALONE}`);
 });
 

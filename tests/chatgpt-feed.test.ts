@@ -280,7 +280,11 @@ test("the JPEG copies are current: none missing, made from an older photo, or le
 });
 
 test("the old copies kept on purpose are all there and out of the feed, and any other left-over is still refused and dropped", async () => {
-  assert.equal(KEPT_COPIES.size, 24);
+  // A tee taken off sale keeps all of its copies; one on sale needs no place in the list.
+  const offSale = { "a-ok-pinned-tee": 10, "a-ok-march-of-the-agents-tee": 3, "a-ok-all-angles-tee": 3 };
+  const onSale = new Set(getAllProducts().map((product) => product.handle));
+  const extra = Object.entries(offSale).reduce((sum, [handle, copies]) => sum + (onSale.has(handle) ? 0 : copies), 0);
+  assert.equal(KEPT_COPIES.size, 24 + extra);
   const listed = new Set(Object.keys(JSON.parse(fs.readFileSync("app/data/feed-photos.json", "utf8"))).map(copyPath));
   for (const copy of Array.from(KEPT_COPIES)) {
     assert.ok(fs.existsSync(copy), `${copy} is kept`);

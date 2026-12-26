@@ -70,9 +70,9 @@ test("each product in the US-only rule that has a guide says so in it", () => {
 });
 
 test("a product with one slow color names it, and keeps Canada for the rest", () => {
-  const markdown = guide("a-ok-all-angles-tee");
-  assert.deepEqual(guideUsOnly(markdown, "a-ok-all-angles-tee"), ["Natural"]);
-  assert.match(markdown, /- Ships to: the US and Canada, but Natural ships to the US only/);
+  const markdown = guide("hallucination-club-2026-edition");
+  assert.deepEqual(guideUsOnly(markdown, "hallucination-club-2026-edition"), ["Oat"]);
+  assert.match(markdown, /- Ships to: the US and Canada, but Oat ships to the US only/);
 });
 
 function post(url: string, body: unknown) {
@@ -153,8 +153,8 @@ test("the agents tag from a guide's example reaches the Stripe session the agent
       },
     },
   } as unknown as Stripe;
-  const markdown = guide("a-ok-all-angles-tee");
-  const product = withGuides.find((p) => p.handle === "a-ok-all-angles-tee")!;
+  const markdown = guide("hallucination-club-2026-edition");
+  const product = withGuides.find((p) => p.handle === "hallucination-club-2026-edition")!;
   const [{ variantId }] = variantsByColor(product, markdown);
   const body = acpExample(markdown, variantId, "M") as { metadata: Record<string, string> };
   // As app/api/acp/checkout/route.ts passes them: the agent's metadata, then the shop's labels.
@@ -190,7 +190,7 @@ test("every guide's web-page and WebMCP routes open the product's own address wi
 test("landing on a guide's tagged address starts the visit with the agents tag", () => {
   const kept = new Map<string, string>();
   const storage = { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value) };
-  const address = howToBuy(guide("a-ok-all-angles-tee"), "- On the web page:").match(/open (https:\/\/\S+?),? /)![1];
+  const address = howToBuy(guide("hallucination-club-2026-edition"), "- On the web page:").match(/open (https:\/\/\S+?),? /)![1];
   rememberSourceTag(new URL(address).search, storage);
   assert.equal(getSourceTag(storage), AGENTS_SOURCE_TAG);
 });
