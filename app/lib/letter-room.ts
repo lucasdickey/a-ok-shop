@@ -16,6 +16,9 @@
  * the phone is turned, and whenever the page is shown, as Back can bring back one that slept through a turn. If React
  * ever has to draw the whole page afresh it clears <html>, so SiteChrome marks it once more as it starts. Plain ES5, as
  * it runs before any polyfill.
+ *
+ * An address with nothing behind it, such as a removed shirt's, comes from the server as an empty page that React fills
+ * in the browser, and a browser never runs a script that React draws. There SiteChrome runs it, before anything shows.
  */
 export const SHORT_BELOW = 481;
 export const SNUG_BELOW = 320;
@@ -25,7 +28,7 @@ export const NARROW_SHORT_BELOW = 641;
 
 declare global {
   interface Window {
-    /** Marks <html> with the room there is now. Only there when the letters are enlarged. */
+    /** Marks <html> with the room there is now; does nothing at the usual letter size. Missing until the script has run. */
     markLetterRoom?: () => void;
   }
 }
@@ -39,6 +42,7 @@ export const LETTER_ROOM_SCRIPT = `(function () {
   document.body.appendChild(probe);
   var scale = probe.getBoundingClientRect().height / 160;
   document.body.removeChild(probe);
+  window.markLetterRoom = function () {};
   if (!(scale >= 1.05)) return;
   function mark() {
     var width = root.clientWidth / scale;
@@ -54,3 +58,12 @@ export const LETTER_ROOM_SCRIPT = `(function () {
   window.addEventListener("pageshow", mark);
   window.markLetterRoom = mark;
 })();`;
+
+/** Marks the page again, or for the first time where the browser never ran the script above. */
+export function markLetterRoom(): void {
+  if (window.markLetterRoom) return window.markLetterRoom();
+  const script = document.createElement("script");
+  script.textContent = LETTER_ROOM_SCRIPT;
+  document.head.append(script);
+  script.remove();
+}

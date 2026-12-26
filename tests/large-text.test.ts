@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import postcss from "postcss";
 import tailwindcss from "tailwindcss";
-import { LETTER_ROOM_SCRIPT, NARROW_BELOW, NARROW_SHORT_BELOW, SHORT_BELOW, SNUG_BELOW } from "@/app/lib/letter-room";
+import { LETTER_ROOM_SCRIPT, markLetterRoom, NARROW_BELOW, NARROW_SHORT_BELOW, SHORT_BELOW, SNUG_BELOW } from "@/app/lib/letter-room";
 
 // With a phone's text at 200% the cart's foot covered the shirt, + and Remove, and Add to Cart ran off the screen.
 // Two ways to enlarge have to be told: page zoom, which media queries see, and letters alone, which they don't.
@@ -33,7 +33,8 @@ const room = (width: number, height: number, scale: number) => page(width, heigh
 test("a page at its usual letter size is left alone, however small the screen", () => {
   for (const [width, height, scale] of [[320, 455, 1], [195, 332, 1], [390, 664, 1.04], [390, 664, 0.85], [390, 664, 0], [390, 664, NaN]]) {
     const { marks, heard, window } = page(width, height, scale);
-    assert.deepEqual([marks, heard, window.markLetterRoom], [{}, {}, undefined], `${width}x${height} at ${scale}`);
+    window.markLetterRoom?.();
+    assert.deepEqual([marks, heard], [{}, {}], `${width}x${height} at ${scale}`);
   }
 });
 
@@ -61,6 +62,35 @@ test("the mark follows the phone when it is turned, and can be set again", () =>
   assert.equal(marks["data-room"], "short snug narrow");
 });
 
+test("a page drawn wholly in the browser, such as a removed shirt's address, is marked too, by the same script", (t) => {
+  // There the browser never ran it: in Firefox at 130% the header stood 157 points high instead of 90, until a reload.
+  const ran: string[] = [];
+  const window: { markLetterRoom?: () => void } = {};
+  const document = {
+    createElement: (tag: string) => ({ tag, textContent: "", remove() {} }),
+    head: { append: ({ tag, textContent }: { tag: string; textContent: string }) => {
+      ran.push(`${tag} ${textContent === LETTER_ROOM_SCRIPT}`);
+      window.markLetterRoom = () => ran.push("marked again");
+    } },
+  };
+  Object.assign(globalThis, { window, document });
+  t.after(() => ["window", "document"].forEach((name) => Reflect.deleteProperty(globalThis, name)));
+  markLetterRoom();
+  assert.deepEqual(ran, ["script true"]);
+  markLetterRoom(); // and where the browser did run it, only the mark is set again
+  assert.deepEqual(ran, ["script true", "marked again"]);
+  // The script says that it ran at the usual letter size as well, or each page would measure twice.
+  assert.equal(typeof page(390, 664, 1).window.markLetterRoom, "function");
+});
+
+test("a size chart wider than the phone slides in its own box, which the keyboard reaches", () => {
+  // At 200% an opened chart was up to 116 points wider than the page, which then slid sideways as a whole.
+  assert.match(
+    readFileSync("app/components/product/SizeChart.tsx", "utf8"),
+    /<div role="region" aria-label="Size chart" tabIndex=\{0\} className="overflow-x-auto">\s+<table [\s\S]*<\/table>\s+<\/div>/,
+  );
+});
+
 test("the styles draw the line at the same sizes for page zoom as for letters alone", async () => {
   const { default: config } = await import("../tailwind.config.js");
   const content = [{ raw: "shallow:hidden snug:hidden narrow:hidden" }];
@@ -79,7 +109,7 @@ test("every page is marked before anything shows, and again if React draws it af
   // Marked only once the page's code was at work, the header stood on two rows until then and moved the page.
   const layout = readFileSync("app/layout.tsx", "utf8");
   assert.match(layout, /<body [^>]*>\s+\{\/\*.*\*\/\}\s+<script dangerouslySetInnerHTML=\{\{ __html: LETTER_ROOM_SCRIPT \}\} \/>/);
-  assert.match(readFileSync("app/components/layout/SiteChrome.tsx", "utf8"), /useEffect\(\(\) => window\.markLetterRoom\?\.\(\), \[\]\);/);
+  assert.match(readFileSync("app/components/layout/SiteChrome.tsx", "utf8"), /useLayoutEffect\(markLetterRoom, \[\]\);/);
 });
 
 test("rows that ran off the screen may wrap, and the bar at the bottom goes where there is no room for it", () => {
