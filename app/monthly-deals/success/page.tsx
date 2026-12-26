@@ -11,6 +11,7 @@ import { SHIPPED_EMAIL_STEP, firstOpening, receiptEmailStep } from "@/app/lib/or
 import type { ShippingCountry } from "@/app/lib/shipping";
 import { forgetLastingSourceTag } from "@/app/lib/source-tag";
 import { SITE_CONTACT_EMAIL } from "@/app/lib/site-jsonld";
+import { ORDER_LOADING_SPOKEN, ORDER_SLOW, ORDER_WAIT_MS, orderSpoken } from "@/app/lib/order-spoken";
 
 // What the order lookup answers (app/lib/order-summary.ts): items and amounts, nothing about the buyer.
 type OrderSummary = {
@@ -29,13 +30,14 @@ type OrderSummary = {
 
 const money = (amount: number) => `$${(amount / 100).toFixed(2)}`;
 
-function MonthlyDealsSuccessContent() {
+function MonthlyDealsSuccessContent({ speak }: { speak: (words: string) => void }) {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id");
   const { clearCart } = useCart();
   const [sessionData, setSessionData] = useState<OrderSummary | null>(null);
   const [tooManyLookups, setTooManyLookups] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [slow, setSlow] = useState(false);
 
   useEffect(() => {
     if (sessionId) {
@@ -66,26 +68,48 @@ function MonthlyDealsSuccessContent() {
     }
   }, [sessionId, clearCart]);
 
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), ORDER_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const spoken = orderSpoken(Boolean(sessionId), loading && !slow, loading ? "waiting" : sessionData ? "found" : "failed");
+  // A second late: a change while the screen reader is still taking the page in is read twice.
+  useEffect(() => {
+    const timer = setTimeout(() => speak(spoken), 1000);
+    return () => clearTimeout(timer);
+  }, [speak, spoken]);
+
   if (loading) {
     return (
       <div className="container mx-auto py-16 px-8 text-center">
         <div className="max-w-2xl mx-auto">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#8B1E24] mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading order confirmation...</p>
+          <p className="text-gray-600">{slow ? ORDER_SLOW : "Loading order confirmation..."}</p>
         </div>
       </div>
     );
   }
 
-  if (sessionId && tooManyLookups) {
+  // Somebody who has just paid can land here: the lookup failed, or a bank payment hasn't settled yet.
+  if (sessionId && !sessionData) {
     return (
       <div className="container mx-auto py-16 px-8 text-center">
         <div className="max-w-2xl mx-auto">
           <h1 className="text-3xl font-bebas-neue text-dark mb-4">
-            PLEASE HOLD
+            ORDER RECEIVED
           </h1>
           <p className="text-gray-600 mb-8">
-            Too many order lookups from here lately. Wait a few minutes, then reload this page.
+            Thank you for your order.{" "}
+            {tooManyLookups ? (
+              "Too many order lookups from here lately. Wait a few minutes, then reload this page to see its details."
+            ) : (
+              <>
+                We couldn&apos;t load its details just now. If you&apos;ve just paid, reload this page in a minute. If they
+                still don&apos;t show, email us at{" "}
+                <a href={`mailto:${SITE_CONTACT_EMAIL}`} className="underline">{SITE_CONTACT_EMAIL}</a>.
+              </>
+            )}
           </p>
         </div>
       </div>
@@ -239,7 +263,11 @@ function MonthlyDealsSuccessContent() {
 }
 
 export default function MonthlyDealsSuccess() {
+  const [spoken, setSpoken] = useState(ORDER_LOADING_SPOKEN);
   return (
+    <>
+    {/* As on the shop's thank-you page: outside Suspense, since only a change to a line already there is spoken. */}
+    <p role="status" className="sr-only">{spoken}</p>
     <Suspense fallback={
       <div className="container mx-auto py-16 px-8 text-center">
         <div className="max-w-2xl mx-auto">
@@ -248,7 +276,8 @@ export default function MonthlyDealsSuccess() {
         </div>
       </div>
     }>
-      <MonthlyDealsSuccessContent />
+      <MonthlyDealsSuccessContent speak={setSpoken} />
     </Suspense>
+    </>
   );
 }
