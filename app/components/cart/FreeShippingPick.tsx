@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useCart } from './CartProvider';
 import DrawnMockupBadge from '@/app/components/product/DrawnMockupBadge';
 import { useVisitorCountryLookup } from '@/app/components/ShippingNotice';
+import { aiPhotoCaption } from '@/app/lib/ai-photo';
 import { track } from '@/app/lib/analytics';
 import { freeShippingPickState, type SuggestionState } from '@/app/lib/cart-suggestion';
 import { formatCents, freeShippingProgress, showsFreeShippingPick, toCents } from '@/app/lib/free-shipping';
@@ -126,6 +127,8 @@ export default function FreeShippingPick({
 
   const color = pickColor(pick, cart.map((item) => item.color));
   const image = pickImage(pick, color);
+  // An AI-made picture says so above the offer, in the product cards' words and size.
+  const aiCaption = image ? aiPhotoCaption({ altText: image.alt }) : null;
   const needsSize = pick.sizes.length > 0;
   // Only the sizes on sale in this colour (pick.sizes is already the product's sizesOnSale).
   const sizes = sizesInColor(pick.sizes, pick.variants ?? [], color);
@@ -182,7 +185,12 @@ export default function FreeShippingPick({
         {image && <DrawnMockupBadge photo={{ url: image.url, altText: image.alt }} placement="below" />}
       </div>
       <div className="min-w-0 flex-1">
-        {pick.matched && <p className="micro text-[10px] text-primary">{describeReason(pick.reason)}</p>}
+        {(pick.matched || aiCaption) && (
+          <p className="flex flex-wrap items-baseline justify-between gap-x-2">
+            {pick.matched && <span className="micro text-[10px] text-primary">{describeReason(pick.reason)}</span>}
+            {aiCaption && <span className="text-[11px] leading-[1.6]">{aiCaption}</span>}
+          </p>
+        )}
         <p>
           Add the{' '}
           <Link href={pickPageHref(pick, color)} onClick={closeCart} className="font-semibold underline-offset-4 hover:underline">
