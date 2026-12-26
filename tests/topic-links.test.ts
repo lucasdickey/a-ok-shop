@@ -121,17 +121,11 @@ test("every product on sale links to the agent page, which sends an agent to the
 });
 
 test("each link's anchor is a heading the page draws", () => {
-  for (const file of [
-    "app/ai-agent-shirts/page.tsx",
-    "app/llm-shirts/page.tsx",
-    "app/gifts-for-data-scientists/page.tsx",
-    "app/gift-guide/page.tsx",
-    "app/components/TopicPage.tsx",
-  ]) {
-    assert.match(read(file), /id=\{`group-\$\{section\.id\}`\}/, file);
-    // A jump lands with the heading below the sticky top bar (about 86px tall), not under it.
-    assert.match(read(file), /id=\{`group-\$\{section\.id\}`\}\s+className="[^"]*\bscroll-mt-24\b/, file);
-  }
+  // The gift guide and every topic page draw their groups with this one component (tests/product-groups.test.ts).
+  const file = "app/components/ProductGroups.tsx";
+  assert.match(read(file), /id=\{`group-\$\{section\.id\}`\}/, file);
+  // A jump lands with the heading below the sticky top bar (about 86px tall), not under it.
+  assert.match(read(file), /id=\{`group-\$\{section\.id\}`\}\s+className="[^"]*\bscroll-mt-24\b/, file);
 });
 
 test("the product page draws the links on the server, and leaves the photo code alone", () => {

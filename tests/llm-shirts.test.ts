@@ -203,7 +203,7 @@ test("product links from the page carry its visit tag, one of the shop's own", (
   assert.equal(sourceTagFromSearch(link.slice(link.indexOf("?"))), "llm-shirts");
   const page = read("app/llm-shirts/page.tsx");
   assert.match(page, /<LlmShirtsTracker sourceTag=\{LLM_SHIRTS_SOURCE_TAG\}>/);
-  assert.match(page, /sourceTag=\{LLM_SHIRTS_SOURCE_TAG\}\s+\/>/);
+  assert.match(page, /<ProductGroups sections=\{sections\} sourceTag=\{LLM_SHIRTS_SOURCE_TAG\} /);
 });
 
 test("the page's tag never takes a post's or ad's credit, on a click or a reload", () => {

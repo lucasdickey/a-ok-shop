@@ -94,7 +94,7 @@ test("the gift card starts with no size, credits the guide on an add, and links 
   // 16px text in both boxes, so an iPhone doesn't zoom the page when one is tapped.
   assert.equal(card.match(/font-mono text-base/g)?.length, 2);
   const page = read("app/gift-guide/page.tsx");
-  assert.match(page, /<GiftPickCard[\s\S]*?sourceTag=\{GIFT_GUIDE_SOURCE_TAG\}/);
+  assert.match(page, /<ProductGroups sections=\{sections\} sourceTag=\{GIFT_GUIDE_SOURCE_TAG\} /);
   assert.equal(GIFT_GUIDE_SOURCE_TAG, "gift-guide");
 });
 

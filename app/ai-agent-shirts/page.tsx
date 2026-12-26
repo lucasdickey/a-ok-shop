@@ -1,10 +1,9 @@
 import Link from "next/link";
 import MoreByTopic from "@/app/components/MoreByTopic";
 import ChristmasOrderBy from "@/app/components/ChristmasOrderBy";
+import ProductGroups from "@/app/components/ProductGroups";
 import ChristmasLateNote from "@/app/gift-guide/ChristmasLateNote";
-import GiftPickCard from "@/app/gift-guide/GiftPickCard";
 import { canadaSizesSentence } from "@/app/lib/agent-docs";
-import { toCardProduct } from "@/app/lib/card-product";
 import { deliveryTime, europeAlsoLines } from "@/app/lib/delivery-time";
 import { openEuropeCountries } from "@/app/lib/europe";
 import { formatCents } from "@/app/lib/free-shipping";
@@ -39,10 +38,7 @@ export default function AgentShirtsPage() {
   // The Christmas line reads every product on the page, as the cart reads its lines.
   const lines = sections.flatMap((section) => section.items.map((item) => ({ handle: item.product.handle })));
   const listed = sections.flatMap((section) => section.items.map((item) => item.product));
-  let position = 0;
-  // On phones these two paragraphs follow the first shirt, so the first screen shows that shirt; from sm they
-  // sit under the heading. Written into both places, with the other hidden, so that a screen reader
-  // meets them where the eye does.
+  // Shown under the heading from sm, and after the first product on phones (ProductGroups).
   const about = (
     <>
       <p className="max-w-xl text-lg leading-relaxed">
@@ -73,37 +69,7 @@ export default function AgentShirtsPage() {
           <ChristmasOrderBy placement="agent_shirts" lines={lines} className="mt-6 max-w-xl" />
         </header>
 
-        {sections.map((section) => (
-          <section key={section.id} aria-labelledby={`group-${section.id}`} className="mb-16 sm:mb-6">
-            <h2
-              id={`group-${section.id}`}
-              className="display-heading scroll-mt-24 border-y-2 border-dashed border-dark py-2 text-3xl sm:py-3 md:text-4xl"
-            >
-              {section.title}
-            </h2>
-            <p className="mb-5 mt-3 max-w-2xl leading-relaxed sm:mb-8 sm:mt-4">{section.intro}</p>
-            <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 sm:gap-y-0 lg:grid-cols-4">
-              {section.items.map((item) => {
-                const index = position++;
-                return (
-                  <li key={item.product.id} className="flex flex-col sm:row-span-6 sm:grid sm:grid-cols-1 sm:grid-rows-subgrid sm:pb-10">
-                    {/* As on the gift guide: colour, size and Add on the card. Only the first card is in a
-                        phone's first screen, so only its photo is fetched ahead of the page. */}
-                    <GiftPickCard
-                      product={toCardProduct(item.product)}
-                      index={index}
-                      priority={index === 0}
-                      sourceTag={AGENT_SHIRTS_SOURCE_TAG}
-                    />
-                    <p className="mt-4 text-sm leading-relaxed">{item.joke}</p>
-                    {item.shippingNote ? <p className="mt-2 text-xs text-dark-light">{item.shippingNote}</p> : null}
-                    {index === 0 ? <div className="mt-10 sm:hidden">{about}</div> : null}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+        <ProductGroups sections={sections} sourceTag={AGENT_SHIRTS_SOURCE_TAG} about={about} />
 
         <section aria-labelledby="before-you-order" className="receipt-slip max-w-3xl">
           <h2 id="before-you-order" className="micro border-b border-dashed border-dark pb-3">

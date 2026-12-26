@@ -198,18 +198,6 @@ test("a list for search engines names every product on the page, in order", () =
   assert.match(read("app/ai-agent-shirts/page.tsx"), /itemListJsonLd\("AI agent t-shirts", AGENT_SHIRTS_PATH, listed\)/);
 });
 
-test("a phone's first screen has the first shirt: its photo loads early, and the page's two paragraphs follow it", () => {
-  const page = read("app/ai-agent-shirts/page.tsx");
-  // One card alone: every other photo waits until it is scrolled near.
-  assert.equal(page.match(/priority=/g)?.length, 1);
-  assert.match(page, /priority=\{index === 0\}/);
-  // The paragraphs are written once, and shown in one place at any width: under the heading from sm, after the first shirt below it.
-  assert.equal(page.match(/One line under each says/g)?.length, 1);
-  assert.equal(page.match(/\{about\}/g)?.length, 2);
-  assert.match(page, /<header[\s\S]*<\/h1>\s*<div className="[^"]*\bhidden sm:block">\{about\}<\/div>[\s\S]*<\/header>/);
-  assert.match(page, /<GiftPickCard[\s\S]*\{index === 0 \? <div className="[^"]*\bsm:hidden">\{about\}<\/div> : null\}\s*<\/li>/);
-});
-
 test("the sitemap and the footer link it, beside LLM shirts", () => {
   assert.equal(AGENT_SHIRTS_PATH, "/ai-agent-shirts");
   assert.ok(sitemap().some((entry) => entry.url === `${SITE_URL}/ai-agent-shirts`));
@@ -238,7 +226,7 @@ test("product links from the page carry its visit tag, one of the shop's own", (
   assert.equal(sourceTagFromSearch(link.slice(link.indexOf("?"))), "agent-shirts");
   const page = read("app/ai-agent-shirts/page.tsx");
   assert.match(page, /<AgentShirtsTracker sourceTag=\{AGENT_SHIRTS_SOURCE_TAG\}>/);
-  assert.match(page, /sourceTag=\{AGENT_SHIRTS_SOURCE_TAG\}\s+\/>/);
+  assert.match(page, /<ProductGroups sections=\{sections\} sourceTag=\{AGENT_SHIRTS_SOURCE_TAG\} /);
 });
 
 test("the page's tag never takes a post's or ad's credit, on a click or a reload", () => {
