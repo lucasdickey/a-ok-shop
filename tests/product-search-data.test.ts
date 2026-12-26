@@ -155,7 +155,7 @@ type Policy = { "@type": string; applicableCountry: string[]; returnPolicyCatego
 const NO_RETURNS = "https://schema.org/MerchantReturnNotPermitted";
 
 test("the Terms and the returns page say what the search data says: no returns or exchanges", () => {
-  assert.match(readFileSync("app/terms/page.tsx", "utf8"), /No returns or exchanges: each item is printed to order/);
+  assert.match(readFileSync("app/terms/page.tsx", "utf8"), /No returns or exchanges: each printed item is made to order/);
   assert.match(readFileSync("app/returns/page.tsx", "utf8"), /We don&apos;t accept returns or exchanges\./);
 });
 

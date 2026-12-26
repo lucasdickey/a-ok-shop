@@ -56,8 +56,8 @@ export const DOWNLOAD_CHECKOUT_NOTE =
 export const DOWNLOAD_COUNTRY_NOTE =
   "Downloads are sold to buyers in the US and Canada only, and we couldn't confirm you're there. Remove the download from your cart to check out.";
 
-/** Where a buyer writes when a download won't download or open. */
-export const DOWNLOAD_HELP_EMAIL = "info@a-ok.ai";
+/** Where a buyer writes when a download won't download or open: the same address as a damaged item (the Return Policy). */
+export const DOWNLOAD_HELP_EMAIL = "returns@a-ok.ai";
 
 /** Why the AI-agent, ChatGPT and monthly-deal checkouts refuse a download. */
 export const DOWNLOAD_SHOP_ONLY_NOTE = "Downloads are sold through the shop's own cart only. Remove the download to check out here.";
