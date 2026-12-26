@@ -51,6 +51,8 @@ export type OrderSummary = {
   shipsTo: DeliveryCountry[];
   /** True when the buyer paid for express, which has its own delivery time. */
   express: boolean;
+  /** True when some items were priced in pairs, 10% less each (app/lib/sets.ts): the lines' amounts already count it. */
+  pairPrices: boolean;
   /** Business days to allow for placing this order with Printful (app/lib/placing-days.ts): 0 when nobody has to. */
   placingDays: number;
   /**
@@ -113,6 +115,48 @@ function toLine(lineItem: Stripe.LineItem): OrderSummaryLine {
 }
 
 /**
+ * Whether a Checkout order is paid for and stands: complete, paid (or brought to $0 by a code, which Stripe
+ * marks "no payment required"), and not refunded in full or cancelled. Needs the session's
+ * payment_intent.latest_charge expanded.
+ */
+export function isPaidOrder(session: Stripe.Checkout.Session): boolean {
+  if (session.status !== "complete") return false;
+  if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") return false;
+  return !isRefundedOrCancelled(session.payment_intent);
+}
+
+/** The summary of a paid order from Stripe's record of it: nothing about the buyer. */
+export function summarizeOrder(
+  session: Stripe.Checkout.Session,
+  lineItems: Stripe.LineItem[],
+  now: Date = new Date(),
+  env: Record<string, string | undefined> = process.env
+): OrderSummary {
+  const variantIds = lineItems.map((lineItem) => lineMetadata(lineItem).variantId ?? "");
+  const express = pickedExpress(session);
+  const secret = downloadLinkSecret(env);
+  return {
+    lines: lineItems.map(toLine),
+    currency: typeof session.currency === "string" ? session.currency : "usd",
+    amountSubtotal: cents(session.amount_subtotal),
+    amountShipping: cents(session.total_details?.amount_shipping),
+    amountTax: cents(session.total_details?.amount_tax),
+    amountDiscount: cents(session.total_details?.amount_discount),
+    amountTotal: cents(session.amount_total),
+    shipsTo: offeredCountries(session),
+    express,
+    // Written at checkout (app/lib/store-checkout.ts), only when there are any.
+    pairPrices: Boolean(session.metadata?.set_items),
+    placingDays: checkoutPlacingDays(variantIds, express),
+    downloads: cartDownloads(variantIds).map((download) => ({
+      title: download.title,
+      url: secret ? downloadLink(session.id, download.path, secret, now) : null,
+    })),
+    downloadsOnly: cartDownloadsOnly(variantIds),
+  };
+}
+
+/**
  * The summary for an order reference, or null for a malformed or unknown reference, an agent
  * order (a PaymentIntent, which has no thank-you page here), an order that isn't paid, or one
  * refunded in full or cancelled. All of these get the same "not found", so the answer never tells
@@ -130,30 +174,8 @@ export async function loadOrderSummary(
     const session = await stripe.checkout.sessions.retrieve(ref, {
       expand: ["payment_intent.latest_charge", "shipping_cost.shipping_rate"],
     });
-    if (session.status !== "complete") return null;
-    if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") return null;
-    if (isRefundedOrCancelled(session.payment_intent)) return null;
-    const lineItems = await listAllLineItems(stripe, ref);
-    const variantIds = lineItems.map((lineItem) => lineMetadata(lineItem).variantId ?? "");
-    const express = pickedExpress(session);
-    const secret = downloadLinkSecret(env);
-    return {
-      lines: lineItems.map(toLine),
-      currency: typeof session.currency === "string" ? session.currency : "usd",
-      amountSubtotal: cents(session.amount_subtotal),
-      amountShipping: cents(session.total_details?.amount_shipping),
-      amountTax: cents(session.total_details?.amount_tax),
-      amountDiscount: cents(session.total_details?.amount_discount),
-      amountTotal: cents(session.amount_total),
-      shipsTo: offeredCountries(session),
-      express,
-      placingDays: checkoutPlacingDays(variantIds, express),
-      downloads: cartDownloads(variantIds).map((download) => ({
-        title: download.title,
-        url: secret ? downloadLink(ref, download.path, secret, now) : null,
-      })),
-      downloadsOnly: cartDownloadsOnly(variantIds),
-    };
+    if (!isPaidOrder(session)) return null;
+    return summarizeOrder(session, await listAllLineItems(stripe, ref), now, env);
   } catch (error) {
     // Stripe answers an unknown id with an error: the order simply isn't found.
     const code = (error as { code?: string })?.code;

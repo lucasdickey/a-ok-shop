@@ -122,6 +122,13 @@ through MPP), `app/api/stripe/webhook/route.ts`:
    sent at all.
 5. **Emails the owner once** through Resend with what happened: a Printful draft to confirm, an
    order already confirmed, or "place it by hand" with the reason, plus the address and items.
+6. **Emails the buyer their order once** (store checkouts; `app/lib/order-email.ts`): each item with its
+   color, size and price, shipping, the total, the address and what happens next. It goes out after
+   everything above, so it never costs the owner an email. If it can't be sent, the run fails and
+   Stripe's retries try again; 6 hours after payment the owner is emailed instead. Those retries skip
+   steps 4 and 5 once both are done, so an order refunded and deleted at Printful isn't made again.
+   The payment is read in Stripe again just before the email: one refunded, even in part, or disputed
+   gets none. An order of downloads alone gets the download email.
 
 If Printful fails in a way that may pass (it's down, busy, or the token is wrong), the owner is told,
 and the webhook answers Stripe with an error so Stripe retries. Retries stop 6 hours after payment:
@@ -145,6 +152,7 @@ after that changes nothing at Printful: cancel the order there too.
 | `PRINTFUL_STORE_ID` | Only for an account-level Printful token: which store to use. |
 | `PRINTFUL_FILE_BASE_URL` | Optional: fetch print files from a copy of the archive at this address instead of the signed link. Its addresses don't name a file's version, so give a mended print a new file name there. |
 | `PRINTFUL_SEND_TEST_ORDERS` | `true` to send Stripe test-mode orders to Printful too, always as drafts. |
+| `RESEND_API_KEY`, `ORDER_EMAIL_FROM` | Resend's key, and the sender of every email the shop sends (`A-OK <orders@a-ok.ai>` when unset). A buyer's reply to the order email goes to info@a-ok.ai. |
 | `REDIS_URL` | Needed for automatic Printful orders: without it nothing is sent to Printful and every order is placed by hand. Lets the shop remember what it told the owner about each order, stops two overlapping webhook runs from both sending it, and keeps an order it told the owner to place by hand from going to Printful later. |
 
 ### Daily reminder of waiting orders

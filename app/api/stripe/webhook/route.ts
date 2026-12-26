@@ -4,6 +4,7 @@ import { getStripeClient } from "@/app/lib/stripe-client";
 import { hasRunOnce, runOnce, withLock } from "@/app/lib/kv";
 import { getProductByHandle, isSameId, orderDownloads, type OrderDownload } from "@/app/lib/catalog";
 import {
+  buyerNotEmailedEmail,
   formatAmount,
   listAllLineItems,
   missingOwnerEmailSettings,
@@ -18,7 +19,7 @@ import {
   type OrderItem,
   type OwnerEmail,
 } from "@/app/lib/paid-orders";
-import { printfulHandOffKey, printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
+import { PAYMENT_UNREAD_REASON, printfulHandOffKey, printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
 import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import { describeErrorForLog, normalizeEmail, STRIPE_CONSENT_TEXT, STRIPE_CONSENT_VERSION } from "@/app/lib/newsletter";
 import { newsletterStorageAvailable, recordConsent } from "@/app/lib/newsletter-store";
@@ -33,6 +34,11 @@ import { cartShippingCountries } from "@/app/lib/us-only";
 import { isEuropeCountry } from "@/app/lib/europe";
 import { cartDownloads, cartDownloadsOnly, downloadEmail } from "@/app/lib/downloads";
 import { archiveFileVersion, checkArchiveKey, type ArchiveKeyCheck } from "@/app/lib/archive-file";
+import { buyerOrderEmail, getsOrderEmail } from "@/app/lib/order-email";
+import { readOrderReceipt } from "@/app/lib/order-receipt";
+import { isPaidOrder, summarizeOrder } from "@/app/lib/order-summary";
+import { sendBuyerEmail } from "@/app/lib/printful-shipments";
+import { SITE_CONTACT_EMAIL } from "@/app/lib/site-jsonld";
 
 export const runtime = "nodejs";
 // Room for the Stripe, Printful and email calls; a run cut short is retried by Stripe and is safe to repeat.
@@ -42,6 +48,13 @@ export const maxDuration = 60;
 const PRINTFUL_RETRY_HOURS = 6;
 /** Longest a webhook run may hold an order's Printful lock (it expires on its own if the run dies). */
 const PRINTFUL_LOCK_SECONDS = 120;
+/**
+ * How long after payment the buyer's order email may still go out: as long as Stripe retries an event. An
+ * older one was resent by hand, long after the email, and Redis may have forgotten that it was sent.
+ */
+const ORDER_EMAIL_DAYS = 3;
+/** How long after payment a failed order email is tried again before the owner is told: as long as Printful. */
+const ORDER_EMAIL_RETRY_HOURS = PRINTFUL_RETRY_HOURS;
 
 // Support multiple webhook secrets (for different Stripe destinations)
 function getWebhookSecrets() {
@@ -168,7 +181,8 @@ async function handlePaidCheckoutSession(stripeClient: Stripe, sessionId: string
     return;
   }
 
-  const order = toOrder(session, await listAllLineItems(stripeClient, sessionId));
+  const lineItems = await listAllLineItems(stripeClient, sessionId);
+  const order = toOrder(session, lineItems);
   console.log(
     `Paid order ${order.sessionId} (${order.source}): ${order.items.length} line item(s), ${formatAmount(order.amountTotal)}`
   );
@@ -177,20 +191,42 @@ async function handlePaidCheckoutSession(stripeClient: Stripe, sessionId: string
   await runOnce(`order-receipt:${order.sessionId}`, () =>
     ensureCustomerReceipt(stripeClient, session)
   );
-  // A download (app/lib/downloads.ts): the buyer is emailed a link to their order page, once. A failed send
-  // doesn't hold up the order: the rest of it is handled first, and then the run fails so Stripe retries it,
-  // which sends the email again (every step before it is done once only). The owner's order email names
-  // the download either way, and says if no download link can be made.
-  const downloadEmailError = await runOnce(`download-email:${order.sessionId}`, () => sendDownloadEmail(order)).then(
-    () => null,
-    (error: unknown) => error
+  // Printful and the owner come first: a slow or failed email to the buyer must never cost the owner theirs
+  // (this run has maxDuration seconds in all). Each step is tried even if the one before it failed, and a
+  // failure is thrown at the end, so Stripe retries the run; every step already done is skipped then.
+  const fulfilError = await errorOf(fulfilUntilDone(order, paidAt));
+  const orderEmailError = await errorOf(emailBuyerTheirOrder(session, lineItems, order, paidAt));
+  // A download (app/lib/downloads.ts): the buyer is emailed a link to their order page. The owner's order
+  // email names the download either way, and says if no download link can be made.
+  const downloadEmailError = await errorOf(
+    runOnce(`download-email:${order.sessionId}`, () => sendDownloadEmail(order, session, lineItems))
   );
   if (downloadEmailError) console.error(`Download email for ${order.sessionId} not sent:`, errorForLog(downloadEmailError));
-  await fulfilPaidOrder(order, paidAt);
+  if (fulfilError) throw fulfilError;
 
   // Last, so it can never hold up the receipt, the owner's alert or the Printful order.
   await recordCheckoutOptIn(session);
+  if (orderEmailError) throw orderEmailError;
   if (downloadEmailError) throw new Error(`Download email for ${order.sessionId} not sent yet; Stripe will retry`);
+}
+
+/**
+ * Printful and the owner's emails, retried until they are done and then left alone, so a run repeated for
+ * the buyer's email can't make an order again that the owner has since refunded and deleted at Printful.
+ */
+async function fulfilUntilDone(order: Order, paidAt: Date) {
+  const doneKey = `order-fulfilled:${order.sessionId}`;
+  if ((await hasRunOnce(doneKey)) === true) return;
+  await fulfilPaidOrder(order, paidAt);
+  await runOnce(doneKey, async () => {});
+}
+
+/** What a step failed with, or null once it's done. */
+function errorOf(step: Promise<void>): Promise<unknown> {
+  return step.then(
+    () => null,
+    (error: unknown) => error
+  );
 }
 
 const OPT_IN_SOURCES = new Set(["a-ok-shop-catalog", "monthly-deals"]);
@@ -281,7 +317,11 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
   if (tellsOwnerToPlaceByHand(result, retryUntil, now)) await recordHandOff(order);
 
   await runOnce(`order-alert:${order.sessionId}`, () =>
-    sendOwnerEmail(ownerAlertEmail(order, result, retryUntil, now, archiveKey), `order-alert-${order.sessionId}`, order.customerEmail)
+    sendOwnerEmail(
+      ownerAlertEmail(order, result, retryUntil, now, archiveKey),
+      `order-alert-${order.sessionId}`,
+      order.customerEmail
+    )
   );
 
   if (retrying) {
@@ -304,6 +344,49 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
       sendOwnerEmail(printfulGaveUpEmail(order, result, retryUntil), `printful-gave-up-${order.sessionId}`)
     );
   }
+}
+
+/**
+ * Emails the buyer what they ordered and where it's going (app/lib/order-email.ts), once per order. None goes
+ * out for a payment that isn't from the shop's checkout, an order of downloads alone, or a payment refunded,
+ * even in part, or disputed by then: the shop may have stopped that order, and the owner decides. When it
+ * can't be sent, in two tries, or Stripe can't be read, this throws so Stripe retries, until
+ * ORDER_EMAIL_RETRY_HOURS after payment; then the owner is emailed why, once, and it isn't tried again.
+ */
+async function emailBuyerTheirOrder(session: Stripe.Checkout.Session, lineItems: Stripe.LineItem[], order: Order, paidAt: Date) {
+  if (!getsOrderEmail(order)) return;
+  const hoursSincePaid = (Date.now() - paidAt.getTime()) / (60 * 60 * 1000);
+
+  await runOnce(`order-email:${order.sessionId}`, async () => {
+    try {
+      // As Stripe has it now, since the checkout was read before Printful and the owner's emails.
+      const moneyBack = await readPaymentProblem(order).catch(() => {
+        throw new Error(PAYMENT_UNREAD_REASON);
+      });
+      if (moneyBack) {
+        console.log(`Order email for ${order.sessionId} not sent: the payment is ${moneyBack.kind}`);
+        return;
+      }
+      if (hoursSincePaid > ORDER_EMAIL_DAYS * 24) {
+        throw new Error(`the payment is more than ${ORDER_EMAIL_DAYS} days old, and the shop has no record of having sent it`);
+      }
+      const receipt = readOrderReceipt(summarizeOrder(session, lineItems));
+      if (!receipt) throw new Error("the shop couldn't read the order's items and amounts");
+      if (!order.customerEmail) throw new Error("the order has no email address");
+      const email = buyerOrderEmail(order, receipt);
+      const key = `order-email-${order.sessionId}`;
+      await sendBuyerEmail(order.customerEmail, email, key).catch(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        await sendBuyerEmail(order.customerEmail, email, key);
+      });
+      console.log(`Order email sent for ${order.sessionId}: ${receipt.lines.length} line(s)`);
+    } catch (error) {
+      console.error(`Order email for ${order.sessionId} not sent:`, errorForLog(error));
+      if (hoursSincePaid < ORDER_EMAIL_RETRY_HOURS) throw error;
+      const problem = maskEmails(error instanceof Error ? error.message : String(error));
+      await sendOwnerEmail(buyerNotEmailedEmail(order, problem), `order-email-failed-${order.sessionId}`, order.customerEmail);
+    }
+  });
 }
 
 function handedOffKey(order: Order) {
@@ -466,41 +549,24 @@ function generateOrderEmailHTML(orderData: any, storeName: string) {
 
 /**
  * Emails a cart order's buyer where to get their download: a link to their order page (downloadEmail).
- * Nothing for an order without one. Throws if Resend refuses it, or isn't set up, so the caller logs it.
+ * Nothing for an order without one, or refunded meanwhile: its page has no download to give any more.
+ * Throws if Resend refuses it, or isn't set up, so the caller logs it.
  */
-async function sendDownloadEmail(order: Order) {
+async function sendDownloadEmail(order: Order, session: Stripe.Checkout.Session, lineItems: Stripe.LineItem[]) {
   const variantIds = order.items.map((item) => item.variantId);
   const downloads = cartDownloads(variantIds);
-  if (downloads.length === 0) return;
+  if (downloads.length === 0 || !isPaidOrder(session)) return;
   if (!order.customerEmail) {
     console.warn(`Download email for ${order.sessionId} not sent: no email on the order`);
     return;
   }
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) throw new Error("RESEND_API_KEY is not configured");
   const email = downloadEmail({
     order: order.sessionId,
     titles: downloads.map((download) => download.title),
     downloadsOnly: cartDownloadsOnly(variantIds),
+    receipt: readOrderReceipt(summarizeOrder(session, lineItems)),
   });
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      // Resend drops a repeat within 24 hours, should a retry get past runOnce.
-      "Idempotency-Key": `download-email-${order.sessionId}`,
-    },
-    body: JSON.stringify({
-      from: process.env.ORDER_EMAIL_FROM || "A-OK <orders@a-ok.ai>",
-      to: order.customerEmail,
-      subject: email.subject,
-      html: email.html,
-      text: email.text,
-    }),
-  });
-  if (response.status === 409) return; // already sent with this idempotency key
-  if (!response.ok) throw new Error(`Resend download email failed: ${response.status} ${await response.text()}`);
+  await sendBuyerEmail(order.customerEmail, { ...email, replyTo: SITE_CONTACT_EMAIL }, `download-email-${order.sessionId}`);
   console.log(`Download email sent for ${order.sessionId}: ${downloads.length} download(s)`);
 }
 
