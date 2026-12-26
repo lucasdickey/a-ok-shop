@@ -119,8 +119,8 @@ for (const [name, lines] of expressCarts) {
 }
 
 test("the four carts' totals, in dollars", () => {
-  // One tee is under the free-shipping mark and pays the flat rate; two tees, or a tee and the cap, ship free.
-  assert.equal(formatCents(cartSide([line(TEE)], false).totalCents), "$39.99");
+  // One $30 tee reaches the free-shipping mark, and so do two tees, or a tee and the cap.
+  assert.equal(formatCents(cartSide([line(TEE)], false).totalCents), "$30.00");
   assert.equal(formatCents(cartSide([line(TEE, 2)], false).totalCents), "$54.00");
   assert.equal(formatCents(cartSide([line(TEE), line(CAP_OFFER_HANDLE)], false).totalCents), "$55.80");
   // Express is charged even where standard shipping would be free.

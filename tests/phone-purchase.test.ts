@@ -332,19 +332,19 @@ test("nothing after payment needs the phone number", () => {
 
 test("the product page says what shipping costs, from the rule checkout charges", () => {
   assert.equal(FLAT_SHIPPING_CENTS, 999);
-  assert.equal(FREE_SHIPPING_THRESHOLD_CENTS, 5000);
-  assert.equal(productShippingLine(3000), "Shipping $9.99, free on orders from $50.");
-  assert.equal(productShippingLine(4999), "Shipping $9.99, free on orders from $50.");
-  assert.equal(productShippingLine(5000), "Ships free: every order from $50 does.");
-  assert.equal(productShippingLine(6000), "Ships free: every order from $50 does.");
+  assert.equal(FREE_SHIPPING_THRESHOLD_CENTS, 3000);
+  assert.equal(productShippingLine(500), "Shipping $9.99, free on orders from $30.");
+  assert.equal(productShippingLine(2999), "Shipping $9.99, free on orders from $30.");
+  assert.equal(productShippingLine(3000), "Ships free: every order from $30 does.");
+  assert.equal(productShippingLine(6000), "Ships free: every order from $30 does.");
   // Named only when a European country's line follows it.
-  assert.equal(productShippingLine(3000, "the US and Canada"), "The US and Canada: shipping $9.99, free on orders from $50.");
-  assert.equal(productShippingLine(6000, "the US"), "The US: ships free: every order from $50 does.");
-  // And checkout agrees: a lone $30 tee pays the flat rate.
+  assert.equal(productShippingLine(2500, "the US and Canada"), "The US and Canada: shipping $9.99, free on orders from $30.");
+  assert.equal(productShippingLine(6000, "the US"), "The US: ships free: every order from $30 does.");
+  // And checkout agrees: a lone $30 tee ships free.
   const lone = priceStoreCart([teeLine("a-ok-long-context-tee", "Black")]);
   assert.ok(!("error" in lone));
   assert.equal(lone.subtotalCents, 3000);
-  assert.equal(lone.shippingCents, FLAT_SHIPPING_CENTS);
+  assert.equal(lone.shippingCents, 0);
   assert.match(read("app/products/[handle]/ProductPageClient.tsx"), /productShippingLine\(\s*Math\.round\(price \* 100\)/);
 });
 

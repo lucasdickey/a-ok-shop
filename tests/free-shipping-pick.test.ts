@@ -11,7 +11,9 @@ import { sizesOnSale } from "@/app/lib/sizes";
 import { isUsOnly } from "@/app/lib/us-only";
 
 // The cart's free-shipping pick (app/components/cart/FreeShippingPick.tsx, chosen by app/lib/free-shipping-pick.ts):
-// one item that takes a cart under the $50 mark past it, at the shop's own prices.
+// one item that takes a cart under the free-shipping mark past it, at the shop's own prices. Since the mark
+// is $30, the cheapest garment's price, a real cart with anything in it is already past it and gets no
+// pick; the tests below make up subtotals under the mark, and cheaper copies of tees, to test the choice.
 
 const catalog = getAllProducts();
 const product = (handle: string): SimpleProduct => {
@@ -28,6 +30,19 @@ const tee = catalog.find(
   (p) => garmentOf(p) === "tee" && cents(p) === 3000 && isPickable(p) && isFairMade(p, catalog) && allToCanada(p)
 )!;
 const cap = product(CAP_OFFER_HANDLE);
+const MARK = FREE_SHIPPING_THRESHOLD_CENTS;
+
+/** A made-up copy of a tee at a lower price (nothing on sale costs less than the mark), under its own handle. */
+function cheaper(p: SimpleProduct, dollars: number): SimpleProduct {
+  const amount = dollars.toFixed(1);
+  const price = (money: { amount: string; currencyCode: string }) => ({ ...money, amount });
+  return {
+    ...p,
+    handle: `${p.handle}-at-${dollars}`,
+    priceRange: { ...p.priceRange, minVariantPrice: price(p.priceRange.minVariantPrice) },
+    variants: { ...p.variants, edges: p.variants.edges.map((edge) => ({ ...edge, node: { ...edge.node, price: price(edge.node.price) } })) },
+  };
+}
 
 /** Everything a pick promises: on sale, fair-made, not in the cart, shippable there, sizes on sale, one price. */
 function assertFits(pick: FreeShippingPick, inCart: SimpleProduct[], country: string) {
@@ -50,11 +65,12 @@ function assertFits(pick: FreeShippingPick, inCart: SimpleProduct[], country: st
 }
 
 test("when the cart shows a pick: under the mark, US or Canada, standard shipping, something in it", () => {
-  const base = { express: false, country: "US", subtotalCents: 3000, lineCount: 1 };
+  const base = { express: false, country: "US", subtotalCents: MARK - 500, lineCount: 1 };
   assert.equal(showsFreeShippingPick(base), true);
   assert.equal(showsFreeShippingPick({ ...base, country: "ca" }), true);
-  assert.equal(showsFreeShippingPick({ ...base, subtotalCents: 4999 }), true);
-  // At and over $50 the cart already ships free.
+  assert.equal(showsFreeShippingPick({ ...base, subtotalCents: MARK - 1 }), true);
+  // At and over the mark the cart already ships free: a lone $30 tee does.
+  assert.equal(showsFreeShippingPick({ ...base, subtotalCents: 3000 }), false);
   assert.equal(showsFreeShippingPick({ ...base, subtotalCents: FREE_SHIPPING_THRESHOLD_CENTS }), false);
   assert.equal(showsFreeShippingPick({ ...base, subtotalCents: 7500 }), false);
   // Empty cart.
@@ -67,9 +83,9 @@ test("when the cart shows a pick: under the mark, US or Canada, standard shippin
   assert.equal(showsFreeShippingPick({ ...base, subtotalCents: Number.NaN }), false);
 });
 
-test("a Canadian one-tee cart, $20 short, gets one tee that closes the gap and ships to Canada", () => {
+test("a Canadian cart $20 short gets one tee that closes the gap and ships to Canada", () => {
   const inCart = [tee];
-  const pick = pickFreeShippingAddOn({ inCart, subtotalCents: 3000, country: "CA", catalog });
+  const pick = pickFreeShippingAddOn({ inCart, subtotalCents: MARK - 2000, country: "CA", catalog });
   assert.ok(pick);
   assertFits(pick, inCart, "CA");
   assert.equal(pick.closesGap, true);
@@ -81,36 +97,41 @@ test("a Canadian one-tee cart, $20 short, gets one tee that closes the gap and s
   assert.notEqual(pick.handle, CAP_OFFER_HANDLE);
 });
 
-test("a US one-tee cart is left to the cap's own line; nothing shows twice", () => {
+test("a US cart under the mark is left to the cap's own line; nothing shows twice", () => {
   const capOffer = getCapOffer();
   assert.ok(capOffer, "the cap is on sale");
-  assert.ok(showsCapOffer({ country: "US", subtotalCents: 3000, lines: [{ handle: tee.handle }], capPriceCents: capOffer.priceCents }));
-  assert.equal(pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country: "US", catalog, capOffer }), null);
+  const subtotalCents = MARK - 2000;
+  assert.ok(showsCapOffer({ country: "US", subtotalCents, lines: [{ handle: tee.handle }], capPriceCents: capOffer.priceCents }));
+  assert.equal(pickFreeShippingAddOn({ inCart: [tee], subtotalCents, country: "US", catalog, capOffer }), null);
   // With the cap off sale, the pick takes over.
-  const pick = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country: "US", catalog, capOffer: null });
+  const pick = pickFreeShippingAddOn({ inCart: [tee], subtotalCents, country: "US", catalog, capOffer: null });
   assert.ok(pick);
   assertFits(pick, [tee], "US");
 });
 
-test("a US cart holding only the cap gets a tee that closes its gap", () => {
+test("a US cart holding only the cap ships free already, so it gets no pick", () => {
   const subtotalCents = cents(cap);
-  assert.ok(subtotalCents < FREE_SHIPPING_THRESHOLD_CENTS);
-  const pick = pickFreeShippingAddOn({ inCart: [cap], subtotalCents, country: "US", catalog });
-  assert.ok(pick);
-  assertFits(pick, [cap], "US");
-  assert.equal(pick.closesGap, true);
-  assert.equal(garmentOf(product(pick.handle)), "tee");
+  assert.ok(subtotalCents >= MARK);
+  assert.equal(pickFreeShippingAddOn({ inCart: [cap], subtotalCents, country: "US", catalog, capOffer: null }), null);
 });
 
-test("no pick at or over $50, for an empty cart, or outside the US and Canada", () => {
-  assert.equal(pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 5000, country: "CA", catalog }), null);
+test("no pick at or over the mark, for an empty cart, or outside the US and Canada", () => {
+  assert.equal(pickFreeShippingAddOn({ inCart: [tee], subtotalCents: MARK, country: "CA", catalog }), null);
   assert.equal(pickFreeShippingAddOn({ inCart: [tee, tee], subtotalCents: 6000, country: "CA", catalog }), null);
   assert.equal(pickFreeShippingAddOn({ inCart: [], subtotalCents: 0, country: "CA", catalog }), null);
   assert.equal(pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country: "GB", catalog }), null);
   assert.equal(pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country: null, catalog }), null);
 });
 
-test("every one-item cart under the mark, in the US and in Canada, gets a fitting pick", () => {
+test("every real one-item cart, in the US and in Canada, ships free already and gets no pick", () => {
+  for (const item of catalog.filter((p) => isPickable(p) && cents(p) >= MARK)) {
+    for (const country of ["US", "CA"]) {
+      assert.equal(pickFreeShippingAddOn({ inCart: [item], subtotalCents: cents(item), country, catalog }), null, `${item.handle} in ${country}`);
+    }
+  }
+});
+
+test("every one-item cart under the mark (none on sale today), in the US and in Canada, gets a fitting pick", () => {
   for (const item of catalog.filter((p) => isPickable(p) && cents(p) < FREE_SHIPPING_THRESHOLD_CENTS)) {
     for (const country of ["US", "CA"]) {
       const pick = pickFreeShippingAddOn({ inCart: [item], subtotalCents: cents(item), country, catalog });
@@ -127,17 +148,16 @@ test("every one-item cart under the mark, in the US and in Canada, gets a fittin
 });
 
 test("when nothing closes the gap, the nearest price below it", () => {
-  // A cart of $10 (made up) is $40 short; among $30 tees and nothing dearer, no item closes it.
-  const tees = catalog.filter((p) => garmentOf(p) === "tee" && cents(p) === 3000 && p.handle !== tee.handle);
-  const pick = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 1000, country: "CA", catalog: [tee, ...tees] });
+  // A cart of $5 (made up) is $25 short; among $10 tees (made up) and nothing dearer, no item closes it.
+  const tees = catalog.filter((p) => garmentOf(p) === "tee" && cents(p) === 3000 && p.handle !== tee.handle).map((p) => cheaper(p, 10));
+  const pick = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 500, country: "CA", catalog: [tee, ...tees] });
   assert.ok(pick);
   assert.equal(pick.closesGap, false);
-  assert.equal(pick.priceCents, 3000);
-  // With a $40 tee in reach as well, the nearer $40 one.
-  const forty = catalog.find((p) => garmentOf(p) === "tee" && cents(p) === 4000 && isFairMade(p, catalog));
-  assert.ok(forty);
-  const nearer = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 500, country: "US", catalog: [tee, ...tees, forty], capOffer: null });
-  assert.equal(nearer?.handle, forty.handle);
+  assert.equal(pick.priceCents, 1000);
+  // With a $15 tee (made up) in reach as well, the nearer $15 one.
+  const fifteen = cheaper(catalog.find((p) => garmentOf(p) === "tee" && cents(p) === 4000 && isFairMade(p, catalog))!, 15);
+  const nearer = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 500, country: "US", catalog: [tee, ...tees, fifteen], capOffer: null });
+  assert.equal(nearer?.handle, fifteen.handle);
   assert.equal(nearer?.closesGap, false);
 });
 
@@ -146,10 +166,10 @@ test("an item that closes the gap beats one that doesn't; a tee beats a dearer h
   assert.ok(hoodie);
   // $15 short: the $30 tee closes it, so it wins over the $60 hoodie, which closes it too.
   const other = catalog.find((p) => garmentOf(p) === "tee" && cents(p) === 3000 && p.handle !== tee.handle && isFairMade(p, catalog) && allToCanada(p))!;
-  const pick = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3500, country: "CA", catalog: [tee, hoodie, other] });
+  const pick = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: MARK - 1500, country: "CA", catalog: [tee, hoodie, other] });
   assert.equal(pick?.handle, other.handle);
-  // $45 short: only the hoodie closes it.
-  const far = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 500, country: "CA", catalog: [tee, hoodie, other] });
+  // $25 short, beside a $20 tee (made up): only the hoodie closes it.
+  const far = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: MARK - 2500, country: "CA", catalog: [tee, hoodie, cheaper(other, 20)] });
   assert.equal(far?.handle, hoodie.handle);
   assert.equal(far?.closesGap, true);
 });
@@ -158,21 +178,21 @@ test("an item off the labour lists is never picked", () => {
   const notFair = catalog.filter((p) => isPickable(p) && !isFairMade(p, catalog));
   // None today (tests/fair-made.test.ts, OFF_THE_LISTS), so this guards any that comes back.
   for (const country of ["US", "CA"]) {
-    const pick = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country, catalog, capOffer: null });
+    const pick = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: MARK - 500, country, catalog, capOffer: null });
     assert.ok(pick && !notFair.some((p) => p.handle === pick.handle));
   }
-  assert.equal(pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country: "US", catalog: [tee, ...notFair], capOffer: null }), null);
+  assert.equal(pickFreeShippingAddOn({ inCart: [tee], subtotalCents: MARK - 500, country: "US", catalog: [tee, ...notFair], capOffer: null }), null);
 });
 
 test("the pick is the best match among the items that fit as well, even the cart's top goes-with item", () => {
   // The cart shows one suggestion at a time (app/lib/cart-suggestion.ts), so nothing is skipped for showing above.
   const ranked = pickGoesWithCart([tee], catalog, catalog.length).map((match) => match.product.handle);
-  const pick = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country: "CA", catalog });
+  const pick = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: MARK - 2000, country: "CA", catalog });
   assert.ok(pick);
   assert.equal(pick.matched, true, `${pick.handle} is a real match for ${tee.handle}`);
   // Each item matched more closely is one the pick may not offer here, or a heavier or dearer one.
   for (const handle of ranked.slice(0, ranked.indexOf(pick.handle))) {
-    const alone = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country: "CA", catalog: [tee, product(handle)] });
+    const alone = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: MARK - 2000, country: "CA", catalog: [tee, product(handle)] });
     const asGood =
       alone?.handle === handle &&
       alone.closesGap === pick.closesGap &&
@@ -182,7 +202,7 @@ test("the pick is the best match among the items that fit as well, even the cart
   }
   // The cart's own top goes-with item, once skipped, is the pick whenever it is a $30 tee that fits.
   const top = product(ranked[0]);
-  const topAlone = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country: "CA", catalog: [tee, top] });
+  const topAlone = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: MARK - 2000, country: "CA", catalog: [tee, top] });
   if (topAlone?.handle === top.handle && garmentOf(top) === "tee" && topAlone.priceCents === 3000) {
     assert.equal(pick.handle, top.handle);
   }
@@ -192,8 +212,9 @@ test("the pick varies with the cart: no one item is the pick for most carts", ()
   const counts = new Map<string, number>();
   let carts = 0;
   let matched = 0;
-  for (const item of catalog.filter((p) => isPickable(p) && garmentOf(p) === "tee" && cents(p) < FREE_SHIPPING_THRESHOLD_CENTS)) {
-    const pick = pickFreeShippingAddOn({ inCart: [item], subtotalCents: cents(item), country: "CA", catalog });
+  // Each one-tee cart, as if $20 short of the mark (a real one already ships free).
+  for (const item of catalog.filter((p) => isPickable(p) && garmentOf(p) === "tee")) {
+    const pick = pickFreeShippingAddOn({ inCart: [item], subtotalCents: MARK - 2000, country: "CA", catalog });
     if (!pick) continue;
     carts++;
     if (pick.matched) matched++;
