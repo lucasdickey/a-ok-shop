@@ -213,7 +213,7 @@ export default function ProductBrowser({
 
         <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-y-2 border-dashed border-dark py-6">
           <span className="micro">Subtotal: {lineItems}</span>
-          <strong className="display-heading text-[27px] md:text-[34px]">Total personality: off the charts.</strong>
+          <strong className="display-heading min-w-0 text-[27px] md:text-[34px]">Total personality: off the charts.</strong>
         </div>
       </section>
     </>

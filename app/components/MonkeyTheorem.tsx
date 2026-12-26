@@ -57,7 +57,7 @@ export default function MonkeyTheorem() {
   return (
     <div ref={slipRef} className="receipt-slip mx-auto max-w-3xl p-0">
       <div className="micro flex flex-wrap justify-between gap-2 border-b border-dashed border-dark px-5 py-3">
-        <span>
+        <span className="min-w-0">
           monkey_theorem.md<span className="theorem-caret" aria-hidden="true" />
         </span>
         <span>commit 42a7f9e · Updated October 2025</span>

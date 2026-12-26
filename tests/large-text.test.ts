@@ -104,3 +104,12 @@ test("prices have room to stay whole where long words may break", () => {
   }
   assert.match(readFileSync("app/products/[handle]/ProductPageClient.tsx", "utf8"), /<div className="mt-6 flex narrow:flex-wrap [^"]*">\s+<span className="micro">Price<\/span>/);
 });
+
+test("a word breaks only where its box can't hold it, but for the large headlines", () => {
+  // With "anywhere" on the whole page, a row's two sides shrank to a letter a line: "Touch grass" on the home page.
+  const css = readFileSync("app/globals.css", "utf8");
+  assert.match(css, /  body \{[^}]*narrow:\[overflow-wrap:break-word\];\s*\}/);
+  assert.match(css, /  h1,\s+h2 \{\s*@apply narrow:\[overflow-wrap:anywhere\];\s*\}/);
+  assert.equal(css.split("overflow-wrap:anywhere").length, 2, "nowhere else");
+  assert.match(readFileSync("app/page.tsx", "utf8"), /<div className="flex-1 narrow:basis-full">\s+<p className="micro[^"]*">Bonus item/);
+});

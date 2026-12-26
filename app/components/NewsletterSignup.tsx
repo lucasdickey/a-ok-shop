@@ -133,7 +133,7 @@ export default function NewsletterSignup({ source, className = "" }: { source: S
           onChange={(event) => setConsent(event.target.checked)}
           className="mt-0.5 h-5 w-5 shrink-0 accent-[#22221E]"
         />
-        <span>{CONSENT_TEXT}</span>
+        <span className="min-w-0">{CONSENT_TEXT}</span>
       </label>
       <p className="micro mt-2 text-[10px] normal-case tracking-normal">
         We keep your email, when you signed up and on which page, as a record that you asked. We never sell it.{" "}

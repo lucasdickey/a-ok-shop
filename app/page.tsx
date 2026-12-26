@@ -413,7 +413,7 @@ export default async function Home() {
         </div>
         {/* The heading's lines never break, so when they don't fit beside the picture,
             the whole text block moves below it instead. */}
-        <div className="flex-1">
+        <div className="flex-1 narrow:basis-full">
           <p className="micro text-[10px] lg:text-[11px]">Bonus item / a little detour</p>
           <h2 className="display-heading my-2.5 whitespace-nowrap text-[32px] lg:text-[44px]">
             Touch grass.

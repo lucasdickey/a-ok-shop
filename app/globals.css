@@ -11,7 +11,13 @@
     @apply bg-club-blue text-dark antialiased;
     /* Don't leave a single word alone on the last line of a paragraph. */
     text-wrap: pretty;
-    /* In the largest text sizes a long word breaks rather than make the page wider than the phone. */
+    /* In the largest text sizes a long word breaks where its box can't hold it. Not "anywhere": then two things side
+       by side shrink to a letter a line, and a price breaks in two. */
+    @apply narrow:[overflow-wrap:break-word];
+  }
+  /* The large headlines may, or a long word in one makes the page wider than the phone. */
+  h1,
+  h2 {
     @apply narrow:[overflow-wrap:anywhere];
   }
   main .whitespace-nowrap {
@@ -58,6 +64,7 @@
   /* Buttons: square, inked border, hard offset shadow (Club Receipt). */
   .btn {
     @apply inline-flex min-h-[44px] items-center justify-center gap-3 border-2 border-dark px-5 py-2.5 text-sm font-semibold shadow-hard transition-[transform,box-shadow] duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[8px_8px_0_#22221E] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0;
+    @apply narrow:!gap-2 narrow:!px-3;
   }
   .btn-primary {
     @apply bg-dark text-club-yellow shadow-hard-red hover:shadow-[7px_7px_0_#C52224];
@@ -115,6 +122,10 @@
   .receipt-line {
     @apply flex justify-between gap-3 pt-3;
     font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  /* A label and its value go under each other where text is largest; a list's arrow stays beside its line. */
+  .receipt-line:not(li) {
+    @apply narrow:flex-wrap;
   }
 
   /* Cards ripple in when the shop switches category. */
