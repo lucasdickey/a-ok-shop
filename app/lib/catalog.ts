@@ -428,7 +428,7 @@ export function getProductByHandle(
  * a design drafted ahead of its launch, such as a drop held for the owner's pick: createdAt stays the
  * drafting day, and publishedAt is the moment the merge that put it on sale reached main. Set
  * publishedAt so when such a drop merges. The news feed dates designs by this, and the home page picks and
- * orders its designs by it.
+ * orders by it the designs that follow its hand-set ones (HOME_PAGE_FIRST).
  */
 export function onSaleDate(product: { handle: string; createdAt: string }): string {
   return loadProducts().find((record) => record.handle === product.handle)?.publishedAt || product.createdAt;
@@ -489,8 +489,20 @@ export function isShopOnlyDownload(handle: string): boolean {
   return Boolean(download) && !download!.startsWith("/");
 }
 
-// Get featured products (sorted by featuredOrder)
-// Only products that went on sale in the last month are featured, so the homepage shows the current style.
+/**
+ * The products that open the home page, in this order, however long ago they went on sale. One that isn't on sale
+ * is skipped, and the next takes its place. The rest of the page follows by date (getFeaturedProducts).
+ */
+export const HOME_PAGE_FIRST: readonly string[] = [
+  "a-ok-auto-compact-tee",
+  "a-ok-long-running-tee",
+  "a-ok-singularity-tee",
+  "a-ok-off-by-one-tee",
+  "a-ok-escape-key-hoodie",
+  "a-ok-inpainting-tee",
+];
+
+// After those, only products that went on sale in the last month are featured, so the homepage shows the current style.
 const FEATURED_WINDOW_DAYS = 31;
 // If fewer than this many are that new, the next newest fill in, so a quiet month never thins the page.
 const MIN_FEATURED = 10;
@@ -506,18 +518,24 @@ export function designOf(product: { title: string }): string {
     .trim();
 }
 
+/**
+ * The home page's products: the hand-set ones first (HOME_PAGE_FIRST), then the last month's by featuredOrder, then
+ * newest first.
+ */
 export function getFeaturedProducts(now: Date = new Date()): SimpleProduct[] {
   const onSale = (product: SimpleProduct) => Date.parse(onSaleDate(product)) || 0;
-  // One garment per graphic: a design sold as a tee and a hoodie shows once here (the hand-featured one, else the
-  // newest); the other stays in the shop's full list.
+  const handSet = HOME_PAGE_FIRST.flatMap((handle) => getAllProducts().find((product) => product.handle === handle) ?? []);
+  // One garment per graphic: a design sold as a tee and a hoodie shows once here (the hand-set one, else the
+  // hand-featured one, else the newest); the other stays in the shop's full list.
   const byPriority = [...getAllProducts()].sort((a, b) => (a.featuredOrder ?? 999) - (b.featuredOrder ?? 999) || onSale(b) - onSale(a));
   const seen = new Set<string>();
-  const distinct = byPriority.filter((product) => !seen.has(designOf(product)) && Boolean(seen.add(designOf(product))));
+  const distinct = [...handSet, ...byPriority].filter((product) => !seen.has(designOf(product)) && Boolean(seen.add(designOf(product))));
   const newestFirst = distinct.sort((a, b) => onSale(b) - onSale(a));
   const cutoff = now.getTime() - FEATURED_WINDOW_DAYS * 24 * 60 * 60 * 1000;
   const recent = newestFirst.filter((product) => onSale(product) >= cutoff);
   const picked = recent.length >= MIN_FEATURED ? recent : newestFirst.slice(0, MIN_FEATURED);
 
-  // Hand-picked featured products lead in their set order; the rest follow, newest first.
-  return picked.sort((a, b) => (a.featuredOrder ?? 999) - (b.featuredOrder ?? 999));
+  // Hand-picked featured products lead the rest in their set order; the others follow, newest first.
+  const rest = picked.sort((a, b) => (a.featuredOrder ?? 999) - (b.featuredOrder ?? 999));
+  return [...handSet, ...rest.filter((product) => !HOME_PAGE_FIRST.includes(product.handle))];
 }
