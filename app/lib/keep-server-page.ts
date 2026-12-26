@@ -9,7 +9,7 @@
  * that came at once, and React swapped the whole page for the error screen. Blocking any one of 11 of
  * the product page's 15 own script files did the same in Chromium.
  *
- * This script, in every page's head (app/layout.tsx), does six things:
+ * This script, in every page's head (app/layout.tsx), does seven things:
  * 1. A script file of the site's own that fails is taken out of the page at once, so the loader asks
  *    for it afresh instead of waiting two minutes on the failed copy: a passing hiccup recovers.
  * 2. The loader tries a failed file once more; if that fails too, it never answers, so React leaves
@@ -42,6 +42,11 @@
  *    preload link), and WebKit answers every later request for such a file with the first one's failure, on a
  *    reload and on every other page too: one lost file left all of the shop's buttons dead for the whole visit.
  *    An address it hasn't seen fail is a fresh request. The rule goes by the preload link, not by the file's name.
+ * 7. The same goes for a photo the page asks for ahead of time (a page's main photos): one dropped connection left it
+ *    missing for the whole visit in WebKit, reloads included. The copy that failed is asked for once more under
+ *    another address. A photo that loads is never touched, and as the new address has no preload link, a second
+ *    failure asks for nothing. The new address goes where the old one was (srcset or src), so React still swaps the
+ *    photo when a shopper picks another color.
  *
  * It reaches the loader through the queue every Next.js script file registers on, self.webpackChunk_N_E
  * (Next names it after its "_N_E" library): the loader hands itself to an entry's function when it
@@ -96,16 +101,25 @@ export const KEEP_SERVER_PAGE_SCRIPT = `(function () {
       return link.href === file.src;
     });
   }
+  function another(address) {
+    return address + (address.indexOf("?") < 0 ? "?" : "&") + "again";
+  }
   function askAgain(file) {
     var again = document.createElement("script");
-    var address = file.getAttribute("src");
-    again.src = address + (address.indexOf("?") < 0 ? "?" : "&") + "again";
+    again.src = another(file.getAttribute("src"));
     again.onload = function () {
       delete missing[file.src];
     };
     document.head.appendChild(again);
   }
+  function askPhotoAgain(photo) {
+    var ahead = [].some.call(document.querySelectorAll('link[rel="preload"][as="image"]'), function (link) {
+      return photo.srcset ? link.getAttribute("imagesrcset") === photo.srcset : link.href === photo.src;
+    });
+    if (ahead) photo[photo.srcset ? "srcset" : "src"] = another(photo.currentSrc || photo.src);
+  }
   self.addEventListener("error", function (event) {
+    if (event.target && event.target.tagName === "IMG") askPhotoAgain(event.target);
     var file = ownFile(event);
     if (!file || !file.parentNode) return;
     file.parentNode.removeChild(file);

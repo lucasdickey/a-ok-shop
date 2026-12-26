@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { runInNewContext } from "node:vm";
 import { KEEP_SERVER_PAGE_SCRIPT } from "@/app/lib/keep-server-page";
+import { productPhotoLoader } from "@/app/lib/product-photo";
 
 type Listener = { type: string; handler: (event: { target: unknown }) => void; capture: unknown };
 type QueueEntry = [Array<string | number>, Record<string, unknown>, ((loader: Loader) => void)?];
@@ -167,14 +168,17 @@ test("Next.js still names the loader's queue webpackChunk_N_E, as the script exp
   assert.match(scripts["vercel-build"], /next build --webpack$/);
 });
 
+/** A photo's preload link: its srcset, or its address when it has only one. */
+type PhotoAhead = { imagesrcset?: string; href?: string };
+
 /** A script tag the script adds, as the browser gives it. */
 type AddedScript = { src: string; onload?: () => void };
 
 /**
  * A page at an address, with the script run in it: its listeners, the loader's queue and where it went. The page asks
- * for the files in askedAhead ahead of time, with a preload link each.
+ * for the files in askedAhead, and the photos in photosAhead, ahead of time, with a preload link each.
  */
-function runScriptAt(address: string, { askedAhead = [] as string[] } = {}) {
+function runScriptAt(address: string, { askedAhead = [] as string[], photosAhead = [] as PhotoAhead[] } = {}) {
   const listeners: Listener[] = [];
   const location = {
     href: address,
@@ -200,8 +204,14 @@ function runScriptAt(address: string, { askedAhead = [] as string[] } = {}) {
     document: {
       addEventListener: (type: string, handler: Listener["handler"], capture: unknown) =>
         onDocument.push({ type, handler, capture }),
-      querySelectorAll: (selector: string) =>
-        selector === 'link[rel="preload"][as="script"]' ? askedAhead.map((href) => ({ href })) : [],
+      querySelectorAll: (selector: string) => {
+        if (selector === 'link[rel="preload"][as="script"]') return askedAhead.map((href) => ({ href }));
+        assert.equal(selector, 'link[rel="preload"][as="image"]');
+        return photosAhead.map(({ imagesrcset, href = "" }) => ({
+          href,
+          getAttribute: (name: string) => (name === "imagesrcset" ? (imagesrcset ?? null) : null),
+        }));
+      },
       createElement: () => ({ src: "" }),
       head: { appendChild: (script: AddedScript) => added.push(script) },
     },
@@ -524,4 +534,82 @@ test("Next.js still asks for the loader's file, and no other script, ahead of ti
   assert.match(links[0], /rel="preload" as="script"/);
   assert.ok(links[0].includes(`href="${LOADER}"`));
   assert.match(html, new RegExp(`<script src="${LOADER}"[^>]* async=""`));
+});
+
+const PHOTO = "https://a-ok.ai/images/products/sized/640/a-ok-refusal-tee-black.webp";
+const PHOTO_SET = "/images/products/sized/384/a-ok-refusal-tee-black.webp 384w, /images/products/sized/640/a-ok-refusal-tee-black.webp 640w";
+
+/** A photo as the browser gives it: currentSrc is the copy it chose. */
+const photoIn = (currentSrc: string, { srcset = "", src = currentSrc } = {}) => ({ tagName: "IMG", currentSrc, srcset, src });
+
+test("a main photo, once lost, is asked for once more under an address WebKit hasn't seen fail", () => {
+  const page = runScriptAt("https://a-ok.ai/products/a-ok-refusal-tee", { photosAhead: [{ imagesrcset: PHOTO_SET }] });
+  const largest = "https://a-ok.ai/images/products/a-ok-refusal-tee-black.webp";
+  const photo = photoIn(PHOTO, { srcset: PHOTO_SET, src: largest });
+  page.fire("error", { target: photo });
+  assert.equal(photo.srcset, PHOTO + "?again", "the copy that the browser chose, and no other");
+  assert.equal(photo.src, largest);
+
+  // Lost again: the new address has no preload link, so that was the last request.
+  photo.currentSrc = PHOTO + "?again";
+  page.fire("error", { target: photo });
+  assert.equal(photo.srcset, PHOTO + "?again");
+
+  // Another color's photo, which React puts in the same tag, has its own second try.
+  photo.currentSrc = PHOTO;
+  photo.srcset = PHOTO_SET;
+  page.fire("error", { target: photo });
+  assert.equal(photo.srcset, PHOTO + "?again");
+  assert.equal(page.location.reloads, 0);
+});
+
+test("a lost main photo that has one address only, or a question mark in it, is asked for again too", () => {
+  const plain = "https://a-ok.ai/images/products/new-tee.webp";
+  const resized = "https://a-ok.ai/_next/image?url=%2Fimages%2Fdeal.webp&w=828&q=75";
+  const page = runScriptAt("https://a-ok.ai/monthly-deals", { photosAhead: [{ href: plain }, { imagesrcset: "deal 1x" }] });
+  const one = photoIn(plain);
+  page.fire("error", { target: one });
+  assert.equal(one.src, plain + "?again");
+  assert.equal(one.srcset, "", "React changes src alone for such a photo, so nothing may stand before it");
+  const other = photoIn(resized, { srcset: "deal 1x" });
+  page.fire("error", { target: other });
+  assert.equal(other.srcset, resized + "&again");
+});
+
+test("no other photo is touched: one that loads, or one that wasn't asked for ahead of time", () => {
+  const page = runScriptAt("https://a-ok.ai/products/a-ok-refusal-tee", { photosAhead: [{ imagesrcset: PHOTO_SET }] });
+  const main = photoIn(PHOTO, { srcset: PHOTO_SET });
+  page.arrive(main);
+  const small = photoIn(PHOTO, { srcset: "/images/products/sized/384/a-ok-refusal-tee-black.webp 384w" });
+  const plain = photoIn("https://a-ok.ai/images/a-ok-qr.svg");
+  for (const target of [small, plain]) page.fire("error", { target });
+  // The preload link's own error.
+  page.fire("error", { target: { tagName: "LINK", href: "" } });
+  assert.equal(main.srcset, PHOTO_SET);
+  assert.equal(small.srcset, "/images/products/sized/384/a-ok-refusal-tee-black.webp 384w");
+  assert.equal(plain.src, "https://a-ok.ai/images/a-ok-qr.svg");
+  assert.deepEqual(page.added, []);
+});
+
+test("a main photo's preload link still holds the same addresses as the photo, which is how the script knows it", async () => {
+  const load = createRequire(import.meta.url);
+  const React = load("react") as typeof import("react");
+  const { renderToReadableStream } = load("react-dom/server.edge") as typeof import("react-dom/server.edge");
+  const { default: Image } = load("next/image") as typeof import("next/image");
+  // As app/components/ProductPhoto.tsx draws a photo with smaller copies, and one without.
+  const draw = async (src: string, how: { loader: typeof productPhotoLoader } | { unoptimized: true }) => {
+    const photo = React.createElement(Image, { src, alt: "", fill: true, priority: true, sizes: "100vw", ...how });
+    const page = React.createElement("html", null, React.createElement("body", null, photo));
+    const html = await new Response(await renderToReadableStream(page)).text();
+    const link = html.match(/<link rel="preload" as="image"[^>]*>/)?.[0] ?? "";
+    const image = html.match(/<img [^>]*>/)?.[0] ?? "";
+    const value = (tag: string, name: string) => tag.match(new RegExp(` ${name}="([^"]*)"`, "i"))?.[1];
+    return { link: (name: string) => value(link, name), image: (name: string) => value(image, name) };
+  };
+  const sized = await draw("/images/products/a-ok-shape-mismatch-tee-black.webp", { loader: productPhotoLoader });
+  assert.match(sized.image("srcset") ?? "", /sized\/640\/a-ok-shape-mismatch-tee-black\.webp 640w/);
+  assert.equal(sized.link("imagesrcset"), sized.image("srcset"));
+  const plain = await draw("/images/a-ok-qr.svg", { unoptimized: true });
+  assert.equal(plain.image("srcset"), undefined);
+  assert.equal(plain.link("href"), plain.image("src"));
 });
