@@ -519,7 +519,6 @@ const NOT_AI_TITLED_HANDLES = [
   "a-ok-blueprint-sweatshirt",
   "a-ok-flops-tee",
   "a-ok-key-rotation-tee",
-  "a-ok-march-of-the-agents-tee",
   "a-ok-mechanical-tee",
   "a-ok-neural-net-tee",
   "a-ok-pinned-tee",
