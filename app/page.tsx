@@ -13,6 +13,7 @@ import { isDrawnMockup } from "@/app/lib/drawn-mockup";
 import { fairMadeLine } from "@/app/lib/fair-made";
 import { clubPhotoSizes, heroPhotoSizes } from "@/app/lib/home-photos";
 import { newTileSeed, pickTileColors } from "@/app/lib/tileColors";
+import { shipsNothing } from "@/app/lib/shipping";
 import { jsonLdText } from "@/app/lib/item-list";
 import { siteJsonLd } from "@/app/lib/site-jsonld";
 import { shareMetadata, SITE_DESCRIPTION, SITE_SHARE_DESCRIPTION, SITE_SHARE_TITLE, SITE_TITLE } from "@/app/lib/share";
@@ -84,9 +85,10 @@ export default async function Home() {
   const allMonkeys = getChaosMonkeys();
   const recentMonkeys = allMonkeys.slice(0, RECENT_MONKEYS);
 
-  // The hero ticket comes from the first featured product. The club photo stays on the
-  // real-person hoodie shot ("Real human."), whatever is featured.
-  const heroProduct = productsToShow[0];
+  // The hero ticket comes from the first featured product that is printed: the hero says "Tees and hoodies"
+  // and the ticket "Choose your options", so a download (the Desk Kit) stays in the grid below. The club
+  // photo stays on the real-person hoodie shot ("Real human."), whatever is featured.
+  const heroProduct = productsToShow.find((product) => !shipsNothing(product)) ?? productsToShow[0];
   const { getProductByHandle } = await import("@/app/lib/catalog");
   const clubProduct = getProductByHandle(CLUB_PRODUCT_HANDLE) ?? productsToShow[productsToShow.length - 1];
   const imageOf = (product?: SimpleProduct) => product?.images.edges[0]?.node;

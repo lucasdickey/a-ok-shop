@@ -7,6 +7,7 @@ import type Stripe from "stripe";
 import sitemap from "@/app/sitemap";
 import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { NO_DELIVERY_TIME } from "@/app/lib/christmas-delivery";
+import { shipsNothing } from "@/app/lib/shipping";
 import { fairMadeLine, fairMakersFact, garmentFor, isFairMade } from "@/app/lib/fair-made";
 import { buildCheckoutLabels } from "@/app/lib/checkout-labels";
 import { ownerAlertEmail, toOrder } from "@/app/lib/paid-orders";
@@ -276,7 +277,8 @@ test("Plain facts follows the catalog: a second labour group gets its own words 
 
   const fuzzy = backOnSale("a-ok-fuzzy-spectrum-sweatshirt");
   const withUnlisted = [...all, fuzzy];
-  const onSaleCount = withUnlisted.filter((p) => p.variants.edges.some(({ node }) => node.availableForSale)).length;
+  // A download isn't a piece: nothing is made, so the line leaves it out (fairMadeOnSale in app/lib/fair-made.ts).
+  const onSaleCount = withUnlisted.filter((p) => !shipsNothing(p) && p.variants.edges.some(({ node }) => node.availableForSale)).length;
   assert.match(fairMakersFact(withUnlisted)!, new RegExp(`^Garment makers for ${onSaleCount - 1} of the ${onSaleCount} pieces on sale: `));
   assert.doesNotMatch(fairMakersFact(withUnlisted)!, /Cotton Heritage/);
   assert.equal(fairMakersFact([fuzzy]), null);

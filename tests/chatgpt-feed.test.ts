@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
-import { getAllProducts } from "@/app/lib/catalog";
+import { getAllProducts, isShopOnlyDownload } from "@/app/lib/catalog";
 import {
   buildChatGptFeedJsonl,
   CHATGPT_FEED_PATH,
@@ -201,11 +201,13 @@ test("no product held back by the no-sweatshop rule appears; every fair-made pro
   const listed = new Set(rows.map((row) => productOf(row)?.handle));
   assert.ok(!listed.has(undefined), "every row belongs to a shop product");
   const all = getAllProducts();
-  const heldBack = all.filter((product) => !isFairMade(product));
+  const heldBack = all.filter((product) => !isFairMade(product) && !isShopOnlyDownload(product.handle));
   // Five until 14 December 2026, when three moved onto fair-made blanks and one was taken off sale, and the
   // Ape-ocalypse hoodie went onto the Gildan 18500: none is off the labour lists today (tests/fair-made.test.ts, OFF_THE_LISTS).
   assert.equal(heldBack.length, 0, "no product off the labour lists today");
   for (const product of heldBack) assert.ok(!listed.has(product.handle), `${product.handle} is held back`);
+  // A download sold in the shop's own cart only (the Desk Kit) has no maker to check, and no agent can buy it: left out too.
+  for (const product of all.filter((p) => isShopOnlyDownload(p.handle))) assert.ok(!listed.has(product.handle), `${product.handle} is sold in the shop only`);
   for (const product of listedForAgents(all)) assert.ok(listed.has(product.handle), `${product.handle} is fair-made and on sale`);
 });
 

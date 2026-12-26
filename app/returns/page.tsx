@@ -15,7 +15,7 @@ export default function ReturnPolicy() {
 
       <div className="prose prose-lg max-w-none">
         <p className="text-gray-600 mb-6">
-          <strong>Effective Date:</strong> December 10, 2026
+          <strong>Effective Date:</strong> December 19, 2026
         </p>
 
         <p className="mb-6">
@@ -28,13 +28,14 @@ export default function ReturnPolicy() {
           <div className="mb-6 border-2 border-l-8 border-dark border-l-primary bg-club-yellow p-6">
             <p className="text-lg font-semibold mb-2">No Returns or Exchanges</p>
             <p className="mb-4">
-              Because we use <strong>just-in-time manufacturing</strong>, each product is made
+              Because we use <strong>just-in-time manufacturing</strong>, each printed product is made
               specifically for you when you order. We hold no stock, so a returned item would have
               nowhere to go. We don&apos;t accept returns or exchanges.
             </p>
             <p className="mb-0">
-              The one exception: if your item arrives damaged or misprinted, or isn&apos;t the item you
-              ordered, we&apos;ll refund it (see below).
+              If your item arrives damaged or misprinted, or isn&apos;t the item you ordered, we&apos;ll
+              refund it (see below). If a download won&apos;t download or open, we&apos;ll send you a working
+              copy, or refund it if we can&apos;t (see Downloads).
             </p>
           </div>
         </section>
@@ -60,6 +61,15 @@ export default function ReturnPolicy() {
             <li>Include your order number in the subject line</li>
             <li>Keep the item: there is nothing to send back</li>
           </ul>
+        </section>
+
+        <section className="mb-8">
+          <h2 className="text-2xl font-semibold mb-4">Downloads</h2>
+          <p className="mb-4">
+            Downloads can&apos;t be returned. If a file won&apos;t download or open, email returns@a-ok.ai
+            with your order number in the subject line, and we&apos;ll send you a working copy, or refund it
+            if we can&apos;t.
+          </p>
         </section>
 
         <section className="mb-8">
@@ -107,7 +117,7 @@ export default function ReturnPolicy() {
 
         <div className="mt-12 border-t-2 border-dashed border-dark pt-8">
           <p className="text-sm text-gray-500">
-            This return policy was last updated on December 10, 2026.
+            This return policy was last updated on December 19, 2026.
           </p>
           <p className="text-sm text-gray-500 mt-2">
             We reserve the right to refuse a refund request that doesn&apos;t meet this policy.

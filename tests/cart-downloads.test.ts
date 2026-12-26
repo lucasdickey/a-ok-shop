@@ -4,8 +4,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { getAllProducts, getProductByHandle, isShopOnlyDownload } from "@/app/lib/catalog";
-import { DOWNLOAD_HANDLES, cartShipsNothing, expressCartCents, shipsNothing } from "@/app/lib/shipping";
+import type Stripe from "stripe";
+import { getAllProducts, getProductByHandle, getProductsByCategory, isShopOnlyDownload } from "@/app/lib/catalog";
+import { isPickable } from "@/app/lib/goes-with";
+import { buildProductMarkdown } from "@/app/lib/agent-docs";
+import { shareCardMadeLine } from "@/app/lib/share";
+import {
+  DOWNLOAD_COUNTRY_NOTE,
+  DOWNLOAD_HANDLES,
+  DOWNLOAD_SHOP_ONLY_NOTE,
+  cartShipsNothing,
+  expressCartCents,
+  lineQuantityLimit,
+  shipsNothing,
+} from "@/app/lib/shipping";
+import { MAX_QUANTITY_PER_ITEM, priceStoreCart, quoteStoreCheckout } from "@/app/lib/store-checkout";
+import { giftCardItemsFromLineItems } from "@/app/lib/gift-card";
 import { expressFor } from "@/app/lib/delivery-time";
 import { isArchiveDownloadPath } from "@/app/lib/downloads";
 import { isAgentOnly } from "@/app/lib/agent-only";
@@ -40,6 +54,39 @@ test("a storefront download keeps its file in the private archive; an agent-only
   }
 });
 
+test("a storefront download sits in no clothing category, and no clothing list or pick offers it", () => {
+  // Categories match words in the type and tags ("hat" is in "chat"), so a download's tags must name none.
+  for (const category of ["t-shirts", "hoodies", "hats"]) {
+    const listed = getProductsByCategory(category).map((product) => product.handle);
+    for (const handle of Array.from(DOWNLOAD_HANDLES)) assert.ok(!listed.includes(handle), `${handle} is listed under ${category}`);
+  }
+  for (const handle of Array.from(DOWNLOAD_HANDLES)) assert.equal(isPickable(getProductByHandle(handle)!), false, `${handle} is offered as a pick`);
+});
+
+test("a storefront download's agent page names no color, shipping, agent checkout or variant, and says how to buy it on this website", () => {
+  for (const handle of Array.from(DOWNLOAD_HANDLES)) {
+    const guide = buildProductMarkdown(handle)!;
+    assert.ok(guide, `${handle} has an agent page`);
+    assert.match(guide, /A download: nothing is printed or shipped\. Sold to buyers in the US and Canada\./);
+    assert.ok(guide.includes("It is sold through this website's own cart only"), `${handle}'s agent page says it is sold in the shop only`);
+    assert.ok(guide.includes(`- On the web page: open https://a-ok.ai/products/${handle}?src=agents`), `${handle}'s agent page links its web page`);
+    // An agent in the shopper's browser can buy it with the site's own tools, as the product page says.
+    assert.ok(guide.includes(`- In a WebMCP browser: open https://a-ok.ai/products/${handle}?src=agents, then \`add_to_cart\` with \`{"handle":"${handle}"}\``), `${handle}'s agent page names the in-page tools`);
+    for (const absent of ["Ships to", "Colors:", "Category:", "/api/acp/checkout", "Variant ID", "pick a color"]) {
+      assert.ok(!guide.includes(absent), `${handle}'s agent page says "${absent}"`);
+    }
+  }
+});
+
+test("the home page's hero shows a printed piece, never a download, with its \"Choose your options\" ticket", () => {
+  assert.match(readFileSync("app/page.tsx", "utf8"), /const heroProduct = productsToShow\.find\(\(product\) => !shipsNothing\(product\)\) \?\? productsToShow\[0\];/);
+});
+
+test("a download's share card says it comes right after paying, not that it is printed", () => {
+  assert.equal(shareCardMadeLine(undefined, { download: true }), "Download right after you pay");
+  assert.match(readFileSync("scripts/generate-share-cards.ts", "utf8"), /shareCardMadeLine\(placement, \{ download: shipsNothing\(product\) \}\)/);
+});
+
 test("the cart's express rules leave downloads out, as checkout does", () => {
   const tee = "a-ok-long-context-tee";
   assert.ok(getProductByHandle(tee));
@@ -61,7 +108,7 @@ test("the cart's express rules leave downloads out, as checkout does", () => {
  * The Terms' words on downloads (app/terms/page.tsx, sections 2, 6 and 7). Selling a download is the owner's
  * call, and so are the Terms, so a download may be on sale only once these words are in them.
  */
-const TERMS_DOWNLOAD_WORDS = ["Some items are downloads", "for your own personal use"];
+const TERMS_DOWNLOAD_WORDS = ["Some items are downloads", "for your own use"];
 
 test("no download is on sale before the Terms cover downloads", () => {
   const onSale = shopDownloads().filter((product) => product.variants.edges.some(({ node }) => node.availableForSale));
@@ -90,4 +137,48 @@ test("the cart and the thank-you page read the download rules", () => {
   assert.ok(page.includes("{lookupFailed && ("), "the page says what to do when the lookup fails");
   const agent = readFileSync("app/api/mpp/purchase/route.ts", "utf8");
   assert.ok(agent.includes("if (isShopOnlyDownload(item.handle)) {"), "the agent purchase refuses a shop download");
+});
+
+/** A storefront download's cart line: one copy of its only variant. */
+const downloadLine = (product: ReturnType<typeof shopDownloads>[number], quantity = 1) => ({
+  variantId: product.variants.edges[0].node.id,
+  quantity,
+});
+
+test("a download is one file: a cart line holds one copy, and checkout refuses more", () => {
+  assert.ok(shopDownloads().length > 0, "a download is on the storefront");
+  for (const product of shopDownloads()) {
+    assert.equal(lineQuantityLimit(product.handle, MAX_QUANTITY_PER_ITEM), 1, product.handle);
+    assert.ok(!("error" in priceStoreCart([downloadLine(product)])), `${product.handle}: one copy prices`);
+    for (const cart of [[downloadLine(product, 2)], [downloadLine(product), downloadLine(product)]]) {
+      const refused = priceStoreCart(cart);
+      assert.ok("error" in refused, `${product.handle}: two copies are refused`);
+      assert.equal(refused.error, `${product.title} is one file, so an order holds one copy. Change its quantity to 1.`);
+    }
+  }
+  const printed = getAllProducts().find((product) => !shipsNothing(product))!;
+  assert.equal(lineQuantityLimit(printed.handle, MAX_QUANTITY_PER_ITEM), MAX_QUANTITY_PER_ITEM);
+});
+
+test("the dry run refuses a download where the real checkout does, and says nothing ships where it sells", () => {
+  for (const product of shopDownloads()) {
+    const items = [downloadLine(product)];
+    // The ChatGPT (ACP) dry run passes no buyer country, as its real checkout doesn't.
+    assert.deepEqual(quoteStoreCheckout(items, { country: null }), { error: DOWNLOAD_SHOP_ONLY_NOTE });
+    assert.deepEqual(quoteStoreCheckout(items, { country: "GB", buyerCountry: "GB" }), { error: DOWNLOAD_COUNTRY_NOTE });
+    const quote = quoteStoreCheckout(items, { country: "US", buyerCountry: "US" });
+    assert.ok(!("error" in quote), `${product.handle}: the shop's own dry run sells it`);
+    assert.match(quote.note, /Nothing in this cart ships: the download link is on the page right after the shopper pays/);
+    assert.doesNotMatch(quote.note, /ships to addresses/);
+  }
+});
+
+test("the gift note lists what's on its way, so it leaves a download out", () => {
+  const printed = getAllProducts().find((product) => !shipsNothing(product) && product.variants.edges.length > 0)!;
+  const line = (variantId: string) =>
+    ({ quantity: 1, price: { product: { deleted: false, metadata: { variantId } } } }) as unknown as Stripe.LineItem;
+  for (const product of shopDownloads()) {
+    const items = giftCardItemsFromLineItems([line(printed.variants.edges[0].node.id), line(downloadLine(product).variantId)]);
+    assert.deepEqual(items.map((item) => item.name), [printed.title], product.handle);
+  }
 });

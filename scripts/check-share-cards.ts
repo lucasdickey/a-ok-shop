@@ -12,6 +12,7 @@
  */
 import { pathToFileURL } from "node:url";
 import { getAllProducts } from "@/app/lib/catalog";
+import { shipsNothing } from "@/app/lib/shipping";
 import { SITE_URL } from "@/app/lib/site";
 import { LAUNCH_LINKS, pathOf } from "@/scripts/launch-links";
 
@@ -58,14 +59,20 @@ type ShippingEntry = {
 /**
  * Reads a product page's schema.org Product data: its price, and each shipping entry's countries
  * and rate. Shipping may be one entry or a list (one per country, plus express); each must name
- * where it goes and what it costs.
+ * where it goes and what it costs. A download (shipsNothing, such as the Desk Kit) has a price and
+ * no shipping entry at all, so pass `download` for one: it reads as a download, and any shipping
+ * entry on it is reported.
  */
-export function productSearchData(html: string): { price?: string; problems: string[] } {
+export function productSearchData(html: string, { download = false }: { download?: boolean } = {}): { price?: string; problems: string[] } {
   const blocks = Array.from(html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g), (m) => m[1]);
   // One Product, or a ProductGroup whose variants each carry an offer (buildProductJsonLd): read its first.
   const product = blocks.map((text) => JSON.parse(text)).find((data) => ["Product", "ProductGroup"].includes(data?.["@type"]));
   const offer = product?.["@type"] === "ProductGroup" ? product.hasVariant?.[0]?.offers : product?.offers;
   const shipping = asList<ShippingEntry>(offer?.shippingDetails);
+  if (download && offer?.price) {
+    const problems = shipping.length === 0 ? [] : ["a download's search data names shipping"];
+    return { price: `${offer.price} ${offer.priceCurrency}, a download`, problems };
+  }
   if (!offer?.price || shipping.length === 0) return { problems: ["no product search data with price and shipping"] };
   const problems: string[] = [];
   const ships = shipping.map((entry, i) => {
@@ -99,7 +106,8 @@ async function check(link: string): Promise<Result> {
 
   const result: Result = { link, problems, title: tags.get("og:title"), description: tags.get("og:description"), image };
   if (pathOf(link).startsWith("/products/")) {
-    const search = productSearchData(html);
+    const product = getAllProducts().find((p) => `/products/${p.handle}` === pathOf(link));
+    const search = productSearchData(html, { download: product ? shipsNothing(product) : false });
     problems.push(...search.problems);
     result.price = search.price;
   }

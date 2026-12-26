@@ -358,6 +358,11 @@ export function priceStoreCart(
     if (!Number.isFinite(unitAmount) || unitAmount <= 0) {
       return { error: "An item in your cart has an invalid price" };
     }
+    // A download is one file: one copy per order, as the cart allows (app/lib/shipping.ts, lineQuantityLimit).
+    if (shipsNothing(resolved.product)) {
+      const copies = item.quantity + resolvedLines.filter((line) => line.variant.id === resolved.variant.id).length;
+      if (copies > 1) return { error: `${resolved.product.title} is one file, so an order holds one copy. Change its quantity to 1.` };
+    }
     resolvedLines.push({ ...resolved, unitAmount, quantity: item.quantity });
   }
 
@@ -530,10 +535,18 @@ export type CheckoutQuote = {
 /** Prices the cart as checkout would, for a dry run. Creates nothing in Stripe. */
 export function quoteStoreCheckout(
   items: CartItemInput[],
-  options: { country: string | null; serverPricedLines?: ServerPricedLine[]; shipTo?: EuropeCountry }
+  options: {
+    country: string | null;
+    serverPricedLines?: ServerPricedLine[];
+    shipTo?: EuropeCountry;
+    /** As for the real checkout (CheckoutOptions): left out where downloads aren't sold, so the dry run refuses them too. */
+    buyerCountry?: string | null;
+  }
 ): CheckoutQuote | { error: string } {
   const priced = priceStoreCart(items, options.serverPricedLines, options.shipTo);
   if ("error" in priced) return priced;
+  const downloadRefusal = downloadCountryError(priced.downloads, options.buyerCountry);
+  if (downloadRefusal) return { error: downloadRefusal };
 
   return {
     dry_run: true,
@@ -561,7 +574,9 @@ export function quoteStoreCheckout(
     ships_to_visitor_country: shipsTo(options.country, priced.shippingCountries),
     note: [
       "Dry run: no Stripe session was created and nothing was charged. Send the same request without dry_run to get a checkout link.",
-      `This cart ships to addresses in ${regionName(priced.shippingCountries)}; the shopper enters the address on Stripe's page. Tax and promotion codes are applied there too.`,
+      priced.downloadsOnly
+        ? `Nothing in this cart ships: the download link is on the page right after the shopper pays, and in their email. Downloads are sold to buyers in ${regionName(priced.shippingCountries)}. Tax and promotion codes are applied on Stripe's page.`
+        : `This cart ships to addresses in ${regionName(priced.shippingCountries)}; the shopper enters the address on Stripe's page. Tax and promotion codes are applied there too.`,
       ...(priced.usOnlyItems.length > 0 ? [usOnlyNote(priced.usOnlyItems)] : []),
       ...(priced.setItems > 0
         ? [`${priced.setItems} items are priced as sets (two tees, or a tee and the cap): ${SET_PERCENT_OFF}% off each, already in the line prices.`]

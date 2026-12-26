@@ -12,7 +12,7 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 import { readFileSync } from "node:fs";
-import { getAgentProducts, getProductByHandle } from "@/app/lib/catalog";
+import { getAgentProducts, getProductByHandle, isShopOnlyDownload } from "@/app/lib/catalog";
 import { shipsNothing } from "@/app/lib/shipping";
 import { buildProductJsonLd, productJsonLdOffers } from "@/app/lib/agent-docs";
 import { productQuestions } from "@/app/lib/product-questions";
@@ -360,7 +360,8 @@ test("the product list claims only what the purchase takes: a Stripe shared paym
 test("a download ships nothing: the purchase charges no shipping and its page names none", async () => {
   const stickerProduct = getProductByHandle("a-ok-machine-payable-sticker")!;
   assert.ok(shipsNothing(stickerProduct), "the sticker is a download");
-  for (const product of getAgentProducts().filter((p) => p.handle !== stickerProduct.handle)) {
+  // The Desk Kit is a download too, sold in the shop's own cart only (tests/download-delivery.test.ts).
+  for (const product of getAgentProducts().filter((p) => p.handle !== stickerProduct.handle && !isShopOnlyDownload(p.handle))) {
     assert.equal(shipsNothing(product), false, `${product.handle} ships, so its page keeps its shipping lines`);
   }
 

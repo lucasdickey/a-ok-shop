@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getAllProducts } from "@/app/lib/catalog";
 import { fairMadeLine, garmentFor, isFairMade } from "@/app/lib/fair-made";
+import { shipsNothing } from "@/app/lib/shipping";
 import { MAKERS } from "@/app/lib/product-questions";
 import { MACHINE_LEARNING_SHIRTS, TOPIC_LINKS, TOPIC_PAGES } from "@/app/lib/topic-pages";
 
@@ -17,7 +18,8 @@ const root = path.resolve(fileURLToPath(import.meta.url), "../..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 
 const all = getAllProducts();
-const onSale = all.filter((product) => product.variants.edges.some(({ node }) => node.availableForSale));
+// The pieces on sale: a download isn't one, as nothing is made (fairMadeOnSale in app/lib/fair-made.ts).
+const onSale = all.filter((product) => !shipsNothing(product) && product.variants.edges.some(({ node }) => node.availableForSale));
 
 test("the home page and the press page say who the shop is for, in the same plain words", () => {
   const home = read("app/page.tsx");

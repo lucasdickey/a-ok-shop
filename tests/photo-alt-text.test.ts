@@ -19,6 +19,7 @@ const GARMENT_WORDS: Record<string, RegExp> = {
   Sweatshirts: /\bsweatshirt\b/i,
   Hats: /\bcap\b/i,
   Stickers: /\bsticker\b/i,
+  Downloads: /\bdownload\b/i,
 };
 
 const MAX_ALT_LENGTH = 200;
