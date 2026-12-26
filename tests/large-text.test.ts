@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import postcss from "postcss";
 import tailwindcss from "tailwindcss";
-import { LETTER_ROOM_SCRIPT, NARROW_BELOW, NARROW_SHORT_BELOW, SHORT_BELOW, SNUG_BELOW } from "@/app/lib/letter-room";
+import { GARMENTS, sizeChartFor, type GarmentKey } from "@/app/lib/size-charts";
+import { LETTER_ROOM_SCRIPT, markLetterRoom, NARROW_BELOW, NARROW_SHORT_BELOW, SHORT_BELOW, SNUG_BELOW } from "@/app/lib/letter-room";
 
 // With a phone's text at 200% the cart's foot covered the shirt, + and Remove, and Add to Cart ran off the screen.
 // Two ways to enlarge have to be told: page zoom, which media queries see, and letters alone, which they don't.
@@ -33,7 +34,8 @@ const room = (width: number, height: number, scale: number) => page(width, heigh
 test("a page at its usual letter size is left alone, however small the screen", () => {
   for (const [width, height, scale] of [[320, 455, 1], [195, 332, 1], [390, 664, 1.04], [390, 664, 0.85], [390, 664, 0], [390, 664, NaN]]) {
     const { marks, heard, window } = page(width, height, scale);
-    assert.deepEqual([marks, heard, window.markLetterRoom], [{}, {}, undefined], `${width}x${height} at ${scale}`);
+    window.markLetterRoom?.();
+    assert.deepEqual([marks, heard], [{}, {}], `${width}x${height} at ${scale}`);
   }
 });
 
@@ -61,6 +63,55 @@ test("the mark follows the phone when it is turned, and can be set again", () =>
   assert.equal(marks["data-room"], "short snug narrow");
 });
 
+test("a page drawn wholly in the browser, such as a removed shirt's address, is marked too, by the same script", (t) => {
+  // There the browser never runs it, on a reload neither: in Firefox at 130% the header was 157 points high, not 89.
+  const ran: string[] = [];
+  const window: { markLetterRoom?: () => void } = {};
+  const document = {
+    createElement: (tag: string) => ({ tag, textContent: "", remove() {} }),
+    head: { append: ({ tag, textContent }: { tag: string; textContent: string }) => {
+      ran.push(`${tag} ${textContent === LETTER_ROOM_SCRIPT}`);
+      window.markLetterRoom = () => ran.push("marked again");
+    } },
+  };
+  Object.assign(globalThis, { window, document });
+  t.after(() => ["window", "document"].forEach((name) => Reflect.deleteProperty(globalThis, name)));
+  markLetterRoom();
+  assert.deepEqual(ran, ["script true"]);
+  markLetterRoom(); // and where the browser did run it, only the mark is set again
+  assert.deepEqual(ran, ["script true", "marked again"]);
+  // The script says that it ran at the usual letter size as well, or each page would measure twice.
+  assert.equal(typeof page(390, 664, 1).window.markLetterRoom, "function");
+});
+
+test("a size chart too wide for its box gives each size a block of its own, so no column is cut off or hidden", async () => {
+  // A phone doesn't show that a table slides, so it could end after Length with nothing to say that Sleeve comes next.
+  const source = readFileSync("app/components/product/SizeChart.tsx", "utf8");
+  assert.doesNotMatch(source, /overflow-/);
+  const { default: config } = await import("../tailwind.config.js");
+  const { css } = await postcss([tailwindcss({ ...config, content: [{ raw: source }] })]).process("@tailwind utilities;", { from: undefined });
+  const widths = Array.from(css.matchAll(/@container ?\(max-width: ?calc\(([\d.]+)em \+ ([\d.]+)rem\)\)/g), ([, em, rem]) => `${em} ${rem}`);
+  assert.equal(new Set(widths).size, 1, "every part of the chart changes at the same width of its box");
+  assert.match(source, /text-\[11px\] \[container-type:inline-size\]/);
+  // In a cell: the name appears beside its value. In the table: the headings go, and each size is a block.
+  assert.deepEqual(Array.from(source.matchAll(/\[@container[^\]]+\]:([a-z-]+)/g), (match) => match[1]), ["flex", "block", "text-right", "hidden", "block"]);
+  const [em, rem] = widths[0].split(" ").map(Number);
+  // One Cell for each column but the size, under the name its heading has.
+  const headings = Array.from(source.matchAll(/<th scope="col"[^>]*>([^<]+)</g), (match) => match[1]);
+  assert.deepEqual(Array.from(source.matchAll(/<Cell name="([^"]+)"/g), (match) => match[1]), headings.slice(1));
+
+  // The longest word of each column, in the chart's typewriter letters of 0.6em, and the 1rem of gap each column has.
+  const charts = Object.keys(GARMENTS).flatMap((garment) => sizeChartFor(garment as GarmentKey, ["XS", "S", "M", "L", "XL", "2XL"]) ?? []);
+  const longest = headings.map((heading, column) => {
+    const cells = charts.flatMap(({ rows }) => rows.map((row) => [row.size, row.chest, row.length, row.sleeve ?? ""][column]));
+    return Math.max(...[heading, ...cells].flatMap((text) => text.split(/[ /]+/)).map((word) => word.length));
+  });
+  const letters = 0.6 * longest.reduce((sum, length) => sum + length, 0);
+  assert.ok(letters <= em && headings.length <= rem, `the columns need ${letters}em and ${headings.length}rem`);
+  // A phone 320 points wide leaves the deal page's chart 216, so at the usual letter size it stays a table there.
+  assert.ok(em * 11 + rem * 16 < 216);
+});
+
 test("the styles draw the line at the same sizes for page zoom as for letters alone", async () => {
   const { default: config } = await import("../tailwind.config.js");
   const content = [{ raw: "shallow:hidden snug:hidden narrow:hidden" }];
@@ -79,7 +130,7 @@ test("every page is marked before anything shows, and again if React draws it af
   // Marked only once the page's code was at work, the header stood on two rows until then and moved the page.
   const layout = readFileSync("app/layout.tsx", "utf8");
   assert.match(layout, /<body [^>]*>\s+\{\/\*.*\*\/\}\s+<script dangerouslySetInnerHTML=\{\{ __html: LETTER_ROOM_SCRIPT \}\} \/>/);
-  assert.match(readFileSync("app/components/layout/SiteChrome.tsx", "utf8"), /useEffect\(\(\) => window\.markLetterRoom\?\.\(\), \[\]\);/);
+  assert.match(readFileSync("app/components/layout/SiteChrome.tsx", "utf8"), /useLayoutEffect\(markLetterRoom, \[\]\);/);
 });
 
 test("rows that ran off the screen may wrap, and the bar at the bottom goes where there is no room for it", () => {

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import { markLetterRoom } from "@/app/lib/letter-room";
 import { forgetPastReturn } from "@/app/lib/product-choice";
 
 /** Routes that render their own full-bleed layout, without the site header and footer. */
@@ -16,7 +17,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
   const hasNavigated = useRef(false);
   if (pathname !== firstPath.current) hasNavigated.current = true;
   useEffect(forgetPastReturn, [pathname]);
-  useEffect(() => window.markLetterRoom?.(), []); // app/lib/letter-room.ts
+  useLayoutEffect(markLetterRoom, []); // Before the browser paints, or the header would change its height in view.
   const isChromeFree = CHROME_FREE_ROUTES.some(
     (route) => pathname === route || pathname.startsWith(`${route}/`)
   );
