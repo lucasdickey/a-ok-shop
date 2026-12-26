@@ -47,6 +47,10 @@
     "day": "2026-12-23",
     "fingerprint": "92e7bd93d036"
   },
+  "a-ok-deepfake-long-sleeve-tee": {
+    "day": "2026-12-17",
+    "fingerprint": "1e42979c7122"
+  },
   "a-ok-deepfake-tee": {
     "day": "2026-12-23",
     "fingerprint": "133b002537d5"
@@ -115,9 +119,17 @@
     "day": "2026-12-24",
     "fingerprint": "ed9a96144d71"
   },
+  "a-ok-long-context-long-sleeve-tee": {
+    "day": "2026-12-18",
+    "fingerprint": "d8771c765b53"
+  },
   "a-ok-long-context-tee": {
     "day": "2026-12-23",
     "fingerprint": "cd11efed4939"
+  },
+  "a-ok-long-running-long-sleeve-tee": {
+    "day": "2026-12-18",
+    "fingerprint": "cf31de40b9f1"
   },
   "a-ok-long-running-tee": {
     "day": "2026-12-23",

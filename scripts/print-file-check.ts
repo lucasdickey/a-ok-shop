@@ -149,6 +149,11 @@ export const PRINT_AREAS: Record<string, { blank: string; inches: [number, numbe
     inches: [12, 16],
     source: "Printful's product pages, M2480 read 8 Dec 2026, Gildan 18000 read 9 Dec 2026 (size S: 11.5 x 15.3 in)",
   },
+  "Long Sleeve T-Shirts": {
+    blank: "Bella + Canvas 3501",
+    inches: [12, 16],
+    source: "Printful's product page, File guidelines tab, read 10 Dec 2026",
+  },
 };
 
 /** Back print areas, in inches, by catalog product type, for designs printed on the back too. */

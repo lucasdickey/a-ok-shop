@@ -269,8 +269,8 @@ describe("which products go in a set", () => {
   });
 
   it("gives the product page a line only where it applies", () => {
-    assert.match(productSetLineFor(product(TEE)) ?? "", /^Set: any two Bella \+ Canvas tees, the same or different, or this tee and the A-OK cap \(US only\): 10% off both, taken off in your cart\./);
-    assert.match(productSetLineFor(product(CAP)) ?? "", /^Set: this cap with any Bella \+ Canvas tee, 10% off both\./);
+    assert.match(productSetLineFor(product(TEE)) ?? "", /^Set: any two short-sleeve Bella \+ Canvas tees, the same or different, or this tee and the A-OK cap \(US only\): 10% off both, taken off in your cart\./);
+    assert.match(productSetLineFor(product(CAP)) ?? "", /^Set: this cap with any short-sleeve Bella \+ Canvas tee, 10% off both\./);
     assert.equal(productSetLineFor(unlistedTee()), null);
     assert.equal(productSetLineFor(product(HOODIE)), null);
     // Two tees may go to Norway, which never ships free, so the tee's line names where a set does.

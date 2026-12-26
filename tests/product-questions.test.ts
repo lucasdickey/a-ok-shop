@@ -149,7 +149,7 @@ test("who makes it is answered only for a maker on a labour group's list", () =>
   for (const handle of ["a-ok-fuzzy-spectrum-sweatshirt", "a-ok-multithreaded-tee", "a-ok-machine-payable-sticker"]) {
     assert.equal(answer(inputFor(handle), "maker"), undefined, handle);
   }
-  const listed: GarmentKey[] = ["bc3001", "gildan18500", "gildan18000", "chaser", "ccCap"];
+  const listed: GarmentKey[] = ["bc3001", "bc3501", "gildan18500", "gildan18000", "chaser", "ccCap"];
   assert.deepEqual(Object.keys(MAKERS).sort(), [...listed].sort());
 });
 
