@@ -74,6 +74,8 @@ test("the examples read right", () => {
     "/agents",
   ]);
   assert.deepEqual(hrefs("a-ok-key-rotation-tee"), ["/software-engineer-shirts#group-keeping-it-running", "/agents"]);
+  // Off sale (archived), so no page links it.
+  assert.deepEqual(hrefs("a-ok-pinned-tee"), []);
   // Each page is named in its own heading's words, for shoppers and search engines alike.
   assert.equal(topicLinksFor("a-ok-key-rotation-tee")[0]?.label, "Software engineer t-shirts: Keeping it running");
   assert.equal(topicLinksFor("a-ok-sharded-tee")[1]?.label, "LLM joke t-shirts: How it gets made");
