@@ -9,6 +9,7 @@ import {
   GIFT_CARD_CHECKOUT_SECONDS,
   GIFT_CARD_SOURCE,
   GIFT_CARD_TERMS,
+  GIFT_CARD_TERMS_PATH,
   PROMOTION_CODE_KEY,
   TURNED_OFF_KEY,
   giftCardAmountsText,
@@ -920,4 +921,27 @@ test("the gift card's words follow the brand: plain, no hype, and the terms show
   assert.match(GIFT_CARD_TERMS[0], /at least the card's value/);
   assert.match(read("app/lib/gift-code.ts"), /restrictions: \{ minimum_amount: cents, minimum_amount_currency: "usd" \}/);
   assert.match(GIFT_CARD_TERMS[1], /doesn't expire/);
+});
+
+test("the Terms page holds the full gift card terms, always shown, where the buying page links", () => {
+  const terms = read("app/terms/page.tsx");
+  const [path, anchor] = GIFT_CARD_TERMS_PATH.split("#");
+  assert.equal(path, "/terms");
+  const start = terms.indexOf(`<section id="${anchor}"`);
+  assert.ok(start > 0, "the Terms page has a gift card section at the linked address");
+  const section = terms.slice(start, terms.indexOf("</section>", start));
+  // Shown whether or not cards are on sale: a code already sold keeps working after the switch goes off.
+  assert.doesNotMatch(terms, /giftCardsOn/);
+  assert.match(section, /Gift card terms/);
+  assert.match(section, /sold by One-Off Dev, Inc, doing business as A-OK\./);
+  // The amounts the terms name are the ones sold, and the rules match the short list on the buying page.
+  assert.match(section, new RegExp(giftCardAmountsText().replace(/\$/g, "\\$")));
+  assert.match(GIFT_CARD_TERMS[0], /at least the card's value/);
+  assert.match(section, /at least the card&apos;s value/);
+  assert.match(GIFT_CARD_TERMS[1], /doesn't expire/);
+  assert.match(section, /doesn&apos;t expire, and there are no fees/);
+  assert.match(GIFT_CARD_TERMS[2], /Once it has been used, it can't be refunded\./);
+  assert.match(section, /Once a gift card has been used, it can&apos;t be refunded\./);
+  // The buying page points to them.
+  assert.match(read("app/gift-card/page.tsx"), /<Link href=\{GIFT_CARD_TERMS_PATH\}>Terms page<\/Link>/);
 });
