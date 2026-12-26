@@ -40,27 +40,36 @@ export default function AgentShirtsPage() {
   const lines = sections.flatMap((section) => section.items.map((item) => ({ handle: item.product.handle })));
   const listed = sections.flatMap((section) => section.items.map((item) => item.product));
   let position = 0;
+  // On phones these two paragraphs follow the first shirt, so the first screen shows that shirt; from sm they
+  // sit under the heading. Written into both places, with the other hidden, so that a screen reader
+  // meets them where the eye does.
+  const about = (
+    <>
+      <p className="max-w-xl text-lg leading-relaxed">
+        T-shirts and hoodies about AI agents, for the people who build them and sit with them while they run. Each takes a
+        real part of the job (a run that goes on for days, a context that gets squeezed, an orchestrator
+        handing out tasks) and puts it on a shirt, most often with the ape living through it.
+      </p>
+      <p className="mt-4 max-w-xl text-lg leading-relaxed">
+        One line under each says what it&apos;s about. Everything is printed when you order.
+      </p>
+    </>
+  );
 
   return (
     <AgentShirtsTracker sourceTag={AGENT_SHIRTS_SOURCE_TAG}>
-      <div className="px-5 py-10 sm:px-8 lg:px-[4vw] lg:py-16">
+      <div className="px-5 pb-10 pt-5 sm:px-8 sm:pt-10 lg:px-[4vw] lg:py-16">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: jsonLdText(itemListJsonLd("AI agent t-shirts", AGENT_SHIRTS_PATH, listed)) }}
         />
-        <header className="mb-12 max-w-3xl">
+        <header className="mb-5 max-w-3xl sm:mb-12">
           <p className="micro">A–OK / AI agent t-shirts</p>
-          <h1 className="display-heading mt-4 text-[clamp(56px,8vw,112px)]">
+          {/* On phones, as large as fits on one line. */}
+          <h1 className="display-heading mt-2 text-[min(11.5vw,56px)] sm:mt-4 sm:text-[clamp(56px,8vw,112px)]">
             AI agent <span className="text-primary">t-shirts.</span>
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed">
-            T-shirts and hoodies about AI agents, for the people who build them and sit with them while they run. Each takes a
-            real part of the job (a run that goes on for days, a context that gets squeezed, an orchestrator
-            handing out tasks) and puts it on a shirt, most often with the ape living through it.
-          </p>
-          <p className="mt-4 max-w-xl text-lg leading-relaxed">
-            One line under each says what it&apos;s about. Everything is printed when you order.
-          </p>
+          <div className="mt-6 hidden sm:block">{about}</div>
           <ChristmasOrderBy placement="agent_shirts" lines={lines} className="mt-6 max-w-xl" />
         </header>
 
@@ -68,26 +77,27 @@ export default function AgentShirtsPage() {
           <section key={section.id} aria-labelledby={`group-${section.id}`} className="mb-16 sm:mb-6">
             <h2
               id={`group-${section.id}`}
-              className="display-heading scroll-mt-24 border-y-2 border-dashed border-dark py-3 text-3xl md:text-4xl"
+              className="display-heading scroll-mt-24 border-y-2 border-dashed border-dark py-2 text-3xl sm:py-3 md:text-4xl"
             >
               {section.title}
             </h2>
-            <p className="mb-8 mt-4 max-w-2xl leading-relaxed">{section.intro}</p>
+            <p className="mb-5 mt-3 max-w-2xl leading-relaxed sm:mb-8 sm:mt-4">{section.intro}</p>
             <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 sm:gap-y-0 lg:grid-cols-4">
               {section.items.map((item) => {
                 const index = position++;
                 return (
                   <li key={item.product.id} className="flex flex-col sm:row-span-6 sm:grid sm:grid-cols-1 sm:grid-rows-subgrid sm:pb-10">
-                    {/* As on the gift guide: colour, size and Add on the card. No card is in a phone's
-                        first screen, so none of their photos is fetched ahead of the page. */}
+                    {/* As on the gift guide: colour, size and Add on the card. Only the first card is in a
+                        phone's first screen, so only its photo is fetched ahead of the page. */}
                     <GiftPickCard
                       product={toCardProduct(item.product)}
                       index={index}
-                      priority={false}
+                      priority={index === 0}
                       sourceTag={AGENT_SHIRTS_SOURCE_TAG}
                     />
                     <p className="mt-4 text-sm leading-relaxed">{item.joke}</p>
                     {item.shippingNote ? <p className="mt-2 text-xs text-dark-light">{item.shippingNote}</p> : null}
+                    {index === 0 ? <div className="mt-10 sm:hidden">{about}</div> : null}
                   </li>
                 );
               })}
