@@ -15,7 +15,7 @@ export default function ReturnPolicy() {
 
       <div className="prose prose-lg max-w-none">
         <p className="text-gray-600 mb-6">
-          <strong>Effective Date:</strong> December 10, 2026
+          <strong>Effective Date:</strong> December 22, 2026
         </p>
 
         <p className="mb-6">
@@ -33,8 +33,8 @@ export default function ReturnPolicy() {
               nowhere to go. We don&apos;t accept returns or exchanges.
             </p>
             <p className="mb-0">
-              The one exception: if your item arrives damaged or misprinted, or isn&apos;t the item you
-              ordered, we&apos;ll refund it (see below).
+              If your item arrives damaged or misprinted, or isn&apos;t the item you ordered, we&apos;ll
+              refund it (see below).
             </p>
           </div>
         </section>
@@ -46,7 +46,23 @@ export default function ReturnPolicy() {
             modify orders</strong> after they are submitted.
           </p>
           <p className="mb-4">
+            But if your order won&apos;t reach you within the delivery time on our{' '}
+            <a href="/shipping" className="text-blue-600 hover:underline">Shipping page</a>, and it
+            hasn&apos;t shipped yet, you can cancel it for a full refund: email info@a-ok.ai.
+          </p>
+          <p className="mb-4">
             Please double-check your size, color, and shipping address before completing your purchase.
+          </p>
+        </section>
+
+        <section className="mb-8">
+          <h2 className="text-2xl font-semibold mb-4">Lost Packages</h2>
+          <p className="mb-4">
+            If your package hasn&apos;t arrived by the end of the delivery time on our{' '}
+            <a href="/shipping" className="text-blue-600 hover:underline">Shipping page</a>, email
+            info@a-ok.ai within the next ten days. If you do, and the carrier has lost it, we&apos;ll
+            send the lost items again at no cost to you, or refund any we can&apos;t send again. This
+            doesn&apos;t cover a package that tracking shows as delivered.
           </p>
         </section>
 
@@ -107,7 +123,7 @@ export default function ReturnPolicy() {
 
         <div className="mt-12 border-t-2 border-dashed border-dark pt-8">
           <p className="text-sm text-gray-500">
-            This return policy was last updated on December 10, 2026.
+            This return policy was last updated on December 22, 2026.
           </p>
           <p className="text-sm text-gray-500 mt-2">
             We reserve the right to refuse a refund request that doesn&apos;t meet this policy.

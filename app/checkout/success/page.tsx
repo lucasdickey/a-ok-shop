@@ -248,7 +248,7 @@ function CheckoutSuccessContent() {
             with: no order number needed.
             {!downloadsOnly && (
               <>
-                {" "}If something arrives damaged or wrong, see the{" "}
+                {" "}If your order is late or lost, or arrives damaged or wrong, see the{" "}
                 <Link href="/returns" className="underline">Return Policy</Link>.
               </>
             )}
