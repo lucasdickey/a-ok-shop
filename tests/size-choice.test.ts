@@ -34,6 +34,9 @@ test("the short return lines say what the Return Policy says, and promise nothin
   // No chart in view (the cart), no pointer to one; no size (the cap), no word on sizes.
   assert.equal(returnsLines({ sized: true }).rule, "Made for your order, so no returns or exchanges, even for size.");
   assert.equal(returnsLines({ sized: false, chart: true }).rule, "Made for your order, so no returns or exchanges.");
+  // The rule alone, for the one line beside Checkout on a phone held sideways.
+  assert.equal(returnsLines({ sized: true, chart: true }).short, "No returns or exchanges, even for size.");
+  assert.equal(returnsLines({ sized: false }).short, "No returns or exchanges.");
 });
 
 test("the rule stands between the size box and the size chart, before Add to Cart, for everything that ships", () => {
