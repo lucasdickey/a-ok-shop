@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getAgentProducts, getAllProducts } from "@/app/lib/catalog";
-import { EXPRESS_BUSINESS_DAYS, expressFor } from "@/app/lib/delivery-time";
+import { EXPRESS_BUSINESS_DAYS, FASTEST_BUSINESS_DAYS, expressFor } from "@/app/lib/delivery-time";
 import {
   EXPRESS_HEAVY_HANDLES,
   FREE_SHIPPING_THRESHOLD_CENTS,
@@ -11,7 +11,9 @@ import {
 import { expressCartShippingLine } from "@/app/lib/free-shipping";
 import {
   CHRISTMAS_RULES,
+  EXPRESS_FASTEST_DAYS,
   EXPRESS_SLOWEST_BUSINESS_DAYS,
+  FASTEST_DAYS,
   christmasGiftCardLine,
   christmasLateFrom,
   christmasOrderBy,
@@ -72,7 +74,9 @@ test("with Express ticked the cart never says it ships free, and says express is
   for (const line of [under, over]) assert.doesNotMatch(line, /ships free|from free shipping/i);
 });
 
-test("the Christmas rule's slowest express time is the one the shop states", () => {
+test("the Christmas rule's fastest and slowest times are the ones the shop states", () => {
+  assert.deepEqual(FASTEST_DAYS, FASTEST_BUSINESS_DAYS);
+  assert.deepEqual(EXPRESS_FASTEST_DAYS, { US: EXPRESS_BUSINESS_DAYS.fastest });
   assert.equal(EXPRESS_SLOWEST_BUSINESS_DAYS.US, EXPRESS_BUSINESS_DAYS.slowest);
   assert.equal(EXPRESS_SLOWEST_BUSINESS_DAYS.CA, undefined);
   assert.equal(CHRISTMAS_RULES[2026].printfulExpressDeadline?.US, "2026-12-15");

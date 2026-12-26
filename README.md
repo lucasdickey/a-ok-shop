@@ -7,12 +7,12 @@ Each piece is printed or embroidered on demand when you order it. The six below 
 <table>
   <tr>
     <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-transformer-unit-exploded-view-tee"><img src="public/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp" width="200" alt="Black A-OK Transformer Unit — Exploded View Tee"></a><br><a href="https://a-ok.ai/products/a-ok-transformer-unit-exploded-view-tee">Transformer Unit — Exploded View Tee</a></td>
-    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-sovereign-tee"><img src="public/images/products/a-ok-sovereign-tee-yellow.webp" width="200" alt="Yellow A-OK Sovereign Tee"></a><br><a href="https://a-ok.ai/products/a-ok-sovereign-tee">Sovereign Tee</a></td>
-    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-full-pads-tee"><img src="public/images/products/a-ok-full-pads-tee-green.webp" width="200" alt="Green A-OK Full Pads Tee"></a><br><a href="https://a-ok.ai/products/a-ok-full-pads-tee">Full Pads Tee</a></td>
+    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-sovereign-tee"><img src="public/images/products/a-ok-sovereign-tee-yellow-alone.webp" width="200" alt="Yellow A-OK Sovereign Tee"></a><br><a href="https://a-ok.ai/products/a-ok-sovereign-tee">Sovereign Tee</a></td>
+    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-full-pads-tee"><img src="public/images/products/a-ok-full-pads-tee-green-alone.webp" width="200" alt="Green A-OK Full Pads Tee"></a><br><a href="https://a-ok.ai/products/a-ok-full-pads-tee">Full Pads Tee</a></td>
   </tr>
   <tr>
-    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-long-running-tee"><img src="public/images/products/a-ok-long-running-tee-red.webp" width="200" alt="Red A-OK Long-Running Tee"></a><br><a href="https://a-ok.ai/products/a-ok-long-running-tee">Long-Running Tee</a></td>
-    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-deepfake-hoodie"><img src="public/images/products/a-ok-deepfake-hoodie-black.webp" width="200" alt="Black A-OK Deepfake Hoodie"></a><br><a href="https://a-ok.ai/products/a-ok-deepfake-hoodie">Deepfake Hoodie</a></td>
+    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-long-running-tee"><img src="public/images/products/a-ok-long-running-tee-red-alone.webp" width="200" alt="Red A-OK Long-Running Tee"></a><br><a href="https://a-ok.ai/products/a-ok-long-running-tee">Long-Running Tee</a></td>
+    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-deepfake-hoodie"><img src="public/images/products/a-ok-deepfake-hoodie-black-alone.webp" width="200" alt="Black A-OK Deepfake Hoodie"></a><br><a href="https://a-ok.ai/products/a-ok-deepfake-hoodie">Deepfake Hoodie</a></td>
     <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-cap"><img src="public/images/products/a-ok-cap-ivory.webp" width="200" alt="Ivory A-OK Cap, a drawn mockup"></a><br><a href="https://a-ok.ai/products/a-ok-cap">A-OK Cap</a></td>
   </tr>
 </table>
@@ -27,7 +27,7 @@ This repository is the shop itself. Its code is open, and much of it was written
 
 ## The A-OK Shop code (for developers)
 
-A custom storefront for [Apes on Keys](https://www.apesonkeys.com), built with Next.js 14, TypeScript, and Tailwind CSS. Products come from a bundled catalog (`product-catalog.json`) and checkout runs on Stripe.
+A custom storefront for [Apes on Keys](https://www.apesonkeys.com), built with Next.js 16, TypeScript, and Tailwind CSS. Products come from a bundled catalog (`product-catalog.json`) and checkout runs on Stripe.
 
 Catalog garments may specify `supportedSizes` when their blank differs from the default XS–2XL range. Product pages, checkout, agent purchases, agent descriptions and Stripe synchronization use that restriction. The Cotton Heritage M2480 sweatshirts and the Gildan 18500 hoodies offer S–2XL.
 
@@ -58,7 +58,7 @@ Our products are designed for AI enthusiasts, tech professionals, and anyone who
 
 ## Features
 
-- 🚀 Built with Next.js 14 App Router
+- 🚀 Built with Next.js 16 App Router
 - 🔒 TypeScript for type safety
 - 💅 Responsive design with Tailwind CSS
 - 🛍️ Stripe Checkout, with prices checked against the catalog on the server
@@ -72,7 +72,7 @@ Our products are designed for AI enthusiasts, tech professionals, and anyone who
 
 ### Prerequisites
 
-- Node.js 18.x or later
+- Node.js 22.18 or later
 - (Optional) A Stripe account for checkout and real discount codes
 
 ### Installation
@@ -80,7 +80,7 @@ Our products are designed for AI enthusiasts, tech professionals, and anyone who
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/yourusername/a-ok-shop.git
+git clone https://github.com/lucasdickey/a-ok-shop.git
 cd a-ok-shop
 ```
 
@@ -161,9 +161,9 @@ Each round of Run, Human, Run! starts by asking `/api/discount/ticket` for a sig
 - **Without Stripe**: Generates mock discount codes for testing
 - **With Stripe**: Creates a real single-use 25% Stripe promotion code, valid for 30 days, that shoppers enter at checkout
 
-## Agentic Commerce Protocol (ACP) Integration
+## Hosted Checkout for Agents
 
-The storefront now exposes a draft implementation of the Agentic Commerce Protocol to support agent-to-merchant interactions over HTTP, using Stripe's hosted checkout page for payment. All endpoints live under `/api/acp/*` and share the existing `STRIPE_SECRET_KEY` configuration. Product metadata is served directly from the bundled `product-catalog.json` snapshot.
+The storefront takes orders from agents over HTTP through its own draft checkout, using Stripe's hosted checkout page for payment. It is not the published Agentic Commerce Protocol (ACP) flow; "ACP" stays in the addresses and fields that agents already use. All endpoints live under `/api/acp/*` and share the existing `STRIPE_SECRET_KEY` configuration. Product metadata is served directly from the bundled `product-catalog.json` snapshot.
 
 | Endpoint | Method | Description |
 | --- | --- | --- |
@@ -323,4 +323,4 @@ Open `/design-concepts/27-club-receipt.html` for the Hallucination Club × Recei
 
 ## Chaos Monkeys
 
-New A-OK apes, most days. Each morning this Mac drafts about six with Claude and GPT-6-Astra, using the Claude Code and Codex logins already on it: no API keys, no CI. One draft riffs on the day's [Zingers](https://zingers.dev) story. A person picks two or three to publish, and each shipped monkey appears on the homepage ("Latest drop") and at `/chaos-monkeys`. The site reads `app/data/chaos-monkeys.json` and rejects a malformed entry at build time. Setup, commands, and safety notes are in [scripts/chaos-monkeys/README.md](scripts/chaos-monkeys/README.md).
+A series of A-OK apes. Most mornings a Mac drafts about six with Claude and GPT-6-Astra, using the Claude Code and Codex logins already on it: no API keys, no CI. With `--zingers`, one draft riffs on the day's [Zingers](https://zingers.dev) story. A person approves each one before it is published, and each shipped monkey appears on the homepage ("Latest drop") and at `/chaos-monkeys`. Claude picked most of the shop's newest shirts. The site reads `app/data/chaos-monkeys.json` and rejects a malformed entry at build time. Setup, commands, and safety notes are in [scripts/chaos-monkeys/README.md](scripts/chaos-monkeys/README.md).

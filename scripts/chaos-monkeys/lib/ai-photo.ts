@@ -4,17 +4,18 @@
  * (https://support.google.com/merchants/answer/6324350). The mark is IPTC's Digital Source Type in an XMP packet
  * (https://cv.iptc.org/newscodes/digitalsourcetype/):
  *
- * - AI_GENERATED (trainedAlgorithmicMedia): the picture was drawn by an image model, like the model photos
+ * - AI_GENERATED (trainedAlgorithmicMedia): the picture was drawn by an image model, like the product photos
  *   `chaos print` has GPT-6-Astra draw, also after a retouch such as a flattened background;
  * - AI_EDITED (compositeWithTrainedAlgorithmicMedia): a picture an image model changed, like a photo whose shirt
- *   colour an image model repainted.
+ *   colour an image model repainted, or one laid together from an AI-made picture and something else, like the shop's
+ *   garment-alone pictures (public/images/products/*-alone.webp): an AI-made empty garment with the real print on it.
  *
  * Only metadata is added: a WebP gets an XMP chunk (and the VP8X header that announces it, when it has none), a JPEG
  * an XMP APP1 segment. The image data is copied byte for byte, so the picture looks exactly as before. Marking a file
  * already marked the same way returns it unchanged; a file with other XMP is refused rather than overwritten.
  *
  * Node built-ins only, so `chaos` (run straight from TypeScript) and the shop's scripts and tests can all use it.
- * `chaos sell` marks the model photos it adds. For a photo added another way:
+ * `chaos sell` marks the photos it adds. For a photo added another way:
  *
  *   node scripts/chaos-monkeys/lib/ai-photo.ts generated public/images/products/<name>.webp …   drawn by an image model
  *   node scripts/chaos-monkeys/lib/ai-photo.ts edited public/images/products/<name>.webp …      changed by an image model

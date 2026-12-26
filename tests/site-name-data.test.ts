@@ -60,7 +60,7 @@ test("the store names the company that runs it, as the Terms, privacy page and f
   assert.equal(nodeOf("OnlineStore")!.legalName, SITE_LEGAL_NAME);
   // The seller is One-Off Dev, Inc, trading as A-OK; Apes On Keys is the brand, not the company.
   // The footer gives the copyright holder alone, so it stays one line where it was one line.
-  assert.match(read("app/components/layout/Footer.tsx"), new RegExp(`&copy; \\{new Date\\(\\)\\.getFullYear\\(\\)\\} ${SITE_LEGAL_NAME} ·`));
+  assert.match(read("app/components/layout/Footer.tsx"), new RegExp(`&copy; <span suppressHydrationWarning>\\{new Date\\(\\)\\.getFullYear\\(\\)\\}</span> ${SITE_LEGAL_NAME} ·`));
   for (const file of ["app/terms/page.tsx", "app/privacy/page.tsx"]) {
     assert.ok(read(file).includes(`${SITE_LEGAL_NAME}, doing business as A-OK`), file);
   }
@@ -85,6 +85,15 @@ test("sameAs names only profiles the site's own footer already links", () => {
   assert.deepEqual(nodeOf("OnlineStore")!.sameAs, [...SITE_PROFILES]);
   // The footer may link a tab of the profile, like a channel's videos.
   for (const profile of SITE_PROFILES) assert.ok(footer.includes(`"${profile}"`) || footer.includes(`"${profile}/`), profile);
+});
+
+test("the footer's About opens the shop's own press page, and neither it nor sameAs names apesonkeys.com", () => {
+  // No site is published at apesonkeys.com, so a visitor or a search engine sent there meets an error page.
+  const footer = read("app/components/layout/Footer.tsx");
+  assert.match(footer, /<Link href="\/press" className=\{linkClass\}>\s+About\s+<\/Link>/);
+  assert.ok(existsSync(path.join(root, "app/press/page.tsx")));
+  assert.doesNotMatch(footer, /\/\/(www\.)?apesonkeys\.com/);
+  assert.doesNotMatch(SITE_PROFILES.join(" "), /apesonkeys\.com/);
 });
 
 test("the store gives the footer's email and the contact page as its customer support contact", () => {

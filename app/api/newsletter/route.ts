@@ -1,19 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { takeRateLimit } from "@/app/lib/kv";
-import { scrambleAddress } from "@/app/lib/print-requests";
+import { canScrambleAddresses, scrambleAddress } from "@/app/lib/print-requests";
 import {
   CONSENT_TEXT,
   CONSENT_VERSION,
   cleanPagePath,
   describeErrorForLog,
-  isSignupSource,
+  isSiteSignupSource,
   normalizeEmail,
 } from "@/app/lib/newsletter";
 import { newsletterStorageAvailable, recordConsent } from "@/app/lib/newsletter-store";
 
 // Mailing-list sign-up from the site's own form (components/NewsletterSignup.tsx).
 // Body: { email, consent: true, source: "footer" | "checkout_success" | "wallpapers" | "press", page: "/products", hp: "" }
-// Any other source, Stripe's included, is stored as "footer".
+// Any other source is stored as "footer".
 export const dynamic = "force-dynamic";
 
 const SIGNUPS_PER_IP_PER_HOUR = 5;
@@ -29,7 +29,7 @@ function addressFrom(request: NextRequest): string {
 }
 
 export async function POST(request: NextRequest) {
-  if (!newsletterStorageAvailable()) return noStore({ error: "unavailable" }, { status: 503 });
+  if (!newsletterStorageAvailable() || !canScrambleAddresses()) return noStore({ error: "unavailable" }, { status: 503 });
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   // Hidden field that people never see; bots fill it in. Pretend it worked.
@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
   if (body?.consent !== true) return noStore({ error: "consent_required" }, { status: 400 });
   const email = normalizeEmail(body?.email);
   if (!email) return noStore({ error: "invalid_email" }, { status: 400 });
-  const source = isSignupSource(body?.source) && body.source !== "stripe_checkout" ? body.source : "footer";
+  const source = isSiteSignupSource(body?.source) ? body.source : "footer";
 
   const address = scrambleAddress(addressFrom(request));
   if (!(await takeRateLimit(`newsletter:${address}`, SIGNUPS_PER_IP_PER_HOUR, 60 * 60))) {
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
       consentedAt: new Date(),
     });
     // Same answer whatever the outcome (new, already on the list, or kept off after unsubscribing),
-    // so the form can't be used to look people up.
+    // so the form can't be used to look people up. The form's words are true for all three (SIGNUP_DONE_TEXT).
     return noStore({ ok: true });
   } catch (error) {
     console.error("Newsletter: could not save sign-up:", describeErrorForLog(error));

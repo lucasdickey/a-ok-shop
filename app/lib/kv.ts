@@ -58,22 +58,49 @@ export class LockBusyError extends Error {
 }
 
 /**
- * Run `fn` while holding a short Redis lock on `key`, so two overlapping webhook runs never do
- * the same outside step at once. Throws LockBusyError if another run holds it. The lock expires
- * after `ttlSeconds` in case a run dies holding it. Without REDIS_URL, `fn` just runs.
+ * Take a short Redis lock on `key` and return the step that releases it, so two overlapping runs never
+ * do the same outside step at once. Throws LockBusyError if another run holds it. The lock expires
+ * after `ttlSeconds` in case a run dies holding it. Without REDIS_URL there is nothing to hold.
  */
-export async function withLock<T>(key: string, ttlSeconds: number, fn: () => Promise<T>): Promise<T> {
-  if (!process.env.REDIS_URL) return fn();
+export async function takeLock(key: string, ttlSeconds: number): Promise<() => Promise<void>> {
+  if (!process.env.REDIS_URL) return async () => {};
 
   const lockKey = `lock:${key}`;
   const token = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const claimed = await redis.set(lockKey, token, 'EX', ttlSeconds, 'NX');
   if (!claimed) throw new LockBusyError(key);
+  return async () => {
+    // Release only our own lock: if it expired and another run took it, leave theirs alone.
+    if ((await redis.get(lockKey)) === token) await redis.del(lockKey);
+  };
+}
+
+/** Run `fn` while holding the lock on `key` (takeLock). */
+export async function withLock<T>(key: string, ttlSeconds: number, fn: () => Promise<T>): Promise<T> {
+  const release = await takeLock(key, ttlSeconds);
   try {
     return await fn();
   } finally {
-    // Release only our own lock: if it expired and another run took it, leave theirs alone.
-    if ((await redis.get(lockKey)) === token) await redis.del(lockKey);
+    await release();
+  }
+}
+
+async function countInRedis(rateKey: string, windowSeconds: number): Promise<number> {
+  const count = await redis.incr(rateKey);
+  if (count === 1) await redis.expire(rateKey, windowSeconds);
+  return count;
+}
+
+/** The work's answer, or an error once `limitMs` has passed without one. */
+async function inTime<T>(work: Promise<T>, limitMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooLong = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`No answer within ${limitMs} ms`)), limitMs);
+  });
+  try {
+    return await Promise.race([work, tooLong]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -82,19 +109,20 @@ const localCounts = new Map<string, { count: number; resetAt: number }>();
 /**
  * Count one use of `key` and report whether it is still within `limit` per
  * `windowSeconds`. Uses Redis when REDIS_URL is set; otherwise falls back to a
- * per-server in-memory count, which is weaker but still bounded.
+ * per-server in-memory count, which is weaker but still bounded. With `withinMs`,
+ * a Redis that takes longer than that counts as failed, so nobody waits for it.
  */
 export async function takeRateLimit(
   key: string,
   limit: number,
-  windowSeconds: number
+  windowSeconds: number,
+  withinMs?: number
 ): Promise<boolean> {
   const rateKey = `rate:${key}`;
   if (process.env.REDIS_URL) {
     try {
-      const count = await redis.incr(rateKey);
-      if (count === 1) await redis.expire(rateKey, windowSeconds);
-      return count <= limit;
+      const counted = countInRedis(rateKey, windowSeconds);
+      return (await (withinMs ? inTime(counted, withinMs) : counted)) <= limit;
     } catch (error) {
       // A Redis hiccup shouldn't cost a player their reward; fall back to the local count.
       console.error('Rate limit: Redis unavailable, using local count', error);

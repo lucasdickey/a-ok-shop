@@ -16,6 +16,7 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_SHARE_DESCRIPTION, SITE_SHARE_IMAGE, 
 import PostHogInit from "./components/analytics/PostHogInit";
 import SourceTagInit from "./components/analytics/SourceTagInit";
 import { KEEP_SERVER_PAGE_SCRIPT } from "./lib/keep-server-page";
+import { REDRAW_AFTER_BACK_SCRIPT } from "./lib/redraw-after-back";
 import { NEWS_FEED_PATH, NEWS_FEED_TITLE } from "./lib/news-feed";
 
 const spaceGrotesk = Space_Grotesk({ 
@@ -76,6 +77,9 @@ export default function RootLayout({
         {/* If a script file fails to load, the page the server sent stays on screen instead of the
             error screen, for Google and shoppers alike (app/lib/keep-server-page.ts). */}
         <script dangerouslySetInnerHTML={{ __html: KEEP_SERVER_PAGE_SCRIPT }} />
+        {/* After the browser's Back from Stripe, Safari's engine can leave links dead without this
+            (app/lib/redraw-after-back.ts). It has to run before React. */}
+        <script dangerouslySetInnerHTML={{ __html: REDRAW_AFTER_BACK_SCRIPT }} />
         {/* Fonts come from next/font above, served from this site. No Google Fonts stylesheet here:
             it blocked the first paint on phones (about 0.7 s) and loaded Space Grotesk a second time. */}
         {WEBMCP_TRIAL_TOKENS.map((token) => (

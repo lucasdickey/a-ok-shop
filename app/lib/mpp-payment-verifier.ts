@@ -1,3 +1,4 @@
+import type Stripe from 'stripe';
 import { getStripeClient } from './stripe-client';
 import type { MPPItem, MPPShipping } from '@/app/types/mpp';
 import { errorForLog } from '@/app/lib/log-safe';
@@ -26,6 +27,83 @@ export interface PaymentVerificationResult {
    * (for example a new token). Stripe refuses it and nothing is charged.
    */
   alreadyUsed?: boolean;
+  /** True when Stripe gave no clear answer, so the payment may have gone through. */
+  unclear?: boolean;
+}
+
+/** An agent is waiting, so each request for Stripe's record gets this long, once. */
+const STRIPE_RECORD_LIMITS = { timeout: 5000, maxNetworkRetries: 0 };
+
+/** Stripe's search can run up to an hour behind its list of payments, so the list covers the last two. */
+const LISTED_MS = 2 * 60 * 60 * 1000;
+
+/** An agent is waiting, so no further page of the list is asked for after this long. */
+const LIST_WITHIN_MS = 10_000;
+
+/**
+ * The newest payment that paid for this order, from Stripe's own record. Null means Stripe has none.
+ * Its search covers any age. While the search gives no answer, the list is read back to `since` instead
+ * (the caller says how far back the order may have been paid). Throws when the list can't be read either, or not in time:
+ * that never means the order wasn't paid.
+ */
+export async function findStripePayment(orderId: string, since: number): Promise<Stripe.PaymentIntent | null> {
+  const stripe = getStripeClient();
+  if (!stripe) throw new Error('Stripe client not configured');
+
+  const paidThis = (payment: Stripe.PaymentIntent) => payment.status === 'succeeded' && payment.metadata?.orderId === orderId;
+  // Stripe lists the newest first.
+  const listed = async (from: number) => {
+    const started = performance.now();
+    const created = { gte: Math.floor(from / 1000) };
+    for await (const payment of stripe.paymentIntents.list({ created, limit: 100 }, STRIPE_RECORD_LIMITS)) {
+      if (paidThis(payment)) return payment;
+      if (performance.now() - started > LIST_WITHIN_MS) throw new Error('Too many payments to list in time');
+    }
+    return null;
+  };
+  const searched = async () => {
+    const { data } = await stripe.paymentIntents.search({ query: `metadata["orderId"]:"${orderId}"`, limit: 100 }, STRIPE_RECORD_LIMITS);
+    return data.filter(paidThis).sort((a, b) => b.created - a.created)[0] ?? null;
+  };
+
+  // Both are asked at once, but an order found in the list doesn't wait for the search.
+  const searching = Promise.allSettled([searched()]);
+  const [recent] = await Promise.allSettled([listed(Date.now() - LISTED_MS)]);
+  if (recent.status === 'fulfilled' && recent.value) return recent.value;
+  const [search] = await searching;
+  if (search.status === 'fulfilled' && search.value) return search.value;
+  if (recent.status === 'rejected') throw recent.reason;
+  if (search.status === 'fulfilled') return null;
+  console.error('[MPP] No answer from the payment search, reading the list instead:', orderId, errorForLog(search.reason));
+  return listed(since);
+}
+
+/** An agent is waiting for the charge too: each try gets this long, then up to two more follow. */
+const CHARGE_LIMITS = { timeout: 30_000, maxNetworkRetries: 2 };
+
+/** While Stripe is still working on a try that ran out of time, its answer is asked for until this long after the start. */
+const CHARGE_WITHIN_MS = 80_000;
+
+/** Stripe's answer while an earlier request with the same key is still being worked on. */
+const isKeyInUse = (error: unknown) => {
+  const { code, statusCode } = (error ?? {}) as { code?: string; statusCode?: number };
+  return code === 'idempotency_key_in_use' || statusCode === 409;
+};
+
+/** The answer to one charge, within the limits above. Every try has the same key, so Stripe charges once at most. */
+async function chargeInTime(charge: (limits: Stripe.RequestOptions) => Promise<Stripe.PaymentIntent>): Promise<Stripe.PaymentIntent> {
+  const started = performance.now();
+  let limits = CHARGE_LIMITS;
+  for (;;) {
+    try {
+      return await charge(limits);
+    } catch (error) {
+      const waited = performance.now() - started;
+      if (!isKeyInUse(error) || waited < CHARGE_LIMITS.timeout || waited > CHARGE_WITHIN_MS) throw error;
+      limits = { ...CHARGE_LIMITS, maxNetworkRetries: 0 };
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
 }
 
 /**
@@ -66,7 +144,7 @@ export async function createStripePaymentFromSPT(
     // Single PaymentIntent create call with confirm:true per Stripe MPP spec
     // This atomically creates and confirms the payment in one operation
     // When using shared_payment_granted_token, Stripe handles the payment method selection
-    const confirmedIntent = await stripe.paymentIntents.create(
+    const confirmedIntent = await chargeInTime((limits) => stripe.paymentIntents.create(
       {
         amount,
         currency: 'usd',
@@ -86,8 +164,8 @@ export async function createStripePaymentFromSPT(
         // and reaches the webhook's owner alert.
         shipping,
       } as any,
-      { idempotencyKey } as any
-    );
+      { idempotencyKey, ...limits }
+    ));
 
     console.log('[MPP] PaymentIntent created and confirmed, id:', confirmedIntent.id, 'status:', confirmedIntent.status);
 
@@ -116,7 +194,7 @@ export async function createStripePaymentFromSPT(
     };
   } catch (error) {
     console.error('[MPP] Error creating Stripe payment from SPT:', errorForLog(error));
-    const stripeError = error as { type?: string; rawType?: string; code?: string; statusCode?: number } | null;
+    const stripeError = error as { type?: string; rawType?: string } | null;
     if (stripeError?.type === 'StripeIdempotencyError' || stripeError?.rawType === 'idempotency_error') {
       return {
         verified: false,
@@ -129,7 +207,7 @@ export async function createStripePaymentFromSPT(
         alreadyUsed: true,
       };
     }
-    if (stripeError?.code === 'idempotency_key_in_use' || stripeError?.statusCode === 409) {
+    if (isKeyInUse(error)) {
       return {
         verified: false,
         paymentId: '',
@@ -141,6 +219,9 @@ export async function createStripePaymentFromSPT(
         inProgress: true,
       };
     }
+    // Only a declined card or a refused request is a clear no. After a lost answer or an error of
+    // Stripe's own, the payment may have gone through.
+    const unclear = !['StripeCardError', 'StripeInvalidRequestError'].includes(stripeError?.type ?? '');
     return {
       verified: false,
       paymentId: '',
@@ -149,6 +230,7 @@ export async function createStripePaymentFromSPT(
       method: 'stripe-link',
       timestamp: Date.now(),
       error: error instanceof Error ? error.message : 'Unknown error',
+      unclear,
     };
   }
 }

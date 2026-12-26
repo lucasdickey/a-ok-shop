@@ -5,7 +5,7 @@
   "description": "An 8-bit Apes on Keys ape stands inside a glowing pixel shield while red question marks bounce off every side. Refusal as a power-up, centered on the chest of a Bella + Canvas 3001 tee.",
   "url": "https://a-ok.ai/products/a-ok-refusal-tee",
   "image": [
-    "https://a-ok.ai/images/products/a-ok-refusal-tee-green.webp",
+    "https://a-ok.ai/images/products/a-ok-refusal-tee-green-alone.webp",
     "https://a-ok.ai/images/products/a-ok-refusal-tee-red.webp",
     "https://a-ok.ai/images/products/a-ok-refusal-tee-black.webp",
     "https://a-ok.ai/images/products/a-ok-refusal-tee-navy.webp"
@@ -25,7 +25,7 @@
       "inProductGroupWithID": "8940000000050",
       "name": "A-OK Refusal Tee (Green, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-refusal-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-refusal-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "XS",
@@ -172,7 +172,7 @@
       "inProductGroupWithID": "8940000000050",
       "name": "A-OK Refusal Tee (Green, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-refusal-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-refusal-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "S",
@@ -319,7 +319,7 @@
       "inProductGroupWithID": "8940000000050",
       "name": "A-OK Refusal Tee (Green, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-refusal-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-refusal-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "M",
@@ -466,7 +466,7 @@
       "inProductGroupWithID": "8940000000050",
       "name": "A-OK Refusal Tee (Green, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-refusal-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-refusal-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "L",
@@ -613,7 +613,7 @@
       "inProductGroupWithID": "8940000000050",
       "name": "A-OK Refusal Tee (Green, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-refusal-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-refusal-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "XL",
@@ -760,7 +760,7 @@
       "inProductGroupWithID": "8940000000050",
       "name": "A-OK Refusal Tee (Green, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-refusal-tee-green.webp"
+        "https://a-ok.ai/images/products/a-ok-refusal-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "2XL",

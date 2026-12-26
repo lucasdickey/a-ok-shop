@@ -27,8 +27,8 @@ test("a stamped drawing gets no second label, and a photo gets none", () => {
   assert.ok(stamped && isDrawnMockup(stamped), "the Red Refusal tee is a stamped drawing");
   assert.equal(needsDrawnMockupBadge(stamped), false);
 
-  const photo = photos.find((p) => p.url === "/images/products/a-ok-refusal-tee-green.webp");
-  assert.ok(photo && !isDrawnMockup(photo), "the Green Refusal tee is a model photo");
+  const photo = photos.find((p) => p.url === "/images/products/a-ok-refusal-tee-green-alone.webp");
+  assert.ok(photo && !isDrawnMockup(photo), "the Green Refusal tee is not a drawing");
   assert.equal(needsDrawnMockupBadge(photo), false);
 
   for (const p of photos.filter((p) => !isDrawnMockup(p))) assert.equal(needsDrawnMockupBadge(p), false, p.url);
@@ -78,4 +78,12 @@ test("the product cards and every pick beside the cart and the order show the ba
     assert.match(source(path), /<DrawnMockupBadge photo=\{[^}]+\}\} placement="below" \/>/, path);
   }
   assert.match(source("app/gift-guide/GiftPickCard.tsx"), /<ProductCard /);
+});
+
+test("from two cards a row, the item number sits in the top corner, and under the painted stamp on a drawing only", () => {
+  // Lower down on a photo it covered the print: the L of LOCAL MINIMUM on /team-orders, 23 Dec 2026.
+  assert.match(
+    source("app/components/product/ProductCard.tsx"),
+    /photo && isDrawnMockup\(photo\) \? 'sm:top-\[calc\(16cqw\+4px\)\]' : 'sm:top-2'/
+  );
 });

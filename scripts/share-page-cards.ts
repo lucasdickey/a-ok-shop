@@ -52,7 +52,7 @@ const TOPIC_PAGE_CARDS: Readonly<Record<TopicPageId, { name: string; line: strin
   "machine-learning-shirts": {
     name: "ML shirts",
     line: "Layers, loss curves, drift.",
-    photo: "/images/products/a-ok-local-minimum-tee-black.webp",
+    photo: "/images/products/a-ok-local-minimum-tee-black-alone.webp",
   },
   "ai-researcher-shirts": {
     name: "AI researcher shirts",
@@ -61,15 +61,15 @@ const TOPIC_PAGE_CARDS: Readonly<Record<TopicPageId, { name: string; line: strin
   },
   "software-engineer-shirts": {
     name: "Engineer shirts",
-    line: "Servers, keys, pinned versions.",
-    photo: "/images/products/a-ok-serverless-tee-black.webp",
+    line: "Servers, keys, runtimes.",
+    photo: "/images/products/a-ok-mechanical-tee-blue-alone.webp",
   },
 };
 
 /** Every page card, in the order the script draws them. None shows a price, so a price change never dates one. */
 export const PAGE_CARDS: readonly PageCard[] = [
   {
-    // app/agents; the photo is the March of the Agents tee.
+    // app/agents; the photo is the Virtual Machine tee: the ape at a computer.
     id: "agents",
     file: AGENTS_SHARE_IMAGE.url,
     kind: "For AI agents",
@@ -78,7 +78,7 @@ export const PAGE_CARDS: readonly PageCard[] = [
     slipTop: ["It opens checkout", "a-ok.ai/agents"],
     slipBottom: "Printed when you order",
     big: "A–OK",
-    photo: "/images/products/a-ok-march-of-the-agents-tee-0.png",
+    photo: "/images/products/a-ok-virtual-machine-tee-white-alone.webp",
     fit: "contain",
   },
   {
@@ -91,7 +91,7 @@ export const PAGE_CARDS: readonly PageCard[] = [
     slipTop: ["Printed when you order", "a-ok.ai/gift-guide"],
     slipBottom: "Grouped by who they suit",
     big: "A–OK",
-    photo: "/images/products/a-ok-long-context-tee-black.webp",
+    photo: "/images/products/a-ok-long-context-tee-black-alone.webp",
     fit: "contain",
   },
   {
@@ -104,7 +104,7 @@ export const PAGE_CARDS: readonly PageCard[] = [
     slipTop: ["Printed when you order", "a-ok.ai/llm-shirts"],
     slipBottom: "Each joke explained",
     big: "A–OK",
-    photo: "/images/products/a-ok-temperature-zero-tee-black.webp",
+    photo: "/images/products/a-ok-temperature-zero-tee-black-alone.webp",
     fit: "contain",
   },
   {
@@ -117,7 +117,7 @@ export const PAGE_CARDS: readonly PageCard[] = [
     slipTop: ["Printed to order", "a-ok.ai/ai-agent-shirts"],
     slipBottom: "Each joke explained",
     big: "A–OK",
-    photo: "/images/products/a-ok-long-running-tee-black.webp",
+    photo: "/images/products/a-ok-long-running-tee-black-alone.webp",
     fit: "contain",
   },
   {
@@ -130,7 +130,7 @@ export const PAGE_CARDS: readonly PageCard[] = [
     slipTop: ["Printed to order", "Tees and a hoodie"],
     slipBottom: "Each joke explained",
     big: "A–OK",
-    photo: "/images/products/a-ok-out-of-distribution-tee-black.webp",
+    photo: "/images/products/a-ok-out-of-distribution-tee-black-alone.webp",
     fit: "contain",
   },
   ...TOPIC_PAGES.map(

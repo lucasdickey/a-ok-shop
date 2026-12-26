@@ -5,9 +5,9 @@
   "description": "A vintage typewriter has typed A-OK line after line, and some of the copies come out slightly wrong. It is a language model as office equipment: fluent, confident and not always right. The black-and-white print is centered on the chest of a tee in Black, Beige or Brown.",
   "url": "https://a-ok.ai/products/a-ok-the-typewriter",
   "image": [
-    "https://a-ok.ai/images/products/a-ok-the-typewriter-0.png",
-    "https://a-ok.ai/images/products/a-ok-the-typewriter-beige-front.webp",
-    "https://a-ok.ai/images/products/a-ok-the-typewriter-brown-front.webp"
+    "https://a-ok.ai/images/products/a-ok-the-typewriter-black-alone.webp",
+    "https://a-ok.ai/images/products/a-ok-the-typewriter-beige-alone.webp",
+    "https://a-ok.ai/images/products/a-ok-the-typewriter-brown-alone.webp"
   ],
   "brand": {
     "@type": "Brand",
@@ -25,7 +25,7 @@
       "inProductGroupWithID": "8756065665243",
       "name": "Hallucinated Keystrokes Tee (Black, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-the-typewriter-0.png"
+        "https://a-ok.ai/images/products/a-ok-the-typewriter-black-alone.webp"
       ],
       "color": "Black",
       "size": "XS",
@@ -172,7 +172,7 @@
       "inProductGroupWithID": "8756065665243",
       "name": "Hallucinated Keystrokes Tee (Black, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-the-typewriter-0.png"
+        "https://a-ok.ai/images/products/a-ok-the-typewriter-black-alone.webp"
       ],
       "color": "Black",
       "size": "S",
@@ -319,7 +319,7 @@
       "inProductGroupWithID": "8756065665243",
       "name": "Hallucinated Keystrokes Tee (Black, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-the-typewriter-0.png"
+        "https://a-ok.ai/images/products/a-ok-the-typewriter-black-alone.webp"
       ],
       "color": "Black",
       "size": "M",
@@ -466,7 +466,7 @@
       "inProductGroupWithID": "8756065665243",
       "name": "Hallucinated Keystrokes Tee (Black, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-the-typewriter-0.png"
+        "https://a-ok.ai/images/products/a-ok-the-typewriter-black-alone.webp"
       ],
       "color": "Black",
       "size": "L",
@@ -613,7 +613,7 @@
       "inProductGroupWithID": "8756065665243",
       "name": "Hallucinated Keystrokes Tee (Black, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-the-typewriter-0.png"
+        "https://a-ok.ai/images/products/a-ok-the-typewriter-black-alone.webp"
       ],
       "color": "Black",
       "size": "XL",
@@ -760,7 +760,7 @@
       "inProductGroupWithID": "8756065665243",
       "name": "Hallucinated Keystrokes Tee (Black, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-the-typewriter-0.png"
+        "https://a-ok.ai/images/products/a-ok-the-typewriter-black-alone.webp"
       ],
       "color": "Black",
       "size": "2XL",
@@ -907,7 +907,7 @@
       "inProductGroupWithID": "8756065665243",
       "name": "Hallucinated Keystrokes Tee (Beige, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-the-typewriter-beige-front.webp"
+        "https://a-ok.ai/images/products/a-ok-the-typewriter-beige-alone.webp"
       ],
       "color": "Beige",
       "size": "XS",
@@ -1054,7 +1054,7 @@
       "inProductGroupWithID": "8756065665243",
       "name": "Hallucinated Keystrokes Tee (Beige, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-the-typewriter-beige-front.webp"
+        "https://a-ok.ai/images/products/a-ok-the-typewriter-beige-alone.webp"
       ],
       "color": "Beige",
       "size": "S",
@@ -1201,7 +1201,7 @@
       "inProductGroupWithID": "8756065665243",
       "name": "Hallucinated Keystrokes Tee (Beige, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-the-typewriter-beige-front.webp"
+        "https://a-ok.ai/images/products/a-ok-the-typewriter-beige-alone.webp"
       ],
       "color": "Beige",
       "size": "M",
@@ -1348,7 +1348,7 @@
       "inProductGroupWithID": "8756065665243",
       "name": "Hallucinated Keystrokes Tee (Beige, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-the-typewriter-beige-front.webp"
+        "https://a-ok.ai/images/products/a-ok-the-typewriter-beige-alone.webp"
       ],
       "color": "Beige",
       "size": "L",
@@ -1495,7 +1495,7 @@
       "inProductGroupWithID": "8756065665243",
       "name": "Hallucinated Keystrokes Tee (Beige, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-the-typewriter-beige-front.webp"
+        "https://a-ok.ai/images/products/a-ok-the-typewriter-beige-alone.webp"
       ],
       "color": "Beige",
       "size": "XL",
@@ -1642,7 +1642,7 @@
       "inProductGroupWithID": "8756065665243",
       "name": "Hallucinated Keystrokes Tee (Beige, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-the-typewriter-beige-front.webp"
+        "https://a-ok.ai/images/products/a-ok-the-typewriter-beige-alone.webp"
       ],
       "color": "Beige",
       "size": "2XL",
@@ -1789,7 +1789,7 @@
       "inProductGroupWithID": "8756065665243",
       "name": "Hallucinated Keystrokes Tee (Brown, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-the-typewriter-brown-front.webp"
+        "https://a-ok.ai/images/products/a-ok-the-typewriter-brown-alone.webp"
       ],
       "color": "Brown",
       "size": "S",
@@ -1896,7 +1896,7 @@
       "inProductGroupWithID": "8756065665243",
       "name": "Hallucinated Keystrokes Tee (Brown, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-the-typewriter-brown-front.webp"
+        "https://a-ok.ai/images/products/a-ok-the-typewriter-brown-alone.webp"
       ],
       "color": "Brown",
       "size": "M",
@@ -2003,7 +2003,7 @@
       "inProductGroupWithID": "8756065665243",
       "name": "Hallucinated Keystrokes Tee (Brown, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-the-typewriter-brown-front.webp"
+        "https://a-ok.ai/images/products/a-ok-the-typewriter-brown-alone.webp"
       ],
       "color": "Brown",
       "size": "L",
@@ -2110,7 +2110,7 @@
       "inProductGroupWithID": "8756065665243",
       "name": "Hallucinated Keystrokes Tee (Brown, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-the-typewriter-brown-front.webp"
+        "https://a-ok.ai/images/products/a-ok-the-typewriter-brown-alone.webp"
       ],
       "color": "Brown",
       "size": "XL",
@@ -2217,7 +2217,7 @@
       "inProductGroupWithID": "8756065665243",
       "name": "Hallucinated Keystrokes Tee (Brown, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-the-typewriter-brown-front.webp"
+        "https://a-ok.ai/images/products/a-ok-the-typewriter-brown-alone.webp"
       ],
       "color": "Brown",
       "size": "2XL",

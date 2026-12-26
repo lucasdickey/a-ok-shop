@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 import Stripe from "stripe";
 import { getProductByHandle } from "@/app/lib/catalog";
@@ -30,20 +30,22 @@ const TERMS_REFUSAL =
  */
 function fakeStripe(refuseConsent: boolean | "terms" = false, failWith?: Error) {
   const created: Stripe.Checkout.SessionCreateParams[] = [];
+  const settings = { refuseConsent, boxesAsked: 0 };
   const sessions: Stripe.Checkout.Session[] = [];
   const stripe = {
     checkout: {
       sessions: {
         create: async (params: Stripe.Checkout.SessionCreateParams) => {
           if (failWith) throw failWith;
-          if (refuseConsent === "terms" && params.consent_collection) {
+          if (params.consent_collection) settings.boxesAsked += 1;
+          if (settings.refuseConsent === "terms" && params.consent_collection) {
             throw new Stripe.errors.StripeInvalidRequestError({
               type: "invalid_request_error",
               message: TERMS_REFUSAL,
               statusCode: 400,
             });
           }
-          if (refuseConsent && params.consent_collection) {
+          if (settings.refuseConsent && params.consent_collection) {
             throw Object.assign(new Error("consent_collection is not available"), {
               param: "consent_collection[promotions]",
             });
@@ -65,7 +67,7 @@ function fakeStripe(refuseConsent: boolean | "terms" = false, failWith?: Error) 
       },
     },
   } as unknown as Stripe;
-  return { stripe, created };
+  return { stripe, created, settings };
 }
 
 const labels = {
@@ -140,6 +142,46 @@ test("if Stripe refuses the box because the account hasn't accepted its terms, c
   assert.equal(fake.created[0].consent_collection, undefined);
   assert.equal(fake.created[0].metadata?.channel, "site");
   assert.ok(fake.created[0].metadata?.cart_fingerprint);
+});
+
+test("after a refusal, checkouts open without asking again for an hour; once Stripe allows the box, it comes back", async () => {
+  const fake = fakeStripe("terms");
+  const errors = console.error;
+  console.error = () => {};
+  mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-27T15:00:00Z") });
+  const buy = (visitor: string) =>
+    createStoreCheckoutSession(fake.stripe, oneTee(), { ...options, reuseKey: visitor, collectPromotionsConsent: true });
+  try {
+    const first = await buy("visitor-1");
+    assert.equal(fake.settings.boxesAsked, 1);
+
+    // The same visitor still gets the open checkout back, and others get theirs with one call.
+    const again = await buy("visitor-1");
+    assert.ok(!("error" in first) && !("error" in again));
+    assert.equal(again.reused, true);
+    assert.equal(again.session.id, first.session.id);
+    await buy("visitor-2");
+    mock.timers.tick(59 * 60 * 1000);
+    await buy("visitor-3");
+    assert.equal(fake.settings.boxesAsked, 1);
+
+    // Still refused when asked an hour later: the wait starts over.
+    mock.timers.tick(60 * 1000);
+    await buy("visitor-4");
+    await buy("visitor-5");
+    assert.equal(fake.settings.boxesAsked, 2);
+    assert.ok(fake.created.every((params) => params.consent_collection === undefined));
+
+    // The terms are accepted: within the hour the box is there, on every checkout from then on.
+    fake.settings.refuseConsent = false;
+    mock.timers.tick(60 * 60 * 1000);
+    await buy("visitor-6");
+    await buy("visitor-7");
+    assert.deepEqual(fake.created.slice(-2).map((params) => params.consent_collection), [{ promotions: "auto" }, { promotions: "auto" }]);
+  } finally {
+    mock.timers.reset();
+    console.error = errors;
+  }
 });
 
 test("any other refusal from Stripe still stops checkout, box or not", async () => {

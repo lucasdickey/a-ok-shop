@@ -84,7 +84,7 @@ export const ADDRESSES: ReadonlyArray<{ path: string; what: string }> = [
   { path: "/.well-known/acp.json", what: "The shop's ACP manifest: endpoints, capabilities, Stripe card payment, US and Canada." },
   { path: "/api/mpp/products", what: "Every product an agent can buy with a machine payment, the sticker included." },
   { path: "/api/mpp/catalog", what: "The same products with every variant and price." },
-  { path: "/api/acp/catalog", what: "Products, variants, prices and photos for the hosted checkout." },
+  { path: "/api/acp/catalog", what: "Products, variants, prices and pictures for the hosted checkout." },
   { path: "/api/feed/products.json", what: "Product feed as JSON." },
 ];
 

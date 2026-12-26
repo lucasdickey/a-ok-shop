@@ -1,4 +1,4 @@
-import { afterEach, test } from "node:test";
+import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -33,7 +33,18 @@ function setBuildFigure(value: string | undefined) {
   else process.env[BUILD_FIGURE] = value;
 }
 
-afterEach(() => setBuildFigure(saved));
+/** What the build writes about the print-files key: when it ends, or "" unless GitHub accepted it. */
+const KEY_ENDS = "AOK_PRINT_FILES_KEY_ENDS";
+beforeEach(() => void (process.env[KEY_ENDS] = "never"));
+
+afterEach(() => {
+  setBuildFigure(saved);
+  delete process.env[KEY_ENDS];
+});
+
+/** Node options that put this in place of GitHub in the build's child process, so nothing leaves the test. */
+const inPlaceOfGitHub = (answer: string) =>
+  `--import=data:text/javascript,${encodeURIComponent(`globalThis.fetch = async (url) => { if (!url.startsWith("https://api.github.com/")) throw new Error(url); ${answer} };`)}`;
 
 const colorOf = (node: { selectedOptions?: Array<{ name: string; value: string }> }) =>
   node.selectedOptions?.find((option) => option.name.toLowerCase() === "color")?.value ?? "";
@@ -77,6 +88,9 @@ test("Europe's wait is 0 only when every setting is on and every Europe item goe
     delete env[name];
     assert.equal(europePlacingDays(env), PLACING_BUSINESS_DAYS, `without ${name}`);
   }
+  process.env[KEY_ENDS] = "";
+  assert.equal(europePlacingDays(ALL_ON), PLACING_BUSINESS_DAYS, "GitHub refused the print-files key");
+  process.env[KEY_ENDS] = "never";
   assert.equal(europePlacingDays(ALL_ON), 0, "every setting on: every Europe item goes by itself today");
   // The same answer, item by item, as each order's own delivery time gives (app/lib/placing-days.ts):
   // once Europe's wait is 0, no order to Europe can still wait to be placed by hand.
@@ -115,11 +129,25 @@ test("the build works the figure out from the settings, and a value set by hand 
     delete process.env.PRINTFUL_FILE_BASE_URL;
     process.env[BUILD_FIGURE] = "0";
     delete require.cache[configPath];
-    assert.deepEqual(require(configPath).env, { [BUILD_FIGURE]: String(PLACING_BUSINESS_DAYS) });
+    assert.deepEqual(require(configPath).env, { [BUILD_FIGURE]: String(PLACING_BUSINESS_DAYS), [KEY_ENDS]: "" });
 
+    // Every setting on: both figures now follow what GitHub says about the print-files key.
     Object.assign(process.env, ALL_ON);
-    delete require.cache[configPath];
-    assert.deepEqual(require(configPath).env, { [BUILD_FIGURE]: "0" });
+    const ending = `return new Response("[]", { headers: { "github-authentication-token-expiration": "2099-01-13 14:02:33 UTC" } });`;
+    for (const [answer, days, ends] of [
+      [`return new Response("[]");`, "0", "never"],
+      [ending, "0", "2099-01-13T14:02:33.000Z"],
+      [ending.replace("2099", "2020"), "2", "2020-01-13T14:02:33.000Z"],
+      [ending.replace("2099-01-13 14:02:33 UTC", "soon"), "2", ""],
+      [`return new Response("", { status: 404 });`, "2", ""],
+      [`return new Response("", { status: 401 });`, "2", ""],
+      [`return new Response("", { status: 503 });`, "2", ""],
+      [`throw new Error("no network");`, "2", ""],
+    ]) {
+      process.env.NODE_OPTIONS = inPlaceOfGitHub(answer);
+      delete require.cache[configPath];
+      assert.deepEqual(require(configPath).env, { [BUILD_FIGURE]: days, [KEY_ENDS]: ends }, answer);
+    }
   } finally {
     for (const name of Object.keys(process.env)) if (!(name in keep)) delete process.env[name];
     Object.assign(process.env, keep);
@@ -142,7 +170,7 @@ test("if the build's check fails or prints anything but digits, the figure is st
     // A value set by hand under the figure's name, with every setting on: none of it may reach the server.
     Object.assign(process.env, ALL_ON);
     process.env[BUILD_FIGURE] = "0";
-    const hand = { [BUILD_FIGURE]: String(PLACING_BUSINESS_DAYS) };
+    const hand = { [BUILD_FIGURE]: String(PLACING_BUSINESS_DAYS), [KEY_ENDS]: "" };
     assert.deepEqual(
       configWith(() => {
         throw new Error("the check couldn't run");
@@ -152,8 +180,11 @@ test("if the build's check fails or prints anything but digits, the figure is st
     assert.deepEqual(configWith(() => "Error: something went wrong\n"), hand);
     assert.deepEqual(configWith(() => ""), hand);
     assert.deepEqual(configWith(() => " 0 x"), hand);
+    assert.deepEqual(configWith(() => "0"), hand);
+    assert.deepEqual(configWith(() => "0\nyes\n"), hand);
     // The check's own answer still goes through.
-    assert.deepEqual(configWith(() => "0\n"), { [BUILD_FIGURE]: "0" });
+    assert.deepEqual(configWith(() => "0\nnever\n"), { [BUILD_FIGURE]: "0", [KEY_ENDS]: "never" });
+    assert.deepEqual(configWith(() => "2\n\n"), hand);
   } finally {
     childProcess.execFileSync = realExecFileSync;
     for (const name of Object.keys(process.env)) if (!(name in keep)) delete process.env[name];
@@ -165,5 +196,8 @@ test("if the build's check fails or prints anything but digits, the figure is st
 test("next.config.js's hand-placing fallback is the shop's hand-placing wait", () => {
   const config = readFileSync("next.config.js", "utf8");
   assert.ok(config.includes(`const HAND_PLACING_DAYS = '${PLACING_BUSINESS_DAYS}';`));
-  assert.ok(config.includes("env: { AOK_EUROPE_PLACING_DAYS: europePlacingDays },"), "the figure is always set");
+  assert.ok(
+    config.includes("env: { AOK_EUROPE_PLACING_DAYS: europePlacingDays, AOK_PRINT_FILES_KEY_ENDS: printFilesKeyEnds },"),
+    "both are always set"
+  );
 });

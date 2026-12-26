@@ -100,7 +100,7 @@ export default function WallpapersPage() {
           <div>
             <p className={`mt-6 max-w-xl text-lg leading-relaxed lg:mt-0 lg:text-base lg:leading-relaxed ${SHORT_INTRO}`}>
               The ape from our shirts, for your phone and your desktop. Each one is made from the same print file as
-              the shirt or hoodie, set on a plain colour.
+              the shirt or hoodie, set on a plain color.
             </p>
             <p
               className={`mt-4 max-w-xl text-lg leading-relaxed lg:text-base lg:leading-relaxed [@media(min-width:1024px)_and_(max-height:899px)]:mt-2 ${SHORT_INTRO}`}

@@ -121,7 +121,7 @@ test("the Infinite Monkeys Tee's search title names the theorem people search fo
 
 test("the monthly deal's page has its own title and address, built from the deal", () => {
   assert.equal(monthlyDealName("A-OK DAY 2 MONKEY HOODIE"), "Day 2 Monkey Hoodie");
-  assert.equal(MONTHLY_DEAL_TITLE, `Monthly deal: ${monthlyDealName(MONTHLY_DEAL.title)} · A-OK`);
+  assert.equal(MONTHLY_DEAL_TITLE, `The deal: ${monthlyDealName(MONTHLY_DEAL.title)} · A-OK`);
   assert.ok(MONTHLY_DEAL_DESCRIPTION.includes(monthlyDealName(MONTHLY_DEAL.title)));
   // No price comparison in search: no dollar figure, no "down from", "was", "off" or "save".
   assert.doesNotMatch(MONTHLY_DEAL_DESCRIPTION, /\$/);
@@ -166,7 +166,7 @@ test("the home page's title, description and first plain line spell out the A-OK
   assert.match(SITE_DESCRIPTION, /^The A-OK shop by Apes On Keys: /);
   const home = read("app/page.tsx");
   assert.match(home, /A-OK is the Apes On Keys shop\. Tees and hoodies with jokes for people who build with AI\./);
-  assert.ok(home.indexOf("A-OK is the Apes On Keys shop.") < home.indexOf("For the confidently incorrect."));
+  assert.ok(home.indexOf("A-OK is the Apes On Keys shop.") < home.indexOf("{heroJokes}"));
 });
 
 test("the hoodies list has its own search title, address and intro line; other categories stay the shop page", () => {

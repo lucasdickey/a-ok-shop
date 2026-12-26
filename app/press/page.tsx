@@ -53,8 +53,9 @@ export default function PressPage() {
             The ape is always the same character: a chimpanzee in a red-and-white A-OK cap and red headphones, a
             little overwhelmed by the future and doing his best. More apes are in the{" "}
             <Link href="/chaos-monkeys">Chaos Monkeys</Link> series, the shop&apos;s self-replicating art
-            experiment: each is written and art-directed by one AI model, illustrated by another, and picked by a
-            person before it ships. Made by people and models, joking about models.
+            experiment: each is written and art-directed by one AI model, illustrated by another, and approved by
+            a person before it ships. An AI model also picked most of the newest shirts. Made by people and models,
+            joking about models.
           </p>
           <p className="mt-4 max-w-xl text-lg leading-relaxed">
             The shop is built to be read by AI agents as well as people. An agent can find a shirt and open
@@ -102,7 +103,7 @@ export default function PressPage() {
                             target="_blank"
                             rel="noopener"
                             aria-label={pressPhotoLabel(item.product, i)}
-                            className="inline-flex min-h-11 min-w-11 items-center justify-center sm:min-h-0 sm:min-w-0 sm:px-0.5"
+                            className="text-link inline-flex min-h-11 min-w-11 items-center justify-center sm:min-h-0 sm:min-w-0 sm:px-0.5"
                           >
                             {i + 1}
                           </a>
@@ -131,8 +132,8 @@ export default function PressPage() {
             <ul className="mt-4 space-y-3 text-sm leading-relaxed">
               <li>The product photos on this page may be used for coverage of Apes On Keys.</li>
               <li>
-                Some photos, people included, are made by an image model. Each says so under its shirt, and in its
-                file. Please say so if you use one.
+                Some photos are made by an image model. Each says so under its shirt, and in its file. Please say so
+                if you use one.
               </li>
               <li>
                 The ape&apos;s face is the brand&apos;s logo:{" "}

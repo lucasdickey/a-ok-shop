@@ -37,6 +37,9 @@ const stripe = {
   calls: 0,
   charges: 0,
   paymentIntents: {
+    // Stripe's own record of payments: none made before.
+    list: async function* () {},
+    search: async () => ({ data: [] }),
     create: async (params: { amount: number }) => {
       stripe.calls++;
       stripe.charges++;

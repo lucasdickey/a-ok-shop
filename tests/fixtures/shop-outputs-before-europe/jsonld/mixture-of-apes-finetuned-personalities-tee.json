@@ -5,10 +5,10 @@
   "description": "A lineup of A-OK apes, each a different expert: one for logic, one for company policy, one mid-hallucination, one predicting the next token and one simply thrilled to be there. A mixture of experts, staffed by apes, that never settles on one answer. Printed on a Bella + Canvas 3001 tee in Yellow, Gray, Red or Green, cut unisex with a regular fit.",
   "url": "https://a-ok.ai/products/mixture-of-apes-finetuned-personalities-tee",
   "image": [
-    "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-0.png",
-    "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-1.png",
-    "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-2.png",
-    "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-3.png",
+    "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-yellow-alone.webp",
+    "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-red-alone.webp",
+    "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-gray-alone.webp",
+    "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-green-alone.webp",
     "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-4.png"
   ],
   "brand": {
@@ -27,7 +27,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Yellow, S)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-0.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "S",
@@ -174,7 +174,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Yellow, M)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-0.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "M",
@@ -321,7 +321,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Yellow, L)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-0.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "L",
@@ -468,7 +468,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Yellow, XL)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-0.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "XL",
@@ -615,7 +615,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Yellow, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-0.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "2XL",
@@ -762,7 +762,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Gray, S)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-2.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-gray-alone.webp"
       ],
       "color": "Gray",
       "size": "S",
@@ -909,7 +909,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Gray, M)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-2.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-gray-alone.webp"
       ],
       "color": "Gray",
       "size": "M",
@@ -1056,7 +1056,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Gray, L)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-2.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-gray-alone.webp"
       ],
       "color": "Gray",
       "size": "L",
@@ -1203,7 +1203,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Gray, XL)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-2.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-gray-alone.webp"
       ],
       "color": "Gray",
       "size": "XL",
@@ -1350,7 +1350,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Gray, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-2.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-gray-alone.webp"
       ],
       "color": "Gray",
       "size": "2XL",
@@ -1497,7 +1497,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Red, XS)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-1.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "XS",
@@ -1644,7 +1644,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Red, S)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-1.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "S",
@@ -1791,7 +1791,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Red, M)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-1.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "M",
@@ -1938,7 +1938,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Red, L)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-1.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "L",
@@ -2085,7 +2085,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Red, XL)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-1.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "XL",
@@ -2232,7 +2232,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Red, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-1.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-red-alone.webp"
       ],
       "color": "Red",
       "size": "2XL",
@@ -2379,7 +2379,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Green, XS)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-3.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "XS",
@@ -2486,7 +2486,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Green, S)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-3.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "S",
@@ -2593,7 +2593,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Green, M)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-3.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "M",
@@ -2700,7 +2700,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Green, L)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-3.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "L",
@@ -2807,7 +2807,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Green, XL)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-3.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "XL",
@@ -2914,7 +2914,7 @@
       "inProductGroupWithID": "8889775816923",
       "name": "Mixture of Apes — Finetuned Personalities Tee (Green, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-3.png"
+        "https://a-ok.ai/images/products/mixture-of-apes-finetuned-personalities-tee-green-alone.webp"
       ],
       "color": "Green",
       "size": "2XL",

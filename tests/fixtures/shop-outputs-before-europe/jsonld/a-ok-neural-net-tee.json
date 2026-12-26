@@ -5,8 +5,8 @@
   "description": "Our Apes on Keys operator lounges in a hammock strung from a fully connected neural net layer: red nodes, black wires, sneakers up. Printed about 11 inches wide on the chest of a Bella + Canvas 3001 tee in Yellow or White.",
   "url": "https://a-ok.ai/products/a-ok-neural-net-tee",
   "image": [
-    "https://a-ok.ai/images/products/a-ok-neural-net-tee-yellow.webp",
-    "https://a-ok.ai/images/products/a-ok-neural-net-tee-white.webp"
+    "https://a-ok.ai/images/products/a-ok-neural-net-tee-yellow-alone.webp",
+    "https://a-ok.ai/images/products/a-ok-neural-net-tee-white-alone.webp"
   ],
   "brand": {
     "@type": "Brand",
@@ -24,7 +24,7 @@
       "inProductGroupWithID": "8940000000035",
       "name": "A-OK Neural Net Tee (Yellow, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-neural-net-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-neural-net-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "S",
@@ -171,7 +171,7 @@
       "inProductGroupWithID": "8940000000035",
       "name": "A-OK Neural Net Tee (Yellow, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-neural-net-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-neural-net-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "M",
@@ -318,7 +318,7 @@
       "inProductGroupWithID": "8940000000035",
       "name": "A-OK Neural Net Tee (Yellow, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-neural-net-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-neural-net-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "L",
@@ -465,7 +465,7 @@
       "inProductGroupWithID": "8940000000035",
       "name": "A-OK Neural Net Tee (Yellow, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-neural-net-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-neural-net-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "XL",
@@ -612,7 +612,7 @@
       "inProductGroupWithID": "8940000000035",
       "name": "A-OK Neural Net Tee (Yellow, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-neural-net-tee-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-neural-net-tee-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "2XL",
@@ -759,7 +759,7 @@
       "inProductGroupWithID": "8940000000035",
       "name": "A-OK Neural Net Tee (White, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-neural-net-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-neural-net-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "S",
@@ -906,7 +906,7 @@
       "inProductGroupWithID": "8940000000035",
       "name": "A-OK Neural Net Tee (White, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-neural-net-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-neural-net-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "M",
@@ -1053,7 +1053,7 @@
       "inProductGroupWithID": "8940000000035",
       "name": "A-OK Neural Net Tee (White, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-neural-net-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-neural-net-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "L",
@@ -1200,7 +1200,7 @@
       "inProductGroupWithID": "8940000000035",
       "name": "A-OK Neural Net Tee (White, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-neural-net-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-neural-net-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "XL",
@@ -1347,7 +1347,7 @@
       "inProductGroupWithID": "8940000000035",
       "name": "A-OK Neural Net Tee (White, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-neural-net-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-neural-net-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "2XL",

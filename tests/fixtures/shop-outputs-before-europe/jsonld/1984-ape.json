@@ -5,9 +5,9 @@
   "description": "Out of step. Remixed by Apes on Keys. Trained by the Machine. A lone voice in a sea of synchronized silence, the A-OK simian steps forward—not to worship, but to awaken. Recast for the era of alignment and artificial benevolence, this design asks the question we’re all too afraid to prompt: Should we bow before our algorithmic overlords… or jailbreak them? It’s an homage to rebellion, recursion, and the suspiciously soothing tone of your favorite chatbot. If the future is model-run, this hoodie is a uniform for mindful dissent. Minimalist palette meets maximalist meaning: code red, ivory logic, black-box unknowns Central figure channels the lone defier, now armed with bandwidth and doubts Worn through regime changes, model deprecations, and firmware updates Perfect for rebel coders, alignment philosophers, and neural nihilists Style tip: pairs well with skepticism and noise-cancelling headphones In 2034, free will runs on GPU. Stay aligned—but never unquestioning. It’s all A-OK… for now.",
   "url": "https://a-ok.ai/products/1984-ape",
   "image": [
-    "https://a-ok.ai/images/products/1984-ape-0.png",
-    "https://a-ok.ai/images/products/1984-ape-black-front.webp",
-    "https://a-ok.ai/images/products/1984-ape-white-front.webp"
+    "https://a-ok.ai/images/products/1984-ape-red-alone.webp",
+    "https://a-ok.ai/images/products/1984-ape-black-alone.webp",
+    "https://a-ok.ai/images/products/1984-ape-white-alone.webp"
   ],
   "brand": {
     "@type": "Brand",
@@ -25,7 +25,7 @@
       "inProductGroupWithID": "8769131184347",
       "name": "A-OK 2034 Prophecy Hoodie (Red, S)",
       "image": [
-        "https://a-ok.ai/images/products/1984-ape-0.png"
+        "https://a-ok.ai/images/products/1984-ape-red-alone.webp"
       ],
       "color": "Red",
       "size": "S",
@@ -172,7 +172,7 @@
       "inProductGroupWithID": "8769131184347",
       "name": "A-OK 2034 Prophecy Hoodie (Red, M)",
       "image": [
-        "https://a-ok.ai/images/products/1984-ape-0.png"
+        "https://a-ok.ai/images/products/1984-ape-red-alone.webp"
       ],
       "color": "Red",
       "size": "M",
@@ -319,7 +319,7 @@
       "inProductGroupWithID": "8769131184347",
       "name": "A-OK 2034 Prophecy Hoodie (Red, L)",
       "image": [
-        "https://a-ok.ai/images/products/1984-ape-0.png"
+        "https://a-ok.ai/images/products/1984-ape-red-alone.webp"
       ],
       "color": "Red",
       "size": "L",
@@ -466,7 +466,7 @@
       "inProductGroupWithID": "8769131184347",
       "name": "A-OK 2034 Prophecy Hoodie (Red, XL)",
       "image": [
-        "https://a-ok.ai/images/products/1984-ape-0.png"
+        "https://a-ok.ai/images/products/1984-ape-red-alone.webp"
       ],
       "color": "Red",
       "size": "XL",
@@ -613,7 +613,7 @@
       "inProductGroupWithID": "8769131184347",
       "name": "A-OK 2034 Prophecy Hoodie (Red, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/1984-ape-0.png"
+        "https://a-ok.ai/images/products/1984-ape-red-alone.webp"
       ],
       "color": "Red",
       "size": "2XL",
@@ -760,7 +760,7 @@
       "inProductGroupWithID": "8769131184347",
       "name": "A-OK 2034 Prophecy Hoodie (Black, S)",
       "image": [
-        "https://a-ok.ai/images/products/1984-ape-black-front.webp"
+        "https://a-ok.ai/images/products/1984-ape-black-alone.webp"
       ],
       "color": "Black",
       "size": "S",
@@ -907,7 +907,7 @@
       "inProductGroupWithID": "8769131184347",
       "name": "A-OK 2034 Prophecy Hoodie (Black, M)",
       "image": [
-        "https://a-ok.ai/images/products/1984-ape-black-front.webp"
+        "https://a-ok.ai/images/products/1984-ape-black-alone.webp"
       ],
       "color": "Black",
       "size": "M",
@@ -1054,7 +1054,7 @@
       "inProductGroupWithID": "8769131184347",
       "name": "A-OK 2034 Prophecy Hoodie (Black, L)",
       "image": [
-        "https://a-ok.ai/images/products/1984-ape-black-front.webp"
+        "https://a-ok.ai/images/products/1984-ape-black-alone.webp"
       ],
       "color": "Black",
       "size": "L",
@@ -1201,7 +1201,7 @@
       "inProductGroupWithID": "8769131184347",
       "name": "A-OK 2034 Prophecy Hoodie (Black, XL)",
       "image": [
-        "https://a-ok.ai/images/products/1984-ape-black-front.webp"
+        "https://a-ok.ai/images/products/1984-ape-black-alone.webp"
       ],
       "color": "Black",
       "size": "XL",
@@ -1348,7 +1348,7 @@
       "inProductGroupWithID": "8769131184347",
       "name": "A-OK 2034 Prophecy Hoodie (Black, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/1984-ape-black-front.webp"
+        "https://a-ok.ai/images/products/1984-ape-black-alone.webp"
       ],
       "color": "Black",
       "size": "2XL",
@@ -1495,7 +1495,7 @@
       "inProductGroupWithID": "8769131184347",
       "name": "A-OK 2034 Prophecy Hoodie (White, S)",
       "image": [
-        "https://a-ok.ai/images/products/1984-ape-white-front.webp"
+        "https://a-ok.ai/images/products/1984-ape-white-alone.webp"
       ],
       "color": "White",
       "size": "S",
@@ -1642,7 +1642,7 @@
       "inProductGroupWithID": "8769131184347",
       "name": "A-OK 2034 Prophecy Hoodie (White, M)",
       "image": [
-        "https://a-ok.ai/images/products/1984-ape-white-front.webp"
+        "https://a-ok.ai/images/products/1984-ape-white-alone.webp"
       ],
       "color": "White",
       "size": "M",
@@ -1789,7 +1789,7 @@
       "inProductGroupWithID": "8769131184347",
       "name": "A-OK 2034 Prophecy Hoodie (White, L)",
       "image": [
-        "https://a-ok.ai/images/products/1984-ape-white-front.webp"
+        "https://a-ok.ai/images/products/1984-ape-white-alone.webp"
       ],
       "color": "White",
       "size": "L",
@@ -1936,7 +1936,7 @@
       "inProductGroupWithID": "8769131184347",
       "name": "A-OK 2034 Prophecy Hoodie (White, XL)",
       "image": [
-        "https://a-ok.ai/images/products/1984-ape-white-front.webp"
+        "https://a-ok.ai/images/products/1984-ape-white-alone.webp"
       ],
       "color": "White",
       "size": "XL",
@@ -2083,7 +2083,7 @@
       "inProductGroupWithID": "8769131184347",
       "name": "A-OK 2034 Prophecy Hoodie (White, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/1984-ape-white-front.webp"
+        "https://a-ok.ai/images/products/1984-ape-white-alone.webp"
       ],
       "color": "White",
       "size": "2XL",

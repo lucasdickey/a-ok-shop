@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getAnalyticsId } from '@/app/lib/analytics';
 import { getSourceTag } from '@/app/lib/source-tag';
 
@@ -14,6 +14,16 @@ type Choice = { cents: number; label: string };
 export default function BuyGiftCard({ choices }: { choices: readonly Choice[] }) {
   const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Coming back from Stripe with the Back button can restore this page as it was left, buttons still off: free them,
+  // as the cart does (app/components/cart/CartDrawer.tsx).
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setBusy(null);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
 
   async function buy(cents: number) {
     setBusy(cents);

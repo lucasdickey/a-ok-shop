@@ -5,10 +5,10 @@
   "description": "Our Apes on Keys operator sits cross-legged on a keyboard adrift on black waves, eyes wide: same weights, new world. A 10-inch chest print on a Gildan 18500 Heavy Blend Hoodie in Red, Yellow, Green or White.",
   "url": "https://a-ok.ai/products/a-ok-drift-hoodie",
   "image": [
-    "https://a-ok.ai/images/products/a-ok-drift-hoodie-red.webp",
-    "https://a-ok.ai/images/products/a-ok-drift-hoodie-yellow.webp",
-    "https://a-ok.ai/images/products/a-ok-drift-hoodie-green.webp",
-    "https://a-ok.ai/images/products/a-ok-drift-hoodie-white.webp"
+    "https://a-ok.ai/images/products/a-ok-drift-hoodie-red-alone.webp",
+    "https://a-ok.ai/images/products/a-ok-drift-hoodie-yellow-alone.webp",
+    "https://a-ok.ai/images/products/a-ok-drift-hoodie-green-alone.webp",
+    "https://a-ok.ai/images/products/a-ok-drift-hoodie-white-alone.webp"
   ],
   "brand": {
     "@type": "Brand",
@@ -26,7 +26,7 @@
       "inProductGroupWithID": "8940000000026",
       "name": "A-OK Drift Hoodie (Red, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-hoodie-red.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-hoodie-red-alone.webp"
       ],
       "color": "Red",
       "size": "S",
@@ -173,7 +173,7 @@
       "inProductGroupWithID": "8940000000026",
       "name": "A-OK Drift Hoodie (Red, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-hoodie-red.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-hoodie-red-alone.webp"
       ],
       "color": "Red",
       "size": "M",
@@ -320,7 +320,7 @@
       "inProductGroupWithID": "8940000000026",
       "name": "A-OK Drift Hoodie (Red, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-hoodie-red.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-hoodie-red-alone.webp"
       ],
       "color": "Red",
       "size": "L",
@@ -467,7 +467,7 @@
       "inProductGroupWithID": "8940000000026",
       "name": "A-OK Drift Hoodie (Red, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-hoodie-red.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-hoodie-red-alone.webp"
       ],
       "color": "Red",
       "size": "XL",
@@ -614,7 +614,7 @@
       "inProductGroupWithID": "8940000000026",
       "name": "A-OK Drift Hoodie (Red, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-hoodie-red.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-hoodie-red-alone.webp"
       ],
       "color": "Red",
       "size": "2XL",
@@ -761,7 +761,7 @@
       "inProductGroupWithID": "8940000000026",
       "name": "A-OK Drift Hoodie (Yellow, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-hoodie-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-hoodie-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "S",
@@ -868,7 +868,7 @@
       "inProductGroupWithID": "8940000000026",
       "name": "A-OK Drift Hoodie (Yellow, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-hoodie-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-hoodie-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "M",
@@ -975,7 +975,7 @@
       "inProductGroupWithID": "8940000000026",
       "name": "A-OK Drift Hoodie (Yellow, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-hoodie-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-hoodie-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "L",
@@ -1082,7 +1082,7 @@
       "inProductGroupWithID": "8940000000026",
       "name": "A-OK Drift Hoodie (Yellow, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-hoodie-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-hoodie-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "XL",
@@ -1189,7 +1189,7 @@
       "inProductGroupWithID": "8940000000026",
       "name": "A-OK Drift Hoodie (Yellow, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-hoodie-yellow.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-hoodie-yellow-alone.webp"
       ],
       "color": "Yellow",
       "size": "2XL",
@@ -1296,7 +1296,7 @@
       "inProductGroupWithID": "8940000000026",
       "name": "A-OK Drift Hoodie (Green, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-hoodie-green.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-hoodie-green-alone.webp"
       ],
       "color": "Green",
       "size": "S",
@@ -1443,7 +1443,7 @@
       "inProductGroupWithID": "8940000000026",
       "name": "A-OK Drift Hoodie (Green, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-hoodie-green.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-hoodie-green-alone.webp"
       ],
       "color": "Green",
       "size": "M",
@@ -1590,7 +1590,7 @@
       "inProductGroupWithID": "8940000000026",
       "name": "A-OK Drift Hoodie (Green, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-hoodie-green.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-hoodie-green-alone.webp"
       ],
       "color": "Green",
       "size": "L",
@@ -1737,7 +1737,7 @@
       "inProductGroupWithID": "8940000000026",
       "name": "A-OK Drift Hoodie (Green, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-hoodie-green.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-hoodie-green-alone.webp"
       ],
       "color": "Green",
       "size": "XL",
@@ -1884,7 +1884,7 @@
       "inProductGroupWithID": "8940000000026",
       "name": "A-OK Drift Hoodie (Green, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-hoodie-green.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-hoodie-green-alone.webp"
       ],
       "color": "Green",
       "size": "2XL",
@@ -2031,7 +2031,7 @@
       "inProductGroupWithID": "8940000000026",
       "name": "A-OK Drift Hoodie (White, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-hoodie-white.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-hoodie-white-alone.webp"
       ],
       "color": "White",
       "size": "S",
@@ -2178,7 +2178,7 @@
       "inProductGroupWithID": "8940000000026",
       "name": "A-OK Drift Hoodie (White, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-hoodie-white.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-hoodie-white-alone.webp"
       ],
       "color": "White",
       "size": "M",
@@ -2325,7 +2325,7 @@
       "inProductGroupWithID": "8940000000026",
       "name": "A-OK Drift Hoodie (White, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-hoodie-white.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-hoodie-white-alone.webp"
       ],
       "color": "White",
       "size": "L",
@@ -2472,7 +2472,7 @@
       "inProductGroupWithID": "8940000000026",
       "name": "A-OK Drift Hoodie (White, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-hoodie-white.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-hoodie-white-alone.webp"
       ],
       "color": "White",
       "size": "XL",
@@ -2619,7 +2619,7 @@
       "inProductGroupWithID": "8940000000026",
       "name": "A-OK Drift Hoodie (White, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drift-hoodie-white.webp"
+        "https://a-ok.ai/images/products/a-ok-drift-hoodie-white-alone.webp"
       ],
       "color": "White",
       "size": "2XL",

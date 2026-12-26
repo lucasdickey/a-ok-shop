@@ -53,6 +53,7 @@ export default function SizeChart({ chart, selectedSize }: { chart: SizeChartDat
           Length runs from the top of the shoulder by the collar to the hem.
           {chart.sleeveFrom ? ` Sleeve runs from ${chart.sleeveFrom}.` : ''} {chart.tolerance}
         </p>
+        <p className="mt-2 px-2 text-xs font-semibold">{chart.choose}</p>
       </div>
     </details>
   );

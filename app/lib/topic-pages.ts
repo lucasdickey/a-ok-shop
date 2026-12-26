@@ -211,8 +211,8 @@ export const AI_RESEARCHER_SHIRTS: TopicPage = {
       intro: "Interpretability asks how a model reaches its answers. Evaluations test what it can do. Neither is finished.",
       picks: [
         {
-          handle: "a-ok-all-angles-tee",
-          joke: "An evaluation tests a model from a few angles. Here: front, side and back of the ape in one graphic, and the confidence to call that a complete assessment.",
+          handle: "a-ok-black-box-tee",
+          joke: "A black box is a model whose answers you can see and whose workings you can't. The ape opens the hatch in his own chest: inside, a smaller ape is turning a crank.",
         },
         // The Operator Turnaround hoodie is off sale until its art is redrawn; restore its pick here when it is back:
         // { handle: "a-ok-operator-turnaround-hoodie", joke: "A turnaround sheet shows a character from every side. The ape, documented front, side and back, and his reasoning still nowhere in view." },
@@ -241,10 +241,10 @@ export const SOFTWARE_ENGINEER_SHIRTS: TopicPage = {
   linkLabel: "software engineer shirts",
   title: "Software Engineer Joke T-Shirts and a Hoodie · A-OK",
   description:
-    "Software engineer t-shirts about the servers, keys and versions under AI: serverless, pinned dependencies, key rotation, runtimes. Each joke explained.",
+    "Software engineer t-shirts about the servers, keys and code under AI: serverless, virtual machines, key rotation, runtimes. Each joke explained.",
   heading: { lead: "Software engineer", accent: "t-shirts." },
   intro:
-    "T-shirts and a hoodie for the people who keep the software under AI running: the servers that answer each request, the keys, the pinned versions, the keyboard. An engineer reads each one at a glance.",
+    "T-shirts and a hoodie for the people who keep the software under AI running: the servers that answer each request, the keys, the keyboard. An engineer reads each one at a glance.",
   audience: "people who build and run software",
   jokeQuestion: "Do you have to be an engineer to get them?",
   sourceTag: "software-engineer-shirts",
@@ -254,7 +254,7 @@ export const SOFTWARE_ENGINEER_SHIRTS: TopicPage = {
     url: "/images/share/software-engineer-shirts.jpg",
     width: 1200,
     height: 630,
-    alt: "A-OK software engineer shirts: tees and a hoodie about serverless, pinned dependencies, key rotation and runtimes, with each joke explained.",
+    alt: "A-OK software engineer shirts: tees and a hoodie about serverless, virtual machines, key rotation and runtimes, with each joke explained.",
   },
   groups: [
     {
@@ -262,10 +262,6 @@ export const SOFTWARE_ENGINEER_SHIRTS: TopicPage = {
       title: "Where the code runs",
       intro: "Every request lands on a machine somewhere, whatever the name of the service says.",
       picks: [
-        {
-          handle: "a-ok-serverless-tee",
-          joke: "Serverless means you never manage a server. There still is one: the lid comes off the cloud, and the ape inside hand-cranks the box that answers your request.",
-        },
         {
           handle: "a-ok-virtual-machine-tee",
           joke: "A virtual machine is a computer running inside another computer. The ape at a beige screen turns around, and so does the ape on it, again and again.",
@@ -278,16 +274,20 @@ export const SOFTWARE_ENGINEER_SHIRTS: TopicPage = {
           handle: "a-ok-sovereign-tee",
           joke: "Sovereign AI means a country runs its own models on servers inside its own borders. The ape sits crowned on a throne made of one server rack.",
         },
+        {
+          handle: "a-ok-serverless-tee",
+          joke: "Serverless means you never manage a server. There still is one: the lid comes off the cloud, and the ape inside hand-cranks the box that answers your request.",
+        },
       ],
     },
     {
       id: "keeping-it-running",
       title: "Keeping it running",
-      intro: "The work after launch: keep it secure, keep it the same, keep it up.",
+      intro: "The work after launch: keep it secure, keep it up, keep the count right.",
       picks: [
         {
-          handle: "a-ok-pinned-tee",
-          joke: "Pinning a dependency locks it to one version, so an update can't break the build. The ape hangs by his hood from a giant safety pin, on one version for good.",
+          handle: "a-ok-off-by-one-tee",
+          joke: "Start counting from one where the code starts from zero, and everything lands a place away. Here it's the caps: five apes in a row, and the first is left bareheaded.",
         },
         {
           handle: "a-ok-key-rotation-tee",

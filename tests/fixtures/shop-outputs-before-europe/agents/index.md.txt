@@ -18,12 +18,15 @@ Web page: https://a-ok.ai/
 - [A-OK Backprop Tee](https://a-ok.ai/products/a-ok-backprop-tee.md): $30.00, 1 color
 - [A-OK Distilled Tee](https://a-ok.ai/products/a-ok-distilled-tee.md): $30.00, 3 colors
 - [A-OK Refusal Tee](https://a-ok.ai/products/a-ok-refusal-tee.md): $30.00, 4 colors
+- [A-OK Auto-Compact Tee](https://a-ok.ai/products/a-ok-auto-compact-tee.md): $30.00, 3 colors
+- [A-OK Long-Running Tee](https://a-ok.ai/products/a-ok-long-running-tee.md): $30.00, 5 colors
 - [A-OK Sovereign Tee](https://a-ok.ai/products/a-ok-sovereign-tee.md): $30.00, 4 colors
 - [A-OK Full Pads Tee](https://a-ok.ai/products/a-ok-full-pads-tee.md): $30.00, 4 colors
-- [A-OK Long-Running Tee](https://a-ok.ai/products/a-ok-long-running-tee.md): $30.00, 5 colors
-- [A-OK Auto-Compact Tee](https://a-ok.ai/products/a-ok-auto-compact-tee.md): $30.00, 3 colors
 - [A-OK Embodied Tee](https://a-ok.ai/products/a-ok-embodied-tee.md): $30.00, 2 colors
 - [A-OK Key Rotation Tee](https://a-ok.ai/products/a-ok-key-rotation-tee.md): $30.00, 5 colors
+- [A-OK Singularity Tee](https://a-ok.ai/products/a-ok-singularity-tee.md): $30.00, 4 colors
+- [A-OK Inpainting Tee](https://a-ok.ai/products/a-ok-inpainting-tee.md): $30.00, 4 colors
+- [A-OK Escape Key Hoodie](https://a-ok.ai/products/a-ok-escape-key-hoodie.md): $60.00, 2 colors
 
 All products: https://a-ok.ai/llms.txt
 
@@ -46,7 +49,8 @@ All of them: https://a-ok.ai/chaos-monkeys.md
 ## For AI agents
 
 - **Markdown pages.** The home page, the Chaos Monkeys page and the page of every product sold through the cart have a markdown version: add `.md` to the address (for example https://a-ok.ai/index.md). Items sold to agents only, such as the $0.50 sticker, have none: they are bought only through the machine-payment purchase, and https://a-ok.ai/api/mpp/products lists them.
+- **Pictures.** When a product picture's description (its alt text) says "on its own", it's an "AI-made picture." When it ends "worn by a model" or "on a model", it's an "AI-made picture. The person isn't real." Pass that on when you show it.
 - **In the browser (WebMCP).** In a browser that supports WebMCP, every page offers tools: `search_products`, `get_product`, `add_to_cart`, `view_cart`, `update_cart_item`, `begin_checkout`, `list_chaos_monkeys`, `request_print` and `open_page`. Tees and hoodies need a size; ask the shopper rather than guessing. `begin_checkout` opens Stripe's checkout page, where the shopper enters shipping and payment.
 - **Testing an agent?** Use the dry run: `begin_checkout` with `{"dry_run":true}`, or `"dry_run":true` in the body of the ACP checkout or of the machine-payment purchase (POST https://a-ok.ai/api/mpp/purchase, products at https://a-ok.ai/api/mpp/products). It returns the price, shipping and the countries we ship to, and opens no checkout and charges nothing. On the machine-payment purchase it also checks a payment credential's form without using it. Send `dry_run` once, under that name: there, other test-flag names (`dryrun`, `test_mode`, `sandbox`...) and repeated values are refused before any charge, never ignored. Both the machine-payment purchase and the ACP checkout refuse any field they don't read, naming it, rather than ignoring it. We ship to the US and Canada only.
-- **Product data.** [Product feed (JSON)](https://a-ok.ai/api/feed/products.json), [ChatGPT shopping feed (JSONL)](https://a-ok.ai/api/feed/chatgpt.jsonl), [Agentic Commerce Protocol manifest](https://a-ok.ai/.well-known/acp.json).
-- **API descriptions (OpenAPI).** [Machine-payment purchase](https://a-ok.ai/openapi.json): POST https://a-ok.ai/api/mpp/purchase, paid by the Machine Payments Protocol with a Stripe shared payment token (no crypto). [ACP checkout](https://a-ok.ai/.well-known/openapi.json): https://a-ok.ai/api/acp/catalog and https://a-ok.ai/api/acp/checkout, which open a Stripe checkout page for the shopper.
+- **Product data.** [Product feed (JSON)](https://a-ok.ai/api/feed/products.json), [ChatGPT shopping feed (JSONL)](https://a-ok.ai/api/feed/chatgpt.jsonl), [checkout manifest](https://a-ok.ai/.well-known/acp.json).
+- **API descriptions (OpenAPI).** [Machine-payment purchase](https://a-ok.ai/openapi.json): POST https://a-ok.ai/api/mpp/purchase, paid by the Machine Payments Protocol with a Stripe shared payment token (no crypto). [ACP checkout](https://a-ok.ai/.well-known/openapi.json), the shop's own draft and not the published Agentic Commerce Protocol flow: https://a-ok.ai/api/acp/catalog and https://a-ok.ai/api/acp/checkout, which open a Stripe checkout page for the shopper.

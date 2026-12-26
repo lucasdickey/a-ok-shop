@@ -4,36 +4,39 @@ const { execFileSync } = require('node:child_process');
 const HAND_PLACING_DAYS = '2';
 
 /**
- * The wait to allow for placing an order to Europe with Printful, worked out from the shop's own
- * settings when the site is built (scripts/europe-placing-days.ts, app/lib/placing-days.ts): "0" once
- * automatic Printful orders are fully on for every piece that may ship to Europe, else the
- * hand-placing wait. It goes into the browser's and the server's code alike (app/lib/placing.ts), so
- * both agree on which European countries are open. The figure is always set, so a value set by hand
- * under this name in Vercel never reaches the server: if the check can't run, or prints anything but
- * digits, it is the hand-placing wait (HAND_PLACING_DAYS).
+ * What the site has to know about placing orders with Printful, worked out when it is built
+ * (scripts/europe-placing-days.ts, app/lib/placing-days.ts):
+ * - europePlacingDays, the wait to allow for placing an order to Europe: "0" once automatic Printful
+ *   orders are fully on for every piece that may ship to Europe, else the hand-placing wait.
+ * - printFilesKeyEnds, when the print-files key ends: a date or "never", and "" unless GitHub accepts it.
+ * The wait goes into the browser's and the server's code alike (app/lib/placing.ts), so both agree on
+ * which European countries are open. Both are always set, so a value set by hand under their names in Vercel
+ * never reaches the server: if the check can't run, or prints anything else, they are the hand-placing
+ * wait (HAND_PLACING_DAYS) and "".
  */
-function europePlacingDaysAtBuild() {
+function placingAtBuild() {
   try {
     const out = execFileSync(
       process.execPath,
       ['--no-warnings', '--import', './scripts/test/register.mjs', 'scripts/europe-placing-days.ts'],
       { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 60000 }
-    ).trim();
-    return /^\d+$/.test(out) ? out : HAND_PLACING_DAYS;
+    );
+    const [, days, keyEnds] = /^(\d+)\n(never|\d{4}-[\dT:.-]+Z|)\s*$/.exec(out) ?? [];
+    return { europePlacingDays: days ?? HAND_PLACING_DAYS, printFilesKeyEnds: keyEnds ?? '' };
   } catch {
-    return HAND_PLACING_DAYS;
+    return { europePlacingDays: HAND_PLACING_DAYS, printFilesKeyEnds: '' };
   }
 }
 
-const europePlacingDays = europePlacingDaysAtBuild();
+const { europePlacingDays, printFilesKeyEnds } = placingAtBuild();
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  // Read by europePlacingBusinessDays in app/lib/placing.ts.
-  env: { AOK_EUROPE_PLACING_DAYS: europePlacingDays },
+  // Read by europePlacingBusinessDays (app/lib/placing.ts) and printFilesKeyWorks (app/lib/placing-days.ts).
+  env: { AOK_EUROPE_PLACING_DAYS: europePlacingDays, AOK_PRINT_FILES_KEY_ENDS: printFilesKeyEnds },
   // Tell webpack to ignore the v0-retro-style-game-concept directory
-  webpack: (config, { dev, isServer }) => {
+  webpack: (config, { dev, isServer, defaultLoaders }) => {
     config.plugins = config.plugins || [];
 
     // Allow importing JSON files
@@ -48,11 +51,44 @@ const nextConfig = {
       //   ...config.watchOptions,
       //   ignored: /v0-retro-style-game-concept/,
       // };
+    } else {
+      // Next.js rewrites the browser files in its own client folders for the browsers in package.json's browserslist, but not
+      // this one from its server folder, which every page loads too. Chrome before 85 and Safari before 14 can't read it as it
+      // is, and the page's buttons wouldn't work. `npm run build` looks for this in every browser script
+      // (scripts/browser-scripts.eslintrc.js).
+      config.module.rules.push({
+        test: /[\\/]next[\\/]dist[\\/](?:esm[\\/])?server[\\/]app-render[\\/]async-local-storage\.js$/,
+        use: { ...defaultLoaders.babel, options: { ...defaultLoaders.babel.options, transpilePackages: ['next'] } },
+      });
     }
 
     return config;
   },
+  // Both gallery routes list pictures from a file or a fixed list in production, and read the folder only in
+  // development. Without this, Next.js packs all of public/ into each, past the 250 MB a Vercel function may hold.
+  outputFileTracingExcludes: {
+    '/api/gallery': ['./public/**/*'],
+    '/api/local-gallery': ['./public/**/*'],
+  },
+  images: {
+    // The one quality the shop's pages ask for.
+    qualities: [75],
+    // The least time, in seconds, a resized picture is kept: as before Next.js 16, whose own default is four hours.
+    minimumCacheTTL: 60,
+    // Opening a resized picture's address shows it, as before, instead of saving it.
+    contentDispositionType: 'inline',
+  },
+  // Every browser and crawler gets a page's title, main address and share card in its head. Without this, Next.js sends them
+  // later, in the body, to all but the bots it knows need them early.
+  htmlLimitedBots: /.*/,
+  // `next dev` would otherwise write its own notes into AGENTS.md (agentUpgrade, below, too).
+  agentRules: false,
   experimental: {
+    agentUpgrade: false,
+    // For 30 seconds a link back to a page just seen shows that page again, tee colors and all, as before Next.js 15.
+    staleTimes: { dynamic: 30 },
+    // Type-checks the shop's code in the build, not its *.test.ts files, as before Next.js 16.
+    useTypeScriptCli: false,
   },
   // PostHog is proxied through /ingest (see app/components/analytics/PostHogInit.tsx).
   // Its API paths end in a slash, so don't let Next redirect them.

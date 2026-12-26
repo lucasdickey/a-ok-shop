@@ -42,7 +42,7 @@ mockModule("@/app/lib/stripe-client", {
   namedExports: {
     getStripeClient: () => ({
       webhooks: { constructEvent: (body: string) => JSON.parse(body) },
-      paymentIntents: { retrieve: async () => paymentIntent },
+      paymentIntents: { retrieve: async () => ({ ...paymentIntent, status: "succeeded", amount_received: paymentIntent.amount }) },
     }),
   },
 });

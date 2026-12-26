@@ -705,7 +705,7 @@ const MOCKUP_SCHEMA = {
 };
 
 /**
- * Checks that each model photo shows the right garment and reproduces its artwork faithfully (`art` for light
+ * Checks that each product photo shows the right garment and reproduces its artwork faithfully (`art` for light
  * garments, the light-ink version for dark ones). Paths are relative to `cwd`.
  */
 export async function judgeMockups(cwd: string, photos: Array<{ file: string; garment: string; color: string; art: string }>): Promise<MockupCheck[]> {
@@ -714,7 +714,7 @@ export async function judgeMockups(cwd: string, photos: Array<{ file: string; ga
 For each photo report:
 - file: the photo's path, unchanged.
 - printMatches: the print is the same artwork: the same drawing and composition, the ape's face unchanged (round eyes, tan face and muzzle, small round O mouth, A-OK cap, red headphones), the same colours, every word spelled the same, and nothing added or missing.
-- garmentOk: one adult model wears the stated garment (plain apart from the print, unless it is an all-over print), photographed realistically, with no stray text or logos.
+- garmentOk: the stated garment on its own (plain apart from the print, unless it is an all-over print), photographed realistically, with no person, skin, hair, mannequin, or hanger in the picture, and no stray text or logos.
 - score: 1–10; 7 or more means ready for the shop. A print that doesn't match scores at most 4.
 - note: at most 120 characters, the single most important problem or strength.
 

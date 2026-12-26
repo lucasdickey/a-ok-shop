@@ -41,18 +41,20 @@ type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 /**
  * Asks GitHub for one archive file's download address. `label` names the file in the logs ("Print file",
- * "Download"). The address carries its own short-lived token, so it must not be cached or logged.
+ * "Download"), and `commit` asks for it as that commit left it, not the newest. The address carries its
+ * own short-lived token, so it must not be cached or logged.
  */
 export async function archiveFileUrl(
   path: string,
   token: string,
   label: string,
-  options: { repo?: string; fetch?: Fetch } = {}
+  options: { repo?: string; fetch?: Fetch; commit?: string } = {}
 ): Promise<ArchiveFileAnswer> {
   const repo = options.repo?.trim() || archiveRepo(process.env);
   const fetchImpl = options.fetch ?? fetch;
+  const ref = options.commit ? `?ref=${encodeURIComponent(options.commit)}` : "";
   const response = await fetchImpl(
-    `https://api.github.com/repos/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}`,
+    `https://api.github.com/repos/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}${ref}`,
     {
       headers: {
         Authorization: `Bearer ${token}`,
@@ -81,6 +83,41 @@ export async function archiveFileUrl(
   const file = (await response.json().catch(() => null)) as { type?: string; download_url?: string | null } | null;
   if (file?.type !== "file" || !file.download_url) return { status: 404, error: "Not found" };
   return { url: file.download_url };
+}
+
+/** Short, as a paid order waits on it. */
+const VERSION_TIMEOUT_MS = 5_000;
+
+/**
+ * The commit that last changed one archive file, which names the file's version: it stays the same until
+ * the file changes, and archiveFileUrl can give the file as that commit left it. Null when GitHub doesn't
+ * say (no key, a refusal, no answer in time, no such file). Never throws. Reads only.
+ */
+export async function archiveFileVersion(
+  path: string,
+  env: Env = process.env,
+  options: { fetch?: Fetch } = {}
+): Promise<string | null> {
+  const token = env.PRINT_FILES_GITHUB_TOKEN?.trim();
+  if (!token) return null;
+  try {
+    const response = await (options.fetch ?? fetch)(
+      `https://api.github.com/repos/${archiveRepo(env)}/commits?${new URLSearchParams({ path, per_page: "1" })}`,
+      {
+        headers: { Authorization: `Bearer ${token}`, ...GITHUB_HEADERS },
+        cache: "no-store",
+        signal: AbortSignal.timeout(VERSION_TIMEOUT_MS),
+      }
+    );
+    if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
+    const commits = (await response.json()) as Array<{ sha?: unknown }> | null;
+    const sha = commits?.[0]?.sha;
+    if (typeof sha !== "string") throw new Error("GitHub named no commit");
+    return sha;
+  } catch (error) {
+    console.error(`Print file ${path}: its version couldn't be read:`, (error as Error).message);
+    return null;
+  }
 }
 
 /* ------------------------------------------------------------------ is the key still good? */
@@ -152,6 +189,12 @@ export async function checkArchiveKey(
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** The check in the words the build puts in the site's code (printFilesKeyWorks in app/lib/placing-days.ts): "" unless the key surely works. */
+export function archiveKeyEnds(check: ArchiveKeyCheck): string {
+  if (check.kind !== "works" || check.ends === "unreadable") return "";
+  return check.ends === "never" ? "never" : check.ends.toISOString();
 }
 
 /** GitHub writes the end date as "2027-01-13 14:02:33 UTC" (or with an offset like "-0800"); no header means no end date. */

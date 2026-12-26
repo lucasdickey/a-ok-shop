@@ -53,8 +53,8 @@ async function served(): Promise<Record<string, string>> {
     "/openapi.json": await (await openapiRoute.GET()).text(),
   };
   for (const product of getAllProducts()) {
-    const response = productRoute.GET(new Request(`https://a-ok.ai/md/products/${product.handle}`), {
-      params: { handle: product.handle },
+    const response = await productRoute.GET(new Request(`https://a-ok.ai/md/products/${product.handle}`), {
+      params: Promise.resolve({ handle: product.handle }),
     });
     pages[`/products/${product.handle}.md`] = await response.text();
   }
@@ -183,7 +183,7 @@ test("the paired rule lets through time words that promise nothing about new ape
     "Features a high-intensity ape hybrid with a typewriter For burnout poets and agents with a daily word quota",
     'Oct 1, 2026. "SAVE OFTEN. LEARN EVENTUALLY."',
     "The shirt is a unisex Bella + Canvas 3001 in a regular fit.",
-    "Monthly deals use their own checkout button on this page.",
+    "The hoodie deal uses its own checkout button on this page.",
     "Each piece is made for your order, and most arrive within a week.",
     "A series of AI-made ape posters from A-OK, each with the date it was published. 14 so far, newest first.",
     "An everyday tee with the A-OK ape on the chest.",

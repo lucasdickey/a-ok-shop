@@ -10,7 +10,7 @@ import { quoteStoreCheckout, type CartItemInput } from "@/app/lib/store-checkout
 import { getClothingSizes, sizesInColor } from "@/app/lib/sizes";
 import { toGoesWithCard } from "@/app/lib/goes-with";
 import { monthlyDealVariantId } from "@/app/lib/monthly-deal";
-import { CHRISTMAS_LATE_ORDER_NOTE, christmasLateOrderNote, christmasOrderByLine } from "@/app/lib/christmas-delivery";
+import { CHRISTMAS_AFTER_ORDER_NOTE, CHRISTMAS_LATE_ORDER_NOTE, christmasLateOrderNote, christmasOrderByLine } from "@/app/lib/christmas-delivery";
 import { GIFT_GUIDE_GROUPS, giftGuideSections } from "@/app/lib/gift-guide";
 import { productCardLabel } from "@/app/products/categories";
 import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
@@ -268,13 +268,13 @@ test("the cart's picks offer no XS in White, and XS in other colors", () => {
 test("the gift guide's late-delivery note shows exactly while the shop's Christmas line says so", () => {
   const lines = giftGuideSections().flatMap((section) => section.items.map((item) => ({ handle: item.product.handle })));
   assert.ok(lines.length > 0);
-  const lateLineShows = (now: Date) => /may not arrive by Christmas/.test(christmasOrderByLine(lines, now) ?? "");
+  const lateLineShows = (now: Date) => /may not arrive by Christmas|will arrive after Christmas/.test(christmasOrderByLine(lines, now) ?? "");
 
   // Launch week: shown, with the line.
   const launch = new Date("2026-12-09T12:00:00Z");
   assert.equal(christmasLateOrderNote(lines, launch), CHRISTMAS_LATE_ORDER_NOTE);
   // 23:59 Eastern on 25 December: still shown. Midnight Eastern: gone, with the line.
-  assert.equal(christmasLateOrderNote(lines, new Date("2026-12-26T04:59:00Z")), CHRISTMAS_LATE_ORDER_NOTE);
+  assert.equal(christmasLateOrderNote(lines, new Date("2026-12-26T04:59:00Z")), CHRISTMAS_AFTER_ORDER_NOTE);
   assert.equal(christmasLateOrderNote(lines, new Date("2026-12-26T05:00:00Z")), null);
   assert.equal(christmasLateOrderNote(lines, new Date("2027-01-15T12:00:00Z")), null);
   // Early in the season, before any date has passed: not shown either.

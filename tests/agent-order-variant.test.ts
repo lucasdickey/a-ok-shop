@@ -103,6 +103,9 @@ test("an agent's variant of another size is swapped for the one in the size chos
   assert.ok(stripe);
   const charged: Array<{ amount: number; metadata: Record<string, string> }> = [];
   Object.assign(stripe.paymentIntents, {
+    // Stripe's own record of payments: none made before.
+    list: async function* () {},
+    search: async () => ({ data: [] }),
     create: async (params: { amount: number; metadata: Record<string, string> }) => {
       charged.push(params);
       return { id: "pi_test_variant", status: "succeeded", amount: params.amount, currency: "usd", created: 1765000000 };

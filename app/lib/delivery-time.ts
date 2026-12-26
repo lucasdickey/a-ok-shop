@@ -37,6 +37,9 @@ import {
 /** Printful's fastest published time, in business days with printing included (read 8 December 2026). */
 export const FASTEST_BUSINESS_DAYS: Readonly<Record<ShippingCountry, number>> = { US: 7, CA: 6 };
 
+/** What a business day is, for the shipping page: said once, beside the times that count them. */
+export const BUSINESS_DAYS_LINE = "Business days are Monday to Friday, not counting public holidays.";
+
 /** "within 1-2 business days", or null when orders reach Printful the moment they are paid. */
 export function placingWait(placingDays: number = PLACING_BUSINESS_DAYS): string | null {
   if (placingDays <= 0) return null;
@@ -265,6 +268,14 @@ export function expressShortLine(placingDays: number = PLACING_BUSINESS_DAYS): s
   return `Express to US addresses: from ${dollars(EXPRESS_SHIPPING_CENTS)}, chosen in your cart. Allow up to ${expressLongestBusinessDays(
     placingDays
   )} business days in all.`;
+}
+
+/** Standard delivery in one short line for a product page, beside express's: "Standard delivery: allow up to 12 business days in the US and 11 in Canada." */
+export function standardShortLine(
+  countries: readonly string[] = SHIPPING_COUNTRIES,
+  placingDays: number = PLACING_BUSINESS_DAYS
+): string {
+  return `Standard delivery: allow up to ${perCountry(countries, (country) => String(longestBusinessDays(country, placingDays)))}.`;
 }
 
 /** What the cart says under its Express choice: the price rule, the time, and the phone number. */

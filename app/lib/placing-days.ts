@@ -12,7 +12,8 @@ import { EUROPE_COLORS } from "@/app/lib/europe";
  * While orders are placed by hand it is PLACING_BUSINESS_DAYS, the wait the thank-you page names. It drops
  * to 0 for an order only when nobody has to place it:
  *   1. every setting the automatic order path needs is set (the Stripe webhook, then
- *      app/lib/printful.ts sending and confirming the order), and
+ *      app/lib/printful.ts sending and confirming the order), and GitHub accepted the print-files key
+ *      when the site was built (printFilesKeyWorks), and
  *   2. every item in the order can go to Printful by itself, by the order planner's own rules
  *      (planPrintfulOrder): an item with no print file or no product template on record still
  *      emails the owner to place it by hand. The monthly deal goes by its own Printful record.
@@ -25,6 +26,20 @@ import { EUROPE_COLORS } from "@/app/lib/europe";
 type Env = Record<string, string | undefined>;
 
 const isSet = (value: string | undefined) => Boolean(value?.trim());
+
+/**
+ * Whether Printful can fetch print files through the shop's print-files key. GitHub is asked once, when
+ * the site is built (next.config.js runs scripts/europe-placing-days.ts), so no page or checkout waits on
+ * it: the build's answer is the day the key ends, "never", or "" when GitHub refused the key or the answer
+ * isn't known. A key that stops working before its end date is noticed by the next build; until then each
+ * order's email warns the owner (archiveKeyOwnerLine in app/lib/archive-file.ts).
+ *
+ * AOK_PRINT_FILES_KEY_ENDS is read by its literal name, as AOK_EUROPE_PLACING_DAYS is (app/lib/placing.ts).
+ */
+export function printFilesKeyWorks(now: Date = new Date()): boolean {
+  const ends = process.env.AOK_PRINT_FILES_KEY_ENDS;
+  return ends === "never" || Date.parse(ends ?? "") > now.getTime();
+}
 
 /**
  * What the automatic order path needs, by name, in the order a paid order meets them. An entry with
@@ -46,6 +61,14 @@ export const AUTOMATIC_ORDER_SETTINGS: ReadonlyArray<{ name: string; isOn: (env:
     isOn: (env) => {
       const settings = printfulSettings(env);
       return Boolean(settings.printFilesToken || settings.fileBaseUrl);
+    },
+  },
+  // A key that is set but refused leaves Printful without files, so the owner puts them in by hand.
+  {
+    name: "a PRINT_FILES_GITHUB_TOKEN that GitHub accepts (its own line in this log says what is wrong)",
+    isOn: (env) => {
+      const settings = printfulSettings(env);
+      return !settings.printFilesToken || Boolean(settings.fileBaseUrl) || printFilesKeyWorks();
     },
   },
 ];

@@ -269,7 +269,7 @@ describe("which products go in a set", () => {
   });
 
   it("gives the product page a line only where it applies", () => {
-    assert.match(productSetLineFor(product(TEE)) ?? "", /^Set: this tee with another Bella \+ Canvas tee or the A-OK cap \(US only\), 10% off both\./);
+    assert.match(productSetLineFor(product(TEE)) ?? "", /^Set: any two Bella \+ Canvas tees, the same or different, or this tee and the A-OK cap \(US only\): 10% off both, taken off in your cart\./);
     assert.match(productSetLineFor(product(CAP)) ?? "", /^Set: this cap with any Bella \+ Canvas tee, 10% off both\./);
     assert.equal(productSetLineFor(unlistedTee()), null);
     assert.equal(productSetLineFor(product(HOODIE)), null);

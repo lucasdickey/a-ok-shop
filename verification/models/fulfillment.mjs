@@ -18,6 +18,10 @@
 // every run's result is "handOff". Before any email that says "place it by hand", a run records
 // the hand-off under the Printful lock (route.ts recordHandOff), and a run that finds it recorded,
 // under the lock, sends nothing to Printful (printful.ts SendOptions.handedOff).
+//
+// Left out: a payment refunded or disputed before Printful has the order (printful.ts
+// SendOptions.paymentProblem), and a Stripe that can't be read then. tests/refunded-orders.test.ts
+// runs those on the webhook itself.
 
 const MAX_DELIVERIES = 3;
 const MAX_OVERLAP = 2;

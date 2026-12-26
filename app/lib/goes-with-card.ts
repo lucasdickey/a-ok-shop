@@ -75,6 +75,19 @@ export function pickForCountry(pick: GoesWithCard, country: string | null | unde
   return { ...pick, colors, variants: pick.variants?.filter((variant) => allowed(variant.color)) };
 }
 
+/**
+ * Whether the cart says "Ships to the US only." on a pick before it is added: for its colour, or for the size
+ * chosen so far (XS in most colours). A US visitor isn't told about the size, which reaches them like any other.
+ */
+export function pickIsUsOnly(
+  pick: Pick<GoesWithCard, "handle">,
+  color: string | undefined,
+  size: string,
+  country: string | null | undefined
+): boolean {
+  return isUsOnly(pick.handle, color, normaliseCountry(country) === "US" ? undefined : size);
+}
+
 /** A pick's product page, in the colour it shows. The address carries nothing else: no order, no session. */
 export function pickPageHref(pick: Pick<GoesWithCard, "handle">, color: string | undefined): string {
   const path = `/products/${encodeURIComponent(pick.handle)}`;

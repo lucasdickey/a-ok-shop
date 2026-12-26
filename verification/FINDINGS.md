@@ -261,9 +261,8 @@ Every rule above was also seen failing on a deliberately broken variant
 - The monthly deal still says January 2025 (`app/lib/monthly-deal.ts`). Its real blank
   sizes aren't in the catalog, so the size rule can only check it against the deal's own
   list.
-- A deal hoodie in the cart can only be checked out from a `/monthly-deals` page; the cart
-  drawer elsewhere sends it to the store checkout, which says it's no longer available.
-  This was already the case before the fix.
+- A deal hoodie in the cart could only be checked out from a `/monthly-deals` page. Fixed: the
+  cart drawer picks the checkout by what the cart holds (`tests/deal-checkout-any-page.test.ts`).
 - Free shipping is decided before discounts (`app/lib/store-checkout.ts:178-179`), so a
   $55 order with the game's 25% code pays $41.25 and ships free. Fine if intended.
 - If the agent's customer confirmation fails but the owner alert goes through, the webhook

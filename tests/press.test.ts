@@ -106,7 +106,11 @@ test("every product shown is on sale in at least one size, and every photo it sh
   for (const handle of PRESS_PICK_HANDLES) {
     const product = onSale.get(handle);
     assert.ok(product, `${handle} is not on sale`);
-    assert.ok(product.images.edges.every(({ node }) => !isDrawnMockup(node)), `${handle} has a drawn mockup`);
+    // The page leaves out a drawing, such as a close-up of the print, so each colour needs a real photo of its own.
+    for (const color of product.options?.find((option) => option.name === "Color")?.values ?? []) {
+      const hasPhoto = product.images.edges.some(({ node }) => node.color === color && !isDrawnMockup(node));
+      assert.ok(hasPhoto, `${handle} has no real photo of its own in ${color}`);
+    }
   }
   // The check itself: a drawn mockup's own description is caught.
   assert.ok(isDrawnMockup({ altText: "Drawn mockup of the Red A-OK Refusal Tee, not a photo" }));
@@ -350,12 +354,17 @@ test("it says which offered photos an image model made, matching the mark in eac
       }
     });
     const note = pressAiPhotoNote(product);
-    if (product.images.edges.some(({ node }) => isAiMadePhoto(node))) assert.match(note ?? "", /made by an image model\. The person in (them|it) is not real\./);
+    if (product.images.edges.some(({ node }) => isAiMadePhoto(node))) {
+      assert.match(note ?? "", /made by an image model\./);
+      // The note speaks of a person exactly when one of the photos shows a made-up one.
+      const person = product.images.edges.some(({ node }) => /worn by a model$/.test(node.altText ?? ""));
+      assert.equal(/The person in .+ is not real\./.test(note ?? ""), person, `${product.handle}: ${note}`);
+    }
     else assert.equal(note, null, `${product.handle} has no AI-made photo, so no note`);
   }
   assert.ok(made > 0, "today the page offers AI-made photos");
-  assert.match(page, /Some photos, people included, are made by an image model\. Each says so under its shirt, and in its\s+file\./);
-  assert.match(page, /Please say so if you use one\./);
+  assert.match(page, /Some photos are made by an image model\. Each says so under its shirt, and in its file\./);
+  assert.match(page, /Please say so\s+if you use one\./);
   assert.match(page, /\{aiNote \? <p[^>]*>\{aiNote\}<\/p> : null\}/, "each shirt shows its note under its photo links");
   // Writers must not skim past it: body-text size and full ink, never the small faint grey.
   const noteClass = page.match(/\{aiNote \? <p className="([^"]*)">/)?.[1] ?? "";
@@ -378,14 +387,22 @@ test("it says which offered photos an image model made, matching the mark in eac
     "Photos 1, 3 and 4 are made by an image model. The person in them is not real.",
   );
   assert.equal(pressAiPhotoNote(withPhotos(["Red Tee, front"])), null);
+  // A garment on its own has no person in it: the note names only the photos that do.
+  const alone = "Red Tee, on its own";
+  assert.equal(pressAiPhotoNote(withPhotos([alone])), "This photo is made by an image model.");
+  assert.equal(pressAiPhotoNote(withPhotos([alone, "Tee artwork", `${alone}: an ape`])), "Photos 1 and 3 are made by an image model.");
+  assert.equal(pressAiPhotoNote(withPhotos([alone, model])), "All made by an image model. The person in photo 2 is not real.");
+  assert.equal(
+    pressAiPhotoNote(withPhotos([alone, alone, "Tee artwork", model, model])),
+    "Photos 1, 2, 4 and 5 are made by an image model. The person in photos 4 and 5 is not real.",
+  );
   assert.ok(isAiMadePhoto({ altText: "Red Drip Hoodie, all-over print on a model" }));
 });
 
 test("it offers no photo of a person whose origin no record states, and the product pages keep them", () => {
   // A writer prints an offered photo as it is: one of a person with no AI-made mark must be known to be real, or
-  // stay off the page. These six have no record either way, so their shirts are shown with their artwork alone.
+  // stay off the page. No shirt on the page has one now; one added to the list is held to the checks below.
   const offered = new Set(pressSections().flatMap((section) => section.items.flatMap((item) => item.product.images.edges.map(({ node }) => node.url))));
-  assert.equal(PRESS_UNRECORDED_PHOTOS.size, 6);
   for (const url of PRESS_UNRECORDED_PHOTOS) {
     assert.ok(!offered.has(url), `${url} is offered on the press page`);
     // Each is still a photo of a pick in the catalog, so the list can't go stale and hide nothing.
@@ -393,14 +410,12 @@ test("it offers no photo of a person whose origin no record states, and the prod
     assert.ok(owner, `${url} is no longer a photo of a featured shirt: take it off PRESS_UNRECORDED_PHOTOS`);
     assert.ok(!isAiMadePhoto(owner.images.edges.find(({ node }) => node.url === url)!.node), `${url} is marked AI-made now: offer it`);
   }
-  // Both shirts stay on the page, each with its artwork, and only the press page's copy changes.
+  // A shirt that once had such photos is offered with every picture the catalog holds.
   const shown = new Map(pressSections().flatMap((section) => section.items.map((item) => [item.product.handle, item.product])));
-  for (const [handle, artwork] of [
-    ["hallucination-club-2026-edition", "/images/products/hallucination-club-2026-edition-3.webp"],
-    ["a-ok-march-of-the-agents-tee", "/images/products/a-ok-march-of-the-agents-tee-1.png"],
-  ] as const) {
-    assert.deepEqual(shown.get(handle)?.images.edges.map(({ node }) => node.url), [artwork], `${handle} offers its artwork alone`);
-    assert.equal(onSale.get(handle)?.images.edges.length, 4, `${handle}'s product page keeps its four photos`);
+  for (const handle of ["hallucination-club-2026-edition"]) {
+    const urls = shown.get(handle)?.images.edges.map(({ node }) => node.url);
+    assert.equal(urls?.length, 4, `${handle} offers its artwork and each colour`);
+    assert.deepEqual(urls, onSale.get(handle)?.images.edges.map(({ node }) => node.url), handle);
   }
   const plain = onSale.get("a-ok-inpainting-tee");
   assert.ok(plain);
@@ -435,31 +450,32 @@ test("each photo link names its shirt colour from the catalog, and is a comforta
       });
     }
   }
-  const march = pressSections()
+  const club = pressSections()
     .flatMap((section) => section.items)
-    .find((item) => item.product.handle === "a-ok-march-of-the-agents-tee");
-  assert.ok(march, "March of the Agents is on the page");
+    .find((item) => item.product.handle === "hallucination-club-2026-edition");
+  assert.ok(club, "Hallucination Club is on the page");
   // Its photos carry the catalog's own descriptions (tests/photo-alt-text.test.ts), which the links read.
   assert.deepEqual(
-    march.product.images.edges.map((_, i) => pressPhotoLabel(march.product, i)),
-    march.product.images.edges.map(({ node }) => node.altText),
+    club.product.images.edges.map((_, i) => pressPhotoLabel(club.product, i)),
+    club.product.images.edges.map(({ node }) => (isAiMadePhoto(node) ? `${node.altText}, ${AI_MADE_WORDS}` : node.altText)),
   );
   // A photo the catalog left undescribed (its description is then the title) gets its colour and number. The
-  // catalog's own March of the Agents, with all four photos (the page offers only its artwork, PRESS_UNRECORDED_PHOTOS).
-  const marchInCatalog = onSale.get("a-ok-march-of-the-agents-tee");
-  assert.ok(marchInCatalog, "March of the Agents is in the catalog");
+  // catalog's own Hallucination Club, with all four photos.
+  const clubInCatalog = onSale.get("hallucination-club-2026-edition");
+  assert.ok(clubInCatalog, "Hallucination Club is in the catalog");
   const undescribed = {
-    ...marchInCatalog,
+    ...clubInCatalog,
     images: {
-      edges: marchInCatalog.images.edges.map(({ node }) => ({ node: { ...node, altText: marchInCatalog.title } })),
+      edges: clubInCatalog.images.edges.map(({ node }) => ({ node: { ...node, altText: clubInCatalog.title } })),
     },
   };
   assert.deepEqual(
     undescribed.images.edges.map((_, i) => pressPhotoLabel(undescribed, i)),
-    ["Red ", "", "Blue ", "White "].map((colour, i) => `${colour}${marchInCatalog.title}, photo ${i + 1}`),
+    ["Navy ", "Green ", "Oat ", ""].map((colour, i) => `${colour}${clubInCatalog.title}, photo ${i + 1}`),
   );
   assert.match(page, /aria-label=\{pressPhotoLabel\(item\.product, i\)\}/);
   assert.match(page, /min-h-11 min-w-11[^"]*sm:min-h-0 sm:min-w-0/, "photo links are 44px tap targets on phones");
+  assert.match(page, /className="text-link [^"]*min-h-11/, "and look like links");
 });
 
 test("the copy stays dry, with no invented history, numbers or quotes", () => {

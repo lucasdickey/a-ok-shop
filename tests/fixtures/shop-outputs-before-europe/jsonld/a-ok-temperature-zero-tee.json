@@ -5,7 +5,7 @@
   "description": "We turned the temperature down to zero. Same prompt, same answer, same face: a frosted ape specimen print centered on the chest of a black Bella + Canvas 3001 unisex tee.",
   "url": "https://a-ok.ai/products/a-ok-temperature-zero-tee",
   "image": [
-    "https://a-ok.ai/images/products/a-ok-temperature-zero-tee-black.webp"
+    "https://a-ok.ai/images/products/a-ok-temperature-zero-tee-black-alone.webp"
   ],
   "brand": {
     "@type": "Brand",
@@ -22,7 +22,7 @@
       "inProductGroupWithID": "8940000000011",
       "name": "A-OK Temperature 0.0 Tee (Black, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-temperature-zero-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-temperature-zero-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "XS",
@@ -169,7 +169,7 @@
       "inProductGroupWithID": "8940000000011",
       "name": "A-OK Temperature 0.0 Tee (Black, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-temperature-zero-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-temperature-zero-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "S",
@@ -316,7 +316,7 @@
       "inProductGroupWithID": "8940000000011",
       "name": "A-OK Temperature 0.0 Tee (Black, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-temperature-zero-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-temperature-zero-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "M",
@@ -463,7 +463,7 @@
       "inProductGroupWithID": "8940000000011",
       "name": "A-OK Temperature 0.0 Tee (Black, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-temperature-zero-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-temperature-zero-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "L",
@@ -610,7 +610,7 @@
       "inProductGroupWithID": "8940000000011",
       "name": "A-OK Temperature 0.0 Tee (Black, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-temperature-zero-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-temperature-zero-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "XL",
@@ -757,7 +757,7 @@
       "inProductGroupWithID": "8940000000011",
       "name": "A-OK Temperature 0.0 Tee (Black, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-temperature-zero-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-temperature-zero-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "2XL",

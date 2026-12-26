@@ -73,9 +73,9 @@ test("the examples read right", () => {
     "/gift-guide#group-trains-models",
     "/agents",
   ]);
-  assert.deepEqual(hrefs("a-ok-pinned-tee"), ["/software-engineer-shirts#group-keeping-it-running", "/agents"]);
+  assert.deepEqual(hrefs("a-ok-key-rotation-tee"), ["/software-engineer-shirts#group-keeping-it-running", "/agents"]);
   // Each page is named in its own heading's words, for shoppers and search engines alike.
-  assert.equal(topicLinksFor("a-ok-pinned-tee")[0]?.label, "Software engineer t-shirts: Keeping it running");
+  assert.equal(topicLinksFor("a-ok-key-rotation-tee")[0]?.label, "Software engineer t-shirts: Keeping it running");
   assert.equal(topicLinksFor("a-ok-sharded-tee")[1]?.label, "LLM joke t-shirts: How it gets made");
   assert.deepEqual(hrefs("a-ok-knowledge-graph-tee"), [
     "/gifts-for-data-scientists#group-what-is-close",
@@ -121,17 +121,11 @@ test("every product on sale links to the agent page, which sends an agent to the
 });
 
 test("each link's anchor is a heading the page draws", () => {
-  for (const file of [
-    "app/ai-agent-shirts/page.tsx",
-    "app/llm-shirts/page.tsx",
-    "app/gifts-for-data-scientists/page.tsx",
-    "app/gift-guide/page.tsx",
-    "app/components/TopicPage.tsx",
-  ]) {
-    assert.match(read(file), /id=\{`group-\$\{section\.id\}`\}/, file);
-    // A jump lands with the heading below the sticky top bar (about 86px tall), not under it.
-    assert.match(read(file), /id=\{`group-\$\{section\.id\}`\}\s+className="[^"]*\bscroll-mt-24\b/, file);
-  }
+  // The gift guide and every topic page draw their groups with this one component (tests/product-groups.test.ts).
+  const file = "app/components/ProductGroups.tsx";
+  assert.match(read(file), /id=\{`group-\$\{section\.id\}`\}/, file);
+  // A jump lands with the heading below the sticky top bar (about 86px tall), not under it.
+  assert.match(read(file), /id=\{`group-\$\{section\.id\}`\}\s+className="[^"]*\bscroll-mt-24\b/, file);
 });
 
 test("the product page draws the links on the server, and leaves the photo code alone", () => {

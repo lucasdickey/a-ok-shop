@@ -36,9 +36,12 @@ export const SITE_SHARE_DESCRIPTION = "Apes On Keys - Nerd Streetwear (for real)
 
 export type ShareImage = { url: string; width: number; height: number; alt: string };
 
-/** The site-wide card, for pages without their own and for any product whose card is missing or out of date. */
+/**
+ * The site-wide card, for pages without their own and for any product whose card is missing or out of date. It isn't
+ * drawn by the script. The "v" goes up when the picture changes, so sites that keep a copy by its address fetch it anew.
+ */
 export const SITE_SHARE_IMAGE: ShareImage = {
-  url: "/images/og-club-receipt.png",
+  url: "/images/og-club-receipt.png?v=2",
   width: 1200,
   height: 630,
   alt: "Good taste. Keep the receipt. The Hallucination Club v1.0 tee in navy with an A-OK receipt ticket, $30.",

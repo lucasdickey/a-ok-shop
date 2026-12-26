@@ -17,6 +17,7 @@ import {
   addBusinessDays,
   christmasGiftCardLine,
   christmasLateFrom,
+  christmasLateOrderNote,
   christmasOrderBy,
   christmasOrderByLine,
   christmasRule,
@@ -94,6 +95,7 @@ test("the shop's day is US Eastern", () => {
 });
 
 const LATE = "Ordered now, this may not arrive by Christmas.";
+const AFTER = "Ordered now, this will arrive after Christmas.";
 
 test("2026 as it stands: the date shows through 7 December, then plainly that it may not arrive", () => {
   assert.equal(
@@ -105,7 +107,7 @@ test("2026 as it stands: the date shows through 7 December, then plainly that it
     "Order by 7 December for delivery by Christmas in the US."
   );
   assert.equal(christmasOrderByLine([TEE], new Date("2026-12-08T05:00:00Z")), LATE);
-  assert.equal(christmasOrderByLine([TEE], new Date("2026-12-20T12:00:00Z")), LATE);
+  assert.equal(christmasOrderByLine([TEE], new Date("2026-12-20T12:00:00Z")), AFTER);
   assert.equal(christmasOrderByLine([TEE], new Date("2026-12-26T12:00:00Z")), null);
   // No rule for a year nobody has read Printful's dates for: no date before the worst case.
   assert.equal(christmasOrderByLine([TEE], new Date("2027-12-01T12:00:00Z")), null);
@@ -193,8 +195,8 @@ test("edge days, in US Eastern: the day after the date, 25 December itself, and 
   // Late on 7 December in California is already 8 December in the shop's zone: the plainer line.
   assert.equal(at("2026-12-08T07:30:00Z"), LATE);
   // Through 25 December, Eastern, and gone at midnight.
-  assert.equal(at("2026-12-25T12:00:00Z"), LATE);
-  assert.equal(at("2026-12-26T04:59:59Z"), LATE);
+  assert.equal(at("2026-12-25T12:00:00Z"), AFTER);
+  assert.equal(at("2026-12-26T04:59:59Z"), AFTER);
   assert.equal(at("2026-12-26T05:00:00Z"), null);
   assert.equal(at("2026-12-31T23:00:00Z"), null);
   assert.equal(at("2027-01-02T12:00:00Z"), null);
@@ -207,9 +209,11 @@ test("never silent between a country's date and Christmas: every December day of
     const expected =
       day <= "2026-12-07"
         ? "Order by 7 December for delivery by Christmas in the US."
-        : day <= "2026-12-25"
+        : day <= "2026-12-16"
           ? LATE
-          : null;
+          : day <= "2026-12-25"
+            ? AFTER
+            : null;
     assert.equal(christmasOrderByLine([TEE], noon), expected, day);
   }
 });
@@ -258,6 +262,23 @@ test("items with no delivery time get no date, but do get the plain line", () =>
     "Ordered now, this may not arrive by Christmas in the US."
   );
   assert.equal(christmasOrderByLine(unknown, new Date("2026-12-26T17:00:00Z")), null);
+});
+
+test("once even Printful's fastest time ends after 24 December, it says so, through the 25th", () => {
+  const on = (day: string, options = {}) => christmasOrderByLine([TEE], new Date(`${day}T17:00:00Z`), options);
+  // 16 December plus Canada's 6 business days is the 24th; the US needs 7, but the line speaks for both.
+  assert.equal(on("2026-12-16"), LATE);
+  assert.equal(on("2026-12-16", { countries: ["US"] }), AFTER);
+  for (const day of ["2026-12-17", "2026-12-22", "2026-12-25"]) assert.equal(on(day), AFTER, day);
+  assert.equal(on("2026-12-26"), null);
+  // Express takes 3 at its fastest: 21 December could still make the 24th, 22 December can't.
+  assert.equal(on("2026-12-21", { express: true }), "Even with express, ordered now this may not arrive by Christmas.");
+  assert.equal(on("2026-12-22", { express: true }), "Even with express, ordered now this will arrive after Christmas.");
+  // A line with no time on record can't be that sure.
+  assert.equal(christmasOrderByLine([TEE, { color: "Black" }], new Date("2026-12-22T17:00:00Z")), LATE);
+  // The gift pages' note says the same as the line, on the same day.
+  assert.match(christmasLateOrderNote([TEE], new Date("2026-12-10T17:00:00Z"))!, /^Your gift may arrive after Christmas\./);
+  assert.match(christmasLateOrderNote([TEE], new Date("2026-12-22T17:00:00Z"))!, /^Your gift will arrive after Christmas\./);
 });
 
 test("the plain line: no date, no promise, no urgency", () => {
@@ -321,7 +342,7 @@ test("the gift card sentence shows on exactly the days the late line does, every
     const noon = new Date(`${day}T17:00:00Z`); // noon Eastern
     const expected = day >= "2026-12-08" && day <= "2026-12-25" ? CHRISTMAS_GIFT_CARD_LINE : null;
     assert.equal(christmasGiftCardLine([TEE], noon), expected, day);
-    if (expected) assert.match(christmasOrderByLine([TEE], noon)!, /may not arrive by Christmas/, day);
+    if (expected) assert.match(christmasOrderByLine([TEE], noon)!, /may not arrive by Christmas|will arrive after Christmas/, day);
   }
 });
 

@@ -59,6 +59,9 @@ mockModule("@/app/lib/stripe-client", {
     getStripeClient: () => ({
       webhooks: { constructEvent: (body: string) => JSON.parse(body) },
       paymentIntents: {
+        // Stripe's own record of payments: none made before.
+        list: async function* () {},
+        search: async () => ({ data: [] }),
         create: async (params: Charged) => {
           charged.push(params);
           return { id: "pi_test_long", status: "succeeded", amount: params.amount, currency: "usd", created: 1765000000 };
@@ -103,7 +106,9 @@ function paidIntent() {
   return {
     id: "pi_test_long",
     object: "payment_intent",
+    status: "succeeded",
     amount: last.amount,
+    amount_received: last.amount,
     currency: "usd",
     created: 1765000000,
     livemode: false,

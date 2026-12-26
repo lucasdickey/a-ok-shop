@@ -2,11 +2,13 @@ import { isOrderRef } from "@/app/lib/gift-card-link";
 import { SHIPPING_COUNTRIES } from "@/app/lib/shipping";
 import { EUROPE_COUNTRIES } from "@/app/lib/europe";
 import type { DeliveryCountry } from "@/app/lib/delivery-time";
+import { readOrderReceipt, type OrderReceipt } from "@/app/lib/order-receipt";
 
 /*
  * Where a paid shop order could ship, for the shop's thank-you page (app/checkout/success/page.tsx),
  * so a US-only order (app/lib/us-only.ts) reads the US delivery time alone, the business days its
- * delivery time allows for placing it with Printful, and the links to any downloads it holds. It asks the same order
+ * delivery time allows for placing it with Printful, the links to any downloads it holds, and what was
+ * bought and paid (app/lib/order-receipt.ts). It asks the same order
  * lookup as the monthly-deal thank-you page (app/lib/order-summary.ts), whose shipsTo is the list of
  * countries the order's own Stripe checkout offered: nothing about the buyer. The reference goes in
  * the request body, so it stays out of request logs.
@@ -38,6 +40,8 @@ export type OrderDelivery = {
   downloads: OrderDownloadLink[];
   /** True when the order holds downloads alone: nothing to print, ship or track. */
   downloadsOnly: boolean;
+  /** What was bought and what it cost; null when the answer doesn't say so in full. */
+  receipt: OrderReceipt | null;
 };
 
 /** The downloads in a lookup answer, each checked: a short title, and a link to this site's download route or none. */
@@ -81,6 +85,7 @@ export async function fetchOrderDelivery(
       placingDays: typeof placingDays === "number" && Number.isInteger(placingDays) && placingDays >= 0 && placingDays <= 10 ? placingDays : null,
       downloads: readDownloads(order?.downloads),
       downloadsOnly: order?.downloadsOnly === true,
+      receipt: readOrderReceipt(order),
     };
   } catch {
     return null;

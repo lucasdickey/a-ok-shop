@@ -83,7 +83,7 @@ test("the search description's claims hold: tees and hoodies about agents, for p
   assert.match(AGENT_SHIRTS_DESCRIPTION, /^T-shirts and hoodies about AI agents/);
   // Each thing the description names is on the page: long runs, auto-compact, sandboxes, orchestrators, the AGI group.
   const handles = items.map((p) => p.handle);
-  for (const handle of ["a-ok-long-running-tee", "a-ok-auto-compact-tee", "a-ok-virtual-machine-tee", "a-ok-march-of-the-agents-tee"]) {
+  for (const handle of ["a-ok-long-running-tee", "a-ok-auto-compact-tee", "a-ok-virtual-machine-tee", "a-ok-off-by-one-tee"]) {
     assert.ok(handles.includes(handle), handle);
   }
   assert.ok(agentShirtsSections().some((section) => section.id === "feel-the-agi"));
@@ -226,7 +226,7 @@ test("product links from the page carry its visit tag, one of the shop's own", (
   assert.equal(sourceTagFromSearch(link.slice(link.indexOf("?"))), "agent-shirts");
   const page = read("app/ai-agent-shirts/page.tsx");
   assert.match(page, /<AgentShirtsTracker sourceTag=\{AGENT_SHIRTS_SOURCE_TAG\}>/);
-  assert.match(page, /sourceTag=\{AGENT_SHIRTS_SOURCE_TAG\}\s+\/>/);
+  assert.match(page, /<ProductGroups sections=\{sections\} sourceTag=\{AGENT_SHIRTS_SOURCE_TAG\} /);
 });
 
 test("the page's tag never takes a post's or ad's credit, on a click or a reload", () => {

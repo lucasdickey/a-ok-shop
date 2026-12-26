@@ -148,9 +148,13 @@ test("Next.js still names the loader's queue webpackChunk_N_E, as the script exp
   // webpack names the queue after the library: "webpackChunk" + "_N_E". A Next.js update that renamed
   // it would leave the script doing nothing, so this fails first.
   const config = readFileSync("node_modules/next/dist/build/webpack-config.js", "utf8");
-  assert.match(config, /library: isClient \|\| isEdgeServer \? "_N_E" : undefined/);
+  assert.match(config, /library: isClient \|\| isEdgeServer \? \{\s*name: '_N_E',/);
   assert.doesNotMatch(config, /chunkLoadingGlobal/);
   assert.match(KEEP_SERVER_PAGE_SCRIPT, /self\.webpackChunk_N_E = self\.webpackChunk_N_E \|\| \[\]/);
+  // Next.js 16 builds with Turbopack unless told otherwise, whose loader has no such queue.
+  const { scripts } = JSON.parse(readFileSync("package.json", "utf8")) as { scripts: Record<string, string> };
+  assert.match(scripts.build, /next build --webpack$/);
+  assert.match(scripts["vercel-build"], /next build --webpack$/);
 });
 
 /** A page at an address, with the script run in it: its listeners, the loader's queue and where it went. */

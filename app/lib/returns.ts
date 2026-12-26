@@ -1,9 +1,23 @@
 /*
- * Nothing reads this now. The owner's return rule (10 Dec 2026) is no returns or exchanges, and a refund
- * when an item arrives damaged and the buyer sends a photo; it sets no time limit for that photo, so no
- * page states one (tests/product-questions.test.ts checks this). Kept until the owner says whether to
- * delete it, as the repository's rules ask before deleting code.
+ * The return rule in short, for the places where a shopper decides: beside the size box on a product page and
+ * above Checkout in the cart. The rule itself is the Return Policy page's (app/returns/page.tsx): no returns or
+ * exchanges, since each piece is made for its order, and a refund for an item that arrives damaged, misprinted
+ * or wrong, on a photo. These lines restate it and promise nothing more; tests/size-choice.test.ts checks them
+ * against that page.
  */
 
-/** The old Return Policy's window for reporting a problem. Unused: the current rule has no window. */
+/** The rule and the refund. `sized`: something here is sold in sizes; `chart`: its size chart is on the page. */
+export function returnsLines({ sized, chart = false }: { sized: boolean; chart?: boolean }): { rule: string; refund: string } {
+  const rule = `Made for your order, so no returns or exchanges${sized ? ", even for size" : ""}.`;
+  return {
+    rule: sized && chart ? `${rule} Check the size chart first.` : rule,
+    refund: "Damaged, misprinted or wrong item? Send a photo and we'll refund it.",
+  };
+}
+
+/**
+ * The old Return Policy's window for reporting a problem. Unused: the owner's rule (10 Dec 2026) sets no time
+ * limit for the photo, so no page states one (tests/product-questions.test.ts checks this). Kept until the owner
+ * says whether to delete it, as the repository's rules ask before deleting code.
+ */
 export const REPORT_PROBLEM_DAYS = 7;

@@ -62,8 +62,11 @@ export type Product = {
         height: number;
         /** The garment color this photo shows; artwork-only images have none. */
         color?: string;
-        /** Present the chest print close up while retaining the full garment asset. */
-        presentation?: "chest-detail";
+        /**
+         * "chest-detail": show the chest print close up while keeping the full garment asset. "opens-page": the picture
+         * the product page opens on in its color, listed last so every other place keeps the garment picture.
+         */
+        presentation?: "chest-detail" | "opens-page";
       };
     }>;
   };
@@ -190,7 +193,7 @@ export type SimpleProduct = {
         width?: number;
         height?: number;
         color?: string;
-        presentation?: "chest-detail";
+        presentation?: "chest-detail" | "opens-page";
       };
     }>;
   };
@@ -251,8 +254,31 @@ export function isSameId(a: string, b: string): boolean {
   return n > 0 && n === getNumericProductId(b);
 }
 
+/** The same text for two ids exactly when `isSameId` says they match: the trailing number, else the id itself. */
+function idKey(id: string): string {
+  return String(getNumericProductId(id) || id);
+}
+
 // The agent-only tag and its check live in app/lib/agent-only.ts, which the browser can load too.
 export { AGENT_ONLY_TAG } from "./agent-only";
+
+/**
+ * Whether the shop holds a picture back. It shows its garments on their own, so the pictures the catalog describes as
+ * "worn by a model" stay in the catalog, and their files open at the same addresses, but no page, cart, feed or list
+ * for agents shows them. Everything reads the catalog through loadMappedProducts, which leaves them out.
+ */
+export function isHeldBackPhoto(photo: { altText?: string | null }): boolean {
+  return /, worn by a model$/.test(photo.altText ?? "");
+}
+
+/** The pictures held back from products still on sale, each with its product's handle. */
+export function heldBackPhotos(): Array<{ handle: string; url: string }> {
+  return loadProducts()
+    .filter((product) => !product.archived)
+    .flatMap(({ handle, images }) =>
+      images.edges.filter(({ node }) => isHeldBackPhoto(node)).map(({ node }) => ({ handle, url: node.url }))
+    );
+}
 
 // Every product, agent-only and archived ones included, sorted newest first.
 function loadMappedProducts(): SimpleProduct[] {
@@ -282,7 +308,7 @@ function loadMappedProducts(): SimpleProduct[] {
       },
     },
     images: {
-      edges: product.images.edges.map((edge) => ({
+      edges: product.images.edges.filter((edge) => !isHeldBackPhoto(edge.node)).map((edge) => ({
         node: {
           id: edge.node.id,
           url: edge.node.url,
@@ -380,17 +406,29 @@ export function getProductsByCategory(category: string): SimpleProduct[] {
  * be able to price and sell the machine-payable sticker even though the
  * storefront never lists it. Archived products resolve only with
  * `includeArchived`, for orders placed before they came off the shop.
+ *
+ * With `anyCapitals`, a handle written in other capitals (A-OK-Cap, as an address typed from a post or
+ * a photo often is) finds the product too; the product page then moves the address to the catalog's
+ * own handle. Handles are unique whatever the capitals (tests/product-address-capitals.test.ts), so
+ * the match is never ambiguous.
  */
-export function getProductByHandle(handle: string, options: { includeArchived?: boolean } = {}): SimpleProduct | null {
+export function getProductByHandle(
+  handle: string,
+  options: { includeArchived?: boolean; anyCapitals?: boolean } = {}
+): SimpleProduct | null {
   const products = options.includeArchived ? loadMappedProducts() : loadLiveProducts();
-  return products.find((product) => product.handle === handle) || null;
+  const exact = products.find((product) => product.handle === handle);
+  if (exact || !options.anyCapitals) return exact ?? null;
+  const lower = handle.toLowerCase();
+  return products.find((product) => product.handle.toLowerCase() === lower) ?? null;
 }
 
 /**
  * When a product went on sale: its catalog record's publishedAt, else its createdAt. The two differ for
  * a design drafted ahead of its launch, such as a drop held for the owner's pick: createdAt stays the
  * drafting day, and publishedAt is the moment the merge that put it on sale reached main. Set
- * publishedAt so when such a drop merges. The news feed dates designs by this; nothing else reads it.
+ * publishedAt so when such a drop merges. The news feed dates designs by this, and the home page picks and
+ * orders by it the designs that follow its hand-set ones (HOME_PAGE_FIRST).
  */
 export function onSaleDate(product: { handle: string; createdAt: string }): string {
   return loadProducts().find((record) => record.handle === product.handle)?.publishedAt || product.createdAt;
@@ -402,11 +440,23 @@ export function onSaleDate(product: { handle: string; createdAt: string }): stri
  */
 export function findCatalogVariant(variantId: string): { product: Product; variant: CatalogVariant } | null {
   if (!variantId) return null;
+  variantsById ??= listVariantsById();
+  return variantsById.get(idKey(variantId)) ?? null;
+}
+
+// Every variant by idKey, made on first use: a page looks up many, and the catalog never changes
+// while a server runs.
+let variantsById: Map<string, { product: Product; variant: CatalogVariant }> | undefined;
+
+function listVariantsById() {
+  const byId: NonNullable<typeof variantsById> = new Map();
   for (const product of loadProducts()) {
-    const variant = product.variants.edges.find((edge) => isSameId(edge.node.id, variantId))?.node;
-    if (variant) return { product, variant };
+    for (const { node } of product.variants.edges) {
+      const key = idKey(node.id);
+      if (!byId.has(key)) byId.set(key, { product, variant: node });
+    }
   }
-  return null;
+  return byId;
 }
 
 /** A file a paid order hands over: the product it comes with, and the file's full address. */
@@ -439,11 +489,23 @@ export function isShopOnlyDownload(handle: string): boolean {
   return Boolean(download) && !download!.startsWith("/");
 }
 
-// Get featured products (sorted by featuredOrder)
-// Only the last month's products are featured, so the homepage shows the current style.
+/**
+ * The products that open the home page, in this order, however long ago they went on sale. One that isn't on sale
+ * is skipped, and the next takes its place. The rest of the page follows by date (getFeaturedProducts).
+ */
+export const HOME_PAGE_FIRST: readonly string[] = [
+  "a-ok-auto-compact-tee",
+  "a-ok-long-running-tee",
+  "a-ok-singularity-tee",
+  "a-ok-off-by-one-tee",
+  "a-ok-escape-key-hoodie",
+  "a-ok-inpainting-tee",
+];
+
+// After those, only products that went on sale in the last month are featured, so the homepage shows the current style.
 const FEATURED_WINDOW_DAYS = 31;
-// If fewer than this many are that new, the most recent older ones fill in.
-const MIN_FEATURED = 4;
+// If fewer than this many are that new, the next newest fill in, so a quiet month never thins the page.
+const MIN_FEATURED = 10;
 
 /**
  * The graphic a product carries, read from its title: "A-OK Multithreaded Tee" and "A-OK Multithreaded Hoodie"
@@ -456,18 +518,24 @@ export function designOf(product: { title: string }): string {
     .trim();
 }
 
+/**
+ * The home page's products: the hand-set ones first (HOME_PAGE_FIRST), then the last month's by featuredOrder, then
+ * newest first.
+ */
 export function getFeaturedProducts(now: Date = new Date()): SimpleProduct[] {
-  const created = (product: SimpleProduct) => Date.parse(product.createdAt) || 0;
-  // One garment per graphic: a design sold as a tee and a hoodie shows once here (the hand-featured one, else the
-  // newest); the other stays in the shop's full list.
-  const byPriority = [...getAllProducts()].sort((a, b) => (a.featuredOrder ?? 999) - (b.featuredOrder ?? 999) || created(b) - created(a));
+  const onSale = (product: SimpleProduct) => Date.parse(onSaleDate(product)) || 0;
+  const handSet = HOME_PAGE_FIRST.flatMap((handle) => getAllProducts().find((product) => product.handle === handle) ?? []);
+  // One garment per graphic: a design sold as a tee and a hoodie shows once here (the hand-set one, else the
+  // hand-featured one, else the newest); the other stays in the shop's full list.
+  const byPriority = [...getAllProducts()].sort((a, b) => (a.featuredOrder ?? 999) - (b.featuredOrder ?? 999) || onSale(b) - onSale(a));
   const seen = new Set<string>();
-  const distinct = byPriority.filter((product) => !seen.has(designOf(product)) && Boolean(seen.add(designOf(product))));
-  const newestFirst = distinct.sort((a, b) => created(b) - created(a));
+  const distinct = [...handSet, ...byPriority].filter((product) => !seen.has(designOf(product)) && Boolean(seen.add(designOf(product))));
+  const newestFirst = distinct.sort((a, b) => onSale(b) - onSale(a));
   const cutoff = now.getTime() - FEATURED_WINDOW_DAYS * 24 * 60 * 60 * 1000;
-  const recent = newestFirst.filter((product) => created(product) >= cutoff);
+  const recent = newestFirst.filter((product) => onSale(product) >= cutoff);
   const picked = recent.length >= MIN_FEATURED ? recent : newestFirst.slice(0, MIN_FEATURED);
 
-  // Hand-picked featured products lead in their set order; the rest follow, newest first.
-  return picked.sort((a, b) => (a.featuredOrder ?? 999) - (b.featuredOrder ?? 999));
+  // Hand-picked featured products lead the rest in their set order; the others follow, newest first.
+  const rest = picked.sort((a, b) => (a.featuredOrder ?? 999) - (b.featuredOrder ?? 999));
+  return [...handSet, ...rest.filter((product) => !HOME_PAGE_FIRST.includes(product.handle))];
 }

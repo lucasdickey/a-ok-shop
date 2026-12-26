@@ -5,11 +5,11 @@
   "description": "The Apes on Keys operator holds up a mask of his own face on a stick: a deepfake made by the original. Flawless. Undetectable. Also him. Distressed poster-style print on a Gildan 18500 hoodie.",
   "url": "https://a-ok.ai/products/a-ok-deepfake-hoodie",
   "image": [
-    "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-red.webp",
-    "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-green.webp",
-    "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-black.webp",
-    "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-white.webp",
-    "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-navy.webp"
+    "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-red-alone.webp",
+    "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-green-alone.webp",
+    "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-black-alone.webp",
+    "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-white-alone.webp",
+    "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-navy-alone.webp"
   ],
   "brand": {
     "@type": "Brand",
@@ -27,7 +27,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (Red, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-red.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-red-alone.webp"
       ],
       "color": "Red",
       "size": "S",
@@ -174,7 +174,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (Red, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-red.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-red-alone.webp"
       ],
       "color": "Red",
       "size": "M",
@@ -321,7 +321,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (Red, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-red.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-red-alone.webp"
       ],
       "color": "Red",
       "size": "L",
@@ -468,7 +468,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (Red, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-red.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-red-alone.webp"
       ],
       "color": "Red",
       "size": "XL",
@@ -615,7 +615,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (Red, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-red.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-red-alone.webp"
       ],
       "color": "Red",
       "size": "2XL",
@@ -762,7 +762,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (Green, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-green.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-green-alone.webp"
       ],
       "color": "Green",
       "size": "S",
@@ -909,7 +909,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (Green, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-green.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-green-alone.webp"
       ],
       "color": "Green",
       "size": "M",
@@ -1056,7 +1056,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (Green, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-green.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-green-alone.webp"
       ],
       "color": "Green",
       "size": "L",
@@ -1203,7 +1203,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (Green, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-green.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-green-alone.webp"
       ],
       "color": "Green",
       "size": "XL",
@@ -1350,7 +1350,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (Green, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-green.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-green-alone.webp"
       ],
       "color": "Green",
       "size": "2XL",
@@ -1497,7 +1497,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (Black, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-black.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-black-alone.webp"
       ],
       "color": "Black",
       "size": "S",
@@ -1644,7 +1644,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (Black, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-black.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-black-alone.webp"
       ],
       "color": "Black",
       "size": "M",
@@ -1791,7 +1791,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (Black, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-black.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-black-alone.webp"
       ],
       "color": "Black",
       "size": "L",
@@ -1938,7 +1938,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (Black, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-black.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-black-alone.webp"
       ],
       "color": "Black",
       "size": "XL",
@@ -2085,7 +2085,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (Black, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-black.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-black-alone.webp"
       ],
       "color": "Black",
       "size": "2XL",
@@ -2232,7 +2232,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (White, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-white.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-white-alone.webp"
       ],
       "color": "White",
       "size": "S",
@@ -2379,7 +2379,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (White, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-white.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-white-alone.webp"
       ],
       "color": "White",
       "size": "M",
@@ -2526,7 +2526,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (White, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-white.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-white-alone.webp"
       ],
       "color": "White",
       "size": "L",
@@ -2673,7 +2673,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (White, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-white.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-white-alone.webp"
       ],
       "color": "White",
       "size": "XL",
@@ -2820,7 +2820,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (White, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-white.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-white-alone.webp"
       ],
       "color": "White",
       "size": "2XL",
@@ -2967,7 +2967,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (Navy, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "S",
@@ -3114,7 +3114,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (Navy, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "M",
@@ -3261,7 +3261,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (Navy, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "L",
@@ -3408,7 +3408,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (Navy, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "XL",
@@ -3555,7 +3555,7 @@
       "inProductGroupWithID": "8940000000031",
       "name": "A-OK Deepfake Hoodie (Navy, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-deepfake-hoodie-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "2XL",

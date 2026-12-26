@@ -5,10 +5,10 @@
   "description": "Simplified. Streamlined. Still A Little Scary. – by Apes on Keys (A-OK) Welcome to the new interface. This redesigned A-OK icon is cleaner, friendlier, and slightly more shocked to be self-aware. Same weights underneath, with a simpler, friendlier front end. This hoodie marks the shift from raw neural chaos to elegant execution. The face of infinite compute, now optimized for onboarding, warmth, and street-side swagger. Because even agentic monkeys evolve—and this one just got a UI refresh. A hoodie for long training cycles and longer evals Simplified A-OK mascot on front—iconic and emoji-ready Regular fit, for couch coding and demo day alike Designed to reflect the clean, evolving interfaces of modern LLMs and their ever-friendlier façades For prompt engineers, digital therapists, and anyone who knows today’s model will be obsolete by next Tuesday New look. Same depth. Fully backward compatible. Still hallucinating—but with style.",
   "url": "https://a-ok.ai/products/same-vibes-but-more",
   "image": [
+    "https://a-ok.ai/images/products/same-vibes-but-more-beige-alone.webp",
+    "https://a-ok.ai/images/products/same-vibes-but-more-black-alone.webp",
     "https://a-ok.ai/images/products/same-vibes-but-more-0.png",
-    "https://a-ok.ai/images/products/same-vibes-but-more-1.png",
-    "https://a-ok.ai/images/products/same-vibes-but-more-2.jpg",
-    "https://a-ok.ai/images/products/same-vibes-but-more-black-front.webp"
+    "https://a-ok.ai/images/products/same-vibes-but-more-2.jpg"
   ],
   "brand": {
     "@type": "Brand",
@@ -26,7 +26,7 @@
       "inProductGroupWithID": "8871269892315",
       "name": "A-OK Day 2 Monkey Hoodie (Black, S)",
       "image": [
-        "https://a-ok.ai/images/products/same-vibes-but-more-black-front.webp"
+        "https://a-ok.ai/images/products/same-vibes-but-more-black-alone.webp"
       ],
       "color": "Black",
       "size": "S",
@@ -173,7 +173,7 @@
       "inProductGroupWithID": "8871269892315",
       "name": "A-OK Day 2 Monkey Hoodie (Black, M)",
       "image": [
-        "https://a-ok.ai/images/products/same-vibes-but-more-black-front.webp"
+        "https://a-ok.ai/images/products/same-vibes-but-more-black-alone.webp"
       ],
       "color": "Black",
       "size": "M",
@@ -320,7 +320,7 @@
       "inProductGroupWithID": "8871269892315",
       "name": "A-OK Day 2 Monkey Hoodie (Black, L)",
       "image": [
-        "https://a-ok.ai/images/products/same-vibes-but-more-black-front.webp"
+        "https://a-ok.ai/images/products/same-vibes-but-more-black-alone.webp"
       ],
       "color": "Black",
       "size": "L",
@@ -467,7 +467,7 @@
       "inProductGroupWithID": "8871269892315",
       "name": "A-OK Day 2 Monkey Hoodie (Black, XL)",
       "image": [
-        "https://a-ok.ai/images/products/same-vibes-but-more-black-front.webp"
+        "https://a-ok.ai/images/products/same-vibes-but-more-black-alone.webp"
       ],
       "color": "Black",
       "size": "XL",
@@ -614,7 +614,7 @@
       "inProductGroupWithID": "8871269892315",
       "name": "A-OK Day 2 Monkey Hoodie (Black, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/same-vibes-but-more-black-front.webp"
+        "https://a-ok.ai/images/products/same-vibes-but-more-black-alone.webp"
       ],
       "color": "Black",
       "size": "2XL",
@@ -761,6 +761,7 @@
       "inProductGroupWithID": "8871269892315",
       "name": "A-OK Day 2 Monkey Hoodie (Beige, S)",
       "image": [
+        "https://a-ok.ai/images/products/same-vibes-but-more-beige-alone.webp",
         "https://a-ok.ai/images/products/same-vibes-but-more-0.png"
       ],
       "color": "Beige",
@@ -868,6 +869,7 @@
       "inProductGroupWithID": "8871269892315",
       "name": "A-OK Day 2 Monkey Hoodie (Beige, M)",
       "image": [
+        "https://a-ok.ai/images/products/same-vibes-but-more-beige-alone.webp",
         "https://a-ok.ai/images/products/same-vibes-but-more-0.png"
       ],
       "color": "Beige",
@@ -975,6 +977,7 @@
       "inProductGroupWithID": "8871269892315",
       "name": "A-OK Day 2 Monkey Hoodie (Beige, L)",
       "image": [
+        "https://a-ok.ai/images/products/same-vibes-but-more-beige-alone.webp",
         "https://a-ok.ai/images/products/same-vibes-but-more-0.png"
       ],
       "color": "Beige",
@@ -1082,6 +1085,7 @@
       "inProductGroupWithID": "8871269892315",
       "name": "A-OK Day 2 Monkey Hoodie (Beige, XL)",
       "image": [
+        "https://a-ok.ai/images/products/same-vibes-but-more-beige-alone.webp",
         "https://a-ok.ai/images/products/same-vibes-but-more-0.png"
       ],
       "color": "Beige",
@@ -1189,6 +1193,7 @@
       "inProductGroupWithID": "8871269892315",
       "name": "A-OK Day 2 Monkey Hoodie (Beige, 2XL)",
       "image": [
+        "https://a-ok.ai/images/products/same-vibes-but-more-beige-alone.webp",
         "https://a-ok.ai/images/products/same-vibes-but-more-0.png"
       ],
       "color": "Beige",

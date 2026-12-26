@@ -5,7 +5,7 @@
   "description": "Agents run on virtual machines inside other machines. Our ape at a beige CRT turns around, mouth open, while the ape on its screen does the same, again and again. Printed on a white Bella + Canvas 3001 tee.",
   "url": "https://a-ok.ai/products/a-ok-virtual-machine-tee",
   "image": [
-    "https://a-ok.ai/images/products/a-ok-virtual-machine-tee-white.webp"
+    "https://a-ok.ai/images/products/a-ok-virtual-machine-tee-white-alone.webp"
   ],
   "brand": {
     "@type": "Brand",
@@ -22,7 +22,7 @@
       "inProductGroupWithID": "8940000000039",
       "name": "A-OK Virtual Machine Tee (White, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-virtual-machine-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-virtual-machine-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "S",
@@ -169,7 +169,7 @@
       "inProductGroupWithID": "8940000000039",
       "name": "A-OK Virtual Machine Tee (White, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-virtual-machine-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-virtual-machine-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "M",
@@ -316,7 +316,7 @@
       "inProductGroupWithID": "8940000000039",
       "name": "A-OK Virtual Machine Tee (White, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-virtual-machine-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-virtual-machine-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "L",
@@ -463,7 +463,7 @@
       "inProductGroupWithID": "8940000000039",
       "name": "A-OK Virtual Machine Tee (White, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-virtual-machine-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-virtual-machine-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "XL",
@@ -610,7 +610,7 @@
       "inProductGroupWithID": "8940000000039",
       "name": "A-OK Virtual Machine Tee (White, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-virtual-machine-tee-white.webp"
+        "https://a-ok.ai/images/products/a-ok-virtual-machine-tee-white-alone.webp"
       ],
       "color": "White",
       "size": "2XL",

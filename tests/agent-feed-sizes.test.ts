@@ -79,7 +79,7 @@ test("no agent catalog feed offers XS on the Operator Turnaround hoodie or the V
     }
   }
   for (const handle of SHORT) {
-    const response = await catalogOne(request(`https://a-ok.ai/api/catalog/${handle}`), { params: { handle } });
+    const response = await catalogOne(request(`https://a-ok.ai/api/catalog/${handle}`), { params: Promise.resolve({ handle }) });
     if (OFF_SALE.has(handle)) {
       assert.equal(response.status, 404, `/api/catalog/${handle} answers not found while it is off sale`);
       continue;

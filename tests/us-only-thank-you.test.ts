@@ -7,6 +7,7 @@ import { getProductByHandle } from "@/app/lib/catalog";
 import { orderEmailDeliveryLine, thankYouDeliverySteps } from "@/app/lib/delivery-time";
 import { fetchOrderShipsTo, ORDER_LOOKUP_PATH } from "@/app/lib/order-ships-to";
 import { isUsOnly } from "@/app/lib/us-only";
+import { paidAtStripe, standInPayment } from "./support/good-payment";
 
 /*
  * The shop's own thank-you page and the agent order email name the US delivery time alone for an
@@ -101,7 +102,7 @@ describe("the thank-you page learns where the order could ship", () => {
     const page = read("app/checkout/success/page.tsx");
     assert.ok(page.includes("fetchOrderDelivery(sessionId)"));
     assert.ok(page.includes("...thankYouDeliverySteps(placingDays ?? undefined, shipsTo ?? SHIPPING_COUNTRIES)"));
-    assert.ok(page.includes("nextSteps(shipsTo, placingDays, downloadsOnly).map("));
+    assert.ok(page.includes("nextSteps(shipsTo, placingDays, downloadsOnly, receipt).map("));
   });
 });
 
@@ -124,6 +125,7 @@ describe("the email to an agent buyer names the countries its cart could ship to
 
   beforeEach(() => {
     process.env.STRIPE_SECRET_KEY = "sk_test_us_only_email";
+    standInPayment();
     process.env.STRIPE_WEBHOOK_SECRET = WEBHOOK_SECRET;
     process.env.RESEND_API_KEY = "re_test_us_only_email";
     process.env.ORDER_NOTIFICATION_EMAIL = "owner@example.com";
@@ -171,7 +173,7 @@ describe("the email to an agent buyer names the countries its cart could ship to
       object: "event",
       type: "payment_intent.succeeded",
       created: Math.floor(Date.now() / 1000),
-      data: { object: paymentIntent },
+      data: { object: paidAtStripe(paymentIntent) },
     });
     const signature = Stripe.webhooks.generateTestHeaderString({ payload, secret: WEBHOOK_SECRET });
     const request = new NextRequest("https://a-ok.ai/api/stripe/webhook", {

@@ -9,6 +9,7 @@
       }
     }
   ],
+  "crons": [{ "path": "/api/orders/waiting", "schedule": "0 14 * * *" }],
   "github": {
     "enabled": true,
     "silent": true

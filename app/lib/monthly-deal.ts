@@ -43,7 +43,7 @@ export const MONTHLY_DEAL = {
   // Only photos of a colour the deal sells, all in photoColor. The catalog's Day 2 Monkey hoodie (same art and blank)
   // has one: Black, front. Its other photos, and the deal's own older ones, show Beige (Sand), which the deal doesn't
   // sell. No photo of Navy or Heather Grey exists yet; the page says "Shown in Black" when one of those is picked.
-  images: ["/images/products/same-vibes-but-more-black-front.webp"],
+  images: ["/images/products/same-vibes-but-more-black-alone.webp"],
   photoColor: "Black",
   garment: MONTHLY_DEAL_GARMENT,
   // The sizes its blank is made in (MONTHLY_DEAL_PRINTFUL): S-2XL, as the Gildan 18500 has no XS.
@@ -99,5 +99,5 @@ function listColors(colors: readonly string[]): string {
  * The deal page's search title and description (app/monthly-deals/layout.tsx), built from the deal itself.
  * No price comparison: the page stays out of the sitemap (app/sitemap.ts), and its search text doesn't push a discount.
  */
-export const MONTHLY_DEAL_TITLE = `Monthly deal: ${monthlyDealName()} · A-OK`;
+export const MONTHLY_DEAL_TITLE = `The deal: ${monthlyDealName()} · A-OK`;
 export const MONTHLY_DEAL_DESCRIPTION = `The A-OK ${monthlyDealName()}. In ${listColors(MONTHLY_DEAL.colors)}.`;

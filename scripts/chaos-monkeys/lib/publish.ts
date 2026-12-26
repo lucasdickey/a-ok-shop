@@ -129,6 +129,24 @@ export async function makePhoneCopies(): Promise<string[]> {
     .map((entry) => entry.slice(3));
 }
 
+/** The shop's list of tee files that have a 12 x 16 inch copy (app/lib/tee-print.ts). */
+const TEE_FILES_PATH = "app/data/tee-files.json";
+
+/** Adds print files to that list in the publish clone. Returns the list's path, for the commit. */
+export function listTeeFiles(files: string[]): string {
+  const list = path.join(SITE_DIR, TEE_FILES_PATH);
+  const all = new Set([...(JSON.parse(fs.readFileSync(list, "utf8")) as string[]), ...files]);
+  fs.writeFileSync(list, `${JSON.stringify([...all].sort(), null, 2)}\n`);
+  return TEE_FILES_PATH;
+}
+
+/** Cuts the 12 x 16 inch copies Printful prints from (scripts/trim-tee-files.ts) for these tee files in the archive. */
+export async function makeTeeCopies(archive: string, files: string[]): Promise<void> {
+  await ensureDependencies();
+  log("cutting the tee files to Printful's print area…");
+  await runOrThrow("npm", ["run", "--silent", "tee-files", "--", ...files], { cwd: SITE_DIR, env: { ...process.env, PRINT_FILES_DIR: archive }, timeoutMs: 15 * 60_000 });
+}
+
 /** Lint and build, as the repository requires before every commit. Build logs go to logs/. */
 export async function verifySite(): Promise<void> {
   await ensureDependencies();

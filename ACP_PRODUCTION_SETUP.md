@@ -30,7 +30,7 @@ The ACP implementation uses Stripe webhooks to track payment lifecycle events.
 2. Enable **Stripe Tax**
 3. Configure your tax settings for US, CA, and other relevant regions
 
-Note: The ACP checkout endpoint has `automatic_tax: { enabled: true }` configured in `app/api/acp/checkout/route.ts:179`
+Note: Automatic tax is off unless `STRIPE_AUTOMATIC_TAX_ENABLED` is `true` (`app/lib/store-checkout.ts`).
 
 ---
 

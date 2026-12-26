@@ -11,18 +11,17 @@ import { freeShippingPickState, type SuggestionState } from '@/app/lib/cart-sugg
 import { formatCents, freeShippingProgress, showsFreeShippingPick, toCents } from '@/app/lib/free-shipping';
 import type { FreeShippingPick as Pick } from '@/app/lib/free-shipping-pick';
 import {
-  cartSizePreferences,
   describeReason,
   pickCartLine,
   pickColor,
   pickImage,
+  pickIsUsOnly,
   pickPageHref,
-  presetPickSize,
 } from '@/app/lib/goes-with-card';
 import { cartLineHandle } from '@/app/lib/monthly-deal';
 import { addingToSets, setOfferLine } from '@/app/lib/sets';
 import { sizesInColor } from '@/app/lib/sizes';
-import { isUsOnly, usOnlyPlace } from '@/app/lib/us-only';
+import { usOnlyPlace } from '@/app/lib/us-only';
 
 // One request per cart, country and subtotal per visit. A failed request is forgotten, so the next open tries again.
 const loaded = new Map<string, Promise<Pick | null>>();
@@ -119,7 +118,10 @@ export default function FreeShippingPick({
     track('free_shipping_pick_shown', { subtotal, pick: pick.handle, closes: pick.closesGap });
   }, [shown, pick, isOpen, subtotalCents, subtotal]);
 
-  const [chosenSize, setChosenSize] = useState('');
+  // The size picked for the pick in view, or that one is needed: another pick starts empty again. Nothing is
+  // chosen for the shopper, as on the product page: clothes can't be exchanged.
+  const [choice, setChoice] = useState({ handle: '', size: '', needed: false });
+  const sizeRef = useRef<HTMLSelectElement>(null);
   if (!shown || !pick) return null;
 
   const color = pickColor(pick, cart.map((item) => item.color));
@@ -127,12 +129,12 @@ export default function FreeShippingPick({
   const needsSize = pick.sizes.length > 0;
   // Only the sizes on sale in this colour (pick.sizes is already the product's sizesOnSale).
   const sizes = sizesInColor(pick.sizes, pick.variants ?? [], color);
-  const size = (chosenSize && sizes.includes(chosenSize) ? chosenSize : '') || presetPickSize(sizes, cartSizePreferences(cart));
+  const size = choice.handle === pick.handle && sizes.includes(choice.size) ? choice.size : '';
+  const sizeNeeded = choice.handle === pick.handle && choice.needed && !size;
   const matchesColor = (variant: { color?: string }) => !color || !variant.color || variant.color === color;
   const variant =
-    (size && pick.variants?.find((v) => matchesColor(v) && v.size === size)) ||
-    (!needsSize ? pick.variants?.find(matchesColor) : undefined);
-  const canAdd = Boolean(variant);
+    (size && pick.variants?.find((v) => matchesColor(v) && v.size === size)) || pick.variants?.find(matchesColor);
+  const canAdd = Boolean(variant && (!needsSize || sizes.length > 0));
 
   const price = formatCents(pick.priceCents);
   // A tee that makes a set with a tee or the cap in the cart says so, as the cap's line does (app/lib/sets.ts).
@@ -153,7 +155,12 @@ export default function FreeShippingPick({
   const left = freeShippingProgress(subtotalCents + pick.priceCents - addedSavingCents).remainingCents;
 
   const add = () => {
-    if (!variant) return;
+    if (!variant || !canAdd) return;
+    if (needsSize && !size) {
+      setChoice({ handle: pick.handle, size: '', needed: true });
+      sizeRef.current?.focus();
+      return;
+    }
     const lineSize = needsSize ? size : undefined;
     track('free_shipping_pick_added', {
       subtotal,
@@ -163,6 +170,7 @@ export default function FreeShippingPick({
       ...(color ? { color } : {}),
     });
     addToCart(pickCartLine(pick, variant.id, { size: lineSize, color, imageUrl: image?.url }));
+    setChoice({ handle: '', size: '', needed: false });
   };
 
   return (
@@ -189,9 +197,14 @@ export default function FreeShippingPick({
             <label className="font-mono text-[11px] uppercase">
               <span className="sr-only">Size for the {pick.title}</span>
               <select
+                ref={sizeRef}
                 value={size}
-                onChange={(e) => setChosenSize(e.target.value)}
-                className="min-h-[40px] border-2 border-dark bg-club-slip px-1 text-xs"
+                onChange={(e) => setChoice({ handle: pick.handle, size: e.target.value, needed: false })}
+                aria-invalid={sizeNeeded || undefined}
+                aria-describedby="free-shipping-pick-size-needed"
+                className={`min-h-[40px] border-2 bg-club-slip px-1 text-base ${
+                  sizeNeeded ? 'border-primary ring-2 ring-primary' : 'border-dark'
+                }`}
               >
                 <option value="" disabled>
                   Size
@@ -215,8 +228,15 @@ export default function FreeShippingPick({
             Add
           </button>
         </div>
-        {/* A pick that would narrow where the cart ships says so before it is added (app/lib/us-only.ts). */}
-        {isUsOnly(pick.handle, color) && <p className="mt-1 text-[11px] text-dark-light">Ships to {usOnlyPlace()}.</p>}
+        {/* The product page's words. Always here, so a screen reader hears it change. */}
+        <p id="free-shipping-pick-size-needed" role="alert" className="text-xs font-semibold text-primary">
+          {sizeNeeded && <span className="mt-1 block">Pick a size first.</span>}
+        </p>
+        {/* A pick that would narrow where the cart ships says so before it is added, as soon as its size does
+            (app/lib/us-only.ts). The box is always here, so a screen reader hears it. */}
+        <p role="status" className="text-[11px] text-dark-light">
+          {pickIsUsOnly(pick, color, size, country) && <span className="mt-1 block">Ships to {usOnlyPlace()}.</span>}
+        </p>
       </div>
     </div>
   );

@@ -360,6 +360,8 @@ test("with GitHub refusing the key, the owner's email says the buyer's download 
 });
 
 test("the 'now with Printful' retry email says about the download and the key what the first email says", (t) => {
+  // The retry email reads the clock itself, so the clock stands still: the key's "in 2 days" can't turn into "in 1 day" between the emails.
+  t.mock.timers.enable({ apis: ["Date"], now: NOW });
   process.env.PRINT_FILES_GITHUB_TOKEN = SECRET;
   t.after(() => delete process.env.PRINT_FILES_GITHUB_TOKEN);
   const tee = teeLine();
@@ -367,7 +369,8 @@ test("the 'now with Printful' retry email says about the download and the key wh
     sessionId: ORDER,
     paymentIntentId: "pi_retry",
     source: "a-ok-shop-catalog",
-    createdAt: NOW,
+    // Paid a day before the email, so an email that counts from the order's date instead of today's fails here.
+    createdAt: new Date(NOW.getTime() - 24 * 60 * 60 * 1000),
     customerName: "Ada Buyer",
     customerEmail: "ada@example.com",
     customerPhone: "",

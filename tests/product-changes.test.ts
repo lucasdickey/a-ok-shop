@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import sitemap, { PRODUCT_SEARCH_DATA_CHANGED, productLastModified } from "@/app/sitemap";
-import { getAllProducts } from "@/app/lib/catalog";
+import { getAllProducts, heldBackPhotos } from "@/app/lib/catalog";
 import {
+  PHOTOS_HELD_BACK_DAY,
   PRODUCT_CHANGES,
   catalogRecords,
   currentCatalogRecords,
@@ -42,7 +43,7 @@ test("each product's stored day was moved when its record last changed", () => {
 test("the sitemap gives each product the newer of its own day and the day all product pages' search data changed", () => {
   const dates = Object.fromEntries(sitemap().map((entry) => [entry.url, entry.lastModified]));
   for (const { handle } of listed) {
-    const own = PRODUCT_CHANGES[handle].day;
+    const own = productChangedDay(handle)!;
     assert.equal(dates[productUrl(handle)], own > PRODUCT_SEARCH_DATA_CHANGED ? own : PRODUCT_SEARCH_DATA_CHANGED, handle);
   }
   // Two reads agree: nothing in it is read from the clock.
@@ -50,12 +51,23 @@ test("the sitemap gives each product the newer of its own day and the day all pr
 });
 
 test("a product's stored day wins over the catalog's own dates, which never move", () => {
-  const [{ handle }] = listed;
+  const heldBack = new Set(heldBackPhotos().map((photo) => photo.handle));
+  const { handle } = listed.find((product) => !heldBack.has(product.handle))!;
   assert.equal(productChangedDay(handle), PRODUCT_CHANGES[handle].day);
   // The catalog's updatedAt is passed over when a day is stored...
   assert.equal(productLastModified({ handle, updatedAt: "2099-01-01T00:00:00Z" }), productLastModified({ handle }));
   // ...and counts only for a product with none.
   assert.equal(productLastModified({ handle: "no-such-product", updatedAt: "2099-01-01T00:00:00Z" }), "2099-01-01T00:00:00Z");
+});
+
+test("a product whose pictures are held back is dated that day at the earliest, as its page changed and its record didn't", () => {
+  const handles = new Set(heldBackPhotos().map((photo) => photo.handle));
+  assert.ok(handles.size > 0);
+  for (const { handle } of listed) {
+    const { day } = PRODUCT_CHANGES[handle];
+    assert.equal(productChangedDay(handle), handles.has(handle) && day < PHOTOS_HELD_BACK_DAY ? PHOTOS_HELD_BACK_DAY : day, handle);
+  }
+  assert.equal(productChangedDay("no-such-product"), undefined);
 });
 
 test("a record's fingerprint follows what its page shows, not how the file is laid out", () => {

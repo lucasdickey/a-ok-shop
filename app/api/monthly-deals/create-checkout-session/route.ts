@@ -1,17 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripeClient } from "@/app/lib/stripe-client";
 import { cartOfferTag } from "@/app/lib/cap-offer";
+import { cartReturnUrl } from "@/app/lib/cart-open";
 import { findCatalogVariant } from "@/app/lib/catalog";
 import { buildCheckoutLabels, parseAnalyticsId, visitorCountry } from "@/app/lib/checkout-labels";
 import { createStoreCheckoutSession, parseCartItems } from "@/app/lib/store-checkout";
 import { MONTHLY_DEAL } from "@/app/lib/monthly-deal";
 import { priceMonthlyDealLines } from "@/app/lib/monthly-deal-checkout";
 import { parseSourceTag } from "@/app/lib/source-tag";
+import { refuseExtraCheckout } from "@/app/lib/checkout-limit";
+import { priceChange } from "@/app/lib/cart-prices-server";
 
 /*
- * Checkout from the monthly deals page. Prices come from the server, never from the
- * browser: the deal hoodie is priced from app/lib/monthly-deal.ts, and anything else in
- * the cart is priced from the catalog, the same way the main store checkout does it.
+ * Checkout for a cart that holds the monthly deal, from any page (app/components/cart/CartDrawer.tsx).
+ * Prices come from the server, never from the browser: the deal hoodie is priced from
+ * app/lib/monthly-deal.ts, and anything else in the cart is priced from the catalog, the same way
+ * the main store checkout does it. return_path is the page the shopper pressed Checkout on: Stripe's
+ * Back arrow returns there, cart open.
  */
 
 function getBaseUrl(request: NextRequest): string {
@@ -40,8 +45,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Only ids, sizes, colors and quantities are read from the browser. Any title,
-    // price or subtotal it sends is ignored.
+    // Only ids, sizes, colors and quantities are read from the browser. Any title or subtotal
+    // it sends is ignored, and its prices are only compared with today's (priceChange).
     const body = await request.json().catch(() => null);
     const items = parseCartItems(body?.items);
     if (!items) {
@@ -58,12 +63,19 @@ export async function POST(request: NextRequest) {
     }
     const { catalogItems, dealLines } = deal;
 
+    // The shopper pays the price their cart showed, or sees the new one first.
+    const change = priceChange(body?.items);
+    if (change) return NextResponse.json(change, { status: 409 });
+
+    const tooMany = await refuseExtraCheckout(request);
+    if (tooMany) return tooMany;
+
     const baseUrl = getBaseUrl(request);
     const analyticsId = parseAnalyticsId(body?.analytics_id);
     const result = await createStoreCheckoutSession(stripe, catalogItems, {
       baseUrl,
       successUrl: `${baseUrl}/monthly-deals/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancelUrl: `${baseUrl}/monthly-deals`,
+      cancelUrl: cartReturnUrl(baseUrl, body?.return_path) ?? `${baseUrl}/monthly-deals`,
       metadata: { source: "monthly-deals", month: MONTHLY_DEAL.month },
       labels: buildCheckoutLabels({
         channel: "monthly_deal",

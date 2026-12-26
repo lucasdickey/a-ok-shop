@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import sharp from "sharp";
 import { getAllProducts } from "@/app/lib/catalog";
 import {
@@ -16,7 +18,7 @@ import { SITE_URL } from "@/app/lib/site";
 import { sizesOnSale } from "@/app/lib/sizes";
 import { quoteStoreCheckout } from "@/app/lib/store-checkout";
 import { GET as chatGptFeed } from "@/app/api/feed/chatgpt.jsonl/route";
-import { checkFeedPhotos, copyPath, jpegCopy } from "../scripts/make-feed-photos";
+import { checkFeedPhotos, copyPath, FEED_PHOTO_DIR, jpegCopy, KEPT_COPIES, makeFeedPhotos } from "../scripts/make-feed-photos";
 
 /*
  * The ChatGPT feed must meet OpenAI's product feed format
@@ -275,6 +277,30 @@ test("each WebP photo is shown as its own JPEG copy, at the size Google's feed g
 
 test("the JPEG copies are current: none missing, made from an older photo, or left over (else run npm run feed-photos)", () => {
   assert.deepEqual(checkFeedPhotos("."), []);
+});
+
+test("the old copies kept on purpose are all there and out of the feed, and any other left-over is still refused and dropped", async () => {
+  assert.equal(KEPT_COPIES.size, 24);
+  const listed = new Set(Object.keys(JSON.parse(fs.readFileSync("app/data/feed-photos.json", "utf8"))).map(copyPath));
+  for (const copy of Array.from(KEPT_COPIES)) {
+    assert.ok(fs.existsSync(copy), `${copy} is kept`);
+    assert.ok(!listed.has(copy), `${copy} is a current feed photo's copy, so it needs no place in KEPT_COPIES`);
+  }
+
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "feed-photos-"));
+  try {
+    const kept = Array.from(KEPT_COPIES)[0];
+    const leftOver = `${FEED_PHOTO_DIR}/not-in-the-feed.jpg`;
+    fs.mkdirSync(path.join(root, FEED_PHOTO_DIR), { recursive: true });
+    fs.mkdirSync(path.join(root, "app/data"), { recursive: true });
+    for (const copy of [kept, leftOver]) fs.writeFileSync(path.join(root, copy), "a copy");
+    assert.deepEqual(checkFeedPhotos(root, []), [`${leftOver}: a copy no listed photo has`]);
+    assert.deepEqual((await makeFeedPhotos(root, [])).removed, [leftOver]);
+    assert.ok(fs.existsSync(path.join(root, kept)));
+    assert.deepEqual(checkFeedPhotos(root, []), []);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("a JPEG copy shows a see-through background as white", async () => {

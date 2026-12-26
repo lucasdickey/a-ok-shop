@@ -5,9 +5,9 @@
   "description": "You prompt. It answers. You double-check. It hallucinates. Welcome to the Hallucination Club: where apes wear headphones, models drift off-script, and the only thing more unpredictable than token generation is your own confidence score. This tee features a stunned A-OK ape mid-inference—frozen in the precise moment it realizes: “Oh no. That wasn’t in the training data.” Draped in a hoodie, lips parted in latent surprise, the A-OK ape captures the universal expression of every developer, researcher, and chatbot user who’s ever watched a model spin a confident fiction with perfect syntax and zero factual grounding—with near infinite \"citations\". Perfect for: Prompt engineers in denial, Founders who pushed to prod too early, Agents caught in the act, Humans caught believing them. Error-prone. Token-hungry. Unreasonably confident. Certified A-OK.",
   "url": "https://a-ok.ai/products/hallucination-club-inference-error-edition",
   "image": [
-    "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-0.png",
-    "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-1.png",
-    "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-white-front.webp",
+    "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-green-alone.webp",
+    "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-red-alone.webp",
+    "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-white-alone.webp",
     "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-3.png"
   ],
   "brand": {
@@ -26,7 +26,7 @@
       "inProductGroupWithID": "8920351637723",
       "name": "Hallucination Club v0.0 — Inference Error Edition (Green, XS)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-0.png"
+        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-green-alone.webp"
       ],
       "color": "Green",
       "size": "XS",
@@ -173,7 +173,7 @@
       "inProductGroupWithID": "8920351637723",
       "name": "Hallucination Club v0.0 — Inference Error Edition (Green, S)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-0.png"
+        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-green-alone.webp"
       ],
       "color": "Green",
       "size": "S",
@@ -320,7 +320,7 @@
       "inProductGroupWithID": "8920351637723",
       "name": "Hallucination Club v0.0 — Inference Error Edition (Green, M)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-0.png"
+        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-green-alone.webp"
       ],
       "color": "Green",
       "size": "M",
@@ -467,7 +467,7 @@
       "inProductGroupWithID": "8920351637723",
       "name": "Hallucination Club v0.0 — Inference Error Edition (Green, L)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-0.png"
+        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-green-alone.webp"
       ],
       "color": "Green",
       "size": "L",
@@ -614,7 +614,7 @@
       "inProductGroupWithID": "8920351637723",
       "name": "Hallucination Club v0.0 — Inference Error Edition (Green, XL)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-0.png"
+        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-green-alone.webp"
       ],
       "color": "Green",
       "size": "XL",
@@ -761,7 +761,7 @@
       "inProductGroupWithID": "8920351637723",
       "name": "Hallucination Club v0.0 — Inference Error Edition (Green, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-0.png"
+        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-green-alone.webp"
       ],
       "color": "Green",
       "size": "2XL",
@@ -908,7 +908,7 @@
       "inProductGroupWithID": "8920351637723",
       "name": "Hallucination Club v0.0 — Inference Error Edition (Red, XS)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-1.png"
+        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-red-alone.webp"
       ],
       "color": "Red",
       "size": "XS",
@@ -1055,7 +1055,7 @@
       "inProductGroupWithID": "8920351637723",
       "name": "Hallucination Club v0.0 — Inference Error Edition (Red, S)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-1.png"
+        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-red-alone.webp"
       ],
       "color": "Red",
       "size": "S",
@@ -1202,7 +1202,7 @@
       "inProductGroupWithID": "8920351637723",
       "name": "Hallucination Club v0.0 — Inference Error Edition (Red, M)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-1.png"
+        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-red-alone.webp"
       ],
       "color": "Red",
       "size": "M",
@@ -1349,7 +1349,7 @@
       "inProductGroupWithID": "8920351637723",
       "name": "Hallucination Club v0.0 — Inference Error Edition (Red, L)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-1.png"
+        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-red-alone.webp"
       ],
       "color": "Red",
       "size": "L",
@@ -1496,7 +1496,7 @@
       "inProductGroupWithID": "8920351637723",
       "name": "Hallucination Club v0.0 — Inference Error Edition (Red, XL)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-1.png"
+        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-red-alone.webp"
       ],
       "color": "Red",
       "size": "XL",
@@ -1643,7 +1643,7 @@
       "inProductGroupWithID": "8920351637723",
       "name": "Hallucination Club v0.0 — Inference Error Edition (Red, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-1.png"
+        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-red-alone.webp"
       ],
       "color": "Red",
       "size": "2XL",
@@ -1790,7 +1790,7 @@
       "inProductGroupWithID": "8920351637723",
       "name": "Hallucination Club v0.0 — Inference Error Edition (White, S)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-white-front.webp"
+        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-white-alone.webp"
       ],
       "color": "White",
       "size": "S",
@@ -1937,7 +1937,7 @@
       "inProductGroupWithID": "8920351637723",
       "name": "Hallucination Club v0.0 — Inference Error Edition (White, M)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-white-front.webp"
+        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-white-alone.webp"
       ],
       "color": "White",
       "size": "M",
@@ -2084,7 +2084,7 @@
       "inProductGroupWithID": "8920351637723",
       "name": "Hallucination Club v0.0 — Inference Error Edition (White, L)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-white-front.webp"
+        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-white-alone.webp"
       ],
       "color": "White",
       "size": "L",
@@ -2231,7 +2231,7 @@
       "inProductGroupWithID": "8920351637723",
       "name": "Hallucination Club v0.0 — Inference Error Edition (White, XL)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-white-front.webp"
+        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-white-alone.webp"
       ],
       "color": "White",
       "size": "XL",
@@ -2378,7 +2378,7 @@
       "inProductGroupWithID": "8920351637723",
       "name": "Hallucination Club v0.0 — Inference Error Edition (White, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-white-front.webp"
+        "https://a-ok.ai/images/products/hallucination-club-inference-error-edition-white-alone.webp"
       ],
       "color": "White",
       "size": "2XL",
