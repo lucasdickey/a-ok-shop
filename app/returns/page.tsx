@@ -15,7 +15,7 @@ export default function ReturnPolicy() {
 
       <div className="prose prose-lg max-w-none">
         <p className="text-gray-600 mb-6">
-          <strong>Effective Date:</strong> December 10, 2026
+          <strong>Effective Date:</strong> December 22, 2026
         </p>
 
         <p className="mb-6">
@@ -42,8 +42,8 @@ export default function ReturnPolicy() {
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">Cancellations</h2>
           <p className="mb-4">
-            Once your order is placed, production begins immediately. We <strong>cannot cancel or
-            modify orders</strong> after they are submitted.
+            Each piece is made for you, so we <strong>don&apos;t change or cancel an order</strong> once
+            it&apos;s paid.
           </p>
           <p className="mb-4">
             Please double-check your size, color, and shipping address before completing your purchase.
@@ -57,7 +57,7 @@ export default function ReturnPolicy() {
           </p>
           <ul className="list-disc pl-6 mb-4 space-y-2">
             <li>Email a photo of the item to returns@a-ok.ai</li>
-            <li>Include your order number in the subject line</li>
+            <li>Write from the email address you ordered with: no order number needed</li>
             <li>Keep the item: there is nothing to send back</li>
           </ul>
         </section>
@@ -70,7 +70,10 @@ export default function ReturnPolicy() {
           <ul className="list-disc pl-6 mb-4 space-y-2">
             <li>The same policy applies: no returns or exchanges</li>
             <li>A damaged, misprinted or wrong item is refunded the same way, on a photo of it</li>
-            <li>Reference your order number in all communications</li>
+            <li>
+              Write from the email address on the order: no order number needed. If the order has no email
+              address, send its order number instead
+            </li>
             <li>Email the photo to returns@a-ok.ai</li>
           </ul>
         </section>
@@ -107,7 +110,7 @@ export default function ReturnPolicy() {
 
         <div className="mt-12 border-t-2 border-dashed border-dark pt-8">
           <p className="text-sm text-gray-500">
-            This return policy was last updated on December 10, 2026.
+            This return policy was last updated on December 22, 2026.
           </p>
           <p className="text-sm text-gray-500 mt-2">
             We reserve the right to refuse a refund request that doesn&apos;t meet this policy.

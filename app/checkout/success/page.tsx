@@ -240,7 +240,7 @@ function CheckoutSuccessContent() {
             ))}
           </ul>
           {!downloadsOnly && (
-            <p className="mt-4 text-sm">Each piece is made for you, so we can&apos;t change or cancel an order once it&apos;s paid.</p>
+            <p className="mt-4 text-sm">Each piece is made for you, so we don&apos;t change or cancel an order once it&apos;s paid.</p>
           )}
           <p className="mt-3 text-sm">
             Questions? Email{" "}
