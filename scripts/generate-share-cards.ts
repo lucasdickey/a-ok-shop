@@ -34,7 +34,7 @@ import {
   type ShareCardRecord,
 } from "@/app/lib/share";
 
-import { PAGE_CARDS, pageCardRecord, type PageCardRecord } from "@/scripts/share-page-cards";
+import { PAGE_CARDS, pageCardRecord, type PageCardRecord, type PhotoCrop } from "@/scripts/share-page-cards";
 import { readPublicPhoto, sharePhotoHash } from "@/scripts/share-photo-hash";
 
 const root = path.resolve(fileURLToPath(import.meta.url), "../..");
@@ -70,9 +70,19 @@ async function photoBytes(url: string): Promise<Buffer> {
   return url.startsWith("/") ? readPublicPhoto(url) : Buffer.from(await (await fetch(url)).arrayBuffer());
 }
 
-/** A photo as a PNG data address, at a width the card can use; the card renderer can't read WebP. */
-async function pngData(source: Buffer): Promise<string> {
-  const png = await sharp(source).resize({ width: 640 }).png().toBuffer();
+/** A photo, or a part of it, as a PNG data address, at a width the card can use; the card renderer can't read WebP. */
+async function pngData(source: Buffer, crop?: PhotoCrop): Promise<string> {
+  const photo = sharp(source);
+  if (crop) {
+    const { width, height } = await photo.metadata();
+    photo.extract({
+      left: Math.round(crop.left * width),
+      top: Math.round(crop.top * height),
+      width: Math.round(crop.width * width),
+      height: Math.round(crop.height * height),
+    });
+  }
+  const png = await photo.resize({ width: 640 }).png().toBuffer();
   return `data:image/png;base64,${png.toString("base64")}`;
 }
 
@@ -205,7 +215,7 @@ async function main() {
   for (const page of pages) {
     // The record keeps the words drawn and a fingerprint of the very photo bytes drawn.
     const source = await photoBytes(page.photo);
-    await draw({ ...page, photo: await pngData(source) }, page.file);
+    await draw({ ...page, photo: await pngData(source, page.crop) }, page.file);
     pageRecords[page.id] = pageCardRecord(page, sharePhotoHash(source));
     console.log(`${page.file}  the ${page.id} page`);
   }
