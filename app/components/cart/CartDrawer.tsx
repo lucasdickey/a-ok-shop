@@ -18,6 +18,7 @@ import FreeShippingPick from './FreeShippingPick';
 import { cartOfferField } from '@/app/lib/cap-offer';
 import { checkoutProblem } from '@/app/lib/checkout-message';
 import { CART_TAB_STOPS, cartTabTarget } from '@/app/lib/cart-focus';
+import { isStrayPress } from '@/app/lib/cart-open';
 import { cartSuggestion, type SuggestionState } from '@/app/lib/cart-suggestion';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { expressGoneNote } from '@/app/lib/express-gone';
@@ -40,9 +41,16 @@ import { cartTotal, expressCartShippingLine, formatCents, toCents } from '@/app/
 const EUROPE_OPEN = openEuropeCountries();
 
 export default function CartDrawer() {
-  const { cart, isOpen, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded, noteCheckout, takeLinesNow } =
+  const { cart, isOpen, openedByAdd, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded, noteCheckout, takeLinesNow } =
     useCart();
   const drawerRef = useRef<HTMLDivElement>(null);
+  // The drawer and the dark area beside it.
+  const layerRef = useRef<HTMLDivElement>(null);
+  // When an add opened the cart, for isStrayPress; null while the shopper opened it, or it is shut.
+  const openedAt = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    openedAt.current = isOpen && openedByAdd ? performance.now() : null;
+  }, [isOpen, openedByAdd]);
   
   // A cart holding the hoodie deal goes to the deal's own checkout, from any page: the store's doesn't sell the deal,
   // while the deal's prices every other line as the store's does (app/api/monthly-deals/create-checkout-session).
@@ -65,6 +73,8 @@ export default function CartDrawer() {
   // True from the Checkout press until Stripe's page opens, so a second press
   // doesn't open a second checkout.
   const [checkingOut, setCheckingOut] = useState(false);
+  // Why the last Checkout press failed, in words for the shopper, and the order it was about (`contents`).
+  const [refused, setRefused] = useState<{ reason: string; contents: string } | null>(null);
   // Stripe's page that the browser was sent to, for which order and when; null while the shop's server is still asked.
   const sentTo = useRef<{ url: string; order: string; at: number } | null>(null);
 
@@ -106,6 +116,18 @@ export default function CartDrawer() {
         : undefined
   );
   const total = formatCents(totals.totalCents);
+  // What the shopper can change about the order. Prices are left out: a refused checkout may bring in today's
+  // (takeLinesNow), and its reason has to stay then.
+  const contents = JSON.stringify([cart.map(({ id, size, quantity }) => [id, size, quantity]), destination, express]);
+  const problem = refused?.contents === contents ? refused.reason : '';
+  // Forgotten, not just hidden, once the order changes or the cart is shut: an old reason mustn't come back over a
+  // Checkout that works. One that comes while the cart is shut stays for the next opening.
+  useEffect(() => {
+    if (refused && refused.contents !== contents) setRefused(null);
+  }, [refused, contents]);
+  useEffect(() => {
+    if (!isOpen) setRefused(null);
+  }, [isOpen]);
   // The cart shows one suggestion at a time (app/lib/cart-suggestion.ts): the cap's line or the free-shipping
   // pick where one fits, else one "goes with" pick. Both lines report here; neither shows with a European destination.
   const [capOfferState, setCapOfferState] = useState<SuggestionState>('pending');
@@ -152,6 +174,8 @@ export default function CartDrawer() {
       const target = event.target as HTMLElement;
       // The header's cart button toggles the drawer itself.
       if (target.closest('[data-cart-toggle]')) return;
+      // The second tap of a double tap on Add to Cart lands beside the drawer while it slides in.
+      if (layerRef.current?.contains(target) && isStrayPress(event, openedAt.current)) return;
       if (drawerRef.current && !drawerRef.current.contains(target)) {
         closeCart();
       }
@@ -243,6 +267,7 @@ export default function CartDrawer() {
   const handleCheckout = async () => {
     if (cart.length === 0 || checkingOut) return;
     setCheckingOut(true);
+    setRefused(null);
 
     const flow = isMonthlyDeals ? 'monthly_deals' : 'catalog';
     track('checkout_started', {
@@ -310,6 +335,8 @@ export default function CartDrawer() {
       const reason = error instanceof Error ? error.message : '';
       track('checkout_failed', { reason: reason || 'unknown', flow });
       setCheckingOut(false);
+      // In the cart as well as in a message box: some apps' own browsers hide those without a word.
+      setRefused({ reason: checkoutProblem(error), contents });
       alert(checkoutProblem(error));
     }
   };
@@ -342,6 +369,13 @@ export default function CartDrawer() {
       </div>
     )}
     <div
+      ref={layerRef}
+      // Before anything in the cart hears it: Checkout, Express, Remove and the rest.
+      onClickCapture={(event) => {
+        if (!isStrayPress(event, openedAt.current)) return;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
       style={{ top }}
       className={`fixed inset-x-0 bottom-0 z-[35] motion-reduce:[transition:none] ${
         isOpen ? 'visible [transition:visibility_0s]' : 'pointer-events-none invisible [transition:visibility_0s_linear_300ms]'
@@ -380,6 +414,15 @@ export default function CartDrawer() {
           </div>
         </div>
 
+        {/* Said by a screen reader after +, − and Remove, or when a price changes. It stays here while its words
+            change, also when the cart empties: a line that comes with its words already in it isn't always read. */}
+        <p role="status" className="sr-only">
+          {itemCount === 0
+            ? 'Your cart is empty.'
+            : `${itemCount} item${itemCount === 1 ? '' : 's'} in your cart. ${
+                destination ? `Subtotal ${formatCents(totals.subtotalCents)}` : `Total ${total}`
+              }.`}
+        </p>
         {cart.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center pb-5 text-center">
             <svg
@@ -464,7 +507,7 @@ export default function CartDrawer() {
                         <button
                           onClick={() => updateQuantity(item.id, item.quantity - 1)}
                           className="min-h-[40px] min-w-[40px] text-xs hover:bg-club-yellow"
-                          aria-label="Decrease quantity"
+                          aria-label={`Decrease quantity, ${item.title}`}
                         >
                           -
                         </button>
@@ -473,13 +516,14 @@ export default function CartDrawer() {
                           onClick={() => updateQuantity(item.id, item.quantity + 1)}
                           disabled={item.quantity >= MAX_QUANTITY_PER_ITEM}
                           className="min-h-[40px] min-w-[40px] text-xs hover:bg-club-yellow disabled:cursor-not-allowed disabled:opacity-40"
-                          aria-label="Increase quantity"
+                          aria-label={`Increase quantity, ${item.title}`}
                         >
                           +
                         </button>
                       </div>
                       <button
                         onClick={() => removeFromCart(item.id)}
+                        aria-label={`Remove ${item.title}`}
                         className="min-h-[44px] px-1 font-mono text-[11px] uppercase text-primary underline underline-offset-4 hover:text-primary-dark"
                       >
                         Remove
@@ -637,6 +681,10 @@ export default function CartDrawer() {
                     {returns.short}
                   </p>
                 )}
+                {/* Always here, so a screen reader hears the reason arrive. */}
+                <p role="alert" className="text-sm font-semibold text-primary">
+                  {problem && <span className="mb-2 block shallow:mb-1">{problem}</span>}
+                </p>
                 {/* aria-disabled rather than disabled, so focus stays on the button while it works. */}
                 <button
                   onClick={handleCheckout}
