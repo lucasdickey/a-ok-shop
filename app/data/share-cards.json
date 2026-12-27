@@ -744,8 +744,8 @@
   "pages": {
     "agent-shirts": {
       "file": "/images/share/agent-shirts.jpg",
-      "photo": "/images/products/a-ok-long-running-tee-black-alone.webp",
-      "photoHash": "41738ee46022da1a",
+      "photo": "/images/products/a-ok-escape-key-hoodie-black-alone.webp",
+      "photoHash": "27a8192b25e96655",
       "kind": "AI agent shirts",
       "name": "AI agent shirts",
       "line": "For people who build agents.",
@@ -755,7 +755,13 @@
       ],
       "slipBottom": "Each joke explained",
       "big": "A–OK",
-      "fit": "contain"
+      "fit": "cover",
+      "crop": {
+        "left": 0.15,
+        "top": 0.11,
+        "width": 0.7,
+        "height": 0.65
+      }
     },
     "agents": {
       "file": "/images/share/agents.jpg",
