@@ -120,6 +120,14 @@ through MPP), `app/api/stripe/webhook/route.ts`:
    Printful as drafts until `PRINTFUL_AUTO_CONFIRM=true`. An order that can't be mapped (an item
    with no Printful design, the monthly deal, an all-over print without a saved template) isn't
    sent at all.
+   With that setting on, the shop looks at each draft itself before it confirms it (`app/lib/draft-check.ts`).
+   It confirms only when the items, colors, sizes, print files, address and shipping are what was paid for,
+   Printful's total is no more than the buyer paid before sales tax, and Stripe, asked once more, shows no refund
+   or dispute. If Printful is still processing a file, the daily run below looks again. Anything else wrong or
+   missing stays a draft, and an email says why. After that the shop never confirms it: it is the owner's.
+   Embroidered caps, designs saved in Printful, and garments the shop has no print area on record for
+   (`PRINT_AREAS`) always wait for the owner. So do drafts from before the setting was on. (Turning it off for a
+   while and on again can hand back a draft made in between, if the shop had already begun that order.) The shop can't judge how a print looks.
 5. **Emails the owner once** through Resend with what happened: a Printful draft to confirm, an
    order already confirmed, or "place it by hand" with the reason, plus the address and items.
 
@@ -140,8 +148,8 @@ after that changes nothing at Printful: cancel the order there too.
 | Setting | What it does |
 |---|---|
 | `PRINTFUL_API_TOKEN` | Printful private token for the store that takes API orders (Orders and File library access). Without it, nothing is sent to Printful and every order is placed by hand, as before. |
-| `PRINT_FILES_GITHUB_TOKEN` | GitHub fine-grained token with read-only Contents access to `lucasdickey/a-ok-print-files` only. Lets Printful fetch print files through the shop's signed link. Each build asks GitHub whether it works; delivery times drop the 1-2 days to place an order only if it does, so redeploy after changing the token or its access. |
-| `PRINTFUL_AUTO_CONFIRM` | `true` to confirm orders at once (Printful charges and makes them). Anything else: drafts you confirm in Printful. |
+| `PRINT_FILES_GITHUB_TOKEN` | GitHub fine-grained token with read-only Contents access to `lucasdickey/a-ok-print-files` only. Lets Printful fetch print files through the shop's signed link. Each build asks GitHub whether it works; delivery times allow 1 day instead of 1-2 to place an order only if it does, so redeploy after changing the token or its access. |
+| `PRINTFUL_AUTO_CONFIRM` | `true`: the shop checks each draft and confirms it if it is right (Printful then charges and makes it). Anything else: drafts you confirm in Printful. |
 | `PRINTFUL_STORE_ID` | Only for an account-level Printful token: which store to use. |
 | `PRINTFUL_FILE_BASE_URL` | Optional: fetch print files from a copy of the archive at this address instead of the signed link. Its addresses don't name a file's version, so give a mended print a new file name there. |
 | `PRINTFUL_SEND_TEST_ORDERS` | `true` to send Stripe test-mode orders to Printful too, always as drafts. |
@@ -162,7 +170,8 @@ An order whose Printful status the shop doesn't know is named too, with that sta
 A late order comes with a text to send the buyer; the shop never sends it itself. Once the time the buyer was
 given is up, the text asks for their yes and offers a refund without one, as the FTC's rule on late orders
 does. With nothing to tell, no email goes out. If Stripe or Printful is down or slow, the email says that the
-shop couldn't look. The reminder only reads Stripe and Printful, and needs no setting of its own.
+shop couldn't look. The reminder needs no setting of its own, and only reads Stripe and Printful, except that
+with `PRINTFUL_AUTO_CONFIRM=true` it first looks again at the drafts the shop is still to confirm.
 
 When the email says to place an order by hand, the shop remembers it once the email has gone out, and never
 sends that order to Printful, even if Stripe delivers its payment late.

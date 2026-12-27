@@ -269,6 +269,12 @@ describe("Printful has the order but GitHub refused the print-files key: the own
   it("an order Printful confirmed: the same, since Printful puts it back as failed", () => {
     const confirmed: FulfilmentResult = { ...draft, printfulStatus: "pending", alreadyThere: true } as FulfilmentResult;
     const email = ownerAlertEmail(twoItems, confirmed, retryUntil, now, refused);
+    // One the shop checked had its files: nothing is said of confirming it.
+    const checked = { ...confirmed, check: { kind: "confirmed", costCents: 1787, paidCents: 3600 } } as FulfilmentResult;
+    assert.match(ownerAlertEmail(twoItems, checked, retryUntil, now, refused).text, /is confirmed \(status: pending\)\. Nothing to do/);
+    const wrong = { ...draft, check: { kind: "owner", reasons: ["the address differs from the buyer's (street)"] } } as FulfilmentResult;
+    const both = ownerAlertEmail(twoItems, wrong, retryUntil, now, refused).text;
+    assert.match(both, /can't fetch its print files[^]*- the address differs from the buyer's \(street\)[^]*Settle that before you confirm it/);
     assert.ok(email.text.includes("Printful order #123 (reference pi_print_files) was made by an earlier attempt"));
     assert.ok(email.text.includes("If Printful shows it as failed, do the same and confirm it again."));
     assert.ok(email.text.includes(printFilePage(HOODIE_FILE)));

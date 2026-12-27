@@ -18,6 +18,7 @@ import {
   type OrderItem,
   type OwnerEmail,
 } from "@/app/lib/paid-orders";
+import { draftCheck, type DraftCheck } from "@/app/lib/draft-check";
 import { printfulHandOffKey, printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
 import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import { describeErrorForLog, normalizeEmail, STRIPE_CONSENT_TEXT, STRIPE_CONSENT_VERSION } from "@/app/lib/newsletter";
@@ -263,6 +264,7 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
       handedOff: async () => (await hasRunOnce(handedOffKey(order))) === true,
       paymentProblem: () => readPaymentProblem(order),
       fileVersion: (path) => archiveFileVersion(path),
+      draftCheck: draftCheck(order, { paymentProblem: () => readPaymentProblem(order) }),
     }),
     checkArchiveKey().catch((): ArchiveKeyCheck => ({ kind: "no-answer", why: "unreachable" })),
   ]);
@@ -319,10 +321,17 @@ async function recordHandOff(order: Order) {
   await withLock(printfulLockKey(order), PRINTFUL_LOCK_SECONDS, () => runOnce(handedOffKey(order), async () => {}));
 }
 
+/** For the log: what the shop's own look at a draft led to. The reasons name no buyer's details. */
+function describeCheck(check: DraftCheck | undefined): string {
+  if (!check) return "";
+  if (check.kind === "confirmed") return ", checked and confirmed by the shop";
+  return check.kind === "later" ? `, looked at again later: ${check.why}` : `, left to the owner: ${check.reasons.join("; ")}`;
+}
+
 function describeResult(result: FulfilmentResult): string {
   switch (result.status) {
     case "sent":
-      return `order #${result.printfulId} (${result.printfulStatus})${result.alreadyThere ? ", made earlier" : ""}`;
+      return `order #${result.printfulId} (${result.printfulStatus})${result.alreadyThere ? ", made earlier" : ""}${describeCheck(result.check)}`;
     case "failed":
       return `failed${result.retry ? " (will retry)" : ""}: ${result.reason}`;
     case "by-hand":

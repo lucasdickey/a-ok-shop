@@ -234,6 +234,26 @@ export function describeFulfilment(
       const earlier = `${result.alreadyThere ? " It was made by an earlier attempt." : ""}${
         result.shippingMethod ? ` It ships by Printful's ${result.shippingMethod}.` : ""
       }`;
+      if (result.printfulStatus === "draft" && result.check?.kind === "later") {
+        return {
+          headline: `Printful draft #${result.printfulId}, the shop looks again`,
+          lines: [
+            `${ref} is waiting as a draft. As far as the shop knows, it isn't confirmed yet: ${result.check.why}.${earlier}`,
+            "There's nothing to do now. The shop looks again once a day, at about 14:00 UTC, and confirms it if everything is right. If it can't, that day's email says why.",
+            "If you hear nothing and it's still a draft in two days, look it over and confirm it yourself.",
+          ],
+        };
+      }
+      if (result.printfulStatus === "draft" && result.check?.kind === "owner") {
+        return {
+          headline: `Printful draft #${result.printfulId} needs a look`,
+          lines: [
+            `${ref} is waiting as a draft. The shop looked it over and didn't confirm it, because:${earlier}`,
+            ...result.check.reasons.map((reason) => `- ${reason}`),
+            SETTLE_FIRST,
+          ],
+        };
+      }
       if (result.printfulStatus === "draft") {
         return {
           headline: `Printful draft #${result.printfulId} to confirm`,
@@ -246,7 +266,14 @@ export function describeFulfilment(
       if (CONFIRMED_STATUSES.has(result.printfulStatus)) {
         return {
           headline: `sent to Printful #${result.printfulId}`,
-          lines: [`${ref} is confirmed (status: ${result.printfulStatus}). Nothing to do.${earlier}`],
+          lines: [
+            `${ref} is confirmed (status: ${result.printfulStatus}). Nothing to do.${earlier}`,
+            ...(result.check?.kind === "confirmed"
+              ? [
+                  `The shop compared its items, print files, address and shipping with what was paid for before confirming it. Printful's cost: ${formatAmount(result.check.costCents)}, of the ${formatAmount(result.check.paidCents)} the buyer paid before sales tax.`,
+                ]
+              : []),
+          ],
         };
       }
       return {
@@ -549,6 +576,8 @@ export type PrintFilesDetail = "full" | "short" | "none";
 
 export function printFilesDetail(result: FulfilmentResult, retryUntil: Date, now: Date): PrintFilesDetail {
   if (tellsOwnerToPlaceByHand(result, retryUntil, now)) return "full";
+  // A draft the shop looked at and didn't confirm: its files may be what is wrong.
+  if (result.status === "sent" && result.check && result.check.kind !== "confirmed") return "full";
   // A draft, or an order Printful holds for a look: the files are in it, and the owner opens it there.
   if (result.status === "sent" && !CONFIRMED_STATUSES.has(result.printfulStatus)) return "short";
   return "none";
@@ -759,7 +788,9 @@ function printfulPart(
   now: Date,
   archiveKey: ArchiveKeyCheck | undefined
 ): { headline: string; lines: string[]; detail: PrintFilesDetail } {
-  if (result.status === "sent" && STILL_TAKES_FILES.has(result.printfulStatus) && printfulLacksFiles(order, archiveKey)) {
+  // One the shop confirmed had its files: Printful had taken them in.
+  const isChecked = result.status === "sent" && result.check?.kind === "confirmed";
+  if (result.status === "sent" && !isChecked && STILL_TAKES_FILES.has(result.printfulStatus) && printfulLacksFiles(order, archiveKey)) {
     return { ...printFilesMissing(result), detail: "full" };
   }
   return { ...describeFulfilment(result, retryUntil, now), detail: printFilesDetail(result, retryUntil, now) };
@@ -777,6 +808,10 @@ function printfulLacksFiles(order: Order, archiveKey: ArchiveKeyCheck | undefine
   return order.items.some((item) => itemPrintFiles(item).lines.some((line) => Boolean(line.path)));
 }
 
+/** After what the shop found wrong with a draft. Some of it, like a cost above what was paid, can't be put right in Printful. */
+const SETTLE_FIRST =
+  "Settle that before you confirm it in Printful. The shop won't confirm it: Printful doesn't charge for it or make it until you do.";
+
 /** The owner's lines for a Printful order whose print files Printful can't fetch. */
 function printFilesMissing(result: Extract<FulfilmentResult, { status: "sent" }>): { headline: string; lines: string[] } {
   const ref = `Printful order #${result.printfulId} (reference ${result.externalId})`;
@@ -787,6 +822,9 @@ function printFilesMissing(result: Extract<FulfilmentResult, { status: "sent" }>
         result.shippingMethod ? ` It ships by Printful's ${result.shippingMethod}.` : ""
       }`,
       `In Printful, open order #${result.printfulId}, put in each item's print file named below, then confirm it. If Printful shows it as failed, do the same and confirm it again. Printful doesn't make or charge for an order until it's confirmed.`,
+      ...(result.check?.kind === "owner"
+        ? ["The shop looked the draft over too, and didn't confirm it, because:", ...result.check.reasons.map((reason) => `- ${reason}`), SETTLE_FIRST]
+        : []),
     ],
   };
 }

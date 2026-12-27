@@ -5,6 +5,8 @@ import Stripe from "stripe";
 import { NextRequest } from "next/server";
 import { getProductByHandle } from "../app/lib/catalog";
 import { addWorkingDays, isPublicHoliday } from "../app/lib/business-days";
+import { planPrintfulOrder, printfulSettings, type FulfilmentOrder } from "../app/lib/printful";
+import { draftAsShown, type Shown } from "./support/draft-as-shown";
 
 /*
  * The daily reminder of paid orders still waiting for the owner (app/lib/waiting-orders.ts), run whole
@@ -104,6 +106,8 @@ let emails: Array<{ to: string[]; from: string; subject: string; text: string; h
 let resendKeys: Set<string>;
 let resendAnswer: (() => Response) | null;
 let printfulCalls: string[];
+/** How a draft reads when it is looked at alone, spoiled by a test. Without it, no draft may be. */
+let spoilDraft: ((draft: Shown) => void) | null;
 let logs: string[];
 
 const seconds = (when: string) => Math.floor(Date.parse(when) / 1000);
@@ -182,6 +186,15 @@ async function printfulFetch(url: URL, init: RequestInit): Promise<Response> {
   printfulCalls.push(path);
   await slowPrintful(path, String(init.method));
   if (printfulAnswer) return printfulAnswer();
+  const byNumber = /^\/orders\/(9\d{3})(\/confirm)?$/.exec(url.pathname);
+  if (byNumber && spoilDraft) {
+    const order = orders[Number(byNumber[1]) - 9001];
+    assert.equal(init.method, byNumber[2] ? "POST" : "GET");
+    if (byNumber[2]) order.printful = "pending";
+    const shown = draftAsShown(requestFor(order), Number(byNumber[1]), order.printful);
+    spoilDraft(shown);
+    return Response.json({ result: shown });
+  }
   if (init.method === "POST") {
     assert.equal(url.pathname, "/orders");
     const { external_id } = JSON.parse(String(init.body)) as { external_id: string };
@@ -206,6 +219,25 @@ async function printfulFetch(url: URL, init: RequestInit): Promise<Response> {
   const limit = Number(url.searchParams.get("limit"));
   assert.ok(limit <= 100, "Printful gives 100 orders a page at most");
   return Response.json({ result: all.slice(offset, offset + limit), paging: { total: all.length, offset, limit } });
+}
+
+/** What the shop would send Printful for a made-up order. */
+function requestFor(order: MadeUpOrder) {
+  const plan = planPrintfulOrder(
+    {
+      sessionId: `cs_${order.id}`,
+      paymentIntentId: `pi_${order.id}`,
+      livemode: true,
+      customerName: "Ada Buyer",
+      customerEmail: "ada@example.com",
+      shippingName: "Ada Buyer",
+      shippingAddress: addressOf(order),
+      items: [{ name: "A-OK Key Rotation Tee - Red / M", quantity: 1, size: "M", color: "Red", variantId: tee.id, sku: tee.sku ?? "", amountTotal: 3000 }],
+    } as FulfilmentOrder,
+    printfulSettings()
+  );
+  assert.ok(plan.kind === "order");
+  return plan.request;
 }
 
 const savedEnv = { ...process.env };
@@ -235,6 +267,7 @@ beforeEach(() => {
   resendKeys = new Set();
   resendAnswer = null;
   printfulCalls = [];
+  spoilDraft = null;
   logs = [];
   for (const method of ["log", "warn", "error"] as const) {
     mock.method(console, method, (...args: unknown[]) => void logs.push(args.join(" ")));
@@ -395,10 +428,10 @@ describe("when the owner is reminded", () => {
     assert.match(email.text, /should still arrive by Monday, December 21/);
   });
 
-  it("with automatic orders on, a draft still waiting is late at once", async () => {
+  it("with automatic orders on, the shop has the day it may take to check a draft", async () => {
     Object.assign(process.env, { PRINTFUL_AUTO_CONFIRM: "true", STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: "whsec_x" });
     orders = [DRAFT];
-    assert.match((await runOn("2026-12-08")).email.text, /LATE: the last day to confirm it in time was Monday, December 7/);
+    assert.match((await runOn("2026-12-08")).email.text, /Last day to confirm it: today, Tuesday, December 8/);
   });
 
   it("a second call on the same day sends nothing", async () => {
@@ -406,6 +439,98 @@ describe("when the owner is reminded", () => {
     assert.ok((await runOn("2026-12-08")).email);
     orders = [DRAFT, { ...DRAFT, id: "draft2" }];
     assert.equal((await runOn("2026-12-08")).email, undefined);
+  });
+});
+
+describe("the shop's second look at a draft it is to confirm", () => {
+  const claimed = (id: string) => redisData.set(`once:printful-draft-shop:cs_${id}`, "done");
+  const confirms = () => printfulCalls.filter((path) => path.endsWith("/confirm"));
+  /** The day it was paid: too young for a reminder. */
+  const SAME_DAY = "2026-12-07";
+  beforeEach(() => {
+    Object.assign(process.env, { PRINTFUL_AUTO_CONFIRM: "true", STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: "whsec_x" });
+    orders = [{ ...DRAFT }];
+    claimed(DRAFT.id);
+    spoilDraft = () => {};
+  });
+
+  it("confirms one that is right, even on the day it was paid, once, and writes to nobody", async () => {
+    assert.equal((await runOn(SAME_DAY)).email, undefined);
+    assert.deepEqual(confirms(), ["/orders/9001/confirm"]);
+    assert.equal((await runOn("2026-12-08")).email, undefined);
+    assert.equal(confirms().length, 1);
+  });
+
+  it("two runs at once confirm it once", async () => {
+    const { remindOwnerOfWaitingOrders } = await reminder;
+    const now = new Date(`${SAME_DAY}T10:00:00-05:00`);
+    await Promise.all([remindOwnerOfWaitingOrders(now, madeUpStripe()), remindOwnerOfWaitingOrders(now, madeUpStripe())]);
+    assert.equal(confirms().length, 1);
+  });
+
+  it("one that is wrong: the owner hears why the same day, and each reminder says so again", async () => {
+    spoilDraft = (draft) => void (draft.costs.total = "99.00");
+    for (const day of [SAME_DAY, "2026-12-08"]) {
+      const { email } = await runOn(day);
+      assert.match(email.text, /Printful draft #9001: the shop looked it over and didn't confirm it, because Printful's cost is \$99\.00, more than the \$30\.00 the buyer paid/);
+    }
+    spoilDraft = () => {};
+    assert.match((await runOn("2026-12-09")).email.text, /the shop finds nothing wrong with it now\. Settle that before you confirm it/, "mended by the owner, so theirs to confirm");
+    assert.deepEqual(confirms(), []);
+  });
+
+  it("one the owner was asked to place by hand: never confirmed, and they are warned the same day", async () => {
+    redisData.set(`once:printful-handed-off:cs_${DRAFT.id}`, "done");
+    assert.match((await runOn(SAME_DAY)).email.text, /asked to place this order by hand[^]*made twice/);
+    assert.deepEqual(confirms(), []);
+  });
+
+  it("while Printful hangs on a draft: the run still ends, and says so", async () => {
+    slowPrintful = async (path) => {
+      if (path !== "/orders/9001") return;
+      mock.method(Date, "now", () => realNow() + 60_000);
+      throw new Error("aborted");
+    };
+    const realNow = Date.now;
+    const { email } = await runOn(SAME_DAY);
+    assert.match(email.text, /couldn't (read it in Printful|finish looking at it)/);
+    assert.deepEqual(confirms(), []);
+  });
+
+  it("one Printful still isn't done with: named, and confirmed on a later day", async () => {
+    spoilDraft = (draft) => void (draft.items[0].files[0].status = "waiting");
+    assert.match((await runOn(SAME_DAY)).email.text, /isn't confirmed yet, as far as the shop knows: Printful is still processing its pictures\. The shop looks again tomorrow/);
+    spoilDraft = () => {};
+    assert.equal((await runOn("2026-12-08")).email, undefined);
+    assert.equal(confirms().length, 1);
+  });
+
+  it("not one refunded or disputed", async () => {
+    for (const problem of [{ refunded: 3000 }, { refunded: 500 }, { disputed: true }]) {
+      orders = [{ ...DRAFT, ...problem }];
+      await runOn(SAME_DAY);
+    }
+    assert.deepEqual(confirms(), []);
+  });
+
+  it("not one from before the switch was on, one of the owner's, or any while it is off", async () => {
+    redisData.clear();
+    await runOn("2026-12-08");
+    claimed(DRAFT.id);
+    redisData.set(`once:printful-draft-owner:cs_${DRAFT.id}`, "done");
+    await runOn("2026-12-09");
+    redisData.clear();
+    claimed(DRAFT.id);
+    delete process.env.PRINTFUL_AUTO_CONFIRM;
+    await runOn("2026-12-10");
+    assert.deepEqual(confirms(), []);
+  });
+
+  it("not one the webhook is working on", async () => {
+    redisData.set("lock:printful:pi_draft1", "webhook");
+    const { email } = await runOn(SAME_DAY);
+    assert.deepEqual(confirms(), []);
+    assert.match(email.text, /couldn't finish looking at it/);
   });
 });
 
