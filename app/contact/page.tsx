@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RETURNS_EMAIL } from "@/app/lib/returns";
 import { shareMetadata } from "@/app/lib/share";
 import { CONTACT_PATH, SITE_CONTACT_EMAIL, SITE_LEGAL_NAME } from "@/app/lib/site-jsonld";
 
@@ -34,7 +35,7 @@ export default function ContactPage() {
             </li>
             <li>
               An item arrived damaged, misprinted or wrong: email a photo of it to{" "}
-              <a href="mailto:returns@a-ok.ai">returns@a-ok.ai</a>, from the address you ordered with (see the{" "}
+              <a href={`mailto:${RETURNS_EMAIL}`}>{RETURNS_EMAIL}</a>, from the address you ordered with (see the{" "}
               <Link href="/returns">Return Policy</Link>).
             </li>
             <li>

@@ -3,6 +3,7 @@ import { christmasOrderByLine } from "@/app/lib/christmas-delivery";
 import { deliveryTime } from "@/app/lib/delivery-time";
 import { EUROPE, europeCountriesFor, europeShippingWords, openEuropeCountries, type EuropeCountry } from "@/app/lib/europe";
 import { productShippingLine } from "@/app/lib/free-shipping";
+import { RETURNS_EMAIL } from "@/app/lib/returns";
 import { SHIPPING_COUNTRIES, regionName, type ShippingCountry } from "@/app/lib/shipping";
 import { GARMENTS, type GarmentKey, type SizeChart } from "@/app/lib/size-charts";
 import { isUsOnly, usOnlyColors, usOnlyPlace } from "@/app/lib/us-only";
@@ -218,7 +219,7 @@ function makerAnswer(garment: GarmentKey): string | null {
 
 /** The return rule, as the Return Policy page and the Terms state it. */
 export const RETURNS_ANSWER =
-  `No. It's printed for your order and we hold no stock, so a return has nowhere to go. If it arrives damaged or misprinted, or it's the wrong item, email a photo to returns@a-ok.ai and we'll refund it.`;
+  `No. It's printed for your order and we hold no stock, so a return has nowhere to go. If it arrives damaged or misprinted, or it's the wrong item, email a photo to ${RETURNS_EMAIL} and we'll refund it.`;
 
 function shippingAnswer(input: ProductQuestionsInput): string {
   const { home, europe } = shipsTo(input);

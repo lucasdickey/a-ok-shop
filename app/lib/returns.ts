@@ -7,6 +7,12 @@
  */
 
 /**
+ * Where a buyer sends the photo. Every page and guide that tells buyers to email one takes the address from here;
+ * tests/returns-address.test.ts checks that none types it by hand.
+ */
+export const RETURNS_EMAIL = "returns@a-ok.ai";
+
+/**
  * The rule and the refund, and the rule alone in `short`, where there is room for one line. `sized`: something here
  * is sold in sizes; `chart`: its size chart is on the page.
  */
