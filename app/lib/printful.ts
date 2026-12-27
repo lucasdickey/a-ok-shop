@@ -863,6 +863,8 @@ export type FulfilmentResult =
       shippingMethod?: string;
       /** What the shop's own look at the draft led to, with automatic confirming on. Absent: it didn't look. */
       check?: DraftCheck;
+      /** Stripe didn't answer when the shop last asked about the payment, so it may have been refunded or disputed. */
+      paymentUnread?: true;
     }
   /** The payment was refunded or disputed. `printful`: the order there, "none", or "unknown" when the shop didn't look. */
   | { status: "held"; problem: PaymentProblem; externalId: string; printful: PrintfulOrder | "none" | "unknown" }
@@ -926,10 +928,10 @@ export const PAYMENT_UNREAD_REASON =
 
 /**
  * What the owner reads of a draft the shop looked at (draft-check.ts) with no reasons left against it. The shop doesn't know which of the two it was:
- * it notes a draft as the owner's before each look, not why.
+ * it notes a draft as the owner's before each look, not why. What came of a try to confirm it is kept, and told instead.
  */
 export const NOTHING_WRONG_NOW =
-  "The shop was interrupted while checking this order, or found something wrong with it before. It finds nothing wrong now, so look it over and confirm it yourself.";
+  "The shop was interrupted while checking or confirming this order, or something was wrong with it before. It finds nothing wrong now, so look it over and confirm it yourself.";
 
 /**
  * Sends a paid order to Printful once. Safe to call again for the same order (as Stripe retries
@@ -948,14 +950,19 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
 
   const externalId = printfulExternalId(order);
   const paymentProblem = options.paymentProblem ?? (async () => null);
+  /** Whether Stripe didn't answer the last time, about an order Printful already has. */
+  let isPaymentUnread = false;
   /** Why the order must not be made or, once Printful has it, needs the owner. Null when the payment is good. */
   const heldBack = async (printful: PrintfulOrder | "none" | "unknown"): Promise<FulfilmentResult | null> => {
     let problem: PaymentProblem | null;
     try {
       problem = await paymentProblem();
+      isPaymentUnread = false;
     } catch {
-      // An order Printful already has can't be held back any more.
-      return typeof printful === "object" ? null : { status: "failed", externalId, reason: PAYMENT_UNREAD_REASON, retry: true };
+      if (typeof printful !== "object") return { status: "failed", externalId, reason: PAYMENT_UNREAD_REASON, retry: true };
+      // An order Printful already has can't be held back any more, but the owner hears of it.
+      isPaymentUnread = true;
+      return null;
     }
     return problem && { status: "held", problem, externalId, printful };
   };
@@ -1012,6 +1019,8 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
     const now = { ...found, status };
     return { found: now, result: sent(now, alreadyThere, check) };
   };
+  const withPaymentRead = (result: FulfilmentResult): FulfilmentResult =>
+    result.status === "sent" && isPaymentUnread ? { ...result, paymentUnread: true } : result;
 
   try {
     return await lock(printfulLockKey(order), async (): Promise<FulfilmentResult> => {
@@ -1029,7 +1038,7 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
       if (existing) {
         const { found, result } = await looked(existing, true);
         // As after making one: a refund that came in meanwhile is told as one.
-        return (result.status === "sent" && result.check && (await heldBack(found))) || result;
+        return (result.status === "sent" && result.check && (await heldBack(found))) || withPaymentRead(result);
       }
       if (plan.express) {
         const rates = await printfulRates(plan.request, settings, fetchImpl);
@@ -1060,7 +1069,7 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
         alreadyThere = true;
       }
       const { found, result } = await looked(made, alreadyThere);
-      return (await heldBack(found)) ?? result;
+      return (await heldBack(found)) ?? withPaymentRead(result);
     });
   } catch (error) {
     if (!(error instanceof PrintfulError)) throw error;

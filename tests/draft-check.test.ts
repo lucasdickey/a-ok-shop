@@ -561,6 +561,48 @@ describe("when confirming gets no clear yes", () => {
     assert.doesNotMatch(JSON.stringify(check), /ada@example|test-printful-token/);
   });
 
+  it("the reason of a refusal is given again at every later look, until the draft is gone", async () => {
+    onConfirm = () => failure(400, "No payment method for ada@example.com, test-printful-token");
+    await send();
+    const again = await send();
+    assert.equal(again.printfulStatus, "draft");
+    assert.match(
+      JSON.stringify(again.check),
+      /^\{"kind":"owner","reasons":\["Printful refused to confirm it: [^"]*No payment method[^"]*\(at an earlier try; the shop finds nothing else wrong with it now\)"\]\}$/
+    );
+    draft!.items[0].quantity = 2;
+    assert.match(JSON.stringify((await send()).check), /the quantity of .* differs","Printful refused to confirm it: .*\(at an earlier try\)"/);
+    assert.equal(confirms(), 1, "never asked to confirm again");
+    assert.doesNotMatch(JSON.stringify(Array.from(redisData)), /ada@example|test-printful-token/, "nor is either kept");
+  });
+
+  it("a refusal that Redis can't keep is still told at once, and later reads as something wrong before", async () => {
+    const log = mock.method(console, "error", () => {});
+    onConfirm = () => {
+      redisStuck = true;
+      redisData.delete("lock:printful:pi_3Draft");
+      return failure(400, "No payment method");
+    };
+    assert.match(JSON.stringify((await send()).check), /No payment method/);
+    redisStuck = false;
+    assert.deepEqual((await send()).check, { kind: "owner", reasons: [] });
+    assert.equal(confirms(), 1);
+    log.mock.restore();
+  });
+
+  it("an order that Printful calls failed instead keeps Printful's reason too", async () => {
+    const [{ whyTryFailed }] = await modules;
+    onConfirm = () => {
+      draft!.status = "failed";
+      return failure(400, "No payment method");
+    };
+    const { check, printfulStatus } = await send();
+    assert.equal(printfulStatus, "failed");
+    assert.match((check as { refusal: string }).refusal, /^Printful refused to confirm it: .*No payment method/);
+    assert.equal(await whyTryFailed(paid()), (check as { refusal: string }).refusal);
+    assert.equal(confirms(), 1);
+  });
+
   it("an answer that isn't JSON never lets a part of the buyer's gift note through", async () => {
     const note = "Happy birthday, dear Grace, from all of us at the lighthouse";
     onConfirm = () => new Response(`<p>${"x".repeat(150)} ${note}</p>`, { status: 400 });
@@ -584,6 +626,7 @@ describe("when confirming gets no clear yes", () => {
   it("a yes that leaves it a draft is the owner's", async () => {
     onConfirm = () => Response.json({ result: draft });
     assert.match(JSON.stringify((await send()).check), /still shows it as a draft/);
+    assert.match(JSON.stringify((await send()).check), /still shows it as a draft after the shop confirmed it \(at an earlier try; the shop finds nothing else wrong/);
   });
 });
 

@@ -304,7 +304,7 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
     // One Printful has stays there: a later run must find it again, should this email fail.
     if (!(result.status === "held" && typeof result.printful === "object")) await recordHandOff(order);
     await runOnce(`printful-gave-up:${order.sessionId}`, () =>
-      sendOwnerEmail(printfulGaveUpEmail(order, result, retryUntil), `printful-gave-up-${order.sessionId}`)
+      sendOwnerEmail(printfulGaveUpEmail(order, result, retryUntil, archiveKey), `printful-gave-up-${order.sessionId}`)
     );
   }
 }

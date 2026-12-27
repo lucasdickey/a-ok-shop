@@ -3,7 +3,7 @@ import { addWorkingDays } from "@/app/lib/business-days";
 import { findCatalogVariant } from "@/app/lib/catalog";
 import { shopToday } from "@/app/lib/christmas-delivery";
 import { EXPRESS_BUSINESS_DAYS, longestBusinessDays } from "@/app/lib/delivery-time";
-import { draftCheck, isShopsDraft, type DraftCheck } from "@/app/lib/draft-check";
+import { draftCheck, isShopsDraft, whyTryFailed, type DraftCheck } from "@/app/lib/draft-check";
 import { isEuropeCountry } from "@/app/lib/europe";
 import { paymentProblem, problemOf } from "@/app/lib/gift-card";
 import { isGiftCardSession } from "@/app/lib/gift-code";
@@ -254,6 +254,8 @@ type WaitingOrder = Days & {
   notLookedAt: boolean;
   /** The shop knows that it won't confirm this draft. Not so when today's look at it was cut off. */
   isOwners: boolean;
+  /** For an order Printful calls failed: why the shop's own try to confirm it didn't work, if that is known. */
+  tryFailed?: string | null;
 };
 
 /** Whether the order is at least a business day old, so that the owner is reminded of it. */
@@ -324,8 +326,18 @@ const ACT: Readonly<Partial<Record<Waits, string>>> = {
 /** Instead of "confirm it", for a draft an earlier look may have found something wrong with. */
 const SEE_EARLIER_EMAILS = "check the earlier emails about this order. Don't confirm it if one says something is wrong.";
 
+/** For a draft the shop can't see, so it can't tell whether Printful has its pictures. */
+const LOOK_THEN_CONFIRM = "see that each item shows its picture, then confirm it.";
+
+/** Of a draft with no look today: whether the shop may still confirm it. It may, once Stripe shows no problem any more. */
+function whoConfirms({ order: { problem }, isOwners }: WaitingOrder): string {
+  if (!isOwners) return ", and the shop has nothing new to say of it today.";
+  if (!problem) return ". The shop won't confirm this one: it's yours.";
+  return `. The shop won't confirm it while Stripe shows that ${problem.kind === "disputed" ? "dispute" : "refund"}, so for now it's yours.`;
+}
+
 function statusLine(entry: WaitingOrder): string {
-  const { order, waits, printful, check, notLookedAt, isOwners } = entry;
+  const { order, waits, printful, check, notLookedAt, tryFailed } = entry;
   switch (waits) {
     case "draft":
       if (check?.kind === "owner") {
@@ -339,19 +351,21 @@ function statusLine(entry: WaitingOrder): string {
         }`;
       }
       if (notLookedAt) {
-        return `Printful draft #${printful!.id} isn't confirmed${isOwners ? ". The shop won't confirm this one: it's yours." : ", and the shop has nothing new to say of it today."} Before you do anything with it, ${SEE_EARLIER_EMAILS} If none does and Printful lacks an item's print file, put in the one named in the first of them before you confirm it.`;
+        return `Printful draft #${printful!.id} isn't confirmed${whoConfirms(entry)} Before you do anything with it, ${SEE_EARLIER_EMAILS} If none does and Printful lacks an item's print file, put in the one named in the first of them before you confirm it.`;
       }
       return `Printful draft #${printful!.id}: not confirmed yet, so it isn't being made. If Printful lacks an item's print file, put in the one named in the email about this order before you confirm it.`;
     case "failed":
-      return `Printful order #${printful!.id} failed: open it, fix what Printful asks for, and confirm it again.`;
+      return `Printful order #${printful!.id} failed: open it, fix what Printful asks for, and confirm it again.${
+        tryFailed ? ` When the shop tried to confirm it: ${tryFailed}` : ""
+      }`;
     case "onhold":
       return `Printful put order #${printful!.id} on hold: open it to see why, or ask Printful's support.`;
     case "by-hand":
       return `Printful has no order with this one's reference (${printfulExternalId(order)}), so it is yours to place by hand. The shop can't see orders you place by hand: if you've placed this one, there's nothing to do.`;
     case "unread":
-      return `Look for reference ${printfulExternalId(order)} in Printful. If it's a draft there, ${notLookedAt ? SEE_EARLIER_EMAILS : "confirm it."} If it isn't there, place it by hand, unless you already have.`;
+      return `Look for reference ${printfulExternalId(order)} in Printful. If it's a draft there, ${notLookedAt ? SEE_EARLIER_EMAILS : LOOK_THEN_CONFIRM} If it isn't there, place it by hand, unless you already have.`;
     case "unsure":
-      return `The shop may be sending this order to Printful right now. Look for reference ${printfulExternalId(order)} there: if it's a draft, ${notLookedAt ? SEE_EARLIER_EMAILS : "confirm it."} If it isn't there, look again tomorrow before you place it by hand.`;
+      return `The shop may be sending this order to Printful right now. Look for reference ${printfulExternalId(order)} there: if it's a draft, ${notLookedAt ? SEE_EARLIER_EMAILS : LOOK_THEN_CONFIRM} If it isn't there, look again tomorrow before you place it by hand.`;
     case "unknown":
       return `Printful gives order #${printful!.id} the status "${printful!.status}", which the shop doesn't know. Open it to see whether it needs you.`;
     case "unshipped":
@@ -563,7 +577,11 @@ function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerE
 function stripeUnreadEmail(autoConfirm: boolean): OwnerEmail {
   const lines = [
     "The shop couldn't read your paid orders from Stripe today, so it can't tell whether any is waiting for you.",
-    `Please look in Printful for drafts to confirm.${autoConfirm ? " For each, check the earlier emails about that order first, and don't confirm it if one says something is wrong." : ""} The shop tries again every day, and won't write about this again for a week.`,
+    `Please look in Printful for drafts to confirm.${
+      autoConfirm
+        ? " For each, check the earlier emails about that order first, and don't confirm it if one says something is wrong."
+        : " See that each item shows its picture before you confirm one."
+    } The shop tries again every day, and won't write about this again for a week.`,
   ];
   return {
     subject: "The shop couldn't check for waiting A-OK orders",
@@ -622,6 +640,9 @@ async function isNews(entry: WaitingOrder): Promise<boolean> {
   const key = toldKey(entry);
   return key === null || !(await inTime("Redis", LIMIT_MS.redis, hasRunOnce(key)).catch(() => false));
 }
+
+/** Why the shop's own try to confirm this order didn't work, or null when there was none or Redis can't say. */
+const readWhyTryFailed = (order: Order) => inTime("Redis", LIMIT_MS.redis, whyTryFailed(order)).catch(() => null);
 
 /** Whether the email tells the owner to place this order by hand, or to if it isn't at Printful. */
 const asksToPlace = ({ waits }: WaitingOrder) => waits === "by-hand" || waits === "unread";
@@ -788,8 +809,11 @@ export async function remindOwnerOfWaitingOrders(
     const waits = check || isDue(entry) ? waitsFor(inPrintful, entry.order, entry) : null;
     return waits ? [{ ...entry, ...waits, check, notLookedAt: settings.autoConfirm && !check, isOwners: looks?.owners.has(sessionId) ?? false }] : [];
   });
-  const isNew = await Promise.all(waiting.map(isNews));
-  const news = waiting.filter((_, i) => isNew[i]);
+  const [isNew, triesFailed] = await Promise.all([
+    Promise.all(waiting.map(isNews)),
+    Promise.all(waiting.map(({ order, waits }) => (settings.autoConfirm && waits === "failed" ? readWhyTryFailed(order) : null))),
+  ]);
+  const news = waiting.map((entry, i) => ({ ...entry, tryFailed: triesFailed[i] })).filter((_, i) => isNew[i]);
 
   const held: Array<() => Promise<void>> = [];
   try {

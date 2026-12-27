@@ -106,6 +106,8 @@ let emails: Array<{ to: string[]; from: string; subject: string; text: string; h
 let resendKeys: Set<string>;
 let resendAnswer: (() => Response) | null;
 let printfulCalls: string[];
+/** Printful's refusal of a confirm, with the status the order then has. Null: it confirms. */
+let confirmRefused: { message: string; status: string } | null;
 /** How a draft reads when it is looked at alone, spoiled by a test. Without it, no draft may be. */
 let spoilDraft: ((draft: Shown) => void) | null;
 let logs: string[];
@@ -190,6 +192,10 @@ async function printfulFetch(url: URL, init: RequestInit): Promise<Response> {
   if (byNumber && spoilDraft) {
     const order = orders[Number(byNumber[1]) - 9001];
     assert.equal(init.method, byNumber[2] ? "POST" : "GET");
+    if (byNumber[2] && confirmRefused) {
+      order.printful = confirmRefused.status;
+      return Response.json({ error: { message: confirmRefused.message } }, { status: 400 });
+    }
     if (byNumber[2]) order.printful = "pending";
     const shown = draftAsShown(requestFor(order), Number(byNumber[1]), order.printful);
     spoilDraft(shown);
@@ -268,6 +274,7 @@ beforeEach(() => {
   resendAnswer = null;
   printfulCalls = [];
   spoilDraft = null;
+  confirmRefused = null;
   logs = [];
   for (const method of ["log", "warn", "error"] as const) {
     mock.method(console, method, (...args: unknown[]) => void logs.push(args.join(" ")));
@@ -478,11 +485,36 @@ describe("the shop's second look at a draft it is to confirm", () => {
     const { email } = await runOn("2026-12-09");
     assert.match(
       email.text,
-      /Printful draft #9001 isn't confirmed\. The shop was interrupted while checking this order, or found something wrong with it before\. It finds nothing wrong now, so look it over and confirm it yourself\./,
+      /Printful draft #9001 isn't confirmed\. The shop was interrupted while checking or confirming this order, or something was wrong with it before\. It finds nothing wrong now, so look it over and confirm it yourself\./,
       "mended by the owner, so theirs to confirm"
     );
     assert.doesNotMatch(email.text, /Settle that|because/);
     assert.deepEqual(confirms(), []);
+  });
+
+  it("one Printful refused to confirm: every later email keeps the reason, whether it stays a draft or is called failed", async () => {
+    for (const [status, first, later] of [
+      ["draft", /because Printful refused to confirm it: .*No payment method\. Settle that/, /because Printful refused to confirm it: .*No payment method \(at an earlier try; the shop finds nothing else wrong with it now\)\. Settle that before you confirm it/],
+      ["failed", null, /order #9001 failed: open it, fix what Printful asks for, and confirm it again\. When the shop tried to confirm it: Printful refused to confirm it: .*No payment method\n/],
+    ] as const) {
+      redisData.clear();
+      resendKeys.clear();
+      printfulCalls = [];
+      claimed(DRAFT.id);
+      orders = [{ ...DRAFT }];
+      confirmRefused = { message: "No payment method", status };
+      const { email } = await runOn(SAME_DAY);
+      if (first) assert.match(email.text, first);
+      for (const day of ["2026-12-08", "2026-12-09"]) assert.match((await runOn(day)).email.text, later);
+      assert.equal(confirms().length, 1);
+    }
+    // An order that failed for another reason, or while Redis is down, says no more than before.
+    const PLAIN = /failed: open it, fix what Printful asks for, and confirm it again\.\n/;
+    redisDown = true;
+    assert.match((await runOn("2026-12-10")).email.text, PLAIN);
+    redisDown = false;
+    redisData.clear();
+    assert.match((await runOn("2026-12-11")).email.text, PLAIN);
   });
 
   it("one the owner was asked to place by hand: never confirmed, and they are warned the same day", async () => {
@@ -555,13 +587,16 @@ describe("the shop's second look at a draft it is to confirm", () => {
     assert.doesNotMatch(email.text, /made sooner|confirm it yourself/);
   });
 
-  it("says a draft is the owner's only when it knows that: made before the switch, or its payment has a problem", async () => {
+  it("says a draft is the owner's only when it knows that: made before the switch, or for now, while its payment has a problem", async () => {
     const YOURS = /Printful draft #9001 isn't confirmed\. The shop won't confirm this one: it's yours\. Before you do anything with it, check the earlier emails/;
     const UNKNOWN = /Printful draft #9001 isn't confirmed, and the shop has nothing new to say of it today\. Before you do/;
-    for (const problem of [{ refunded: 500 }, { disputed: true }]) {
+    // Confirmed after all once Stripe shows no problem any more, so never "it's yours" for good.
+    for (const [problem, word] of [[{ refunded: 500 }, "refund"], [{ disputed: true }, "dispute"]] as const) {
       resendKeys.clear();
       orders = [{ ...DRAFT, ...problem }];
-      assert.match((await runOn("2026-12-08")).email.text, YOURS, JSON.stringify(problem));
+      const { email } = await runOn("2026-12-08");
+      assert.ok(email.text.includes(`isn't confirmed. The shop won't confirm it while Stripe shows that ${word}, so for now it's yours. Before you`), email.text);
+      assert.doesNotMatch(email.text, YOURS);
     }
     orders = [{ ...DRAFT }];
     // The shop may still confirm this one tomorrow: Redis, which knows whose it is, is down.
@@ -596,17 +631,17 @@ describe("the shop's second look at a draft it is to confirm", () => {
         const { email } = await runOn("2026-12-08");
         for (const body of [email.text, email.html.replace(/&#39;/g, "'")]) {
           assert.match(body, CAUTION);
-          assert.doesNotMatch(body, /draft there, confirm it|a draft, confirm it|not confirmed yet, so it isn't being made/);
+          assert.doesNotMatch(body, /then confirm it|not confirmed yet, so it isn't being made/);
         }
         assert.deepEqual(confirms(), []);
       });
 
-      it(`${what}, with the switch off: the email says what it always did`, async () => {
+      it(`${what}, with the switch off: the email says to confirm it, once its picture is seen`, async () => {
         delete process.env.PRINTFUL_AUTO_CONFIRM;
         setUp();
         const { email } = await runOn("2026-12-08");
         assert.doesNotMatch(email.text, /earlier emails/);
-        assert.match(email.text, /draft there, confirm it\.|a draft, confirm it\.|not confirmed yet, so it isn't being made/);
+        assert.match(email.text, /a draft( there)?, see that each item shows its picture, then confirm it\.|not confirmed yet, so it isn't being made\. If Printful lacks/);
       });
     }
 
@@ -615,7 +650,7 @@ describe("the shop's second look at a draft it is to confirm", () => {
       assert.match((await runOn("2026-12-08")).email.text, /drafts to confirm\. For each, check the earlier emails about that order first/);
       redisData.clear();
       delete process.env.PRINTFUL_AUTO_CONFIRM;
-      assert.match((await runOn("2026-12-09")).email.text, /drafts to confirm\. The shop tries again every day/);
+      assert.match((await runOn("2026-12-09")).email.text, /drafts to confirm\. See that each item shows its picture before you confirm one\. The shop tries again every day/);
     });
   });
 

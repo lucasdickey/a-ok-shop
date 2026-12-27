@@ -222,11 +222,15 @@ function formatTime(date: Date) {
   return `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 }
 
-/** What happened with Printful, in a short subject phrase and the lines of the email's Printful section. */
+/**
+ * What happened with Printful, in a short subject phrase and the lines of the email's Printful section.
+ * `mayLackPictures`: a line about that follows (printfulPart), so nothing here may read as if all were well.
+ */
 export function describeFulfilment(
   result: FulfilmentResult,
   retryUntil: Date,
-  now: Date = new Date()
+  now: Date = new Date(),
+  mayLackPictures = false
 ): { headline: string; lines: string[] } {
   switch (result.status) {
     case "sent": {
@@ -240,7 +244,7 @@ export function describeFulfilment(
           lines: [
             `${ref} is waiting as a draft. As far as the shop knows, it isn't confirmed yet: ${result.check.why}.${earlier}`,
             "There's nothing to do now. The shop looks again once a day, at about 14:00 UTC, and confirms it if everything is right. If it can't, that day's email says why.",
-            "If you hear nothing and it's still a draft in two days, look it over and confirm it yourself.",
+            "If you hear nothing and it's still a draft in two days, look it over, with its pictures and its payment in Stripe, and confirm it yourself.",
           ],
         };
       }
@@ -260,10 +264,10 @@ export function describeFulfilment(
       }
       if (result.printfulStatus === "draft") {
         return {
-          headline: `Printful draft #${result.printfulId} to confirm`,
+          headline: `Printful draft #${result.printfulId}${mayLackPictures ? ": look for its pictures" : " to confirm"}`,
           lines: [
-            `${ref} is waiting as a draft, with the print file, colour and size filled in.${earlier}`,
-            "Confirm it in Printful to have it made and shipped. Printful doesn't charge for a draft or make it until then.",
+            `${ref} is waiting as a draft, with the colour and size filled in.${earlier}`,
+            "See that each item shows its picture, then confirm it in Printful to have it made and shipped. Printful doesn't charge for a draft or make it until then.",
           ],
         };
       }
@@ -271,7 +275,7 @@ export function describeFulfilment(
         return {
           headline: `sent to Printful #${result.printfulId}`,
           lines: [
-            `${ref} is confirmed (status: ${result.printfulStatus}). Nothing to do.${earlier}`,
+            `${ref} is confirmed (status: ${result.printfulStatus}).${mayLackPictures ? "" : " Nothing to do."}${earlier}`,
             ...(result.check?.kind === "confirmed"
               ? [
                   `The shop compared its items, print files, address and shipping with what was paid for before confirming it. Printful's cost: ${formatAmount(result.check.costCents)}, of the ${formatAmount(result.check.paidCents)} the buyer paid before sales tax.`,
@@ -282,7 +286,10 @@ export function describeFulfilment(
       }
       return {
         headline: `Printful #${result.printfulId} needs a look`,
-        lines: [`${ref} has the status "${result.printfulStatus}". Open it in Printful and do what it asks.${earlier}`],
+        lines: [
+          `${ref} has the status "${result.printfulStatus}". Open it in Printful and do what it asks.${earlier}`,
+          ...(result.check?.kind === "confirmed" && result.check.refusal ? [`When the shop tried to confirm it: ${result.check.refusal}`] : []),
+        ],
       };
     }
     case "failed": {
@@ -588,10 +595,27 @@ export function printFilesDetail(result: FulfilmentResult, retryUntil: Date, now
 }
 
 const PRINT_FILES_INTRO =
-  "Use the file named for each item, from the print-files archive's main branch (sign in to GitHub to open the links), never an older copy on your computer or in Printful's file library, unless the item's line says its file is there. Where a line gives a size, set the file to that size and place. Every other file fills its whole print area, as in the shop's automatic orders: the art's size and place are drawn into the file.";
+  "Use the file named for each item, from the print-files archive's main branch (sign in to GitHub to open the links), never an older copy on your computer or in Printful's file library, unless the item's line says its file is there. Where a line gives a size, set the file to that size and place.";
 
 const PRINT_FILES_SHORT_INTRO =
-  "Printful's order already holds each item's print file from the archive's main branch. If you change a file there, use these:";
+  "The shop gave Printful these print files. If one is missing from the order, or you change one, use the file named here, from the archive's main branch unless its line says otherwise:";
+
+/**
+ * How large to set a picture by hand. The tool's box isn't known to be the 12 x 16 inch area the shop's own orders
+ * name: Printful's product page gives a tee's front up to 15 x 18 inches from size L, and says of the tool's
+ * numbers that they aren't inches. So nothing here calls a size right that nobody has seen printed.
+ */
+const PICTURE_SIZE_INTRO = "IF YOU PLACE A FRONT PICTURE YOURSELF, and its line gives no size, in Printful's design tool:";
+const PICTURE_SIZE = [
+  "Make it as large as the box allows without cropping or stretching it, in the middle, with the file's top edge at the top of the box. The empty space around the drawing is part of the file.",
+  "Hoodie, or tee in XS, S or M: leave it like that.",
+  "Tee in L, XL or 2XL: read the height the tool shows. About 18: type width 12 and height 16. About 16: leave it. Anything else: don't confirm the order yet.",
+  "That 12 × 16 is the best reading of Printful's pages, not proven: no print has been measured.",
+  "For a back print, a sweatshirt or embroidery, the size to set isn't worked out yet.",
+];
+const PICTURE_SIZE_TEXT = [PICTURE_SIZE_INTRO, ...PICTURE_SIZE.map((line) => `- ${line}`)];
+const PICTURE_SIZE_HTML = `<p>${escapeHtml(PICTURE_SIZE_INTRO)}</p>
+      <ul>${PICTURE_SIZE.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`;
 
 /** "front merch/…/a.png, back merch/…/b.png", or the first note when an item has no file. */
 function shortItemLine({ heading, lines }: ItemPrintFiles): string {
@@ -601,7 +625,9 @@ function shortItemLine({ heading, lines }: ItemPrintFiles): string {
 
 function printFilesText(items: ItemPrintFiles[], detail: PrintFilesDetail): string[] {
   if (detail === "none" || items.length === 0) return [];
-  if (detail === "short") return ["PRINT FILES", PRINT_FILES_SHORT_INTRO, ...items.map((item) => `- ${shortItemLine(item)}`), ""];
+  if (detail === "short") {
+    return ["PRINT FILES", PRINT_FILES_SHORT_INTRO, ...items.map((item) => `- ${shortItemLine(item)}`), ...PICTURE_SIZE_TEXT, ""];
+  }
   return [
     "PRINT FILES",
     PRINT_FILES_INTRO,
@@ -613,6 +639,7 @@ function printFilesText(items: ItemPrintFiles[], detail: PrintFilesDetail): stri
           : `    ${line.area}: ${[line.path, line.note].filter(Boolean).join(" ")}`
       ),
     ]),
+    ...PICTURE_SIZE_TEXT,
     "",
   ];
 }
@@ -622,7 +649,8 @@ function printFilesHtml(items: ItemPrintFiles[], detail: PrintFilesDetail): stri
   if (detail === "short") {
     return `<h2 style="font-size: 16px;">Print files</h2>
       <p>${escapeHtml(PRINT_FILES_SHORT_INTRO)}</p>
-      <ul>${items.map((item) => `<li>${escapeHtml(shortItemLine(item))}</li>`).join("")}</ul>`;
+      <ul>${items.map((item) => `<li>${escapeHtml(shortItemLine(item))}</li>`).join("")}</ul>
+      ${PICTURE_SIZE_HTML}`;
   }
   const lineHtml = (line: PrintFileLine) => {
     const file =
@@ -640,7 +668,8 @@ function printFilesHtml(items: ItemPrintFiles[], detail: PrintFilesDetail): stri
               .map(lineHtml)
               .join("<br/>")}</p>`
         )
-        .join("")}`;
+        .join("")}
+      ${PICTURE_SIZE_HTML}`;
 }
 
 /**
@@ -792,24 +821,58 @@ function printfulPart(
   now: Date,
   archiveKey: ArchiveKeyCheck | undefined
 ): { headline: string; lines: string[]; detail: PrintFilesDetail } {
-  // One the shop confirmed had its files: Printful had taken them in.
-  const isChecked = result.status === "sent" && result.check?.kind === "confirmed";
-  if (result.status === "sent" && !isChecked && STILL_TAKES_FILES.has(result.printfulStatus) && printfulLacksFiles(order, archiveKey)) {
-    return { ...printFilesMissing(result), detail: "full" };
+  const lacksFiles = mayStillLackFiles(result) && printfulLacksFiles(order, archiveKey);
+  const paymentLines = result.status === "sent" && asksToConfirm(result) && result.paymentUnread ? [PAYMENT_UNREAD_LINE] : [];
+  if (lacksFiles === "surely" && result.status === "sent") {
+    const { headline, lines } = printFilesMissing(result);
+    return { headline, lines: [...lines, ...paymentLines], detail: "full" };
   }
-  return { ...describeFulfilment(result, retryUntil, now), detail: printFilesDetail(result, retryUntil, now) };
+  // A draft the shop looks at again is confirmed only once its pictures are seen to be there.
+  const mayLackPictures = lacksFiles !== false && !(result.status === "sent" && result.check?.kind === "later");
+  const { headline, lines } = describeFulfilment(result, retryUntil, now, mayLackPictures);
+  return {
+    headline,
+    lines: [...lines, ...(mayLackPictures ? [lookForPicturesLine(lacksFiles)] : []), ...paymentLines],
+    detail: mayLackPictures ? "full" : printFilesDetail(result, retryUntil, now),
+  };
 }
 
+type SentResult = Extract<FulfilmentResult, { status: "sent" }>;
+
+/** Whether files can still be put into this order at Printful, and the shop hasn't seen that they are there. */
+function mayStillLackFiles(result: FulfilmentResult): boolean {
+  if (result.status === "held") {
+    return result.problem.kind !== "refunded" && typeof result.printful === "object" && STILL_TAKES_FILES.has(result.printful.status);
+  }
+  if (result.status !== "sent" || !STILL_TAKES_FILES.has(result.printfulStatus)) return false;
+  // One the shop confirmed, or found nothing wrong with, had its files: Printful had taken them in.
+  return !(result.check?.kind === "confirmed" || (result.check?.kind === "owner" && result.check.reasons.length === 0));
+}
+
+/** Whether the email about an order at Printful ends in the owner confirming it now. */
+const asksToConfirm = ({ printfulStatus, check }: SentResult) =>
+  !CONFIRMED_STATUSES.has(printfulStatus) && printfulStatus !== "canceled" && check?.kind !== "later";
+
+const PAYMENT_UNREAD_LINE =
+  "CHECK THE PAYMENT FIRST: Stripe didn't answer when the shop last asked whether it had been refunded or disputed. Look at the payment in Stripe before you confirm the order.";
+
+const lookForPicturesLine = (lacksFiles: "surely" | "maybe") =>
+  `LOOK FOR THE PICTURES: GitHub ${
+    lacksFiles === "surely" ? "refused the shop's print-files key" : "gave no clear answer when the shop checked its print-files key"
+  }, so a picture may be missing from the order in Printful. See that each item shows its own. If one is missing, put in the file named below before the order is made.`;
+
 /**
- * Whether Printful has been sent links to print files it can't fetch: GitHub refused the shop's
- * print-files key as the order came in, Printful's files come through that key, and at least one
- * item's file goes by link (not a Printful template or library file, which need no key). Printful makes
+ * Whether Printful has been sent links to print files it can't fetch: "surely" when GitHub refused the shop's
+ * print-files key as the order came in, "maybe" when GitHub gave no clear answer about it. Only when Printful's
+ * files come through that key, and at least one item's file goes by link (not a Printful template or library
+ * file, which need no key). Printful makes
  * the order anyway and fetches its files afterwards; an order confirmed with a file Printful couldn't
  * process goes back to "failed" until it is fixed and confirmed again (Printful's file library docs).
  */
-function printfulLacksFiles(order: Order, archiveKey: ArchiveKeyCheck | undefined): boolean {
-  if (archiveKey?.kind !== "refused" || !printFilesNeedKey()) return false;
-  return order.items.some((item) => itemPrintFiles(item).lines.some((line) => Boolean(line.path)));
+function printfulLacksFiles(order: Order, archiveKey: ArchiveKeyCheck | undefined): "surely" | "maybe" | false {
+  if ((archiveKey?.kind !== "refused" && archiveKey?.kind !== "no-answer") || !printFilesNeedKey()) return false;
+  if (!order.items.some((item) => itemPrintFiles(item).lines.some((line) => Boolean(line.path)))) return false;
+  return archiveKey.kind === "refused" ? "surely" : "maybe";
 }
 
 /** After what the shop found wrong with a draft. Some of it, like a cost above what was paid, can't be put right in Printful. */
@@ -817,7 +880,7 @@ const SETTLE_FIRST =
   "Settle that before you confirm it in Printful. The shop won't confirm it: Printful doesn't charge for it or make it until you do.";
 
 /** The owner's lines for a Printful order whose print files Printful can't fetch. */
-function printFilesMissing(result: Extract<FulfilmentResult, { status: "sent" }>): { headline: string; lines: string[] } {
+function printFilesMissing(result: SentResult): { headline: string; lines: string[] } {
   const ref = `Printful order #${result.printfulId} (reference ${result.externalId})`;
   return {
     headline: `Printful #${result.printfulId} needs its print files`,
@@ -828,9 +891,7 @@ function printFilesMissing(result: Extract<FulfilmentResult, { status: "sent" }>
       `In Printful, open order #${result.printfulId}, put in each item's print file named below, then confirm it. If Printful shows it as failed, do the same and confirm it again. Printful doesn't make or charge for an order until it's confirmed.`,
       ...(result.check?.kind !== "owner"
         ? []
-        : result.check.reasons.length === 0
-          ? [NOTHING_WRONG_NOW]
-          : ["The shop looked the draft over too, and didn't confirm it, because:", ...result.check.reasons.map((reason) => `- ${reason}`), SETTLE_FIRST]),
+        : ["The shop looked the draft over too, and didn't confirm it, because:", ...result.check.reasons.map((reason) => `- ${reason}`), SETTLE_FIRST]),
     ],
   };
 }
@@ -874,8 +935,8 @@ export function printfulFollowUp(
 }
 
 /** Sent when the shop stops retrying an order Printful never took. */
-export function printfulGaveUpEmail(order: Order, result: FulfilmentResult, retryUntil: Date): OwnerEmail {
-  const { headline, lines: described } = describeFulfilment(result, retryUntil, retryUntil);
+export function printfulGaveUpEmail(order: Order, result: FulfilmentResult, retryUntil: Date, archiveKey?: ArchiveKeyCheck): OwnerEmail {
+  const { headline, lines: described, detail } = printfulPart(order, result, retryUntil, retryUntil, archiveKey);
   if (result.status === "held") {
     const isThere = typeof result.printful === "object";
     return orderEmail(
@@ -883,7 +944,7 @@ export function printfulGaveUpEmail(order: Order, result: FulfilmentResult, retr
       `${isThere ? "Check A-OK order" : "A-OK order stopped"}: ${headline} — ${who(order)}`,
       `${isThere ? "Check this order" : "The shop stopped trying to send this order to Printful"} — ${headline}`,
       described,
-      printFilesDetail(result, retryUntil, retryUntil)
+      detail
     );
   }
   const lines =
