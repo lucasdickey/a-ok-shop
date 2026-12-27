@@ -218,7 +218,7 @@ export function judgeDraft(order: PaidOrder, draft: unknown, settings: PrintfulS
   if (plan.kind !== "order") {
     return { kind: "owner", reasons: ["the shop's own records of this order have changed since it was sent", ...(plan.kind === "by-hand" ? plan.reasons : [])] };
   }
-  const { request, express } = plan;
+  const { request, express, unsized } = plan;
   const shown = fields(draft);
   const wrong: string[] = [];
   let unfinished = false;
@@ -255,6 +255,8 @@ export function judgeDraft(order: PaidOrder, draft: unknown, settings: PrintfulS
     wrong.push(...looks[0].wrong);
     unfinished ||= looks[0].unfinished;
   }
+  // Whatever the draft shows of it: Printful may have sized it by itself.
+  for (const name of unsized) wrong.push(`the shop has no record of how large ${name} is to be printed`);
   if (left.length || list(shown.incomplete_items).length) wrong.push("it has an item the buyer didn't pay for, or one Printful calls incomplete");
 
   const costs = fields(shown.costs);
@@ -294,9 +296,14 @@ const shortened = (text: string) => {
   return letters.length > REASON_LENGTH ? `${letters.slice(0, REASON_LENGTH - 1).join("")}…` : text;
 };
 
-/** Without the buyer's details, as it is kept for 90 days. A note that can't be kept only makes the later emails say less. */
-const noteTry = (order: PaidOrder, why: string) =>
-  keepNote(triedKey(order), shortened(maskBuyer(why, order))).catch((error) => console.error("Printful draft:", errorForLog(error)));
+/** Without the buyer's details, as it is kept for 90 days. A note that can't be masked or kept only makes the later emails say less. */
+async function noteTry(order: PaidOrder, why: string): Promise<void> {
+  try {
+    await keepNote(triedKey(order), shortened(maskBuyer(why, order)));
+  } catch (error) {
+    console.error("Printful draft:", errorForLog(error));
+  }
+}
 
 /** Why the shop's try to confirm this order's draft didn't work, or null for no such try, or one it can't read. */
 export const whyTryFailed = (order: Pick<FulfilmentOrder, "sessionId">): Promise<string | null> =>

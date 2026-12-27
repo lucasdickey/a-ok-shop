@@ -81,10 +81,10 @@ export function missingAutomaticOrderSettings(env: Env = process.env): string[] 
   return AUTOMATIC_ORDER_SETTINGS.filter((setting) => !setting.isOn(env)).map((setting) => setting.name);
 }
 
-/** Whether the order planner would send this order and the shop could then confirm it. */
+/** Whether the order planner would send this order and the shop could then confirm it: it knows the size of every print. */
 function goesByItself(order: FulfilmentOrder): boolean {
   const plan = planPrintfulOrder(order, ALL_ON);
-  return plan.kind === "order" && plan.request.items.every(isLikelyConfirmedByItself);
+  return plan.kind === "order" && plan.unsized.length === 0 && plan.request.items.every(isLikelyConfirmedByItself);
 }
 
 /** Settings as if every one were set, so the planner judges the item alone. Never sent anywhere. */

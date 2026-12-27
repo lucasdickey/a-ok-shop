@@ -9,7 +9,7 @@ import { addWorkingDays } from "@/app/lib/business-days";
 import { PLACING_BUSINESS_DAYS, SLOWEST_BUSINESS_DAYS, shopToday } from "@/app/lib/christmas-delivery";
 import { EXPRESS_BUSINESS_DAYS, expressLongestBusinessDays } from "@/app/lib/delivery-time";
 import { downloadOwnerLines } from "@/app/lib/downloads";
-import { teePrint } from "@/app/lib/tee-print";
+import { hasKnownSize, sizedPrint } from "@/app/lib/tee-print";
 import { archiveKeyOwnerLine, printFilePage, printFilesNeedKey, printFilesRepo, type ArchiveKeyCheck } from "@/app/lib/archive-file";
 
 /*
@@ -491,9 +491,11 @@ export type PrintFileLine = {
   path?: string;
   /** What to know besides, or in place of, a path. */
   note?: string;
+  /** How to set its size by hand, in words, for a print that has its own (app/lib/tee-print.ts). */
+  byHand?: string;
   /**
    * How large to print it by hand, when the line doesn't say: by the steps in the email (PICTURE_SIZE), or
-   * "unknown" when nobody has worked it out. Then the email says not to confirm the order (unsizedPrints).
+   * "unknown" when it isn't on record. Then the email says not to confirm the order (unsizedPrints).
    */
   size?: "steps" | "unknown";
 };
@@ -522,19 +524,18 @@ function noFileNote(what: string): string {
   return `${what}. Don't use an old copy from your computer or Printful's file library: look for this product in the print-files archive's list (${printFilesList()}), and if it isn't there, make it from your own original art.`;
 }
 
-/**
- * One area's file for this colour, from the catalog's colour → path record. Its size is worked out only for the
- * front of a hoodie, and of a tee whose file has its 12 x 16 inch copy.
- */
-function fileLine(area: string, files: Record<string, string>, color: string, isHoodie = false): PrintFileLine {
+/** One area's file for this colour, from the catalog's colour → path record, and its size if the shop knows it (app/lib/tee-print.ts). */
+function fileLine(placement: PrintfulDesign["placement"] | "back", files: Record<string, string>, color: string, isHoodie: boolean): PrintFileLine {
+  const area = placement === "back" ? "Back print" : AREA_NAMES[placement] ?? "Print";
   const path = files[color];
   if (!path) return { area, note: noFileNote(`No print file on record for ${color || "this colour"}`), size: "unknown" };
   if (!isPrintFilePath(path)) {
     return { area, path, note: "This path isn't in the archive's merch folder: check it before using it.", size: "unknown" };
   }
-  // A tee's front: the 12 x 16 inch copy its automatic order sends.
-  const tee = area === AREA_NAMES.front ? teePrint(path) : null;
-  return { area, path: tee?.path ?? path, size: tee || (isHoodie && area === AREA_NAMES.front) ? "steps" : "unknown" };
+  // For a tee's front, the 12 x 16 inch copy its automatic order sends.
+  const print = sizedPrint(placement, path);
+  if (print?.byHand) return { area, path: print.path, byHand: print.byHand };
+  return { area, path: print?.path ?? path, size: hasKnownSize(placement, path, isHoodie) ? "steps" : "unknown" };
 }
 
 /**
@@ -546,7 +547,7 @@ export function itemPrintFiles(item: OrderItem, find: VariantFinder = findCatalo
     // The deal's own Printful record (app/lib/monthly-deal.ts): one front file, as its automatic order sends.
     const heading = [`${item.quantity} × ${MONTHLY_DEAL.title}`, item.color, item.size].filter(Boolean).join(" · ");
     const design = MONTHLY_DEAL_PRINTFUL.design;
-    return { heading, lines: [fileLine(AREA_NAMES[design.placement], design.files, item.color, true)] };
+    return { heading, lines: [fileLine(design.placement, design.files, item.color, true)] };
   }
   const found = isMonthlyDealVariant(item.variantId) ? null : find(item.variantId);
   const variantColor = found?.variant.selectedOptions.find((o) => o.name.toLowerCase() === "color")?.value;
@@ -572,6 +573,7 @@ export function itemPrintFiles(item: OrderItem, find: VariantFinder = findCatalo
     return { heading, lines: [...lines, { area: "Print file", note: noFileNote("The shop has no checked print file on record for this product"), size: "unknown" }] };
   }
   const area = AREA_NAMES[design.placement] ?? "Print";
+  const isHoodie = product.productType === "Hoodies";
 
   if (design.template) {
     lines.push({ area, note: `Saved in Printful as product template ${design.template}: place it from that template.` });
@@ -582,7 +584,7 @@ export function itemPrintFiles(item: OrderItem, find: VariantFinder = findCatalo
       note: `File ${id} in your Printful file library, the only copy of this art on record. ${inches(p.width)} × ${inches(p.height)}, ${inches(p.top)} below the top of the ${inches(p.area_width)} × ${inches(p.area_height)} print area and ${inches(p.left)} from its left edge.`,
     });
   } else {
-    lines.push(fileLine(area, design.files, color, product.productType === "Hoodies"));
+    lines.push(fileLine(design.placement, design.files, color, isHoodie));
   }
 
   if (design.placement === "embroidery_front") {
@@ -593,12 +595,12 @@ export function itemPrintFiles(item: OrderItem, find: VariantFinder = findCatalo
         : { area: "Thread colours", note: "None from Printful's standard list on record: check the design before placing it." }
     );
   }
-  if (design.backFiles) lines.push(fileLine("Back print", design.backFiles, color));
+  if (design.backFiles) lines.push(fileLine("back", design.backFiles, color, isHoodie));
   return { heading, lines };
 }
 
 /**
- * The prints of an order whose size nobody has worked out, each in words: "1 × A-OK Cap · Ivory (front embroidery)".
+ * The prints of an order whose size isn't on record, each in words: "1 × A-OK Caps Lock Tee · Blue · M (all-over print)".
  * The shop sends their files without a size too, so how large Printful prints them isn't known either. While an
  * order has one, no email asks the owner to confirm it.
  */
@@ -607,6 +609,20 @@ export function unsizedPrints(order: Pick<Order, "items">): string[] {
     const areas = lines.filter((line) => line.size === "unknown").map((line) => line.area.toLowerCase());
     return areas.length > 0 ? [`${heading} (${areas.join(" and ")})`] : [];
   });
+}
+
+/**
+ * What the owner has to do about an order's embroidery, or null when it has none. The shop knows its size, but
+ * never confirms it by itself (app/lib/draft-check.ts). `isBelow`: the size stands with its file, further down.
+ */
+export function embroideryLine(order: Pick<Order, "items">, isBelow: boolean): string | null {
+  const items = order.items.map((item) => itemPrintFiles(item));
+  const sizes = items.flatMap(({ lines }) => lines.flatMap(({ area, byHand }) => (area === AREA_NAMES.embroidery_front && byHand ? [byHand] : [])));
+  if (sizes.length === 0) return null;
+  const names = items.filter(({ lines }) => lines.some(({ area }) => area === AREA_NAMES.embroidery_front)).map(({ heading }) => heading);
+  return `LOOK AT THE EMBROIDERY BEFORE YOU HAVE THIS MADE: ${names.join("; ")}. The shop can't judge stitching, so it never confirms this order: that is yours to do. First see in Printful that the embroidery has its right size and place, and set it if not${
+    isBelow ? ", as its line below says." : `. ${Array.from(new Set(sizes)).join(" ")}`
+  }`;
 }
 
 /** How much the owner's email says about print files: all of it to place by hand, a reminder on a Printful order, or nothing. */
@@ -656,12 +672,13 @@ const needsSizeSteps = (items: ItemPrintFiles[]) => items.some(({ lines }) => li
 /** Beside a print whose size isn't worked out. */
 const SIZE_UNKNOWN = "SIZE NOT WORKED OUT YET, so don't confirm the order.";
 
-/** "front merch/…/a.png, back merch/…/b.png", or the first note when an item has no file. */
+/** "front print merch/…/a.png, back print merch/…/b.png. Back print: Make the whole file…", or the first note when an item has no file. */
 function shortItemLine({ heading, lines }: ItemPrintFiles): string {
   const files = lines
     .filter((line) => line.path)
     .map((line) => `${line.area.toLowerCase()} ${line.path}${line.size === "unknown" ? ` (${SIZE_UNKNOWN.slice(0, -1)})` : ""}`);
-  if (files.length) return `${heading}: ${files.join(", ")}`;
+  const sizes = lines.flatMap((line) => (line.byHand ? [` ${line.area}: ${line.byHand}`] : []));
+  if (files.length) return `${heading}: ${files.join(", ")}${sizes.length ? `.${sizes.join("")}` : ""}`;
   const note = lines[0]?.note ?? "no print file on record";
   return `${heading}: ${note}${lines.some((line) => line.size === "unknown") ? ` ${SIZE_UNKNOWN}` : ""}`;
 }
@@ -680,6 +697,7 @@ function printFilesText(items: ItemPrintFiles[], detail: PrintFilesDetail): stri
         line.path && !line.note
           ? `    ${line.area}: ${line.path}\n      ${printFilePage(line.path)}`
           : `    ${line.area}: ${[line.path, line.note].filter(Boolean).join(" ")}`,
+        ...(line.byHand ? [`      ${line.byHand}`] : []),
         ...(line.size === "unknown" ? [`      ${SIZE_UNKNOWN}`] : []),
       ]),
     ]),
@@ -701,7 +719,7 @@ function printFilesHtml(items: ItemPrintFiles[], detail: PrintFilesDetail): stri
       line.path && !line.note
         ? `<a href="${escapeHtml(printFilePage(line.path))}">${escapeHtml(line.path)}</a>`
         : escapeHtml([line.path, line.note].filter(Boolean).join(" "));
-    return `${escapeHtml(line.area)}: ${file}${line.size === "unknown" ? `<br/><strong>${escapeHtml(SIZE_UNKNOWN)}</strong>` : ""}`;
+    return `${escapeHtml(line.area)}: ${file}${line.byHand ? `<br/>${escapeHtml(line.byHand)}` : ""}${line.size === "unknown" ? `<br/><strong>${escapeHtml(SIZE_UNKNOWN)}</strong>` : ""}`;
   };
   return `<h2 style="font-size: 16px;">Print files</h2>
       <p>${escapeHtml(PRINT_FILES_INTRO)}</p>
@@ -871,7 +889,9 @@ function printfulPart(
   const mayLackPictures = !isMissing && lacksFiles !== false && !(result.status === "sent" && result.check?.kind === "later");
   const prints = unsizedPrints(order);
   const unsized = prints.length > 0;
-  const waitsForSize = unsized && (isMissing || isLeftToOwner(result) || tellsOwnerToPlaceByHand(result, retryUntil, now));
+  const isOwners = isMissing || isLeftToOwner(result) || tellsOwnerToPlaceByHand(result, retryUntil, now);
+  const waitsForSize = unsized && isOwners;
+  const embroidery = isOwners && !unsized ? embroideryLine(order, true) : null;
 
   const { headline, lines } = isMissing
     ? printFilesMissing(result, unsized)
@@ -881,12 +901,13 @@ function printfulPart(
     headline: `${headline}${waitsForSize ? ", don't confirm it yet" : ""}`,
     warnings: [
       ...(waitsForSize ? [dontConfirmLine(prints, order.items.length)] : []),
+      ...(embroidery ? [embroidery] : []),
       ...(mayLackPictures ? [lookForPicturesLine(lacksFiles, unsized)] : []),
       ...(result.status === "sent" && isLeftToOwner(result) && result.paymentUnread ? [PAYMENT_UNREAD_LINE] : []),
     ],
     lines,
-    // With its items named one by one, so that the print without a size is marked there too.
-    detail: waitsForSize && detail === "none" ? "short" : detail,
+    // With its items named one by one, so that the print without a size is marked there too, and an embroidery's size given.
+    detail: (waitsForSize || embroidery) && detail === "none" ? "short" : detail,
   };
 }
 

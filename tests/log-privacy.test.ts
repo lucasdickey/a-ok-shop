@@ -32,6 +32,19 @@ describe("a buyer's details in a text from outside", () => {
     for (const phone of ["+15415550199", "1 (541) 555-0199", "541.555.0199", "5415550199"]) assert.equal(mask(`call ${phone}.`), "call [phone].", phone);
   });
 
+  it("are masked in part too: a two-letter name, a piece of the street, a Canadian postcode however it is spaced", () => {
+    const wu = { shippingName: "Wu Li", shippingAddress: { line1: "1200 McCaul Street", line2: "5b", city: "Ajax", state: "ON", postal_code: "M5V 3L9" } };
+    const hide = (text: string) => maskBuyer(text, wu);
+    assert.equal(hide("Li, or WU: wu li"), "[name], or [name]: [name]");
+    assert.equal(hide("at 1200, or McCaul, or mccaul street, unit 5B"), "at [address], or [address], or [address], unit [address]");
+    for (const code of ["M5V3L9", "m5v 3l9", "M5V-3L9", "M5 V3L9", "M5V%203L9", "M5V"]) assert.equal(hide(`zip ${code}.`), "zip [address].", code);
+    assert.equal(maskBuyer("unit b5", { shippingAddress: { line2: "B5" } }), "unit [address]");
+    assert.equal(maskBuyer("742 is unknown, as is Evergreen", buyer), "[address] is unknown, as is [address]");
+    const words = "On line 5 a wu or li or on is no street, unit or floor for this order: 400 No payment method on file";
+    assert.equal(hide(words), words);
+    assert.equal(maskBuyer("the size of the file", { shippingAddress: { line1: "12 Avenue of the Americas" } }), "the size of the file");
+  });
+
   it("and nothing else is: the reason stays readable", () => {
     const reason = "Printful POST /orders/123456789/confirm: 400 No payment method on file for US orders";
     assert.equal(mask(reason), reason);

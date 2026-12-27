@@ -12,6 +12,7 @@ import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import { agentItemsFromMetadata } from "@/app/lib/mpp-items-metadata";
 import {
   dayWords,
+  embroideryLine,
   escapeHtml,
   formatAmount,
   listAllLineItems,
@@ -341,12 +342,23 @@ function whoConfirms({ order: { problem }, isOwners }: WaitingOrder): string {
   return `. The shop won't confirm it while Stripe shows that ${problem.kind === "disputed" ? "dispute" : "refund"}, so for now it's yours.`;
 }
 
+/** Whether the owner may still have to confirm or place this order. */
+const mayBeToDo = ({ waits }: WaitingOrder) => waits !== "unshipped" && waits !== "refunded";
+
 /** For an order the owner may confirm or place: that they shouldn't yet, when the size of a print isn't worked out. */
-function sizeLine({ order, waits }: WaitingOrder): string | null {
-  const prints = ACT[waits] || waits === "unread" || waits === "unsure" ? unsizedPrints(order) : [];
+function sizeLine(entry: WaitingOrder): string | null {
+  const prints = mayBeToDo(entry) ? unsizedPrints(entry.order) : [];
   return prints.length > 0
     ? `DON'T CONFIRM IT YET: how large to print this isn't worked out: ${prints.join("; ")}. Until that is settled, keep the whole order unconfirmed, as a draft in Printful.`
     : null;
+}
+
+/** For the email's title: that some of these orders, or the only one, aren't to be confirmed yet. */
+function dontConfirmYet(entries: WaitingOrder[]): string {
+  const count = entries.filter((entry) => sizeLine(entry) !== null).length;
+  if (count === 0) return "";
+  const which = count < entries.length ? `${count} of them` : count === 1 ? "it" : "them";
+  return `, don't confirm ${which} yet`;
 }
 
 function statusLine(entry: WaitingOrder): string {
@@ -524,9 +536,10 @@ function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerE
     // The first that surely waits for the owner says how urgent it is.
     const first = toDo.find(({ waits }) => ACT[waits]);
     subject = first ? `${urgency(first)}: ${plural(toDo.length)} waiting for you` : `Check Printful yourself: ${plural(toDo.length)}`;
+    subject += dontConfirmYet(toDo);
     if (unshipped.length > 0) subject += `, and ${unshipped.length} not shipped in time`;
     const what = unreadWhy !== null ? "to check: the shop can't read Printful" : first ? "still waiting for you" : "to check in Printful";
-    headings.push(`${plural(toDo.length)} ${what}`);
+    headings.push(`${plural(toDo.length)} ${what}${dontConfirmYet(toDo)}`);
     intro.push(
       unreadWhy === null
         ? "The email sent when an order is paid has its address and print files. If you never got it, the payment in Stripe has the address."
@@ -543,8 +556,15 @@ function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerE
     return {
       title: `${order.express ? "EXPRESS. " : ""}Paid ${dayWords(entry.paidDay)}${buyer ? ` by ${buyer}` : ""}`,
       items: itemLines(order),
+      warning: sizeLine(entry),
       due: dueLine(entry),
-      status: [sizeLine(entry), paymentLine(entry), statusLine(entry)].filter(Boolean).join(" "),
+      status: [
+        sizeLine(entry) === null && mayBeToDo(entry) ? embroideryLine(order, false) : null,
+        paymentLine(entry),
+        statusLine(entry),
+      ]
+        .filter(Boolean)
+        .join(" "),
       links: [
         ...(printful ? [{ label: "Open it in Printful", url: printful.url }] : []),
         ...(payment ? [{ label: "Payment in Stripe", url: payment }] : []),
@@ -561,6 +581,7 @@ function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerE
       [
         block.title,
         ...block.items.map((item) => `- ${item}`),
+        ...(block.warning ? [block.warning] : []),
         block.due,
         block.status,
         ...block.links.map(({ label, url }) => `${label}: ${url}`),
@@ -582,7 +603,7 @@ function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerE
       ${blocks
         .map(
           (block) => `<h2 style="font-size: 16px; margin-top: 24px;">${escapeHtml(block.title)}</h2>
-      <ul>${block.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
+      <ul>${block.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>${block.warning ? `\n      <p><strong>${escapeHtml(block.warning)}</strong></p>` : ""}
       <p><strong>${escapeHtml(block.due)}</strong></p>
       <p>${escapeHtml(block.status)}</p>
       <p>${block.links.map(({ label, url }) => `<a href="${escapeHtml(url)}">${escapeHtml(label)}</a>`).join(" · ")}</p>

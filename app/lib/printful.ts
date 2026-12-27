@@ -6,7 +6,7 @@ import { SITE_URL } from "@/app/lib/site";
 import { cleanGiftMessage, giftMessageStretches } from "@/app/lib/gift-message";
 import { hideStretches, stretchesOf, type HiddenStretch } from "@/app/lib/log-safe";
 import { EXPRESS_COUNTRY } from "@/app/lib/shipping";
-import { teePrint } from "@/app/lib/tee-print";
+import { hasKnownSize, sizedPrint, type SizedPrint } from "@/app/lib/tee-print";
 import type { DraftCheck } from "@/app/lib/draft-check";
 
 /*
@@ -20,7 +20,7 @@ import type { DraftCheck } from "@/app/lib/draft-check";
  * All-over prints are sent as a Printful product template instead, and art that lives only in the
  * owner's Printful file library as that file's id (`libraryFile`).
  * For a tee's front, the file sent is a 12 x 16 inch copy of the catalog's, with the size that fills
- * Printful's print area (app/lib/tee-print.ts).
+ * Printful's print area (app/lib/tee-print.ts, which has the sizes of the other prints too).
  * A design printed on the back as well (`backFiles`) sends that colour's back file as the "back"
  * placement beside the front one.
  * Embroidered caps send their file as the "embroidery_front" placement, with the design's thread
@@ -287,7 +287,7 @@ export type PrintfulItemFile =
   | {
       type: string;
       url: string;
-      /** Absent: Printful fits the file to its area. Given for a tee, whose file fills the area exactly. */
+      /** Absent: Printful fits the file to its area. Given for a file that fills the area exactly (app/lib/tee-print.ts). */
       position?: PrintfulLibraryFile["position"] & { limit_to_print_area: true };
     }
   | { type: string; id: number; position: PrintfulLibraryFile["position"] & { limit_to_print_area: true } };
@@ -319,8 +319,11 @@ export type PrintfulOrderRequest = {
 };
 
 export type PrintfulPlan =
-  /** `express`: ship by Printful's Express rate, looked up when the order is sent. */
-  | { kind: "order"; request: PrintfulOrderRequest; express: boolean }
+  /**
+   * `express`: ship by Printful's Express rate, looked up when the order is sent. `unsized`: the items with a
+   * print whose size the shop doesn't know (hasKnownSize), which it may send but never confirms.
+   */
+  | { kind: "order"; request: PrintfulOrderRequest; express: boolean; unsized: string[] }
   | { kind: "nothing-to-ship" }
   | { kind: "by-hand"; reasons: string[] };
 
@@ -331,11 +334,11 @@ function option(options: Array<{ name: string; value: string }> | undefined, nam
   return options?.find((o) => o.name.toLowerCase() === name)?.value;
 }
 
+/** An item to send, `unsized` when it has a print whose size the shop doesn't know, or why it can't be sent. */
+type MappedItem = { item: PrintfulItem; unsized?: boolean } | { reason: string };
+
 /** One order line as a Printful item, null for a line with nothing to ship, or the reason it can't be sent. */
-function mapLine(
-  line: FulfilmentOrder["items"][number],
-  settings: PrintfulSettings
-): { item: PrintfulItem } | null | { reason: string } {
+function mapLine(line: FulfilmentOrder["items"][number], settings: PrintfulSettings): MappedItem | null {
   const label = line.name || "An item";
   if (isMonthlyDealVariant(line.variantId)) return mapMonthlyDealLine(line, label, settings);
   const found = findCatalogVariant(line.variantId);
@@ -368,7 +371,7 @@ function mapLine(
 
   const design = product.printful;
   if (!design) return { reason: `${label}: no print file on record for ${product.handle}` };
-  return printfulItem(line, label, Number(printfulVariant), design, variantColor ?? line.color, settings);
+  return printfulItem(line, label, Number(printfulVariant), design, variantColor ?? line.color, product.productType === "Hoodies", settings);
 }
 
 /**
@@ -379,7 +382,7 @@ function mapMonthlyDealLine(
   line: FulfilmentOrder["items"][number],
   label: string,
   settings: PrintfulSettings
-): { item: PrintfulItem } | { reason: string } {
+): MappedItem {
   const { size, color } = line;
   if (!size || !color || line.variantId !== monthlyDealVariantId(size, color)) {
     return { reason: `${label}: the monthly deal line's size and colour don't match what was bought` };
@@ -389,8 +392,12 @@ function mapMonthlyDealLine(
   if (!variantId || !Number.isSafeInteger(variantId)) {
     return { reason: `${label}: the monthly deal has no Printful variant on record for ${color} ${size}` };
   }
-  return printfulItem(line, label, variantId, MONTHLY_DEAL_PRINTFUL.design, color, settings);
+  return printfulItem(line, label, variantId, MONTHLY_DEAL_PRINTFUL.design, color, true, settings);
 }
+
+/** A file's size and place as Printful takes them, for one that has them on record. */
+const positionOf = (print: SizedPrint | null) =>
+  print?.position ? { position: { ...print.position, limit_to_print_area: true as const } } : {};
 
 /** The Printful item for one line once its Printful variant and design are known, or why it can't be sent. */
 function printfulItem(
@@ -399,8 +406,9 @@ function printfulItem(
   printfulVariant: number,
   design: PrintfulDesign,
   color: string,
+  isHoodie: boolean,
   settings: PrintfulSettings
-): { item: PrintfulItem } | { reason: string } {
+): MappedItem {
   const item: PrintfulItem = {
     variant_id: printfulVariant,
     quantity: line.quantity,
@@ -444,12 +452,11 @@ function printfulItem(
   const path = design.files[color];
   if (!path) return { reason: `${label}: no print file on record for ${color}` };
   if (!isPrintFilePath(path)) return { reason: `${label}: the print file path ${path} isn't in the archive's merch folder` };
-  const tee = design.placement === "front" ? teePrint(path) : null;
-  const url = printFileUrl(tee?.path ?? path, settings);
+  const print = sizedPrint(design.placement, path);
+  let unsized = !hasKnownSize(design.placement, path, isHoodie);
+  const url = printFileUrl(print?.path ?? path, settings);
   if (!url) return { reason: "Print files can't be reached: set PRINT_FILES_GITHUB_TOKEN (or PRINTFUL_FILE_BASE_URL)" };
-  const files: PrintfulItemFile[] = [
-    { type: design.placement, url, ...(tee ? { position: { ...tee.position, limit_to_print_area: true as const } } : {}) },
-  ];
+  const files: PrintfulItemFile[] = [{ type: design.placement, url, ...positionOf(print) }];
 
   // A design printed on the back too: that colour's back file, or the whole line goes by hand.
   if (design.backFiles) {
@@ -458,9 +465,10 @@ function printfulItem(
     if (!isPrintFilePath(backPath)) return { reason: `${label}: the back print file path ${backPath} isn't in the archive's merch folder` };
     const backUrl = printFileUrl(backPath, settings);
     if (!backUrl) return { reason: "Print files can't be reached: set PRINT_FILES_GITHUB_TOKEN (or PRINTFUL_FILE_BASE_URL)" };
-    files.push({ type: "back", url: backUrl });
+    files.push({ type: "back", url: backUrl, ...positionOf(sizedPrint("back", backPath)) });
+    unsized ||= !hasKnownSize("back", backPath, isHoodie);
   }
-  return { item: { ...item, files, ...(options ? { options } : {}) } };
+  return { item: { ...item, files, ...(options ? { options } : {}) }, unsized };
 }
 
 /**
@@ -470,11 +478,16 @@ function printfulItem(
 export function planPrintfulOrder(order: FulfilmentOrder, settings: PrintfulSettings): PrintfulPlan {
   const reasons: string[] = [];
   const items: PrintfulItem[] = [];
+  const unsized: string[] = [];
   for (const line of order.items) {
     const mapped = mapLine(line, settings);
     if (mapped === null) continue;
-    if ("reason" in mapped) reasons.push(mapped.reason);
-    else items.push(mapped.item);
+    if ("reason" in mapped) {
+      reasons.push(mapped.reason);
+      continue;
+    }
+    items.push(mapped.item);
+    if (mapped.unsized) unsized.push(line.name || "an item");
   }
   if (!reasons.length && !items.length) return { kind: "nothing-to-ship" };
 
@@ -501,6 +514,7 @@ export function planPrintfulOrder(order: FulfilmentOrder, settings: PrintfulSett
   return {
     kind: "order",
     express: Boolean(order.express),
+    unsized,
     request: {
       external_id: printfulExternalId(order),
       shipping: "STANDARD",

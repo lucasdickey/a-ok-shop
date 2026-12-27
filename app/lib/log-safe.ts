@@ -35,15 +35,53 @@ type Buyer = {
 };
 
 /** Between two words or digits of a detail: anything but a letter or digit, also when written for a link ("%20"). */
-const GAP = String.raw`(?:%[0-9a-f]{2}|[^\p{L}\p{N}])+`;
+const GAP = String.raw`(?:%[0-9a-f]{2}|[^\p{L}\p{N}])`;
 
-/** Finds a detail as whole words, in any case and spacing. One of up to two letters only in capitals: "OR", not "or". */
-function detailPattern(value: string): RegExp | null {
-  const words = value.normalize("NFC").match(new RegExp(String.raw`[\p{L}\p{N}]+`, "gu"));
-  if (!words) return null;
-  const isShort = words.join("").length <= 2;
-  const pattern = words.map((word) => (isShort ? word.toUpperCase() : word)).join(GAP);
-  return new RegExp(`(?<![\\p{L}\\p{N}])${pattern}(?![\\p{L}\\p{N}])`, isShort ? "gu" : "giu");
+const wordsOf = (value: string): string[] => value.normalize("NFC").match(new RegExp(String.raw`[\p{L}\p{N}]+`, "gu")) ?? [];
+const wholeWords = (pattern: string, flags: string) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${pattern})(?![\\p{L}\\p{N}])`, flags);
+
+/** Finds a word only when it starts with a capital: "Wu" and "WU", not "wu". With a digit in it, in any case: "5B", "5b". */
+function capitalPattern(word: string): RegExp {
+  if (/\d/.test(word)) return wholeWords(word, "giu");
+  const [first, ...rest] = Array.from(word);
+  return wholeWords(first.toUpperCase() + rest.map((letter) => `(?:${letter.toUpperCase()}|${letter.toLowerCase()})`).join(""), "gu");
+}
+
+/**
+ * Finds a detail as whole words, in any case and spacing. One of up to two letters only with a capital: "Wu", not
+ * "wu". A state's code only all in capitals: "OR", not "or" or "Or".
+ */
+function detailPattern(value: string, isState = false): RegExp | null {
+  const words = wordsOf(value);
+  if (!words.length) return null;
+  if (words.join("").length > 2) return wholeWords(words.join(`${GAP}+`), "giu");
+  return isState ? wholeWords(words.join("").toUpperCase(), "gu") : capitalPattern(words.join(""));
+}
+
+/** Words of a street address that say nothing of whose it is, and that a reason may need. */
+const COMMON_STREET_WORDS = new Set(
+  "the and for street road avenue ave lane drive court place boulevard blvd way highway hwy route square terrace parkway apartment apt unit suite ste floor building bldg room box post office north south east west".split(" ")
+);
+
+/**
+ * Finds parts of a street address: two or more of its words in a row in any case, and alone a number of three or
+ * more digits or a word with a capital. Not a part made only of common or very short words, like "Unit 5".
+ */
+function partPatterns(line: string): RegExp[] {
+  const words = wordsOf(line).slice(0, 12);
+  const isTelling = (word: string) => word.length >= 3 && !COMMON_STREET_WORDS.has(word.toLowerCase());
+  return words.flatMap((word, i) => [
+    ...(isTelling(word) ? [capitalPattern(word)] : []),
+    // Pairs are enough: a longer part is a row of pairs, which are hidden as one.
+    ...(i > 0 && (isTelling(words[i - 1]) || isTelling(word)) ? [wholeWords(`${words[i - 1]}${GAP}+${word}`, "giu")] : []),
+  ]);
+}
+
+/** Finds a postal code, and its first half alone: a US one's five digits, or a Canadian one's three signs, that one however it is spaced. */
+function postcodePatterns(code: string): Array<RegExp | null> {
+  const signs = wordsOf(code).join("");
+  if (!/^[a-z]\d[a-z]\d[a-z]\d$/i.test(signs)) return [detailPattern(code), detailPattern(code.split("-")[0])];
+  return [wholeWords(Array.from(signs).join(`${GAP}{0,3}`), "giu"), wholeWords(signs.slice(0, 3), "giu")];
 }
 
 /** Finds a phone number however its digits are set apart, with or without its country code. */
@@ -55,16 +93,22 @@ function phonePattern(phone: string): RegExp | null {
 }
 
 /**
- * The text with the buyer's name, each word of it, their address and their phone number masked, as the order has them.
- * A name that is also a word of the text ("Will") hides that word too. The country stays, as it can be the reason.
+ * The text with the buyer's name, each word of it, their address, telling parts of its street and their phone number
+ * masked. A name that is also a word of the text ("Will") hides that word too. The country
+ * stays, as it can be the reason.
  */
 export function maskBuyer(text: string, buyer: Buyer): string {
   const { line1, line2, city, state, postal_code } = buyer.shippingAddress ?? {};
   const names = [buyer.shippingName, buyer.customerName].flatMap((name) => (name ? [name, ...name.split(/\s+/)] : []));
-  const places = [line1, line2, city, state, postal_code, postal_code?.split("-")[0]];
+  const lines = [line1, line2].flatMap((line) => (line ? [detailPattern(line), ...partPatterns(line)] : []));
+  const places = [
+    city ? detailPattern(city) : null,
+    state ? detailPattern(state, true) : null,
+    ...(postal_code ? postcodePatterns(postal_code) : []),
+  ];
   const patterns: Array<[label: string, pattern: RegExp | null]> = [
     ["[phone]", phonePattern(buyer.customerPhone ?? "")],
-    ...places.map((place): [string, RegExp | null] => ["[address]", place ? detailPattern(place) : null]),
+    ...[...lines, ...places].map((pattern): [string, RegExp | null] => ["[address]", pattern]),
     ...names.map((name): [string, RegExp | null] => ["[name]", detailPattern(name)]),
   ];
   // JSON may write a letter by its code: "Jos\\u00e9".

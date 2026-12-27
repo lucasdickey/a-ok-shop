@@ -1,4 +1,4 @@
-import { describe, it } from "node:test";
+import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { findCatalogVariant, getAllProducts, getProductByHandle } from "../app/lib/catalog";
 import { printFilePage, type ArchiveKeyCheck } from "../app/lib/archive-file";
@@ -12,6 +12,7 @@ import {
   type OrderItem,
 } from "../app/lib/paid-orders";
 import type { FulfilmentResult } from "../app/lib/printful";
+import { giveNewPrintFile } from "./support/new-print-file";
 
 /*
  * The owner's paid-order email names, for each item to be placed with Printful by hand, the print file
@@ -119,7 +120,9 @@ describe("each item's print file and print area", () => {
 
   it("a cap: its embroidery file and Printful's thread colours", () => {
     const { lines } = itemPrintFiles(line(CAP, "A-OK Cap - Ivory", "Ivory", "", "printful-53146"));
-    assert.deepEqual(lines[0], { area: "Front embroidery", path: "merch/2026-12-09-cap/a-ok-cap-front-embroidery.png", size: "unknown" });
+    const { byHand, ...rest } = lines[0];
+    assert.deepEqual(rest, { area: "Front embroidery", path: "merch/2026-12-09-cap/a-ok-cap-front-embroidery.png" });
+    assert.match(byHand ?? "", /5\.5 in wide, in the middle [^]*without stretching it\. The lettering is then 2\.81 in wide and 0\.95 in tall/);
     assert.equal(lines[1].area, "Thread colours");
     assert.match(lines[1].note ?? "", /^#CC3333 .*flat embroidery/);
   });
@@ -317,16 +320,20 @@ describe("a draft the shop looked at and didn't confirm", () => {
   });
 });
 
-describe("a print whose size nobody has worked out: the owner is told not to confirm the order yet", () => {
-  const cap = line(CAP, "A-OK Cap - Ivory", "Ivory", "", "printful-53146");
-  const catalogLine = (handle: string) => {
-    const { title, variants } = getProductByHandle(handle, { includeArchived: true })!;
-    const { node } = variants.edges[0];
-    const option = (name: string) => (node.selectedOptions ?? []).find((o) => o.name.toLowerCase() === name)?.value ?? "";
-    return line(node.id, title, option("color"), option("size"), node.sku ?? "");
-  };
-  const blueprint = catalogLine("a-ok-blueprint-sweatshirt");
-  const drip = catalogLine("ape-ocalypse-drip-dress-for-the-unknown");
+const cap = line(CAP, "A-OK Cap - Ivory", "Ivory", "", "printful-53146");
+const catalogLine = (handle: string) => {
+  const { title, variants } = getProductByHandle(handle, { includeArchived: true })!;
+  const { node } = variants.edges[0];
+  const option = (name: string) => (node.selectedOptions ?? []).find((o) => o.name.toLowerCase() === name)?.value ?? "";
+  return line(node.id, title, option("color"), option("size"), node.sku ?? "");
+};
+const blueprint = catalogLine("a-ok-blueprint-sweatshirt");
+const drip = catalogLine("ape-ocalypse-drip-dress-for-the-unknown");
+
+describe("a print whose size isn't on record: the owner is told not to confirm the order yet", () => {
+  let restore: Array<() => void>;
+  before(() => (restore = ["a-ok-cap", "a-ok-blueprint-sweatshirt", "ape-ocalypse-drip-dress-for-the-unknown"].map(giveNewPrintFile)));
+  after(() => restore.forEach((putBack) => putBack()));
   const allOver = catalogLine("a-ok-caps-lock-tee");
   const DONT = /DON'T CONFIRM THIS ORDER YET: how large to print this isn't worked out: ([^\n]*)\. Printful would make it/;
   /** Words that ask for a confirm, in any of the shop's emails about an order. */
@@ -385,7 +392,7 @@ describe("a print whose size nobody has worked out: the owner is told not to con
     for (const result of [draft, off]) {
       const { text } = ownerAlertEmail(order([teeLine, drip]), result, retryUntil, now);
       assert.equal(text.split("SIZE NOT WORKED OUT YET").length, 2);
-      assert.match(text, /back-print[^\s]*\.png(\n\s+https:[^\n]*\n\s+| \()SIZE NOT WORKED OUT YET/);
+      assert.match(text, /new-print\.png(\n\s+https:[^\n]*\n\s+| \()SIZE NOT WORKED OUT YET/);
     }
   });
 
@@ -406,6 +413,10 @@ describe("a print whose size nobody has worked out: the owner is told not to con
     }
   });
 
+  it("an embroidery whose size isn't on record: only that, and nothing yet of looking at the stitching", () => {
+    assert.doesNotMatch(ownerAlertEmail(order([cap]), draft, retryUntil, now).text, /LOOK AT THE EMBROIDERY/);
+  });
+
   it("nor for a tee, a hoodie's front, the monthly deal, Baby Ape or a download", () => {
     const deal = line("monthly-deal-2025-01-L-Navy", "A-OK Day 2 Monkey Hoodie - Navy / L", "Navy", "L");
     const babyApe = line(BABY_APE, "Baby Ape - White / L", "White", "L", "printful-4013");
@@ -423,6 +434,61 @@ describe("a print whose size nobody has worked out: the owner is told not to con
       .filter(({ productType, printful }) => printful?.placement === "front" && !printful.libraryFile && ["T-Shirts", "Hoodies"].includes(productType));
     assert.ok(fronts.length > 40);
     for (const { handle } of fronts) assert.equal(itemPrintFiles(catalogLine(handle)).lines[0].size, "steps", handle);
+  });
+});
+
+describe("the sweatshirt, the hoodie's back and the cap have their sizes on record", () => {
+  const FILL = "Make the whole file fill the print area, all four edges on its edges: 12 × 16 in.";
+  const SIZES = [
+    [blueprint, `${FILL} The drawing then prints about 9.6 in wide and 11.8 in tall. Not measured on a real print yet.`],
+    [drip, `${FILL} The lettering then prints about 8.9 in wide and 13.9 in tall. Not measured on a real print yet.`],
+    [cap, "The lettering is then 2.81 in wide and 0.95 in tall, about half as wide as the area. No cap has been stitched yet."],
+  ] as const;
+  const LOOK = /^LOOK AT THE EMBROIDERY BEFORE YOU HAVE THIS MADE: 1 × A-OK Cap · Ivory\. The shop can't judge stitching, so it never confirms this order: that is yours to do\. First see in Printful/m;
+  const readable = (html: string) => html.replaceAll("&#39;", "'");
+
+  it("nothing on sale has a print without a size", () => {
+    const items = getAllProducts().flatMap(({ handle }) =>
+      getProductByHandle(handle)!
+        .variants.edges.filter(({ node }) => node.availableForSale)
+        .map(({ node }) => ({ ...catalogLine(handle), variantId: node.id, color: "" }))
+    );
+    assert.ok(items.length > 300);
+    assert.deepEqual(unsizedPrints(order(items)), []);
+  });
+
+  it("each email about such an order gives the size beside the file, and doesn't ask to wait", () => {
+    const refused = { kind: "refused", status: 404 } as const;
+    for (const [item, size] of SIZES) {
+      for (const items of [[item], [teeLine, item]]) {
+        for (const [result, key] of [[draft, undefined], [draft, refused], [off, undefined]] as const) {
+          const { subject, text, html } = ownerAlertEmail(order(items), result, retryUntil, now, key);
+          assert.ok(text.includes(size) && readable(html).includes(size), text);
+          assert.doesNotMatch(`${subject}\n${text}`, /don't confirm (?:it|this)|NOT WORKED OUT/i);
+          if (result === draft) assert.match(text, /Then confirm the order/);
+          assert.equal(LOOK.test(text), item === cap, text);
+          assert.equal(readable(html).includes("LOOK AT THE EMBROIDERY"), item === cap);
+          if (item === cap && result === draft) assert.ok(text.indexOf("LOOK AT THE EMBROIDERY") < text.indexOf("confirm the order"), "said first");
+        }
+      }
+    }
+  });
+
+  it("beside a print without a size, the cap's line waits until that is settled", () => {
+    const { text } = ownerAlertEmail(order([cap, fuzzyLine]), draft, retryUntil, now);
+    assert.match(text, /DON'T CONFIRM THIS ORDER YET/);
+    assert.doesNotMatch(text, LOOK);
+  });
+
+  it("the cap's line also comes when the shop looked at the draft, or the payment is disputed, but not once it is being made", () => {
+    const owners = { ...draft, check: { kind: "owner", reasons: ["it is embroidered, and the shop can't judge stitching"] } } as FulfilmentResult;
+    const held = { status: "held", problem: { kind: "disputed" }, externalId: "pi_print_files", printful: { id: 123, external_id: "pi_print_files", status: "draft" } } as FulfilmentResult;
+    for (const result of [owners, held]) {
+      const { text } = ownerAlertEmail(order([cap]), result, retryUntil, now);
+      assert.match(text, LOOK);
+      assert.ok(text.includes(SIZES[2][1]), text);
+    }
+    assert.doesNotMatch(ownerAlertEmail(order([cap]), { ...draft, printfulStatus: "pending" } as FulfilmentResult, retryUntil, now).text, LOOK);
   });
 });
 
