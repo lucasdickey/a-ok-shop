@@ -102,6 +102,13 @@ test("a product page says a picture is AI-made, and its person not real, exactly
   assert.match(home, /\{heroAiCaption && <span [^>]*>\{heroAiCaption\}<\/span>\}/);
   const client = read("app/products/[handle]/ProductPageClient.tsx");
   assert.match(client, /\{selectedImage\?\.aiCaption && <p[^>]*>\{selectedImage\.aiCaption\}<\/p>\}/);
+  // So does every "goes with" box: on the product page, on the thank-you pages, and the cart's two suggestions.
+  for (const file of ["product/GoesWith", "OrderPicks", "cart/GoesWithCart", "cart/FreeShippingPick"]) {
+    const box = read(`app/components/${file}.tsx`);
+    assert.match(box, /aiCaption = image \? aiPhotoCaption\(\{ altText: image\.alt \}\) : null/, file);
+    assert.match(box, /\{aiCaption && <span [^>]*>\{aiCaption\}<\/span>\}/, file);
+    assert.doesNotMatch(box, /from '@\/app\/lib\/(press|catalog)'/, file);
+  }
   // The press page's list reads the whole catalog, which must stay out of the browser.
   assert.doesNotMatch(client, /from '@\/app\/lib\/(press|catalog)'/);
 });
