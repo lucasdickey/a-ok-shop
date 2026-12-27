@@ -6,6 +6,7 @@ import { expressDeliveryTime, thankYouDeliverySteps, type DeliveryCountry } from
 import { fetchOrderDelivery, type OrderDownloadLink } from "@/app/lib/order-ships-to";
 import { SHIPPED_EMAIL_STEP, firstOpening, receiptEmailStep, receiptMoney, type OrderReceipt } from "@/app/lib/order-receipt";
 import { DOWNLOAD_HELP_EMAIL, SHIPPING_COUNTRIES } from "@/app/lib/shipping";
+import { ORDER_LOADING_SPOKEN, ORDER_WAIT_MS, orderSpoken, type OrderLookup } from "@/app/lib/order-spoken";
 import { SITE_CONTACT_EMAIL } from "@/app/lib/site-jsonld";
 import { forgetLastingSourceTag } from "@/app/lib/source-tag";
 import { useSearchParams } from "next/navigation";
@@ -13,9 +14,6 @@ import Link from "next/link";
 import { useCart } from "@/app/components/cart/CartProvider";
 import OrderPicks from "@/app/components/OrderPicks";
 import NewsletterSignup from "@/app/components/NewsletterSignup";
-
-/** The longest the page waits for the order's countries before it shows the steps for every country. */
-const COUNTRIES_WAIT_MS = 4000;
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -118,16 +116,17 @@ function Downloads({ downloads, orderId }: { downloads: readonly OrderDownloadLi
   );
 }
 
+/** The spinner, for the eye only: the page's spoken line says that the order is loading. */
 function Processing({ label }: { label: string }) {
   return (
-    <div className="space-y-4 py-16 text-center" role="status">
+    <div className="space-y-4 py-16 text-center" aria-hidden="true">
       <div className="mx-auto h-14 w-14 animate-spin rounded-full border-4 border-dark border-t-transparent motion-reduce:animate-none" />
       <p className="micro">{label}</p>
     </div>
   );
 }
 
-function CheckoutSuccessContent() {
+function CheckoutSuccessContent({ speak }: { speak: (words: string) => void }) {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id");
   const { clearCart } = useCart();
@@ -137,8 +136,11 @@ function CheckoutSuccessContent() {
   const [downloads, setDownloads] = useState<OrderDownloadLink[]>([]);
   const [downloadsOnly, setDownloadsOnly] = useState(false);
   const [receipt, setReceipt] = useState<OrderReceipt | null>(null);
+  const [lookup, setLookup] = useState<OrderLookup>("waiting");
+  // Only a paid order is found, so "Paid" and "confirmed" wait for it. The other words fill the same room.
+  const paid = lookup === "found";
   // True when the order lookup gave no answer: a download's button can't be shown, so the page says what to do.
-  const [lookupFailed, setLookupFailed] = useState(false);
+  const lookupFailed = lookup === "failed";
 
   useEffect(() => {
     if (!sessionId) {
@@ -159,22 +161,26 @@ function CheckoutSuccessContent() {
     const countries = fetchOrderDelivery(sessionId).then((found) => {
       if (cancelled) return;
       if (!found) {
-        setLookupFailed(true);
+        setLookup("failed");
         return;
       }
+      setLookup("found");
       if (found.shipsTo) setShipsTo(found.shipsTo);
       if (found.placingDays !== null) setPlacingDays(found.placingDays);
       setDownloads(found.downloads);
       setDownloadsOnly(found.downloadsOnly);
       setReceipt(found.receipt);
     });
-    Promise.all([wait(1000), Promise.race([countries, wait(COUNTRIES_WAIT_MS)])]).then(() => {
+    Promise.all([wait(1000), Promise.race([countries, wait(ORDER_WAIT_MS)])]).then(() => {
       if (!cancelled) setLoading(false);
     });
     return () => {
       cancelled = true;
     };
   }, [sessionId, clearCart]);
+
+  const spoken = orderSpoken(Boolean(sessionId), loading, lookup);
+  useEffect(() => speak(spoken), [speak, spoken]);
 
   if (!sessionId) {
     return (
@@ -203,15 +209,17 @@ function CheckoutSuccessContent() {
             A–OK / Order receipt
           </p>
           <div className="mx-auto mt-6 flex h-[110px] w-[110px] rotate-12 flex-col items-center justify-center rounded-full border-2 border-dark bg-primary text-center font-display text-2xl font-bold leading-none text-club-paper shadow-[5px_5px_0_#22221E]">
-            PAID
+            {paid ? "PAID" : "A–OK"}
             <span className="mt-2 font-mono text-[8px] font-normal">GOOD DECISION.</span>
           </div>
           <h1 className="display-heading mt-6 text-center text-[clamp(52px,12vw,84px)]">
             Order
             <br />
-            <span className="text-primary">confirmed<span className="period-pulse">.</span></span>
+            <span className="text-primary">{paid ? "confirmed" : "received"}<span className="period-pulse">.</span></span>
           </h1>
-          <p className="mt-4 text-center">Thank you for your purchase from A-OK Shop.</p>
+          <p className="mt-4 text-center">
+            {paid ? "Thank you for your purchase from A-OK Shop." : "Thank you for your order from A-OK Shop."}
+          </p>
 
           <div className="receipt-line mt-4 border-t border-dashed border-dark">
             <span>Order ID</span>
@@ -221,6 +229,7 @@ function CheckoutSuccessContent() {
           {receipt && <Receipt receipt={receipt} downloadsOnly={downloadsOnly} />}
 
           {downloads.length > 0 && <Downloads downloads={downloads} orderId={sessionId.slice(-12)} />}
+          {lookup === "waiting" && <p className="mt-4 text-sm">We&apos;re still loading your items.</p>}
           {lookupFailed && (
             <p className="mt-4 text-sm">
               We couldn&apos;t load your items just now. If you&apos;ve just paid, reload this page in a minute. If they, or
@@ -296,9 +305,14 @@ function CheckoutSuccessContent() {
 }
 
 export default function CheckoutSuccessPage() {
+  const [spoken, setSpoken] = useState(ORDER_LOADING_SPOKEN);
   return (
-    <Suspense fallback={<Processing label="Loading..." />}>
-      <CheckoutSuccessContent />
-    </Suspense>
+    <>
+      {/* Outside Suspense, so it is on the page from the start: only a change to a line already there is spoken. */}
+      <p role="status" className="sr-only">{spoken}</p>
+      <Suspense fallback={<Processing label="Loading..." />}>
+        <CheckoutSuccessContent speak={setSpoken} />
+      </Suspense>
+    </>
   );
 }
