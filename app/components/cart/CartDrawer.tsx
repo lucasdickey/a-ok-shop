@@ -105,6 +105,7 @@ export default function CartDrawer() {
         ? expressCartCents(cart.map((item) => ({ handle: cartLineHandle(item), quantity: item.quantity })))
         : undefined
   );
+  const total = formatCents(totals.totalCents);
   // The cart shows one suggestion at a time (app/lib/cart-suggestion.ts): the cap's line or the free-shipping
   // pick where one fits, else one "goes with" pick. Both lines report here; neither shows with a European destination.
   const [capOfferState, setCapOfferState] = useState<SuggestionState>('pending');
@@ -226,12 +227,15 @@ export default function CartDrawer() {
   // Prevent scrolling when drawer is open
   useEffect(() => {
     if (isOpen) {
+      // As wide as the scrollbar that goes away, so the header doesn't shift sideways.
+      document.body.style.paddingRight = `${window.innerWidth - document.documentElement.clientWidth}px`;
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = 'unset';
     }
 
     return () => {
+      document.body.style.paddingRight = '';
       document.body.style.overflow = 'unset';
     };
   }, [isOpen]);
@@ -361,15 +365,16 @@ export default function CartDrawer() {
         tabIndex={-1}
         // One scrolling panel, with Checkout pinned at its foot: on a phone, a small scroll box inside a
         // tall fixed footer cut lines and picks off. What takes the focus stops above that foot (about 290px), not
-        // under it, with room for "Pick a size first." below a size box.
-        className={`absolute bottom-0 right-0 top-0 flex w-full flex-col overflow-y-auto overscroll-contain scroll-pb-[330px] border-l-2 border-dark bg-club-slip px-5 pt-5 shadow-[-10px_0_0_#22221E] outline-none transition-transform duration-300 motion-reduce:transition-none max-w-md sm:w-[420px] sm:px-6 sm:pt-6 ${
+        // under it, with room for "Pick a size first." below a size box. On a phone held sideways (shallow) only the
+        // Checkout button and one line above it are pinned, about 80px.
+        className={`absolute bottom-0 right-0 top-0 flex w-full flex-col overflow-y-auto overscroll-contain scroll-pb-[330px] shallow:scroll-pb-[120px] border-l-2 border-dark bg-club-slip px-5 pt-5 shadow-[-10px_0_0_#22221E] outline-none transition-transform duration-300 motion-reduce:transition-none max-w-md sm:w-[420px] sm:px-6 sm:pt-6 shallow:!pt-2 ${
           isOpen ? 'translate-x-0 ease-out' : 'translate-x-[calc(100%+12px)] ease-in'
         }`}
       >
-        <div className="border-b-2 border-dashed border-dark pb-4">
+        <div className="border-b-2 border-dashed border-dark pb-4 shallow:pb-1">
           <div>
-            <p className="micro">A–OK / Store receipt</p>
-            <h2 id="cart-title" className="display-heading mt-1 text-4xl sm:text-5xl">
+            <p className="micro shallow:hidden">A–OK / Store receipt</p>
+            <h2 id="cart-title" className="display-heading mt-1 text-4xl sm:text-5xl shallow:mt-0 shallow:!text-2xl/none">
               Your cart
             </h2>
           </div>
@@ -404,7 +409,7 @@ export default function CartDrawer() {
           </div>
         ) : (
           <>
-            <div className="flex-1 py-2">
+            <div className="flex-1 py-2 shallow:pt-0">
               {cart.map((item) => (
                 <div key={item.id} className="flex border-b border-dashed border-dark py-3 text-sm">
                   <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden border-2 border-dark bg-club-yellow">
@@ -577,9 +582,10 @@ export default function CartDrawer() {
                 )}
               </div>
             </div>
-            {/* On a phone held sideways this foot covers nearly the whole cart, so it lets go while a size is asked for:
-                "Pick a size first." would be hidden under it. */}
-            <div className="sticky bottom-0 [@media(orientation:landscape)_and_(max-height:480px)]:[#cart-drawer:has([aria-invalid=true])_&]:static -mx-5 border-t-2 border-dashed border-dark bg-club-slip px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
+            {/* On a phone held sideways (shallow) this foot would cover the whole cart, items and all. There its box goes
+                (contents), and of what it holds only the Checkout button stays pinned, with the total on it and the return
+                rule in short above it. */}
+            <div className="sticky bottom-0 shallow:contents -mx-5 border-t-2 border-dashed border-dark bg-club-slip px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
               {/* Sets (app/lib/sets.ts): what two tees, or a tee and the cap, take off. The subtotal below includes it. */}
               {setSaving.cents > 0 && (
                 <div className="mb-1 flex justify-between text-sm">
@@ -609,7 +615,7 @@ export default function CartDrawer() {
                   </div>
                   <div className="mt-1 flex justify-between text-lg font-bold">
                     <dt>TOTAL</dt>
-                    <dd className="font-mono">{formatCents(totals.totalCents)}</dd>
+                    <dd className="font-mono">{total}</dd>
                   </div>
                 </dl>
               )}
@@ -623,14 +629,26 @@ export default function CartDrawer() {
                   {returns.rule} {returns.refund}
                 </p>
               )}
-              <div className="mt-3">
+              <div className="mt-3 shallow:sticky shallow:bottom-0 shallow:border-t-2 shallow:border-dashed shallow:border-dark shallow:bg-club-slip shallow:pb-2 shallow:pt-1">
+                {/* Sideways the return rule above scrolls out of view, so its short form stays with the button. A screen
+                    reader has just read the full one. */}
+                {!downloadsOnly && (
+                  <p aria-hidden="true" className="hidden text-xs shallow:mb-1 shallow:block">
+                    {returns.short}
+                  </p>
+                )}
                 {/* aria-disabled rather than disabled, so focus stays on the button while it works. */}
                 <button
                   onClick={handleCheckout}
                   aria-disabled={checkingOut}
-                  className="btn btn-primary min-h-[52px] w-full justify-between aria-disabled:cursor-wait aria-disabled:opacity-60"
+                  className="btn btn-primary min-h-[52px] shallow:min-h-[44px] w-full justify-between aria-disabled:cursor-wait aria-disabled:opacity-60"
                 >
-                  {checkingOut ? 'Opening checkout…' : 'Checkout'} <span aria-hidden="true">↗</span>
+                  <span>
+                    {checkingOut ? 'Opening checkout…' : 'Checkout'}
+                    {/* As in the TOTAL line, which scrolls there. A European order's line gives only a subtotal. */}
+                    {!checkingOut && !destination && <span className="hidden shallow:inline"> {total}</span>}
+                  </span>{' '}
+                  <span aria-hidden="true">↗</span>
                 </button>
                 <span role="status" className="sr-only">
                   {checkingOut ? 'Opening checkout' : ''}
