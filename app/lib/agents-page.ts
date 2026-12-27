@@ -5,6 +5,7 @@ import { christmasOrderByLine } from "@/app/lib/christmas-delivery";
 import { agentDeliveryLines } from "@/app/lib/delivery-time";
 import { placingBusinessDays } from "@/app/lib/placing-days";
 import { formatCents } from "@/app/lib/free-shipping";
+import { RETURNS_EMAIL } from "@/app/lib/returns";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
 import { europeAlsoSentence, europeNames, openEuropeCountries } from "@/app/lib/europe";
 import { europeShortLine } from "@/app/lib/delivery-time";
@@ -121,7 +122,7 @@ export function buildAgentsGuide(now: Date): string {
     ...AGENTS_DELIVERY_LINES,
     agentsShippingLine(),
     ...(christmas ? [`Christmas: ${christmas}`] : []),
-    `Because each piece is made to order, there are no returns or exchanges; if it arrives damaged, misprinted or wrong, the buyer emails a photo of it for a refund (${SITE_URL}/returns).`,
+    `Because each piece is made to order, there are no returns or exchanges; if it arrives damaged, misprinted or wrong, the buyer emails a photo of it to ${RETURNS_EMAIL} for a refund (${SITE_URL}/returns).`,
   ];
 
   return `# Buying from A-OK for a person

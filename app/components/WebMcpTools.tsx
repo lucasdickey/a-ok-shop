@@ -92,6 +92,8 @@ function summary(product: StoreProduct) {
 
 /** The cart for an agent. `subtotal` is after sets (app/lib/sets.ts), as the drawer and checkout show it. */
 function cartView({ cart, subtotal, setSaving }: Pick<ReturnType<typeof useCart>, "cart" | "subtotal" | "setSaving">) {
+  // Standard shipping would be charged on a subtotal of nothing, so an empty cart gets no total at all.
+  if (cart.length === 0) return { items: [], item_count: 0, note: "The cart is empty, so there is no total." };
   const items = cart.map((item) => ({
     line_id: item.id,
     title: item.title,
