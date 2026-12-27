@@ -7,6 +7,7 @@ import { cleanGiftMessage, giftMessageStretches } from "@/app/lib/gift-message";
 import { hideStretches, stretchesOf, type HiddenStretch } from "@/app/lib/log-safe";
 import { EXPRESS_COUNTRY } from "@/app/lib/shipping";
 import { teePrint } from "@/app/lib/tee-print";
+import type { DraftCheck } from "@/app/lib/draft-check";
 
 /*
  * Sends a paid order to Printful, so nobody has to place it by hand.
@@ -44,9 +45,11 @@ import { teePrint } from "@/app/lib/tee-print";
  *   the owner's to decide; and while Stripe can't be read, the order waits like after a Printful
  *   failure. The payment is read once more after the order is made, so the owner hears of a refund that
  *   came in between.
- * - Drafts until PRINTFUL_AUTO_CONFIRM is "true"; off without PRINTFUL_API_TOKEN or without
- *   REDIS_URL (the webhook needs Redis to remember what it has told the owner); Stripe test-mode
- *   orders are skipped unless PRINTFUL_SEND_TEST_ORDERS is "true", and then only ever drafts.
+ * - Always made as a draft. With PRINTFUL_AUTO_CONFIRM "true", the shop then looks at the draft itself and
+ *   confirms it only if it is right (app/lib/draft-check.ts); otherwise the owner confirms it. Off without
+ *   PRINTFUL_API_TOKEN or without REDIS_URL (the webhook needs Redis to remember what it has told the
+ *   owner); Stripe test-mode orders are skipped unless PRINTFUL_SEND_TEST_ORDERS is "true", and then only
+ *   ever drafts.
  */
 
 const PRINTFUL_API = "https://api.printful.com";
@@ -101,7 +104,7 @@ export type PrintfulSettings = {
    * Printful for the token's stores when a call needs one, and uses the one store (printfulFetch).
    */
   storeId?: string;
-  /** "true": orders are confirmed (and charged) at once. Otherwise they wait as drafts. */
+  /** "true": the shop checks each draft and confirms it, which charges for it (draft-check.ts). Otherwise the owner does. */
   autoConfirm: boolean;
   /** "true": Stripe test-mode orders are sent too, always as drafts. */
   sendTestOrders: boolean;
@@ -666,7 +669,7 @@ export async function printfulFetch(
   return send(await findPrintfulStoreId(token, fetchImpl, init.timeoutMs));
 }
 
-async function printfulRequest(
+export async function printfulRequest(
   settings: PrintfulSettings,
   fetchImpl: FetchLike,
   method: "GET" | "POST",
@@ -711,7 +714,7 @@ function unreadableAnswer(call: string): PrintfulError {
 }
 
 /** The order in Printful's answer. Throws a PrintfulError worth retrying when there is no order id in it. */
-function readOrder(result: unknown, call: string): PrintfulOrder {
+export function readOrder(result: unknown, call: string): PrintfulOrder {
   const order = result as Partial<Record<keyof PrintfulOrder, unknown>> | null | undefined;
   const id = order?.id;
   if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0) throw unreadableAnswer(call);
@@ -782,7 +785,6 @@ export async function findPrintfulOrders(
 
 async function createPrintfulOrder(
   request: PrintfulOrderRequest,
-  confirm: boolean,
   settings: PrintfulSettings,
   fetchImpl: FetchLike
 ): Promise<PrintfulOrder> {
@@ -790,7 +792,7 @@ async function createPrintfulOrder(
     settings,
     fetchImpl,
     "POST",
-    `/orders?confirm=${confirm}`,
+    "/orders?confirm=false",
     request,
     request.packing_slip?.message
   );
@@ -859,6 +861,8 @@ export type FulfilmentResult =
       alreadyThere: boolean;
       /** For an express order made now: Printful's rate, by name and price, as "Express rate ($12.34)". */
       shippingMethod?: string;
+      /** What the shop's own look at the draft led to, with automatic confirming on. Absent: it didn't look. */
+      check?: DraftCheck;
     }
   /** The payment was refunded or disputed. `printful`: the order there, "none", or "unknown" when the shop didn't look. */
   | { status: "held"; problem: PaymentProblem; externalId: string; printful: PrintfulOrder | "none" | "unknown" }
@@ -894,6 +898,19 @@ export type SendOptions = {
    * in app/lib/archive-file.ts). Absent: every order's links are its own.
    */
   fileVersion?: (path: string) => Promise<string | null>;
+  /**
+   * With automatic confirming on, for a live order: the shop's own look at the draft (draftCheck in
+   * app/lib/draft-check.ts). Absent: it stays a draft for the owner.
+   */
+  draftCheck?: {
+    /** Remembers, before the draft is made, that it is the shop's to look at. */
+    claim: () => Promise<void>;
+    /**
+     * Looks at a draft and confirms it if it is right, all before `deadline`. Gives the order's status afterwards.
+     * `callUntil` gives the calls to Printful, cut off at a moment of the look's choosing.
+     */
+    look: (draft: PrintfulOrder, callUntil: (deadline: number) => FetchLike, deadline: number) => Promise<{ status: string; check?: DraftCheck }>;
+  };
 };
 
 /**
@@ -906,6 +923,13 @@ export const HANDED_OFF_REASON =
 /** Why an order waits while Stripe can't be read. Also in any email that then asks the owner to place it by hand. */
 export const PAYMENT_UNREAD_REASON =
   "Stripe didn't answer when the shop asked whether this payment had been refunded, and the shop sends nothing without knowing";
+
+/**
+ * What the owner reads of a draft the shop looked at (draft-check.ts) with no reasons left against it. The shop doesn't know which of the two it was:
+ * it notes a draft as the owner's before each look, not why.
+ */
+export const NOTHING_WRONG_NOW =
+  "The shop was interrupted while checking this order, or found something wrong with it before. It finds nothing wrong now, so look it over and confirm it yourself.";
 
 /**
  * Sends a paid order to Printful once. Safe to call again for the same order (as Stripe retries
@@ -965,20 +989,29 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
   let request = plan.request;
   let shippingMethod: string | undefined;
   // Test-mode orders are never confirmed, so they can't cost money.
-  const confirm = settings.autoConfirm && order.livemode;
-  const sent = (found: PrintfulOrder, alreadyThere: boolean): FulfilmentResult => ({
+  const ownLook = settings.autoConfirm && order.livemode ? options.draftCheck : undefined;
+  const sent = (found: PrintfulOrder, alreadyThere: boolean, check?: DraftCheck): FulfilmentResult => ({
     status: "sent",
     externalId,
     printfulId: found.id,
     printfulStatus: found.status,
     alreadyThere,
     ...(shippingMethod && !alreadyThere ? { shippingMethod } : {}),
+    ...(check ? { check } : {}),
   });
 
   // Each call gets its usual time, or what is left of the order's if that is less.
   const deadline = Date.now() + ORDER_TIMEOUT_MS;
-  const fetchImpl: FetchLike = (url, init) =>
-    callPrintful(url, { ...init, signal: AbortSignal.timeout(Math.max(0, Math.min(REQUEST_TIMEOUT_MS, deadline - Date.now()))) });
+  const callUntil = (end: number): FetchLike => (url, init) =>
+    callPrintful(url, { ...init, signal: AbortSignal.timeout(Math.max(0, Math.min(REQUEST_TIMEOUT_MS, end - Date.now()))) });
+  const fetchImpl = callUntil(deadline);
+  /** An order Printful has: a draft gets the shop's own look, if that is on. */
+  const looked = async (found: PrintfulOrder, alreadyThere: boolean): Promise<{ found: PrintfulOrder; result: FulfilmentResult }> => {
+    if (!ownLook || found.status !== "draft") return { found, result: sent(found, alreadyThere) };
+    const { status, check } = await ownLook.look(found, callUntil, deadline);
+    const now = { ...found, status };
+    return { found: now, result: sent(now, alreadyThere, check) };
+  };
 
   try {
     return await lock(printfulLockKey(order), async (): Promise<FulfilmentResult> => {
@@ -986,11 +1019,18 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
       // The payment comes before a failed look-up: a refund ends the retries while Printful is down too.
       const existing = await findPrintfulOrder(externalId, settings, fetchImpl).catch((error: Error) => error);
       // Before the payment is read, so that stays the last thing asked before the order is made.
-      if (!existing) request = await withFileVersions(request, settings, options.fileVersion ?? (async () => null));
+      if (!existing) {
+        request = await withFileVersions(request, settings, options.fileVersion ?? (async () => null));
+        await ownLook?.claim();
+      }
       const held = await heldBack(existing instanceof Error ? "unknown" : existing ?? "none");
       if (held) return held;
       if (existing instanceof Error) throw existing;
-      if (existing) return sent(existing, true);
+      if (existing) {
+        const { found, result } = await looked(existing, true);
+        // As after making one: a refund that came in meanwhile is told as one.
+        return (result.status === "sent" && result.check && (await heldBack(found))) || result;
+      }
       if (plan.express) {
         const rates = await printfulRates(plan.request, settings, fetchImpl);
         const express = pickExpressRate(rates);
@@ -1010,7 +1050,7 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
       let made: PrintfulOrder;
       let alreadyThere = false;
       try {
-        made = await createPrintfulOrder(request, confirm, settings, fetchImpl);
+        made = await createPrintfulOrder(request, settings, fetchImpl);
       } catch (error) {
         // A timeout can hide a success, and a repeat is refused by its external id:
         // either way, the order may be there now.
@@ -1019,7 +1059,8 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
         made = again;
         alreadyThere = true;
       }
-      return (await heldBack(made)) ?? sent(made, alreadyThere);
+      const { found, result } = await looked(made, alreadyThere);
+      return (await heldBack(found)) ?? result;
     });
   } catch (error) {
     if (!(error instanceof PrintfulError)) throw error;

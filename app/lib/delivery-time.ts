@@ -22,9 +22,9 @@ import {
  *   - The wait before an order is placed with Printful: PLACING_BUSINESS_DAYS while it is placed by hand.
  *   - Printful's published times, printing included: FASTEST_BUSINESS_DAYS to SLOWEST_BUSINESS_DAYS.
  * Each function takes the wait as an argument. The server works it out per order from the shop's own
- * settings (placingBusinessDays in app/lib/placing-days.ts): 0 once automatic Printful orders are
+ * settings (placingBusinessDays in app/lib/placing-days.ts): a day once automatic Printful orders are
  * fully on and every item in the order can go by itself. The checkout note, the order email, both
- * thank-you pages and the agents and team pages pass that figure in, so the wait drops out of each
+ * thank-you pages and the agents and team pages pass that figure in, so the wait shortens in each
  * without a code change. Left out, the wait for placing by hand applies, as it does in the browser.
  * Where an order can go to the US only (app/lib/us-only.ts), pass its countries, and the wording
  * names the US time alone: nothing about Canada for an order that can't go there. An order to a

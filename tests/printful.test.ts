@@ -590,15 +590,17 @@ describe("sending to Printful never orders twice", () => {
 });
 
 describe("drafts, the switch and test orders", () => {
-  it("creates drafts unless automatic confirmation is on", async () => {
+  it("creates drafts, whether automatic confirmation is on or off", async () => {
     const drafts = new FakePrintful();
     const draft = await sendToPrintful(paid(), { settings: SETTINGS, fetch: drafts.fetch });
     assert.equal(drafts.posts[0].confirm, false);
     if (draft.status === "sent") assert.equal(draft.printfulStatus, "draft");
 
+    // On, it is still made as a draft: the shop confirms it after its own look (tests/draft-check.test.ts).
     const auto = new FakePrintful();
-    await sendToPrintful(paid(), { settings: { ...SETTINGS, autoConfirm: true }, fetch: auto.fetch });
-    assert.equal(auto.posts[0].confirm, true);
+    const unseen = await sendToPrintful(paid(), { settings: { ...SETTINGS, autoConfirm: true }, fetch: auto.fetch });
+    assert.equal(auto.posts[0].confirm, false);
+    if (unseen.status === "sent") assert.equal(unseen.printfulStatus, "draft", "nothing confirms it without that look");
   });
 
   it("is off without a Printful token, and calls nothing", async () => {

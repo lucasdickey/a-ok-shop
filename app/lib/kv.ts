@@ -49,6 +49,11 @@ export async function hasRunOnce(key: string): Promise<boolean | null> {
   return (await redis.get(`once:${key}`)) === 'done';
 }
 
+/** Forget that `runOnce(key, …)` has completed, so that it may run again. */
+export async function forgetRunOnce(key: string): Promise<void> {
+  if (process.env.REDIS_URL) await redis.del(`once:${key}`);
+}
+
 /** Thrown by `withLock` when another run holds the lock. */
 export class LockBusyError extends Error {
   constructor(key: string) {
