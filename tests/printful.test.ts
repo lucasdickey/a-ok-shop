@@ -1,8 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import catalogData from "../product-catalog.json";
-import { findCatalogVariant, type Product } from "../app/lib/catalog";
-import { TEE_FILES, teePrint } from "../app/lib/tee-print";
+import { findCatalogVariant, getProductByHandle, type Product } from "../app/lib/catalog";
+import { hasKnownSize, sizedPrint, TEE_FILES, teePrint } from "../app/lib/tee-print";
 import {
   HANDED_OFF_REASON,
   PrintfulError,
@@ -23,6 +23,7 @@ import {
 } from "../app/lib/printful";
 import { ownerAlertEmail, printfulGaveUpEmail, type Order } from "../app/lib/paid-orders";
 import { errorForLog, maskSecrets } from "../app/lib/log-safe";
+import { giveNewPrintFile } from "./support/new-print-file";
 
 /* ------------------------------------------------------------------ fixtures from the real catalog */
 
@@ -379,10 +380,51 @@ describe("a tee's front print fills Printful's 12 x 16 inch area", () => {
     }
   });
 
-  it("leaves other garments, and a file with no copy, for Printful to fit to the area", () => {
+  it("leaves a hoodie's front, and a file with no copy, for Printful to fit to the area", () => {
     assert.equal(sentFront("a-ok-deepfake-hoodie", "Black / M").position, undefined);
-    assert.equal(sentFront("a-ok-blueprint-sweatshirt", "Team Royal / M").position, undefined);
+    assert.equal(sentFront("ape-ocalypse-drip-dress-for-the-unknown", "Navy / M").position, undefined);
     assert.equal(teePrint("merch/new/uncut-print.png"), null);
+  });
+
+  it("sends the sweatshirt's front and the Drip hoodie's back at the size of the whole area too, in every color and size on sale", () => {
+    for (const [handle, area] of [["a-ok-blueprint-sweatshirt", "front"], ["ape-ocalypse-drip-dress-for-the-unknown", "back"]] as const) {
+      const onSale = getProductByHandle(handle)!.variants.edges.filter(({ node }) => node.availableForSale);
+      assert.ok(onSale.length >= 5);
+      for (const { node } of onSale) {
+        const plan = planPrintfulOrder(order([line(handle, node.title)]), SETTINGS);
+        assert.ok(plan.kind === "order", node.title);
+        assert.deepEqual(plan.unsized, []);
+        assert.deepEqual(plan.request.items[0].files!.find(({ type }) => type === area)!.position, WHOLE_AREA, node.title);
+      }
+    }
+  });
+
+  it("knows a size only for the part of the garment it was drawn for", () => {
+    const back = findCatalogVariant(line("ape-ocalypse-drip-dress-for-the-unknown", "Navy / L").variantId)!.product.printful!.backFiles!.Navy;
+    assert.equal(sizedPrint("front", back), null);
+    assert.equal(hasKnownSize("front", back, false), false);
+    assert.equal(hasKnownSize("back", back, true), true);
+  });
+
+  it("sends the cap without a position, and names an item with a file whose size isn't on record", () => {
+    const cap = getProductByHandle("a-ok-cap")!.variants.edges[0].node;
+    const paidCap = { ...line("a-ok-cap", cap.title), color: cap.title.split(" / ")[0], size: "" };
+    const plan = planPrintfulOrder(order([paidCap]), SETTINGS);
+    assert.ok(plan.kind === "order", JSON.stringify(plan));
+    assert.equal(plan.request.items[0].files![0].position, undefined);
+    assert.deepEqual(plan.unsized, []);
+    for (const handle of ["a-ok-blueprint-sweatshirt", "ape-ocalypse-drip-dress-for-the-unknown"]) {
+      const restore = giveNewPrintFile(handle);
+      try {
+        const item = line(handle, getProductByHandle(handle)!.variants.edges.find(({ node }) => node.availableForSale)!.node.title);
+        const unknown = planPrintfulOrder(order([item]), SETTINGS);
+        assert.ok(unknown.kind === "order");
+        assert.deepEqual(unknown.unsized, [item.name]);
+        assert.equal(unknown.request.items[0].files!.at(-1)!.position, undefined);
+      } finally {
+        restore();
+      }
+    }
   });
 
   it("hands the order to the owner, once, when Printful refuses the position", async () => {

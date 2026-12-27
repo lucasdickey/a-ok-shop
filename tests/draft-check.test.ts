@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import { getProductByHandle } from "../app/lib/catalog";
 import { draftAsShown, type Shown } from "./support/draft-as-shown";
+import { giveNewPrintFile } from "./support/new-print-file";
 import type { DraftCheck, PaidOrder } from "../app/lib/draft-check";
 import type { PaymentProblem, PrintfulOrderRequest, PrintfulSettings } from "../app/lib/printful";
 
@@ -248,6 +249,30 @@ describe("items the shop can't judge", () => {
   });
 });
 
+describe("the sweatshirt's front and the Drip hoodie's back", () => {
+  const SWEATSHIRT = "a-ok-blueprint-sweatshirt";
+  const DRIP = "ape-ocalypse-drip-dress-for-the-unknown";
+  const of = (handle: string) => paid({ items: [item(handle, handle === DRIP ? "Navy / L" : "Team Royal / L")], amountTotal: 7500 });
+  const square = (d: Shown) => void Object.assign(picture(d), { width: 3900, height: 3900 });
+
+  it("are right, as their sizes are on record", async () => {
+    assert.equal((await judge(of(SWEATSHIRT), () => {}, 145)).kind, "right");
+    assert.equal((await judge(of(DRIP), square, 146)).kind, "right");
+  });
+
+  it("wait for the owner with a file whose size isn't, however right the draft looks", async () => {
+    for (const [handle, productId] of [[SWEATSHIRT, 145], [DRIP, 146]] as const) {
+      const restore = giveNewPrintFile(handle);
+      try {
+        const verdict = await judge(of(handle), handle === DRIP ? square : () => {}, productId);
+        assert.deepEqual(verdict, { kind: "owner", reasons: [`the shop has no record of how large ${handle} is to be printed`] });
+      } finally {
+        restore();
+      }
+    }
+  });
+});
+
 /* ------------------------------------------------------------------ sending, looking and confirming */
 
 /** The made-up Printful: one order, and every call made to it. */
@@ -322,6 +347,24 @@ describe("with automatic confirming on", () => {
     await send();
     assert.equal(makes(), 1);
     assert.equal(confirms(), 1);
+  });
+
+  it("never confirms an order with a print whose size isn't on record, alone or beside a tee", async () => {
+    const restore = giveNewPrintFile("a-ok-blueprint-sweatshirt");
+    try {
+      const sweatshirt = item("a-ok-blueprint-sweatshirt", "Team Royal / L", { amountTotal: 6000 });
+      for (const items of [[sweatshirt], [TEE, sweatshirt]]) {
+        draft = null;
+        redisData.clear();
+        spoil = (d) => void (d.items.at(-1).product.product_id = 145);
+        for (let run = 0; run < 2; run++) {
+          assert.match(JSON.stringify((await send(paid({ items, amountTotal: 9900 }))).check), /"owner".*no record of how large a-ok-blueprint-sweatshirt/);
+        }
+      }
+      assert.equal(confirms(), 0);
+    } finally {
+      restore();
+    }
   });
 
   it("reads the payment after the draft and before confirming", async () => {
@@ -585,6 +628,23 @@ describe("when confirming gets no clear yes", () => {
     assert.equal(Array.from(kept).length, 300);
     assert.ok(kept.endsWith("…"));
     assert.ok(JSON.stringify((await send()).check).includes(kept.slice(0, -1)), "and later looks give what was kept");
+  });
+
+  it("a refusal whose reason can't be masked is still told at once, and isn't kept", async () => {
+    const log = mock.method(console, "error", () => {});
+    const order = paid();
+    let refused = false;
+    Object.defineProperty(order, "customerName", {
+      get() {
+        if (refused) throw new Error("no masking");
+        return "Ada Buyer";
+      },
+    });
+    onConfirm = () => ((refused = true), failure(400, "No payment method on file"));
+    assert.match(JSON.stringify((await send(order)).check), /Printful refused to confirm it: .*No payment method/);
+    assert.ok(!Array.from(redisData.keys()).some((key) => key.startsWith("note:")));
+    assert.match(String(log.mock.calls[0].arguments[1]), /no masking/);
+    log.mock.restore();
   });
 
   it("a refusal that Redis can't keep is still told at once, and later reads as something wrong before", async () => {

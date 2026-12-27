@@ -6,6 +6,7 @@ import { NextRequest } from "next/server";
 import { getProductByHandle } from "../app/lib/catalog";
 import { addWorkingDays, isPublicHoliday } from "../app/lib/business-days";
 import { planPrintfulOrder, printfulSettings, type FulfilmentOrder } from "../app/lib/printful";
+import { giveNewPrintFile } from "./support/new-print-file";
 import { draftAsShown, type Shown } from "./support/draft-as-shown";
 
 /*
@@ -86,7 +87,7 @@ type MadeUpOrder = {
   livemode?: boolean;
   source?: string;
   digital?: boolean;
-  /** An item whose print size nobody has worked out: the cap or the sweatshirt, beside the tee or instead of it. */
+  /** The cap or the sweatshirt, beside the tee or instead of it. Their print sizes are on record, unless a test takes them away (giveNewPrintFile). */
   unsized?: typeof cap;
   withTee?: boolean;
   unpaid?: boolean;
@@ -591,16 +592,19 @@ describe("the shop's second look at a draft it is to confirm", () => {
     assert.deepEqual(confirms(), []);
   });
 
-  it("one with a print whose size isn't worked out: no words of the shop's own look ask to confirm it either", async () => {
+  it("one with a print whose size isn't on record: no words of the shop's own look ask to confirm it either", async (t) => {
+    t.after(giveNewPrintFile("a-ok-blueprint-sweatshirt"));
+    // Said at once, also while Printful is still processing its picture.
+    const NO_RECORD = /didn't confirm it, because [^\n]*the shop has no record of how large No size yet is to be printed\. Settle that before you confirm it/;
     const dontConfirm = async (day: string, says: RegExp) => {
       const { text } = (await runOn(day)).email;
-      assert.match(text, /\nDON'T CONFIRM IT YET: how large to print this isn't worked out: 1 × [^\n]*Blueprint Sweatshirt[^\n]*\(front print\)\. /, text);
+      assert.match(text, /\nDON'T CONFIRM IT YET: how large to print this isn't worked out: 1 × [^\n]*Blueprint Sweatshirt[^\n]*\(front print\)\. [^\n]*\n(?:Last day|LATE)/, text);
       assert.match(text, says);
-      assert.doesNotMatch(text, /(?:to|and|then|you) confirm it|look it over and confirm|made sooner/, text);
+      assert.doesNotMatch(text.replace("Settle that before you confirm it", ""), /(?:to|and|then|you) confirm it|look it over and confirm|made sooner/, text);
     };
     orders = [{ ...DRAFT, unsized: sweatshirt }];
     spoilDraft = (draft) => void (draft.items[0].files[0].status = "waiting");
-    await dontConfirm("2026-12-08", /The shop looks again tomorrow\.\n/);
+    await dontConfirm("2026-12-08", NO_RECORD);
     orders = [{ ...DRAFT, printful: undefined, unsized: sweatshirt }];
     redisData.set("lock:printful:pi_draft1", "webhook");
     await dontConfirm("2026-12-09", /if it's a draft, leave it as one\. If it isn't there, look again tomorrow/);
@@ -608,7 +612,7 @@ describe("the shop's second look at a draft it is to confirm", () => {
     redisData.set(`once:printful-draft-owner:cs_${DRAFT.id}`, "done");
     orders = [{ ...DRAFT, unsized: sweatshirt }];
     spoilDraft = (draft) => void (draft.items[0].product.product_id = 145);
-    await dontConfirm("2026-12-10", /It finds nothing wrong now\.\n/);
+    await dontConfirm("2026-12-10", NO_RECORD);
     assert.deepEqual(confirms(), []);
   });
 
@@ -759,8 +763,9 @@ describe("which orders count", () => {
     assert.match((await runOn("2026-12-08")).email.text, /isn't being made\. If Printful lacks an item's print file, put in the one named in the email about this order, at the size given there, before you confirm it\./);
   });
 
-  it("a print whose size isn't worked out: never asks to confirm it, first of all, wherever the order stands", async () => {
-    const DONT = /\nDON'T CONFIRM IT YET: how large to print this isn't worked out: 1 × A-OK Cap[^\n]*\(front embroidery\)\. Until that is settled, keep the whole order unconfirmed, as a draft in Printful\. /;
+  it("a print whose size isn't on record: never asks to confirm it, in the title and above the last day, wherever the order stands", async (t) => {
+    t.after(giveNewPrintFile("a-ok-cap"));
+    const DONT = /\nDON'T CONFIRM IT YET: how large to print this isn't worked out: 1 × A-OK Cap[^\n]*\(front embroidery\)\. Until that is settled, keep the whole order unconfirmed, as a draft in Printful\.\n(?:Last day|LATE)/;
     const ASKS = /(?:to|and|then|you) confirm it|look it over and confirm/;
     for (const switchedOn of [false, true]) {
       if (switchedOn) process.env.PRINTFUL_AUTO_CONFIRM = "true";
@@ -775,14 +780,17 @@ describe("which orders count", () => {
             assert.match(email.text, DONT, about);
             assert.doesNotMatch(email.text, ASKS, about);
             assert.match(email.text, /send it to be made/, about);
+            assert.match(email.subject, /1 paid A-OK order waiting for you, don't confirm it yet$/, about);
+            assert.match(email.html, /<h1[^>]*>[^<]*, don&#39;t confirm it yet<\/h1>[^]*<strong>DON&#39;T CONFIRM IT YET[^<]*<\/strong><\/p>\s*<p><strong>(?:Last day|LATE)/, about);
           }
         }
         redisData.clear();
         resendKeys.clear();
         orders = [{ ...DRAFT, unsized: cap, withTee }];
         printfulAnswer = () => new Response("", { status: 503 });
-        const { text } = (await runOn("2026-12-08")).email;
+        const { text, subject } = (await runOn("2026-12-08")).email;
         printfulAnswer = null;
+        assert.equal(subject, "Check Printful yourself: 1 paid A-OK order, don't confirm it yet");
         assert.match(text, DONT);
         assert.match(text, /If it's a draft there, leave it as one\./);
         assert.doesNotMatch(text, ASKS);
@@ -790,7 +798,34 @@ describe("which orders count", () => {
     }
   });
 
-  it("nor does it say so of an order that is being made, or refunded", async () => {
+  it("the title says how many of several aren't to be confirmed yet", async (t) => {
+    t.after(giveNewPrintFile("a-ok-cap"));
+    orders = [{ ...DRAFT, unsized: cap }, { ...DRAFT, id: "tee" }];
+    assert.equal((await runOn("2026-12-08")).email.subject, "Due by Wednesday, December 9: 2 paid A-OK orders waiting for you, don't confirm 1 of them yet");
+    orders = [{ ...DRAFT, unsized: cap }, { ...DRAFT, id: "two", unsized: cap }];
+    assert.match((await runOn("2026-12-09")).email.subject, /2 paid A-OK orders waiting for you, don't confirm them yet$/);
+    orders = [{ ...DRAFT, unsized: cap, printful: "new_state" }];
+    assert.match((await runOn("2026-12-10")).email.text, /DON'T CONFIRM IT YET[^\n]*\nLast day to send it to be made, if it still needs that/);
+  });
+
+  it("the sweatshirt and the cap, whose sizes are on record, don't wait: the cap's own line says what to look at", async () => {
+    for (const [item, day] of [[sweatshirt, "2026-12-08"], [cap, "2026-12-09"]] as const) {
+      for (const printful of ["draft", undefined]) {
+        redisData.clear();
+        resendKeys.clear();
+        orders = [{ ...DRAFT, printful, unsized: item }];
+        const { subject, text } = (await runOn(day)).email;
+        assert.doesNotMatch(`${subject}\n${text}`, /don't confirm|worked out/i);
+        assert.match(text, printful ? /to confirm it/ : /to place it/);
+        assert.equal(/\nLOOK AT THE EMBROIDERY BEFORE YOU HAVE THIS MADE: 1 × A-OK Cap[^\n]*2\.81 in wide and 0\.95 in tall/.test(text), item === cap, text);
+      }
+    }
+    orders = [{ ...DRAFT, printful: "pending", unsized: cap }];
+    assert.doesNotMatch((await runOn("2027-01-05")).email.text, /EMBROIDERY/);
+  });
+
+  it("nor does it say so of an order that is being made, or refunded", async (t) => {
+    t.after(giveNewPrintFile("a-ok-cap"));
     orders = [{ ...DRAFT, printful: "pending", unsized: cap }, { ...DRAFT, id: "back", refunded: 3000, unsized: cap }];
     const { email } = await runOn("2027-01-05");
     assert.match(email.text, /NOT SHIPPED[^]*REFUNDED IN FULL|REFUNDED IN FULL[^]*NOT SHIPPED/);

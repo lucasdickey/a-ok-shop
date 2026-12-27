@@ -16,6 +16,7 @@ import {
   thankYouDeliverySteps,
 } from "@/app/lib/delivery-time";
 import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE, monthlyDealVariantId } from "@/app/lib/monthly-deal";
+import { giveNewPrintFile } from "./support/new-print-file";
 import { planPrintfulOrder, printfulSettings, type FulfilmentOrder } from "@/app/lib/printful";
 import { fetchOrderDelivery } from "@/app/lib/order-ships-to";
 import { loadOrderSummary } from "@/app/lib/order-summary";
@@ -222,6 +223,20 @@ describe("with every setting on", () => {
     handPlacedVariant();
     assert.deepEqual(productsPlacedByHand().sort(), [...CONFIRMED_BY_HAND, "ape-ocalypse-drip-dress-for-the-unknown"].sort());
     assert.equal(placingBusinessDays(undefined, ALL_ON), PLACING_BUSINESS_DAYS);
+  });
+});
+
+describe("a print whose size isn't on record", () => {
+  it("keeps the wait, as the shop won't confirm it: with its size it goes by itself", () => {
+    const handle = "a-ok-blueprint-sweatshirt";
+    const { id } = getProductByHandle(handle)!.variants.edges.find(({ node }) => node.availableForSale)!.node;
+    assert.equal(sendsByItself(id), true);
+    const restore = giveNewPrintFile(handle);
+    try {
+      assert.equal(sendsByItself(id), false);
+    } finally {
+      restore();
+    }
   });
 });
 
