@@ -73,6 +73,8 @@ export async function fetchOrderDelivery(
       order?: { shipsTo?: unknown; placingDays?: unknown; downloads?: unknown; downloadsOnly?: unknown };
     } | null;
     const order = body?.order;
+    // The page says "Paid" on any answer but null, so an answer without an order is none.
+    if (!order) return null;
     const shipsTo: unknown[] = Array.isArray(order?.shipsTo) ? order.shipsTo : [];
     const known: DeliveryCountry[] = [
       ...SHIPPING_COUNTRIES.filter((country) => shipsTo.includes(country)),
