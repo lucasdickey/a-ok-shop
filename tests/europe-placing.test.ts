@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { getAgentProducts } from "@/app/lib/catalog";
 import { europeShortLine, longestBusinessDays } from "@/app/lib/delivery-time";
 import { EUROPE_COLORS, TWO_WEEKS_BUSINESS_DAYS, fitsTwoWeeks, heldEuropeCountries, openEuropeCountries } from "@/app/lib/europe";
-import { PLACING_BUSINESS_DAYS, europePlacingBusinessDays } from "@/app/lib/placing";
+import { CHECKING_BUSINESS_DAYS, PLACING_BUSINESS_DAYS, europePlacingBusinessDays } from "@/app/lib/placing";
 import { europePlacingDays, europeVariantIds, placingBusinessDays } from "@/app/lib/placing-days";
 
 /*
@@ -81,7 +81,7 @@ test("the items that may ship to Europe are exactly the products and colors in E
   assert.deepEqual(Array.from(handlesSeen).sort(), Object.keys(EUROPE_COLORS).sort());
 });
 
-test("Europe's wait is 0 only when every setting is on and every Europe item goes to Printful by itself", () => {
+test("Europe's wait is short only when every setting is on and every Europe item goes to Printful by itself", () => {
   assert.equal(europePlacingDays({}), PLACING_BUSINESS_DAYS, "nothing set: placed by hand");
   for (const name of Object.keys(ALL_ON)) {
     const env = { ...ALL_ON };
@@ -91,10 +91,10 @@ test("Europe's wait is 0 only when every setting is on and every Europe item goe
   process.env[KEY_ENDS] = "";
   assert.equal(europePlacingDays(ALL_ON), PLACING_BUSINESS_DAYS, "GitHub refused the print-files key");
   process.env[KEY_ENDS] = "never";
-  assert.equal(europePlacingDays(ALL_ON), 0, "every setting on: every Europe item goes by itself today");
+  assert.equal(europePlacingDays(ALL_ON), CHECKING_BUSINESS_DAYS, "every setting on: every Europe item goes by itself today");
   // The same answer, item by item, as each order's own delivery time gives (app/lib/placing-days.ts):
-  // once Europe's wait is 0, no order to Europe can still wait to be placed by hand.
-  assert.equal(placingBusinessDays(europeVariantIds(), ALL_ON), 0);
+  // once Europe's wait is short, no order to Europe can still wait to be placed by hand.
+  assert.equal(placingBusinessDays(europeVariantIds(), ALL_ON), CHECKING_BUSINESS_DAYS);
   // The whole shop may still have items placed by hand; Norway doesn't wait on those.
   assert.ok(europePlacingDays(ALL_ON) <= placingBusinessDays(null, ALL_ON));
 });
@@ -135,8 +135,8 @@ test("the build works the figure out from the settings, and a value set by hand 
     Object.assign(process.env, ALL_ON);
     const ending = `return new Response("[]", { headers: { "github-authentication-token-expiration": "2099-01-13 14:02:33 UTC" } });`;
     for (const [answer, days, ends] of [
-      [`return new Response("[]");`, "0", "never"],
-      [ending, "0", "2099-01-13T14:02:33.000Z"],
+      [`return new Response("[]");`, "1", "never"],
+      [ending, "1", "2099-01-13T14:02:33.000Z"],
       [ending.replace("2099", "2020"), "2", "2020-01-13T14:02:33.000Z"],
       [ending.replace("2099-01-13 14:02:33 UTC", "soon"), "2", ""],
       [`return new Response("", { status: 404 });`, "2", ""],

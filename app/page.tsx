@@ -8,6 +8,7 @@ import MonkeyTheorem from "@/app/components/MonkeyTheorem";
 import ProductCard from "@/app/components/product/ProductCard";
 import { toCardProduct } from "@/app/lib/card-product";
 import type { SimpleProduct } from "@/app/lib/catalog";
+import { aiPhotoCaption } from "@/app/lib/ai-photo";
 import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
 import { isDrawnMockup } from "@/app/lib/drawn-mockup";
 import { fairMadeLine } from "@/app/lib/fair-made";
@@ -93,6 +94,7 @@ export default async function Home() {
   const heroImage = imageOf(heroProduct);
   const clubImage = clubProduct?.images.edges.find(({ node }) => node.url === CLUB_PHOTO)?.node ?? imageOf(clubProduct);
   const heroIsDrawn = Boolean(heroImage && isDrawnMockup(heroImage));
+  const heroAiCaption = heroImage ? aiPhotoCaption(heroImage) : null;
 
   // On phones the jokes and the small line follow the first product's ticket, so the first screen shows its shirt;
   // from sm they sit around the button. Each is written into both places, with the other hidden, so that
@@ -194,7 +196,11 @@ export default async function Home() {
                 <span className="whitespace-nowrap">01 / {String(productsToShow.length).padStart(2, "0")}</span>
               </span>
               <span className="flex items-center justify-between gap-4 py-3.5">
-                <strong className="display-heading text-[26px] sm:text-[30px] lg:text-[36px]">{heroProduct.title}</strong>
+                <span>
+                  <strong className="display-heading block text-[26px] sm:text-[30px] lg:text-[36px]">{heroProduct.title}</strong>
+                  {/* The hero's picture says here that it's AI-made, as the cards below say under theirs. */}
+                  {heroAiCaption && <span className="mt-1 block text-[11px] leading-[1.6]">{heroAiCaption}</span>}
+                </span>
                 <b className="shrink-0 text-[26px] lg:text-[32px]">
                   ${parseFloat(heroProduct.priceRange.minVariantPrice.amount).toFixed(0)}
                 </b>

@@ -1,22 +1,25 @@
-import { PLACING_BUSINESS_DAYS } from "@/app/lib/placing";
+import { CHECKING_BUSINESS_DAYS, PLACING_BUSINESS_DAYS } from "@/app/lib/placing";
 import { findCatalogVariant, getAgentProducts } from "@/app/lib/catalog";
 import { MONTHLY_DEAL, isMonthlyDealVariant, monthlyDealVariantId } from "@/app/lib/monthly-deal";
 import { planPrintfulOrder, printfulSettings, type FulfilmentOrder, type PrintfulSettings } from "@/app/lib/printful";
 import { SITE_URL } from "@/app/lib/site";
 import { EUROPE_COLORS } from "@/app/lib/europe";
+import { isLikelyConfirmedByItself } from "@/app/lib/draft-check";
 
 /*
  * How many business days the shop's delivery times allow for placing an order with Printful
  * (app/lib/delivery-time.ts builds the wording from it). Server-only: it reads the shop's settings.
  *
  * While orders are placed by hand it is PLACING_BUSINESS_DAYS, the wait the thank-you page names. It drops
- * to 0 for an order only when nobody has to place it:
+ * to CHECKING_BUSINESS_DAYS for an order only when nobody has to place or confirm it:
  *   1. every setting the automatic order path needs is set (the Stripe webhook, then
  *      app/lib/printful.ts sending and confirming the order), and GitHub accepted the print-files key
  *      when the site was built (printFilesKeyWorks), and
  *   2. every item in the order can go to Printful by itself, by the order planner's own rules
  *      (planPrintfulOrder): an item with no print file or no product template on record still
- *      emails the owner to place it by hand. The monthly deal goes by its own Printful record.
+ *      emails the owner to place it by hand. The monthly deal goes by its own Printful record. And
+ *      the shop has to be able to judge its draft (isLikelyConfirmedByItself in app/lib/draft-check.ts).
+ *      A draft that turns out wrong still waits for the owner: nothing before it is made can tell.
  * With no particular order (the agents and team-orders pages), 2 is checked for every product on sale.
  *
  * Settings take effect on the next deployment, as every Vercel setting does. Nothing here ever shows
@@ -78,6 +81,12 @@ export function missingAutomaticOrderSettings(env: Env = process.env): string[] 
   return AUTOMATIC_ORDER_SETTINGS.filter((setting) => !setting.isOn(env)).map((setting) => setting.name);
 }
 
+/** Whether the order planner would send this order and the shop could then confirm it. */
+function goesByItself(order: FulfilmentOrder): boolean {
+  const plan = planPrintfulOrder(order, ALL_ON);
+  return plan.kind === "order" && plan.request.items.every(isLikelyConfirmedByItself);
+}
+
 /** Settings as if every one were set, so the planner judges the item alone. Never sent anywhere. */
 const ALL_ON: PrintfulSettings = {
   token: "placing-days-check",
@@ -99,8 +108,9 @@ const option = (options: Array<{ name: string; value: string }> | undefined, nam
 export type PlacingLine = string | { variantId: string; size?: string; color?: string };
 
 /**
- * Whether one item would go to Printful with nobody placing it: the order planner's own answer for
- * a one-item order with a complete US address. A size or colour the line leaves out is the variant's own.
+ * Whether one item would go to Printful with nobody placing or confirming it: the order planner's own
+ * answer, and the draft check's, for a one-item order with a complete US address. A size or colour the
+ * line leaves out is the variant's own.
  */
 export function sendsByItself(line: PlacingLine): boolean {
   const { variantId, size, color } = typeof line === "string" ? { variantId: line } : line;
@@ -117,7 +127,7 @@ export function sendsByItself(line: PlacingLine): boolean {
     shippingAddress: { line1: "1 Main St", city: "New York", state: "NY", postal_code: "10001", country: "US" },
     items: [item],
   };
-  return planPrintfulOrder(order, ALL_ON).kind !== "by-hand";
+  return planPrintfulOrder(order, ALL_ON).kind === "nothing-to-ship" || goesByItself(order);
 }
 
 type CheckedItem = FulfilmentOrder["items"][number];
@@ -169,7 +179,7 @@ function productsOnSale(): Array<{ handle: string; variantIds: string[] }> {
 }
 
 /**
- * The business days to allow for placing an order: 0 when nobody has to place it, otherwise
+ * The business days to allow for placing an order: CHECKING_BUSINESS_DAYS when nobody has to place it, otherwise
  * PLACING_BUSINESS_DAYS. Pass the order's lines (see PlacingLine: where a line's size or colour can
  * differ from its variant's, pass them); with none given, every product on sale is checked, and the
  * monthly deal with them, as productsPlacedByHand() does. An empty list or an unknown id counts as placed by hand.
@@ -181,7 +191,7 @@ export function placingBusinessDays(lines?: readonly PlacingLine[] | null, env: 
     ...monthlyDealVariantIds(),
   ];
   if (all.length === 0) return PLACING_BUSINESS_DAYS;
-  return all.every((line) => sendsByItself(line)) ? 0 : PLACING_BUSINESS_DAYS;
+  return all.every((line) => sendsByItself(line)) ? CHECKING_BUSINESS_DAYS : PLACING_BUSINESS_DAYS;
 }
 
 /**
@@ -204,15 +214,15 @@ export function checkoutPlacingDays(lines: readonly PlacingLine[], express: bool
 
 /**
  * The placing wait for a paid order, judged on the order exactly as fulfilment will plan it: its own
- * address, phone number, express choice and lines, not a made-up complete US address. 0 only when
- * every automatic-order setting is on, the order isn't express, and the order planner
- * (planPrintfulOrder) would send all of it. An order the planner hands to the owner, such as one with
- * an incomplete address, keeps PLACING_BUSINESS_DAYS, as does one with nothing to print.
+ * address, phone number, express choice and lines, not a made-up complete US address.
+ * CHECKING_BUSINESS_DAYS only when every automatic-order setting is on, the order isn't express, and
+ * the order planner (planPrintfulOrder) would send all of it and the shop could confirm it. An order the
+ * planner hands to the owner, such as one with an incomplete address, keeps PLACING_BUSINESS_DAYS, as does one with nothing to print.
  */
 export function orderPlacingDays(order: FulfilmentOrder, env: Env = process.env): number {
   if (order.express) return EXPRESS_PLACING_BUSINESS_DAYS;
   if (missingAutomaticOrderSettings(env).length > 0) return PLACING_BUSINESS_DAYS;
-  return planPrintfulOrder(order, ALL_ON).kind === "order" ? 0 : PLACING_BUSINESS_DAYS;
+  return goesByItself(order) ? CHECKING_BUSINESS_DAYS : PLACING_BUSINESS_DAYS;
 }
 
 /**
@@ -231,18 +241,17 @@ export function europeVariantIds(): string[] {
 }
 
 /**
- * The placing wait for orders to Europe: 0 only when automatic orders are fully on and every item
- * that may ship to Europe goes to Printful by itself, so any order to Europe goes with nobody placing
- * it; otherwise PLACING_BUSINESS_DAYS. The build puts this figure in the site's code
- * (europePlacingBusinessDays in app/lib/placing.ts), and Norway, too slow with the hand-placing wait,
- * opens on it (app/lib/europe.ts).
+ * The placing wait for orders to Europe: CHECKING_BUSINESS_DAYS only when automatic orders are fully on
+ * and every item that may ship to Europe goes to Printful by itself; otherwise PLACING_BUSINESS_DAYS.
+ * The build puts this figure in the site's code (europePlacingBusinessDays in app/lib/placing.ts), which
+ * opens Norway on a 0 alone. So Norway stays closed: with a day's wait its slowest time is over two weeks.
  */
 export function europePlacingDays(env: Env = process.env): number {
   const ids = europeVariantIds();
   return ids.length > 0 ? placingBusinessDays(ids, env) : PLACING_BUSINESS_DAYS;
 }
 
-/** The products on sale that would still be placed by hand with every setting on, by handle. */
+/** The products on sale the owner would still place or confirm by hand with every setting on, by handle. */
 export function productsPlacedByHand(): string[] {
   const handles = productsOnSale()
     .filter((product) => !product.variantIds.every(sendsByItself))
@@ -268,9 +277,9 @@ export function automaticOrdersLine(env: Env = process.env): string {
   const byHand = productsPlacedByHand();
   if (byHand.length > 0) {
     return (
-      `Automatic Printful orders: on. Orders with these items are still placed by hand and keep the ${wait}: ` +
+      `Automatic Printful orders: on. Orders with these items are still placed or confirmed by hand and keep the ${wait}: ` +
       `${byHand.join(", ")}.`
     );
   }
-  return "Automatic Printful orders: on for everything on sale; delivery times no longer allow days to place an order.";
+  return "Automatic Printful orders: on for everything on sale; delivery times allow a business day for the shop to check an order.";
 }

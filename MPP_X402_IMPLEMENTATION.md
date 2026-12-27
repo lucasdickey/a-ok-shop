@@ -76,7 +76,7 @@ The flow follows the HTTP 402 pattern:
    {
      "id": "pi_mpp_1765183200000_k3j9x",
      "request": "eyJpZCI6...",
-     "amount": 3999,
+     "amount": 3000,
      "currency": "USD",
      "description": "Purchase 1 item(s) from a-ok.ai",
      "paymentMethods": { "stripe": { "method": "stripe", "intent": "charge" } }

@@ -41,10 +41,13 @@ test("an agent that follows the rule's words says of every picture just what the
   for (const photo of photos) {
     assert.equal(captionByRule(photo.altText ?? ""), aiPhotoCaption(photo), `${photo.handle}: ${photo.altText}`);
   }
-  // Both captions are on the shop today, and so are pictures the shop says nothing about.
-  assert.deepEqual(new Set(captionOf.values()), new Set(["AI-made picture.", "AI-made picture. The person isn't real.", null]));
-  // The words a new design's model photos carry, whether or not one is on sale today.
-  assert.equal(captionByRule("Red Tee, worn by a model"), aiPhotoCaption({ altText: "Red Tee, worn by a model" }));
+  // The shop shows garments alone and pictures it says nothing about; it holds back the pictures of a made-up person.
+  assert.deepEqual(new Set(captionOf.values()), new Set(["AI-made picture.", null]));
+  // The words such a picture carries in the catalog, for when one is on sale again: both endings the rule names.
+  for (const altText of ["Red Tee, worn by a model", "Red Tee, all-over print, front on a model"]) {
+    assert.equal(aiPhotoCaption({ altText }), "AI-made picture. The person isn't real.", altText);
+    assert.equal(captionByRule(altText), aiPhotoCaption({ altText }), altText);
+  }
 });
 
 test("the agents' guide, llms.txt and the home page's copy give the rule, and each product's copy the descriptions it reads", () => {

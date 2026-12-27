@@ -169,7 +169,7 @@ test("its own search title, description, address and share card", () => {
     /path: AGENT_SHIRTS_PATH,\s+title: AGENT_SHIRTS_TITLE,\s+description: AGENT_SHIRTS_DESCRIPTION,\s+image: AGENT_SHIRTS_SHARE_IMAGE,/
   );
 
-  const file = path.join(root, "public", AGENT_SHIRTS_SHARE_IMAGE.url);
+  const file = path.join(root, "public", AGENT_SHIRTS_SHARE_IMAGE.url.split("?")[0]);
   assert.ok(existsSync(file), "run `npm run share-cards -- agent-shirts`");
   const jpeg = readFileSync(file);
   assert.ok(jpeg.length < 1024 * 1024);

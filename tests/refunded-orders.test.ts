@@ -4,7 +4,8 @@ import Stripe from "stripe";
 import { NextRequest } from "next/server";
 import { getProductByHandle } from "../app/lib/catalog";
 import { paymentProblem } from "../app/lib/gift-card";
-import { sendToPrintful, type FulfilmentOrder, type PaymentProblem } from "../app/lib/printful";
+import { sendToPrintful, type FulfilmentOrder, type PaymentProblem, type PrintfulOrderRequest } from "../app/lib/printful";
+import { draftAsShown, type Shown } from "./support/draft-as-shown";
 import { GOOD_CHARGE, paidAtStripe, standInPayment } from "./support/good-payment";
 
 /*
@@ -59,9 +60,11 @@ let firstReadWorks: boolean;
 let reads: number;
 let printfulDown: boolean;
 /** Orders at Printful, by external id. */
-let atPrintful: Map<string, { id: number; external_id: string; status: string }>;
+let atPrintful: Map<string, Shown>;
 /** Runs while Printful makes an order. */
 let duringCreate: () => void;
+/** Runs while Printful confirms one. */
+let duringConfirm: () => void;
 let emails: Array<{ to: string | string[]; subject: string; text: string; html: string }>;
 /** Resend refuses every email to the owner. */
 let mailDown: boolean;
@@ -92,6 +95,7 @@ beforeEach(() => {
   printfulDown = false;
   atPrintful = new Map();
   duringCreate = () => {};
+  duringConfirm = () => {};
   emails = [];
   mailDown = false;
   atStripe = {};
@@ -115,15 +119,22 @@ afterEach(() => {
 
 function printful(url: URL, init: RequestInit): Response {
   if (printfulDown) return Response.json({ error: { message: "Try later" } }, { status: 503 });
-  if (init.method === "GET") {
-    const found = atPrintful.get(url.pathname.slice("/orders/@".length));
+  const one = /^\/orders\/(?:@([\w-]+)|1000)(\/confirm)?$/.exec(url.pathname);
+  if (one) {
+    const found = one[1] ? atPrintful.get(one[1]) : Array.from(atPrintful.values())[0];
+    if (one[2]) {
+      assert.equal(init.method, "POST");
+      found!.status = "pending";
+      duringConfirm();
+    }
     return Response.json({ result: found ?? "Not Found" }, { status: found ? 200 : 404 });
   }
   assert.equal(url.pathname, "/orders");
+  assert.equal(url.searchParams.get("confirm"), "false", "every order is made as a draft");
   duringCreate();
-  const { external_id } = JSON.parse(String(init.body)) as { external_id: string };
-  const made = { id: 1000, external_id, status: url.searchParams.get("confirm") === "true" ? "pending" : "draft" };
-  atPrintful.set(external_id, made);
+  const request = JSON.parse(String(init.body)) as PrintfulOrderRequest;
+  const made = draftAsShown(request, 1000);
+  atPrintful.set(request.external_id, made);
   return Response.json({ result: made });
 }
 
@@ -209,8 +220,28 @@ describe("a payment refunded in full", () => {
     assert.doesNotMatch(lastEmail().text, /place it with Printful/i);
   });
 
-  it("while Printful is making the order: the owner is told to cancel it there", async () => {
+  it("while Printful is making the draft: it is never confirmed, though confirming is on", async () => {
     duringCreate = () => void (charge = REFUNDED);
+    assert.equal(await deliver(), 200);
+    assert.equal(atPrintful.get(PAYMENT)!.status, "draft");
+    assert.match(lastEmail().text, /Delete that draft, so that nobody confirms it/);
+  });
+
+  it("while the shop looks again at a draft it has: told as a refund, with nothing about confirming", async () => {
+    printfulDown = true;
+    assert.equal(await deliver(), 500);
+    printfulDown = false;
+    atPrintful.set(PAYMENT, { id: 1000, external_id: PAYMENT, status: "draft" });
+    redisData.set(`once:printful-draft-shop:${PAYMENT}`, "done");
+    // The third read of the payment is the one just after the look.
+    let left = 2;
+    standInPayment(() => (left-- > 0 ? GOOD_CHARGE : REFUNDED));
+    assert.equal(await deliver(1), 200);
+    assert.match(lastEmail().text, /Delete that draft, so that nobody confirms it/);
+  });
+
+  it("while Printful is confirming the order: the owner is told to cancel it there", async () => {
+    duringConfirm = () => void (charge = REFUNDED);
     assert.equal(await deliver(), 200);
     assert.match(lastEmail().subject, /refunded, but Printful has #1000/);
     assert.match(lastEmail().text, /order #1000 \(reference pi_3RefundedOrder, status: pending\)\. Unless it was already made, cancel it there if Printful still lets you/);
@@ -309,6 +340,13 @@ for (const [what, broken, subject, text] of [
   });
 }
 
+it("an order Stripe delivers after the buyer was to have it: a draft, never confirmed, and the owner hears why", async () => {
+  assert.equal(await deliver(40 * 24), 200);
+  assert.equal(atPrintful.get(PAYMENT)!.status, "draft");
+  assert.match(lastEmail().subject, /Printful draft #1000 needs a look/);
+  assert.match(lastEmail().text, /- the buyer was to have it by \w+, \w+ \d+, so it may only be made if they still want it/);
+});
+
 describe("while Stripe can't be read", () => {
   it("the order waits, and goes once Stripe answers", async () => {
     charge = null;
@@ -342,10 +380,11 @@ describe("while Stripe can't be read", () => {
     assert.match(lastEmail().text, /Place it with Printful by hand[\s\S]*Check the payment in Stripe before you place it/);
   });
 
-  it("an order Printful already has stays as it is", async () => {
+  it("a draft Printful already has isn't confirmed, and the shop looks at it again", async () => {
     duringCreate = () => void (charge = null);
     assert.equal(await deliver(), 200);
-    assert.match(lastEmail().subject, /sent to Printful #1000/);
+    assert.equal(atPrintful.get(PAYMENT)!.status, "draft");
+    assert.match(lastEmail().subject, /Printful draft #1000, the shop looks again/);
   });
 });
 

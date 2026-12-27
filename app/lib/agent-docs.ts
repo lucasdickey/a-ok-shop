@@ -4,6 +4,7 @@ import { absoluteUrl, SITE_URL } from "@/app/lib/site";
 import { BUILDERS_PAGE_URL, testItem } from "@/app/lib/agent-builders-page";
 import { noReturnsPolicyJsonLd } from "@/app/lib/site-jsonld";
 import { AI_PHOTO_RULE, aiPhotoCaption } from "@/app/lib/ai-photo";
+import { RETURNS_EMAIL } from "@/app/lib/returns";
 import { EXPRESS_COUNTRY, EXPRESS_SHIPPING_CENTS, FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_COUNTRIES, shipsNothing } from "@/app/lib/shipping";
 import { CLOTHING_SIZES, isClothing, showsOneSize, sizesInColor, sizesOnSale } from "@/app/lib/sizes";
 import { canadaSizesNote, inWords, isUsOnly, sizesShortOfCanada, usOnlyPlace } from "@/app/lib/us-only";
@@ -235,7 +236,7 @@ export function buildLlmsTxt(): string {
 
 > A-OK (Apes On Keys) sells nerd streetwear "for the confidently incorrect": print-on-demand tees and hoodies, plus Chaos Monkeys, a series of AI-made ape posters, each dated, that shoppers can ask us to print. Prices are in US dollars, checkout runs on Stripe, and ${ordersShipTo()}.
 
-Every tee and hoodie is printed when it's ordered, ${clothingSizesWords()}, in the colors listed on its page.${canadaSizesSentence()} Because each item is made to order and we hold no stock, there are no returns or exchanges; an item that arrives damaged, misprinted or wrong is refunded when the buyer emails a photo of it.
+Every tee and hoodie is printed when it's ordered, ${clothingSizesWords()}, in the colors listed on its page.${canadaSizesSentence()} Because each item is made to order and we hold no stock, there are no returns or exchanges; an item that arrives damaged, misprinted or wrong is refunded when the buyer emails a photo of it to ${RETURNS_EMAIL}.
 
 ${makers ? `Every product listed here is printed or embroidered on a garment from a maker on an independent labour group's list: ${makers}.\n\n` : ""}${llmsDeliveryLines().join("\n\n")}
 
@@ -345,7 +346,7 @@ export function buildTerminalCatalog(): string {
 Clothes for humans who make things with machines.
 For the confidently incorrect. The creatively misaligned.
 
-${wrapText(`Plain text, since you came by terminal. Prices are in US dollars. Everything is printed when you order, and ${ordersShipTo()}.${canadaSizesSentence()} ${shipping} ${sets ? `${sets} ` : ""}Because each item is made to order, there are no returns or exchanges; an item that arrives damaged, misprinted or wrong is refunded when you email a photo of it. Sizes are those on sale in any color; some colors lack one, as each page shows.`)}
+${wrapText(`Plain text, since you came by terminal. Prices are in US dollars. Everything is printed when you order, and ${ordersShipTo()}.${canadaSizesSentence()} ${shipping} ${sets ? `${sets} ` : ""}Because each item is made to order, there are no returns or exchanges; an item that arrives damaged, misprinted or wrong is refunded when you email a photo of it to ${RETURNS_EMAIL}. Sizes are those on sale in any color; some colors lack one, as each page shows.`)}
 
 ${sections.join("\n\n")}
 
@@ -536,12 +537,15 @@ function variantRows<V extends { color?: string }>(variants: readonly V[], color
 }
 
 /**
- * The shipping options and return policy of one offer: the product's, or one colour's (colors names it alone),
- * at that offer's own price.
+ * The shipping options and return policy of one offer, at that offer's own price: the product's, or one
+ * variant's (colors names its colour alone, and size its size, since some sizes ship to the US only).
  */
-function offerTerms(product: SimpleProduct, colors: readonly string[], priceCents: number) {
+function offerTerms(product: SimpleProduct, colors: readonly string[], priceCents: number, size?: string) {
   // Canada too when any color on sale ships there (us-only.ts); the rate is the checkout's for this one item.
-  const toCanada = colors.length > 0 ? colors.some((color) => !isUsOnly(product.handle, color)) : !isUsOnly(product.handle);
+  const toCanada =
+    colors.length > 0
+      ? colors.some((color) => !isUsOnly(product.handle, color, size))
+      : !isUsOnly(product.handle, undefined, size);
   const countries = SHIPPING_COUNTRIES.filter((country) => country === "US" || toCanada);
   const shippingCents = priceCents >= FREE_SHIPPING_THRESHOLD_CENTS ? 0 : FLAT_SHIPPING_CENTS;
   // One entry per country, as Google takes one delivery time per entry (app/lib/delivery-time.ts).
@@ -667,7 +671,7 @@ export function buildProductJsonLd(product: SimpleProduct): ProductJsonLd | Prod
           priceCurrency: currencyCode,
           availability: IN_STOCK,
           itemCondition: NEW_CONDITION,
-          ...offerTerms(product, item.color ? [item.color] : colors, cents),
+          ...offerTerms(product, item.color ? [item.color] : colors, cents, item.checkout.size),
         },
       };
     }),

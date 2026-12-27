@@ -248,6 +248,35 @@ describe("the owner's email names every hand-placed item's print file", () => {
   });
 });
 
+describe("a draft the shop looked at and didn't confirm", () => {
+  it("the order email gives every reason, and never reads as one to simply confirm", () => {
+    const reasons = ["the address differs from the buyer's (street)", "Printful's cost is $99.00, more than the $36.00 the buyer paid before sales tax"];
+    const email = ownerAlertEmail(order([teeLine]), { ...draft, check: { kind: "owner", reasons } }, retryUntil, now);
+    assert.match(email.subject, /Printful draft #123 needs a look/);
+    for (const reason of reasons) assert.ok(email.text.includes(`- ${reason}`), reason);
+    assert.match(email.text, /Settle that before you confirm it in Printful\. The shop won't confirm it/);
+    assert.doesNotMatch(email.text, /to confirm —|Confirm it in Printful to have it made/);
+  });
+
+  it("with nothing wrong now, the order email says to look it over and confirm it, and names nothing to settle", () => {
+    const nothingWrong: FulfilmentResult = { ...draft, alreadyThere: true, check: { kind: "owner", reasons: [] } } as FulfilmentResult;
+    const NOW_FINE = "The shop was interrupted while checking this order, or found something wrong with it before. It finds nothing wrong now, so look it over and confirm it yourself.";
+    const email = ownerAlertEmail(order([teeLine]), nothingWrong, retryUntil, now);
+    assert.match(email.subject, /Printful draft #123 needs a look/);
+    assert.ok(email.text.includes(`is waiting as a draft. It was made by an earlier attempt.\n${NOW_FINE}\nPrintful doesn't charge for it or make it until you do.`), email.text);
+    const keyRefused = ownerAlertEmail(order([teeLine]), nothingWrong, retryUntil, now, { kind: "refused", status: 404 });
+    assert.ok(keyRefused.text.includes(NOW_FINE), keyRefused.text);
+    for (const { text } of [email, keyRefused]) assert.doesNotMatch(text, /because:|Settle that|The shop won't confirm it/);
+  });
+
+  it("the order email says when the shop looks again", () => {
+    const email = ownerAlertEmail(order([teeLine]), { ...draft, check: { kind: "later", why: "Printful is still processing its pictures" } }, retryUntil, now);
+    assert.match(email.subject, /Printful draft #123, the shop looks again/);
+    assert.match(email.text, /Printful is still processing its pictures[^]*The shop looks again once a day/);
+    assert.doesNotMatch(email.text, /Confirm it in Printful to have it made/);
+  });
+});
+
 describe("Printful has the order but GitHub refused the print-files key: the owner puts the files in", () => {
   const twoItems = order([teeLine, hoodieLine]);
   const refused = { kind: "refused", status: 404 } as const;
@@ -269,6 +298,12 @@ describe("Printful has the order but GitHub refused the print-files key: the own
   it("an order Printful confirmed: the same, since Printful puts it back as failed", () => {
     const confirmed: FulfilmentResult = { ...draft, printfulStatus: "pending", alreadyThere: true } as FulfilmentResult;
     const email = ownerAlertEmail(twoItems, confirmed, retryUntil, now, refused);
+    // One the shop checked had its files: nothing is said of confirming it.
+    const checked = { ...confirmed, check: { kind: "confirmed", costCents: 1787, paidCents: 3600 } } as FulfilmentResult;
+    assert.match(ownerAlertEmail(twoItems, checked, retryUntil, now, refused).text, /is confirmed \(status: pending\)\. Nothing to do/);
+    const wrong = { ...draft, check: { kind: "owner", reasons: ["the address differs from the buyer's (street)"] } } as FulfilmentResult;
+    const both = ownerAlertEmail(twoItems, wrong, retryUntil, now, refused).text;
+    assert.match(both, /can't fetch its print files[^]*- the address differs from the buyer's \(street\)[^]*Settle that before you confirm it/);
     assert.ok(email.text.includes("Printful order #123 (reference pi_print_files) was made by an earlier attempt"));
     assert.ok(email.text.includes("If Printful shows it as failed, do the same and confirm it again."));
     assert.ok(email.text.includes(printFilePage(HOODIE_FILE)));

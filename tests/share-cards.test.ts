@@ -142,6 +142,7 @@ test("a page card's replaced photo or changed words make it out of date", () => 
   assert.equal(pageCardChanged({ ...card, line: `${card.line}!` }, record), true);
   assert.equal(pageCardChanged({ ...card, slipTop: [card.slipTop[0], "a-ok.ai/gifts"] }, record), true);
   assert.equal(pageCardChanged({ ...card, fit: "cover" }, record), true);
+  assert.equal(pageCardChanged({ ...card, crop: { left: 0, top: 0, width: 1, height: 0.5 } }, record), true);
   // Another photo, or no record at all.
   assert.equal(pageCardChanged({ ...card, photo: "/images/products/a-ok-temperature-zero-tee-black.webp" }, record), true);
   assert.equal(pageCardChanged(card, undefined), true);

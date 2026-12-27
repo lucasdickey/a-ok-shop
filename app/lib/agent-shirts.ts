@@ -40,10 +40,10 @@ export const AGENT_SHIRTS_GROUPS: readonly GiftGuideGroup[] = [
     title: "While the agent works",
     intro: "An agent is an AI program that carries out a task on its own, sometimes for hours. These are about the hours.",
     picks: [
+      { handle: "a-ok-escape-key-hoodie", joke: giftGuideJoke("a-ok-escape-key-hoodie") },
       { handle: "a-ok-long-running-tee", joke: giftGuideJoke("a-ok-long-running-tee") },
       { handle: "a-ok-auto-compact-tee", joke: giftGuideJoke("a-ok-auto-compact-tee") },
       { handle: "a-ok-virtual-machine-tee", joke: giftGuideJoke("a-ok-virtual-machine-tee") },
-      { handle: "a-ok-escape-key-hoodie", joke: giftGuideJoke("a-ok-escape-key-hoodie") },
     ],
   },
   {
