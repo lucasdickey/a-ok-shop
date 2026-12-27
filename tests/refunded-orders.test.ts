@@ -425,7 +425,7 @@ describe("while Stripe can't be read", () => {
       charge = null;
       assert.equal(await deliver(1), 200);
       assert.equal(atPrintful.get(PAYMENT)!.status, "draft");
-      assert.match(lastEmail().text, /confirm it[^]*CHECK THE PAYMENT FIRST: Stripe didn't answer when the shop last asked/);
+      assert.match(lastEmail().text, /CHECK THE PAYMENT FIRST: Stripe didn't answer when the shop last asked[^]*confirm (?:it|the order)/);
     }
   });
 

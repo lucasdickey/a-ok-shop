@@ -19,12 +19,14 @@ import {
   ownerEmailRecipients,
   paymentDashboardUrl,
   toOrder,
+  unsizedPrints,
   type Order,
   type OwnerEmail,
 } from "@/app/lib/paid-orders";
 import { orderPlacingDays } from "@/app/lib/placing-days";
 import {
   asListed,
+  CONFIRM_YOURSELF,
   findPrintfulOrder,
   findPrintfulOrders,
   maskPrintfulSecrets,
@@ -323,6 +325,9 @@ const ACT: Readonly<Partial<Record<Waits, string>>> = {
   "by-hand": "place it",
 };
 
+/** The same for an order that isn't to be confirmed until the size of a print is worked out. */
+const SEND_IT = "send it to be made";
+
 /** Instead of "confirm it", for a draft an earlier look may have found something wrong with. */
 const SEE_EARLIER_EMAILS = "check the earlier emails about this order. Don't confirm it if one says something is wrong.";
 
@@ -336,26 +341,41 @@ function whoConfirms({ order: { problem }, isOwners }: WaitingOrder): string {
   return `. The shop won't confirm it while Stripe shows that ${problem.kind === "disputed" ? "dispute" : "refund"}, so for now it's yours.`;
 }
 
+/** For an order the owner may confirm or place: that they shouldn't yet, when the size of a print isn't worked out. */
+function sizeLine({ order, waits }: WaitingOrder): string | null {
+  const prints = ACT[waits] || waits === "unread" || waits === "unsure" ? unsizedPrints(order) : [];
+  return prints.length > 0
+    ? `DON'T CONFIRM IT YET: how large to print this isn't worked out: ${prints.join("; ")}. Until that is settled, keep the whole order unconfirmed, as a draft in Printful.`
+    : null;
+}
+
 function statusLine(entry: WaitingOrder): string {
   const { order, waits, printful, check, notLookedAt, tryFailed } = entry;
+  const unsized = sizeLine(entry) !== null;
   switch (waits) {
     case "draft":
       if (check?.kind === "owner") {
-        if (check.reasons.length === 0) return `Printful draft #${printful!.id} isn't confirmed. ${NOTHING_WRONG_NOW}`;
+        if (check.reasons.length === 0) return `Printful draft #${printful!.id} isn't confirmed. ${NOTHING_WRONG_NOW}${unsized ? "." : CONFIRM_YOURSELF}`;
         return `Printful draft #${printful!.id}: the shop looked it over and didn't confirm it, because ${check.reasons.join("; ")}. Settle that before you confirm it: the shop won't confirm it for you.`;
       }
       if (check?.kind === "later") {
         return `Printful draft #${printful!.id} isn't confirmed yet, as far as the shop knows: ${check.why}. The shop looks again tomorrow.${
           // After the promised day, the line above says to get the buyer's yes first.
-          needsYes(entry) ? "" : " To have it made sooner, look it over and confirm it yourself, unless an earlier email about this order says something is wrong."
+          unsized || needsYes(entry) ? "" : " To have it made sooner, look it over and confirm it yourself, unless an earlier email about this order says something is wrong."
         }`;
       }
       if (notLookedAt) {
-        return `Printful draft #${printful!.id} isn't confirmed${whoConfirms(entry)} Before you do anything with it, ${SEE_EARLIER_EMAILS} If none does and Printful lacks an item's print file, put in the one named in the first of them before you confirm it.`;
+        return `Printful draft #${printful!.id} isn't confirmed${whoConfirms(entry)}${
+          unsized
+            ? ""
+            : ` Before you do anything with it, ${SEE_EARLIER_EMAILS} If none does and Printful lacks an item's print file, put in the one named in the first of them, at the size given there, before you confirm it.`
+        }`;
       }
-      return `Printful draft #${printful!.id}: not confirmed yet, so it isn't being made. If Printful lacks an item's print file, put in the one named in the email about this order before you confirm it.`;
+      return `Printful draft #${printful!.id}: not confirmed yet, so it isn't being made.${
+        unsized ? "" : " If Printful lacks an item's print file, put in the one named in the email about this order, at the size given there, before you confirm it."
+      }`;
     case "failed":
-      return `Printful order #${printful!.id} failed: open it, fix what Printful asks for, and confirm it again.${
+      return `Printful order #${printful!.id} failed: open it${unsized ? " to see what Printful asks for" : ", fix what Printful asks for, and confirm it again"}.${
         tryFailed ? ` When the shop tried to confirm it: ${tryFailed}` : ""
       }`;
     case "onhold":
@@ -363,9 +383,9 @@ function statusLine(entry: WaitingOrder): string {
     case "by-hand":
       return `Printful has no order with this one's reference (${printfulExternalId(order)}), so it is yours to place by hand. The shop can't see orders you place by hand: if you've placed this one, there's nothing to do.`;
     case "unread":
-      return `Look for reference ${printfulExternalId(order)} in Printful. If it's a draft there, ${notLookedAt ? SEE_EARLIER_EMAILS : LOOK_THEN_CONFIRM} If it isn't there, place it by hand, unless you already have.`;
+      return `Look for reference ${printfulExternalId(order)} in Printful. If it's a draft there, ${unsized ? "leave it as one." : notLookedAt ? SEE_EARLIER_EMAILS : LOOK_THEN_CONFIRM} If it isn't there, place it by hand, unless you already have.`;
     case "unsure":
-      return `The shop may be sending this order to Printful right now. Look for reference ${printfulExternalId(order)} there: if it's a draft, ${notLookedAt ? SEE_EARLIER_EMAILS : LOOK_THEN_CONFIRM} If it isn't there, look again tomorrow before you place it by hand.`;
+      return `The shop may be sending this order to Printful right now. Look for reference ${printfulExternalId(order)} there: if it's a draft, ${unsized ? "leave it as one." : notLookedAt ? SEE_EARLIER_EMAILS : LOOK_THEN_CONFIRM} If it isn't there, look again tomorrow before you place it by hand.`;
     case "unknown":
       return `Printful gives order #${printful!.id} the status "${printful!.status}", which the shop doesn't know. Open it to see whether it needs you.`;
     case "unshipped":
@@ -392,8 +412,9 @@ function dueLine(entry: WaitingOrder): string {
       ? `NOT SHIPPED: the buyer was told to expect it by ${dayWords(promisedBy)}. Write to them with a new date and the choice of a full refund.`
       : `NOT SHIPPED: it had to ship by ${dayWords(shipBy)} to be sure to arrive by ${dayWords(promisedBy)}, in the time the buyer was given. Write to them with a new date and the choice of a full refund.`;
   }
-  const act = ACT[waits];
-  if (!act) return `Last day to confirm it, if it still needs that: ${dayWords(actBy)}.`;
+  const unsized = sizeLine(entry) !== null;
+  const act = ACT[waits] && unsized ? SEND_IT : ACT[waits];
+  if (!act) return `Last day to ${unsized ? SEND_IT : "confirm it"}, if it still needs that: ${dayWords(actBy)}.`;
   if (stage === "late") {
     const told = `LATE: the last day to ${act} in time was ${dayWords(actBy)}. The buyer was told to expect it by ${dayWords(promisedBy)}.`;
     if (mustRefundUntold(entry)) return `${told} If you didn't write to them about the delay in time, cancel it and refund them in full. If you did, get their yes before you ${act}.`;
@@ -523,7 +544,7 @@ function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerE
       title: `${order.express ? "EXPRESS. " : ""}Paid ${dayWords(entry.paidDay)}${buyer ? ` by ${buyer}` : ""}`,
       items: itemLines(order),
       due: dueLine(entry),
-      status: [paymentLine(entry), statusLine(entry)].filter(Boolean).join(" "),
+      status: [sizeLine(entry), paymentLine(entry), statusLine(entry)].filter(Boolean).join(" "),
       links: [
         ...(printful ? [{ label: "Open it in Printful", url: printful.url }] : []),
         ...(payment ? [{ label: "Payment in Stripe", url: payment }] : []),
@@ -579,8 +600,8 @@ function stripeUnreadEmail(autoConfirm: boolean): OwnerEmail {
     "The shop couldn't read your paid orders from Stripe today, so it can't tell whether any is waiting for you.",
     `Please look in Printful for drafts to confirm.${
       autoConfirm
-        ? " For each, check the earlier emails about that order first, and don't confirm it if one says something is wrong."
-        : " See that each item shows its picture before you confirm one."
+        ? " For each, check the earlier emails about that order first, and don't confirm it if one says to wait or that something is wrong."
+        : " Before you confirm one, see that each item shows its picture, and that the email about that order doesn't say to wait."
     } The shop tries again every day, and won't write about this again for a week.`,
   ];
   return {

@@ -576,6 +576,17 @@ describe("when confirming gets no clear yes", () => {
     assert.doesNotMatch(JSON.stringify(Array.from(redisData)), /ada@example|test-printful-token/, "nor is either kept");
   });
 
+  it("the reason is kept without the buyer's name, address and phone, and not at any length", async () => {
+    onConfirm = () => failure(400, `Recipient ADA BUYER, 1 Main  St, Portland, OR 97201, +1 (503) 555-0123 isn't complete. ${"Please check it. ".repeat(300)}`);
+    await send();
+    const kept = redisData.get("note:printful-draft-tried:cs_live_draft") ?? Array.from(redisData).find(([key]) => key.startsWith("note:"))![1];
+    assert.match(kept, /^Printful refused to confirm it: .* 400 Recipient \[name\], \[address\], \[address\], \[address\] \[address\], \+?1? ?\(?\[phone\] isn't complete\. Please check it\./);
+    assert.doesNotMatch(kept, /ada|buyer|main|portland|97201|555/i);
+    assert.equal(Array.from(kept).length, 300);
+    assert.ok(kept.endsWith("…"));
+    assert.ok(JSON.stringify((await send()).check).includes(kept.slice(0, -1)), "and later looks give what was kept");
+  });
+
   it("a refusal that Redis can't keep is still told at once, and later reads as something wrong before", async () => {
     const log = mock.method(console, "error", () => {});
     onConfirm = () => {

@@ -931,7 +931,8 @@ export const PAYMENT_UNREAD_REASON =
  * it notes a draft as the owner's before each look, not why. What came of a try to confirm it is kept, and told instead.
  */
 export const NOTHING_WRONG_NOW =
-  "The shop was interrupted while checking or confirming this order, or something was wrong with it before. It finds nothing wrong now, so look it over and confirm it yourself.";
+  "The shop was interrupted while checking or confirming this order, or something was wrong with it before. It finds nothing wrong now";
+export const CONFIRM_YOURSELF = ", so look it over and confirm it yourself.";
 
 /**
  * Sends a paid order to Printful once. Safe to call again for the same order (as Stripe retries

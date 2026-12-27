@@ -1,5 +1,5 @@
 import { forgetRunOnce, hasRunOnce, keepNote, readNote, runOnce } from "@/app/lib/kv";
-import { errorForLog, maskEmails } from "@/app/lib/log-safe";
+import { errorForLog, maskBuyer, maskEmails } from "@/app/lib/log-safe";
 import {
   maskPrintfulSecrets,
   PAYMENT_UNREAD_REASON,
@@ -287,9 +287,16 @@ const ownerKey = (order: Pick<FulfilmentOrder, "sessionId">) => `printful-draft-
  */
 const triedKey = (order: Pick<FulfilmentOrder, "sessionId">) => `printful-draft-tried:${order.sessionId}`;
 
-/** A note that can't be kept only makes the later emails say less. */
-const noteTry = (order: Pick<FulfilmentOrder, "sessionId">, why: string) =>
-  keepNote(triedKey(order), why).catch((error) => console.error("Printful draft:", errorForLog(error)));
+/** The longest reason kept: Printful's own text has no limit. */
+const REASON_LENGTH = 300;
+const shortened = (text: string) => {
+  const letters = Array.from(text);
+  return letters.length > REASON_LENGTH ? `${letters.slice(0, REASON_LENGTH - 1).join("")}…` : text;
+};
+
+/** Without the buyer's details, as it is kept for 90 days. A note that can't be kept only makes the later emails say less. */
+const noteTry = (order: PaidOrder, why: string) =>
+  keepNote(triedKey(order), shortened(maskBuyer(why, order))).catch((error) => console.error("Printful draft:", errorForLog(error)));
 
 /** Why the shop's try to confirm this order's draft didn't work, or null for no such try, or one it can't read. */
 export const whyTryFailed = (order: Pick<FulfilmentOrder, "sessionId">): Promise<string | null> =>

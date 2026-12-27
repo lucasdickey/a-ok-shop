@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import Stripe from "stripe";
 import { NextRequest } from "next/server";
-import { errorForLog, maskEmails } from "../app/lib/log-safe";
+import { errorForLog, maskBuyer, maskEmails } from "../app/lib/log-safe";
 import { paidAtStripe, standInPayment } from "./support/good-payment";
 
 // A buyer whose details must never reach the server logs.
@@ -16,6 +16,29 @@ const BUYER = {
 const BUYER_DETAILS = Object.values(BUYER);
 
 const WEBHOOK_SECRET = "whsec_test_log_privacy";
+
+describe("a buyer's details in a text from outside", () => {
+  const address = { line1: "742 Evergreen Terrace", line2: "Apt. 5", city: "São Paulo", state: "OR", postal_code: "97403-1234" };
+  const buyer = { shippingName: "José O'Neil", customerName: "Jane Q. Buyer", customerPhone: "+1 541-555-0199", shippingAddress: address };
+  const mask = (text: string) => maskBuyer(text, buyer);
+
+  it("are masked in any case, spacing and escaping", () => {
+    assert.equal(mask("name: JOSÉ O'NEIL"), "name: [name]");
+    assert.equal(mask('"Jos\\u00e9 O\'Neil"'), '"[name]"');
+    assert.equal(mask("Dear Jane, or Ms Buyer"), "Dear [name], or Ms [name]");
+    assert.equal(mask("address1=742%20evergreen%20terrace&x"), "address1=[address]&x");
+    assert.equal(mask("742  Evergreen\nTerrace, apt 5, Sa\u0303o Paulo"), "[address], [address], [address]");
+    assert.equal(mask("OR 97403, 97403-1234 or none"), "[address] [address], [address] or none");
+    for (const phone of ["+15415550199", "1 (541) 555-0199", "541.555.0199", "5415550199"]) assert.equal(mask(`call ${phone}.`), "call [phone].", phone);
+  });
+
+  it("and nothing else is: the reason stays readable", () => {
+    const reason = "Printful POST /orders/123456789/confirm: 400 No payment method on file for US orders";
+    assert.equal(mask(reason), reason);
+    assert.equal(maskBuyer(reason, { shippingAddress: null }), reason);
+    assert.equal(maskBuyer(reason, { shippingName: "", customerPhone: "12", shippingAddress: { line1: " - ", city: null } }), reason);
+  });
+});
 
 /** Captures everything written by console.log/info/warn/error/debug while `fn` runs. */
 async function captureLogs(fn: () => Promise<void>): Promise<string[]> {

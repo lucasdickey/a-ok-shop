@@ -1,12 +1,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { findCatalogVariant } from "../app/lib/catalog";
+import { findCatalogVariant, getAllProducts, getProductByHandle } from "../app/lib/catalog";
 import { printFilePage, type ArchiveKeyCheck } from "../app/lib/archive-file";
 import {
   itemPrintFiles,
   ownerAlertEmail,
   printfulGaveUpEmail,
   printfulRecoveredEmail,
+  unsizedPrints,
   type Order,
   type OrderItem,
 } from "../app/lib/paid-orders";
@@ -87,15 +88,15 @@ describe("each item's print file and print area", () => {
   it("a tee: its front print file in the archive, for its colour", () => {
     const { heading, lines } = itemPrintFiles(teeLine);
     assert.equal(heading, "1 × A-OK Drift Tee · Red · L");
-    assert.deepEqual(lines, [{ area: "Front print", path: TEE_FILE }]);
+    assert.deepEqual(lines, [{ area: "Front print", path: TEE_FILE, size: "steps" }]);
   });
 
   it("a hoodie printed on the back: both areas, each with its own file", () => {
     const { heading, lines } = itemPrintFiles(hoodieLine, withBackPrint({ Red: HOODIE_BACK }));
     assert.equal(heading, "1 × A-OK Drift Hoodie · Red · L");
     assert.deepEqual(lines, [
-      { area: "Front print", path: HOODIE_FILE },
-      { area: "Back print", path: HOODIE_BACK },
+      { area: "Front print", path: HOODIE_FILE, size: "steps" },
+      { area: "Back print", path: HOODIE_BACK, size: "unknown" },
     ]);
   });
 
@@ -118,7 +119,7 @@ describe("each item's print file and print area", () => {
 
   it("a cap: its embroidery file and Printful's thread colours", () => {
     const { lines } = itemPrintFiles(line(CAP, "A-OK Cap - Ivory", "Ivory", "", "printful-53146"));
-    assert.deepEqual(lines[0], { area: "Front embroidery", path: "merch/2026-12-09-cap/a-ok-cap-front-embroidery.png" });
+    assert.deepEqual(lines[0], { area: "Front embroidery", path: "merch/2026-12-09-cap/a-ok-cap-front-embroidery.png", size: "unknown" });
     assert.equal(lines[1].area, "Thread colours");
     assert.match(lines[1].note ?? "", /^#CC3333 .*flat embroidery/);
   });
@@ -150,7 +151,7 @@ describe("each item's print file and print area", () => {
     for (const color of ["Black", "Navy", "Heather Grey"]) {
       const { heading, lines } = itemPrintFiles(line(`monthly-deal-2025-01-L-${color}`, `A-OK Day 2 Monkey Hoodie - ${color} / L`, color, "L"));
       assert.equal(heading, `1 × A-OK Day 2 Monkey Hoodie · ${color} · L`);
-      assert.deepEqual(lines, [{ area: "Front print", path: file }]);
+      assert.deepEqual(lines, [{ area: "Front print", path: file, size: "steps" }]);
     }
     const odd = itemPrintFiles(line("monthly-deal-2025-01-L-Purple", "A-OK Day 2 Monkey Hoodie - Purple / L", "Purple", "L"));
     assert.equal(odd.lines[0].path, undefined);
@@ -316,6 +317,124 @@ describe("a draft the shop looked at and didn't confirm", () => {
   });
 });
 
+describe("a print whose size nobody has worked out: the owner is told not to confirm the order yet", () => {
+  const cap = line(CAP, "A-OK Cap - Ivory", "Ivory", "", "printful-53146");
+  const catalogLine = (handle: string) => {
+    const { title, variants } = getProductByHandle(handle, { includeArchived: true })!;
+    const { node } = variants.edges[0];
+    const option = (name: string) => (node.selectedOptions ?? []).find((o) => o.name.toLowerCase() === name)?.value ?? "";
+    return line(node.id, title, option("color"), option("size"), node.sku ?? "");
+  };
+  const blueprint = catalogLine("a-ok-blueprint-sweatshirt");
+  const drip = catalogLine("ape-ocalypse-drip-dress-for-the-unknown");
+  const allOver = catalogLine("a-ok-caps-lock-tee");
+  const DONT = /DON'T CONFIRM THIS ORDER YET: how large to print this isn't worked out: ([^\n]*)\. Printful would make it/;
+  /** Words that ask for a confirm, in any of the shop's emails about an order. */
+  const ASKS = /(?:then|and|To have it made sooner, look it over and) confirm (?:it|the order)|to confirm —/i;
+  const held = (kind: "disputed" | "part-refunded", printful: unknown) =>
+    ({ status: "held", problem: kind === "disputed" ? { kind } : { kind, refundedCents: 500, paidCents: 3600 }, externalId: "pi_print_files", printful }) as FulfilmentResult;
+  const at = (more: object) => ({ ...draft, ...more }) as FulfilmentResult;
+  const waiting: FulfilmentResult[] = [
+    draft,
+    at({ printfulStatus: "failed" }),
+    at({ check: { kind: "owner", reasons: [] } }),
+    at({ check: { kind: "owner", reasons: ["it is embroidered, and the shop can't judge stitching"] } }),
+    held("disputed", { id: 123, external_id: "pi_print_files", status: "draft" }),
+    held("part-refunded", "none"),
+    off,
+    { status: "by-hand", reasons: ["no thread colours"] },
+    { status: "failed", externalId: "pi_print_files", reason: "400 bad", retry: false },
+  ];
+  const keys: Array<ArchiveKeyCheck | undefined> = [undefined, { kind: "refused", status: 404 }, { kind: "no-answer", why: 503 }];
+
+  it("each such item alone or beside a tee, whatever became of the order: said first, by name, and beside the item", () => {
+    for (const [item, name] of [
+      [cap, "1 × A-OK Cap · Ivory (front embroidery)"],
+      [blueprint, "Blueprint Sweatshirt · Team Royal · "],
+      [drip, " (back print)"],
+      [allOver, " (all-over print)"],
+      [fuzzyLine, "1 × A-OK Fuzzy Spectrum Sweatshirt · Khaki · L (print file)"],
+    ] as const) {
+      for (const items of [[item], [teeLine, item]]) {
+        for (const result of waiting) {
+          for (const key of keys) {
+            const about = `${name}, ${items.length}, ${JSON.stringify(result)}, ${key?.kind}`;
+            const emails = [ownerAlertEmail(order(items), result, retryUntil, now, key)];
+            if (result.status === "sent") emails.push(printfulRecoveredEmail(order(items), result, retryUntil, key));
+            else emails.push(printfulGaveUpEmail(order(items), result, retryUntil, key));
+            for (const { subject, text, html } of emails) {
+              const body = text.split("\n");
+              const first = body.findIndex((words) => DONT.test(words));
+              assert.ok(first === body.indexOf("PRINTFUL") + 1 && first > 0, `${about}\n${text}`);
+              assert.ok(DONT.exec(text)![1].includes(name), about);
+              assert.equal(text.includes(", its other items too,"), items.length > 1, about);
+              assert.match(text, /SIZE NOT WORKED OUT YET, so don't confirm the order/, about);
+              assert.doesNotMatch(`${subject}\n${text}`, ASKS, about);
+              assert.match(html.replaceAll("&#39;", "'"), DONT, about);
+              assert.match(html.replaceAll("&#39;", "'"), /SIZE NOT WORKED OUT YET, so don't confirm the order/, about);
+              assert.equal(text.includes("IF YOU PLACE A FRONT PICTURE YOURSELF"), items.length > 1 || item === drip, about);
+            }
+            if (!emails[0].subject.includes("[")) assert.match(emails[0].subject, /, don't confirm it yet — /, about);
+          }
+        }
+      }
+    }
+  });
+
+  it("only that print is marked, not the front of the hoodie or the tee beside it", () => {
+    for (const result of [draft, off]) {
+      const { text } = ownerAlertEmail(order([teeLine, drip]), result, retryUntil, now);
+      assert.equal(text.split("SIZE NOT WORKED OUT YET").length, 2);
+      assert.match(text, /back-print[^\s]*\.png(\n\s+https:[^\n]*\n\s+| \()SIZE NOT WORKED OUT YET/);
+    }
+  });
+
+  it("a draft the shop looks at again itself: only not to confirm it by hand", () => {
+    const { text } = ownerAlertEmail(order([drip]), at({ check: { kind: "later", why: "Printful is still processing its pictures" } }), retryUntil, now);
+    assert.match(text, /confirms it if everything is right[^]*still a draft in two days, don't confirm it yourself yet/);
+    assert.doesNotMatch(text, ASKS);
+  });
+
+  it("nothing of it once there is nothing to confirm", () => {
+    for (const result of [
+      ...["pending", "inprocess", "fulfilled", "canceled"].map((printfulStatus) => at({ printfulStatus })),
+      { status: "held", problem: { kind: "refunded" }, externalId: "pi_print_files", printful: { id: 123, external_id: "pi_print_files", status: "draft" } } as FulfilmentResult,
+      { status: "failed", externalId: "pi_print_files", reason: "503", retry: true } as FulfilmentResult,
+    ]) {
+      const { subject, text } = ownerAlertEmail(order([cap]), result, retryUntil, now);
+      assert.doesNotMatch(`${subject}\n${text}`, /don't confirm (?:it|this)/i, JSON.stringify(result));
+    }
+  });
+
+  it("nor for a tee, a hoodie's front, the monthly deal, Baby Ape or a download", () => {
+    const deal = line("monthly-deal-2025-01-L-Navy", "A-OK Day 2 Monkey Hoodie - Navy / L", "Navy", "L");
+    const babyApe = line(BABY_APE, "Baby Ape - White / L", "White", "L", "printful-4013");
+    assert.equal(unsizedPrints(order([catalogLine("a-ok-paperclip-maximizer-hoodie")])).length, 1, "but a hoodie printed all over");
+    const items = [teeLine, hoodieLine, deal, babyApe, line(STICKER, "A-OK Machine-Payable Sticker", "", "")];
+    assert.deepEqual(unsizedPrints(order(items)), []);
+    for (const result of waiting) {
+      assert.doesNotMatch(ownerAlertEmail(order(items), result, retryUntil, now).text, /DON'T CONFIRM THIS|SIZE NOT WORKED OUT/);
+    }
+  });
+
+  it("every tee and hoodie on sale with a front file has steps for its size", () => {
+    const fronts = getAllProducts()
+      .map(({ handle }) => findCatalogVariant(getProductByHandle(handle)!.variants.edges[0].node.id)!.product)
+      .filter(({ productType, printful }) => printful?.placement === "front" && !printful.libraryFile && ["T-Shirts", "Hoodies"].includes(productType));
+    assert.ok(fronts.length > 40);
+    for (const { handle } of fronts) assert.equal(itemPrintFiles(catalogLine(handle)).lines[0].size, "steps", handle);
+  });
+});
+
+describe("the size comes before the confirming", () => {
+  it("in what to do, for a missing picture and for one that may be", () => {
+    const refused = ownerAlertEmail(order([teeLine]), draft, retryUntil, now, { kind: "refused", status: 404 }).text;
+    const unsure = ownerAlertEmail(order([teeLine]), draft, retryUntil, now, { kind: "no-answer", why: 503 }).text;
+    for (const text of [refused, unsure]) assert.match(text, /set its size[^]*?[Tt]hen confirm the order/);
+    assert.ok(unsure.indexOf("LOOK FOR THE PICTURES") < unsure.indexOf("Then confirm the order"));
+  });
+});
+
 describe("Printful has the order but GitHub refused the print-files key: the owner puts the files in", () => {
   const twoItems = order([teeLine, hoodieLine]);
   const refused = { kind: "refused", status: 404 } as const;
@@ -324,7 +443,7 @@ describe("Printful has the order but GitHub refused the print-files key: the own
     const email = ownerAlertEmail(twoItems, draft, retryUntil, now, refused);
     assert.match(email.subject, /^New A-OK order: Printful #123 needs its print files — /);
     assert.ok(email.text.includes("Printful can't fetch its print files: GitHub refused the shop's print-files key when the shop sent it."));
-    assert.ok(email.text.includes("In Printful, open order #123, put in each item's print file named below, then confirm it."));
+    assert.ok(email.text.includes("In Printful, open order #123, put in each item's print file named below, and set its size as below. Then confirm the order."));
     assert.ok(!email.text.includes("with the print file, colour and size filled in"));
     assert.ok(!email.text.includes("The shop gave Printful these print files"));
     for (const path of [TEE_FILE, HOODIE_FILE]) assert.ok(email.text.includes(printFilePage(path)), path);
@@ -413,7 +532,7 @@ describe("Printful has the order but GitHub refused the print-files key: the own
       const email = ownerAlertEmail(twoItems, draft, retryUntil, now, check);
       assert.match(email.subject, /Printful draft #123 to confirm/);
       assert.ok(email.text.includes("The shop gave Printful these print files"));
-      assert.match(email.text, /with the colour and size filled in\.\nSee that each item shows its picture, then confirm it/);
+      assert.match(email.text, /with the colour and size filled in\.\nSee that each item shows its picture\. If one doesn't, put in its file and set its size, both as below\. Then confirm the order/);
       assert.doesNotMatch(email.text, /LOOK FOR THE PICTURES/);
     }
   });
@@ -421,7 +540,7 @@ describe("Printful has the order but GitHub refused the print-files key: the own
 
 describe("GitHub gave no clear answer about the print-files key: the owner looks for the pictures", () => {
   const twoItems = order([teeLine, hoodieLine]);
-  const LOOK = /LOOK FOR THE PICTURES: GitHub gave no clear answer when the shop checked its print-files key, so a picture may be missing from the order in Printful\. See that each item shows its own\. If one is missing, put in the file named below/;
+  const LOOK = /LOOK FOR THE PICTURES: GitHub gave no clear answer when the shop checked its print-files key, so a picture may be missing from the order in Printful\. See that each item shows its own\. If one is missing, put in the file named below and set its size as below before the order is made\./;
   const noAnswers: ArchiveKeyCheck[] = [{ kind: "no-answer", why: "timed-out" }, { kind: "no-answer", why: "unreachable" }, { kind: "no-answer", why: 503 }];
   const at = (printfulStatus: string, more: object = {}) => ({ ...draft, printfulStatus, ...more }) as FulfilmentResult;
 
