@@ -12,16 +12,23 @@ import type { PaymentProblem, PrintfulOrderRequest, PrintfulSettings } from "../
  */
 
 const redisData = new Map<string, string>();
+/** Redis still reads, but keeps nothing new. */
+let redisStuck = false;
 class FakeRedis {
+  private write() {
+    if (redisStuck) throw new Error("Redis is down");
+  }
   async get(key: string) {
     return redisData.get(key) ?? null;
   }
   async set(key: string, value: string, ...options: unknown[]) {
+    this.write();
     if (options.includes("NX") && redisData.has(key)) return null;
     redisData.set(key, value);
     return "OK";
   }
   async del(key: string) {
+    this.write();
     return Number(redisData.delete(key));
   }
 }
@@ -172,6 +179,41 @@ describe("a draft that isn't", () => {
   });
 });
 
+describe("a picture sent by the shop's own signed link, as the live shop does", () => {
+  // Every such link has the same address: only what follows the "?" says which file it is.
+  const live: PrintfulSettings = { ...SETTINGS, fileBaseUrl: undefined, printFilesToken: "test-print-files-token" };
+  const judgeLive = async (change: (link: URL) => void) => {
+    const [{ judgeDraft }, { planPrintfulOrder }] = await modules;
+    const plan = planPrintfulOrder(paid(), live);
+    assert.ok(plan.kind === "order");
+    const shown = draftAsShown(plan.request, 1000);
+    const link = new URL(picture(shown).url);
+    assert.ok(link.searchParams.get("path")?.endsWith("a-ok-key-rotation-tee-print-12x16.png"), link.href);
+    change(link);
+    picture(shown).url = link.href;
+    return judgeDraft(paid(), shown, live);
+  };
+
+  it("is right with the version it was sent with, and wrong for another file", async () => {
+    assert.equal((await judgeLive((link) => link.searchParams.set("v", "a".repeat(40)))).kind, "right");
+    for (const change of [
+      (link: URL) => link.searchParams.set("path", "merch/tees-12x16/a-ok-distilled-tee-print-12x16.png"),
+      (link: URL) => link.searchParams.delete("path"),
+    ]) {
+      assert.match(JSON.stringify(await judgeLive(change)), /isn't the one the shop sent/);
+    }
+  });
+});
+
+describe("a hoodie's front, whose print area is square", () => {
+  it("is right with a square picture, and wrong with one shaped for a tee", async () => {
+    const hoodie = paid({ items: [item("a-ok-drift-hoodie", "Red / L")], amountTotal: 6000 });
+    const sized = (width: number, height: number) => (d: Shown) => void Object.assign(picture(d), { width, height });
+    assert.equal((await judge(hoodie, sized(3900, 3900), 146)).kind, "right");
+    assert.match(JSON.stringify(await judge(hoodie, sized(3600, 4800), 146)), /doesn't have the shape of the space it fills/);
+  });
+});
+
 describe("a draft Printful hasn't finished", () => {
   it("is looked at again: a picture still waiting, or no cost yet", async () => {
     assert.deepEqual(await judge(paid(), (d) => void (picture(d).status = "waiting")), { kind: "later", why: "Printful is still processing its pictures" });
@@ -246,6 +288,7 @@ const savedRedis = process.env.REDIS_URL;
 beforeEach(() => {
   process.env.REDIS_URL = "redis://test.invalid";
   redisData.clear();
+  redisStuck = false;
   calls = [];
   draft = null;
   spoil = () => {};
@@ -258,13 +301,13 @@ afterEach(() => {
   else process.env.REDIS_URL = savedRedis;
 });
 
-async function send(order = paid(), settings = SETTINGS) {
+async function send(order = paid(), settings = SETTINGS, passedPromise: string | null = null) {
   const [{ draftCheck }, { sendToPrintful }, { withLock }] = await modules;
   const result = await sendToPrintful(order, {
     settings,
     fetch: printful,
     lock: (key, step) => withLock(key, 60, step),
-    draftCheck: draftCheck(order, { settings, paymentProblem: async () => problem(), betweenLooksMs: 1 }),
+    draftCheck: draftCheck(order, { settings, paymentProblem: async () => problem(), passedPromise, betweenLooksMs: 1 }),
   });
   assert.equal(result.status, "sent", JSON.stringify(result));
   return result as { printfulStatus: string; check?: DraftCheck };
@@ -334,7 +377,7 @@ describe("with automatic confirming on", () => {
     assert.equal(again.printfulStatus, "draft");
     assert.match(JSON.stringify(again.check), /an earlier look or try to confirm it went wrong/);
     draft!.items[0].files[0].status = "waiting";
-    assert.match(JSON.stringify((await send()).check), /an earlier look found something wrong with it, and now Printful is still processing/);
+    assert.match(JSON.stringify((await send()).check), /an earlier look or try to confirm it went wrong","Printful is still processing/);
     assert.equal(confirms(), 0);
   });
 
@@ -348,21 +391,67 @@ describe("with automatic confirming on", () => {
     assert.equal(confirms(), 0);
   });
 
-  it("still tells the owner what is wrong when Redis can't remember it", async () => {
-    spoil = (d) => void (d.costs.total = "99.00");
+  it("doesn't look at all while Redis can't note whose draft it is, so nothing found wrong is confirmed later", async () => {
     const [{ draftCheck }] = await modules;
-    const check = draftCheck(paid(), { settings: SETTINGS, paymentProblem: async () => null });
+    const check = draftCheck(paid(), { settings: SETTINGS, paymentProblem: async () => null, passedPromise: null });
     await check.claim();
     draft = null;
     await printful("https://api.printful.com/orders", { method: "POST", body: JSON.stringify(await requestOf(paid())) });
-    const set = mock.method(FakeRedis.prototype, "set", async () => {
-      throw new Error("Redis is down");
-    });
+    redisStuck = true;
+    calls = [];
+    await assert.rejects(check.look({ id: 1000, external_id: "pi_3Draft", status: "draft" }, () => printful, Date.now() + 40_000), /Redis is down/);
+    assert.deepEqual(calls, []);
+  });
+
+  it("is the owner's if Redis fails as the look ends, whatever the look found", async () => {
     const log = mock.method(console, "error", () => {});
-    const looked = await check.look({ id: 1000, external_id: "pi_3Draft", status: "draft" }, () => printful, Date.now() + 40_000);
-    set.mock.restore();
+    for (const wrong of [true, false]) {
+      draft = null;
+      redisData.clear();
+      spoil = (d) => void (wrong ? (d.costs.total = "99.00") : (picture(d).status = "waiting"));
+      onRead = () => {
+        redisStuck = true;
+        // As if it had run out: a lock that can't be given back.
+        redisData.delete("lock:printful:pi_3Draft");
+      };
+      assert.equal((await send()).check?.kind, wrong ? "owner" : "later");
+      onRead = () => {};
+      redisStuck = false;
+      Object.assign(picture(draft!), { status: "ok" });
+      draft!.costs.total = "17.87";
+      assert.match(JSON.stringify((await send()).check), /an earlier look or try to confirm it went wrong/);
+      assert.equal(confirms(), 0);
+    }
     log.mock.restore();
-    assert.match(JSON.stringify(looked.check), /\$99\.00, more than/);
+  });
+
+  it("asks to confirm at most once, unless the answer was unclear: a draft that comes back is the owner's", async () => {
+    await send();
+    draft!.status = "draft";
+    assert.equal((await send()).check?.kind, "owner");
+    assert.equal(confirms(), 1);
+  });
+
+  it("never confirms an order whose promised day has passed, but still looks and says what else is wrong", async () => {
+    const day = "Thursday, December 24";
+    const reasonsOf = async () => ((await send(paid(), SETTINGS, day)).check as { reasons: string[] }).reasons;
+    const late = `the buyer was to have it by ${day}, so it may only be made if they still want it`;
+    assert.deepEqual(await reasonsOf(), [late]);
+    // For good, also if the promised day should ever read otherwise.
+    assert.match(JSON.stringify((await send()).check), /an earlier look/);
+    for (const [change, reason] of [
+      [(d: Shown) => void (d.items[0].quantity = 2), /the quantity of .* differs/],
+      [(d: Shown) => void (picture(d).status = "waiting"), /still processing its pictures/],
+    ] as const) {
+      draft = null;
+      redisData.clear();
+      spoil = change;
+      const reasons = await reasonsOf();
+      assert.equal(reasons.length, 2);
+      assert.equal(reasons[0], late);
+      assert.match(reasons[1], reason);
+    }
+    assert.equal(confirms(), 0);
   });
 
   it("never confirms a draft from before the switch was on", async () => {
@@ -392,7 +481,7 @@ describe("with automatic confirming on", () => {
 describe("with little time left", () => {
   async function lookWith(msLeft: number, paymentProblem = async (): Promise<PaymentProblem | null> => null) {
     const [{ draftCheck }] = await modules;
-    const check = draftCheck(paid(), { settings: SETTINGS, paymentProblem, betweenLooksMs: 1 });
+    const check = draftCheck(paid(), { settings: SETTINGS, paymentProblem, passedPromise: null, betweenLooksMs: 1 });
     await check.claim();
     await printful("https://api.printful.com/orders", { method: "POST", body: JSON.stringify(await requestOf(paid())) });
     const ends: number[] = [];

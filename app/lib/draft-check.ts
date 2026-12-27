@@ -1,4 +1,4 @@
-import { hasRunOnce, runOnce } from "@/app/lib/kv";
+import { forgetRunOnce, hasRunOnce, runOnce } from "@/app/lib/kv";
 import { errorForLog, maskEmails } from "@/app/lib/log-safe";
 import {
   maskPrintfulSecrets,
@@ -33,7 +33,9 @@ import {
  *   was asked to confirm, is ever confirmed behind their back.
  * - The owner's, for good, once a look finds something wrong: they are told what, and may be mending it. The shop
  *   still looks when asked, so that every email about the draft says what is wrong, but never confirms it. The same
- *   goes for an order the owner was asked to place by hand, whose draft turned up after all.
+ *   goes for an order the owner was asked to place by hand, whose draft turned up after all, and for one whose buyer
+ *   was to have it by now: they have to agree to wait first. It is noted as the owner's before each look and handed
+ *   back only for another, so a Redis that fails can't leave a wrong draft with the shop.
  * - Still the shop's when there is no answer yet, such as a picture Printful is still processing. The daily run
  *   (app/lib/waiting-orders.ts) looks again.
  *
@@ -312,6 +314,8 @@ const TIME_TO_ASK_AGAIN_MS = 5_000;
 export type DraftDeps = {
   /** The payment's refund or dispute as Stripe has it now, or null. Throws when Stripe can't be read. */
   paymentProblem: () => Promise<PaymentProblem | null>;
+  /** The day the buyer was to have the order by, in words, if it has passed (passedPromise in app/lib/waiting-orders.ts). */
+  passedPromise: string | null;
   settings?: PrintfulSettings;
   /** Looks in a row while Printful isn't finished, and the wait between them. */
   looks?: number;
@@ -326,32 +330,40 @@ export function draftCheck(order: PaidOrder, deps: DraftDeps): NonNullable<SendO
     look: async (draft, callUntil, deadline) => {
       // The switch and the live payment are asked again here, as this is where money is spent.
       if (!settings.autoConfirm || !order.livemode || (await hasRunOnce(claimKey(order))) !== true) return { status: draft.status };
-      const mayConfirm = await isShopsDraft(order);
+      const isShops = await isShopsDraft(order);
+      // Before the look, so that nothing is confirmed later that this one finds wrong. If it can't be noted, no look.
+      if (isShops) await runOnce(ownerKey(order), async () => {});
+      const mayConfirm = isShops && !deps.passedPromise;
       const looked = await lookAndConfirm(order, draft, { ...deps, settings, ...(mayConfirm ? {} : { looks: 1 }) }, callUntil, deadline, mayConfirm);
-      if (!mayConfirm) return forOwner(looked, await wasHandedOff(order));
-      if (looked.check?.kind === "owner") {
-        // Before anyone is told, so that the shop never touches a draft the owner is working on. If it can't be
-        // remembered, the owner must still hear what is wrong.
-        await runOnce(ownerKey(order), async () => {}).catch((error) => console.error("Printful draft:", errorForLog(error)));
+      if (!mayConfirm) return forOwner(looked, { isShops, handedOff: await wasHandedOff(order), passedPromise: deps.passedPromise });
+      if (looked.check?.kind === "later") {
+        // If this fails it stays the owner's, and the next email says so.
+        await forgetRunOnce(ownerKey(order)).catch((error) => console.error("Printful draft:", errorForLog(error)));
       }
       return looked;
     },
   };
 }
 
-/** What to say of a draft that is the owner's already. It never reads as one to simply confirm. */
-function forOwner({ status, check }: { status: string; check?: DraftCheck }, handedOff: boolean): { status: string; check?: DraftCheck } {
+/**
+ * What to say of a draft the shop doesn't confirm whatever it looks like. It never reads as one to simply confirm.
+ * `isShops`: it was still the shop's until this look, so only the passed promise is in the way.
+ */
+function forOwner(
+  { status, check }: { status: string; check?: DraftCheck },
+  { isShops, handedOff, passedPromise }: { isShops: boolean; handedOff: boolean; passedPromise: string | null }
+): { status: string; check?: DraftCheck } {
   if (status !== "draft") return { status };
-  const reasons = check?.kind === "owner" ? check.reasons : [];
+  const reasons: string[] = [];
+  if (passedPromise) reasons.push(`the buyer was to have it by ${passedPromise}, so it may only be made if they still want it`);
   if (handedOff) {
-    reasons.unshift("you were asked to place this order by hand before this draft turned up, so if you did, delete the draft or the order is made twice");
-  } else if (!reasons.length) {
-    reasons.push(
-      check?.kind === "later"
-        ? `an earlier look found something wrong with it, and now ${check.why}`
-        : "an earlier look or try to confirm it went wrong, though the shop finds nothing wrong with it now"
-    );
+    reasons.push("you were asked to place this order by hand before this draft turned up, so if you did, delete the draft or the order is made twice");
   }
+  if (check?.kind === "owner") reasons.push(...check.reasons);
+  else if (!isShops && !handedOff) {
+    reasons.push(`an earlier look or try to confirm it went wrong${check ? "" : ", though the shop finds nothing else wrong with it now"}`);
+  }
+  if (check?.kind === "later") reasons.push(check.why);
   return { status, check: { kind: "owner", reasons } };
 }
 

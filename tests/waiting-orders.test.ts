@@ -475,7 +475,7 @@ describe("the shop's second look at a draft it is to confirm", () => {
       assert.match(email.text, /Printful draft #9001: the shop looked it over and didn't confirm it, because Printful's cost is \$99\.00, more than the \$30\.00 the buyer paid/);
     }
     spoilDraft = () => {};
-    assert.match((await runOn("2026-12-09")).email.text, /the shop finds nothing wrong with it now\. Settle that before you confirm it/, "mended by the owner, so theirs to confirm");
+    assert.match((await runOn("2026-12-09")).email.text, /the shop finds nothing else wrong with it now\. Settle that before you confirm it/, "mended by the owner, so theirs to confirm");
     assert.deepEqual(confirms(), []);
   });
 
@@ -524,6 +524,62 @@ describe("the shop's second look at a draft it is to confirm", () => {
     delete process.env.PRINTFUL_AUTO_CONFIRM;
     await runOn("2026-12-10");
     assert.deepEqual(confirms(), []);
+  });
+
+  it("never one whose buyer was to have it by now: looked at, and the owner gets the day with any other reason", async () => {
+    spoilDraft = (draft) => void (draft.items[0].files[0].status = "waiting");
+    const promised = "Tuesday, December 22";
+    assert.match((await runOn("2026-12-22")).email.text, /The shop looks again tomorrow/, "the last day itself still counts");
+    spoilDraft = () => {};
+    for (const day of ["2026-12-23", "2027-01-26"]) {
+      const { email } = await runOn(day);
+      assert.ok(email.text.includes(`didn't confirm it, because the buyer was to have it by ${promised}, so it may only be made if they still want it`), email.text);
+    }
+    spoilDraft = (draft) => void (draft.recipient.address1 = "9 Wrong St");
+    assert.match((await runOn("2027-01-27")).email.text, /if they still want it; the address differs from the buyer's \(street\)\. Settle that/);
+    assert.deepEqual(confirms(), []);
+  });
+
+  describe("when a day's look gives no result, a draft found wrong before never reads as one to confirm", () => {
+    const CAUTION = /check the earlier emails about this order\. Don't confirm it if one says something is wrong\./;
+    const busy = () => Response.json({ error: { message: "busy" } }, { status: 503 });
+    const cases: Array<[what: string, setUp: () => void]> = [
+      ["Printful can't be read", () => void (printfulAnswer = busy)],
+      ["the order is locked", () => void redisData.set("lock:printful:pi_draft1", "webhook")],
+      ["Redis is down", () => void (redisDown = true)],
+      ["Printful can't be read and Redis is down", () => ((printfulAnswer = busy), void (redisDown = true))],
+      ["the payment is disputed", () => void (orders = [{ ...DRAFT, disputed: true }])],
+      ["part of the payment was refunded", () => void (orders = [{ ...DRAFT, refunded: 500 }])],
+    ];
+    for (const [what, setUp] of cases) {
+      it(what, async () => {
+        spoilDraft = (draft) => void (draft.recipient.address1 = "9 Wrong St");
+        assert.match((await runOn(SAME_DAY)).email.text, /the address differs/);
+        setUp();
+        const { email } = await runOn("2026-12-08");
+        for (const body of [email.text, email.html.replace(/&#39;/g, "'")]) {
+          assert.match(body, CAUTION);
+          assert.doesNotMatch(body, /draft there, confirm it|a draft, confirm it|not confirmed yet, so it isn't being made/);
+        }
+        assert.deepEqual(confirms(), []);
+      });
+
+      it(`${what}, with the switch off: the email says what it always did`, async () => {
+        delete process.env.PRINTFUL_AUTO_CONFIRM;
+        setUp();
+        const { email } = await runOn("2026-12-08");
+        assert.doesNotMatch(email.text, /earlier emails/);
+        assert.match(email.text, /draft there, confirm it\.|a draft, confirm it\.|not confirmed yet, so it isn't being made/);
+      });
+    }
+
+    it("Stripe can't be read: the owner is told to look at the earlier emails, but only with the switch on", async () => {
+      stripeDown = true;
+      assert.match((await runOn("2026-12-08")).email.text, /drafts to confirm\. For each, check the earlier emails about that order first/);
+      redisData.clear();
+      delete process.env.PRINTFUL_AUTO_CONFIRM;
+      assert.match((await runOn("2026-12-09")).email.text, /drafts to confirm\. The shop tries again every day/);
+    });
   });
 
   it("not one the webhook is working on", async () => {

@@ -248,6 +248,24 @@ describe("the owner's email names every hand-placed item's print file", () => {
   });
 });
 
+describe("a draft the shop looked at and didn't confirm", () => {
+  it("the order email gives every reason, and never reads as one to simply confirm", () => {
+    const reasons = ["the address differs from the buyer's (street)", "Printful's cost is $99.00, more than the $36.00 the buyer paid before sales tax"];
+    const email = ownerAlertEmail(order([teeLine]), { ...draft, check: { kind: "owner", reasons } }, retryUntil, now);
+    assert.match(email.subject, /Printful draft #123 needs a look/);
+    for (const reason of reasons) assert.ok(email.text.includes(`- ${reason}`), reason);
+    assert.match(email.text, /Settle that before you confirm it in Printful\. The shop won't confirm it/);
+    assert.doesNotMatch(email.text, /to confirm —|Confirm it in Printful to have it made/);
+  });
+
+  it("the order email says when the shop looks again", () => {
+    const email = ownerAlertEmail(order([teeLine]), { ...draft, check: { kind: "later", why: "Printful is still processing its pictures" } }, retryUntil, now);
+    assert.match(email.subject, /Printful draft #123, the shop looks again/);
+    assert.match(email.text, /Printful is still processing its pictures[^]*The shop looks again once a day/);
+    assert.doesNotMatch(email.text, /Confirm it in Printful to have it made/);
+  });
+});
+
 describe("Printful has the order but GitHub refused the print-files key: the owner puts the files in", () => {
   const twoItems = order([teeLine, hoodieLine]);
   const refused = { kind: "refused", status: 404 } as const;

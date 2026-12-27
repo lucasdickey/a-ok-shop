@@ -340,6 +340,13 @@ for (const [what, broken, subject, text] of [
   });
 }
 
+it("an order Stripe delivers after the buyer was to have it: a draft, never confirmed, and the owner hears why", async () => {
+  assert.equal(await deliver(40 * 24), 200);
+  assert.equal(atPrintful.get(PAYMENT)!.status, "draft");
+  assert.match(lastEmail().subject, /Printful draft #1000 needs a look/);
+  assert.match(lastEmail().text, /- the buyer was to have it by \w+, \w+ \d+, so it may only be made if they still want it/);
+});
+
 describe("while Stripe can't be read", () => {
   it("the order waits, and goes once Stripe answers", async () => {
     charge = null;

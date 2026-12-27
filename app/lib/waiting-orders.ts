@@ -249,6 +249,8 @@ type WaitingOrder = Days & {
   stage: Stage;
   /** What today's look at its draft led to, when the shop didn't confirm it. */
   check?: DraftCheck;
+  /** With automatic confirming on and no such look: an earlier one may have found something wrong with a draft. */
+  notLookedAt: boolean;
 };
 
 /** Whether the order is at least a business day old, so that the owner is reminded of it. */
@@ -316,14 +318,20 @@ const ACT: Readonly<Partial<Record<Waits, string>>> = {
   "by-hand": "place it",
 };
 
-function statusLine({ order, waits, printful, check }: WaitingOrder): string {
+/** Instead of "confirm it", for a draft an earlier look may have found something wrong with. */
+const SEE_EARLIER_EMAILS = "check the earlier emails about this order. Don't confirm it if one says something is wrong.";
+
+function statusLine({ order, waits, printful, check, notLookedAt }: WaitingOrder): string {
   switch (waits) {
     case "draft":
       if (check?.kind === "owner") {
         return `Printful draft #${printful!.id}: the shop looked it over and didn't confirm it, because ${check.reasons.join("; ")}. Settle that before you confirm it: the shop won't confirm it for you.`;
       }
       if (check?.kind === "later") {
-        return `Printful draft #${printful!.id} isn't confirmed yet, as far as the shop knows: ${check.why}. The shop looks again tomorrow. To have it made sooner, look it over and confirm it yourself.`;
+        return `Printful draft #${printful!.id} isn't confirmed yet, as far as the shop knows: ${check.why}. The shop looks again tomorrow. To have it made sooner, look it over and confirm it yourself, unless an earlier email about this order says something is wrong.`;
+      }
+      if (notLookedAt) {
+        return `Printful draft #${printful!.id} isn't confirmed, and the shop has nothing new to say of it today. Before you do anything with it, ${SEE_EARLIER_EMAILS} If none does and Printful lacks an item's print file, put in the one named in the first of them before you confirm it.`;
       }
       return `Printful draft #${printful!.id}: not confirmed yet, so it isn't being made. If Printful lacks an item's print file, put in the one named in the email about this order before you confirm it.`;
     case "failed":
@@ -333,9 +341,9 @@ function statusLine({ order, waits, printful, check }: WaitingOrder): string {
     case "by-hand":
       return `Printful has no order with this one's reference (${printfulExternalId(order)}), so it is yours to place by hand. The shop can't see orders you place by hand: if you've placed this one, there's nothing to do.`;
     case "unread":
-      return `Look for reference ${printfulExternalId(order)} in Printful. If it's a draft there, confirm it. If it isn't there, place it by hand, unless you already have.`;
+      return `Look for reference ${printfulExternalId(order)} in Printful. If it's a draft there, ${notLookedAt ? SEE_EARLIER_EMAILS : "confirm it."} If it isn't there, place it by hand, unless you already have.`;
     case "unsure":
-      return `The shop may be sending this order to Printful right now. Look for reference ${printfulExternalId(order)} there: if it's a draft, confirm it. If it isn't there, look again tomorrow before you place it by hand.`;
+      return `The shop may be sending this order to Printful right now. Look for reference ${printfulExternalId(order)} there: if it's a draft, ${notLookedAt ? SEE_EARLIER_EMAILS : "confirm it."} If it isn't there, look again tomorrow before you place it by hand.`;
     case "unknown":
       return `Printful gives order #${printful!.id} the status "${printful!.status}", which the shop doesn't know. Open it to see whether it needs you.`;
     case "unshipped":
@@ -385,6 +393,12 @@ function dueLine(entry: WaitingOrder): string {
 /** Whether the time the buyer was given is up, so that they have to agree to wait. */
 function needsYes({ promisedBy, today }: Days): boolean {
   return today > promisedBy;
+}
+
+/** The day the buyer was to have the order by, in words, once it has passed: then the shop doesn't confirm its draft. */
+export function passedPromise(order: Order, today: string = shopToday(new Date())): string | null {
+  const days = daysOf(order, today, process.env);
+  return needsYes(days) ? dayWords(days.promisedBy) : null;
 }
 
 /** The days US law gives a shop to ship in when it names no shipping date (16 CFR 435.2(a)(1)). */
@@ -538,10 +552,10 @@ function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerE
 }
 
 /** When Stripe can't be read, the shop knows of no order to name. */
-function stripeUnreadEmail(): OwnerEmail {
+function stripeUnreadEmail(autoConfirm: boolean): OwnerEmail {
   const lines = [
     "The shop couldn't read your paid orders from Stripe today, so it can't tell whether any is waiting for you.",
-    "Please look in Printful for drafts to confirm. The shop tries again every day, and won't write about this again for a week.",
+    `Please look in Printful for drafts to confirm.${autoConfirm ? " For each, check the earlier emails about that order first, and don't confirm it if one says something is wrong." : ""} The shop tries again every day, and won't write about this again for a week.`,
   ];
   return {
     subject: "The shop couldn't check for waiting A-OK orders",
@@ -660,7 +674,8 @@ async function lookAtDrafts(
   orders: PaidOrder[],
   inPrintful: Map<string, ListedPrintfulOrder>,
   settings: PrintfulSettings,
-  stripe: Stripe
+  stripe: Stripe,
+  today: string
 ): Promise<Map<string, DraftCheck>> {
   const left = new Map<string, DraftCheck>();
   const deadline = Date.now() + LIMIT_MS.drafts;
@@ -673,7 +688,12 @@ async function lookAtDrafts(
     const look = async () => {
       isShops = await isShopsDraft(order);
       release = await takeLock(printfulLockKey(order), LOCK_SECONDS);
-      const looked = await draftCheck(order, { settings, looks: 1, paymentProblem: () => paymentProblem(stripe, order.paymentIntentId) }).look(
+      const looked = await draftCheck(order, {
+        settings,
+        looks: 1,
+        paymentProblem: () => paymentProblem(stripe, order.paymentIntentId),
+        passedPromise: passedPromise(order, today),
+      }).look(
         { ...listed, external_id: externalId },
         (end) => (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(Math.max(0, Math.min(LIMIT_MS.printful, end - Date.now()))) }),
         deadline
@@ -717,7 +737,7 @@ export async function remindOwnerOfWaitingOrders(
     if (!(await inTime("Redis", LIMIT_MS.redis, takeRateLimit(key, 1, 7 * DAY_SECONDS)).catch(() => true))) return { waiting: 0, emailed: false };
     let emailed = false;
     try {
-      emailed = await sendToOwner(stripeUnreadEmail(), today);
+      emailed = await sendToOwner(stripeUnreadEmail(settings.autoConfirm), today);
       return { waiting: 0, emailed };
     } finally {
       // Not sent, or refused as today's email had already gone out: the week's one notice is still to come.
@@ -743,12 +763,12 @@ export async function remindOwnerOfWaitingOrders(
 
   const looks =
     settings.autoConfirm && inPrintful && stripe
-      ? await lookAtDrafts(dated.map(({ order }) => order), inPrintful, settings, stripe)
+      ? await lookAtDrafts(dated.map(({ order }) => order), inPrintful, settings, stripe, today)
       : new Map<string, DraftCheck>();
   const waiting = dated.flatMap((entry): WaitingOrder[] => {
     const check = looks.get(entry.order.sessionId);
     const waits = check || isDue(entry) ? waitsFor(inPrintful, entry.order, entry) : null;
-    return waits ? [{ ...entry, ...waits, check }] : [];
+    return waits ? [{ ...entry, ...waits, check, notLookedAt: settings.autoConfirm && !check }] : [];
   });
   const isNew = await Promise.all(waiting.map(isNews));
   const news = waiting.filter((_, i) => isNew[i]);
