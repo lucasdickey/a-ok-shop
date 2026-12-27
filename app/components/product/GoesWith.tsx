@@ -3,6 +3,7 @@
 import ProductPhoto from '@/app/components/ProductPhoto';
 import ProductLink from '@/app/components/product/ProductLink';
 import DrawnMockupBadge from '@/app/components/product/DrawnMockupBadge';
+import { aiPhotoCaption } from '@/app/lib/ai-photo';
 import { track } from '@/app/lib/analytics';
 import { describeReason, pickColor, pickImage, type GoesWithCard } from '@/app/lib/goes-with-card';
 
@@ -35,6 +36,8 @@ export default function GoesWith({
         {picks.map((pick, index) => {
           const color = pickColor(pick, [selectedColor]);
           const image = pickImage(pick, color);
+          // An AI-made picture says so beside the reason, in the product cards' words and size.
+          const aiCaption = image ? aiPhotoCaption({ altText: image.alt }) : null;
           const opened = () =>
             track('goes_with_pick', {
               placement: 'product_page',
@@ -70,7 +73,10 @@ export default function GoesWith({
                   {image && <DrawnMockupBadge photo={{ url: image.url, altText: image.alt }} />}
                 </ProductLink>
                 <div className="flex flex-1 flex-col bg-club-slip p-3">
-                  <p className="micro text-[10px] text-primary">{describeReason(pick.reason)}</p>
+                  <p className="flex flex-wrap items-baseline justify-between gap-x-2">
+                    <span className="micro text-[10px] text-primary">{describeReason(pick.reason)}</span>
+                    {aiCaption && <span className="text-[11px] leading-[1.6]">{aiCaption}</span>}
+                  </p>
                   <h3 className="mt-1 flex flex-col gap-1 text-sm font-bold leading-tight sm:flex-row sm:justify-between sm:gap-3">
                     <ProductLink handle={pick.handle} color={color} onClick={opened} className="no-underline hover:underline">
                       {pick.title}
