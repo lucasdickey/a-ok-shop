@@ -81,6 +81,7 @@ test("each item shows its color, size, how many and price, then shipping and the
     shipping: 999,
     express: false,
     discount: 0,
+    pairPrices: false,
     tax: 0,
     total: 13199,
   });
@@ -166,7 +167,7 @@ test("an odd or incomplete answer gives no list, and the rest of the lookup stil
 test("money reads as dollars and cents, and an order that cost nothing is promised no receipt", () => {
   assert.equal(receiptMoney(3000), "$30.00");
   assert.equal(receiptMoney(999), "$9.99");
-  assert.match(receiptEmailStep(3999) ?? "", /Stripe.*emails your receipt.*The APES ON KEYS Collective/);
+  assert.match(receiptEmailStep(3999) ?? "", /^If you get a receipt from The APES ON KEYS Collective, that's us\./);
   assert.equal(receiptEmailStep(null), receiptEmailStep(3999), "an unknown total: most orders cost something");
   assert.equal(receiptEmailStep(0), null);
 });
@@ -184,10 +185,13 @@ test("both thank-you pages promise only the emails that are sent, and tick nothi
   for (const file of ["app/checkout/success/page.tsx", "app/monthly-deals/success/page.tsx"]) {
     const page = readFileSync(file, "utf8");
     assert.ok(page.includes("receiptEmailStep(") && page.includes("SHIPPED_EMAIL_STEP"), file);
-    assert.doesNotMatch(page, /email confirmation shortly|We email you this order/, file);
+    // The order email (app/lib/order-email.ts, tests/order-email.test.ts), which an order of downloads alone doesn't get.
+    assert.ok(page.includes("ORDER_EMAIL_STEP"), file);
+    assert.doesNotMatch(page, /email confirmation shortly/, file);
     assert.doesNotMatch(page, /✓ (You&apos;ll|\{)/, file);
   }
   const page = readFileSync("app/checkout/success/page.tsx", "utf8");
+  assert.ok(page.indexOf("if (downloadsOnly) {") < page.indexOf("    ORDER_EMAIL_STEP,"));
   assert.match(page, /no order number needed/);
   assert.match(page, /can&apos;t change or cancel an order once it&apos;s paid/);
   // The list reaches the page (tests can't draw it), and an express order reads the express time.

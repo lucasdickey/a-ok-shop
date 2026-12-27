@@ -864,3 +864,20 @@ export function printfulGaveUpEmail(order: Order, result: FulfilmentResult, retr
     "full"
   );
 }
+
+/** Sent when the shop stops trying to send the buyer's order email (app/lib/order-email.ts). `problem` is why. */
+export function buyerNotEmailedEmail(order: Order, problem: string): OwnerEmail {
+  const payment = paymentDashboardUrl(order);
+  const paragraphs = [
+    `The shop couldn't send ${who(order)} the email that lists their order. Why: ${problem}.`,
+    "The order itself isn't affected: your email about it says what happened with Printful. The shop won't try this one again.",
+    `Check the address they gave: ${order.customerEmail || "none"}. If it has a typo, their shipping email won't arrive either.`,
+    `Checkout session: ${order.sessionId}`,
+    ...(payment ? [`Stripe payment: ${payment}`] : []),
+  ];
+  return {
+    subject: `${order.livemode ? "" : "[TEST] "}A buyer didn't get their order email — ${who(order)}`,
+    text: paragraphs.join("\n\n"),
+    html: `<div style="font-family: Arial, sans-serif; color: #111; line-height: 1.5;">${paragraphs.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}</div>`,
+  };
+}

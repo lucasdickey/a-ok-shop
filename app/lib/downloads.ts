@@ -2,6 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from "crypto";
 import { findCatalogVariant } from "@/app/lib/catalog";
 import { isOrderRef } from "@/app/lib/gift-card-link";
 import { DOWNLOAD_HELP_EMAIL } from "@/app/lib/shipping";
+import { TOTAL_LABEL, receiptLineText, receiptMoney, type OrderReceipt } from "@/app/lib/order-receipt";
 import { absoluteUrl } from "@/app/lib/site";
 import { printFilePage, type ArchiveKeyCheck } from "@/app/lib/archive-file";
 
@@ -132,30 +133,42 @@ const escapeHtml = (text: string) =>
 /**
  * The buyer's one email for a cart order with a download: where to get it. It links to their order page,
  * not to a download link, which would run out before many people open their mail. `downloadsOnly` leaves
- * out the line about the printed part of the order.
+ * out the line about the printed part of the order, and names what was paid (`receipt`): such an order gets
+ * no other email from the shop (app/lib/order-email.ts).
  */
-export function downloadEmail(input: { order: string; titles: readonly string[]; downloadsOnly: boolean }): {
+export function downloadEmail(input: {
+  order: string;
+  titles: readonly string[];
+  downloadsOnly: boolean;
+  receipt?: OrderReceipt | null;
+}): {
   subject: string;
   text: string;
   html: string;
 } {
   const page = absoluteUrl(orderPagePath(input.order));
   const what = input.titles.join(", ");
+  const paid =
+    input.downloadsOnly && input.receipt
+      ? [...input.receipt.lines.map(receiptLineText), `${TOTAL_LABEL}: ${receiptMoney(input.receipt.total)}`]
+      : [];
   const lines = [
     "Thanks for your A-OK order.",
     `Your download: ${what}.`,
+    ...(paid.length ? [paid.join("\n")] : []),
     `Get it from your order page: ${page}`,
     "The page makes a fresh download link each time you open it, so keep this email.",
-    ...(input.downloadsOnly ? [] : ["The rest of your order is printed for you, and Stripe's receipt covers it."]),
+    ...(input.downloadsOnly ? [] : ["The rest of your order is printed for you, and has its own email."]),
     `If the file won't download or open, email ${DOWNLOAD_HELP_EMAIL} with your order ID: ${input.order.slice(-12)}.`,
   ];
   const html = `
     <div style="font-family: Arial, sans-serif; color: #111; line-height: 1.5;">
       <h1 style="font-size: 22px;">Thanks for your A-OK order.</h1>
       <p>Your download: ${escapeHtml(what)}.</p>
+      ${paid.length ? `<p>${paid.map(escapeHtml).join("<br/>")}</p>` : ""}
       <p><a href="${escapeHtml(page)}" style="display: inline-block; padding: 10px 16px; background: #111; color: #fff; text-decoration: none;">Get it from your order page</a></p>
       <p>The page makes a fresh download link each time you open it, so keep this email.</p>
-      ${input.downloadsOnly ? "" : "<p>The rest of your order is printed for you, and Stripe's receipt covers it.</p>"}
+      ${input.downloadsOnly ? "" : "<p>The rest of your order is printed for you, and has its own email.</p>"}
       <p>If the file won't download or open, email ${DOWNLOAD_HELP_EMAIL} with your order ID: ${escapeHtml(input.order.slice(-12))}.</p>
     </div>
   `;
