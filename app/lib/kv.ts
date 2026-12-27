@@ -54,6 +54,16 @@ export async function forgetRunOnce(key: string): Promise<void> {
   if (process.env.REDIS_URL) await redis.del(`once:${key}`);
 }
 
+/** Keep a short text under `key`, as long as a completed step is remembered. Kept nowhere without REDIS_URL. */
+export async function keepNote(key: string, text: string): Promise<void> {
+  if (process.env.REDIS_URL) await redis.set(`note:${key}`, text, 'EX', ONCE_DONE_TTL);
+}
+
+/** The text kept under `key`, or null. */
+export async function readNote(key: string): Promise<string | null> {
+  return process.env.REDIS_URL ? redis.get(`note:${key}`) : null;
+}
+
 /** Thrown by `withLock` when another run holds the lock. */
 export class LockBusyError extends Error {
   constructor(key: string) {

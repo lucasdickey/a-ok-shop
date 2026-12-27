@@ -1,5 +1,5 @@
-import { forgetRunOnce, hasRunOnce, runOnce } from "@/app/lib/kv";
-import { errorForLog, maskEmails } from "@/app/lib/log-safe";
+import { forgetRunOnce, hasRunOnce, keepNote, readNote, runOnce } from "@/app/lib/kv";
+import { errorForLog, maskBuyer, maskEmails } from "@/app/lib/log-safe";
 import {
   maskPrintfulSecrets,
   PAYMENT_UNREAD_REASON,
@@ -50,8 +50,8 @@ import {
 
 /** What a look at a draft led to. */
 export type DraftCheck =
-  /** Printful was asked to confirm it, and did. */
-  | { kind: "confirmed"; costCents: number; paidCents: number }
+  /** Printful was asked to confirm it, and it is no draft any more. `refusal`: it is "failed" instead, with what Printful said. */
+  | { kind: "confirmed"; costCents: number; paidCents: number; refusal?: string }
   /** No answer yet: the shop looks again on its next daily run. */
   | { kind: "later"; why: string }
   /** Something isn't right, so the owner decides. No reasons: only an earlier look went wrong (NOTHING_WRONG_NOW). */
@@ -281,6 +281,27 @@ const claimKey = (order: Pick<FulfilmentOrder, "sessionId">) => `printful-draft-
 /** Remembers that the draft is the owner's to confirm, so the shop never does it any more. */
 const ownerKey = (order: Pick<FulfilmentOrder, "sessionId">) => `printful-draft-owner:${order.sessionId}`;
 
+/**
+ * Keeps, in words for the owner, why the shop's try to confirm this draft didn't work. Printful says it only
+ * once, and the shop never tries again, so without this only the first email could tell.
+ */
+const triedKey = (order: Pick<FulfilmentOrder, "sessionId">) => `printful-draft-tried:${order.sessionId}`;
+
+/** The longest reason kept: Printful's own text has no limit. */
+const REASON_LENGTH = 300;
+const shortened = (text: string) => {
+  const letters = Array.from(text);
+  return letters.length > REASON_LENGTH ? `${letters.slice(0, REASON_LENGTH - 1).join("")}…` : text;
+};
+
+/** Without the buyer's details, as it is kept for 90 days. A note that can't be kept only makes the later emails say less. */
+const noteTry = (order: PaidOrder, why: string) =>
+  keepNote(triedKey(order), shortened(maskBuyer(why, order))).catch((error) => console.error("Printful draft:", errorForLog(error)));
+
+/** Why the shop's try to confirm this order's draft didn't work, or null for no such try, or one it can't read. */
+export const whyTryFailed = (order: Pick<FulfilmentOrder, "sessionId">): Promise<string | null> =>
+  readNote(triedKey(order)).catch(() => null);
+
 /** Whether the owner was asked to place this order by hand. Unknown counts as yes. */
 const wasHandedOff = async (order: Pick<FulfilmentOrder, "sessionId">) => (await hasRunOnce(printfulHandOffKey(order))) !== false;
 
@@ -335,7 +356,14 @@ export function draftCheck(order: PaidOrder, deps: DraftDeps): NonNullable<SendO
       if (isShops) await runOnce(ownerKey(order), async () => {});
       const mayConfirm = isShops && !deps.passedPromise;
       const looked = await lookAndConfirm(order, draft, { ...deps, settings, ...(mayConfirm ? {} : { looks: 1 }) }, callUntil, deadline, mayConfirm);
-      if (!mayConfirm) return forOwner(looked, { isShops, handedOff: await wasHandedOff(order), passedPromise: deps.passedPromise });
+      if (!mayConfirm) {
+        return forOwner(looked, {
+          isShops,
+          handedOff: await wasHandedOff(order),
+          passedPromise: deps.passedPromise,
+          tryFailed: await whyTryFailed(order),
+        });
+      }
       if (looked.check?.kind === "later") {
         // If this fails it stays the owner's, and the next email says so.
         await forgetRunOnce(ownerKey(order)).catch((error) => console.error("Printful draft:", errorForLog(error)));
@@ -349,10 +377,11 @@ export function draftCheck(order: PaidOrder, deps: DraftDeps): NonNullable<SendO
  * What to say of a draft the shop doesn't confirm whatever it looks like. It reads as one for the owner to confirm
  * only when nothing is wrong with it and nothing else stands in the way: then there are no reasons.
  * `isShops`: it was still the shop's until this look, so only the passed promise is in the way.
+ * `tryFailed`: why the shop's own try to confirm it didn't work (whyTryFailed).
  */
 function forOwner(
   { status, check }: { status: string; check?: DraftCheck },
-  { isShops, handedOff, passedPromise }: { isShops: boolean; handedOff: boolean; passedPromise: string | null }
+  { isShops, handedOff, passedPromise, tryFailed }: { isShops: boolean; handedOff: boolean; passedPromise: string | null; tryFailed: string | null }
 ): { status: string; check?: DraftCheck } {
   if (status !== "draft") return { status };
   const reasons: string[] = [];
@@ -361,7 +390,8 @@ function forOwner(
     reasons.push("you were asked to place this order by hand before this draft turned up, so if you did, delete the draft or the order is made twice");
   }
   if (check?.kind === "owner") reasons.push(...check.reasons);
-  else if (!isShops && !handedOff && (check || passedPromise)) {
+  if (tryFailed) reasons.push(`${tryFailed} (at an earlier try${check ? "" : "; the shop finds nothing else wrong with it now"})`);
+  else if (check?.kind !== "owner" && !isShops && !handedOff && (check || passedPromise)) {
     reasons.push(`an earlier look or try to confirm it went wrong${check ? "" : ", though the shop finds nothing else wrong with it now"}`);
   }
   if (check?.kind === "later") reasons.push(check.why);
@@ -377,6 +407,10 @@ async function lookAndConfirm(
   mayConfirm: boolean
 ): Promise<{ status: string; check?: DraftCheck }> {
   const later = (why: string) => ({ status: "draft", check: { kind: "later" as const, why } });
+  const tryFailed = async (why: string) => {
+    await noteTry(order, why);
+    return { status: "draft", check: { kind: "owner" as const, reasons: [why] } };
+  };
   const hasTime = (neededMs: number) => deadline - Date.now() >= neededMs;
   const path = `/orders/${id}`;
   const read = async () => {
@@ -419,13 +453,21 @@ async function lookAndConfirm(
       if (!(error instanceof PrintfulError)) throw error;
       // No clear answer can hide a yes, so the order itself is asked. It isn't asked to confirm again now.
       const now = await read().catch(() => null);
-      if (now && now.status !== "draft") return confirmed(now.status);
       const reason = safeReason(error, order, settings);
-      if (now && !error.retry) return { status: "draft", check: { kind: "owner", reasons: [`Printful refused to confirm it: ${reason}`] } };
-      return later(`Printful gave no clear answer when the shop confirmed it${now ? "" : ", so it may be confirmed after all"}: ${reason}`);
+      const isRefused = now !== null && !error.retry;
+      const refusal = isRefused
+        ? `Printful refused to confirm it: ${reason}`
+        : `Printful gave no clear answer when the shop confirmed it${now ? "" : ", so it may be confirmed after all"}: ${reason}`;
+      if (now?.status === "failed") {
+        await noteTry(order, refusal);
+        const { status, check } = confirmed(now.status);
+        return { status, check: { ...check, refusal } };
+      }
+      if (now && now.status !== "draft") return confirmed(now.status);
+      return isRefused ? tryFailed(refusal) : later(refusal);
     }
     if (status !== "draft") return confirmed(status);
-    return { status, check: { kind: "owner", reasons: ["Printful still shows it as a draft after the shop confirmed it"] } };
+    return tryFailed("Printful still shows it as a draft after the shop confirmed it");
   } catch (error) {
     if (!(error instanceof PrintfulError)) throw error;
     return later(`the shop couldn't read it in Printful: ${safeReason(error, order, settings)}`);

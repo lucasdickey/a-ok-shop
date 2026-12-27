@@ -94,7 +94,7 @@ describe("the owner's email says what to do", () => {
     const sent: FulfilmentResult = { status: "sent", externalId: "pi_1", printfulId: 77, printfulStatus: "draft", alreadyThere: false };
     const { headline, lines } = describeFulfilment(sent, retryUntil, before);
     assert.match(headline, /draft #77 to confirm/);
-    assert.match(lines.join(" "), /Confirm it in Printful/);
+    assert.match(lines.join(" "), /See that each item shows its picture\. If one doesn't, put in its file and set its size, both as below\. Then confirm the order in Printful/);
   });
 
   it("says nothing is needed once Printful has it confirmed", () => {

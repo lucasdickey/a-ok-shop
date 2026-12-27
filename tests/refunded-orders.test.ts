@@ -58,6 +58,10 @@ let charge: object | null;
 /** Whether Stripe still answers a delivery's first read, of the order itself, while `charge` is null. */
 let firstReadWorks: boolean;
 let reads: number;
+/** The one read of a delivery that Stripe doesn't answer. */
+let lostRead: number | null;
+/** Whether GitHub, asked about the print-files key, answers with an error. */
+let githubDown: boolean;
 let printfulDown: boolean;
 /** Orders at Printful, by external id. */
 let atPrintful: Map<string, Shown>;
@@ -86,8 +90,11 @@ beforeEach(() => {
   redisData.clear();
   charge = GOOD_CHARGE;
   firstReadWorks = true;
+  lostRead = null;
+  githubDown = false;
   standInPayment(() => {
     reads += 1;
+    if (reads === lostRead) throw new Error("connection refused for ada@example.com");
     if (!charge && firstReadWorks && reads === 1) return GOOD_CHARGE;
     if (!charge) throw new Error("connection refused for ada@example.com");
     return charge;
@@ -103,6 +110,7 @@ beforeEach(() => {
   globalThis.fetch = (async (input: string | URL, init: RequestInit = {}) => {
     const url = new URL(String(input));
     if (url.host === "api.printful.com") return printful(url, init);
+    if (githubDown && url.host === "api.github.com") return new Response("", { status: 503 });
     assert.equal(url.href, "https://api.resend.com/emails", "only the made-up Printful and Resend are called");
     const email = JSON.parse(String(init.body));
     if (mailDown && !isForBuyer(email)) return new Response("", { status: 500 });
@@ -331,6 +339,20 @@ for (const [what, broken, subject, text] of [
       assert.match(lastEmail().text, /It isn't made until you confirm it there\./);
     });
 
+    it("a draft made on a retry, with no answer about the print-files key: the owner is told to look for its pictures", async () => {
+      delete process.env.PRINTFUL_FILE_BASE_URL;
+      process.env.PRINT_FILES_GITHUB_TOKEN = "test-key";
+      githubDown = true;
+      printfulDown = true;
+      assert.equal(await deliver(), 500);
+      printfulDown = false;
+      duringCreate = () => void (charge = broken);
+      assert.equal(await deliver(1), 200);
+      assert.equal(atPrintful.get(PAYMENT)!.status, "draft");
+      assert.match(lastEmail().subject, /^Check A-OK order: /);
+      assert.match(lastEmail().text, /LOOK FOR THE PICTURES: GitHub gave no clear answer[^]*PRINT FILES/);
+    });
+
     it("while Printful is making the order: the owner is told which order to look at", async () => {
       duringCreate = () => void (charge = broken);
       assert.equal(await deliver(), 200);
@@ -385,6 +407,38 @@ describe("while Stripe can't be read", () => {
     assert.equal(await deliver(), 200);
     assert.equal(atPrintful.get(PAYMENT)!.status, "draft");
     assert.match(lastEmail().subject, /Printful draft #1000, the shop looks again/);
+    assert.match(lastEmail().text, /with its pictures and its payment in Stripe, and confirm it yourself/);
+  });
+
+  it("a draft that is the owner's to confirm: the email says to check the payment first, with the switch on or off", async () => {
+    for (const isOn of [true, false]) {
+      redisData.clear();
+      atPrintful.clear();
+      emails = [];
+      charge = GOOD_CHARGE;
+      if (!isOn) delete process.env.PRINTFUL_AUTO_CONFIRM;
+      // Made and noted as the owner's by a run whose email couldn't be sent.
+      mailDown = true;
+      duringCreate = () => void redisData.set("once:printful-draft-owner:" + PAYMENT, "done");
+      assert.equal(await deliver(), 500);
+      mailDown = false;
+      charge = null;
+      assert.equal(await deliver(1), 200);
+      assert.equal(atPrintful.get(PAYMENT)!.status, "draft");
+      assert.match(lastEmail().text, /CHECK THE PAYMENT FIRST: Stripe didn't answer when the shop last asked[^]*confirm (?:it|the order)/);
+    }
+  });
+
+  it("only the first time: once Stripe has answered, the email doesn't send the owner to check the payment", async () => {
+    mailDown = true;
+    duringCreate = () => void redisData.set("once:printful-draft-owner:" + PAYMENT, "done");
+    assert.equal(await deliver(), 500);
+    mailDown = false;
+    lostRead = 2;
+    assert.equal(await deliver(1), 200);
+    assert.ok(reads > 2, "Stripe was asked again");
+    assert.match(lastEmail().text, /Printful order #1000[^]*confirm it/);
+    assert.doesNotMatch(lastEmail().text, /CHECK THE PAYMENT/);
   });
 });
 

@@ -26,6 +26,55 @@ export function maskSecrets(text: string, secrets: ReadonlyArray<readonly [label
   return hidden.reduce((masked, [value, label]) => masked.split(value).join(label), text);
 }
 
+/** What a text from outside may repeat of a buyer: as in an order (app/lib/printful.ts, FulfilmentOrder). */
+type Buyer = {
+  shippingName?: string | null;
+  customerName?: string | null;
+  customerPhone?: string | null;
+  shippingAddress?: { line1?: string | null; line2?: string | null; city?: string | null; state?: string | null; postal_code?: string | null } | null;
+};
+
+/** Between two words or digits of a detail: anything but a letter or digit, also when written for a link ("%20"). */
+const GAP = String.raw`(?:%[0-9a-f]{2}|[^\p{L}\p{N}])+`;
+
+/** Finds a detail as whole words, in any case and spacing. One of up to two letters only in capitals: "OR", not "or". */
+function detailPattern(value: string): RegExp | null {
+  const words = value.normalize("NFC").match(new RegExp(String.raw`[\p{L}\p{N}]+`, "gu"));
+  if (!words) return null;
+  const isShort = words.join("").length <= 2;
+  const pattern = words.map((word) => (isShort ? word.toUpperCase() : word)).join(GAP);
+  return new RegExp(`(?<![\\p{L}\\p{N}])${pattern}(?![\\p{L}\\p{N}])`, isShort ? "gu" : "giu");
+}
+
+/** Finds a phone number however its digits are set apart, with or without its country code. */
+function phonePattern(phone: string): RegExp | null {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 7) return null;
+  const spaced = (some: string) => Array.from(some).join(String.raw`[\s().+/-]*`);
+  return new RegExp(String.raw`\+?(?<!\d)(?:${spaced(digits)}|${spaced(digits.slice(-10))})(?!\d)`, "g");
+}
+
+/**
+ * The text with the buyer's name, each word of it, their address and their phone number masked, as the order has them.
+ * A name that is also a word of the text ("Will") hides that word too. The country stays, as it can be the reason.
+ */
+export function maskBuyer(text: string, buyer: Buyer): string {
+  const { line1, line2, city, state, postal_code } = buyer.shippingAddress ?? {};
+  const names = [buyer.shippingName, buyer.customerName].flatMap((name) => (name ? [name, ...name.split(/\s+/)] : []));
+  const places = [line1, line2, city, state, postal_code, postal_code?.split("-")[0]];
+  const patterns: Array<[label: string, pattern: RegExp | null]> = [
+    ["[phone]", phonePattern(buyer.customerPhone ?? "")],
+    ...places.map((place): [string, RegExp | null] => ["[address]", place ? detailPattern(place) : null]),
+    ...names.map((name): [string, RegExp | null] => ["[name]", detailPattern(name)]),
+  ];
+  // JSON may write a letter by its code: "Jos\\u00e9".
+  const plain = text.replace(/\\u([0-9a-f]{4})/gi, (_, code: string) => String.fromCharCode(parseInt(code, 16))).normalize("NFC");
+  const stretches = patterns.flatMap(([label, pattern]) =>
+    pattern ? Array.from(plain.matchAll(pattern), (match) => ({ start: match.index, end: match.index + match[0].length, label })) : []
+  );
+  return hideStretches(plain, stretches);
+}
+
 /**
  * JSON.parse's error quotes up to ten characters either side of where it stopped, like
  * `Unexpected token 'x', ..."buyer@exam"... is not valid JSON`: part of an email that
