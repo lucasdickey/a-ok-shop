@@ -478,6 +478,7 @@ const AI_TITLED_HANDLES = [
   "1984-ape",
   "a-ok-auto-compact-tee",
   "a-ok-black-box-tee",
+  "a-ok-bubble-hoodie",
   "a-ok-deep-learning-tee",
   "a-ok-deepfake-hoodie",
   "a-ok-deepfake-tee",

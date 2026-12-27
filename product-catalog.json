@@ -37930,9 +37930,9 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000187",
-                  "url": "/images/products/a-ok-bubble-hoodie-bone.webp",
-                  "altText": "Drawn mockup of the Bone A-OK Bubble Hoodie, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002219",
+                  "url": "/images/products/a-ok-bubble-hoodie-bone-alone.webp",
+                  "altText": "Bone A-OK Bubble Hoodie, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Bone"
@@ -37940,9 +37940,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000188",
-                  "url": "/images/products/a-ok-bubble-hoodie-white.webp",
-                  "altText": "Drawn mockup of the White A-OK Bubble Hoodie, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002220",
+                  "url": "/images/products/a-ok-bubble-hoodie-white-alone.webp",
+                  "altText": "White A-OK Bubble Hoodie, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
