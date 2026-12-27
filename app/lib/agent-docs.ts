@@ -537,12 +537,15 @@ function variantRows<V extends { color?: string }>(variants: readonly V[], color
 }
 
 /**
- * The shipping options and return policy of one offer: the product's, or one colour's (colors names it alone),
- * at that offer's own price.
+ * The shipping options and return policy of one offer, at that offer's own price: the product's, or one
+ * variant's (colors names its colour alone, and size its size, since some sizes ship to the US only).
  */
-function offerTerms(product: SimpleProduct, colors: readonly string[], priceCents: number) {
+function offerTerms(product: SimpleProduct, colors: readonly string[], priceCents: number, size?: string) {
   // Canada too when any color on sale ships there (us-only.ts); the rate is the checkout's for this one item.
-  const toCanada = colors.length > 0 ? colors.some((color) => !isUsOnly(product.handle, color)) : !isUsOnly(product.handle);
+  const toCanada =
+    colors.length > 0
+      ? colors.some((color) => !isUsOnly(product.handle, color, size))
+      : !isUsOnly(product.handle, undefined, size);
   const countries = SHIPPING_COUNTRIES.filter((country) => country === "US" || toCanada);
   const shippingCents = priceCents >= FREE_SHIPPING_THRESHOLD_CENTS ? 0 : FLAT_SHIPPING_CENTS;
   // One entry per country, as Google takes one delivery time per entry (app/lib/delivery-time.ts).
@@ -668,7 +671,7 @@ export function buildProductJsonLd(product: SimpleProduct): ProductJsonLd | Prod
           priceCurrency: currencyCode,
           availability: IN_STOCK,
           itemCondition: NEW_CONDITION,
-          ...offerTerms(product, item.color ? [item.color] : colors, cents),
+          ...offerTerms(product, item.color ? [item.color] : colors, cents, item.checkout.size),
         },
       };
     }),
