@@ -37005,9 +37005,9 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000183",
-                  "url": "/images/products/a-ok-distilled-tee-red.webp",
-                  "altText": "Drawn mockup of the Red A-OK Distilled Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002205",
+                  "url": "/images/products/a-ok-distilled-tee-red-alone.webp",
+                  "altText": "Red A-OK Distilled Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Red"
@@ -37015,9 +37015,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000184",
-                  "url": "/images/products/a-ok-distilled-tee-green.webp",
-                  "altText": "Drawn mockup of the Green A-OK Distilled Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002206",
+                  "url": "/images/products/a-ok-distilled-tee-green-alone.webp",
+                  "altText": "Green A-OK Distilled Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Green"
@@ -37025,9 +37025,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000185",
-                  "url": "/images/products/a-ok-distilled-tee-white.webp",
-                  "altText": "Drawn mockup of the White A-OK Distilled Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002207",
+                  "url": "/images/products/a-ok-distilled-tee-white-alone.webp",
+                  "altText": "White A-OK Distilled Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
@@ -37544,9 +37544,9 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000186",
-                  "url": "/images/products/a-ok-backprop-tee-white.webp",
-                  "altText": "Drawn mockup of the White A-OK Backprop Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002208",
+                  "url": "/images/products/a-ok-backprop-tee-white-alone.webp",
+                  "altText": "White A-OK Backprop Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
@@ -38273,9 +38273,9 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000304",
-                  "url": "/images/products/a-ok-self-replicating-tee-white.webp",
-                  "altText": "Drawn mockup of the White A-OK Self-Replicating Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002209",
+                  "url": "/images/products/a-ok-self-replicating-tee-white-alone.webp",
+                  "altText": "White A-OK Self-Replicating Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
@@ -38283,9 +38283,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000305",
-                  "url": "/images/products/a-ok-self-replicating-tee-black.webp",
-                  "altText": "Drawn mockup of the Black A-OK Self-Replicating Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002210",
+                  "url": "/images/products/a-ok-self-replicating-tee-black-alone.webp",
+                  "altText": "Black A-OK Self-Replicating Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Black"
@@ -38625,7 +38625,7 @@
             "AI satire"
           ],
           "seo": {
-            "title": "A-OK Black Box Tee | Black Box AI Wheat-Paste T-Shirt",
+            "title": "A-OK Black Box Tee | AI Interpretability Wheat-Paste T-Shirt",
             "description": "An ape opens the hatch in his chest and finds a smaller ape cranking a gear. Black-box AI satire as a torn wheat-paste print on a Bella + Canvas 3001 tee."
           },
           "swatches": {
@@ -38663,9 +38663,9 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000306",
-                  "url": "/images/products/a-ok-black-box-tee-black.webp",
-                  "altText": "Drawn mockup of the Black A-OK Black Box Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002211",
+                  "url": "/images/products/a-ok-black-box-tee-black-alone.webp",
+                  "altText": "Black A-OK Black Box Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Black"
@@ -38673,9 +38673,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000307",
-                  "url": "/images/products/a-ok-black-box-tee-white.webp",
-                  "altText": "Drawn mockup of the White A-OK Black Box Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002212",
+                  "url": "/images/products/a-ok-black-box-tee-white-alone.webp",
+                  "altText": "White A-OK Black Box Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
@@ -39596,9 +39596,9 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000001101",
-                  "url": "/images/products/a-ok-shape-mismatch-tee-black.webp",
-                  "altText": "Drawn mockup of the Black A-OK Shape Mismatch Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002213",
+                  "url": "/images/products/a-ok-shape-mismatch-tee-black-alone.webp",
+                  "altText": "Black A-OK Shape Mismatch Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Black"
@@ -39606,9 +39606,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000001102",
-                  "url": "/images/products/a-ok-shape-mismatch-tee-white.webp",
-                  "altText": "Drawn mockup of the White A-OK Shape Mismatch Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002214",
+                  "url": "/images/products/a-ok-shape-mismatch-tee-white-alone.webp",
+                  "altText": "White A-OK Shape Mismatch Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
@@ -39616,9 +39616,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000001103",
-                  "url": "/images/products/a-ok-shape-mismatch-tee-navy.webp",
-                  "altText": "Drawn mockup of the Navy A-OK Shape Mismatch Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002215",
+                  "url": "/images/products/a-ok-shape-mismatch-tee-navy-alone.webp",
+                  "altText": "Navy A-OK Shape Mismatch Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Navy"

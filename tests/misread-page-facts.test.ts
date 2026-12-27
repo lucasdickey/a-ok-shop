@@ -93,6 +93,13 @@ test("a product page says a picture is AI-made, and its person not real, exactly
   assert.doesNotMatch(caption, /model/i);
 
   assert.match(read("app/products/[handle]/page.tsx"), /aiCaption: aiPhotoCaption\(node\)/);
+  // The product cards say it under the picture they show, and the home page's big first picture in the ticket below it.
+  const card = read("app/components/product/ProductCard.tsx");
+  assert.match(card, /aiCaption = photo \? aiPhotoCaption\(photo\) : null/);
+  assert.match(card, /\{aiCaption && <span [^>]*>\{aiCaption\}<\/span>\}/);
+  const home = read("app/page.tsx");
+  assert.match(home, /heroAiCaption = heroImage \? aiPhotoCaption\(heroImage\) : null/);
+  assert.match(home, /\{heroAiCaption && <span [^>]*>\{heroAiCaption\}<\/span>\}/);
   const client = read("app/products/[handle]/ProductPageClient.tsx");
   assert.match(client, /\{selectedImage\?\.aiCaption && <p[^>]*>\{selectedImage\.aiCaption\}<\/p>\}/);
   // The press page's list reads the whole catalog, which must stay out of the browser.

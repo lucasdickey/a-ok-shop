@@ -62,8 +62,8 @@
       "name": "Backprop",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-backprop-tee-white.webp",
-      "photoHash": "915c3b7da2a5c3f3",
+      "photo": "/images/products/a-ok-backprop-tee-white-alone.webp",
+      "photoHash": "61ef55c0c400617b",
       "sizes": "S–2XL"
     },
     "a-ok-black-box-tee": {
@@ -73,8 +73,8 @@
       "name": "Black Box",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-black-box-tee-black.webp",
-      "photoHash": "a4ecf4907c4afead",
+      "photo": "/images/products/a-ok-black-box-tee-black-alone.webp",
+      "photoHash": "2b5b48eb3f2345dc",
       "sizes": "XS–2XL"
     },
     "a-ok-blueprint-sweatshirt": {
@@ -170,8 +170,8 @@
       "name": "Distilled",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-distilled-tee-red.webp",
-      "photoHash": "dd789277616ad973",
+      "photo": "/images/products/a-ok-distilled-tee-red-alone.webp",
+      "photoHash": "09dd0db5322429bf",
       "sizes": "XS–2XL"
     },
     "a-ok-drag-and-drop-tee": {
@@ -549,8 +549,8 @@
       "name": "Self-Replicating",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-self-replicating-tee-white.webp",
-      "photoHash": "763c4a0c75964420",
+      "photo": "/images/products/a-ok-self-replicating-tee-white-alone.webp",
+      "photoHash": "fb3bfea689a9e913",
       "sizes": "S–2XL"
     },
     "a-ok-serverless-tee": {
@@ -571,8 +571,8 @@
       "name": "Shape Mismatch",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-shape-mismatch-tee-black.webp",
-      "photoHash": "fc9bbaac1fce7ffa",
+      "photo": "/images/products/a-ok-shape-mismatch-tee-black-alone.webp",
+      "photoHash": "e3f8679ca723646b",
       "sizes": "XS–2XL"
     },
     "a-ok-sharded-tee": {
