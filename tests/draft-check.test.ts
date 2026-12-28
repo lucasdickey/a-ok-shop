@@ -630,6 +630,27 @@ describe("when confirming gets no clear yes", () => {
     assert.ok(JSON.stringify((await send()).check).includes(kept.slice(0, -1)), "and later looks give what was kept");
   });
 
+  it("the reason is kept with Printful's error number, also when the buyer's address has the same number", async () => {
+    const [{ whyTryFailed }] = await modules;
+    const lives = (line1: string, more: { line2?: string; postal_code?: string } = {}) => paid({ shippingAddress: { ...paid().shippingAddress!, line1, ...more } });
+    const cases: Array<[order: PaidOrder, number: number, status: string, start: string]> = [
+      [lives("400 Main St"), 400, "draft", "refused to confirm it"],
+      [lives("12 Oak St", { line2: "Apt 402" }), 402, "draft", "refused to confirm it"],
+      [lives("12 Oak St", { postal_code: "404" }), 404, "draft", "refused to confirm it"],
+      [lives("500 5th Ave"), 500, "failed", "gave no clear answer when the shop confirmed it"],
+    ];
+    for (const [order, number, status, start] of cases) {
+      redisData.clear();
+      draft = null;
+      onConfirm = () => {
+        draft!.status = status;
+        return failure(number, `Can't ship to ${number}, ${order.shippingAddress!.line1}`);
+      };
+      await send(order);
+      assert.equal(await whyTryFailed(order), `Printful ${start}: Printful POST /orders/${draft!.id}/confirm: ${number} Can't ship to [address], [address]`);
+    }
+  });
+
   it("a refusal whose reason can't be masked is still told at once, and isn't kept", async () => {
     const log = mock.method(console, "error", () => {});
     const order = paid();

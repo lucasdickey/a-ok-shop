@@ -96,8 +96,13 @@ function phonePattern(phone: string): RegExp | null {
  * The text with the buyer's name, each word of it, their address, telling parts of its street and their phone number
  * masked. A name that is also a word of the text ("Will") hides that word too. The country
  * stays, as it can be the reason.
+ *
+ * `ours`: words the shop itself put at the start of the text, up to and with the space after them. They stay, whatever
+ * the buyer's details are: the 400 in "Printful POST /orders/7/confirm: 400 " is Printful's error number, also for a
+ * buyer at 400 Main St. All after them is masked as without `ours`, also what only shows as a detail together with
+ * their end. A text that doesn't start with them has none.
  */
-export function maskBuyer(text: string, buyer: Buyer): string {
+export function maskBuyer(text: string, buyer: Buyer, ours = ""): string {
   const { line1, line2, city, state, postal_code } = buyer.shippingAddress ?? {};
   const names = [buyer.shippingName, buyer.customerName].flatMap((name) => (name ? [name, ...name.split(/\s+/)] : []));
   const lines = [line1, line2].flatMap((line) => (line ? [detailPattern(line), ...partPatterns(line)] : []));
@@ -113,8 +118,12 @@ export function maskBuyer(text: string, buyer: Buyer): string {
   ];
   // JSON may write a letter by its code: "Jos\\u00e9".
   const plain = text.replace(/\\u([0-9a-f]{4})/gi, (_, code: string) => String.fromCharCode(parseInt(code, 16))).normalize("NFC");
+  // With a space, as a text that ends with our words has none after them.
+  const oursEnd = `${plain} `.startsWith(ours) ? ours.length : 0;
   const stretches = patterns.flatMap(([label, pattern]) =>
-    pattern ? Array.from(plain.matchAll(pattern), (match) => ({ start: match.index, end: match.index + match[0].length, label })) : []
+    pattern
+      ? Array.from(plain.matchAll(pattern), (match) => ({ start: Math.max(match.index, oursEnd), end: match.index + match[0].length, label }))
+      : []
   );
   return hideStretches(plain, stretches);
 }
