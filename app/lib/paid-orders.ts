@@ -1,5 +1,5 @@
 import type Stripe from "stripe";
-import { CONFIRM_YOURSELF, isPrintFilePath, NOTHING_WRONG_NOW, PAYMENT_UNREAD_REASON, printfulThreadColors, type FulfilmentResult, type PaymentProblem } from "@/app/lib/printful";
+import { CONFIRM_YOURSELF, isPrintFilePath, NOTHING_WRONG_NOW, PAYMENT_UNREAD_REASON, printfulOrderUrl, printfulThreadColors, type FulfilmentResult, type PaymentProblem } from "@/app/lib/printful";
 import { findCatalogVariant, type PrintfulDesign } from "@/app/lib/catalog";
 import { MONTHLY_DEAL, MONTHLY_DEAL_PRINTFUL, isMonthlyDealVariant } from "@/app/lib/monthly-deal";
 import { parseSourceTag } from "@/app/lib/source-tag";
@@ -734,12 +734,18 @@ function printFilesHtml(items: ItemPrintFiles[], detail: PrintFilesDetail): stri
       ${pictureSizeHtml(items)}`;
 }
 
+/** One of the email's Printful lines: words, or a link with its label. */
+type ActionLine = string | { label: string; url: string };
+
+const actionLineText = (line: ActionLine) => (typeof line === "string" ? line : `${line.label}: ${line.url}`);
+
 /**
  * One of the email's Printful lines as HTML: escaped, with the GitHub page of a file in the print-files
  * archive (a download's, from downloadOwnerLines) made a link, as each print file's page is. Any other
  * address, such as one in Printful's error text, stays plain text.
  */
-function actionLineHtml(line: string): string {
+function actionLineHtml(line: ActionLine): string {
+  if (typeof line !== "string") return `<a href="${escapeHtml(line.url)}">${escapeHtml(line.label)}</a>`;
   const prefix = `https://github.com/${printFilesRepo()}/blob/main/`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const archivePages = new RegExp(`${prefix}\\S+`, "g");
   return escapeHtml(line).replace(archivePages, (page) => `<a href="${page}">${page}</a>`);
@@ -749,7 +755,7 @@ function orderEmail(
   order: Order,
   subject: string,
   heading: string,
-  actionLines: string[],
+  actionLines: ActionLine[],
   detail: PrintFilesDetail = "none"
 ): OwnerEmail {
   const testPrefix = `${order.livemode ? "" : "[TEST] "}${order.express ? "EXPRESS: " : ""}`;
@@ -771,7 +777,7 @@ function orderEmail(
     heading,
     "",
     "PRINTFUL",
-    ...actionLines,
+    ...actionLines.map(actionLineText),
     "",
     ...printFilesText(printFiles, detail),
     ...(order.giftMessage ? ["GIFT NOTE", ...giftNoteLines(order.giftMessage), ""] : []),
@@ -856,7 +862,7 @@ export function ownerAlertEmail(
  * key warning. The same in the first order email and the "now with Printful" retry email, so either one,
  * read alone, says what to do.
  */
-function withDownloadsAndKey(order: Order, lines: string[], now: Date, archiveKey: ArchiveKeyCheck | undefined): string[] {
+function withDownloadsAndKey(order: Order, lines: ActionLine[], now: Date, archiveKey: ArchiveKeyCheck | undefined): ActionLine[] {
   const keyWarning = archiveKey ? archiveKeyOwnerLine(archiveKey, now) : null;
   return [
     ...lines,
@@ -882,7 +888,7 @@ function printfulPart(
   retryUntil: Date,
   now: Date,
   archiveKey: ArchiveKeyCheck | undefined
-): { headline: string; warnings: string[]; lines: string[]; detail: PrintFilesDetail } {
+): { headline: string; warnings: string[]; lines: ActionLine[]; detail: PrintFilesDetail } {
   const lacksFiles = mayStillLackFiles(result) && printfulLacksFiles(order, archiveKey);
   const isMissing = lacksFiles === "surely" && result.status === "sent";
   // A draft the shop looks at again is confirmed only once its pictures are seen to be there.
@@ -892,11 +898,13 @@ function printfulPart(
   const isOwners = isMissing || isLeftToOwner(result) || tellsOwnerToPlaceByHand(result, retryUntil, now);
   const waitsForSize = unsized && isOwners;
   const embroidery = isOwners && !unsized ? embroideryLine(order, true) : null;
+  const dontConfirm = waitsForSize || (unsized && result.status === "sent" && result.check?.kind === "later");
+  const needsPictures = isMissing || mayLackPictures;
 
   const { headline, lines } = isMissing
     ? printFilesMissing(result, unsized)
-    : describeFulfilment(result, retryUntil, now, { mayLackPictures, unsized: waitsForSize || (unsized && result.status === "sent" && result.check?.kind === "later") });
-  const detail = isMissing || mayLackPictures ? "full" : printFilesDetail(result, retryUntil, now);
+    : describeFulfilment(result, retryUntil, now, { mayLackPictures, unsized: dontConfirm });
+  const detail = needsPictures ? "full" : printFilesDetail(result, retryUntil, now);
   return {
     headline: `${headline}${waitsForSize ? ", don't confirm it yet" : ""}`,
     warnings: [
@@ -905,11 +913,40 @@ function printfulPart(
       ...(mayLackPictures ? [lookForPicturesLine(lacksFiles, unsized)] : []),
       ...(result.status === "sent" && isLeftToOwner(result) && result.paymentUnread ? [PAYMENT_UNREAD_LINE] : []),
     ],
-    lines,
+    lines: [...lines, ...orderLink(result, needsPictures, dontConfirm), ...(needsPictures && !unsized ? PICTURE_STEPS : [])],
     // With its items named one by one, so that the print without a size is marked there too, and an embroidery's size given.
     detail: (waitsForSize || embroidery) && detail === "none" ? "short" : detail,
   };
 }
+
+/**
+ * The page of the order in Printful, for an email that asks the owner to do something there: none when Printful
+ * doesn't have it, or there is nothing to do. `dontConfirm`: the email says not to confirm it yet, so the link does too.
+ */
+function orderLink(result: FulfilmentResult, needsPictures: boolean, dontConfirm: boolean): ActionLine[] {
+  const label = dontConfirm ? "See it in Printful, but don't confirm it yet" : "Open it in Printful";
+  if (result.status === "held" && typeof result.printful === "object" && result.printful.status !== "canceled") {
+    return [{ label, url: printfulOrderUrl(result.printful) }];
+  }
+  if (result.status === "sent" && (needsPictures || !CONFIRMED_STATUSES.has(result.printfulStatus))) {
+    return [{ label, url: printfulOrderUrl({ id: result.printfulId, dashboard_url: result.dashboardUrl }) }];
+  }
+  return [];
+}
+
+/**
+ * How to put a missing picture into an order at Printful, from Printful's help pages on changing an order's design.
+ * They don't show an order made through the API, so the steps say that the names may differ and what to do if it
+ * can't be changed. They come after what the email says to settle or do, so they never ask for a confirm themselves.
+ */
+const PICTURE_STEPS = [
+  "HOW TO PUT A PICTURE IN (Printful's buttons may have other names):",
+  "1. Save the file from its link below. In the order in Printful, choose Change order, then Edit under the product.",
+  "2. Delete an empty or broken picture (Layers, the three dots, Delete). Then choose Uploads and add the file.",
+  "3. Set its size and place as below. Do the same for each item without its picture, then choose Continue.",
+  "4. Before you confirm the order, see that each item has its own picture, set to its size as below, and the right colour and garment size. If this email names something to settle, settle that first.",
+  "If Printful doesn't let you change the picture, stop and leave the order as it is: don't confirm or delete it, and don't place a second one.",
+];
 
 type SentResult = Extract<FulfilmentResult, { status: "sent" }>;
 

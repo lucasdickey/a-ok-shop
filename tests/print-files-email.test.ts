@@ -661,3 +661,131 @@ describe("GitHub gave no clear answer about the print-files key: the owner looks
     assert.doesNotMatch(ownerAlertEmail(babyApe, draft, retryUntil, now, noAnswers[0]).text, /LOOK FOR/);
   });
 });
+
+describe("the order's page in Printful, and how to put a picture in", () => {
+  const items = order([teeLine, hoodieLine]);
+  const PAGE = "https://www.printful.com/dashboard?order_id=123";
+  const OPEN = "Open it in Printful";
+  const DONT = "See it in Printful, but don't confirm it yet";
+  const STEPS = [
+    "HOW TO PUT A PICTURE IN (Printful's buttons may have other names):",
+    "1. Save the file from its link below. In the order in Printful, choose Change order, then Edit under the product.",
+    "2. Delete an empty or broken picture (Layers, the three dots, Delete). Then choose Uploads and add the file.",
+    "3. Set its size and place as below. Do the same for each item without its picture, then choose Continue.",
+    "4. Before you confirm the order, see that each item has its own picture, set to its size as below, and the right colour and garment size. If this email names something to settle, settle that first.",
+    "If Printful doesn't let you change the picture, stop and leave the order as it is: don't confirm or delete it, and don't place a second one.",
+  ];
+  const refused = { kind: "refused", status: 404 } as const;
+  const works = { kind: "works", ends: "never" } as const;
+  const noAnswer = { kind: "no-answer", why: "timed-out" } as const;
+  const sent = (more: object = {}) => ({ ...draft, dashboardUrl: PAGE, ...more }) as FulfilmentResult;
+  const held = (problem: object, printful: unknown) => ({ status: "held", problem, externalId: "pi_print_files", printful }) as FulfilmentResult;
+  const there = (status: string) => ({ id: 123, external_id: "pi_print_files", status, dashboard_url: PAGE });
+  const later = { check: { kind: "later", why: "Printful is still processing its pictures" } };
+  type Email = { text: string; html: string };
+
+  /** The email has this one link to the order, in both versions, and the steps or none of them. */
+  function assertHas({ text, html }: Email, label: string | null, hasSteps: boolean, about = "") {
+    const readable = html.replaceAll("&#39;", "'");
+    const links = label ? [`${label}: ${PAGE}`] : [];
+    assert.deepEqual(text.split("\n").filter((words) => words.includes("printful.com")), links, `${about}\n${text}`);
+    assert.deepEqual(readable.match(/<a href="[^"]*printful\.com[^<]*<\/a>/g) ?? [], label ? [`<a href="${PAGE}">${label}</a>`] : [], about);
+    assert.equal(text.includes(STEPS.join("\n")), hasSteps, `${about}\n${text}`);
+    assert.equal(readable.includes(STEPS.join("<br/>")), hasSteps, about);
+    if (!hasSteps) assert.doesNotMatch(text + readable, /HOW TO PUT A PICTURE IN|Change order/, about);
+  }
+
+  it("the key refused: the link right after what to do, then the steps, all before the print files", () => {
+    const email = ownerAlertEmail(items, sent(), retryUntil, now, refused);
+    assertHas(email, OPEN, true);
+    assert.ok(email.text.includes(`until it's confirmed.\n${OPEN}: ${PAGE}\n${STEPS[0]}`), email.text);
+    assert.ok(email.text.indexOf(STEPS[5]) < email.text.indexOf("PRINT-FILES KEY REFUSED"));
+    assert.ok(email.text.indexOf(STEPS[5]) < email.text.indexOf("PRINT FILES\n"));
+    assertNoSecrets(email);
+  });
+
+  it("the key working: the link alone, after what to look for", () => {
+    const email = ownerAlertEmail(items, sent(), retryUntil, now, works);
+    assertHas(email, OPEN, false);
+    assert.ok(email.text.includes(`or make it until then.\n${OPEN}: ${PAGE}\n`), email.text);
+  });
+
+  it("no answer from GitHub: both, as a picture may be missing", () => {
+    const email = ownerAlertEmail(items, sent(), retryUntil, now, noAnswer);
+    assertHas(email, OPEN, true);
+    assert.ok(email.text.indexOf("LOOK FOR THE PICTURES") < email.text.indexOf(OPEN));
+  });
+
+  it("a retry that got through: as in the first email", () => {
+    for (const [key, hasSteps] of [[refused, true], [noAnswer, true], [works, false]] as const) {
+      assertHas(printfulRecoveredEmail(items, sent({ alreadyThere: true }), retryUntil, key), OPEN, hasSteps, key.kind);
+    }
+  });
+
+  it("an order that mustn't be confirmed yet: a link that says so, and no steps", () => {
+    const unsized = order([teeLine, catalogLine("a-ok-caps-lock-tee")]);
+    for (const key of [refused, noAnswer, works]) {
+      for (const result of [sent(), sent({ printfulStatus: "failed" }), sent({ check: { kind: "owner", reasons: ["the address differs"] } }), held({ kind: "disputed" }, there("draft"))]) {
+        const email = ownerAlertEmail(unsized, result, retryUntil, now, key);
+        assertHas(email, DONT, false, `${key.kind}, ${JSON.stringify(result)}`);
+        assert.ok(email.text.indexOf("DON'T CONFIRM THIS ORDER YET") < email.text.indexOf(DONT));
+      }
+    }
+    assertHas(ownerAlertEmail(unsized, sent(later), retryUntil, now, works), DONT, false);
+  });
+
+  it("whatever has to be settled first comes before the link and the steps", () => {
+    const wrong = sent({ check: { kind: "owner", reasons: ["the address differs from the buyer's (street)"] }, paymentUnread: true });
+    for (const [key, hasSteps] of [[refused, true], [works, false]] as const) {
+      const email = ownerAlertEmail(items, wrong, retryUntil, now, key);
+      assertHas(email, OPEN, hasSteps, key.kind);
+      for (const first of ["CHECK THE PAYMENT FIRST", "Settle that before you confirm it"]) {
+        assert.ok(email.text.includes(first) && email.text.indexOf(first) < email.text.indexOf(OPEN), first);
+      }
+    }
+  });
+
+  it("wherever else there is something to do in Printful: the link, with steps only when a picture may be missing", () => {
+    const part = { kind: "part-refunded", refundedCents: 500, paidCents: 3600 };
+    for (const [result, key, hasSteps] of [
+      [sent({ printfulStatus: "failed" }), refused, true],
+      [sent({ printfulStatus: "pending" }), refused, true],
+      [sent({ printfulStatus: "pending" }), noAnswer, true],
+      [sent({ printfulStatus: "onhold" }), refused, false],
+      [sent({ check: { kind: "owner", reasons: [] } }), refused, false],
+      [sent(later), works, false],
+      [held({ kind: "disputed" }, there("draft")), works, false],
+      [held(part, there("draft")), refused, true],
+      [held({ kind: "refunded" }, there("draft")), refused, false],
+      [held({ kind: "refunded" }, there("pending")), works, false],
+    ] as const) {
+      assertHas(ownerAlertEmail(items, result, retryUntil, now, key), OPEN, hasSteps, `${key.kind}, ${JSON.stringify(result)}`);
+      if (result.status === "held") assertHas(printfulGaveUpEmail(items, result, retryUntil, key), OPEN, hasSteps, `gave up, ${JSON.stringify(result)}`);
+    }
+  });
+
+  it("no link when Printful doesn't have the order, or nothing is left to do there", () => {
+    const failed = (retry: boolean): FulfilmentResult => ({ status: "failed", externalId: "pi_print_files", reason: "Printful POST /orders: 503", retry });
+    const byHand: FulfilmentResult = { status: "by-hand", reasons: ["no Express rate"], externalId: "pi_print_files" };
+    for (const key of [refused, noAnswer, works]) {
+      for (const result of [off, byHand, failed(true), failed(false), held({ kind: "disputed" }, "none"), held({ kind: "refunded" }, "unknown"), held({ kind: "disputed" }, there("canceled"))]) {
+        assertHas(ownerAlertEmail(items, result, retryUntil, now, key), null, false, `${key.kind}, ${JSON.stringify(result)}`);
+        assertHas(printfulGaveUpEmail(items, result, retryUntil, key), null, false, `gave up, ${key.kind}, ${JSON.stringify(result)}`);
+      }
+    }
+    for (const result of [sent({ printfulStatus: "pending" }), sent({ printfulStatus: "fulfilled" }), sent({ printfulStatus: "pending", check: { kind: "confirmed", costCents: 1787, paidCents: 3600 } })]) {
+      assertHas(ownerAlertEmail(items, result, retryUntil, now, works), null, false, JSON.stringify(result));
+    }
+  });
+
+  it("the address: Printful's own when it is one, escaped, else the dashboard asked for that order", () => {
+    const own = 'https://printful.com/dashboard/orders?a=1&b="2"';
+    const email = ownerAlertEmail(items, sent({ dashboardUrl: own }), retryUntil, now, works);
+    assert.ok(email.text.includes(`\n${OPEN}: ${own}\n`));
+    assert.ok(email.html.includes(`<a href="https://printful.com/dashboard/orders?a=1&amp;b=&quot;2&quot;">${OPEN}</a>`), email.html);
+    for (const dashboardUrl of [undefined, "", "javascript:alert(1)", "http://www.printful.com/dashboard", "https://www.printful.com.evil.example/", "https://evil.example/https://www.printful.com/"]) {
+      assertHas(ownerAlertEmail(items, sent({ dashboardUrl }), retryUntil, now, works), OPEN, false, String(dashboardUrl));
+      assertHas(ownerAlertEmail(items, held({ kind: "disputed" }, { ...there("draft"), dashboard_url: dashboardUrl }), retryUntil, now, works), OPEN, false, String(dashboardUrl));
+    }
+  });
+});
