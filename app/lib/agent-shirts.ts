@@ -83,7 +83,30 @@ export const AGENT_SHIRTS_GROUPS: readonly GiftGuideGroup[] = [
   },
 ];
 
+/**
+ * The colors this page shows some shirts in, where the first photo in the catalog would put too many red
+ * tees in a row. Each is a color the design reads well on; the rest keep the catalog's first photo.
+ */
+export const AGENT_SHIRTS_COLORS: Readonly<Record<string, string>> = {
+  "a-ok-sharded-tee": "Black",
+  "a-ok-singularity-tee": "Black",
+  "a-ok-scaled-up-tee": "Navy",
+  "a-ok-world-model-tee": "Black",
+};
+
+/**
+ * `product` with the photo in this page's color first. A card starts on its first photo's color
+ * (quickAddOptions in app/lib/cart-line.ts), so its picture, its Color box, its links and its Add all follow.
+ */
+function withPageColor(product: SimpleProduct): SimpleProduct {
+  const color = AGENT_SHIRTS_COLORS[product.handle];
+  const first = color && product.images.edges.find(({ node }) => node.color === color);
+  if (!first) return product;
+  const edges = [first, ...product.images.edges.filter((edge) => edge !== first)];
+  return { ...product, images: { ...product.images, edges } };
+}
+
 /** The page as it stands in the catalog today: products on sale with a delivery time on record, in the page's order. */
 export function agentShirtsSections(products: readonly SimpleProduct[] = getAllProducts()): GiftGuideSection[] {
-  return sectionsFromGroups(AGENT_SHIRTS_GROUPS, products);
+  return sectionsFromGroups(AGENT_SHIRTS_GROUPS, products.map(withPageColor));
 }
