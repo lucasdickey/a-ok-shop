@@ -8,7 +8,7 @@ import { isEuropeCountry } from "@/app/lib/europe";
 import { paymentProblem, problemOf } from "@/app/lib/gift-card";
 import { isGiftCardSession } from "@/app/lib/gift-code";
 import { hasRunOnce, releaseRateLimit, runOnce, takeLock, takeRateLimit } from "@/app/lib/kv";
-import { errorForLog, maskEmails } from "@/app/lib/log-safe";
+import { errorForLog, maskEmails, orderTextForLog } from "@/app/lib/log-safe";
 import { agentItemsFromMetadata } from "@/app/lib/mpp-items-metadata";
 import {
   dayWords,
@@ -716,7 +716,7 @@ async function claimForOwner(
   try {
     return await inTime("Making sure of an order", LIMIT_MS.claim, claim());
   } catch (error) {
-    console.error("Waiting orders:", maskEmails(maskPrintfulSecrets(errorForLog(error), settings)));
+    console.error("Waiting orders:", orderTextForLog(maskPrintfulSecrets(errorForLog(error), settings, entry.order.giftMessage), entry.order));
     return { ...entry, waits: "unsure" };
   }
 }
@@ -784,7 +784,7 @@ async function lookAtDrafts(
     try {
       await inTime("Looking at a draft", Math.max(0, deadline - Date.now()), look());
     } catch (error) {
-      console.error("Waiting orders:", maskEmails(maskPrintfulSecrets(errorForLog(error), settings, order.giftMessage)));
+      console.error("Waiting orders:", orderTextForLog(maskPrintfulSecrets(errorForLog(error), settings, order.giftMessage), order));
       if (isShops) left.set(order.sessionId, { kind: "later", why: "the shop couldn't finish looking at it" });
     } finally {
       await settleInTime([release()]);
@@ -838,7 +838,7 @@ export async function remindOwnerOfWaitingOrders(
     inPrintful = await inTime("Reading Printful", LIMIT_MS.printful, readPrintful(dated.map(({ order }) => order), settings));
   } catch (error) {
     unreadWhy = maskEmails(maskPrintfulSecrets((error as Error).message, settings));
-    console.error("Waiting orders: Printful couldn't be read:", unreadWhy);
+    console.error("Waiting orders: Printful couldn't be read:", dated.reduce((text, { order }) => orderTextForLog(text, order), unreadWhy));
   }
 
   const looks =
