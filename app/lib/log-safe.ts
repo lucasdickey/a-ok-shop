@@ -27,7 +27,7 @@ export function maskSecrets(text: string, secrets: ReadonlyArray<readonly [label
 }
 
 /** What a text from outside may repeat of a buyer: as in an order (app/lib/printful.ts, FulfilmentOrder). */
-type Buyer = {
+export type Buyer = {
   shippingName?: string | null;
   customerName?: string | null;
   customerPhone?: string | null;
@@ -39,6 +39,57 @@ const GAP = String.raw`(?:%[0-9a-f]{2}|[^\p{L}\p{N}])`;
 
 const wordsOf = (value: string): string[] => value.normalize("NFC").match(new RegExp(String.raw`[\p{L}\p{N}]+`, "gu")) ?? [];
 const wholeWords = (pattern: string, flags: string) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${pattern})(?![\\p{L}\\p{N}])`, flags);
+
+/**
+ * Finds two or more words in a row, whole and in any case, as `words.join(`${GAP}+`)` would: the same places, in the same
+ * order. A "%20" can be a gap, or a "%" and the word "20", so a text can be read in very many ways. This tries
+ * each word at each place once at most.
+ */
+class WordsInARow extends RegExp {
+  private readonly words: readonly string[];
+
+  constructor(words: readonly string[]) {
+    super(wholeWords(words.join(`${GAP}+`), "giu"));
+    this.words = words;
+  }
+
+  *[Symbol.matchAll](text: string): Generator<RegExpExecArray, undefined> {
+    const last = this.words.length - 1;
+    const first = new RegExp(String.raw`(?<![\p{L}\p{N}])${this.words[0]}`, "giu");
+    const wordHere = this.words.map((word, i) => new RegExp(i === last ? String.raw`${word}(?![\p{L}\p{N}])` : word, "iuy"));
+    const signHere = [String.raw`[^\p{L}\p{N}]`, "%[0-9a-f]{2}"].map((sign) => new RegExp(sign, "iuy"));
+    /** The least room each word and those after it take up, with one sign between them. */
+    const room = this.words.map((_, i) => this.words.slice(i).join(" ").length);
+    const endOf = (pattern: RegExp, at: number) => {
+      pattern.lastIndex = at;
+      return pattern.test(text) ? pattern.lastIndex : -1;
+    };
+    /** Past one more sign, with this word next: the reading to try first comes last. */
+    const pastSign = (next: number, at: number) =>
+      signHere.map((sign) => ({ next, at: endOf(sign, at) })).filter((step) => step.at !== -1);
+
+    const tried = new Set<number>();
+    let from = 0;
+    for (const start of Array.from(text.matchAll(first))) {
+      if (start.index < from) continue;
+      const steps = pastSign(1, start.index + start[0].length);
+      for (let step = steps.pop(); step; step = steps.pop()) {
+        const { next, at } = step;
+        if (next > last) {
+          yield Object.assign([text.slice(start.index, at)] as [string], { index: start.index, input: text });
+          from = at;
+          break;
+        }
+        const key = at * this.words.length + next;
+        if (tried.has(key) || at + room[next] > text.length) continue;
+        tried.add(key);
+        const end = endOf(wordHere[next], at);
+        if (end !== -1) steps.push(...(next === last ? [{ next: next + 1, at: end }] : pastSign(next + 1, end)));
+        steps.push(...pastSign(next, at));
+      }
+    }
+  }
+}
 
 /** Finds a word only when it starts with a capital: "Wu" and "WU", not "wu". With a digit in it, in any case: "5B", "5b". */
 function capitalPattern(word: string): RegExp {
@@ -54,7 +105,7 @@ function capitalPattern(word: string): RegExp {
 function detailPattern(value: string, isState = false): RegExp | null {
   const words = wordsOf(value);
   if (!words.length) return null;
-  if (words.join("").length > 2) return wholeWords(words.join(`${GAP}+`), "giu");
+  if (words.join("").length > 2) return words.length > 1 ? new WordsInARow(words) : wholeWords(words[0], "giu");
   return isState ? wholeWords(words.join("").toUpperCase(), "gu") : capitalPattern(words.join(""));
 }
 
@@ -137,6 +188,26 @@ const JSON_QUOTE = /, (?:\.\.\.)?"[\s\S]*?"(?:\.\.\.)? is not valid JSON/g;
 
 function maskForLog(text: string): string {
   return maskEmails(text.replace(JSON_QUOTE, ", [text] is not valid JSON"));
+}
+
+/** A line break or tab as JSON writes it, or a sign as HTML does. Its letters or digits would join the word beside it. */
+const WRITTEN_ESCAPE = /\\[bfnrt]|&#?\w+;/g;
+const withoutEscapes = (text: string): string => text.replace(WRITTEN_ESCAPE, " ");
+
+/**
+ * A text about one order, for the log: every email address and the buyer's details masked. Never throws, as a log line
+ * must not stop an order: a text that can't be masked is left out.
+ */
+export function orderTextForLog(text: string, buyer: Buyer): string {
+  try {
+    // Emails first: a name hidden inside one would leave the rest of it showing.
+    const masked = maskBuyer(maskForLog(withoutEscapes(text)), buyer);
+    // A detail may hold such an escape itself ("O&#39;Neil"), so each is also looked for as the text now has it.
+    const cleared: Buyer = JSON.parse(JSON.stringify(buyer), (_, value) => (typeof value === "string" ? withoutEscapes(value) : value));
+    return maskBuyer(masked, cleared);
+  } catch {
+    return "[text left out: it couldn't be masked]";
+  }
 }
 
 /**

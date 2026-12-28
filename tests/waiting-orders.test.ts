@@ -1274,6 +1274,25 @@ describe("when something can't be read or sent", () => {
     assert.match((await runOn("2026-12-15")).email.text, /Printful draft #9001/, "back to every day once Printful answers");
   });
 
+  it("Printful's reason is logged with the shared masking, and the email gives it whole", async () => {
+    const said = "Ada Buyer, 1 Main St, Portland 97201 can't be read";
+    const refused = () => Response.json({ error: { message: said } }, { status: 400 });
+    orders = [{ ...DRAFT, printful: undefined }];
+    printfulAnswer = refused;
+    assert.ok((await runOn("2026-12-10")).email.text.includes(said));
+    assert.ok(logs.some((line) => line.endsWith("GET /orders: 400 [name], [address], [address] [address] can't be read")), logs.join("\n"));
+
+    // The list can be read, but not the one order as the shop makes sure of it.
+    redisData.clear();
+    resendKeys.clear();
+    logs.length = 0;
+    printfulAnswer = null;
+    slowPrintful = async (path) => void (printfulAnswer = path.startsWith("/orders/@") ? refused : null);
+    assert.ok((await runOn("2026-12-10")).email);
+    assert.ok(logs.some((line) => line.includes("[name], [address], [address] [address] can't be read")), logs.join("\n"));
+    for (const line of logs) assert.doesNotMatch(line, /Ada|Buyer|Main St|Portland|97201/);
+  });
+
   it("Printful failing: an order whose time is up has most likely arrived, so it isn't named", async () => {
     orders = [{ ...DRAFT, printful: "fulfilled" }];
     printfulAnswer = () => new Response("", { status: 503 });

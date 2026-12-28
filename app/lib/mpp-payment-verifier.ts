@@ -1,7 +1,7 @@
 import type Stripe from 'stripe';
 import { getStripeClient } from './stripe-client';
 import type { MPPItem, MPPShipping } from '@/app/types/mpp';
-import { errorForLog } from '@/app/lib/log-safe';
+import { errorForLog, orderTextForLog, type Buyer } from '@/app/lib/log-safe';
 import { agentItemsMetadata } from '@/app/lib/mpp-items-metadata';
 
 /**
@@ -106,6 +106,12 @@ async function chargeInTime(charge: (limits: Stripe.RequestOptions) => Promise<S
   }
 }
 
+/** Stripe's refusal of an agent's charge, for the log: the address it goes to is sent with it. */
+export function chargeErrorForLog(error: unknown, shipping?: MPPShipping): string {
+  const buyer: Buyer = { shippingName: shipping?.name, shippingAddress: shipping?.address };
+  return orderTextForLog(errorForLog(error), buyer);
+}
+
 /**
  * Create and confirm a Stripe PaymentIntent using a Shared Payment Token (SPT)
  * This is the MPP-compliant flow for Stripe Link AI Wallet
@@ -193,7 +199,7 @@ export async function createStripePaymentFromSPT(
       timestamp: confirmedIntent.created * 1000,
     };
   } catch (error) {
-    console.error('[MPP] Error creating Stripe payment from SPT:', errorForLog(error));
+    console.error('[MPP] Error creating Stripe payment from SPT:', chargeErrorForLog(error, shipping));
     const stripeError = error as { type?: string; rawType?: string } | null;
     if (stripeError?.type === 'StripeIdempotencyError' || stripeError?.rawType === 'idempotency_error') {
       return {
