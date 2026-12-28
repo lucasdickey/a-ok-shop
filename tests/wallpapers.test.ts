@@ -16,13 +16,13 @@ import {
   withSourceTag,
 } from "@/app/lib/source-tag";
 import {
-  OTHER_COMPANY_MARK_HANDLES,
   WALLPAPER_BACKGROUNDS,
   WALLPAPER_DESIGNS,
   WALLPAPER_DIR,
   WALLPAPER_SIZES,
   WALLPAPERS_CHANGED,
   WALLPAPERS_DESCRIPTION,
+  WALLPAPERS_LEFT_OUT,
   WALLPAPERS_PATH,
   WALLPAPERS_SHARE_IMAGE,
   WALLPAPERS_SOURCE_TAG,
@@ -121,10 +121,9 @@ test("one design per product and file name, each on one of the brand's three col
   }
 });
 
-test("designs whose print file draws another company's shoe or staging stay off the page", () => {
-  // The list and why each is on it: OTHER_COMPANY_MARK_HANDLES in app/lib/wallpapers.ts.
-  assert.ok(OTHER_COMPANY_MARK_HANDLES.includes("a-ok-transformer-unit-exploded-view-tee"), "the list is the brand checks' own");
-  for (const design of WALLPAPER_DESIGNS) assert.ok(!OTHER_COMPANY_MARK_HANDLES.includes(design.handle), design.handle);
+test("designs on the left-out list stay off the page", () => {
+  assert.ok(WALLPAPERS_LEFT_OUT.includes("a-ok-transformer-unit-exploded-view-tee"), "the list still has its products");
+  for (const design of WALLPAPER_DESIGNS) assert.ok(!WALLPAPERS_LEFT_OUT.includes(design.handle), design.handle);
 });
 
 test("every file is there, at the size the page says, and nothing else is in the folder", () => {

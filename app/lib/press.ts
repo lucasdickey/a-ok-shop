@@ -7,7 +7,7 @@ import { garmentFor } from "@/app/lib/fair-made";
 import { GIFT_GUIDE_GROUPS, sectionsFromGroups, type GiftGuideGroup, type GiftGuideSection } from "@/app/lib/gift-guide";
 import { LLM_SHIRTS_GROUPS } from "@/app/lib/llm-shirts";
 import { MAKERS } from "@/app/lib/product-questions";
-import { OTHER_COMPANY_MARK_HANDLES } from "@/app/lib/wallpapers";
+import { WALLPAPERS_LEFT_OUT } from "@/app/lib/wallpapers";
 
 /*
  * The press page (/press): one page for writers, newsletter authors and podcasters who hear about
@@ -87,11 +87,10 @@ export function topicLineFor(handle: string): string {
 }
 
 /**
- * Products the page never features: the page offers its photos for coverage, so none may show another
- * company's mark. The wallpapers page's list (OTHER_COMPANY_MARK_HANDLES), and Long Context, whose photos
- * show a red pointed patch on each sneaker's side, close to a streetwear brand's side star.
+ * Products the page never features: the wallpapers page's list (WALLPAPERS_LEFT_OUT), and Long Context. The
+ * page offers its photos for coverage, so judge every photo against BRAND.md before removing one.
  */
-export const PRESS_LEFT_OUT: readonly string[] = [...OTHER_COMPANY_MARK_HANDLES, "a-ok-long-context-tee"];
+export const PRESS_LEFT_OUT: readonly string[] = [...WALLPAPERS_LEFT_OUT, "a-ok-long-context-tee"];
 
 /** The handles the page features, in its order. */
 export const PRESS_PICK_HANDLES: readonly string[] = [
