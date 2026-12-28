@@ -45,6 +45,33 @@ describe("a buyer's details in a text from outside", () => {
     assert.equal(maskBuyer("the size of the file", { shippingAddress: { line1: "12 Avenue of the Americas" } }), "the size of the file");
   });
 
+  it("are masked beside an email address, which is masked as one, whatever name is in it", () => {
+    const ada = { shippingName: "Buyer Ada", shippingAddress: { city: "New York" } };
+    assert.equal(maskBuyer("Buyer Ada, Buyer ada@example.com", ada), "[name], [name] [email]");
+    assert.equal(maskBuyer(String.raw`New York\nada@example.com, Ada\tNew&nbsp;York`, ada), String.raw`[email], [name]\t[address]`);
+  });
+
+  it("are each looked for once, also a word that a name repeats", () => {
+    const matchAll = RegExp.prototype[Symbol.matchAll];
+    let looks = 0;
+    RegExp.prototype[Symbol.matchAll] = function (text) {
+      looks++;
+      return matchAll.call(this, text);
+    };
+    const looksFor = (shippingName: string, customerName?: string) => {
+      looks = 0;
+      assert.equal(maskBuyer(`to ${shippingName}, or Bora`, { shippingName, customerName }), "to [name], or [name]");
+      return looks;
+    };
+    try {
+      const once = looksFor("Ada Bora");
+      assert.ok(once > 0);
+      assert.equal(looksFor("Ada Bora Bora, Bora. Ada", "Ada Bora Bora Bora Ada"), once);
+    } finally {
+      RegExp.prototype[Symbol.matchAll] = matchAll;
+    }
+  });
+
   it("hide no error number that the shop itself wrote, and are hidden all the same after it", () => {
     const ours = "Printful POST /orders/7/confirm: 400 ";
     const lives = (line1: string, more: { line2?: string; postal_code?: string } = {}) => ({ shippingName: "Al Ng", customerPhone: "400-555-0199", shippingAddress: { line1, city: "Ajax", ...more } });

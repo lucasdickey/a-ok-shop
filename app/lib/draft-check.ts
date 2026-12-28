@@ -298,6 +298,7 @@ const shortened = (text: string) => {
 
 /**
  * Without the buyer's details, as it is kept for 90 days. A note that can't be masked or kept only makes the later emails say less.
+ * `why`: with any email address still in it, as one may be written right after another detail (maskBuyer).
  * `ours`: the start of it that is the shop's own words (maskBuyer).
  */
 async function noteTry(order: PaidOrder, why: string, ours?: string): Promise<void> {
@@ -417,8 +418,9 @@ async function lookAndConfirm(
   mayConfirm: boolean
 ): Promise<{ status: string; check?: DraftCheck }> {
   const later = (why: string) => ({ status: "draft", check: { kind: "later" as const, why } });
-  const tryFailed = async (why: string, ours?: string) => {
-    await noteTry(order, why, ours);
+  /** `kept`: the same reason as noteTry takes it. */
+  const tryFailed = async (why: string, kept = why, ours?: string) => {
+    await noteTry(order, kept, ours);
     return { status: "draft", check: { kind: "owner" as const, reasons: [why] } };
   };
   const hasTime = (neededMs: number) => deadline - Date.now() >= neededMs;
@@ -468,15 +470,16 @@ async function lookAndConfirm(
         ? "Printful refused to confirm it"
         : `Printful gave no clear answer when the shop confirmed it${now ? "" : ", so it may be confirmed after all"}`;
       const refusal = `${what}: ${safeReason(error, order, settings)}`;
+      const kept = `${what}: ${withoutSecrets(error, order, settings)}`;
       // As printfulRequest starts its error text, up to Printful's error number. What follows is Printful's.
       const ours = `${what}: Printful POST ${path}/confirm: ${error.status} `;
       if (now?.status === "failed") {
-        await noteTry(order, refusal, ours);
+        await noteTry(order, kept, ours);
         const { status, check } = confirmed(now.status);
         return { status, check: { ...check, refusal } };
       }
       if (now && now.status !== "draft") return confirmed(now.status);
-      return isRefused ? tryFailed(refusal, ours) : later(refusal);
+      return isRefused ? tryFailed(refusal, kept, ours) : later(refusal);
     }
     if (status !== "draft") return confirmed(status);
     return tryFailed("Printful still shows it as a draft after the shop confirmed it");
@@ -486,7 +489,12 @@ async function lookAndConfirm(
   }
 }
 
-/** Printful's error text can quote the order back: no key, gift note or email address may be in what is logged or sent. */
+/** Printful's error text can quote the order back: no key or gift note may be in what is kept, logged or sent. */
+function withoutSecrets(error: PrintfulError, order: PaidOrder, settings: PrintfulSettings): string {
+  return maskPrintfulSecrets(error.message, settings, order.giftMessage);
+}
+
+/** Nor an email address in what is logged or sent. What is kept goes through noteTry. */
 function safeReason(error: PrintfulError, order: PaidOrder, settings: PrintfulSettings): string {
-  return maskEmails(maskPrintfulSecrets(error.message, settings, order.giftMessage));
+  return maskEmails(withoutSecrets(error, order, settings));
 }
