@@ -6,6 +6,7 @@ import { hasKnownSize, sizedPrint, TEE_FILES, teePrint } from "../app/lib/tee-pr
 import {
   HANDED_OFF_REASON,
   PrintfulError,
+  asListed,
   isPrintFilePath,
   maskPrintfulSecrets,
   planPrintfulOrder,
@@ -628,6 +629,33 @@ describe("sending to Printful never orders twice", () => {
     const b = await sendToPrintful(paid(), { settings: SETTINGS, fetch: badToken.fetch });
     assert.equal(b.status, "failed");
     if (b.status === "failed") assert.equal(b.retry, true);
+  });
+});
+
+describe("Printful's own link to an order", () => {
+  const LINK = "https://www.printful.com/dashboard?order_id=77";
+  /** A made-up Printful that has the order already, or makes it, and gives this link with it. */
+  const giving = (dashboard_url: unknown, isThere: boolean): Fetch => async (url, init) =>
+    init.method === "GET" && !isThere
+      ? Response.json({ result: "Not Found" }, { status: 404 })
+      : Response.json({ result: { id: 77, external_id: "pi_3QabcdEFGHijklMNOPqrst12", status: "draft", dashboard_url } });
+
+  it("comes with the result, for an order made now and one found, and only when it is text", async () => {
+    for (const isThere of [false, true]) {
+      const result = await sendToPrintful(paid(), { settings: SETTINGS, fetch: giving(LINK, isThere) });
+      assert.ok(result.status === "sent" && result.alreadyThere === isThere);
+      assert.equal(result.dashboardUrl, LINK);
+      for (const other of [undefined, null, 5, ""]) {
+        const without = await sendToPrintful(paid(), { settings: SETTINGS, fetch: giving(other, isThere) });
+        assert.ok(without.status === "sent" && !("dashboardUrl" in without), String(other));
+      }
+    }
+  });
+
+  it("is the one the daily reminder uses, however the order was found, and only an address of Printful's", () => {
+    const listed = (dashboard_url?: string) => asListed({ id: 77, external_id: null, status: "draft", dashboard_url }).url;
+    assert.equal(listed("https://printful.com/dashboard/orders/77"), "https://printful.com/dashboard/orders/77");
+    for (const other of [undefined, "", "https://www.printful.com.evil.example/", "javascript:alert(1)"]) assert.equal(listed(other), LINK);
   });
 });
 

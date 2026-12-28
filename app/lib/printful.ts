@@ -596,7 +596,8 @@ export function maskPrintfulSecrets(
   return hideStretches(text, [...giftMessageStretches(text, giftMessage), ...printfulSecretStretches(text, settings)]);
 }
 
-export type PrintfulOrder = { id: number; external_id: string | null; status: string };
+/** `dashboard_url`: Printful's own link to the order, when it gives one, as given (printfulOrderUrl checks it). */
+export type PrintfulOrder = { id: number; external_id: string | null; status: string; dashboard_url?: string };
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -737,6 +738,7 @@ export function readOrder(result: unknown, call: string): PrintfulOrder {
     external_id: typeof order?.external_id === "string" ? order.external_id : null,
     // The id shows the order is there; the owner's email asks for a look at any status it doesn't know.
     status: typeof order?.status === "string" ? order.status : "unknown",
+    ...(typeof order?.dashboard_url === "string" ? { dashboard_url: order.dashboard_url } : {}),
   };
 }
 
@@ -761,14 +763,14 @@ export type ListedPrintfulOrder = { id: number; status: string; url: string };
 const LIST_PAGE_SIZE = 100;
 
 /** Printful's own link to an order when it gives one, else its dashboard asked for that order. */
-function dashboardUrl(id: number, given: unknown): string {
-  if (typeof given === "string" && /^https:\/\/(www\.)?printful\.com\//.test(given)) return given;
+export function printfulOrderUrl({ id, dashboard_url: given }: Pick<PrintfulOrder, "id" | "dashboard_url">): string {
+  if (given && /^https:\/\/(www\.)?printful\.com\//.test(given)) return given;
   return `https://www.printful.com/dashboard?order_id=${id}`;
 }
 
 /** An order from findPrintfulOrder, as findPrintfulOrders gives it. */
-export function asListed({ id, status }: PrintfulOrder): ListedPrintfulOrder {
-  return { id, status, url: dashboardUrl(id, undefined) };
+export function asListed(order: PrintfulOrder): ListedPrintfulOrder {
+  return { id: order.id, status: order.status, url: printfulOrderUrl(order) };
 }
 
 /**
@@ -790,7 +792,7 @@ export async function findPrintfulOrders(
     for (const listed of result) {
       const order = readOrder(listed, "GET /orders");
       if (!order.external_id || !missing.delete(order.external_id)) continue;
-      found.set(order.external_id, { id: order.id, status: order.status, url: dashboardUrl(order.id, listed.dashboard_url) });
+      found.set(order.external_id, asListed(order));
     }
     if (result.length < LIST_PAGE_SIZE) break;
   }
@@ -873,6 +875,8 @@ export type FulfilmentResult =
       printfulId: number;
       printfulStatus: string;
       alreadyThere: boolean;
+      /** Printful's own link to the order, when it gave one (printfulOrderUrl). */
+      dashboardUrl?: string;
       /** For an express order made now: Printful's rate, by name and price, as "Express rate ($12.34)". */
       shippingMethod?: string;
       /** What the shop's own look at the draft led to, with automatic confirming on. Absent: it didn't look. */
@@ -1018,6 +1022,7 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
     printfulId: found.id,
     printfulStatus: found.status,
     alreadyThere,
+    ...(found.dashboard_url ? { dashboardUrl: found.dashboard_url } : {}),
     ...(shippingMethod && !alreadyThere ? { shippingMethod } : {}),
     ...(check ? { check } : {}),
   });
