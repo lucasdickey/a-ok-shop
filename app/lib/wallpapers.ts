@@ -15,11 +15,7 @@ import { SITE_URL } from "@/app/lib/site";
  *
  * Designs were picked from the products on sale for a clear single image, most of them among the owner's
  * kept favourites (print files TASTE.md, "More of"), and only where the whole picture meets the brand guide
- * (scripts/chaos-monkeys/BRAND.md) with no doubt: no other company's mark, and no shoe that reads as one
- * company's. So Sovereign and Embodied (a toe cap and sole band like Converse's), Serverless (a well-known
- * basketball shoe's colour blocking, with a black panel where its logo goes), Neural Net (a curved white band
- * on each shoe's side, close to a skate shoe's side stripe), and the designs whose print file the shop sells
- * still has a stripe or swoosh on a shoe, stay out (tests/wallpapers.test.ts names them).
+ * (scripts/chaos-monkeys/BRAND.md) with no doubt. The products in WALLPAPERS_LEFT_OUT stay out.
  * A design whose product goes off sale leaves the page.
  *
  * A click on a product link keeps the visit tag WALLPAPERS_SOURCE_TAG (app/lib/source-tag.ts) for the visit,
@@ -78,15 +74,10 @@ export type WallpaperDesign = {
 };
 
 /**
- * Products whose print file draws another company's shoe or staging, from the brand checks of December 2026:
- * a toe cap and sole band like Converse's (Embodied, Sovereign), a well-known basketball shoe's colour blocking
- * with a black panel where its logo goes (Serverless), a curved white band on each shoe's side close to a skate
- * shoe's side stripe (Neural Net), stripes or a swoosh the shop's print file still has (Singularity, Similarity
- * Search, FLOPS, Temperature 0.0, All Angles, Transformer, Drip), and Apple's 1984 ad (2034 Prophecy). They stay
- * off this page and the press page's featured shirts (app/lib/press.ts). Remove one only once the shop prints a
- * file with plain shoes, its photos show them, and the whole picture is judged again against BRAND.md.
+ * Products that stay off this page and the press page's featured shirts (app/lib/press.ts). Before removing one,
+ * judge the print file the shop sells and every product photo, the whole picture, against BRAND.md.
  */
-export const OTHER_COMPANY_MARK_HANDLES: readonly string[] = [
+export const WALLPAPERS_LEFT_OUT: readonly string[] = [
   "a-ok-embodied-tee",
   "a-ok-sovereign-tee",
   "a-ok-serverless-tee",
