@@ -1,6 +1,6 @@
 import { getProductByHandle, isSameId, isShopOnlyDownload, orderDownloads } from '@/app/lib/catalog';
 import { getStripeClient } from '@/app/lib/stripe-client';
-import { createStripePaymentFromSPT, findStripePayment, parsePaymentAuthorization } from '@/app/lib/mpp-payment-verifier';
+import { chargeErrorForLog, createStripePaymentFromSPT, findStripePayment, parsePaymentAuthorization } from '@/app/lib/mpp-payment-verifier';
 import { getOrder, saveOrder, type MPPOrder } from '@/app/lib/mpp-order-store';
 import { errorForLog } from '@/app/lib/log-safe';
 import { refuseExtraCheckout } from '@/app/lib/checkout-limit';
@@ -1016,7 +1016,7 @@ async function handlePaymentAuthorization(
 
     if (!paymentResult.verified) {
       if (paymentResult.unclear) {
-        console.error('[MPP] No clear answer from Stripe:', orderId, errorForLog(paymentResult.error));
+        console.error('[MPP] No clear answer from Stripe:', orderId, chargeErrorForLog(paymentResult.error, shipping));
         return paymentUnclear(orderId);
       }
       if (paymentResult.alreadyUsed) {
@@ -1032,7 +1032,7 @@ async function handlePaymentAuthorization(
           { status: 409, headers: { 'Retry-After': '2' } }
         );
       }
-      console.error('[MPP] Payment verification failed:', errorForLog(paymentResult.error));
+      console.error('[MPP] Payment verification failed:', chargeErrorForLog(paymentResult.error, shipping));
       // Stripe remembers this result under the order's key, so another card needs a new key.
       return NextResponse.json(
         { error: `${paymentResult.error || 'Payment failed'}. ${NEW_REQUEST_HINT}`, orderId },

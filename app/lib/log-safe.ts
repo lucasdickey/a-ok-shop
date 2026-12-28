@@ -27,7 +27,7 @@ export function maskSecrets(text: string, secrets: ReadonlyArray<readonly [label
 }
 
 /** What a text from outside may repeat of a buyer: as in an order (app/lib/printful.ts, FulfilmentOrder). */
-type Buyer = {
+export type Buyer = {
   shippingName?: string | null;
   customerName?: string | null;
   customerPhone?: string | null;
@@ -128,6 +128,22 @@ const JSON_QUOTE = /, (?:\.\.\.)?"[\s\S]*?"(?:\.\.\.)? is not valid JSON/g;
 
 function maskForLog(text: string): string {
   return maskEmails(text.replace(JSON_QUOTE, ", [text] is not valid JSON"));
+}
+
+/** A line break or tab as JSON writes it, or a sign as HTML does. Its letters or digits would join the word beside it. */
+const WRITTEN_ESCAPE = /\\[bfnrt]|&#?\w+;/g;
+
+/**
+ * A text about one order, for the log: every email address and the buyer's details masked. Never throws, as a log line
+ * must not stop an order: a text that can't be masked is left out.
+ */
+export function orderTextForLog(text: string, buyer: Buyer): string {
+  try {
+    // Emails first: a name hidden inside one would leave the rest of it showing.
+    return maskBuyer(maskForLog(text.replace(WRITTEN_ESCAPE, " ")), buyer);
+  } catch {
+    return "[text left out: it couldn't be masked]";
+  }
 }
 
 /**
