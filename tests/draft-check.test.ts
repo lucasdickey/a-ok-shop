@@ -651,6 +651,27 @@ describe("when confirming gets no clear yes", () => {
     }
   });
 
+  it("the reason is kept without them also beside a line break or sign written as a code, and told at once as Printful wrote it", async () => {
+    const [{ whyTryFailed }] = await modules;
+    const order = paid({ customerPhone: "+1 (503) 555-0123", shippingAddress: { ...paid().shippingAddress!, line1: "742 Evergreen Terrace", line2: "Apt 5B", city: "New York" } });
+    const said = (between: string) => ["Ada Buyer", "742 Evergreen Terrace", "Apt 5B", "New York", "+1 (503) 555-0123", "742", "New York", "ada@example.com"].join(between);
+    const bodies: Array<[body: string, kept: string]> = [
+      [JSON.stringify({ errors: said("\n") }), String.raw`{"errors":"[name]\n[address]\n[address]\n[address]\n[phone]\n[address]\n[email]"}`],
+      [`<p>${said("&nbsp;")}</p>`, "<p>[name]&nbsp;[address]&nbsp;[address]&nbsp;[address]&nbsp;[phone]&nbsp;[address]&nbsp;[address]&nbsp;[email]</p>"],
+      ["<p>742&nbsp;Evergreen&nbsp;Terrace, New&nbsp;York</p>", "<p>[address], [address]</p>"],
+      [`to=${encodeURIComponent(said(", "))}`, "to=[name]%2C%20[address]%2C%20[address]%2C%20[address]%2C%20[phone]%2C%20[address]%2C%20[address]%2C%20[email]"],
+    ];
+    for (const [body, kept] of bodies) {
+      redisData.clear();
+      draft = null;
+      onConfirm = () => new Response(body, { status: 400 });
+      const start = "Printful refused to confirm it: Printful POST /orders/";
+      const [told] = ((await send(order)).check as { reasons: string[] }).reasons;
+      assert.ok(told.startsWith(`${start}${draft!.id}/confirm: 400 `) && /742( |&nbsp;|%20)Evergreen/.test(told), told);
+      assert.equal(await whyTryFailed(order), `${start}${draft!.id}/confirm: 400 ${kept}`);
+    }
+  });
+
   it("a refusal whose reason can't be masked is still told at once, and isn't kept", async () => {
     const log = mock.method(console, "error", () => {});
     const order = paid();

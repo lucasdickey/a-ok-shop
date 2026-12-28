@@ -143,10 +143,33 @@ function phonePattern(phone: string): RegExp | null {
   return new RegExp(String.raw`\+?(?<!\d)(?:${spaced(digits)}|${spaced(digits.slice(-10))})(?!\d)`, "g");
 }
 
+/** What to look for of a buyer, and the label each is shown as. */
+function buyerPatterns(buyer: Buyer): Array<[label: string, pattern: RegExp | null]> {
+  const { line1, line2, city, state, postal_code } = buyer.shippingAddress ?? {};
+  // By their words alone, which is all detailPattern reads, and each once: a name can repeat a word.
+  const names = new Set(
+    [buyer.shippingName, buyer.customerName].flatMap((name) => (name ? [name, ...name.split(/\s+/)] : [])).map((name) => wordsOf(name).join(" "))
+  );
+  const lines = [line1, line2].flatMap((line) => (line ? [detailPattern(line), ...partPatterns(line)] : []));
+  const places = [
+    city ? detailPattern(city) : null,
+    state ? detailPattern(state, true) : null,
+    ...(postal_code ? postcodePatterns(postal_code) : []),
+  ];
+  return [
+    ["[phone]", phonePattern(buyer.customerPhone ?? "")],
+    ...[...lines, ...places].map((pattern): [string, RegExp | null] => ["[address]", pattern]),
+    ...Array.from(names, (name): [string, RegExp | null] => ["[name]", detailPattern(name)]),
+  ];
+}
+
 /**
- * The text with the buyer's name, each word of it, their address, telling parts of its street and their phone number
- * masked. A name that is also a word of the text ("Will") hides that word too. The country
+ * The text with every email address, the buyer's name, each word of it, their address, telling parts of its street and
+ * their phone number masked. A name that is also a word of the text ("Will") hides that word too. The country
  * stays, as it can be the reason.
+ *
+ * The text is read twice: as given, and with a space for each WRITTEN_ESCAPE and each code for a link ("%2C") as its
+ * sign. What either reading finds is hidden, and all else stays as given.
  *
  * `ours`: words the shop itself put at the start of the text, up to and with the space after them. They stay, whatever
  * the buyer's details are: the 400 in "Printful POST /orders/7/confirm: 400 " is Printful's error number, also for a
@@ -154,29 +177,33 @@ function phonePattern(phone: string): RegExp | null {
  * their end. A text that doesn't start with them has none.
  */
 export function maskBuyer(text: string, buyer: Buyer, ours = ""): string {
-  const { line1, line2, city, state, postal_code } = buyer.shippingAddress ?? {};
-  const names = [buyer.shippingName, buyer.customerName].flatMap((name) => (name ? [name, ...name.split(/\s+/)] : []));
-  const lines = [line1, line2].flatMap((line) => (line ? [detailPattern(line), ...partPatterns(line)] : []));
-  const places = [
-    city ? detailPattern(city) : null,
-    state ? detailPattern(state, true) : null,
-    ...(postal_code ? postcodePatterns(postal_code) : []),
-  ];
-  const patterns: Array<[label: string, pattern: RegExp | null]> = [
-    ["[phone]", phonePattern(buyer.customerPhone ?? "")],
-    ...[...lines, ...places].map((pattern): [string, RegExp | null] => ["[address]", pattern]),
-    ...names.map((name): [string, RegExp | null] => ["[name]", detailPattern(name)]),
-  ];
+  // A detail may hold an escape itself ("O&#39;Neil"), so each is also looked for as the second reading has it.
+  const given = JSON.stringify(buyer);
+  const cleared: Buyer = JSON.parse(given, (_, value) => (typeof value === "string" ? withoutEscapes(value) : value));
+  const patterns = (JSON.stringify(cleared) === given ? [buyer] : [buyer, cleared]).flatMap(buyerPatterns);
   // JSON may write a letter by its code: "Jos\\u00e9".
   const plain = text.replace(/\\u([0-9a-f]{4})/gi, (_, code: string) => String.fromCharCode(parseInt(code, 16))).normalize("NFC");
   // With a space, as a text that ends with our words has none after them.
   const oursEnd = `${plain} `.startsWith(ours) ? ours.length : 0;
-  const stretches = patterns.flatMap(([label, pattern]) =>
-    pattern
-      ? Array.from(plain.matchAll(pattern), (match) => ({ start: Math.max(match.index, oursEnd), end: match.index + match[0].length, label }))
-      : []
-  );
-  return hideStretches(plain, stretches);
+  const stretchesIn = (said: string): HiddenStretch[] => {
+    const found = (text: string, pattern: RegExp, label: string) =>
+      Array.from(text.matchAll(pattern), (match) => ({ start: match.index, end: match.index + match[0].length, label }));
+    // A name inside an email address is no find of its own: it would join the words before it to the address.
+    const noEmails = said.replace(EMAIL, (email) => email.replace(/[^@]/g, "x"));
+    return [...found(said, EMAIL, "[email]"), ...patterns.flatMap(([label, pattern]) => (pattern ? found(noEmails, pattern, label) : []))];
+  };
+  /** The same in the second reading, as places in `plain`. */
+  const stretchesInCodes = (): HiddenStretch[] => {
+    const signs = plain.match(new RegExp(String.raw`%[0-9a-f]{2}|${WRITTEN_ESCAPE.source}|[\s\S]`, "gi")) ?? [];
+    if (signs.length === plain.length) return [];
+    let length = 0;
+    const ends = signs.map((sign) => (length += sign.length));
+    // One sign for each, so that places can be told: a letter like "é" takes two codes, and is read as two spaces.
+    const read = signs.map((sign) => (sign.length === 1 ? sign : /^%[0-7]/.test(sign) ? decodeURIComponent(sign) : " ")).join("");
+    return stretchesIn(read).map(({ start, end, label }) => ({ start: ends[start - 1] ?? 0, end: ends[end - 1], label }));
+  };
+  const stretches = [...stretchesIn(plain), ...stretchesInCodes()];
+  return hideStretches(plain, stretches.map((stretch) => ({ ...stretch, start: Math.max(stretch.start, oursEnd) })));
 }
 
 /**
@@ -200,11 +227,7 @@ const withoutEscapes = (text: string): string => text.replace(WRITTEN_ESCAPE, " 
  */
 export function orderTextForLog(text: string, buyer: Buyer): string {
   try {
-    // Emails first: a name hidden inside one would leave the rest of it showing.
-    const masked = maskBuyer(maskForLog(withoutEscapes(text)), buyer);
-    // A detail may hold such an escape itself ("O&#39;Neil"), so each is also looked for as the text now has it.
-    const cleared: Buyer = JSON.parse(JSON.stringify(buyer), (_, value) => (typeof value === "string" ? withoutEscapes(value) : value));
-    return maskBuyer(masked, cleared);
+    return maskBuyer(maskForLog(withoutEscapes(text)), buyer);
   } catch {
     return "[text left out: it couldn't be masked]";
   }
