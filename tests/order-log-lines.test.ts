@@ -122,7 +122,7 @@ function printful(url: URL, init: RequestInit): Response {
 }
 
 /** Stripe delivers an agent's paid order. Gives the webhook's status. */
-async function deliver(): Promise<number> {
+async function deliver(buyer = BUYER): Promise<number> {
   const payment = {
     id: PAYMENT,
     object: "payment_intent",
@@ -135,7 +135,7 @@ async function deliver(): Promise<number> {
       customerEmail: EMAIL,
       items: JSON.stringify([{ handle: TEE, variantId: variant.id, quantity: 1, size: "M" }]),
     },
-    shipping: BUYER,
+    shipping: buyer,
   };
   paidAtStripe(payment);
   return deliverEvent("payment_intent.succeeded", payment);
@@ -219,6 +219,18 @@ describe("an order's log lines give the reason with the shared masking, and the 
     }
   });
 
+  it("a name with many signs between its words", async () => {
+    const name = `Ada${"%20".repeat(28)}Buyer`;
+    refuses = (path) => (path === "/orders" ? refusal(400, `Recipient ${REPEATED.replace(BUYER.name, name)} isn't complete`) : null);
+    const start = performance.now();
+    assert.equal(await deliver({ ...BUYER, name }), 200);
+    const took = performance.now() - start;
+    assert.equal(line("Printful for"), `Printful for ${PAYMENT}: failed: Printful POST /orders: 400 Recipient ${MASKED} isn't complete`);
+    assertOnlyMasked();
+    assert.ok(ownerEmails[0].includes(name), ownerEmails[0]);
+    assert.ok(took < 2000, `took ${Math.round(took)} ms`);
+  });
+
   it("Resend refuses the owner's email and quotes it", async () => {
     ownerMailRefused = ({ text }) => Response.json({ message: `Can't send: ${text}` }, { status: 422 });
     assert.equal(await deliver(), 500);
@@ -250,6 +262,32 @@ describe("orderTextForLog", () => {
     assert.equal(orderTextForLog(String.raw`{"to":"\nAda O'Neil\n742 Evergreen Terrace\tPortland"}`, buyer), '{"to":" [name] [address] [address]"}');
     assert.equal(orderTextForLog(String.raw`503-555-0123\n${EMAIL}\nAda`, { ...buyer, customerPhone: BUYER.phone }), "[phone] [email] [name]");
     assert.equal(orderTextForLog("<p>Ada O&#39;Neil</p>, or O&#39;Neil&nbsp;Ada", buyer), "<p>[name]</p>, or [name] [name]");
+  });
+
+  it("masks a detail with such an escape in it", () => {
+    const buyer = { shippingName: "Ada O&#39;Neil", shippingAddress: { ...BUYER.address, line1: String.raw`742 Evergreen\nTerrace` } };
+    const said = `${buyer.shippingName}, ${buyer.shippingAddress.line1}`;
+    for (const written of [said, JSON.stringify(said), said.replace(/&/g, "&amp;"), "Ada O'Neil, 742 Evergreen Terrace"]) {
+      assert.doesNotMatch(orderTextForLog(`Recipient ${written} isn't complete`, buyer), /Ada|O\b|Neil|742|Evergreen/);
+    }
+    assert.equal(orderTextForLog("to ada&amp;#39;neil or ada'neil", { shippingName: "ada&#39;neil" }), "to [name] or [name]");
+  });
+
+  it("masks a detail with a sign written for a link in it, however the text writes it", () => {
+    const name = "Ada%20Q%20%20Buyer Jr";
+    const coded = [name, encodeURIComponent(name), name.replace(" ", "%20"), name.replace(" ", "+")];
+    for (const written of [...coded, name.toUpperCase(), name.replace(/%/g, " %")]) {
+      assert.equal(orderTextForLog(`Recipient ${written}, isn't complete`, { shippingName: name }), "Recipient [name], isn't complete");
+    }
+    const line1 = "Unit  20 Evergreen Terrace";
+    for (const written of [line1, encodeURIComponent(line1), line1.replace("  ", "%20 ")]) {
+      assert.equal(orderTextForLog(`Address ${written}, isn't complete`, { shippingAddress: { line1 } }), "Address [address], isn't complete");
+    }
+  });
+
+  it("masks a detail of two words only as whole words", () => {
+    const text = "Renew York, New Yorkers, new  york, New York";
+    assert.equal(orderTextForLog(text, { shippingAddress: { city: "New York" } }), "Renew York, New Yorkers, [address], [address]");
   });
 
   it("leaves out a text that can't be masked, and stops nothing", () => {
