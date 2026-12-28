@@ -111,7 +111,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -258,7 +258,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -405,7 +405,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -552,7 +552,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -699,7 +699,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -1381,7 +1381,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -1528,7 +1528,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -1675,7 +1675,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -1822,7 +1822,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -1969,7 +1969,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -2116,7 +2116,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -2263,7 +2263,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -2410,7 +2410,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -2557,7 +2557,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -2704,7 +2704,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }

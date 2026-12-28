@@ -442,7 +442,7 @@ describe("when the owner is reminded", () => {
 
   it("Canada and express have their own times", async () => {
     orders = [{ ...DRAFT, country: "CA" }];
-    assert.match((await runOn("2026-12-08")).email.text, /should still arrive by Tuesday, December 22/);
+    assert.match((await runOn("2026-12-08")).email.text, /should still arrive by Wednesday, December 23/);
     orders = [{ ...DRAFT, express: true }];
     const { email } = await runOn("2026-12-09");
     assert.match(email.text, /EXPRESS\. Paid Monday, December 7/);

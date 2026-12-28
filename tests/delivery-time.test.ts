@@ -32,46 +32,46 @@ test("today, with orders placed by hand, every line includes the wait and the su
   assert.equal(PLACING_BUSINESS_DAYS, 2, "the placing wait changed: check the wording below still reads well");
   assert.equal(
     checkoutDeliveryNote(),
-    "Made to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US and 6-9 in Canada. In all, allow up to 12 business days in the US and 11 in Canada."
+    "Made to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US and 6-10 in Canada. In all, allow up to 12 business days in the US and 12 in Canada."
   );
   assert.equal(
     orderEmailDeliveryLine(),
-    "Your items are made to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US and 6-9 in Canada. In all, allow up to 12 business days in the US and 11 in Canada."
+    "Your items are made to order. We place your order with our print partner within 1-2 business days; from then, delivery takes about 7-10 business days in the US and 6-10 in Canada. In all, allow up to 12 business days in the US and 12 in Canada."
   );
   assert.deepEqual(thankYouDeliverySteps(), [
     "We place your order with our print partner within 1-2 business days",
-    "From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included",
+    "From then, delivery takes about 7-10 business days in the US and 6-10 in Canada, printing or embroidery included",
   ]);
   assert.deepEqual(AGENTS_DELIVERY_LINES, [
     "Each piece is made for your order. We place it with our print partner within 1-2 business days.",
-    "From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included.",
+    "From then, delivery takes about 7-10 business days in the US and 6-10 in Canada, printing or embroidery included.",
   ]);
   assert.equal(TEAM_DELIVERY_LINES, AGENTS_DELIVERY_LINES);
 });
 
 test("the total is the placing wait plus Printful's slowest time, as the Christmas order-by sums count it", () => {
   assert.deepEqual(FASTEST_BUSINESS_DAYS, { US: 7, CA: 6 });
-  assert.deepEqual(SLOWEST_BUSINESS_DAYS, { US: 10, CA: 9 });
+  assert.deepEqual(SLOWEST_BUSINESS_DAYS, { US: 10, CA: 10 });
   for (const placing of [0, 1, 2, 3]) {
     assert.equal(longestBusinessDays("US", placing), placing + SLOWEST_BUSINESS_DAYS.US);
     assert.equal(longestBusinessDays("CA", placing), placing + SLOWEST_BUSINESS_DAYS.CA);
   }
-  assert.match(deliveryTime(), /up to 12 business days in the US and 11 in Canada/);
+  assert.match(deliveryTime(), /up to 12 business days in the US and 12 in Canada/);
 });
 
 test("once orders reach Printful on their own, setting the wait to 0 drops it from every line at once", () => {
   for (const line of everyLine(0)) assert.doesNotMatch(line, /place|In all|1-2/, line);
   for (const text of [checkoutDeliveryNote(0), orderEmailDeliveryLine(0), thankYouDeliverySteps(0).join(" "), agentDeliveryLines(0).join(" ")]) {
-    assert.match(text, /7-10 business days in the US and 6-9 in Canada/, text);
+    assert.match(text, /7-10 business days in the US and 6-10 in Canada/, text);
   }
   // The checkout note goes back to exactly what it said before the wait was added.
   assert.equal(
     checkoutDeliveryNote(0),
-    "Made to order. Delivery takes about 7-10 business days in the US and 6-9 in Canada."
+    "Made to order. Delivery takes about 7-10 business days in the US and 6-10 in Canada."
   );
   assert.equal(
     orderEmailDeliveryLine(0),
-    "Your items are made to order. Delivery takes about 7-10 business days in the US and 6-9 in Canada."
+    "Your items are made to order. Delivery takes about 7-10 business days in the US and 6-10 in Canada."
   );
 });
 
@@ -80,8 +80,8 @@ test("every line follows the shared wait: one day reads as one day, and the sum 
     assert.match(line, /within 1 business day\b/, line);
     assert.doesNotMatch(line, /1-1|1-2/, line);
   }
-  assert.match(checkoutDeliveryNote(1), /allow up to 11 business days in the US and 10 in Canada/);
-  assert.match(orderEmailDeliveryLine(3), /within 1-3 business days.*up to 13 business days in the US and 12 in Canada/);
+  assert.match(checkoutDeliveryNote(1), /allow up to 11 business days in the US and 11 in Canada/);
+  assert.match(orderEmailDeliveryLine(3), /within 1-3 business days.*up to 13 business days in the US and 13 in Canada/);
 });
 
 test("an order that ships to the US only reads the US time alone, and nothing about Canada", () => {
@@ -112,7 +112,7 @@ test("the countries default to both, come out in the usual order, and an empty o
   // France: a country the shop has no setting for (the UK, Netherlands, Germany and Norway each have one: app/lib/europe.ts).
   assert.equal(deliveryTime(undefined, ["FR"]), deliveryTime());
   assert.equal(checkoutDeliveryNote(undefined, ["US", "CA"]), checkoutDeliveryNote());
-  assert.equal(deliveryTime(0, ["CA"]), "Delivery takes about 6-9 business days in Canada.");
+  assert.equal(deliveryTime(0, ["CA"]), "Delivery takes about 6-10 business days in Canada.");
 });
 
 test("the checkout note fits Stripe's 1200-character limit for custom text", () => {
@@ -141,7 +141,7 @@ test("no delivery line types its own time: each reads app/lib/delivery-time.ts",
   const typed = sourceFiles("app")
     .map((file) => file.split(path.sep).join("/"))
     .filter((file) => !allowed.has(file))
-    .filter((file) => /\d+-\d+ business days|6-9 in Canada/.test(readFileSync(file, "utf8")));
+    .filter((file) => /\d+-\d+ business days|6-10 in Canada/.test(readFileSync(file, "utf8")));
   assert.deepEqual(typed, []);
 
   const uses: Array<[string, string]> = [
@@ -243,6 +243,6 @@ describe("the email to an agent buyer", () => {
     assert.ok(buyer.text.includes(orderEmailDeliveryLine()), buyer.text);
     assert.ok(buyer.html.includes(`<p>${orderEmailDeliveryLine()}</p>`), buyer.html);
     assert.match(buyer.text, /within 1-2 business days/);
-    assert.match(buyer.text, /allow up to 12 business days in the US and 11 in Canada/);
+    assert.match(buyer.text, /allow up to 12 business days in the US and 12 in Canada/);
   });
 });

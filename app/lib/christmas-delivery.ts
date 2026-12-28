@@ -37,12 +37,13 @@ export { PLACING_BUSINESS_DAYS };
 
 /**
  * Printful's slowest published time, in business days with printing included, for anything on
- * sale that can ship to each country. Read from Printful's product pages on 8 December 2026:
- * US 7-10 on every blank on sale (8-10 most, 7-9 all-over prints; the embroidered cap 6-9, read
- * 9 December); Canada 6-9 on every colour still open to Canada (slower colours ship to the US
- * only: app/lib/us-only.ts).
+ * sale that can ship to each country, read from Printful's product pages:
+ *   - US 7-10 on every blank on sale (8 December 2026: 8-10 most, 7-9 all-over prints; the embroidered cap
+ *     6-9, read 9 December). The tees and hoodies read again on 28 December take at most 10.
+ *   - Canada 7-10 on every colour and size still open to Canada (28 December 2026; it was 6-9 on 8 December).
+ *     Slower ones ship to the US only: app/lib/us-only.ts.
  */
-export const SLOWEST_BUSINESS_DAYS: Readonly<Record<ShippingCountry, number>> = { US: 10, CA: 9 };
+export const SLOWEST_BUSINESS_DAYS: Readonly<Record<ShippingCountry, number>> = { US: 10, CA: 10 };
 
 /**
  * Printful's slowest express time, in business days with making included, where the shop offers express

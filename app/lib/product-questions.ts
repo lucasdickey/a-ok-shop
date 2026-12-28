@@ -6,7 +6,7 @@ import { productShippingLine } from "@/app/lib/free-shipping";
 import { RETURNS_EMAIL } from "@/app/lib/returns";
 import { SHIPPING_COUNTRIES, regionName, type ShippingCountry } from "@/app/lib/shipping";
 import { GARMENTS, type GarmentKey, type SizeChart } from "@/app/lib/size-charts";
-import { isUsOnly, usOnlyColors, usOnlyPlace } from "@/app/lib/us-only";
+import { canadaSizesNote, isUsOnly, usOnlyColors, usOnlyPlace } from "@/app/lib/us-only";
 
 /*
  * The product page's "Questions": short answers to what decides a purchase, each built from the code
@@ -113,6 +113,8 @@ export type ProductQuestionsInput = {
   priceCents: number;
   /** The colors on sale, as the page lists them. */
   colors: readonly string[];
+  /** The sizes on sale in each color, for the sizes that don't reach Canada in it (app/lib/us-only.ts). */
+  sizesByColor?: Readonly<Record<string, readonly string[]>>;
   /** A tee, hoodie or sweatshirt (sold in sizes). */
   isClothing: boolean;
   /** The garment it is printed on, or null when no record says (size-charts.ts garmentOf). */
@@ -195,6 +197,8 @@ function arriveAnswer(input: ProductQuestionsInput): string {
       `${slow.join(" and ")} ${slow.length > 1 ? "ship" : "ships"} to ${usOnlyPlace(open)}: we can't yet promise delivery to Canada within two weeks in ${slow.length > 1 ? "those colors" : "that color"}.`
     );
   }
+  const sizes = canadaSizesNote([{ handle: input.handle, sizesByColor: input.sizesByColor ?? {} }]);
+  if (sizes) sentences.push(sizes);
   const christmas = christmasOrderByLine([{ handle: input.handle }], input.now, { countries: home });
   if (christmas) sentences.push(christmas);
   return sentences.join(" ");

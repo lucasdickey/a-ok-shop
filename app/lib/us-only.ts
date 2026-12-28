@@ -6,7 +6,7 @@ import { CLOTHING_SIZES } from "@/app/lib/sizes";
  * Product colors we ship to US addresses only.
  *
  * The rule: delivery must take two weeks or less. Printful makes some colors only in its
- * US plants, and those take more than 9 business days to reach Canada, which can pass
+ * US plants, and those take more than 10 business days to reach Canada, which passes
  * 14 calendar days. Products whose blank nobody has identified yet are here too, in every
  * color, until their Canada time is known.
  *
@@ -40,7 +40,7 @@ export const US_ONLY: Readonly<Record<string, { colors: "all" | readonly string[
   // The embroidered cap: 9-11 business days to Canada, one day past two weeks (Ivory and Black read; Granite not).
   "a-ok-cap": { colors: "all", why: "Comfort Colors Coastal Washed Cap: 9-11 business days to Canada" },
 
-  // One slow color; the product's other colors reach Canada in 6-9 business days.
+  // One slow color; the product's other colors reach Canada within two weeks.
   "a-ok-all-angles-tee": { colors: ["Natural"], why: "Bella + Canvas 3001 Natural: 10-12 business days to Canada" },
   // On the 3001 since its Printful link (White and Natural): times as read for the 3001 on 2026-12-08.
   "a-ok-baby-ape-little-operator": { colors: ["Natural"], why: "Bella + Canvas 3001 Natural: 10-12 business days to Canada" },
@@ -96,14 +96,51 @@ export const US_ONLY_SIZES: Readonly<Record<string, { canada: readonly string[];
   XS: { canada: ["Black"], why: "Bella + Canvas 3001 XS: made in Canada only in Black; other colors 9-11 business days" },
 };
 
+/*
+ * For now: sizes of the Bella + Canvas 3001 tee that are too slow to Canada in these colors (as the shop names
+ * them). Printful's published times are longer now: read 28 December 2026 on its 3001 page, these four take
+ * 10-12 business days to Canada, and every other color and size the shop sends there takes 7-10.
+ *
+ * To reopen Canada for one, once a new reading is 10 or less, delete its color here (a size with none left goes
+ * whole). Nothing else decides it; tests/slow-tee-sizes.test.ts shows these four as a buyer meets them, so its
+ * examples change too. The next reading is due on 5 January 2027.
+ */
+export const SLOW_TEE_SIZES: Readonly<Record<string, readonly string[]>> = {
+  L: ["Black", "Blue", "Yellow"], // Printful variants 4018, 4173 (True Royal) and 4183
+  XL: ["Navy"], // Printful variant 4114
+};
+
+/**
+ * The products that sell one of those colors in that size on another blank (the Gildan 18500 hoodie), which
+ * SLOW_TEE_SIZES leaves alone. A product missing here is taken for a 3001 tee, so a new tee is never promised to
+ * Canada by mistake. tests/slow-tee-sizes.test.ts checks both lists against the catalog's Printful variants.
+ */
+export const NOT_THE_3001_TEE: ReadonlySet<string> = new Set([
+  "1984-ape",
+  "a-ok-deepfake-hoodie",
+  "a-ok-drift-hoodie",
+  "a-ok-escape-key-hoodie",
+  "a-ok-for-america",
+  "a-ok-recursive-monk-tee", // a hoodie, whatever its address says
+  "ape-ocalypse-drip-dress-for-the-unknown",
+  "same-vibes-but-more",
+]);
+
 const ONLY_US: readonly ShippingCountry[] = ["US"];
 
-/** True when this size, in this color, ships to US addresses only (US_ONLY_SIZES). No color counts as slow. */
-function sizeIsUsOnly(size: string | null | undefined, color?: string | null): boolean {
-  const rule = size ? US_ONLY_SIZES[size.trim().toUpperCase()] : undefined;
-  if (!rule) return false;
+/**
+ * True when this size, in this color, ships to US addresses only: by US_ONLY_SIZES, whatever the product, or by
+ * SLOW_TEE_SIZES, for a 3001 tee. No color counts as slow.
+ */
+function sizeIsUsOnly(handle: string | null | undefined, size: string | null | undefined, color?: string | null): boolean {
+  if (!size) return false;
+  const key = size.trim().toUpperCase();
   const wanted = color?.trim().toLowerCase();
-  return !wanted || !rule.canada.some((value) => value.toLowerCase() === wanted);
+  const holds = (colors: readonly string[]) => colors.some((value) => value.toLowerCase() === wanted);
+  const rule = US_ONLY_SIZES[key];
+  if (rule && (!wanted || !holds(rule.canada))) return true;
+  const slow = (!handle || !NOT_THE_3001_TEE.has(handle)) && SLOW_TEE_SIZES[key];
+  return Boolean(slow && (!wanted || holds(slow)));
 }
 
 /** True when this product, in this color, ships to US addresses only, whatever the size (US_ONLY). */
@@ -118,11 +155,11 @@ function productIsUsOnly(handle: string | null | undefined, color?: string | nul
 /**
  * True when this product, in this color, ships to US addresses only. Give the size for one real line
  * (a cart line, the size picked on a product page, an order): some sizes ship to the US only in some
- * colors (US_ONLY_SIZES). Without a size, the answer is for the color as a whole, which still reaches
- * Canada in its other sizes.
+ * colors (US_ONLY_SIZES, SLOW_TEE_SIZES). Without a size, the answer is for the color as a whole, which
+ * still reaches Canada in its other sizes.
  */
 export function isUsOnly(handle: string | null | undefined, color?: string | null, size?: string | null): boolean {
-  return productIsUsOnly(handle, color) || sizeIsUsOnly(size, color);
+  return productIsUsOnly(handle, color) || sizeIsUsOnly(handle, size, color);
 }
 
 /** A cart line's product alone: its title ends with its size and color ("A-OK Cap - Ivory", "Tee - XS - Navy"). */
@@ -146,7 +183,7 @@ export function usOnlyLineName(
   // The title's own size and color come off first, so they are said once, not "Ivory in Ivory".
   const bare = bareLineTitle(title, color, size);
   const named = color ? `${bare} in ${color}` : bare;
-  return size && !productIsUsOnly(handle, color) && sizeIsUsOnly(size, color) ? `${named}, size ${size}` : named;
+  return size && !productIsUsOnly(handle, color) && sizeIsUsOnly(handle, size, color) ? `${named}, size ${size}` : named;
 }
 
 /**
@@ -164,32 +201,39 @@ export function usOnlyColors(handle: string | null | undefined, colors: readonly
 
 /**
  * The sizes, of those given, that ship to the US only in a color that otherwise reaches Canada
- * (US_ONLY_SIZES). None for a color that ships to the US only in every size.
+ * (US_ONLY_SIZES, SLOW_TEE_SIZES). None for a color that ships to the US only in every size.
  */
 export function usOnlySizes(handle: string | null | undefined, color: string, sizes: readonly string[]): string[] {
   return isUsOnly(handle, color) ? [] : sizes.filter((size) => isUsOnly(handle, color, size));
 }
 
-/** "Red", "Red and Navy", "Red, Navy and Green". */
-export const inWords = (names: readonly string[]) =>
-  names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+/** "Red", "Red and Navy", "Red, Navy and Green", or with "or" before the last. */
+export const inWords = (names: readonly string[], last: "and" | "or" = "and") =>
+  names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} ${last} ${names[names.length - 1]}`;
 
 /** A product's handle and the sizes it sells in each of its colors (sizesInColor, app/lib/sizes.ts). */
 export type SoldSizes = { handle: string; sizesByColor: Readonly<Record<string, readonly string[]>> };
 
 /**
  * Each size of these products that ships to the US only in some color whose other sizes reach Canada,
- * with the colors in which it does reach Canada, by the rule every checkout applies (isUsOnly):
- * "size XS ships to Canada in Black only", or "size XS ships to the US only" when no color's does.
+ * by the rule every checkout applies (isUsOnly):
+ *   - US_ONLY_SIZES, where most colors are slow, names the colors that do go: "size XS ships to Canada in Black only".
+ *   - SLOW_TEE_SIZES, where most do go, names those that don't: "size L doesn't ship to Canada in Black or Blue".
+ *     Where another garment here goes in the same color and size, it says "tees in size L don't ship to Canada in ...".
+ *   - When no color goes in that size: "size XS ships to the US only".
  */
 export function sizesShortOfCanada(products: readonly SoldSizes[]): string[] {
   return CLOTHING_SIZES.flatMap((size) => {
     const sold = products.flatMap(({ handle, sizesByColor }) =>
       Object.keys(sizesByColor).filter((color) => sizesByColor[color].includes(size)).map((color) => ({ handle, color }))
     );
-    if (!sold.some(({ handle, color }) => usOnlySizes(handle, color, [size]).length > 0)) return [];
+    const slow = sold.filter(({ handle, color }) => usOnlySizes(handle, color, [size]).length > 0).map(({ color }) => color);
+    if (slow.length === 0) return [];
     const toCanada = Array.from(new Set(sold.filter(({ handle, color }) => !isUsOnly(handle, color, size)).map(({ color }) => color)));
-    return [toCanada.length > 0 ? `size ${size} ships to Canada in ${inWords(toCanada)} only` : `size ${size} ships to ${usOnlyPlace()}`];
+    if (toCanada.length === 0) return [`size ${size} ships to ${usOnlyPlace()}`];
+    if (US_ONLY_SIZES[size]) return [`size ${size} ships to Canada in ${inWords(toCanada)} only`];
+    const not = `ship to Canada in ${inWords(Array.from(new Set(slow)).sort(), "or")}`;
+    return [slow.some((color) => toCanada.includes(color)) ? `tees in size ${size} don't ${not}` : `size ${size} doesn't ${not}`];
   });
 }
 

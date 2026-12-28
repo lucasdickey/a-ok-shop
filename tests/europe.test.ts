@@ -18,7 +18,7 @@ import {
   shipsToEurope,
   type EuropeCountry,
 } from "@/app/lib/europe";
-import { US_ONLY } from "@/app/lib/us-only";
+import { isUsOnly, US_ONLY } from "@/app/lib/us-only";
 import { createStoreCheckoutSession, quoteStoreCheckout, type CartItemInput } from "@/app/lib/store-checkout";
 import { checkoutDeliveryNote, deliveryTime, longestBusinessDays, thankYouDeliverySteps } from "@/app/lib/delivery-time";
 import { loadOrderSummary } from "@/app/lib/order-summary";
@@ -772,8 +772,10 @@ test("with Norway on, the agent guides say which pieces go there, at what charge
       const norway = offer.shippingDetails.filter((detail) => countryOf(detail) === "NO");
       assert.equal(norway.length, 1);
       assert.equal(norway[0].shippingRate.value, "15.99");
-      // Red XS ships to the US, not Canada (US_ONLY_SIZES, app/lib/us-only.ts); every other one goes to both.
-      const home = offer.url.endsWith("color=Red&size=XS") ? ["US"] : ["US", "CA"];
+      // Some sizes ship to the US, not Canada (Red XS: US_ONLY_SIZES, app/lib/us-only.ts); every other one goes to both.
+      const chosen = new URL(offer.url).searchParams;
+      const home = isUsOnly("a-ok-sovereign-tee", chosen.get("color"), chosen.get("size")) ? ["US"] : ["US", "CA"];
+      if (offer.url.endsWith("color=Red&size=XS")) assert.deepEqual(home, ["US"]);
       assert.deepEqual(offer.hasMerchantReturnPolicy.applicableCountry, [...home, "NO"]);
     }
     const slow = productJsonLdOffers(buildProductJsonLd(getProductByHandle("a-ok-blueprint-sweatshirt")!));
