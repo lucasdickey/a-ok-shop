@@ -296,10 +296,13 @@ const shortened = (text: string) => {
   return letters.length > REASON_LENGTH ? `${letters.slice(0, REASON_LENGTH - 1).join("")}…` : text;
 };
 
-/** Without the buyer's details, as it is kept for 90 days. A note that can't be masked or kept only makes the later emails say less. */
-async function noteTry(order: PaidOrder, why: string): Promise<void> {
+/**
+ * Without the buyer's details, as it is kept for 90 days. A note that can't be masked or kept only makes the later emails say less.
+ * `ours`: the start of it that is the shop's own words (maskBuyer).
+ */
+async function noteTry(order: PaidOrder, why: string, ours?: string): Promise<void> {
   try {
-    await keepNote(triedKey(order), shortened(maskBuyer(why, order)));
+    await keepNote(triedKey(order), shortened(maskBuyer(why, order, ours)));
   } catch (error) {
     console.error("Printful draft:", errorForLog(error));
   }
@@ -414,8 +417,8 @@ async function lookAndConfirm(
   mayConfirm: boolean
 ): Promise<{ status: string; check?: DraftCheck }> {
   const later = (why: string) => ({ status: "draft", check: { kind: "later" as const, why } });
-  const tryFailed = async (why: string) => {
-    await noteTry(order, why);
+  const tryFailed = async (why: string, ours?: string) => {
+    await noteTry(order, why, ours);
     return { status: "draft", check: { kind: "owner" as const, reasons: [why] } };
   };
   const hasTime = (neededMs: number) => deadline - Date.now() >= neededMs;
@@ -460,18 +463,20 @@ async function lookAndConfirm(
       if (!(error instanceof PrintfulError)) throw error;
       // No clear answer can hide a yes, so the order itself is asked. It isn't asked to confirm again now.
       const now = await read().catch(() => null);
-      const reason = safeReason(error, order, settings);
       const isRefused = now !== null && !error.retry;
-      const refusal = isRefused
-        ? `Printful refused to confirm it: ${reason}`
-        : `Printful gave no clear answer when the shop confirmed it${now ? "" : ", so it may be confirmed after all"}: ${reason}`;
+      const what = isRefused
+        ? "Printful refused to confirm it"
+        : `Printful gave no clear answer when the shop confirmed it${now ? "" : ", so it may be confirmed after all"}`;
+      const refusal = `${what}: ${safeReason(error, order, settings)}`;
+      // As printfulRequest starts its error text, up to Printful's error number. What follows is Printful's.
+      const ours = `${what}: Printful POST ${path}/confirm: ${error.status} `;
       if (now?.status === "failed") {
-        await noteTry(order, refusal);
+        await noteTry(order, refusal, ours);
         const { status, check } = confirmed(now.status);
         return { status, check: { ...check, refusal } };
       }
       if (now && now.status !== "draft") return confirmed(now.status);
-      return isRefused ? tryFailed(refusal) : later(refusal);
+      return isRefused ? tryFailed(refusal, ours) : later(refusal);
     }
     if (status !== "draft") return confirmed(status);
     return tryFailed("Printful still shows it as a draft after the shop confirmed it");

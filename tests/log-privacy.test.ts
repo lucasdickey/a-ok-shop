@@ -45,6 +45,32 @@ describe("a buyer's details in a text from outside", () => {
     assert.equal(maskBuyer("the size of the file", { shippingAddress: { line1: "12 Avenue of the Americas" } }), "the size of the file");
   });
 
+  it("hide no error number that the shop itself wrote, and are hidden all the same after it", () => {
+    const ours = "Printful POST /orders/7/confirm: 400 ";
+    const lives = (line1: string, more: { line2?: string; postal_code?: string } = {}) => ({ shippingName: "Al Ng", customerPhone: "400-555-0199", shippingAddress: { line1, city: "Ajax", ...more } });
+    const cases: Array<[buyer: ReturnType<typeof lives>, said: string, kept: string]> = [
+      // The error number is also the house's, the flat's or the postcode.
+      [lives("400 Main St"), "Order can't be confirmed", "Order can't be confirmed"],
+      [lives("12 Oak St", { line2: "Apt 400" }), "Order can't be confirmed", "Order can't be confirmed"],
+      [lives("12 Oak St", { postal_code: "400" }), "Order can't be confirmed", "Order can't be confirmed"],
+      [lives("400 Main St"), "", ""],
+      // Printful's own words may be the buyer's: hidden wherever they are.
+      [lives("400 Main St"), "house 400 unknown, error 400", "house [address] unknown, error [address]"],
+      [lives("400 Main St"), "400 Main St is unknown", "[address] is unknown"],
+      // Only together with our number are these a detail.
+      [lives("400 Main St"), "main st is unknown", "[address] is unknown"],
+      [lives("400 A St"), "a st is unknown", "[address] is unknown"],
+      [lives("12 Oak St"), "555 0199 is no phone", "[phone] is no phone"],
+    ];
+    for (const [who, said, kept] of cases) {
+      assert.equal(maskBuyer((ours + said).trim(), who, ours), (ours + kept).trim(), `${who.shippingAddress.line1}: ${said}`);
+    }
+    // Not our words, or not at the start: all is hidden.
+    for (const text of ["Printful POST /orders/7/confirm: 4000 Main", `It said: ${ours}`, "400 Main St"]) {
+      assert.equal(maskBuyer(text, lives("400 Main St"), ours), maskBuyer(text, lives("400 Main St")), text);
+    }
+  });
+
   it("and nothing else is: the reason stays readable", () => {
     const reason = "Printful POST /orders/123456789/confirm: 400 No payment method on file for US orders";
     assert.equal(mask(reason), reason);
