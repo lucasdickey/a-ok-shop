@@ -18,7 +18,8 @@ import { SITE_URL } from "@/app/lib/site";
  * (scripts/chaos-monkeys/BRAND.md) with no doubt: no other company's mark, and no shoe that reads as one
  * company's. So Sovereign and Embodied (a toe cap and sole band like Converse's), Serverless (a well-known
  * basketball shoe's colour blocking, with a black panel where its logo goes), Neural Net (a curved white band
- * on each shoe's side, close to a skate shoe's side stripe), and the designs whose print file the shop sells
+ * on each shoe's side, close to a skate shoe's side stripe), Long Context (a jagged red pointed patch on each
+ * sneaker's side, close to a streetwear brand's side star), and the designs whose print file the shop sells
  * still has a stripe or swoosh on a shoe, stay out (tests/wallpapers.test.ts names them).
  * A design whose product goes off sale leaves the page.
  *
@@ -46,7 +47,7 @@ export const WALLPAPERS_DESCRIPTION =
  * wallpaper added, removed, or made from another file or on another colour changes the fingerprint, and
  * tests/wallpapers.test.ts then fails with the new one. Set it here with the day the change goes live.
  */
-export const WALLPAPERS_CHANGED = { day: "2026-12-17", fingerprint: "6d6ef66d4459" };
+export const WALLPAPERS_CHANGED = { day: "2026-12-18", fingerprint: "d2ffb841e9a0" };
 
 /** Where the files are served from (public/images/wallpapers/). */
 export const WALLPAPER_DIR = "/images/wallpapers";
@@ -81,8 +82,9 @@ export type WallpaperDesign = {
  * Products whose print file draws another company's shoe or staging, from the brand checks of December 2026:
  * a toe cap and sole band like Converse's (Embodied, Sovereign), a well-known basketball shoe's colour blocking
  * with a black panel where its logo goes (Serverless), a curved white band on each shoe's side close to a skate
- * shoe's side stripe (Neural Net), stripes or a swoosh the shop's print file still has (Singularity, Similarity
- * Search, FLOPS, Temperature 0.0, All Angles, Transformer, Drip), and Apple's 1984 ad (2034 Prophecy). They stay
+ * shoe's side stripe (Neural Net), a jagged red pointed patch on each sneaker's side close to a streetwear brand's
+ * side star (Long Context), stripes or a swoosh the shop's print file still has (Singularity, Similarity Search,
+ * FLOPS, Temperature 0.0, All Angles, Transformer, Drip), and Apple's 1984 ad (2034 Prophecy). They stay
  * off this page and the press page's featured shirts (app/lib/press.ts). Remove one only once the shop prints a
  * file with plain shoes, its photos show them, and the whole picture is judged again against BRAND.md.
  */
@@ -91,6 +93,7 @@ export const OTHER_COMPANY_MARK_HANDLES: readonly string[] = [
   "a-ok-sovereign-tee",
   "a-ok-serverless-tee",
   "a-ok-neural-net-tee",
+  "a-ok-long-context-tee",
   "a-ok-singularity-tee",
   "a-ok-similarity-search-tee",
   "a-ok-flops-tee",
@@ -144,13 +147,6 @@ export const WALLPAPER_DESIGNS: readonly WallpaperDesign[] = [
     source: "merch/2026-10-27-apparel2-3/a-ok-inpainting-tee-print.png",
     background: "ink",
     alt: "The A-OK ape with a paintbrush, painting in a torn patch of his own hoodie, on black.",
-  },
-  {
-    id: "long-context",
-    handle: "a-ok-long-context-tee",
-    source: "merch/2026-10-14-face2-1/a-ok-long-context-tee-print-light-ink.png",
-    background: "ink",
-    alt: "The A-OK ape holding up a long red scroll that piles at his feet, on black.",
   },
 ];
 
