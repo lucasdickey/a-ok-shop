@@ -102,20 +102,10 @@ const nextConfig = {
     ];
   },
   async headers() {
-    // The thank-you pages, whose address holds the order reference (?session_id=): the next page, on
-    // this site or another, gets only "https://a-ok.ai/" as its referrer, so the reference goes no
-    // further. PostHog also waits on any page whose referrer holds one (postHogConfig in
-    // app/lib/analytics.ts), which this keeps from happening on the shop's own pages. The gift card
-    // page sends no referrer at all (app/gift/[ref]/share.ts).
-    // The mailing list's unsubscribe page, whose address holds a subscriber's private token (?t=), the same.
-    // The gift card's thank-you page too. All three thank-you pages also set no referrer at all themselves, in
-    // their metadata, which is what a browser goes by there.
-    const orderRefPages = ['/checkout/success', '/checkout/gift-card', '/monthly-deals/success', '/newsletter/unsubscribe'].map((source) => ({
-      source,
-      headers: [{ key: 'Referrer-Policy', value: 'strict-origin' }],
-    }));
     return [
-      ...orderRefPages,
+      // One referrer rule for the whole site: the next page, here or elsewhere, gets only "https://a-ok.ai/".
+      // The gift pages and the thank-you pages also ask for no referrer at all, in their metadata.
+      { source: '/:path*', headers: [{ key: 'Referrer-Policy', value: 'strict-origin' }] },
       // Storefront design drafts (shown in /concepts, itself unlisted): not shop pages, so search
       // engines don't list them. robots.txt still lets them in, so they can read this header.
       { source: '/design-concepts/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },

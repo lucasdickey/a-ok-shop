@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { beforeSendToVercel, scrubPrivateUrls } from "../app/lib/analytics";
+import { beforeSendToVercel, postHogConfig, scrubPrivateUrls } from "../app/lib/analytics";
 
 test("unsubscribe tokens never reach PostHog, wherever an address is recorded", () => {
   const link = "https://a-ok.ai/newsletter/unsubscribe?t=SECRET-TOKEN";
@@ -15,6 +15,29 @@ test("unsubscribe tokens never reach PostHog, wherever an address is recorded", 
   assert.equal(JSON.stringify(event).includes("SECRET-TOKEN"), false);
   assert.equal(event.properties.$current_url, "https://a-ok.ai/newsletter/unsubscribe");
   assert.equal(event.properties.other, 3);
+});
+
+test("an event's inner values are cleaned like its own", () => {
+  const link = "https://a-ok.ai/newsletter/unsubscribe?t=SECRET-TOKEN";
+  const original = {
+    uuid: "3",
+    event: "$exception",
+    properties: { $exception_list: [{ type: "Error", stacktrace: { frames: [{ filename: link, lineno: 4 }] } }], $heatmap_data: { [link]: [{ x: 1 }] } },
+  };
+  const event = scrubPrivateUrls(original);
+  assert.deepEqual(event?.properties, {
+    $exception_list: [{ type: "Error", stacktrace: { frames: [{ filename: "https://a-ok.ai/newsletter/unsubscribe", lineno: 4 }] } }],
+    $heatmap_data: { "https://a-ok.ai/newsletter/unsubscribe": [{ x: 1 }] },
+  });
+});
+
+test("PostHog's recordings, support chat and console copy stay off, whatever the project switches on", () => {
+  const config = postHogConfig("https://a-ok.ai/", "");
+  assert.equal(config?.disable_session_recording, true);
+  assert.equal(config?.disable_conversations, true);
+  const keep = config?.logs?.beforeSend;
+  assert.ok(typeof keep === "function");
+  assert.equal(keep({ body: "a console line" }), null);
 });
 
 test("other pages keep their query string", () => {

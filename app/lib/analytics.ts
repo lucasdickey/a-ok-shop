@@ -74,25 +74,34 @@ type AnalyticsEvents = {
  * heatmap data keyed by address), so every string is cleaned rather than a list of known fields.
  */
 export function scrubOrderRefs<T>(value: T): T {
-  if (typeof value === 'string') return hideOrderRefs(value) as T;
-  if (Array.isArray(value)) return value.map((item) => scrubOrderRefs(item)) as T;
+  return cleanTexts(value, hideOrderRefs);
+}
+
+/** A copy of `value` with `clean` applied to every string in it, object keys included. */
+function cleanTexts<T>(value: T, clean: (text: string) => string): T {
+  if (typeof value === 'string') return clean(value) as T;
+  if (Array.isArray(value)) return value.map((item) => cleanTexts(item, clean)) as T;
   if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
-    const clean: Record<string, unknown> = {};
-    for (const [key, item] of Object.entries(value)) clean[hideOrderRefs(key)] = scrubOrderRefs(item);
-    return clean as T;
+    const copy: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) copy[clean(key)] = cleanTexts(item, clean);
+    return copy as T;
   }
   return value;
 }
 
-/** PostHog's last step before an event leaves the browser: the event, with no order reference in it. */
-export function beforeSendToPostHog(event: CaptureResult | null): CaptureResult | null {
+function cleanEvent(event: CaptureResult | null, clean: (text: string) => string): CaptureResult | null {
   if (!event) return event;
   return {
     ...event,
-    properties: scrubOrderRefs(event.properties),
-    ...(event.$set ? { $set: scrubOrderRefs(event.$set) } : {}),
-    ...(event.$set_once ? { $set_once: scrubOrderRefs(event.$set_once) } : {}),
+    properties: cleanTexts(event.properties, clean),
+    ...(event.$set ? { $set: cleanTexts(event.$set, clean) } : {}),
+    ...(event.$set_once ? { $set_once: cleanTexts(event.$set_once, clean) } : {}),
   };
+}
+
+/** PostHog's last step before an event leaves the browser: the event, with no order reference in it. */
+export function beforeSendToPostHog(event: CaptureResult | null): CaptureResult | null {
+  return cleanEvent(event, hideOrderRefs);
 }
 
 /**
@@ -223,6 +232,10 @@ export function postHogConfig(href: string, referrer: string): Partial<PostHogCo
     // The PostHog project is shared with other sites; never record sessions here even if replay is
     // switched on there, since the game's win screen shows a live discount code.
     disable_session_recording: true,
+    // Nor PostHog's support chat or its copy of the browser's console: the shop uses neither, and like
+    // recordings they can be switched on in the project for its other sites.
+    disable_conversations: true,
+    logs: { beforeSend: () => null },
     // Order references and the unsubscribe token are masked in the first-visit record (see above). This also masks ad click ids
     // (gclid, fbclid, twclid, rdt_cid and the like, and Google's srsltid) to "<masked>"; utm_ and src tags are kept.
     mask_personal_data_properties: true,
@@ -230,23 +243,35 @@ export function postHogConfig(href: string, referrer: string): Partial<PostHogCo
     // No mailing-list token (scrubPrivateUrls below) and no order reference (see scrubOrderRefs above) leaves the browser in an event.
     before_send: [scrubPrivateUrls, beforeSendToPostHog],
     // Runs once PostHog has read what it saved on an earlier visit, before its first request.
-    loaded: cleanFirstVisitRecord,
+    loaded: keepSavedPagesClean,
   };
 }
 
-/** Where PostHog keeps a visitor's first-visit record, in its cookie and in local storage. */
-const FIRST_VISIT_RECORD = '$initial_person_info';
+/** Where PostHog keeps the page a visitor first came to, and the page their present session began on. */
+const SAVED_PAGES = ['$initial_person_info', '$client_session_props'];
+
+type SavedPagesClient = Pick<PostHog, 'get_property' | 'register' | 'persistence'>;
 
 /**
- * Gives a returning visitor's first-visit record the same cleaning as every event (scrubOrderRefs above).
- * The visitor's id and the rest of what PostHog saved stay, so they still count as the same visitor.
+ * Gives the pages PostHog has saved the same cleaning as every event (scrubOrderRefs above). The visitor's
+ * id and the rest of what PostHog saved stay, so they still count as the same visitor.
  */
-export function cleanFirstVisitRecord(posthog: Pick<PostHog, 'get_property' | 'register' | 'persistence'>) {
-  const saved: unknown = posthog.get_property(FIRST_VISIT_RECORD);
-  if (!saved || !hasOrderRef(JSON.stringify(saved))) return;
-  posthog.register({ [FIRST_VISIT_RECORD]: scrubOrderRefs(saved) });
+export function cleanSavedPages(posthog: SavedPagesClient) {
+  const cleaned: Record<string, unknown> = {};
+  for (const name of SAVED_PAGES) {
+    const saved: unknown = posthog.get_property(name);
+    if (saved && hasOrderRef(JSON.stringify(saved))) cleaned[name] = scrubOrderRefs(saved);
+  }
+  if (Object.keys(cleaned).length === 0) return;
+  posthog.register(cleaned);
   // PostHog saves a moment later by itself; its first request goes out sooner.
   posthog.persistence?.flush();
+}
+
+/** Cleans them as PostHog starts, and again each time it begins a new session, when it saves a page anew. */
+function keepSavedPagesClean(posthog: SavedPagesClient & Pick<PostHog, 'onSessionId'>) {
+  cleanSavedPages(posthog);
+  posthog.onSessionId(() => cleanSavedPages(posthog));
 }
 
 let client: PostHog | null = null;
@@ -273,16 +298,11 @@ export function initAnalytics(key: string) {
 // Pages whose address carries a private token (a mailing-list unsubscribe link). PostHog
 // gets the page but never its query string, wherever an address is recorded.
 const PRIVATE_PATHS = ['/newsletter/'];
-const stripQuery = (value: unknown) =>
-  typeof value === 'string' && PRIVATE_PATHS.some((path) => value.includes(path)) ? value.split(/[?#]/)[0] : value;
+const stripQuery = (text: string) =>
+  PRIVATE_PATHS.some((path) => text.includes(path)) ? text.split(/[?#]/)[0] : text;
 
 export function scrubPrivateUrls(event: CaptureResult | null): CaptureResult | null {
-  if (!event) return event;
-  for (const bag of [event.properties, event.$set, event.$set_once]) {
-    if (!bag) continue;
-    for (const key of Object.keys(bag)) bag[key] = stripQuery(bag[key]);
-  }
-  return event;
+  return cleanEvent(event, stripQuery);
 }
 
 // Events fired before PostHog has loaded, or without a key, are dropped.
