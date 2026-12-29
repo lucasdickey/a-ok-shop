@@ -10697,8 +10697,8 @@
           "id": "gid://a-ok/Product/8940000000010",
           "handle": "a-ok-scaled-up-tee",
           "title": "A-OK Scaled Up Tee",
-          "description": "A three-frame pixel-art power-up: the ape triples in size and the cap stays exactly the same. SCALED UP, printed about 7.6 inches wide on the chest of a Bella + Canvas 3001 Unisex Staple T-Shirt.",
-          "descriptionHtml": "<p><strong>More parameters. Same hat.</strong></p><p>We scaled the ape.</p><p>Three frames. The ape gets bigger in each one. The cap does not.</p><p>The <strong>Scaled Up Tee</strong> shows the full power-up in hard-edged pixel art: the same ape at three sizes, ending at three times where it started, still in the same small cap. A lot more of everything. Not much different about any of it.</p><p>For anyone who has watched something get much bigger and waited for it to turn into something else.</p><p><strong>Bigger model. Same ape. A-OK.</strong></p><ul><li>Three-frame pixel-art power-up with SCALED UP lettering, about 7.6 inches wide, centered on the chest.</li><li>Hard pixel edges in A-OK brand inks.</li><li>Printed on a Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Catalog colorways: Red, Blue, Green, Black and Navy.</li></ul>",
+          "description": "A three-frame pixel-art power-up: the ape gets bigger each time, and the tiny cap on its head can't keep up. SCALED UP, printed about 7.6 inches wide on the chest of a Bella + Canvas 3001 Unisex Staple T-Shirt.",
+          "descriptionHtml": "<p><strong>More parameters. Same hat.</strong></p><p>We scaled the ape.</p><p>Three frames. The ape gets bigger in each one. The cap can't keep up.</p><p>The <strong>Scaled Up Tee</strong> shows the full power-up in hard-edged pixel art: the same ape at three sizes, ending at more than twice where it started, still in the same small cap. A lot more of everything. Not much different about any of it.</p><p>For anyone who has watched something get much bigger and waited for it to turn into something else.</p><p><strong>Bigger model. Same ape. A-OK.</strong></p><ul><li>Three-frame pixel-art power-up with SCALED UP lettering, about 7.6 inches wide, centered on the chest.</li><li>Hard pixel edges in A-OK brand inks.</li><li>Printed on a Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Catalog colorways: Red, Blue, Green, Black and Navy.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -10713,7 +10713,7 @@
           ],
           "seo": {
             "title": "A-OK Scaled Up Tee | Pixel Ape Power-Up T-Shirt",
-            "description": "The ape triples in size. The cap stays the same. A pixel-art scaling joke on a Bella + Canvas 3001 tee in Red, Blue, Green, Black and Navy."
+            "description": "The ape keeps growing. The cap can't keep up. A pixel-art scaling joke on a Bella + Canvas 3001 tee in Red, Blue, Green, Black and Navy."
           },
           "swatches": {
             "Red": "#d0071e",
@@ -33885,6 +33885,16 @@
             "edges": [
               {
                 "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002162",
+                  "url": "/images/products/a-ok-long-running-tee-navy-alone.webp",
+                  "altText": "Navy A-OK Long-Running Tee, on its own",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Navy"
+                }
+              },
+              {
+                "node": {
                   "id": "gid://a-ok/ProductImage/89500000002158",
                   "url": "/images/products/a-ok-long-running-tee-red-alone.webp",
                   "altText": "Red A-OK Long-Running Tee, on its own",
@@ -33921,16 +33931,6 @@
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
-                }
-              },
-              {
-                "node": {
-                  "id": "gid://a-ok/ProductImage/89500000002162",
-                  "url": "/images/products/a-ok-long-running-tee-navy-alone.webp",
-                  "altText": "Navy A-OK Long-Running Tee, on its own",
-                  "width": 1122,
-                  "height": 1402,
-                  "color": "Navy"
                 }
               },
               {

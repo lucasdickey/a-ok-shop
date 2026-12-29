@@ -108,6 +108,8 @@ test("the tee whose line says its bar is full is not shown in red, where the red
   const tee = agentShirtsSections().flatMap((section) => section.items).find((item) => item.product.handle === "a-ok-long-running-tee")!;
   assert.match(tee.joke, /bar still full/);
   assert.notEqual(quickAddOptions(toCardProduct(tee.product))!.startColor, "Red");
+  // The gift guide, the tee's own page and its share card start on the catalog's first photo.
+  assert.notEqual(quickAddOptions(toCardProduct(onSale.get("a-ok-long-running-tee")!))!.startColor, "Red");
 });
 
 test("the page's colors stay on this page: the gift guide shows the same tee in the catalog's first color", () => {
