@@ -369,7 +369,8 @@ test("the 'now with Printful' retry email says about the download and the key wh
     sessionId: ORDER,
     paymentIntentId: "pi_retry",
     source: "a-ok-shop-catalog",
-    createdAt: NOW,
+    // Paid a day before the email, so an email that counts from the order's date instead of today's fails here.
+    createdAt: new Date(NOW.getTime() - 24 * 60 * 60 * 1000),
     customerName: "Ada Buyer",
     customerEmail: "ada@example.com",
     customerPhone: "",

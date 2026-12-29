@@ -6,7 +6,8 @@ import { SITE_URL } from "@/app/lib/site";
 import { cleanGiftMessage, giftMessageStretches } from "@/app/lib/gift-message";
 import { hideStretches, stretchesOf, type HiddenStretch } from "@/app/lib/log-safe";
 import { EXPRESS_COUNTRY } from "@/app/lib/shipping";
-import { teePrint } from "@/app/lib/tee-print";
+import { hasKnownSize, sizedPrint, type SizedPrint } from "@/app/lib/tee-print";
+import type { DraftCheck } from "@/app/lib/draft-check";
 
 /*
  * Sends a paid order to Printful, so nobody has to place it by hand.
@@ -19,7 +20,7 @@ import { teePrint } from "@/app/lib/tee-print";
  * All-over prints are sent as a Printful product template instead, and art that lives only in the
  * owner's Printful file library as that file's id (`libraryFile`).
  * For a tee's front, the file sent is a 12 x 16 inch copy of the catalog's, with the size that fills
- * Printful's print area (app/lib/tee-print.ts).
+ * Printful's print area (app/lib/tee-print.ts, which has the sizes of the other prints too).
  * A design printed on the back as well (`backFiles`) sends that colour's back file as the "back"
  * placement beside the front one.
  * Embroidered caps send their file as the "embroidery_front" placement, with the design's thread
@@ -44,9 +45,11 @@ import { teePrint } from "@/app/lib/tee-print";
  *   the owner's to decide; and while Stripe can't be read, the order waits like after a Printful
  *   failure. The payment is read once more after the order is made, so the owner hears of a refund that
  *   came in between.
- * - Drafts until PRINTFUL_AUTO_CONFIRM is "true"; off without PRINTFUL_API_TOKEN or without
- *   REDIS_URL (the webhook needs Redis to remember what it has told the owner); Stripe test-mode
- *   orders are skipped unless PRINTFUL_SEND_TEST_ORDERS is "true", and then only ever drafts.
+ * - Always made as a draft. With PRINTFUL_AUTO_CONFIRM "true", the shop then looks at the draft itself and
+ *   confirms it only if it is right (app/lib/draft-check.ts); otherwise the owner confirms it. Off without
+ *   PRINTFUL_API_TOKEN or without REDIS_URL (the webhook needs Redis to remember what it has told the
+ *   owner); Stripe test-mode orders are skipped unless PRINTFUL_SEND_TEST_ORDERS is "true", and then only
+ *   ever drafts.
  */
 
 const PRINTFUL_API = "https://api.printful.com";
@@ -101,7 +104,7 @@ export type PrintfulSettings = {
    * Printful for the token's stores when a call needs one, and uses the one store (printfulFetch).
    */
   storeId?: string;
-  /** "true": orders are confirmed (and charged) at once. Otherwise they wait as drafts. */
+  /** "true": the shop checks each draft and confirms it, which charges for it (draft-check.ts). Otherwise the owner does. */
   autoConfirm: boolean;
   /** "true": Stripe test-mode orders are sent too, always as drafts. */
   sendTestOrders: boolean;
@@ -284,7 +287,7 @@ export type PrintfulItemFile =
   | {
       type: string;
       url: string;
-      /** Absent: Printful fits the file to its area. Given for a tee, whose file fills the area exactly. */
+      /** Absent: Printful fits the file to its area. Given for a file that fills the area exactly (app/lib/tee-print.ts). */
       position?: PrintfulLibraryFile["position"] & { limit_to_print_area: true };
     }
   | { type: string; id: number; position: PrintfulLibraryFile["position"] & { limit_to_print_area: true } };
@@ -316,8 +319,11 @@ export type PrintfulOrderRequest = {
 };
 
 export type PrintfulPlan =
-  /** `express`: ship by Printful's Express rate, looked up when the order is sent. */
-  | { kind: "order"; request: PrintfulOrderRequest; express: boolean }
+  /**
+   * `express`: ship by Printful's Express rate, looked up when the order is sent. `unsized`: the items with a
+   * print whose size the shop doesn't know (hasKnownSize), which it may send but never confirms.
+   */
+  | { kind: "order"; request: PrintfulOrderRequest; express: boolean; unsized: string[] }
   | { kind: "nothing-to-ship" }
   | { kind: "by-hand"; reasons: string[] };
 
@@ -328,11 +334,11 @@ function option(options: Array<{ name: string; value: string }> | undefined, nam
   return options?.find((o) => o.name.toLowerCase() === name)?.value;
 }
 
+/** An item to send, `unsized` when it has a print whose size the shop doesn't know, or why it can't be sent. */
+type MappedItem = { item: PrintfulItem; unsized?: boolean } | { reason: string };
+
 /** One order line as a Printful item, null for a line with nothing to ship, or the reason it can't be sent. */
-function mapLine(
-  line: FulfilmentOrder["items"][number],
-  settings: PrintfulSettings
-): { item: PrintfulItem } | null | { reason: string } {
+function mapLine(line: FulfilmentOrder["items"][number], settings: PrintfulSettings): MappedItem | null {
   const label = line.name || "An item";
   if (isMonthlyDealVariant(line.variantId)) return mapMonthlyDealLine(line, label, settings);
   const found = findCatalogVariant(line.variantId);
@@ -365,7 +371,7 @@ function mapLine(
 
   const design = product.printful;
   if (!design) return { reason: `${label}: no print file on record for ${product.handle}` };
-  return printfulItem(line, label, Number(printfulVariant), design, variantColor ?? line.color, settings);
+  return printfulItem(line, label, Number(printfulVariant), design, variantColor ?? line.color, product.productType === "Hoodies", settings);
 }
 
 /**
@@ -376,7 +382,7 @@ function mapMonthlyDealLine(
   line: FulfilmentOrder["items"][number],
   label: string,
   settings: PrintfulSettings
-): { item: PrintfulItem } | { reason: string } {
+): MappedItem {
   const { size, color } = line;
   if (!size || !color || line.variantId !== monthlyDealVariantId(size, color)) {
     return { reason: `${label}: the monthly deal line's size and colour don't match what was bought` };
@@ -386,8 +392,12 @@ function mapMonthlyDealLine(
   if (!variantId || !Number.isSafeInteger(variantId)) {
     return { reason: `${label}: the monthly deal has no Printful variant on record for ${color} ${size}` };
   }
-  return printfulItem(line, label, variantId, MONTHLY_DEAL_PRINTFUL.design, color, settings);
+  return printfulItem(line, label, variantId, MONTHLY_DEAL_PRINTFUL.design, color, true, settings);
 }
+
+/** A file's size and place as Printful takes them, for one that has them on record. */
+const positionOf = (print: SizedPrint | null) =>
+  print?.position ? { position: { ...print.position, limit_to_print_area: true as const } } : {};
 
 /** The Printful item for one line once its Printful variant and design are known, or why it can't be sent. */
 function printfulItem(
@@ -396,8 +406,9 @@ function printfulItem(
   printfulVariant: number,
   design: PrintfulDesign,
   color: string,
+  isHoodie: boolean,
   settings: PrintfulSettings
-): { item: PrintfulItem } | { reason: string } {
+): MappedItem {
   const item: PrintfulItem = {
     variant_id: printfulVariant,
     quantity: line.quantity,
@@ -441,12 +452,11 @@ function printfulItem(
   const path = design.files[color];
   if (!path) return { reason: `${label}: no print file on record for ${color}` };
   if (!isPrintFilePath(path)) return { reason: `${label}: the print file path ${path} isn't in the archive's merch folder` };
-  const tee = design.placement === "front" ? teePrint(path) : null;
-  const url = printFileUrl(tee?.path ?? path, settings);
+  const print = sizedPrint(design.placement, path);
+  let unsized = !hasKnownSize(design.placement, path, isHoodie);
+  const url = printFileUrl(print?.path ?? path, settings);
   if (!url) return { reason: "Print files can't be reached: set PRINT_FILES_GITHUB_TOKEN (or PRINTFUL_FILE_BASE_URL)" };
-  const files: PrintfulItemFile[] = [
-    { type: design.placement, url, ...(tee ? { position: { ...tee.position, limit_to_print_area: true as const } } : {}) },
-  ];
+  const files: PrintfulItemFile[] = [{ type: design.placement, url, ...positionOf(print) }];
 
   // A design printed on the back too: that colour's back file, or the whole line goes by hand.
   if (design.backFiles) {
@@ -455,9 +465,10 @@ function printfulItem(
     if (!isPrintFilePath(backPath)) return { reason: `${label}: the back print file path ${backPath} isn't in the archive's merch folder` };
     const backUrl = printFileUrl(backPath, settings);
     if (!backUrl) return { reason: "Print files can't be reached: set PRINT_FILES_GITHUB_TOKEN (or PRINTFUL_FILE_BASE_URL)" };
-    files.push({ type: "back", url: backUrl });
+    files.push({ type: "back", url: backUrl, ...positionOf(sizedPrint("back", backPath)) });
+    unsized ||= !hasKnownSize("back", backPath, isHoodie);
   }
-  return { item: { ...item, files, ...(options ? { options } : {}) } };
+  return { item: { ...item, files, ...(options ? { options } : {}) }, unsized };
 }
 
 /**
@@ -467,11 +478,16 @@ function printfulItem(
 export function planPrintfulOrder(order: FulfilmentOrder, settings: PrintfulSettings): PrintfulPlan {
   const reasons: string[] = [];
   const items: PrintfulItem[] = [];
+  const unsized: string[] = [];
   for (const line of order.items) {
     const mapped = mapLine(line, settings);
     if (mapped === null) continue;
-    if ("reason" in mapped) reasons.push(mapped.reason);
-    else items.push(mapped.item);
+    if ("reason" in mapped) {
+      reasons.push(mapped.reason);
+      continue;
+    }
+    items.push(mapped.item);
+    if (mapped.unsized) unsized.push(line.name || "an item");
   }
   if (!reasons.length && !items.length) return { kind: "nothing-to-ship" };
 
@@ -498,6 +514,7 @@ export function planPrintfulOrder(order: FulfilmentOrder, settings: PrintfulSett
   return {
     kind: "order",
     express: Boolean(order.express),
+    unsized,
     request: {
       external_id: printfulExternalId(order),
       shipping: "STANDARD",
@@ -506,7 +523,8 @@ export function planPrintfulOrder(order: FulfilmentOrder, settings: PrintfulSett
         address1: address!.line1!,
         ...(address!.line2 ? { address2: address!.line2 } : {}),
         city: address!.city!,
-        ...(address!.state ? { state_code: address!.state } : {}),
+        // An agent may write the code in small letters (app/api/mpp/purchase/route.ts).
+        ...(address!.state ? { state_code: NEEDS_STATE.has(country) ? address!.state.toUpperCase() : address!.state } : {}),
         country_code: country,
         zip: address!.postal_code!,
         ...(order.customerPhone ? { phone: order.customerPhone } : {}),
@@ -578,7 +596,8 @@ export function maskPrintfulSecrets(
   return hideStretches(text, [...giftMessageStretches(text, giftMessage), ...printfulSecretStretches(text, settings)]);
 }
 
-export type PrintfulOrder = { id: number; external_id: string | null; status: string };
+/** `dashboard_url`: Printful's own link to the order, when it gives one, as given (printfulOrderUrl checks it). */
+export type PrintfulOrder = { id: number; external_id: string | null; status: string; dashboard_url?: string };
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -665,7 +684,7 @@ export async function printfulFetch(
   return send(await findPrintfulStoreId(token, fetchImpl, init.timeoutMs));
 }
 
-async function printfulRequest(
+export async function printfulRequest(
   settings: PrintfulSettings,
   fetchImpl: FetchLike,
   method: "GET" | "POST",
@@ -710,7 +729,7 @@ function unreadableAnswer(call: string): PrintfulError {
 }
 
 /** The order in Printful's answer. Throws a PrintfulError worth retrying when there is no order id in it. */
-function readOrder(result: unknown, call: string): PrintfulOrder {
+export function readOrder(result: unknown, call: string): PrintfulOrder {
   const order = result as Partial<Record<keyof PrintfulOrder, unknown>> | null | undefined;
   const id = order?.id;
   if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0) throw unreadableAnswer(call);
@@ -719,6 +738,7 @@ function readOrder(result: unknown, call: string): PrintfulOrder {
     external_id: typeof order?.external_id === "string" ? order.external_id : null,
     // The id shows the order is there; the owner's email asks for a look at any status it doesn't know.
     status: typeof order?.status === "string" ? order.status : "unknown",
+    ...(typeof order?.dashboard_url === "string" ? { dashboard_url: order.dashboard_url } : {}),
   };
 }
 
@@ -743,14 +763,14 @@ export type ListedPrintfulOrder = { id: number; status: string; url: string };
 const LIST_PAGE_SIZE = 100;
 
 /** Printful's own link to an order when it gives one, else its dashboard asked for that order. */
-function dashboardUrl(id: number, given: unknown): string {
-  if (typeof given === "string" && /^https:\/\/(www\.)?printful\.com\//.test(given)) return given;
+export function printfulOrderUrl({ id, dashboard_url: given }: Pick<PrintfulOrder, "id" | "dashboard_url">): string {
+  if (given && /^https:\/\/(www\.)?printful\.com\//.test(given)) return given;
   return `https://www.printful.com/dashboard?order_id=${id}`;
 }
 
 /** An order from findPrintfulOrder, as findPrintfulOrders gives it. */
-export function asListed({ id, status }: PrintfulOrder): ListedPrintfulOrder {
-  return { id, status, url: dashboardUrl(id, undefined) };
+export function asListed(order: PrintfulOrder): ListedPrintfulOrder {
+  return { id: order.id, status: order.status, url: printfulOrderUrl(order) };
 }
 
 /**
@@ -772,7 +792,7 @@ export async function findPrintfulOrders(
     for (const listed of result) {
       const order = readOrder(listed, "GET /orders");
       if (!order.external_id || !missing.delete(order.external_id)) continue;
-      found.set(order.external_id, { id: order.id, status: order.status, url: dashboardUrl(order.id, listed.dashboard_url) });
+      found.set(order.external_id, asListed(order));
     }
     if (result.length < LIST_PAGE_SIZE) break;
   }
@@ -781,7 +801,6 @@ export async function findPrintfulOrders(
 
 async function createPrintfulOrder(
   request: PrintfulOrderRequest,
-  confirm: boolean,
   settings: PrintfulSettings,
   fetchImpl: FetchLike
 ): Promise<PrintfulOrder> {
@@ -789,7 +808,7 @@ async function createPrintfulOrder(
     settings,
     fetchImpl,
     "POST",
-    `/orders?confirm=${confirm}`,
+    "/orders?confirm=false",
     request,
     request.packing_slip?.message
   );
@@ -856,8 +875,14 @@ export type FulfilmentResult =
       printfulId: number;
       printfulStatus: string;
       alreadyThere: boolean;
+      /** Printful's own link to the order, when it gave one (printfulOrderUrl). */
+      dashboardUrl?: string;
       /** For an express order made now: Printful's rate, by name and price, as "Express rate ($12.34)". */
       shippingMethod?: string;
+      /** What the shop's own look at the draft led to, with automatic confirming on. Absent: it didn't look. */
+      check?: DraftCheck;
+      /** Stripe didn't answer when the shop last asked about the payment, so it may have been refunded or disputed. */
+      paymentUnread?: true;
     }
   /** The payment was refunded or disputed. `printful`: the order there, "none", or "unknown" when the shop didn't look. */
   | { status: "held"; problem: PaymentProblem; externalId: string; printful: PrintfulOrder | "none" | "unknown" }
@@ -893,6 +918,19 @@ export type SendOptions = {
    * in app/lib/archive-file.ts). Absent: every order's links are its own.
    */
   fileVersion?: (path: string) => Promise<string | null>;
+  /**
+   * With automatic confirming on, for a live order: the shop's own look at the draft (draftCheck in
+   * app/lib/draft-check.ts). Absent: it stays a draft for the owner.
+   */
+  draftCheck?: {
+    /** Remembers, before the draft is made, that it is the shop's to look at. */
+    claim: () => Promise<void>;
+    /**
+     * Looks at a draft and confirms it if it is right, all before `deadline`. Gives the order's status afterwards.
+     * `callUntil` gives the calls to Printful, cut off at a moment of the look's choosing.
+     */
+    look: (draft: PrintfulOrder, callUntil: (deadline: number) => FetchLike, deadline: number) => Promise<{ status: string; check?: DraftCheck }>;
+  };
 };
 
 /**
@@ -905,6 +943,14 @@ export const HANDED_OFF_REASON =
 /** Why an order waits while Stripe can't be read. Also in any email that then asks the owner to place it by hand. */
 export const PAYMENT_UNREAD_REASON =
   "Stripe didn't answer when the shop asked whether this payment had been refunded, and the shop sends nothing without knowing";
+
+/**
+ * What the owner reads of a draft the shop looked at (draft-check.ts) with no reasons left against it. The shop doesn't know which of the two it was:
+ * it notes a draft as the owner's before each look, not why. What came of a try to confirm it is kept, and told instead.
+ */
+export const NOTHING_WRONG_NOW =
+  "The shop was interrupted while checking or confirming this order, or something was wrong with it before. It finds nothing wrong now";
+export const CONFIRM_YOURSELF = ", so look it over and confirm it yourself.";
 
 /**
  * Sends a paid order to Printful once. Safe to call again for the same order (as Stripe retries
@@ -923,14 +969,19 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
 
   const externalId = printfulExternalId(order);
   const paymentProblem = options.paymentProblem ?? (async () => null);
+  /** Whether Stripe didn't answer the last time, about an order Printful already has. */
+  let isPaymentUnread = false;
   /** Why the order must not be made or, once Printful has it, needs the owner. Null when the payment is good. */
   const heldBack = async (printful: PrintfulOrder | "none" | "unknown"): Promise<FulfilmentResult | null> => {
     let problem: PaymentProblem | null;
     try {
       problem = await paymentProblem();
+      isPaymentUnread = false;
     } catch {
-      // An order Printful already has can't be held back any more.
-      return typeof printful === "object" ? null : { status: "failed", externalId, reason: PAYMENT_UNREAD_REASON, retry: true };
+      if (typeof printful !== "object") return { status: "failed", externalId, reason: PAYMENT_UNREAD_REASON, retry: true };
+      // An order Printful already has can't be held back any more, but the owner hears of it.
+      isPaymentUnread = true;
+      return null;
     }
     return problem && { status: "held", problem, externalId, printful };
   };
@@ -964,20 +1015,32 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
   let request = plan.request;
   let shippingMethod: string | undefined;
   // Test-mode orders are never confirmed, so they can't cost money.
-  const confirm = settings.autoConfirm && order.livemode;
-  const sent = (found: PrintfulOrder, alreadyThere: boolean): FulfilmentResult => ({
+  const ownLook = settings.autoConfirm && order.livemode ? options.draftCheck : undefined;
+  const sent = (found: PrintfulOrder, alreadyThere: boolean, check?: DraftCheck): FulfilmentResult => ({
     status: "sent",
     externalId,
     printfulId: found.id,
     printfulStatus: found.status,
     alreadyThere,
+    ...(found.dashboard_url ? { dashboardUrl: found.dashboard_url } : {}),
     ...(shippingMethod && !alreadyThere ? { shippingMethod } : {}),
+    ...(check ? { check } : {}),
   });
 
   // Each call gets its usual time, or what is left of the order's if that is less.
   const deadline = Date.now() + ORDER_TIMEOUT_MS;
-  const fetchImpl: FetchLike = (url, init) =>
-    callPrintful(url, { ...init, signal: AbortSignal.timeout(Math.max(0, Math.min(REQUEST_TIMEOUT_MS, deadline - Date.now()))) });
+  const callUntil = (end: number): FetchLike => (url, init) =>
+    callPrintful(url, { ...init, signal: AbortSignal.timeout(Math.max(0, Math.min(REQUEST_TIMEOUT_MS, end - Date.now()))) });
+  const fetchImpl = callUntil(deadline);
+  /** An order Printful has: a draft gets the shop's own look, if that is on. */
+  const looked = async (found: PrintfulOrder, alreadyThere: boolean): Promise<{ found: PrintfulOrder; result: FulfilmentResult }> => {
+    if (!ownLook || found.status !== "draft") return { found, result: sent(found, alreadyThere) };
+    const { status, check } = await ownLook.look(found, callUntil, deadline);
+    const now = { ...found, status };
+    return { found: now, result: sent(now, alreadyThere, check) };
+  };
+  const withPaymentRead = (result: FulfilmentResult): FulfilmentResult =>
+    result.status === "sent" && isPaymentUnread ? { ...result, paymentUnread: true } : result;
 
   try {
     return await lock(printfulLockKey(order), async (): Promise<FulfilmentResult> => {
@@ -985,11 +1048,18 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
       // The payment comes before a failed look-up: a refund ends the retries while Printful is down too.
       const existing = await findPrintfulOrder(externalId, settings, fetchImpl).catch((error: Error) => error);
       // Before the payment is read, so that stays the last thing asked before the order is made.
-      if (!existing) request = await withFileVersions(request, settings, options.fileVersion ?? (async () => null));
+      if (!existing) {
+        request = await withFileVersions(request, settings, options.fileVersion ?? (async () => null));
+        await ownLook?.claim();
+      }
       const held = await heldBack(existing instanceof Error ? "unknown" : existing ?? "none");
       if (held) return held;
       if (existing instanceof Error) throw existing;
-      if (existing) return sent(existing, true);
+      if (existing) {
+        const { found, result } = await looked(existing, true);
+        // As after making one: a refund that came in meanwhile is told as one.
+        return (result.status === "sent" && result.check && (await heldBack(found))) || withPaymentRead(result);
+      }
       if (plan.express) {
         const rates = await printfulRates(plan.request, settings, fetchImpl);
         const express = pickExpressRate(rates);
@@ -1009,7 +1079,7 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
       let made: PrintfulOrder;
       let alreadyThere = false;
       try {
-        made = await createPrintfulOrder(request, confirm, settings, fetchImpl);
+        made = await createPrintfulOrder(request, settings, fetchImpl);
       } catch (error) {
         // A timeout can hide a success, and a repeat is refused by its external id:
         // either way, the order may be there now.
@@ -1018,7 +1088,8 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
         made = again;
         alreadyThere = true;
       }
-      return (await heldBack(made)) ?? sent(made, alreadyThere);
+      const { found, result } = await looked(made, alreadyThere);
+      return (await heldBack(found)) ?? withPaymentRead(result);
     });
   } catch (error) {
     if (!(error instanceof PrintfulError)) throw error;

@@ -4821,11 +4821,11 @@
           },
           "compareAtPriceRange": {
             "minVariantPrice": {
-              "amount": "50.0",
+              "amount": "0.0",
               "currencyCode": "USD"
             },
             "maxVariantPrice": {
-              "amount": "50.0",
+              "amount": "0.0",
               "currencyCode": "USD"
             }
           },
@@ -4883,10 +4883,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -4910,10 +4907,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -4937,10 +4931,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -4964,10 +4955,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -4991,10 +4979,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5018,10 +5003,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5045,10 +5027,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5072,10 +5051,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5099,10 +5075,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5126,10 +5099,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5153,10 +5123,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": false,
                   "selectedOptions": [
                     {
@@ -5180,10 +5147,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": false,
                   "selectedOptions": [
                     {
@@ -5207,10 +5171,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": false,
                   "selectedOptions": [
                     {
@@ -5234,10 +5195,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": false,
                   "selectedOptions": [
                     {
@@ -5261,10 +5219,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": false,
                   "selectedOptions": [
                     {
@@ -5288,10 +5243,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": false,
                   "selectedOptions": [
                     {
@@ -5315,10 +5267,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5342,10 +5291,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5369,10 +5315,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5396,10 +5339,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5423,10 +5363,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5450,10 +5387,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -5477,10 +5411,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": false,
                   "selectedOptions": [
                     {
@@ -5504,10 +5435,7 @@
                     "amount": "45.0",
                     "currencyCode": "USD"
                   },
-                  "compareAtPrice": {
-                    "amount": "50.0",
-                    "currencyCode": "USD"
-                  },
+                  "compareAtPrice": null,
                   "availableForSale": true,
                   "selectedOptions": [
                     {
@@ -6973,7 +6901,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000030",
                   "url": "/images/products/a-ok-baby-ape-little-operator-0.webp",
-                  "altText": "White Baby Ape — Little Operator tee: a red, black and cream baby ape in an A-OK cap, headphones, a microchip hoodie and a backpack",
+                  "altText": "White Baby Ape — Little Operator tee, on its own: a red, black and cream baby ape in an A-OK cap, headphones, a microchip hoodie and a backpack",
                   "width": 1120,
                   "height": 1400,
                   "color": "White"
@@ -6983,7 +6911,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000031",
                   "url": "/images/products/a-ok-baby-ape-little-operator-1.webp",
-                  "altText": "Natural (off-white) Baby Ape — Little Operator tee: a red, black and cream baby ape in an A-OK cap, headphones, a microchip hoodie and a backpack",
+                  "altText": "Natural (off-white) Baby Ape — Little Operator tee, on its own: a red, black and cream baby ape in an A-OK cap, headphones, a microchip hoodie and a backpack",
                   "width": 1120,
                   "height": 1400,
                   "color": "Natural"
@@ -6993,7 +6921,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000032",
                   "url": "/images/products/a-ok-baby-ape-little-operator-2.webp",
-                  "altText": "Person wearing the white Baby Ape — Little Operator tee in a studio",
+                  "altText": "White Baby Ape — Little Operator tee, in a studio, worn by a model",
                   "width": 1120,
                   "height": 1400,
                   "color": "White"
@@ -7003,7 +6931,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000033",
                   "url": "/images/products/a-ok-baby-ape-little-operator-3.webp",
-                  "altText": "Person wearing the natural Baby Ape — Little Operator tee in a studio",
+                  "altText": "Natural Baby Ape — Little Operator tee, in a studio, worn by a model",
                   "width": 1120,
                   "height": 1400,
                   "color": "Natural"
@@ -7013,7 +6941,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000034",
                   "url": "/images/products/a-ok-baby-ape-little-operator-4.webp",
-                  "altText": "Person wearing the white Baby Ape — Little Operator tee outdoors",
+                  "altText": "White Baby Ape — Little Operator tee, outdoors, worn by a model",
                   "width": 1120,
                   "height": 1400,
                   "color": "White"
@@ -7023,7 +6951,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000035",
                   "url": "/images/products/a-ok-baby-ape-little-operator-5.webp",
-                  "altText": "Person wearing the natural Baby Ape — Little Operator tee outdoors",
+                  "altText": "Natural Baby Ape — Little Operator tee, outdoors, worn by a model",
                   "width": 1120,
                   "height": 1400,
                   "color": "Natural"
@@ -8046,6 +7974,16 @@
                   "width": 1122,
                   "height": 1402,
                   "color": "Navy"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002203",
+                  "url": "/images/products/a-ok-local-minimum-tee-red-print-close-up.webp",
+                  "altText": "Drawn mockup of the Red A-OK Local Minimum Tee's print up close, not a photo: LOCAL MINIMUM over an ape skating the shallow dip of a curve, with a ball resting in the deeper dip beside it",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
                 }
               },
               {
@@ -9282,6 +9220,16 @@
                   "width": 1122,
                   "height": 1402,
                   "color": "Navy"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002201",
+                  "url": "/images/products/a-ok-insert-token-tee-red-print-close-up.webp",
+                  "altText": "Drawn mockup of the Red A-OK Insert Token Tee's print up close, not a photo: INSERT TOKEN over a pixel-art ape in an A-OK cap, waiting above a round button",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
                 }
               },
               {
@@ -10845,6 +10793,16 @@
                   "width": 1122,
                   "height": 1402,
                   "color": "Navy"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002202",
+                  "url": "/images/products/a-ok-scaled-up-tee-red-print-close-up.webp",
+                  "altText": "Drawn mockup of the Red A-OK Scaled Up Tee's print up close, not a photo: SCALED UP over a computer chip and three pixel-art apes, each bigger than the last, all in the same small cap",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "Red"
                 }
               },
               {
@@ -37048,9 +37006,9 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000183",
-                  "url": "/images/products/a-ok-distilled-tee-red.webp",
-                  "altText": "Drawn mockup of the Red A-OK Distilled Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002205",
+                  "url": "/images/products/a-ok-distilled-tee-red-alone.webp",
+                  "altText": "Red A-OK Distilled Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Red"
@@ -37058,9 +37016,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000184",
-                  "url": "/images/products/a-ok-distilled-tee-green.webp",
-                  "altText": "Drawn mockup of the Green A-OK Distilled Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002206",
+                  "url": "/images/products/a-ok-distilled-tee-green-alone.webp",
+                  "altText": "Green A-OK Distilled Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Green"
@@ -37068,9 +37026,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000185",
-                  "url": "/images/products/a-ok-distilled-tee-white.webp",
-                  "altText": "Drawn mockup of the White A-OK Distilled Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002207",
+                  "url": "/images/products/a-ok-distilled-tee-white-alone.webp",
+                  "altText": "White A-OK Distilled Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
@@ -37535,7 +37493,7 @@
           "handle": "a-ok-backprop-tee",
           "title": "A-OK Backprop Tee",
           "description": "Our Apes on Keys ape walks off with a potted cutting strapped on as a backpack: back propagation, taken literally. A bold riso-style print on a Bella + Canvas 3001 tee.",
-          "descriptionHtml": "<p><strong>Carry the gradient. Water weekly.</strong></p><p>Backpropagation sends the error back through every layer so the model can grow.</p><p>The ape went to the garden centre instead.</p><p>The <strong>Backprop Tee</strong> puts our Apes on Keys operator mid-stride with a leafy cutting in a red pot strapped to his back: A-OK cap, red headphones, red APES ON KEYS hoodie, plain sneakers. A back propagation, in the gardener's sense. The plant is doing well. The ape is less sure what he signed up for.</p><p>For anyone who has been told the learning happens on the way back.</p><p><strong>Back. Propagated. A-OK.</strong></p><ul><li>Tall riso-style graphic of the ape and his potted cutting, about 8.3 inches wide, centered on the chest.</li><li>Red, black, green and cream artwork with A-OK and Apes on Keys details.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Color: White.</li></ul>",
+          "descriptionHtml": "<p><strong>Carry the gradient. Water weekly.</strong></p><p>Backpropagation sends the error back through every layer so the model can grow.</p><p>The ape went to the garden centre instead.</p><p>The <strong>Backprop Tee</strong> puts our Apes on Keys operator mid-stride with a leafy cutting in a red pot strapped to his back: A-OK cap, red headphones, red APES ON KEYS hoodie, plain sneakers. A back propagation, in the gardener's sense. The plant is doing well. The ape is less sure what he signed up for.</p><p>For anyone who has been told the learning happens on the way back.</p><p><strong>Back. Propagated. A-OK.</strong></p><ul><li>Tall riso-style graphic of the ape and his potted cutting, about 8.3 inches wide, centered on the chest.</li><li>Red, black and cream artwork with A-OK and Apes on Keys details.</li><li>Printed on the Bella + Canvas 3001 Unisex Staple T-Shirt.</li><li>Color: White.</li></ul>",
           "productType": "T-Shirts",
           "vendor": "A-OK Shop",
           "tags": [
@@ -37587,9 +37545,9 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000186",
-                  "url": "/images/products/a-ok-backprop-tee-white.webp",
-                  "altText": "Drawn mockup of the White A-OK Backprop Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002208",
+                  "url": "/images/products/a-ok-backprop-tee-white-alone.webp",
+                  "altText": "White A-OK Backprop Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
@@ -37914,7 +37872,7 @@
           "handle": "a-ok-bubble-hoodie",
           "title": "A-OK Bubble Hoodie",
           "description": "Our Apes on Keys ape calmly blows one huge, perfectly round red bubble-gum bubble. The AI bubble, taken literally, as a stencil print on the front of a Gildan 18500 hoodie.",
-          "descriptionHtml": "<p><strong>Still inflating. Nobody touch it.</strong></p><p>Everyone has an opinion on whether it is a bubble.</p><p>The ape skipped the debate and blew one.</p><p>The <strong>Bubble Hoodie</strong> puts our Apes on Keys operator chest-up in a stencil-sprayed portrait: A-OK cap, red headphones, cream APES ON KEYS hoodie, and one huge, perfectly round bubble of red gum growing from his mouth. His eyes say he has noticed how big it is getting.</p><p>For anyone holding a position and a breath at the same time.</p><p><strong>Round. Red. Priced in. A-OK.</strong></p><ul><li>Stencil-sprayed ape-and-bubble graphic, about 10 inches wide, centered on the front.</li><li>Black, red and cream artwork with A-OK and Apes on Keys details.</li><li>Printed on the Gildan 18500 Unisex Heavy Blend Hoodie, sizes S to 2XL.</li><li>Colors: Bone and White.</li></ul>",
+          "descriptionHtml": "<p><strong>Still inflating. Nobody touch it.</strong></p><p>Everyone has an opinion on whether it is a bubble.</p><p>The ape skipped the debate and blew one.</p><p>The <strong>Bubble Hoodie</strong> puts our Apes on Keys operator chest-up in a stencil-sprayed portrait: A-OK cap, red headphones, cream APES ON KEYS hoodie, and one huge, perfectly round bubble of red gum growing from his mouth. His eyes say he has noticed how big it is getting.</p><p>For anyone holding a position and a breath at the same time.</p><p><strong>Round. Red. Priced in. A-OK.</strong></p><ul><li>Stencil-sprayed ape-and-bubble graphic, about 10 inches wide, centered on the front.</li><li>Black, red and cream artwork with A-OK and Apes on Keys details.</li><li>The small gaps in the outline and the sprayed edge are part of the stencil design.</li><li>The hood's cords hang over part of the print.</li><li>Printed on the Gildan 18500 Unisex Heavy Blend Hoodie, sizes S to 2XL.</li><li>Colors: Bone and White.</li></ul>",
           "productType": "Hoodies",
           "vendor": "A-OK Shop",
           "tags": [
@@ -37973,9 +37931,9 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000187",
-                  "url": "/images/products/a-ok-bubble-hoodie-bone.webp",
-                  "altText": "Drawn mockup of the Bone A-OK Bubble Hoodie, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002219",
+                  "url": "/images/products/a-ok-bubble-hoodie-bone-alone.webp",
+                  "altText": "Bone A-OK Bubble Hoodie, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Bone"
@@ -37983,9 +37941,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000188",
-                  "url": "/images/products/a-ok-bubble-hoodie-white.webp",
-                  "altText": "Drawn mockup of the White A-OK Bubble Hoodie, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002220",
+                  "url": "/images/products/a-ok-bubble-hoodie-white-alone.webp",
+                  "altText": "White A-OK Bubble Hoodie, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
@@ -38316,9 +38274,9 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000304",
-                  "url": "/images/products/a-ok-self-replicating-tee-white.webp",
-                  "altText": "Drawn mockup of the White A-OK Self-Replicating Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002209",
+                  "url": "/images/products/a-ok-self-replicating-tee-white-alone.webp",
+                  "altText": "White A-OK Self-Replicating Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
@@ -38326,9 +38284,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000305",
-                  "url": "/images/products/a-ok-self-replicating-tee-black.webp",
-                  "altText": "Drawn mockup of the Black A-OK Self-Replicating Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002210",
+                  "url": "/images/products/a-ok-self-replicating-tee-black-alone.webp",
+                  "altText": "Black A-OK Self-Replicating Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Black"
@@ -38668,7 +38626,7 @@
             "AI satire"
           ],
           "seo": {
-            "title": "A-OK Black Box Tee | Black Box AI Wheat-Paste T-Shirt",
+            "title": "A-OK Black Box Tee | AI Interpretability Wheat-Paste T-Shirt",
             "description": "An ape opens the hatch in his chest and finds a smaller ape cranking a gear. Black-box AI satire as a torn wheat-paste print on a Bella + Canvas 3001 tee."
           },
           "swatches": {
@@ -38706,9 +38664,9 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000306",
-                  "url": "/images/products/a-ok-black-box-tee-black.webp",
-                  "altText": "Drawn mockup of the Black A-OK Black Box Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002211",
+                  "url": "/images/products/a-ok-black-box-tee-black-alone.webp",
+                  "altText": "Black A-OK Black Box Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Black"
@@ -38716,9 +38674,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000307",
-                  "url": "/images/products/a-ok-black-box-tee-white.webp",
-                  "altText": "Drawn mockup of the White A-OK Black Box Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002212",
+                  "url": "/images/products/a-ok-black-box-tee-white-alone.webp",
+                  "altText": "White A-OK Black Box Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
@@ -39639,9 +39597,9 @@
             "edges": [
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000001101",
-                  "url": "/images/products/a-ok-shape-mismatch-tee-black.webp",
-                  "altText": "Drawn mockup of the Black A-OK Shape Mismatch Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002213",
+                  "url": "/images/products/a-ok-shape-mismatch-tee-black-alone.webp",
+                  "altText": "Black A-OK Shape Mismatch Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Black"
@@ -39649,9 +39607,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000001102",
-                  "url": "/images/products/a-ok-shape-mismatch-tee-white.webp",
-                  "altText": "Drawn mockup of the White A-OK Shape Mismatch Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002214",
+                  "url": "/images/products/a-ok-shape-mismatch-tee-white-alone.webp",
+                  "altText": "White A-OK Shape Mismatch Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
@@ -39659,12 +39617,22 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000001103",
-                  "url": "/images/products/a-ok-shape-mismatch-tee-navy.webp",
-                  "altText": "Drawn mockup of the Navy A-OK Shape Mismatch Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002215",
+                  "url": "/images/products/a-ok-shape-mismatch-tee-navy-alone.webp",
+                  "altText": "Navy A-OK Shape Mismatch Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Navy"
+                }
+              },
+              {
+                "node": {
+                  "id": "gid://a-ok/ProductImage/89500000002204",
+                  "url": "/images/products/a-ok-shape-mismatch-tee-white-print-close-up.webp",
+                  "altText": "Drawn mockup of the White A-OK Shape Mismatch Tee's print up close, not a photo: an ape presses a cube onto a round hole, and it won't go in",
+                  "width": 1122,
+                  "height": 1402,
+                  "color": "White"
                 }
               }
             ]

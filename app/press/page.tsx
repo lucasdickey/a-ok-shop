@@ -132,8 +132,8 @@ export default function PressPage() {
             <ul className="mt-4 space-y-3 text-sm leading-relaxed">
               <li>The product photos on this page may be used for coverage of Apes On Keys.</li>
               <li>
-                Some photos, people included, are made by an image model. Each says so under its shirt, and in its
-                file. Please say so if you use one.
+                Some photos are made by an image model. Each says so under its shirt, and in its file. Please say so
+                if you use one.
               </li>
               <li>
                 The ape&apos;s face is the brand&apos;s logo:{" "}

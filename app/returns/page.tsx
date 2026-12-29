@@ -1,4 +1,5 @@
 import React from 'react';
+import { RETURNS_EMAIL } from '@/app/lib/returns';
 import { shareMetadata } from '@/app/lib/share';
 
 export const metadata = shareMetadata({
@@ -56,7 +57,7 @@ export default function ReturnPolicy() {
             If your item arrives damaged or misprinted, or isn&apos;t the item you ordered, we&apos;ll refund it:
           </p>
           <ul className="list-disc pl-6 mb-4 space-y-2">
-            <li>Email a photo of the item to returns@a-ok.ai</li>
+            <li>Email a photo of the item to {RETURNS_EMAIL}</li>
             <li>Include your order number in the subject line</li>
             <li>Keep the item: there is nothing to send back</li>
           </ul>
@@ -71,7 +72,7 @@ export default function ReturnPolicy() {
             <li>The same policy applies: no returns or exchanges</li>
             <li>A damaged, misprinted or wrong item is refunded the same way, on a photo of it</li>
             <li>Reference your order number in all communications</li>
-            <li>Email the photo to returns@a-ok.ai</li>
+            <li>Email the photo to {RETURNS_EMAIL}</li>
           </ul>
         </section>
 
@@ -83,8 +84,8 @@ export default function ReturnPolicy() {
           <div className="receipt-slip mb-6 p-6">
             <p className="mb-2">
               <strong>Returns Email:</strong>{' '}
-              <a href="mailto:returns@a-ok.ai" className="text-blue-600 hover:underline">
-                returns@a-ok.ai
+              <a href={`mailto:${RETURNS_EMAIL}`} className="text-blue-600 hover:underline">
+                {RETURNS_EMAIL}
               </a>
             </p>
             <p className="mb-2">

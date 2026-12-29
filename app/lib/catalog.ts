@@ -262,6 +262,24 @@ function idKey(id: string): string {
 // The agent-only tag and its check live in app/lib/agent-only.ts, which the browser can load too.
 export { AGENT_ONLY_TAG } from "./agent-only";
 
+/**
+ * Whether the shop holds a picture back. It shows its garments on their own, so the pictures the catalog describes as
+ * "worn by a model" stay in the catalog, and their files open at the same addresses, but no page, cart, feed or list
+ * for agents shows them. Everything reads the catalog through loadMappedProducts, which leaves them out.
+ */
+export function isHeldBackPhoto(photo: { altText?: string | null }): boolean {
+  return /, worn by a model$/.test(photo.altText ?? "");
+}
+
+/** The pictures held back from products still on sale, each with its product's handle. */
+export function heldBackPhotos(): Array<{ handle: string; url: string }> {
+  return loadProducts()
+    .filter((product) => !product.archived)
+    .flatMap(({ handle, images }) =>
+      images.edges.filter(({ node }) => isHeldBackPhoto(node)).map(({ node }) => ({ handle, url: node.url }))
+    );
+}
+
 // Every product, agent-only and archived ones included, sorted newest first.
 function loadMappedProducts(): SimpleProduct[] {
   const products = [...loadProducts()].sort(
@@ -290,7 +308,7 @@ function loadMappedProducts(): SimpleProduct[] {
       },
     },
     images: {
-      edges: product.images.edges.map((edge) => ({
+      edges: product.images.edges.filter((edge) => !isHeldBackPhoto(edge.node)).map((edge) => ({
         node: {
           id: edge.node.id,
           url: edge.node.url,
@@ -410,7 +428,7 @@ export function getProductByHandle(
  * a design drafted ahead of its launch, such as a drop held for the owner's pick: createdAt stays the
  * drafting day, and publishedAt is the moment the merge that put it on sale reached main. Set
  * publishedAt so when such a drop merges. The news feed dates designs by this, and the home page picks and
- * orders its designs by it.
+ * orders by it the designs that aren't set by hand (HOME_PAGE_FIRST, HOME_PAGE_NEXT).
  */
 export function onSaleDate(product: { handle: string; createdAt: string }): string {
   return loadProducts().find((record) => record.handle === product.handle)?.publishedAt || product.createdAt;
@@ -471,8 +489,34 @@ export function isShopOnlyDownload(handle: string): boolean {
   return Boolean(download) && !download!.startsWith("/");
 }
 
-// Get featured products (sorted by featuredOrder)
-// Only products that went on sale in the last month are featured, so the homepage shows the current style.
+/**
+ * The products that open the home page, in this order, however long ago they went on sale. One that isn't on sale
+ * is skipped, and the next takes its place. New launches follow, then HOME_PAGE_NEXT (getFeaturedProducts).
+ */
+export const HOME_PAGE_FIRST: readonly string[] = [
+  "a-ok-auto-compact-tee",
+  "a-ok-long-running-tee",
+  "a-ok-singularity-tee",
+  "a-ok-off-by-one-tee",
+  "a-ok-escape-key-hoodie",
+  "a-ok-inpainting-tee",
+];
+
+/**
+ * The products that come next, in this order, under the same rules. A design that went on sale after this list was set
+ * comes before them for its first month, so a launch still shows right after HOME_PAGE_FIRST.
+ */
+export const HOME_PAGE_NEXT: readonly string[] = [
+  "a-ok-mechanical-tee",
+  "a-ok-flops-tee",
+  "a-ok-long-context-tee",
+  "a-ok-neural-net-tee",
+  "a-ok-ai-powered-tee",
+  "a-ok-deepfake-tee",
+];
+const HOME_PAGE_NEXT_SET = Date.parse("2026-12-26T00:00:00Z");
+
+// After those, only products that went on sale in the last month are featured, so the homepage shows the current style.
 const FEATURED_WINDOW_DAYS = 31;
 // If fewer than this many are that new, the next newest fill in, so a quiet month never thins the page.
 const MIN_FEATURED = 10;
@@ -488,18 +532,24 @@ export function designOf(product: { title: string }): string {
     .trim();
 }
 
+/**
+ * The home page's products: the hand-set ones first (HOME_PAGE_FIRST), then any launched since HOME_PAGE_NEXT was set,
+ * then HOME_PAGE_NEXT, then the rest of the last month's by featuredOrder, then newest first.
+ */
 export function getFeaturedProducts(now: Date = new Date()): SimpleProduct[] {
+  const all = getAllProducts();
   const onSale = (product: SimpleProduct) => Date.parse(onSaleDate(product)) || 0;
-  // One garment per graphic: a design sold as a tee and a hoodie shows once here (the hand-featured one, else the
-  // newest); the other stays in the shop's full list.
-  const byPriority = [...getAllProducts()].sort((a, b) => (a.featuredOrder ?? 999) - (b.featuredOrder ?? 999) || onSale(b) - onSale(a));
-  const seen = new Set<string>();
-  const distinct = byPriority.filter((product) => !seen.has(designOf(product)) && Boolean(seen.add(designOf(product))));
-  const newestFirst = distinct.sort((a, b) => onSale(b) - onSale(a));
+  const named = (handles: readonly string[]) => handles.flatMap((handle) => all.find((product) => product.handle === handle) ?? []);
   const cutoff = now.getTime() - FEATURED_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+  const byPriority = [...all].sort((a, b) => (a.featuredOrder ?? 999) - (b.featuredOrder ?? 999) || onSale(b) - onSale(a));
+  const launched = byPriority.filter((product) => onSale(product) >= Math.max(cutoff, HOME_PAGE_NEXT_SET));
+  const opening = [...named(HOME_PAGE_FIRST), ...launched, ...named(HOME_PAGE_NEXT)];
+  // One garment per graphic: a design sold as a tee and a hoodie shows once here, as the garment that comes first
+  // in this order; the other stays in the shop's full list.
+  const seen = new Set<string>();
+  const distinct = [...opening, ...byPriority].filter((product) => !seen.has(designOf(product)) && Boolean(seen.add(designOf(product))));
+  const newestFirst = [...distinct].sort((a, b) => onSale(b) - onSale(a));
   const recent = newestFirst.filter((product) => onSale(product) >= cutoff);
   const picked = recent.length >= MIN_FEATURED ? recent : newestFirst.slice(0, MIN_FEATURED);
-
-  // Hand-picked featured products lead in their set order; the rest follow, newest first.
-  return picked.sort((a, b) => (a.featuredOrder ?? 999) - (b.featuredOrder ?? 999));
+  return distinct.filter((product) => opening.includes(product) || picked.includes(product));
 }

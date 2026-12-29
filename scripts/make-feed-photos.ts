@@ -21,8 +21,9 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { heldBackPhotos } from "@/app/lib/catalog";
 import { chatGptFeedItems } from "@/app/lib/chatgpt-feed";
-import { AI_EDITED, AI_GENERATED, digitalSourceType, markJpeg, type AiSource } from "./chaos-monkeys/lib/ai-photo";
+import { digitalSourceType, isAiSource, markJpeg } from "./chaos-monkeys/lib/ai-photo";
 
 export const PHOTO_DIR = "public/images/products";
 export const FEED_PHOTO_DIR = "public/images/feed-photos";
@@ -40,12 +41,25 @@ export const KEPT_COPIES: ReadonlySet<string> = new Set(
     "a-ok-all-angles-tee-natural-front.jpg",
     "a-ok-all-angles-tee-white-front.jpg",
     "a-ok-all-angles-tee-yellow-front.jpg",
+    "a-ok-backprop-tee-white.jpg",
+    "a-ok-black-box-tee-black.jpg",
+    "a-ok-black-box-tee-white.jpg",
+    "a-ok-bubble-hoodie-bone.jpg",
+    "a-ok-bubble-hoodie-white.jpg",
+    "a-ok-distilled-tee-green.jpg",
+    "a-ok-distilled-tee-red.jpg",
+    "a-ok-distilled-tee-white.jpg",
     "a-ok-embodied-tee-black.jpg",
     "a-ok-embodied-tee-red.jpg",
     "a-ok-for-america-black-front.jpg",
     "a-ok-neural-net-tee-white.jpg",
     "a-ok-neural-net-tee-yellow.jpg",
     "a-ok-refusal-tee-green.jpg",
+    "a-ok-self-replicating-tee-black.jpg",
+    "a-ok-self-replicating-tee-white.jpg",
+    "a-ok-shape-mismatch-tee-black.jpg",
+    "a-ok-shape-mismatch-tee-navy.jpg",
+    "a-ok-shape-mismatch-tee-white.jpg",
     "a-ok-temperature-zero-tee-black.jpg",
     "a-ok-the-typewriter-beige-front.jpg",
     "a-ok-the-typewriter-brown-front.jpg",
@@ -75,9 +89,13 @@ export const copyPath = (name: string) => `${FEED_PHOTO_DIR}/${name.replace(/\.w
 
 const sha256 = (file: string) => createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 
-/** The WebP product photos the ChatGPT feed shows (main and additional), by file name, sorted. */
+/**
+ * The WebP product photos the ChatGPT feed shows (main and additional), by file name, sorted. Those the shop holds back
+ * (heldBackPhotos) count too, so their copies stay: feed readers may still ask for these addresses.
+ */
 export function feedWebpPhotos(): string[] {
-  const urls = chatGptFeedItems().flatMap((item) => [item.imageLink, ...item.additionalImageLinks]);
+  const shown = chatGptFeedItems().flatMap((item) => [item.imageLink, ...item.additionalImageLinks]);
+  const urls = [...shown, ...heldBackPhotos().map(({ url }) => url)];
   const names = urls.map((url) => PRODUCT_WEBP.exec(url)?.[1]).filter((name): name is string => Boolean(name));
   return Array.from(new Set(names)).sort();
 }
@@ -123,7 +141,7 @@ export async function jpegCopy(source: Buffer): Promise<Buffer> {
   const sharp = (await import("sharp")).default;
   const copy = await sharp(source).flatten({ background: "#ffffff" }).toColourspace("srgb").jpeg({ quality: QUALITY, mozjpeg: true }).toBuffer();
   const mark = digitalSourceType(source);
-  return mark === AI_GENERATED || mark === AI_EDITED ? markJpeg(copy, mark as AiSource) : copy;
+  return isAiSource(mark) ? markJpeg(copy, mark) : copy;
 }
 
 export type MadeFeedPhotos = { photos: number; made: string[]; removed: string[] };

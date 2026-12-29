@@ -1,6 +1,6 @@
 # Agent Guidelines
 
-Welcome to the A-OK Shop repository. This project is a custom storefront built with Next.js 14+, TypeScript, and Tailwind CSS, with checkout on Stripe.
+Welcome to the A-OK Shop repository. This project is a custom storefront built with Next.js 16, TypeScript, and Tailwind CSS, with checkout on Stripe.
 
 ## Project Overview
 
@@ -14,7 +14,7 @@ The A-OK Shop features:
 
 ## Development
 
-- Node.js 18 or newer runs the app; `npm test` needs Node 22.18 or newer (it loads TypeScript without a build step).
+- Node.js 20.9 or newer runs the app; `npm test` needs Node 22.18 or newer (it loads TypeScript without a build step).
 - Install dependencies with `npm install`.
 - The app uses the Next.js App Router. Keep new routes and layouts under `app/`.
 - Place reusable components in `app/components` and use TypeScript.

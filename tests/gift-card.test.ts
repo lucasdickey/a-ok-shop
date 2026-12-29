@@ -371,7 +371,7 @@ test("the card's words hold whether the gift is still being made, on its way or 
 test("the card page counts a lookup only for a well-formed reference, and before Stripe is asked", () => {
   const page = read("app/gift/[ref]/page.tsx");
   const refCheck = page.indexOf("if (!isOrderRef(ref)) return null;");
-  const limit = page.indexOf("if (!(await giftCardLookupAllowed(headers()))) return \"busy\";");
+  const limit = page.indexOf("if (!(await giftCardLookupAllowed(await headers()))) return \"busy\";");
   const lookup = page.indexOf("return loadGiftCard(stripe, ref);");
   assert.ok(refCheck > 0 && limit > refCheck && lookup > limit, "the order must be: shape check, limit, Stripe lookup");
   // One lookup per visit, shared by the page's head and body, so a visit is counted once.

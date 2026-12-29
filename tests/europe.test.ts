@@ -771,7 +771,9 @@ test("with Norway on, the agent guides say which pieces go there, at what charge
       const norway = offer.shippingDetails.filter((detail) => countryOf(detail) === "NO");
       assert.equal(norway.length, 1);
       assert.equal(norway[0].shippingRate.value, "15.99");
-      assert.deepEqual(offer.hasMerchantReturnPolicy.applicableCountry, ["US", "CA", "NO"]);
+      // Red XS ships to the US, not Canada (US_ONLY_SIZES, app/lib/us-only.ts); every other one goes to both.
+      const home = offer.url.endsWith("color=Red&size=XS") ? ["US"] : ["US", "CA"];
+      assert.deepEqual(offer.hasMerchantReturnPolicy.applicableCountry, [...home, "NO"]);
     }
     const slow = productJsonLdOffers(buildProductJsonLd(getProductByHandle("a-ok-blueprint-sweatshirt")!));
     assert.ok(slow.every((offer) => offer.shippingDetails.every((detail) => countryOf(detail) !== "NO")));

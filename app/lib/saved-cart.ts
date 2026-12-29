@@ -55,8 +55,8 @@ function parseCart(raw: string | null): CartItem[] | null {
 /**
  * One cart for all of a shopper's open tabs. Each tab shows a copy of the saved cart and takes over what another
  * tab saved: before every change of its own, so neither tab's items are lost, and when the browser says so (watch).
- * It saves only when the shopper changes something, never on taking a cart over, so tabs can't answer each other
- * for ever.
+ * It saves only when the shopper changes something or a price has changed (app/lib/cart-prices.ts), never on taking
+ * a cart over, so tabs can't answer each other for ever.
  *
  * Only a saved list replaces the cart on the page, and only one that isn't the copy this tab last saw. A store that
  * can't be read, has lost its copy or refused the last save leaves the page's cart alone, until another tab saves

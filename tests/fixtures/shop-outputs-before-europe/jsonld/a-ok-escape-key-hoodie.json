@@ -6,9 +6,7 @@
   "url": "https://a-ok.ai/products/a-ok-escape-key-hoodie",
   "image": [
     "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-black-alone.webp",
-    "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-navy-alone.webp",
-    "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-black.webp",
-    "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-navy.webp"
+    "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-navy-alone.webp"
   ],
   "brand": {
     "@type": "Brand",
@@ -26,8 +24,7 @@
       "inProductGroupWithID": "8940000000023",
       "name": "A-OK Escape Key Hoodie (Black, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-black.webp"
+        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-black-alone.webp"
       ],
       "color": "Black",
       "size": "S",
@@ -174,8 +171,7 @@
       "inProductGroupWithID": "8940000000023",
       "name": "A-OK Escape Key Hoodie (Black, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-black.webp"
+        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-black-alone.webp"
       ],
       "color": "Black",
       "size": "M",
@@ -322,8 +318,7 @@
       "inProductGroupWithID": "8940000000023",
       "name": "A-OK Escape Key Hoodie (Black, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-black.webp"
+        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-black-alone.webp"
       ],
       "color": "Black",
       "size": "L",
@@ -470,8 +465,7 @@
       "inProductGroupWithID": "8940000000023",
       "name": "A-OK Escape Key Hoodie (Black, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-black.webp"
+        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-black-alone.webp"
       ],
       "color": "Black",
       "size": "XL",
@@ -618,8 +612,7 @@
       "inProductGroupWithID": "8940000000023",
       "name": "A-OK Escape Key Hoodie (Black, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-black.webp"
+        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-black-alone.webp"
       ],
       "color": "Black",
       "size": "2XL",
@@ -766,8 +759,7 @@
       "inProductGroupWithID": "8940000000023",
       "name": "A-OK Escape Key Hoodie (Navy, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "S",
@@ -914,8 +906,7 @@
       "inProductGroupWithID": "8940000000023",
       "name": "A-OK Escape Key Hoodie (Navy, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "M",
@@ -1062,8 +1053,7 @@
       "inProductGroupWithID": "8940000000023",
       "name": "A-OK Escape Key Hoodie (Navy, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "L",
@@ -1210,8 +1200,7 @@
       "inProductGroupWithID": "8940000000023",
       "name": "A-OK Escape Key Hoodie (Navy, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "XL",
@@ -1358,8 +1347,7 @@
       "inProductGroupWithID": "8940000000023",
       "name": "A-OK Escape Key Hoodie (Navy, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-escape-key-hoodie-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "2XL",

@@ -508,3 +508,20 @@ test("a charge that Stripe is still working on is waited for, up to 80 seconds; 
   assert.deepEqual(await run([1], Infinity), { status: 409, tries: 1, passed: 1 }, "another request is charging: answered at once");
   assert.equal(payments.length, 1);
 });
+
+test("Stripe's reason for refusing a charge is logged with the shared masking", async (t) => {
+  const shipping = { name: "Ada Buyer", address: { ...order.shipping.address, line1: "742 Evergreen Terrace" } };
+  const said = `Invalid string: ${shipping.name}, ${shipping.address.line1}, ${shipping.address.city}, ${order.email}`;
+  const sent = { ...order, shipping };
+  for (const [type, status] of [["StripeInvalidRequestError", 401], ["StripeAPIError", 503]] as const) {
+    const logs: string[] = [];
+    console.log = console.warn = console.error = (...args: unknown[]) => void logs.push(args.join(" "));
+    t.mock.method(stripe.paymentIntents, "create", async () => {
+      throw typed(said, type);
+    });
+    assert.equal((await send({ challenge: await paymentRequest(sent), spt: "spt_a" }, sent)).status, status);
+    t.mock.restoreAll();
+    assert.equal(logs.filter((line) => line.includes("Invalid string: [name], [address], [address], [email]")).length, 2, logs.join("\n"));
+    for (const line of logs) assert.doesNotMatch(line, /Ada|Buyer|742|Evergreen|Portland|buyer@/);
+  }
+});

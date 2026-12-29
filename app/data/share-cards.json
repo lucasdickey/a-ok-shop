@@ -52,7 +52,7 @@
       "line": "Little Operator",
       "price": "$30",
       "photo": "/images/products/a-ok-baby-ape-little-operator-0.webp",
-      "photoHash": "6f816b2edd8a94f4",
+      "photoHash": "f12b91e569736180",
       "sizes": "S–2XL"
     },
     "a-ok-backprop-tee": {
@@ -62,8 +62,8 @@
       "name": "Backprop",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-backprop-tee-white.webp",
-      "photoHash": "915c3b7da2a5c3f3",
+      "photo": "/images/products/a-ok-backprop-tee-white-alone.webp",
+      "photoHash": "61ef55c0c400617b",
       "sizes": "S–2XL"
     },
     "a-ok-black-box-tee": {
@@ -73,8 +73,8 @@
       "name": "Black Box",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-black-box-tee-black.webp",
-      "photoHash": "a4ecf4907c4afead",
+      "photo": "/images/products/a-ok-black-box-tee-black-alone.webp",
+      "photoHash": "2b5b48eb3f2345dc",
       "sizes": "XS–2XL"
     },
     "a-ok-blueprint-sweatshirt": {
@@ -95,8 +95,8 @@
       "name": "Bubble",
       "line": "",
       "price": "$60",
-      "photo": "/images/products/a-ok-bubble-hoodie-bone.webp",
-      "photoHash": "0389321ce052dcbf",
+      "photo": "/images/products/a-ok-bubble-hoodie-bone-alone.webp",
+      "photoHash": "75665805c430bf4a",
       "sizes": "S–2XL"
     },
     "a-ok-cap": {
@@ -170,8 +170,8 @@
       "name": "Distilled",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-distilled-tee-red.webp",
-      "photoHash": "dd789277616ad973",
+      "photo": "/images/products/a-ok-distilled-tee-red-alone.webp",
+      "photoHash": "09dd0db5322429bf",
       "sizes": "XS–2XL"
     },
     "a-ok-drag-and-drop-tee": {
@@ -549,8 +549,8 @@
       "name": "Self-Replicating",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-self-replicating-tee-white.webp",
-      "photoHash": "763c4a0c75964420",
+      "photo": "/images/products/a-ok-self-replicating-tee-white-alone.webp",
+      "photoHash": "fb3bfea689a9e913",
       "sizes": "S–2XL"
     },
     "a-ok-serverless-tee": {
@@ -571,8 +571,8 @@
       "name": "Shape Mismatch",
       "line": "",
       "price": "$30",
-      "photo": "/images/products/a-ok-shape-mismatch-tee-black.webp",
-      "photoHash": "fc9bbaac1fce7ffa",
+      "photo": "/images/products/a-ok-shape-mismatch-tee-black-alone.webp",
+      "photoHash": "e3f8679ca723646b",
       "sizes": "XS–2XL"
     },
     "a-ok-sharded-tee": {
@@ -744,8 +744,8 @@
   "pages": {
     "agent-shirts": {
       "file": "/images/share/agent-shirts.jpg",
-      "photo": "/images/products/a-ok-long-running-tee-black-alone.webp",
-      "photoHash": "41738ee46022da1a",
+      "photo": "/images/products/a-ok-escape-key-hoodie-black-alone.webp",
+      "photoHash": "27a8192b25e96655",
       "kind": "AI agent shirts",
       "name": "AI agent shirts",
       "line": "For people who build agents.",
@@ -755,7 +755,13 @@
       ],
       "slipBottom": "Each joke explained",
       "big": "A–OK",
-      "fit": "contain"
+      "fit": "cover",
+      "crop": {
+        "left": 0.15,
+        "top": 0.11,
+        "width": 0.7,
+        "height": 0.65
+      }
     },
     "agents": {
       "file": "/images/share/agents.jpg",

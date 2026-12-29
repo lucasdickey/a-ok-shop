@@ -3,7 +3,7 @@
 - Price: $75.00
 - Category: Hoodies & sweatshirts
 - Colors: Black
-- Sizes: S, M, L, XL, 2XL (printed to order, so every size is available)
+- Sizes: S, M, L, XL, 2XL (printed to order; XS is not available)
 - Web page: https://a-ok.ai/products/a-ok-recursive-monk-tee
 - Ships to: the US and Canada
 

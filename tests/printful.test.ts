@@ -1,11 +1,12 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import catalogData from "../product-catalog.json";
-import { findCatalogVariant, type Product } from "../app/lib/catalog";
-import { TEE_FILES, teePrint } from "../app/lib/tee-print";
+import { findCatalogVariant, getProductByHandle, type Product } from "../app/lib/catalog";
+import { hasKnownSize, sizedPrint, TEE_FILES, teePrint } from "../app/lib/tee-print";
 import {
   HANDED_OFF_REASON,
   PrintfulError,
+  asListed,
   isPrintFilePath,
   maskPrintfulSecrets,
   planPrintfulOrder,
@@ -23,6 +24,7 @@ import {
 } from "../app/lib/printful";
 import { ownerAlertEmail, printfulGaveUpEmail, type Order } from "../app/lib/paid-orders";
 import { errorForLog, maskSecrets } from "../app/lib/log-safe";
+import { giveNewPrintFile } from "./support/new-print-file";
 
 /* ------------------------------------------------------------------ fixtures from the real catalog */
 
@@ -240,6 +242,8 @@ describe("mapping a paid order to a Printful order", () => {
     assert.equal(planPrintfulOrder(order([tee], { shippingAddress: null }), SETTINGS).kind, "by-hand");
     assert.equal(planPrintfulOrder(order([tee], { shippingAddress: { ...ADDRESS, state: null } }), SETTINGS).kind, "by-hand");
     assert.equal(planPrintfulOrder(order([tee], { shippingAddress: { ...ADDRESS, country: "CA", state: "ON" } }), SETTINGS).kind, "order");
+    const smallLetters = planPrintfulOrder(order([tee], { shippingAddress: { ...ADDRESS, state: "or" } }), SETTINGS);
+    assert.equal(smallLetters.kind === "order" && smallLetters.request.recipient.state_code, "OR");
   });
 
   it("sends art from Printful's file library by its id, at its own size, with no link needed", () => {
@@ -377,10 +381,51 @@ describe("a tee's front print fills Printful's 12 x 16 inch area", () => {
     }
   });
 
-  it("leaves other garments, and a file with no copy, for Printful to fit to the area", () => {
+  it("leaves a hoodie's front, and a file with no copy, for Printful to fit to the area", () => {
     assert.equal(sentFront("a-ok-deepfake-hoodie", "Black / M").position, undefined);
-    assert.equal(sentFront("a-ok-blueprint-sweatshirt", "Team Royal / M").position, undefined);
+    assert.equal(sentFront("ape-ocalypse-drip-dress-for-the-unknown", "Navy / M").position, undefined);
     assert.equal(teePrint("merch/new/uncut-print.png"), null);
+  });
+
+  it("sends the sweatshirt's front and the Drip hoodie's back at the size of the whole area too, in every color and size on sale", () => {
+    for (const [handle, area] of [["a-ok-blueprint-sweatshirt", "front"], ["ape-ocalypse-drip-dress-for-the-unknown", "back"]] as const) {
+      const onSale = getProductByHandle(handle)!.variants.edges.filter(({ node }) => node.availableForSale);
+      assert.ok(onSale.length >= 5);
+      for (const { node } of onSale) {
+        const plan = planPrintfulOrder(order([line(handle, node.title)]), SETTINGS);
+        assert.ok(plan.kind === "order", node.title);
+        assert.deepEqual(plan.unsized, []);
+        assert.deepEqual(plan.request.items[0].files!.find(({ type }) => type === area)!.position, WHOLE_AREA, node.title);
+      }
+    }
+  });
+
+  it("knows a size only for the part of the garment it was drawn for", () => {
+    const back = findCatalogVariant(line("ape-ocalypse-drip-dress-for-the-unknown", "Navy / L").variantId)!.product.printful!.backFiles!.Navy;
+    assert.equal(sizedPrint("front", back), null);
+    assert.equal(hasKnownSize("front", back, false), false);
+    assert.equal(hasKnownSize("back", back, true), true);
+  });
+
+  it("sends the cap without a position, and names an item with a file whose size isn't on record", () => {
+    const cap = getProductByHandle("a-ok-cap")!.variants.edges[0].node;
+    const paidCap = { ...line("a-ok-cap", cap.title), color: cap.title.split(" / ")[0], size: "" };
+    const plan = planPrintfulOrder(order([paidCap]), SETTINGS);
+    assert.ok(plan.kind === "order", JSON.stringify(plan));
+    assert.equal(plan.request.items[0].files![0].position, undefined);
+    assert.deepEqual(plan.unsized, []);
+    for (const handle of ["a-ok-blueprint-sweatshirt", "ape-ocalypse-drip-dress-for-the-unknown"]) {
+      const restore = giveNewPrintFile(handle);
+      try {
+        const item = line(handle, getProductByHandle(handle)!.variants.edges.find(({ node }) => node.availableForSale)!.node.title);
+        const unknown = planPrintfulOrder(order([item]), SETTINGS);
+        assert.ok(unknown.kind === "order");
+        assert.deepEqual(unknown.unsized, [item.name]);
+        assert.equal(unknown.request.items[0].files!.at(-1)!.position, undefined);
+      } finally {
+        restore();
+      }
+    }
   });
 
   it("hands the order to the owner, once, when Printful refuses the position", async () => {
@@ -587,16 +632,45 @@ describe("sending to Printful never orders twice", () => {
   });
 });
 
+describe("Printful's own link to an order", () => {
+  const LINK = "https://www.printful.com/dashboard?order_id=77";
+  /** A made-up Printful that has the order already, or makes it, and gives this link with it. */
+  const giving = (dashboard_url: unknown, isThere: boolean): Fetch => async (url, init) =>
+    init.method === "GET" && !isThere
+      ? Response.json({ result: "Not Found" }, { status: 404 })
+      : Response.json({ result: { id: 77, external_id: "pi_3QabcdEFGHijklMNOPqrst12", status: "draft", dashboard_url } });
+
+  it("comes with the result, for an order made now and one found, and only when it is text", async () => {
+    for (const isThere of [false, true]) {
+      const result = await sendToPrintful(paid(), { settings: SETTINGS, fetch: giving(LINK, isThere) });
+      assert.ok(result.status === "sent" && result.alreadyThere === isThere);
+      assert.equal(result.dashboardUrl, LINK);
+      for (const other of [undefined, null, 5, ""]) {
+        const without = await sendToPrintful(paid(), { settings: SETTINGS, fetch: giving(other, isThere) });
+        assert.ok(without.status === "sent" && !("dashboardUrl" in without), String(other));
+      }
+    }
+  });
+
+  it("is the one the daily reminder uses, however the order was found, and only an address of Printful's", () => {
+    const listed = (dashboard_url?: string) => asListed({ id: 77, external_id: null, status: "draft", dashboard_url }).url;
+    assert.equal(listed("https://printful.com/dashboard/orders/77"), "https://printful.com/dashboard/orders/77");
+    for (const other of [undefined, "", "https://www.printful.com.evil.example/", "javascript:alert(1)"]) assert.equal(listed(other), LINK);
+  });
+});
+
 describe("drafts, the switch and test orders", () => {
-  it("creates drafts unless automatic confirmation is on", async () => {
+  it("creates drafts, whether automatic confirmation is on or off", async () => {
     const drafts = new FakePrintful();
     const draft = await sendToPrintful(paid(), { settings: SETTINGS, fetch: drafts.fetch });
     assert.equal(drafts.posts[0].confirm, false);
     if (draft.status === "sent") assert.equal(draft.printfulStatus, "draft");
 
+    // On, it is still made as a draft: the shop confirms it after its own look (tests/draft-check.test.ts).
     const auto = new FakePrintful();
-    await sendToPrintful(paid(), { settings: { ...SETTINGS, autoConfirm: true }, fetch: auto.fetch });
-    assert.equal(auto.posts[0].confirm, true);
+    const unseen = await sendToPrintful(paid(), { settings: { ...SETTINGS, autoConfirm: true }, fetch: auto.fetch });
+    assert.equal(auto.posts[0].confirm, false);
+    if (unseen.status === "sent") assert.equal(unseen.printfulStatus, "draft", "nothing confirms it without that look");
   });
 
   it("is off without a Printful token, and calls nothing", async () => {

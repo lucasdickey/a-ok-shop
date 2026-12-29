@@ -18,8 +18,10 @@ import {
   type OrderItem,
   type OwnerEmail,
 } from "@/app/lib/paid-orders";
-import { printfulHandOffKey, printfulLockKey, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
-import { errorForLog, maskEmails } from "@/app/lib/log-safe";
+import { draftCheck, type DraftCheck } from "@/app/lib/draft-check";
+import { passedPromise } from "@/app/lib/waiting-orders";
+import { maskPrintfulSecrets, printfulHandOffKey, printfulLockKey, printfulSettings, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
+import { errorForLog, orderTextForLog } from "@/app/lib/log-safe";
 import { describeErrorForLog, normalizeEmail, STRIPE_CONSENT_TEXT, STRIPE_CONSENT_VERSION } from "@/app/lib/newsletter";
 import { newsletterStorageAvailable, recordConsent } from "@/app/lib/newsletter-store";
 import type { MPPItem } from "@/app/types/mpp";
@@ -263,11 +265,12 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
       handedOff: async () => (await hasRunOnce(handedOffKey(order))) === true,
       paymentProblem: () => readPaymentProblem(order),
       fileVersion: (path) => archiveFileVersion(path),
+      draftCheck: draftCheck(order, { paymentProblem: () => readPaymentProblem(order), passedPromise: passedPromise(order) }),
     }),
     checkArchiveKey().catch((): ArchiveKeyCheck => ({ kind: "no-answer", why: "unreachable" })),
   ]);
-  // Printful's error text can quote the order back, so mask any email in it.
-  console.log(maskEmails(`Printful for ${order.sessionId}: ${describeResult(result)}`));
+  // Printful's error text can quote the order back. The owner's emails give it whole.
+  console.log(`Printful for ${order.sessionId}: ${orderTextForLog(describeResult(result), order)}`);
 
   // One clock reading for the rest of the run, so what the email says and what the run does agree.
   const now = new Date();
@@ -281,11 +284,11 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
   if (tellsOwnerToPlaceByHand(result, retryUntil, now)) await recordHandOff(order);
 
   await runOnce(`order-alert:${order.sessionId}`, () =>
-    sendOwnerEmail(ownerAlertEmail(order, result, retryUntil, now, archiveKey), `order-alert-${order.sessionId}`, order.customerEmail)
+    sendOwnerEmail(ownerAlertEmail(order, result, retryUntil, now, archiveKey), `order-alert-${order.sessionId}`, order, order.customerEmail)
   );
 
   if (retrying) {
-    throw new Error(`Printful order for ${order.sessionId} not made yet, Stripe will retry: ${result.reason}`);
+    throw new Error(`Printful order for ${order.sessionId} not made yet, Stripe will retry: ${orderTextForLog(result.reason, order)}`);
   }
 
   // Whether an email may have said "failed, retrying". Unknown (null) without Redis. Once it has,
@@ -294,14 +297,14 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
   const followUp = printfulFollowUp(result, toldRetrying);
   if (followUp === "recovered") {
     await runOnce(`printful-recovered:${order.sessionId}`, () =>
-      sendOwnerEmail(printfulRecoveredEmail(order, result, retryUntil, archiveKey), `printful-recovered-${order.sessionId}`)
+      sendOwnerEmail(printfulRecoveredEmail(order, result, retryUntil, archiveKey), `printful-recovered-${order.sessionId}`, order)
     );
   }
   if (followUp === "gave-up") {
     // One Printful has stays there: a later run must find it again, should this email fail.
     if (!(result.status === "held" && typeof result.printful === "object")) await recordHandOff(order);
     await runOnce(`printful-gave-up:${order.sessionId}`, () =>
-      sendOwnerEmail(printfulGaveUpEmail(order, result, retryUntil), `printful-gave-up-${order.sessionId}`)
+      sendOwnerEmail(printfulGaveUpEmail(order, result, retryUntil, archiveKey), `printful-gave-up-${order.sessionId}`, order)
     );
   }
 }
@@ -319,10 +322,17 @@ async function recordHandOff(order: Order) {
   await withLock(printfulLockKey(order), PRINTFUL_LOCK_SECONDS, () => runOnce(handedOffKey(order), async () => {}));
 }
 
+/** For the log (orderTextForLog): what the shop's own look at a draft led to. */
+function describeCheck(check: DraftCheck | undefined): string {
+  if (!check) return "";
+  if (check.kind === "confirmed") return ", checked and confirmed by the shop";
+  return check.kind === "later" ? `, looked at again later: ${check.why}` : `, left to the owner: ${check.reasons.join("; ") || "nothing wrong with it now"}`;
+}
+
 function describeResult(result: FulfilmentResult): string {
   switch (result.status) {
     case "sent":
-      return `order #${result.printfulId} (${result.printfulStatus})${result.alreadyThere ? ", made earlier" : ""}`;
+      return `order #${result.printfulId} (${result.printfulStatus})${result.alreadyThere ? ", made earlier" : ""}${describeCheck(result.check)}`;
     case "failed":
       return `failed${result.retry ? " (will retry)" : ""}: ${result.reason}`;
     case "by-hand":
@@ -358,9 +368,10 @@ async function ensureCustomerReceipt(stripeClient: Stripe, session: Stripe.Check
 /**
  * Email the store owner. Throws on failure so Stripe retries. Resend drops a repeat of the same
  * idempotency key within 24 hours; a repeat with different content (the Printful status can change
- * between retries) is refused with 409, which means it was already sent.
+ * between retries) is refused with 409, which means it was already sent. The error it throws is logged,
+ * so the order it is about is masked in it.
  */
-async function sendOwnerEmail(email: OwnerEmail, idempotencyKey: string, replyTo?: string) {
+async function sendOwnerEmail(email: OwnerEmail, idempotencyKey: string, order: Order, replyTo?: string) {
   // The same rule as the build log's line (ownerEmailLine), so the two can't disagree.
   const missing = missingOwnerEmailSettings();
   if (missing.length > 0) {
@@ -390,7 +401,8 @@ async function sendOwnerEmail(email: OwnerEmail, idempotencyKey: string, replyTo
     return;
   }
   if (!response.ok) {
-    throw new Error(`Resend owner email failed: ${response.status} ${await response.text()}`);
+    const said = maskPrintfulSecrets(await response.text(), printfulSettings(), order.giftMessage);
+    throw new Error(`Resend owner email failed: ${response.status} ${orderTextForLog(said, order)}`);
   }
   console.log(`Owner email sent: ${idempotencyKey}`);
 }

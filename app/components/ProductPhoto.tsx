@@ -9,7 +9,9 @@ import { photoCopyWidths, productPhotoLoader } from '@/app/lib/product-photo';
  * remote ones go through Next's resizer, as before. A client component, so server pages can use it too.
  */
 export default function ProductPhoto(props: Omit<ImageProps, 'loader' | 'unoptimized' | 'src'> & { src: string }) {
-  const { src, alt, ...rest } = props;
+  const { src, alt, ...given } = props;
+  // Next.js no longer sets this for a priority picture by itself.
+  const rest = { ...given, fetchPriority: given.priority ? ('high' as const) : undefined };
   if (photoCopyWidths(src).length > 0) return <Image src={src} alt={alt} {...rest} loader={productPhotoLoader} />;
   return <Image src={src} alt={alt} {...rest} unoptimized={!src.startsWith('http')} />;
 }

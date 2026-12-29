@@ -1,8 +1,8 @@
 /*
  * When the cart opens. Stripe's Back arrow takes a shopper who leaves checkout to the page they pressed
  * Checkout on, with the cart open again, instead of the full product list; and an add opens the cart
- * only when that helps (afterAdd). Kept free of server imports so the cart
- * (app/components/cart/CartProvider.tsx) can use it.
+ * only when that helps (afterAdd), and then ignores stray taps for a moment (isStrayPress). Kept free of
+ * server imports so the cart (app/components/cart/CartProvider.tsx) can use it.
  */
 
 /** Added to the return address; the cart opens when a page loads with it, then drops it. */
@@ -64,4 +64,22 @@ export function afterAdd(state: { addedThisVisit: boolean; linesBefore: number; 
   if (state.isOpen) return "none";
   if (!state.addedThisVisit || state.linesBefore === 0) return "open";
   return "note";
+}
+
+/**
+ * How long a cart that an add opened ignores taps and clicks. It slides in under a finger that may still be tapping,
+ * and on a phone its Checkout button can sit just where Add to Cart was. The slide takes 0.3 seconds, more on a slow
+ * phone, and a person about half a second to see the cart and stop. 0.7 seconds was once too short, in Firefox.
+ */
+export const OPENING_PAUSE_MS = 1_000;
+
+/**
+ * Whether a tap or click was meant for what was there before the cart opened. `openedAt` is when an add opened it, on
+ * the clock of event.timeStamp (performance.now()), or null when the shopper opened it. The press's own time counts,
+ * not when the page got round to it, so a tap that waited behind a busy script is still a stray one. A press by key,
+ * or by a screen reader that presses as a key does, has no click count (detail 0). It goes to what has the focus,
+ * not to a spot on the screen, so it always counts.
+ */
+export function isStrayPress(press: Pick<UIEvent, "detail" | "timeStamp">, openedAt: number | null): boolean {
+  return openedAt !== null && press.detail > 0 && press.timeStamp - openedAt < OPENING_PAUSE_MS;
 }

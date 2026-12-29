@@ -1,6 +1,7 @@
 'use client';
 
 import ProductPhoto from '@/app/components/ProductPhoto';
+import { aiPhotoCaption } from '@/app/lib/ai-photo';
 import { isDrawnMockup } from '@/app/lib/drawn-mockup';
 import { cardPhotoSizes } from '@/app/lib/product-photo';
 import type { CardProduct } from '@/app/lib/card-product';
@@ -18,6 +19,8 @@ type ProductCardProps = {
   priority?: boolean;
   /** Garment color to show, from pickTileColors; the first photo shows when unset. */
   color?: string;
+  /** The size picked on a card that has its own Size box (GiftPickCard): its links open the product page on it. */
+  size?: string;
   /** Cards a row on phones: the shop's grid shows two, so its phones ask for a smaller photo. */
   phoneColumns?: 1 | 2;
 };
@@ -30,6 +33,7 @@ export default function ProductCard({
   index = 0,
   priority = false,
   color,
+  size,
   phoneColumns = 1,
 }: ProductCardProps) {
   const { handle, title, priceRange, images, productType, tags } = product;
@@ -39,10 +43,11 @@ export default function ProductCard({
   const imageUrl = photo?.url || '/images/product-placeholder.jpg';
   const imageAlt = photo?.altText || title;
   const isChestDetail = photo?.presentation === 'chest-detail';
+  const aiCaption = photo ? aiPhotoCaption(photo) : null;
   // The links write the product's own address, so search engines find one steady address per
   // product (the tile's color is picked at random on each visit); a plain click still opens the
   // color the tile shows (ProductLink). A page's visit tag is kept by its tracker, not in the address.
-  const link = { handle, color: photo?.color };
+  const link = { handle, color: photo?.color, size };
 
   const itemNumber = String(index + 1).padStart(2, '0');
   const categoryLabel = productCardLabel(productType, tags);
@@ -94,7 +99,12 @@ export default function ProductCard({
       {/* The text wears a soft halo in the paper color, so dots never crowd the letters. */}
       <div className="receipt-tear isolate flex flex-1 flex-col bg-club-slip p-3 [text-shadow:0_0_2px_#FFFBED,0_0_4px_#FFFBED,0_0_6px_#FFFBED] sm:p-4">
         <PixelFade />
-        <p className="micro text-primary">{categoryLabel}</p>
+        {/* An AI-made picture says so right under it, in the words its product page uses. It takes the end of the
+            category's line, and a line of its own on a card too narrow for both. */}
+        <p className="flex flex-wrap items-baseline justify-between gap-x-2">
+          <span className="micro text-primary">{categoryLabel}</span>
+          {aiCaption && <span className="text-[11px] leading-[1.6]">{aiCaption}</span>}
+        </p>
         {/* From sm the price sits beside the name while the name's longest word and the price fit
             side by side, and wraps below the name when they don't (a long name on a narrow card,
             such as the Hallucination Club tees four across at 1024px): the name starts from no

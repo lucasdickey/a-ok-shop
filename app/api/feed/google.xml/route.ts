@@ -8,6 +8,9 @@
 import { NextResponse } from "next/server";
 import { buildGoogleFeedXml } from "@/app/lib/google-feed";
 
+// The same for everyone until the next deploy, so it's drawn once, with the build.
+export const dynamic = "force-static";
+
 export async function GET() {
   try {
     return new NextResponse(buildGoogleFeedXml(), {
