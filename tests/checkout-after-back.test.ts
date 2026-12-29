@@ -6,7 +6,7 @@ import type Stripe from "stripe";
 import ts from "typescript";
 import { getProductByHandle } from "@/app/lib/catalog";
 import { OPENING_PAUSE_MS } from "@/app/lib/cart-open";
-import { standardShortLine } from "@/app/lib/delivery-time";
+import { standardCartLine, standardShortLine } from "@/app/lib/delivery-time";
 import { MONTHLY_DEAL_HANDLE } from "@/app/lib/monthly-deal";
 import { DOWNLOAD_HANDLES } from "@/app/lib/shipping";
 import { createStoreCheckoutSession } from "@/app/lib/store-checkout";
@@ -453,10 +453,20 @@ test("Checkout is faded for as long as it ignores taps, and only then", () => {
 });
 
 test("an answer that can't be read is told like a lost connection, not in the browser's words", async () => {
-  press();
-  await answer({ ok: true, json: async () => JSON.parse("<!DOCTYPE html>") });
-  assert.equal(problem(), "There was an error processing your order. Please try again.");
-  assert.deepEqual([says(), told, sentTo.length], ["Checkout", [problem()], 0]);
+  const unreadable = [
+    () => JSON.parse("<!DOCTYPE html>"),
+    // Safari's own error for it, which isn't a SyntaxError by class.
+    () => {
+      throw new DOMException("The string did not match the expected pattern.", "SyntaxError");
+    },
+  ];
+  for (const read of unreadable) {
+    told = [];
+    press();
+    await answer({ ok: true, json: async () => read() });
+    assert.equal(problem(), "There was an error processing your order. Please try again.");
+    assert.deepEqual([says(), told, sentTo.length], ["Checkout", [problem()], 0]);
+  }
 });
 
 /** A line as the cart keeps it, for a product on sale. */
@@ -471,7 +481,7 @@ function lineOf(handle: string, size?: string, color?: string): Props {
 }
 
 /** The cart's words on standard delivery, or undefined where it has none. */
-const standardLine = () => text(settle()).match(/Standard delivery: [^.]*\./)?.[0];
+const standardLine = () => text(settle()).match(/Standard delivery[^.]*\./)?.[0];
 
 /** The note above Pay on Stripe's page, for the cart as it is. */
 async function noteAtStripe(express = false): Promise<string> {
@@ -489,24 +499,27 @@ async function noteAtStripe(express = false): Promise<string> {
 
 const TEE = "a-ok-world-model-tee";
 
-test("the cart gives the standard delivery time that the item's page and Stripe's page give", async () => {
-  const carts: Array<[string, Props[], string[] | undefined]> = [
-    ["a tee", [lineOf(TEE, "M", "Black")], undefined],
-    ["two different items", [lineOf(TEE, "M", "Black"), lineOf("a-ok-escape-key-hoodie", "M", "Navy")], undefined],
+test("the cart gives the US time that the item's page and Stripe's page give, and no other country's", async () => {
+  const carts: Array<[string, Props[]]> = [
+    ["a tee", [lineOf(TEE, "M", "Black")]],
+    ["two different items", [lineOf(TEE, "M", "Black"), lineOf("a-ok-escape-key-hoodie", "M", "Navy")]],
     // One item, or one size, that goes to the US only keeps the whole order there.
-    ["a tee and the cap", [lineOf(TEE, "M", "Black"), lineOf("a-ok-cap")], ["US"]],
-    ["a size that goes to the US only", [lineOf(TEE, "M", "Black"), lineOf(TEE, "XS", "Green")], ["US"]],
+    ["a tee and the cap", [lineOf(TEE, "M", "Black"), lineOf("a-ok-cap")]],
+    ["a size that goes to the US only", [lineOf(TEE, "M", "Black"), lineOf(TEE, "XS", "Green")]],
   ];
-  for (const [name, cart, countries] of carts) {
+  for (const [name, cart] of carts) {
     cartApi.cart = cart;
     const line = standardLine();
-    assert.equal(line, standardShortLine(countries), name);
-    const note = await noteAtStripe();
-    assert.ok(note.endsWith(line!.slice(line!.indexOf("allow up to"))), `${name}: ${line} / ${note}`);
+    assert.equal(line, standardCartLine(), name);
+    const time = line!.match(/allow up to \d+ business days/)![0];
+    for (const said of [standardShortLine(), standardShortLine(["US"]), await noteAtStripe()]) {
+      assert.ok(said.includes(`${time} in the US`), `${name}: ${line} / ${said}`);
+    }
+    assert.doesNotMatch(text(settle()), /\d+ in Canada/, name);
   }
-  // The monthly deal has a checkout of its own, to the US only (tests/monthly-deal-delivery.test.ts holds its note to this line).
+  // The monthly deal has a checkout of its own, to the US only (tests/monthly-deal-delivery.test.ts).
   cartApi.cart = [{ ...CART[0], handle: MONTHLY_DEAL_HANDLE }];
-  assert.equal(standardLine(), standardShortLine(["US"]));
+  assert.equal(standardLine(), standardCartLine());
 });
 
 test("the cart gives no standard time with Express ticked, for downloads alone, or when it is empty", async () => {
@@ -517,7 +530,7 @@ test("the cart gives no standard time with Express ticked, for downloads alone, 
   assert.equal(standardLine(), undefined);
   assert.match(await noteAtStripe(true), /With express, /);
   tickExpress(false);
-  assert.equal(standardLine(), standardShortLine());
+  assert.equal(standardLine(), standardCartLine());
 
   // A made-up download, as the shop may sell none.
   const downloads = DOWNLOAD_HANDLES as Set<string>;
@@ -527,7 +540,7 @@ test("the cart gives no standard time with Express ticked, for downloads alone, 
     assert.equal(standardLine(), undefined);
     // Beside a download, what ships still has its time.
     cartApi.cart = [...cartApi.cart, lineOf(TEE, "M", "Black")];
-    assert.equal(standardLine(), standardShortLine());
+    assert.equal(standardLine(), standardCartLine());
   } finally {
     downloads.delete("a-download");
   }

@@ -33,7 +33,7 @@ import {
   shipsToEurope,
   type EuropeCountry,
 } from '@/app/lib/europe';
-import { deliveryTime, expressCartLine, expressFor, standardShortLine } from '@/app/lib/delivery-time';
+import { deliveryTime, expressCartLine, expressFor, standardCartLine } from '@/app/lib/delivery-time';
 import { DOWNLOAD_CART_NOTE, cartShipsNothing, expressCartCents, isDownloadHandle } from '@/app/lib/shipping';
 import { cartTotal, expressCartShippingLine, formatCents, toCents } from '@/app/lib/free-shipping';
 
@@ -600,10 +600,8 @@ export default function CartDrawer() {
                       limit={usOnlyLines.length > 0 ? usOnlyNote(usOnlyLines, { saysOrder: false }) : undefined}
                       saysPlace={!orderUsOnly}
                     />
-                    {/* The item page's own line, for where this whole order can go. With Express ticked, its line gives the time. */}
-                    {!express && (
-                      <p className="mt-1 text-xs text-dark-light">{standardShortLine(usOnlyLines.length > 0 ? ['US'] : undefined)}</p>
-                    )}
+                    {/* The usual time to the US, beside Express's. With Express ticked, its own line gives the time. */}
+                    {!express && <p className="mt-1 text-xs text-dark-light">{standardCartLine()}</p>}
                     {/* Paid express, chosen here, where this cart can go express (expressFor). */}
                     {offerExpress && (
                       <label className="mt-2 flex items-start gap-2 text-xs text-dark-light">

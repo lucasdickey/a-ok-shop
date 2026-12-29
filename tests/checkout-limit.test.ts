@@ -231,7 +231,13 @@ test("the shopper reads the wait as it is, and is told to change the cart only w
   const retired = "Multithreaded Tee is no longer available. Remove it from your cart.";
   assert.equal(checkoutProblem(new Error(retired)), retired);
   const general = "There was an error processing your order. Please try again.";
-  for (const error of [new Error("Failed to create checkout session"), new Error(""), new TypeError("Failed to fetch"), new SyntaxError("Unexpected token"), "?"]) {
+  const browsers = [
+    new TypeError("Failed to fetch"),
+    new SyntaxError("Unexpected token"),
+    // Safari, for an answer it can't read.
+    new DOMException("The string did not match the expected pattern.", "SyntaxError"),
+  ];
+  for (const error of [new Error("Failed to create checkout session"), new Error(""), ...browsers, "?"]) {
     assert.equal(checkoutProblem(error), general);
   }
 });
