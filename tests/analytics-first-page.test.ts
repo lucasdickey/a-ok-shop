@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { beforeSendToPostHog, cleanFirstVisitRecord, orderRefParams, postHogConfig } from "@/app/lib/analytics";
+import type { PostHog } from "posthog-js";
+import { beforeSendToPostHog, cleanSavedPages, orderRefParams, postHogConfig } from "@/app/lib/analytics";
 
 /*
  * PostHog keeps the first page it starts on in a browser, with its referrer, as the visitor's
@@ -203,19 +204,15 @@ test("PostHog starts only on settings read right before it starts", () => {
   assert.match(read("app/components/analytics/PostHogInit.tsx"), /void initAnalytics\(key\);/);
 });
 
-test("the thank-you and unsubscribe pages pass on only the site's address as referrer, the gift card none", async () => {
+test("every page passes on only the site's address as referrer, and the gift and thank-you pages none", async () => {
   const config = createRequire(import.meta.url)(path.join(root, "next.config.js")) as {
     headers: () => Promise<{ source: string; headers: { key: string; value: string }[] }[]>;
   };
-  const rules = await config.headers();
-  for (const source of ["/checkout/success", "/monthly-deals/success", "/newsletter/unsubscribe"]) {
-    const rule = rules.find((r) => r.source === source);
-    assert.ok(rule, `no header rule for ${source}`);
-    assert.deepEqual(
-      rule.headers.find((h) => h.key === "Referrer-Policy"),
-      { key: "Referrer-Policy", value: "strict-origin" }
-    );
-  }
+  const rules = (await config.headers()).flatMap(({ source, headers }) =>
+    headers.filter(({ key }) => key.toLowerCase() === "referrer-policy").map(({ value }) => ({ source, value }))
+  );
+  // One rule for the whole site, so no page can be left out or given a wider one.
+  assert.deepEqual(rules, [{ source: "/:path*", value: "strict-origin" }]);
   // Set by the page itself too, as on the gift pages.
   for (const file of [
     "app/gift/[ref]/share.ts",
@@ -239,7 +236,7 @@ function returningVisitor(saved: Record<string, unknown>) {
     },
     persistence: { flush: () => calls.push("flush") },
   };
-  return { props, calls, client: client as unknown as Parameters<typeof cleanFirstVisitRecord>[0] };
+  return { props, calls, client: client as unknown as Parameters<typeof cleanSavedPages>[0] };
 }
 
 test("a returning visitor's first-visit record is cleaned like every event, and the visitor stays the same", () => {
@@ -250,14 +247,13 @@ test("a returning visitor's first-visit record is cleaned like every event, and 
     PostHogPersistence: { prototype: Record<string, unknown> };
   };
   assert.equal(typeof PostHogPersistence.prototype.flush, "function");
-  assert.equal(postHogConfig("https://a-ok.ai/", "")?.loaded, cleanFirstVisitRecord);
 
   const visitor = { distinct_id: "visitor-1", $device_id: "visitor-1", $user_state: "anonymous" };
   const { props, calls, client } = returningVisitor({
     ...visitor,
     [INITIAL_PERSON_INFO]: { r: `https://a-ok.ai/gift/${PI_ID}`, u: `https://a-ok.ai/checkout/success?session_id=${SESSION_ID}&src=x01` },
   });
-  cleanFirstVisitRecord(client);
+  cleanSavedPages(client);
   assert.deepEqual(props, {
     ...visitor,
     [INITIAL_PERSON_INFO]: { r: "https://a-ok.ai/gift/[order]", u: "https://a-ok.ai/checkout/success?session_id=[order]&src=x01" },
@@ -272,10 +268,25 @@ test("a returning visitor's first-visit record is cleaned like every event, and 
     {},
   ]) {
     const other = returningVisitor(saved);
-    cleanFirstVisitRecord(other.client);
+    cleanSavedPages(other.client);
     assert.deepEqual(other.props, saved);
     assert.deepEqual(other.calls, []);
   }
+});
+
+test("the saved pages are cleaned as PostHog starts, and again at each new session", () => {
+  const { CLIENT_SESSION_PROPS } = createRequire(import.meta.url)("posthog-js/lib/src/constants") as { CLIENT_SESSION_PROPS: string };
+  const page = (sessionId: string) => ({ sessionId, props: { r: "$direct", u: `https://a-ok.ai/gift/${PI_ID}` } });
+  const cleaned = (sessionId: string) => ({ sessionId, props: { r: "$direct", u: "https://a-ok.ai/gift/[order]" } });
+  const { props, client } = returningVisitor({ distinct_id: "visitor-1", [CLIENT_SESSION_PROPS]: page("session-1") });
+  let newSession = () => {};
+  const posthog = Object.assign(client, { onSessionId: (callback: () => void) => (newSession = callback) });
+
+  postHogConfig("https://a-ok.ai/", "")?.loaded?.(posthog as unknown as PostHog);
+  assert.deepEqual(props[CLIENT_SESSION_PROPS], cleaned("session-1"));
+  props[CLIENT_SESSION_PROPS] = page("session-2");
+  newSession();
+  assert.deepEqual(props, { distinct_id: "visitor-1", [CLIENT_SESSION_PROPS]: cleaned("session-2") });
 });
 
 test("a visit from Google's free listings has Google's click id masked, and the shop's src tag kept", () => {
