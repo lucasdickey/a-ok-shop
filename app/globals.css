@@ -491,3 +491,13 @@
     min-height: 100px;
   }
 }
+
+/* As long as OPENING_PAUSE_MS (app/lib/cart-open.ts): Checkout looks as it does while it is busy, then ready. */
+.cart-pause {
+  animation: cart-pause 1s step-end;
+}
+@keyframes cart-pause {
+  from {
+    opacity: 0.6;
+  }
+}
