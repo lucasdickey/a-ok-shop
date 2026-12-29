@@ -3261,7 +3261,7 @@
           "id": "gid://a-ok/Product/8889760415963",
           "handle": "ape-ocalypse-drip-dress-for-the-unknown",
           "title": "Ape-ocalypse Drip — Dress for the Unknown",
-          "description": "On the front, the A-OK ape stands stunned in a green APES ON KEYS hoodie, over a patterned background and a block of typewritten footnotes on the infinite monkey theorem. On the back, APES ON KEYS in tall block letters. The old idea of monkeys at typewriters, brought up to date for language models, on a hoodie in Beige, White, Gray or Navy.",
+          "description": "On the front, the A-OK ape stands stunned in a green APES ON KEYS hoodie, over a plain rust background and a block of typewritten footnotes on the infinite monkey theorem. On the back, APES ON KEYS in tall block letters. The old idea of monkeys at typewriters, brought up to date for language models, on a hoodie in Beige, White, Gray or Navy.",
           "descriptionHtml": "<p class=\"p1\">The infinite typewriters got an upgrade. Meet the A-OK ape mid-keystroke — stunned by the accelerating absurdity of intelligence evolution, and still, somehow, well dressed. Inspired by the satirical E/ACC Monkey Theorem (an evolving riff on infinite monkeys, LLMs, and AGI prophecy), this hoodie wraps meta-commentary in mid-century collage aesthetics, glitch-era parody, and streetwear.</p>\n<ul>\n<li>\n<p class=\"p1\">Front features the astonished ape in full A-OK uniform — hoodie, headphones, and an existential crisis.</p>\n</li>\n<li>\n<p class=\"p1\">Back shouts <span class=\"s1\"><b>APES ON KEYS</b></span> in heavyweight block lettering because subtlety is for narrow models.</p>\n</li>\n<li>\n<p class=\"p1\">Made for dawn training runs, late-night keymashing, or stylishly surviving synthetic overlords.</p>\n</li>\n<li>\n<p class=\"p1\">Printed graphic includes pseudo-scholarly footnotes, because we believe in looking informed even if we hallucinate the citations.</p>\n</li>\n</ul>\n<p class=\"p1\"><strong><i>The theorem evolves. So do we.</i></strong></p>\n<p class=\"p1\"><i>If AGI is inevitable, you may as well be dressed for it.</i></p>",
           "productType": "Hoodies",
           "vendor": "A-OK Shop",
@@ -4041,10 +4041,10 @@
           "printful": {
             "placement": "front",
             "files": {
-              "Beige": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-print.png",
-              "White": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-print.png",
-              "Gray": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-print.png",
-              "Navy": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-print-light-ink.png"
+              "Beige": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-plain-print.png",
+              "White": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-plain-print.png",
+              "Gray": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-plain-print.png",
+              "Navy": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-plain-print-light-ink.png"
             },
             "backFiles": {
               "Beige": "merch/legacy-ape-ocalypse-drip-dress-for-the-unknown/ape-ocalypse-drip-dress-for-the-unknown-clean-back-print.png",

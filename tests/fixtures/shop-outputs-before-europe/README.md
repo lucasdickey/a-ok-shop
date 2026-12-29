@@ -165,3 +165,7 @@ returns, save the outputs again: the same 4 come back and llms.txt takes its nam
 Refreshed again when the Refusal tee's Green took the design tool's model photo in place of its drawn
 mockup, so Google's feed lists it: only its agent guide changed, the Green photo's description now
 "Green A-OK Refusal Tee, worn by a model"; nothing else.
+
+Refreshed again when the Ape-ocalypse Drip hoodie's front art lost its ape-head repeat background (a plain
+rust card in its place): only its agent guide and search data changed, its description now reading "over a
+plain rust background" where it read "over a patterned background"; nothing else.
