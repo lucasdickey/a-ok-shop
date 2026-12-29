@@ -40,7 +40,7 @@
             "@type": "OfferShippingDetails",
             "shippingRate": {
               "@type": "MonetaryAmount",
-              "value": "9.99",
+              "value": "0.00",
               "currency": "USD"
             },
             "shippingDestination": [
@@ -79,7 +79,7 @@
             "@type": "OfferShippingDetails",
             "shippingRate": {
               "@type": "MonetaryAmount",
-              "value": "9.99",
+              "value": "0.00",
               "currency": "USD"
             },
             "shippingDestination": [
@@ -187,7 +187,7 @@
             "@type": "OfferShippingDetails",
             "shippingRate": {
               "@type": "MonetaryAmount",
-              "value": "9.99",
+              "value": "0.00",
               "currency": "USD"
             },
             "shippingDestination": [
@@ -226,7 +226,7 @@
             "@type": "OfferShippingDetails",
             "shippingRate": {
               "@type": "MonetaryAmount",
-              "value": "9.99",
+              "value": "0.00",
               "currency": "USD"
             },
             "shippingDestination": [
@@ -334,7 +334,7 @@
             "@type": "OfferShippingDetails",
             "shippingRate": {
               "@type": "MonetaryAmount",
-              "value": "9.99",
+              "value": "0.00",
               "currency": "USD"
             },
             "shippingDestination": [
@@ -373,7 +373,7 @@
             "@type": "OfferShippingDetails",
             "shippingRate": {
               "@type": "MonetaryAmount",
-              "value": "9.99",
+              "value": "0.00",
               "currency": "USD"
             },
             "shippingDestination": [
@@ -481,7 +481,7 @@
             "@type": "OfferShippingDetails",
             "shippingRate": {
               "@type": "MonetaryAmount",
-              "value": "9.99",
+              "value": "0.00",
               "currency": "USD"
             },
             "shippingDestination": [
@@ -520,7 +520,7 @@
             "@type": "OfferShippingDetails",
             "shippingRate": {
               "@type": "MonetaryAmount",
-              "value": "9.99",
+              "value": "0.00",
               "currency": "USD"
             },
             "shippingDestination": [
@@ -628,7 +628,7 @@
             "@type": "OfferShippingDetails",
             "shippingRate": {
               "@type": "MonetaryAmount",
-              "value": "9.99",
+              "value": "0.00",
               "currency": "USD"
             },
             "shippingDestination": [
@@ -667,7 +667,7 @@
             "@type": "OfferShippingDetails",
             "shippingRate": {
               "@type": "MonetaryAmount",
-              "value": "9.99",
+              "value": "0.00",
               "currency": "USD"
             },
             "shippingDestination": [
@@ -775,7 +775,7 @@
             "@type": "OfferShippingDetails",
             "shippingRate": {
               "@type": "MonetaryAmount",
-              "value": "9.99",
+              "value": "0.00",
               "currency": "USD"
             },
             "shippingDestination": [
@@ -882,7 +882,7 @@
             "@type": "OfferShippingDetails",
             "shippingRate": {
               "@type": "MonetaryAmount",
-              "value": "9.99",
+              "value": "0.00",
               "currency": "USD"
             },
             "shippingDestination": [
@@ -989,7 +989,7 @@
             "@type": "OfferShippingDetails",
             "shippingRate": {
               "@type": "MonetaryAmount",
-              "value": "9.99",
+              "value": "0.00",
               "currency": "USD"
             },
             "shippingDestination": [
@@ -1096,7 +1096,7 @@
             "@type": "OfferShippingDetails",
             "shippingRate": {
               "@type": "MonetaryAmount",
-              "value": "9.99",
+              "value": "0.00",
               "currency": "USD"
             },
             "shippingDestination": [
@@ -1203,7 +1203,7 @@
             "@type": "OfferShippingDetails",
             "shippingRate": {
               "@type": "MonetaryAmount",
-              "value": "9.99",
+              "value": "0.00",
               "currency": "USD"
             },
             "shippingDestination": [
@@ -1310,7 +1310,7 @@
             "@type": "OfferShippingDetails",
             "shippingRate": {
               "@type": "MonetaryAmount",
-              "value": "9.99",
+              "value": "0.00",
               "currency": "USD"
             },
             "shippingDestination": [

@@ -89,7 +89,7 @@ test("no off-sale (archived) or unlisted product is named", () => {
 test("delivery, shipping and returns read as the site's own pages state them", () => {
   assert.ok(text.includes(deliveryTime()), "standard delivery, as on the shipping page and gift guide");
   assert.ok(text.includes(expressDeliveryTime()), "express delivery, as on the shipping page and Terms");
-  assert.ok(text.includes("Shipping is free from $50.00, and $9.99 below that."));
+  assert.ok(text.includes("Shipping is free from $30.00, and $9.99 below that."));
   // The returns line follows the Return Policy page: any day limit it states is that page's figure.
   const days = text.match(/within (\d+) days of delivery/)?.[1];
   if (days) assert.equal(Number(days), REPORT_PROBLEM_DAYS, "the returns window matches the Return Policy page");

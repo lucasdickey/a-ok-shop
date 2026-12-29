@@ -126,7 +126,7 @@ test("an agent's variant of another size is swapped for the one in the size chos
       const paid = await mppPurchase(post({ items: [sent], shipping: usAddress }, { Authorization: paymentHeader() }));
       assert.equal(paid.status, 200);
       assert.equal(charged.length, 1);
-      assert.equal(charged[0].amount, 3999, "same price as before: every size of this tee costs the same");
+      assert.equal(charged[0].amount, 3000, "same price as before: every size of this tee costs the same, and ships free");
       const recorded: MPPItem[] = JSON.parse(charged[0].metadata.items);
       assert.deepEqual(recorded, [{ handle: TEE, variantId: variantId(TEE, "Red", "L"), quantity: 1, size: "L" }]);
       assert.equal((await paid.json()).items[0].variantId, variantId(TEE, "Red", "L"), "the agent is told which variant it bought");

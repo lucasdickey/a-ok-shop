@@ -11,6 +11,7 @@ import {
 import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
 import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
 import { setUnitCents } from "@/app/lib/sets";
+import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS } from "@/app/lib/shipping";
 
 // A real tee from the catalog, so the tests price it the way checkout does.
 const tee = getProductByHandle("a-ok-sovereign-tee");
@@ -35,7 +36,7 @@ test("a dry run prices the cart as checkout would, with shipping", () => {
   assert.equal(quote.dry_run, true);
   assert.equal(quote.subtotal_cents, unitCents);
   // Shipping is whatever the checkout charges today: a flat rate under the free-shipping line.
-  assert.equal(quote.shipping_cents, unitCents < 5000 ? 999 : 0);
+  assert.equal(quote.shipping_cents, unitCents < FREE_SHIPPING_THRESHOLD_CENTS ? FLAT_SHIPPING_CENTS : 0);
   assert.equal(quote.total_before_tax_cents, quote.subtotal_cents + quote.shipping_cents);
   assert.deepEqual(quote.shipping_countries, ["US", "CA"]);
   assert.equal(quote.visitor_country, "NO");
@@ -51,7 +52,7 @@ test("a dry run shows free shipping over the threshold", () => {
   assert.ok(!("error" in quote));
   // Two tees are a set (app/lib/sets.ts): each 10% off, and still past the free-shipping line.
   assert.equal(quote.subtotal_cents, setUnitCents(unitCents) * 2);
-  assert.equal(quote.shipping_cents, setUnitCents(unitCents) * 2 < 5000 ? 999 : 0);
+  assert.equal(quote.shipping_cents, setUnitCents(unitCents) * 2 < FREE_SHIPPING_THRESHOLD_CENTS ? FLAT_SHIPPING_CENTS : 0);
   assert.equal(quote.ships_to_visitor_country, true);
 });
 

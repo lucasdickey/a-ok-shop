@@ -32,7 +32,7 @@ const CLOTHING_SIZES = ["XS", "S", "M", "L", "XL", "2XL"]; // app/lib/sizes.ts:4
 // monthly deals checkout sells it.
 PRODUCTS.deal = { priceCents: 5000, sizes: CLOTHING_SIZES };
 const MONTHLY_DEAL = PRODUCTS.deal;
-const FREE_SHIPPING_FROM_CENTS = 5000;
+const FREE_SHIPPING_FROM_CENTS = 3000; // app/lib/shipping.ts, FREE_SHIPPING_THRESHOLD_CENTS
 const SHIPPING_CENTS = 999;
 
 function agentSpec({ redis, echoesRequest = true, variant }) {
@@ -198,7 +198,7 @@ function handle(endpoint, req, variant) {
     return { unit, shipping: unit < FREE_SHIPPING_FROM_CENTS ? SHIPPING_CENTS : 0, size: req.size };
   }
   // agent purchase: mpp/purchase/route.ts:492-502 checks the size against this blank's sizes
-  // (getClothingSizes); :561 takes the price from the catalog; :601 adds shipping under $50.
+  // (getClothingSizes); :561 takes the price from the catalog; :601 adds shipping under the free-shipping line.
   // The old code checked the shop-wide list (variant agentUsesShopWideSizes, finding B4).
   const allowed = variant.agentUsesShopWideSizes ? CLOTHING_SIZES : product.sizes;
   if (!allowed.includes(req.size)) return { rejected: true };
@@ -232,7 +232,7 @@ function chargeSpec({ endpoint, variant }) {
     next,
     rules: {
       "Every line is charged its catalog price": (s) => !charged(s) || s.result.unit === PRODUCTS[s.req.item].priceCents,
-      "Orders under $50 pay shipping": (s) =>
+      "Orders under $30 pay shipping": (s) =>
         !charged(s) || PRODUCTS[s.req.item].priceCents >= FREE_SHIPPING_FROM_CENTS || s.result.shipping === SHIPPING_CENTS,
       "Every paid garment is in a size its blank comes in": (s) => !charged(s) || PRODUCTS[s.req.item].sizes.includes(s.result.size),
     },

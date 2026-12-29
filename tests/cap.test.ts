@@ -16,6 +16,7 @@ import {
 } from "@/app/lib/printful";
 import { priceStoreCart, quoteStoreCheckout } from "@/app/lib/store-checkout";
 import { isUsOnly } from "@/app/lib/us-only";
+import { FREE_SHIPPING_THRESHOLD_CENTS } from "@/app/lib/shipping";
 import { setUnitCents } from "@/app/lib/sets";
 import { isClothing, showsOneSize } from "@/app/lib/sizes";
 
@@ -23,7 +24,7 @@ import { isClothing, showsOneSize } from "@/app/lib/sizes";
  * The embroidered A-OK cap: Comfort Colors Coastal Washed Cap CCWC0 (Printful product 1686), "A-OK" in
  * thread 1839 Red on the front, $32, US only (9-11 business days to Canada). A paid order must reach
  * Printful as exactly the cap colour bought, with its embroidery file, front placement and thread, or
- * go to the owner by hand. And the cart's offer: one line, for US carts the cap takes past $50.
+ * go to the owner by hand. And the cart's offer: one line, for US carts the cap takes to free shipping.
  */
 
 const root = path.resolve(fileURLToPath(import.meta.url), "../..");
@@ -136,12 +137,12 @@ describe("the A-OK cap in the catalog", () => {
     assert.deepEqual(cart.usOnlyItems, [{ name: "A-OK Cap in Black", offer: false }]);
   });
 
-  it("takes a $30 tee to free shipping at checkout", () => {
+  it("ships free with a $30 tee, as the tee alone does, and makes a set with it", () => {
     const tee = { variantId: variantOf(TEE, "Black").id, quantity: 1, size: "M", color: "Black" };
     const alone = quoteStoreCheckout([tee], { country: "US" });
     const withCap = quoteStoreCheckout([tee, { variantId: variantOf(CAP_OFFER_HANDLE, "Ivory").id, quantity: 1, color: "Ivory" }], { country: "US" });
     assert.ok(!("error" in alone) && !("error" in withCap));
-    assert.equal(alone.shipping_cents, 999);
+    assert.equal(alone.shipping_cents, 0);
     // A tee and the cap are a set (app/lib/sets.ts): $30 and $32, each 10% off.
     assert.equal(withCap.subtotal_cents, setUnitCents(3000) + setUnitCents(3200));
     assert.equal(withCap.subtotal_cents, 5580);
@@ -214,14 +215,17 @@ describe("sending a cap order to Printful", () => {
 });
 
 describe("the cart's cap offer", () => {
+  // The rule, on a cart under the free-shipping line. No garment on sale costs less than the $30
+  // line, so a real cart with a tee in it is already past it and sees no offer (the last test here).
   const tee = [{ handle: TEE }];
-  const base = { country: "US", subtotalCents: 3000, lines: tee, capPriceCents: 3200 };
+  const under = FREE_SHIPPING_THRESHOLD_CENTS - 500;
+  const base = { country: "US", subtotalCents: under, lines: tee, capPriceCents: 3200 };
 
-  it("shows for a US cart under $50 that the cap takes past it", () => {
+  it("shows for a US cart under the free-shipping line that the cap takes past it", () => {
     assert.equal(showsCapOffer(base), true);
     assert.equal(showsCapOffer({ ...base, country: "us" }), true);
-    assert.equal(showsCapOffer({ ...base, subtotalCents: 4999 }), true);
-    assert.equal(showsCapOffer({ ...base, subtotalCents: 1800 }), true, "$18 + $32 is exactly $50");
+    assert.equal(showsCapOffer({ ...base, subtotalCents: FREE_SHIPPING_THRESHOLD_CENTS - 1 }), true);
+    assert.equal(showsCapOffer({ ...base, capPriceCents: 500 }), true, "exactly reaches the line");
   });
 
   it("shows nothing to Canada, elsewhere, or while the country is unknown", () => {
@@ -230,9 +234,10 @@ describe("the cart's cap offer", () => {
     assert.equal(showsCapOffer({ ...base, country: null }), false);
   });
 
-  it("shows nothing to a cart already at $50, one the cap wouldn't take there, an empty cart or one with a cap", () => {
-    assert.equal(showsCapOffer({ ...base, subtotalCents: 5000 }), false);
-    assert.equal(showsCapOffer({ ...base, subtotalCents: 1799 }), false);
+  it("shows nothing to a cart already at the line, one the cap wouldn't take there, an empty cart or one with a cap", () => {
+    assert.equal(showsCapOffer({ ...base, subtotalCents: FREE_SHIPPING_THRESHOLD_CENTS }), false);
+    assert.equal(showsCapOffer({ ...base, subtotalCents: 3000 }), false, "a lone $30 tee already ships free");
+    assert.equal(showsCapOffer({ ...base, capPriceCents: 499 }), false);
     assert.equal(showsCapOffer({ ...base, lines: [], subtotalCents: 0 }), false);
     assert.equal(showsCapOffer({ ...base, lines: [...tee, { handle: CAP_OFFER_HANDLE }] }), false);
     assert.equal(showsCapOffer({ ...base, lines: [{ handle: undefined }] }), false, "a line not yet known");

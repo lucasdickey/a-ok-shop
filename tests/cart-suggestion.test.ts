@@ -94,26 +94,22 @@ test("the samples: two fair-made $30 tees that ship to Canada, a hoodie, and the
   assert.equal(MAX_GOES_WITH_IN_CART, 1);
 });
 
-test("a Canadian one-tee cart shows one suggestion: a tee that reaches free shipping", () => {
-  const { suggestion, shown } = cartView([tee], "CA");
-  assert.equal(suggestion, "free-shipping-pick");
-  assert.equal(shown.length, 1);
-  assert.equal(shown[0].kind, "free-shipping-pick");
-  assert.equal(garmentOf(product(shown[0].handle)), "tee");
+test("a one-tee cart, US or Canada, already ships free: no free-shipping line, at most one 'goes with' pick", () => {
+  assert.ok(Number(tee.priceRange.minVariantPrice.amount) * 100 >= FREE_SHIPPING_THRESHOLD_CENTS, "a $30 tee reaches the line");
+  for (const country of ["US", "CA"]) {
+    const { suggestion, shown } = cartView([tee], country);
+    assert.equal(suggestion, "goes-with", country);
+    assert.ok(shown.length <= 1, country);
+    assert.ok(shown.every((item) => item.kind === "goes-with"), country);
+  }
 });
 
-test("a US one-tee cart shows the cap's line alone, with no tee under it", () => {
-  const { suggestion, shown } = cartView([tee], "US");
-  assert.equal(suggestion, "cap-offer");
-  assert.deepEqual(shown, [{ kind: "cap-offer", handle: CAP_OFFER_HANDLE }]);
-  assert.equal(tees(shown).length, 0);
-});
-
-test("a US cart holding only the cap shows one tee that reaches free shipping", () => {
+test("a US cart holding only the cap ships free too: no free-shipping line", () => {
   const { suggestion, shown } = cartView([cap], "US");
-  assert.equal(suggestion, "free-shipping-pick");
-  assert.equal(shown.length, 1);
-  assert.equal(garmentOf(product(shown[0].handle)), "tee");
+  assert.equal(suggestion, "goes-with");
+  assert.ok(shown.length <= 1);
+  assert.ok(shown.every((item) => item.kind === "goes-with"));
+  assert.ok(!shown.some((item) => item.handle === CAP_OFFER_HANDLE));
 });
 
 test("a two-tee cart, already shipping free, shows the one best 'goes with' pick", () => {
@@ -170,10 +166,12 @@ test("every one- and two-item cart, US and Canada, express or not, shows at most
 });
 
 test("while a free-shipping line is loading, nothing shows, so a 'goes with' pick doesn't flash up", () => {
-  const base = { hidden: false, country: null, capPriceCents: null, capLoaded: false, subtotalCents: 3000, lines: [{ handle: tee.handle }] };
+  // A cart under the free-shipping line (no garment on sale is, alone, since the cheapest is $30).
+  const under = FREE_SHIPPING_THRESHOLD_CENTS - 500;
+  const base = { hidden: false, country: null, capPriceCents: null, capLoaded: false, subtotalCents: under, lines: [{ handle: tee.handle }] };
   // Country not looked up yet: both lines wait, under the mark.
   assert.equal(capOfferState({ ...base, countryKnown: false }), "pending");
-  const pickBase = { hidden: false, express: false, subtotalCents: 3000, lineCount: 1, handlesInCart: new Set<string>() };
+  const pickBase = { hidden: false, express: false, subtotalCents: under, lineCount: 1, handlesInCart: new Set<string>() };
   assert.equal(freeShippingPickState({ ...pickBase, countryKnown: false, country: null, answer: undefined }), "pending");
   assert.equal(cartSuggestion({ capOffer: "pending", freeShippingPick: "none" }), null);
   assert.equal(cartSuggestion({ capOffer: "none", freeShippingPick: "pending" }), null);

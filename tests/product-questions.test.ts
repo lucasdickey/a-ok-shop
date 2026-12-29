@@ -155,8 +155,8 @@ test("who makes it is answered only for a maker on a labour group's list", () =>
 
 test("shipping follows the checkout's rule on both sides of the free-shipping line", () => {
   const input = inputFor("a-ok-local-minimum-tee");
-  assert.equal(answer({ ...input, priceCents: 3000 }, "shipping"), "Shipping $9.99, free on orders from $50.");
-  assert.equal(answer({ ...input, priceCents: 5500 }, "shipping"), "Ships free: every order from $50 does.");
+  assert.equal(answer({ ...input, priceCents: 2500 }, "shipping"), "Shipping $9.99, free on orders from $30.");
+  assert.equal(answer({ ...input, priceCents: 3000 }, "shipping"), "Ships free: every order from $30 does.");
 });
 
 test("an open European country adds its time and charge", () => {

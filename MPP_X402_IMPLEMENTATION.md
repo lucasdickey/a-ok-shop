@@ -56,7 +56,7 @@ The body names what to buy and where it goes:
 
 The flow follows the HTTP 402 pattern:
 
-- **First request**, with no `Authorization` header: the shop checks the order, prices it (shipping is $9.99, free over $50, and nothing for digital-only orders) and answers `402 Payment Required`, with a `WWW-Authenticate: Payment realm="a-ok.ai", id="...", method="stripe", intent="charge", request="..."` header. The body carries the same `id`, the `amount` in cents, `currency` and `request` (the payment request, base64url-encoded JSON). Nothing is charged or saved at this step.
+- **First request**, with no `Authorization` header: the shop checks the order, prices it (shipping is $9.99, free from $30, and nothing for digital-only orders) and answers `402 Payment Required`, with a `WWW-Authenticate: Payment realm="a-ok.ai", id="...", method="stripe", intent="charge", request="..."` header. The body carries the same `id`, the `amount` in cents, `currency` and `request` (the payment request, base64url-encoded JSON). Nothing is charged or saved at this step.
 - **Second request**: the same body, with an `Authorization: Payment <credential>` header, where the credential is base64url-encoded JSON holding a Stripe Shared Payment Token (`{ "challenge": "<id from the 402>", "payload": { "spt": "spt_..." } }`), as a wallet such as Stripe's `link-cli` produces. The shop charges the token for the priced amount and answers `200` with the order and a `Payment-Receipt` header. Retrying with the same payment request and order returns the same order rather than charging again.
 
 ## Example Flow
@@ -76,7 +76,7 @@ The flow follows the HTTP 402 pattern:
    {
      "id": "pi_mpp_1765183200000_k3j9x",
      "request": "eyJpZCI6...",
-     "amount": 3999,
+     "amount": 3000,
      "currency": "USD",
      "description": "Purchase 1 item(s) from a-ok.ai",
      "paymentMethods": { "stripe": { "method": "stripe", "intent": "charge" } }
@@ -96,7 +96,7 @@ The flow follows the HTTP 402 pattern:
    {
      "orderId": "mpp_3f2a...",
      "status": "completed",
-     "amount": 39.99,
+     "amount": 30,
      "currency": "USD",
      "paymentMethod": "stripe-spt",
      "paymentId": "pi_...",

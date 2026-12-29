@@ -362,7 +362,7 @@ export function ProductDetails({
             alsoTo={alsoTo}
             limit={shippingLimit}
           />
-          {/* What checkout charges (app/lib/shipping.ts): a lone $30 tee pays the flat rate. It names the
+          {/* What checkout charges (app/lib/shipping.ts): free from $30, so on every garment. It names the
               US and Canada only when a European country's line follows. */}
           <p className="mt-1 text-xs text-dark-light">
             {productShippingLine(

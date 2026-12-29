@@ -11,8 +11,13 @@ export const SHIPPING_COUNTRIES = ["US", "CA"] as const;
 
 export type ShippingCountry = (typeof SHIPPING_COUNTRIES)[number];
 
-/** Orders from this subtotal ship free (US dollars, in cents). */
-export const FREE_SHIPPING_THRESHOLD_CENTS = 5000;
+/**
+ * Orders from this subtotal ship free (US dollars, in cents), to the US and Canada alike: one Stripe
+ * checkout takes both, at one rate. $30 is the price of the cheapest garment, so every garment on sale
+ * shows free shipping, in the shop and in Google's listings. Counted before any promotion code: Stripe
+ * takes a code off after shipping is set, and the Terms say so.
+ */
+export const FREE_SHIPPING_THRESHOLD_CENTS = 3000;
 
 /** Flat shipping on smaller orders (US dollars, in cents). */
 export const FLAT_SHIPPING_CENTS = 999;

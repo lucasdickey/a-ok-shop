@@ -38,7 +38,7 @@
       "post": {
         "operationId": "createCheckout",
         "summary": "Create checkout session",
-        "description": "Create a Stripe Checkout Session for purchasing products. Returns a hosted checkout URL that can be used to complete the purchase. Supports multiple items and custom success/cancel URLs. Items are priced from the catalog; shipping to the US and Canada is added at checkout (free over $50), and the shopper enters shipping and payment on the hosted page. To test an agent, send `dry_run: true`: the response is a quote (price, shipping, countries we ship to) and no Stripe session is created.",
+        "description": "Create a Stripe Checkout Session for purchasing products. Returns a hosted checkout URL that can be used to complete the purchase. Supports multiple items and custom success/cancel URLs. Items are priced from the catalog; shipping to the US and Canada is added at checkout (free from $30), and the shopper enters shipping and payment on the hosted page. To test an agent, send `dry_run: true`: the response is a quote (price, shipping, countries we ship to) and no Stripe session is created.",
         "parameters": [
           {
             "name": "Idempotency-Key",

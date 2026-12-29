@@ -55,12 +55,15 @@ test("an empty cart gives no total, subtotal or shipping, and says it is empty",
   });
 });
 
-test("a cart with one tee still gives its total with shipping", async () => {
+test("a cart with one tee still gives its total with shipping: free from $30, charged below", async () => {
   const tee = { id: "tee:M:Black", title: "Tee", price: 30, quantity: 1, handle: "a-ok-sovereign-tee", size: "M", color: "Black" };
-  const view = await viewCart([tee]);
-  assert.equal(view.item_count, 1);
-  assert.equal(view.subtotal, 30);
-  assert.equal(view.shipping, 9.99);
-  assert.equal(view.total, 39.99);
-  assert.match(String(view.note), /^The total is what checkout charges/);
+  // The second price is made up: nothing that ships costs less than $30.
+  for (const [price, shipping, total] of [[30, 0, 30], [29.99, 9.99, 39.98]]) {
+    const view = await viewCart([{ ...tee, price }]);
+    assert.equal(view.item_count, 1);
+    assert.equal(view.subtotal, price);
+    assert.equal(view.shipping, shipping);
+    assert.equal(view.total, total);
+    assert.match(String(view.note), /^The total is what checkout charges/);
+  }
 });

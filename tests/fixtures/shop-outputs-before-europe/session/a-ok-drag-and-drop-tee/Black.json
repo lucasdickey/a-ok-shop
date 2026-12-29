@@ -33,9 +33,9 @@
     {
       "shipping_rate_data": {
         "type": "fixed_amount",
-        "display_name": "Standard shipping",
+        "display_name": "Free shipping",
         "fixed_amount": {
-          "amount": 999,
+          "amount": 0,
           "currency": "usd"
         }
       }

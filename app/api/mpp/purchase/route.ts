@@ -22,7 +22,7 @@ import { SITE_URL } from '@/app/lib/site';
 import { createHash } from 'crypto';
 import { getClothingSizes, isClothing, sizesInColor } from '@/app/lib/sizes';
 import { SHIPPING_COUNTRIES } from '@/app/lib/store-checkout';
-import { shipsTo } from '@/app/lib/shipping';
+import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, shipsTo } from '@/app/lib/shipping';
 import { cartShippingCountries, isUsOnly, usOnlyLineName, usOnlyNote } from '@/app/lib/us-only';
 import { readDryRunValue } from '@/app/lib/checkout-labels';
 import { anyValue, fieldsOf, listOf, quoteFields, unknownFields } from '@/app/lib/request-fields';
@@ -695,7 +695,7 @@ export async function POST(request: NextRequest) {
 
     const shippingCost = europe
       ? europeShippingCents(europe, Math.round(totalAmount * 100)) / 100
-      : requiresShipping && totalAmount < 50 ? 9.99 : 0;
+      : requiresShipping && Math.round(totalAmount * 100) < FREE_SHIPPING_THRESHOLD_CENTS ? FLAT_SHIPPING_CENTS / 100 : 0;
     const amountInCents = Math.round((totalAmount + shippingCost) * 100);
     console.log('[MPP] Order totals - items:', totalAmount.toFixed(2), 'shipping:', shippingCost.toFixed(2));
 

@@ -5,7 +5,7 @@ import { NextRequest } from "next/server";
 import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
 import { getStripeClient } from "@/app/lib/stripe-client";
 import { isUsOnly } from "@/app/lib/us-only";
-import { FLAT_SHIPPING_CENTS } from "@/app/lib/shipping";
+import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS } from "@/app/lib/shipping";
 import type { CartItemInput } from "@/app/lib/store-checkout";
 import { anyOf, countryName, parseDeliveryCountry } from "@/app/lib/agent-checkout";
 import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
@@ -145,7 +145,7 @@ test("once open, the agent gets the total with shipping and what the shopper mus
   assert.equal(answer.status, 200, JSON.stringify(answer.body));
   assert.equal(answer.opened, 1);
   assert.match(answer.body.url, /^https:\/\/checkout\.stripe\.com\//);
-  const shipping = teeCents < 5000 ? FLAT_SHIPPING_CENTS : 0;
+  const shipping = teeCents < FREE_SHIPPING_THRESHOLD_CENTS ? FLAT_SHIPPING_CENTS : 0;
   assert.equal(answer.body.currency, "usd");
   assert.equal(answer.body.subtotal_cents, teeCents);
   assert.equal(answer.body.shipping_cents, shipping);
@@ -156,7 +156,7 @@ test("once open, the agent gets the total with shipping and what the shopper mus
   const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
   assert.equal(
     answer.body.next_step,
-    `Total ${dollars(teeCents + shipping)} (${dollars(teeCents)} for the items and ${dollars(shipping)} shipping), before any tax or promotion code, which Stripe's page adds. ` +
+    `Total ${dollars(teeCents + shipping)} (${dollars(teeCents)} for the items and ${shipping > 0 ? `${dollars(shipping)} shipping` : "free shipping"}), before any tax or promotion code, which Stripe's page adds. ` +
       "Nothing is paid yet. The shopper must open the checkout link (it opens in this tab), enter a delivery address in the US or Canada and their card on Stripe's page, and press Pay. " +
       "The link works until 2026-12-12 01:30 UTC."
   );

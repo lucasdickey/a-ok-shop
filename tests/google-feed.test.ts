@@ -271,7 +271,12 @@ test("the route serves RSS 2.0 in Google's namespace, one escaped item per feed 
   // No bare ampersand or stray angle bracket inside a value.
   assert.equal(/&(?!amp;|lt;|gt;|quot;|apos;)/.test(xml), false);
   assert.match(xml, /<g:shipping><g:country>US<\/g:country><g:service>Standard<\/g:service><g:price>\d+\.\d{2} USD<\/g:price><\/g:shipping>/);
-  assert.match(xml, /<g:free_shipping_threshold><g:country>US<\/g:country><g:price_threshold>50\.00 USD<\/g:price_threshold><\/g:free_shipping_threshold>/);
+  const threshold = (FREE_SHIPPING_THRESHOLD_CENTS / 100).toFixed(2);
+  assert.ok(
+    xml.includes(
+      `<g:free_shipping_threshold><g:country>US</g:country><g:price_threshold>${threshold} USD</g:price_threshold></g:free_shipping_threshold>`
+    )
+  );
 });
 
 test("titles and descriptions with XML's special characters come out escaped", () => {

@@ -10,7 +10,7 @@ import { designOf, getAllProducts, type SimpleProduct } from "@/app/lib/catalog"
 import { buildCheckoutLabels } from "@/app/lib/checkout-labels";
 import { christmasOrderByLine, NO_DELIVERY_TIME } from "@/app/lib/christmas-delivery";
 import { thankYouDeliverySteps } from "@/app/lib/delivery-time";
-import { formatCents } from "@/app/lib/free-shipping";
+import { formatCents, standardShippingCents } from "@/app/lib/free-shipping";
 import { ownerAlertEmail, toOrder } from "@/app/lib/paid-orders";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
 import { CLOTHING_SIZES, getClothingSizes } from "@/app/lib/sizes";
@@ -190,14 +190,16 @@ test("shipping is the shop's own: free from the threshold, a flat rate below it,
   assert.ok(line.includes(SHIPPING_REGION));
   assert.ok(line.includes(`free on orders from ${formatCents(FREE_SHIPPING_THRESHOLD_CENTS)}`));
   assert.ok(line.includes(`a flat ${formatCents(FLAT_SHIPPING_CENTS)} below that`));
-  assert.equal(FREE_SHIPPING_THRESHOLD_CENTS, 5000);
+  assert.equal(FREE_SHIPPING_THRESHOLD_CENTS, 3000);
+  // Below the line (no garment on sale is, since the cheapest is $30) the flat rate, once.
+  assert.equal(standardShippingCents(FREE_SHIPPING_THRESHOLD_CENTS - 1), FLAT_SHIPPING_CENTS);
 
   const sharded = onSale.get("a-ok-sharded-tee")!;
   const tee = (quantity: number) => [{ variantId: variantIn(sharded, "Red")!.id, color: "Red", size: "M", quantity }];
   const one = priceStoreCart(tee(1));
   const many = priceStoreCart(tee(12));
   assert.ok(!("error" in one) && !("error" in many));
-  assert.equal(one.shippingCents, FLAT_SHIPPING_CENTS);
+  assert.equal(one.shippingCents, 0, "one $30 tee reaches the line");
   assert.equal(many.shippingCents, 0);
 });
 

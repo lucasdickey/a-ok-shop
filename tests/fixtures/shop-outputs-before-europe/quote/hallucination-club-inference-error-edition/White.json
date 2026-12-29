@@ -13,8 +13,8 @@
     }
   ],
   "subtotal_cents": 4500,
-  "shipping_cents": 999,
-  "total_before_tax_cents": 5499,
+  "shipping_cents": 0,
+  "total_before_tax_cents": 4500,
   "shipping_countries": [
     "US",
     "CA"
