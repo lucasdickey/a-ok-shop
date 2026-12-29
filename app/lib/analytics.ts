@@ -229,7 +229,24 @@ export function postHogConfig(href: string, referrer: string): Partial<PostHogCo
     custom_personal_data_properties: [...maskedParams, ...CLICK_ID_PARAMS],
     // No mailing-list token (scrubPrivateUrls below) and no order reference (see scrubOrderRefs above) leaves the browser in an event.
     before_send: [scrubPrivateUrls, beforeSendToPostHog],
+    // Runs once PostHog has read what it saved on an earlier visit, before its first request.
+    loaded: cleanFirstVisitRecord,
   };
+}
+
+/** Where PostHog keeps a visitor's first-visit record, in its cookie and in local storage. */
+const FIRST_VISIT_RECORD = '$initial_person_info';
+
+/**
+ * Gives a returning visitor's first-visit record the same cleaning as every event (scrubOrderRefs above).
+ * The visitor's id and the rest of what PostHog saved stay, so they still count as the same visitor.
+ */
+export function cleanFirstVisitRecord(posthog: Pick<PostHog, 'get_property' | 'register' | 'persistence'>) {
+  const saved: unknown = posthog.get_property(FIRST_VISIT_RECORD);
+  if (!saved || !hasOrderRef(JSON.stringify(saved))) return;
+  posthog.register({ [FIRST_VISIT_RECORD]: scrubOrderRefs(saved) });
+  // PostHog saves a moment later by itself; its first request goes out sooner.
+  posthog.persistence?.flush();
 }
 
 let client: PostHog | null = null;

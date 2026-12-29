@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { beforeSendToPostHog, orderRefParams, postHogConfig } from "@/app/lib/analytics";
+import { beforeSendToPostHog, cleanFirstVisitRecord, orderRefParams, postHogConfig } from "@/app/lib/analytics";
 
 /*
  * PostHog keeps the first page it starts on in a browser, with its referrer, as the visitor's
@@ -216,7 +216,66 @@ test("the thank-you and unsubscribe pages pass on only the site's address as ref
       { key: "Referrer-Policy", value: "strict-origin" }
     );
   }
-  assert.match(read("app/gift/[ref]/share.ts"), /referrer: "no-referrer",/);
+  // Set by the page itself too, as on the gift pages.
+  for (const file of [
+    "app/gift/[ref]/share.ts",
+    "app/checkout/gift-card/page.tsx",
+    "app/checkout/success/layout.tsx",
+    "app/monthly-deals/success/layout.tsx",
+  ]) {
+    assert.match(read(file), /^  referrer: "no-referrer",$/m, `${file} sets no referrer rule of its own`);
+  }
+});
+
+/** A stand-in for PostHog holding `saved` from an earlier visit, noting what is written to it and in which order. */
+function returningVisitor(saved: Record<string, unknown>) {
+  const props = { ...saved };
+  const calls: string[] = [];
+  const client = {
+    get_property: (name: string) => props[name],
+    register: (changes: Record<string, unknown>) => {
+      calls.push("register");
+      Object.assign(props, changes);
+    },
+    persistence: { flush: () => calls.push("flush") },
+  };
+  return { props, calls, client: client as unknown as Parameters<typeof cleanFirstVisitRecord>[0] };
+}
+
+test("a returning visitor's first-visit record is cleaned like every event, and the visitor stays the same", () => {
+  // PostHog's own names, so an upgrade that renames the record or its save step is noticed here.
+  const load = createRequire(import.meta.url);
+  const { INITIAL_PERSON_INFO } = load("posthog-js/lib/src/constants") as { INITIAL_PERSON_INFO: string };
+  const { PostHogPersistence } = load("posthog-js/lib/src/posthog-persistence") as {
+    PostHogPersistence: { prototype: Record<string, unknown> };
+  };
+  assert.equal(typeof PostHogPersistence.prototype.flush, "function");
+  assert.equal(postHogConfig("https://a-ok.ai/", "")?.loaded, cleanFirstVisitRecord);
+
+  const visitor = { distinct_id: "visitor-1", $device_id: "visitor-1", $user_state: "anonymous" };
+  const { props, calls, client } = returningVisitor({
+    ...visitor,
+    [INITIAL_PERSON_INFO]: { r: `https://a-ok.ai/gift/${PI_ID}`, u: `https://a-ok.ai/checkout/success?session_id=${SESSION_ID}&src=x01` },
+  });
+  cleanFirstVisitRecord(client);
+  assert.deepEqual(props, {
+    ...visitor,
+    [INITIAL_PERSON_INFO]: { r: "https://a-ok.ai/gift/[order]", u: "https://a-ok.ai/checkout/success?session_id=[order]&src=x01" },
+  });
+  // Saved at once, not a moment later as PostHog would by itself.
+  assert.deepEqual(calls, ["register", "flush"]);
+
+  // Every other visitor's record, or none yet, is left alone.
+  for (const saved of [
+    { ...visitor, [INITIAL_PERSON_INFO]: { r: "https://news.ycombinator.com/", u: "https://a-ok.ai/products/hallucinated-tee?src=x01" } },
+    { ...visitor, [INITIAL_PERSON_INFO]: { r: "$direct", u: "https://a-ok.ai/checkout/success?session_id=<masked>" } },
+    {},
+  ]) {
+    const other = returningVisitor(saved);
+    cleanFirstVisitRecord(other.client);
+    assert.deepEqual(other.props, saved);
+    assert.deepEqual(other.calls, []);
+  }
 });
 
 test("a visit from Google's free listings has Google's click id masked, and the shop's src tag kept", () => {
