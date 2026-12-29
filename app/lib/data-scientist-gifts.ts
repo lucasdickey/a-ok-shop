@@ -60,7 +60,7 @@ export const DATA_SCIENTISTS_GROUPS: readonly GiftGuideGroup[] = [
     picks: [
       {
         handle: "a-ok-local-minimum-tee",
-        joke: "Training hunts for the lowest error it can reach. This ape settled into the first dip on the curve, with a deeper one right beside him.",
+        joke: "Training hunts for the lowest error it can reach. This ape keeps skating the first dip on the curve, with a deeper one right beside him.",
       },
       {
         handle: "a-ok-backprop-tee",

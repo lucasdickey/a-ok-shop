@@ -286,6 +286,11 @@ export function expressCartLine(placingDays: number = PLACING_BUSINESS_DAYS): st
   );
 }
 
+/** The cart's line on standard delivery, beside its Express choice: the US time alone, "Standard delivery to the US: allow up to 12 business days." */
+export function standardCartLine(placingDays: number = PLACING_BUSINESS_DAYS): string {
+  return `Standard delivery to the US: allow up to ${longestBusinessDays("US", placingDays)} business days.`;
+}
+
 /* ------------------------------------------------------- search data (schema.org) */
 
 /** A range of days in schema.org's form, as Google reads it in a product's shipping details. */

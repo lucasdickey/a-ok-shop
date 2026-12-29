@@ -56,7 +56,7 @@ export const GIFT_GUIDE_GROUPS: readonly GiftGuideGroup[] = [
     picks: [
       {
         handle: "a-ok-local-minimum-tee",
-        joke: "Training means looking for the lowest point on a curve. The ape found a small dip and stopped, with a deeper one right next door.",
+        joke: "Training means looking for the lowest point on a curve. The ape keeps skating the first small dip, with a deeper one right next door.",
       },
       {
         handle: "a-ok-fine-tuning-tee",
@@ -102,7 +102,7 @@ export const GIFT_GUIDE_GROUPS: readonly GiftGuideGroup[] = [
     picks: [
       {
         handle: "a-ok-long-context-tee",
-        joke: "Given a very long text, models read the start and the end well and lose the middle. The ape holds both ends of the scroll.",
+        joke: "Given a very long text, models read the start and the end well and lose the middle. The ape holds up a long red scroll, with writing only at its two ends.",
       },
       {
         handle: "a-ok-transformer-unit-exploded-view-tee",

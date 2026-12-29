@@ -108,20 +108,20 @@
     "fingerprint": "3b8f0217b5a0"
   },
   "a-ok-knowledge-graph-tee": {
-    "day": "2026-12-23",
-    "fingerprint": "ddc37797f7b9"
+    "day": "2026-12-29",
+    "fingerprint": "a2723935fe38"
   },
   "a-ok-local-minimum-tee": {
     "day": "2026-12-24",
     "fingerprint": "ed9a96144d71"
   },
   "a-ok-long-context-tee": {
-    "day": "2026-12-23",
-    "fingerprint": "cd11efed4939"
+    "day": "2026-12-29",
+    "fingerprint": "03188719d9c9"
   },
   "a-ok-long-running-tee": {
-    "day": "2026-12-23",
-    "fingerprint": "1077ba9a66d0"
+    "day": "2026-12-29",
+    "fingerprint": "a3210a3ea33e"
   },
   "a-ok-march-of-the-agents-tee": {
     "day": "2026-12-23",
@@ -164,8 +164,8 @@
     "fingerprint": "8b2967bc1655"
   },
   "a-ok-scaled-up-tee": {
-    "day": "2026-12-24",
-    "fingerprint": "c5201861ae11"
+    "day": "2026-12-29",
+    "fingerprint": "9948d6622f19"
   },
   "a-ok-self-replicating-tee": {
     "day": "2026-12-26",
@@ -176,8 +176,8 @@
     "fingerprint": "8e4068c50c82"
   },
   "a-ok-shape-mismatch-tee": {
-    "day": "2026-12-26",
-    "fingerprint": "ca0311b703d2"
+    "day": "2026-12-29",
+    "fingerprint": "44f330bf4ced"
   },
   "a-ok-sharded-tee": {
     "day": "2026-12-23",
@@ -192,8 +192,8 @@
     "fingerprint": "153d8154ccab"
   },
   "a-ok-temperature-zero-tee": {
-    "day": "2026-12-23",
-    "fingerprint": "6120a2125deb"
+    "day": "2026-12-29",
+    "fingerprint": "cc9f310834be"
   },
   "a-ok-the-typewriter": {
     "day": "2026-12-23",

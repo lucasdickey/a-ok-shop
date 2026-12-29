@@ -33,7 +33,6 @@ test("order references are hidden in addresses, and nothing else is changed", ()
   for (const untouched of [
     "https://a-ok.ai/products/hallucinated-tee?color=Navy",
     "api_3QabcDEFghiJKLmnoPQRstu1",
-    "xcs_live_a1B2c3D4e5F6g7H8i9J0k1L2m3",
     "pi_short",
     "cs_live_short",
   ]) {
@@ -41,6 +40,21 @@ test("order references are hidden in addresses, and nothing else is changed", ()
     assert.equal(hasOrderRef(untouched), false);
   }
   assert.equal(hasOrderRef(`/gift/${PI_ID}`), true);
+});
+
+test("order references are hidden inside another address too, coded or not", () => {
+  const page = `/checkout/success?session_id=${SESSION_ID}`;
+  assert.equal(
+    hideOrderRefs(`https://a-ok.ai/products?next=${encodeURIComponent(page)}`),
+    `https://a-ok.ai/products?next=${encodeURIComponent("/checkout/success?session_id=")}[order]`
+  );
+  for (const ref of ALL_REFS) {
+    for (const before of ["=", "%3D", "%3d", "%2F", "%253D", "%25252F"]) {
+      assert.equal(hideOrderRefs(`next=x${before}${ref}&y=1`), `next=x${before}[order]&y=1`);
+    }
+  }
+  // A checkout's reference is unmistakable, so it needs nothing before it.
+  assert.equal(hideOrderRefs(`/products?order=no${SESSION_ID}`), "/products?order=no[order]");
 });
 
 test("a PostHog event leaves the browser with no order reference anywhere in it", () => {
