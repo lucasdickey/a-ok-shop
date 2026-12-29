@@ -108,16 +108,16 @@
     "fingerprint": "3b8f0217b5a0"
   },
   "a-ok-knowledge-graph-tee": {
-    "day": "2026-12-23",
-    "fingerprint": "ddc37797f7b9"
+    "day": "2026-12-29",
+    "fingerprint": "a2723935fe38"
   },
   "a-ok-local-minimum-tee": {
     "day": "2026-12-24",
     "fingerprint": "ed9a96144d71"
   },
   "a-ok-long-context-tee": {
-    "day": "2026-12-23",
-    "fingerprint": "cd11efed4939"
+    "day": "2026-12-29",
+    "fingerprint": "03188719d9c9"
   },
   "a-ok-long-running-tee": {
     "day": "2026-12-29",
@@ -176,8 +176,8 @@
     "fingerprint": "8e4068c50c82"
   },
   "a-ok-shape-mismatch-tee": {
-    "day": "2026-12-26",
-    "fingerprint": "ca0311b703d2"
+    "day": "2026-12-29",
+    "fingerprint": "44f330bf4ced"
   },
   "a-ok-sharded-tee": {
     "day": "2026-12-23",
@@ -196,8 +196,8 @@
     "fingerprint": "511901d091f3"
   },
   "a-ok-temperature-zero-tee": {
-    "day": "2026-12-23",
-    "fingerprint": "6120a2125deb"
+    "day": "2026-12-29",
+    "fingerprint": "cc9f310834be"
   },
   "a-ok-the-typewriter": {
     "day": "2026-12-23",
