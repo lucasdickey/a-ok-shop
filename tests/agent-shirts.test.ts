@@ -104,6 +104,12 @@ test("a card's picture, links and Add agree on its color, and no three cards in 
   for (const handle of Object.keys(AGENT_SHIRTS_COLORS)) assert.ok(picks.some((pick) => pick.handle === handle), handle);
 });
 
+test("the tee whose line says its bar is full is not shown in red, where the red bar looks empty", () => {
+  const tee = agentShirtsSections().flatMap((section) => section.items).find((item) => item.product.handle === "a-ok-long-running-tee")!;
+  assert.match(tee.joke, /bar still full/);
+  assert.notEqual(quickAddOptions(toCardProduct(tee.product))!.startColor, "Red");
+});
+
 test("the page's colors stay on this page: the gift guide shows the same tee in the catalog's first color", () => {
   const guide = giftGuideSections().flatMap((section) => section.items.map((item) => item.product));
   const both = guide.filter((product) => AGENT_SHIRTS_COLORS[product.handle]);

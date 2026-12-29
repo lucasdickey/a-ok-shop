@@ -85,9 +85,11 @@ export const AGENT_SHIRTS_GROUPS: readonly GiftGuideGroup[] = [
 
 /**
  * The colors this page shows some shirts in, where the first photo in the catalog would put too many red
- * tees in a row. Each is a color the design reads well on; the rest keep the catalog's first photo.
+ * tees in a row, or, for the Long-Running Tee, would hide the joke: its full stamina bar is red, and looks
+ * empty on a red shirt. Each is a color the design reads well on; the rest keep the catalog's first photo.
  */
 export const AGENT_SHIRTS_COLORS: Readonly<Record<string, string>> = {
+  "a-ok-long-running-tee": "Navy",
   "a-ok-sharded-tee": "Black",
   "a-ok-singularity-tee": "Black",
   "a-ok-scaled-up-tee": "Navy",
