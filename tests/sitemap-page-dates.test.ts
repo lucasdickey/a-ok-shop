@@ -54,8 +54,8 @@ test("today's dates: three pages from their own last list change, the others fro
   const dates = Object.fromEntries(sitemap().map((entry) => [entry.url, entry.lastModified]));
   const ownDay: Record<string, string> = {
     "/software-engineer-shirts": "2026-12-23",
-    "/ai-agent-shirts": "2026-12-27",
-    "/ai-researcher-shirts": "2026-12-23",
+    "/ai-agent-shirts": "2026-12-29",
+    "/ai-researcher-shirts": "2026-12-29",
   };
   for (const address of ADDRESSES) {
     assert.equal(dates[`${SITE_URL}${address}`], ownDay[address] ?? "2026-12-14", address);

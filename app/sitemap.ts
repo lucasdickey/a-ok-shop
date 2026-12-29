@@ -76,13 +76,13 @@ export const LIST_CHANGED: Readonly<Record<string, { day: string; fingerprint: s
   "/llm-shirts": { day: "2026-12-14", fingerprint: "6fbd1771c16d" },
   // Then the Off By One tee took the March of the Agents tee's place in "Many agents at once", and its line was reworded.
   // Then the Escape Key hoodie moved to the front of "While the agent works".
-  "/ai-agent-shirts": { day: "2026-12-27", fingerprint: "5149f510d7f4" },
+  "/ai-agent-shirts": { day: "2026-12-29", fingerprint: "9ef8c6894584" },
   // Then the Backprop tee's Bone went off sale (too slow even to the US), so its "Bone ships to the US
   // only" note left these two.
   "/gifts-for-data-scientists": { day: "2026-12-14", fingerprint: "9edd1acc6733" },
   "/machine-learning-shirts": { day: "2026-12-14", fingerprint: "f784c44aad6e" },
   // The Black Box tee took the All Angles tee's place in "Looking inside".
-  "/ai-researcher-shirts": { day: "2026-12-23", fingerprint: "cb5353e41e18" },
+  "/ai-researcher-shirts": { day: "2026-12-29", fingerprint: "8c69b79d975d" },
   // The Off By One tee took the Pinned tee's place in "Keeping it running", and "Where the code runs"
   // was put in a new order.
   "/software-engineer-shirts": { day: "2026-12-23", fingerprint: "538664b91436" },

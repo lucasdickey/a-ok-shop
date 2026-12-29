@@ -197,7 +197,7 @@ export const AI_RESEARCHER_SHIRTS: TopicPage = {
         },
         {
           handle: "a-ok-scaled-up-tee",
-          joke: "A good part of recent progress came from making models bigger. A three-frame power-up: the ape triples in size, and the cap stays the same.",
+          joke: "A good part of recent progress came from making models bigger. A three-frame power-up: the ape gets bigger each time, and the tiny cap on its head can't keep up.",
         },
         {
           handle: "a-ok-distilled-tee",

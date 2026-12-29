@@ -74,7 +74,7 @@ export const AGENT_SHIRTS_GROUPS: readonly GiftGuideGroup[] = [
       { handle: "a-ok-singularity-tee", joke: giftGuideJoke("a-ok-singularity-tee") },
       {
         handle: "a-ok-scaled-up-tee",
-        joke: "Scaling means a bigger model, trained on more. The ape triples in size; the cap stays exactly the same.",
+        joke: "Scaling means a bigger model, trained on more. The ape gets bigger each time; the tiny cap on its head can't keep up.",
       },
       { handle: "a-ok-embodied-tee", joke: giftGuideJoke("a-ok-embodied-tee") },
       { handle: "a-ok-world-model-tee", joke: giftGuideJoke("a-ok-world-model-tee") },
