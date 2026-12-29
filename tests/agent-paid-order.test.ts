@@ -522,6 +522,8 @@ test("Stripe's reason for refusing a charge is logged with the shared masking", 
     assert.equal((await send({ challenge: await paymentRequest(sent), spt: "spt_a" }, sent)).status, status);
     t.mock.restoreAll();
     assert.equal(logs.filter((line) => line.includes("Invalid string: [name], [address], [address], [email]")).length, 2, logs.join("\n"));
-    for (const line of logs) assert.doesNotMatch(line, /Ada|Buyer|742|Evergreen|Portland|buyer@/);
+    // The order's id and the payment request's are random, and either can hold "742" by chance.
+    const randomIds = /\bmpp_[0-9a-f]{32}\b|(?<=challenge created: )\d+\.[\w-]{12}\.[\w-]{43}(?= )/g;
+    for (const line of logs) assert.doesNotMatch(line.replace(randomIds, "[id]"), /Ada|Buyer|742|Evergreen|Portland|buyer@/);
   }
 });
