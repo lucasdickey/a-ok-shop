@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { buildLlmsTxt, buildProductMarkdown } from "@/app/lib/agent-docs";
 import { getAllProducts, getProductByHandle, type SimpleProduct } from "@/app/lib/catalog";
 import { shareCardSizeRange } from "@/app/lib/share";
-import { CLOTHING_SIZES, getClothingSizes, isClothing } from "@/app/lib/sizes";
+import { CLOTHING_SIZES, getClothingSizes, isClothing, sizesOnSale } from "@/app/lib/sizes";
 
 /*
  * The share cards, each product's page for agents (/products/<handle>.md) and the agents' shop
@@ -12,7 +12,8 @@ import { CLOTHING_SIZES, getClothingSizes, isClothing } from "@/app/lib/sizes";
  * Worked out here from the variants themselves, not with the shop's own helper.
  *
  * The Virtual Machine tee comes only in White, and White XS (Printful 9526) is off sale, so it
- * sells S-2XL; its card and agent page once said XS-2XL and "every size is available".
+ * sells S-2XL; its card and agent page once said XS-2XL and "every size is available". Ten agent
+ * pages, the Day 2 Monkey hoodie's among them, went on saying so above a table with XS marked "no".
  */
 
 const clothing = getAllProducts().filter((product) => isClothing(product.productType, product.tags));
@@ -66,14 +67,53 @@ test("the Self-Replicating Tee's card, which shows White, says S–2XL though Bl
   assert.equal(shareCardSizeRange(tee), "S–2XL");
 });
 
-test("each agent page lists exactly the sizes on sale, and says every size is available only when each color has it", () => {
+test("each agent page lists exactly the sizes on sale, and says every size is available only when no color on sale lacks one", () => {
   for (const product of clothing) {
     const sizes = onSale(product);
     const line = sizesLine(product);
     assert.ok(line.startsWith(`- Sizes: ${sizes.join(", ")} (`), `${product.handle}: ${line}`);
-    const everyColorHasEvery = colorsOnSale(product).every((color) => onSale(product, color).length === sizes.length);
-    assert.equal(line.includes("every size is available"), everyColorHasEvery, `${product.handle}: ${line}`);
+    const colors = colorsOnSale(product);
+    const nothingOffSale = product.variants.edges.every(
+      ({ node }) => node.availableForSale || !colors.includes(optionOf(node, "color") ?? "")
+    );
+    assert.equal(line.includes("every size is available"), nothingOffSale, `${product.handle}: ${line}`);
   }
+});
+
+test("each agent page agrees with sizesOnSale and with its own Variants table, for every product and color on sale", () => {
+  const wrong: string[] = [];
+  let checked = 0;
+  for (const product of getAllProducts()) {
+    const { handle } = product;
+    const page = buildProductMarkdown(handle);
+    assert.ok(page, `${handle} has an agent page`);
+    const colors = colorsOnSale(product);
+    const named = page.match(/^- Colors: (.+)$/m)?.[1].split(", ") ?? [];
+    assert.deepEqual([...named].sort(), [...colors].sort(), `${handle} names the colors on sale and no other`);
+    if (!isClothing(product.productType, product.tags)) continue;
+
+    const line = sizesLine(product);
+    const table = Array.from(page.matchAll(/^\| gid:\S+ \| (.*?) \| (.*?) \| (yes|no) \|$/gm));
+    for (const color of colors) {
+      checked += 1;
+      const sizes = sizesOnSale(product, color);
+      const rows = table.filter(([, rowColor]) => rowColor === color);
+      assert.ok(rows.length > 0, `${handle}'s table lists ${color}`);
+      for (const [, , size, sold] of rows) {
+        if (!CLOTHING_SIZES.includes(size)) continue; // "any size listed above"
+        assert.equal(sold, sizes.includes(size) ? "yes" : "no", `${handle} ${color} ${size}`);
+        if (sold === "no" && line.includes("every size is available")) wrong.push(`${handle} ${color} ${size}`);
+      }
+    }
+  }
+  assert.ok(checked > clothing.length, `only ${checked} colors checked`);
+  assert.deepEqual(wrong, [], "pages that say every size is available above a table that marks one off sale");
+});
+
+test("the Day 2 Monkey hoodie's agent page says XS is not available", () => {
+  const hoodie = getProductByHandle("same-vibes-but-more");
+  assert.ok(hoodie, "the Day 2 Monkey hoodie is in the catalog");
+  assert.equal(sizesLine(hoodie), "- Sizes: S, M, L, XL, 2XL (printed to order; XS is not available)");
 });
 
 test("the Virtual Machine tee is offered in S-2XL only", () => {
@@ -81,7 +121,7 @@ test("the Virtual Machine tee is offered in S-2XL only", () => {
   assert.ok(tee, "the Virtual Machine tee is in the catalog");
   assert.deepEqual(onSale(tee), ["S", "M", "L", "XL", "2XL"]);
   assert.equal(shareCardSizeRange(tee), "S–2XL");
-  assert.equal(sizesLine(tee), "- Sizes: S, M, L, XL, 2XL (printed to order, so every size is available)");
+  assert.equal(sizesLine(tee), "- Sizes: S, M, L, XL, 2XL (printed to order; XS is not available)");
 });
 
 test("the agents' shop summary names every size sold, and that some items start later", () => {

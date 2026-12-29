@@ -9,6 +9,7 @@ import { MONTHLY_DEAL } from "@/app/lib/monthly-deal";
 import { priceMonthlyDealLines } from "@/app/lib/monthly-deal-checkout";
 import { parseSourceTag } from "@/app/lib/source-tag";
 import { refuseExtraCheckout } from "@/app/lib/checkout-limit";
+import { priceChange } from "@/app/lib/cart-prices-server";
 
 /*
  * Checkout for a cart that holds the monthly deal, from any page (app/components/cart/CartDrawer.tsx).
@@ -44,8 +45,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Only ids, sizes, colors and quantities are read from the browser. Any title,
-    // price or subtotal it sends is ignored.
+    // Only ids, sizes, colors and quantities are read from the browser. Any title or subtotal
+    // it sends is ignored, and its prices are only compared with today's (priceChange).
     const body = await request.json().catch(() => null);
     const items = parseCartItems(body?.items);
     if (!items) {
@@ -61,6 +62,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: deal.error }, { status: 400 });
     }
     const { catalogItems, dealLines } = deal;
+
+    // The shopper pays the price their cart showed, or sees the new one first.
+    const change = priceChange(body?.items);
+    if (change) return NextResponse.json(change, { status: 409 });
 
     const tooMany = await refuseExtraCheckout(request);
     if (tooMany) return tooMany;

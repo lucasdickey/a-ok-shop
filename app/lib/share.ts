@@ -79,12 +79,15 @@ export const LLM_SHIRTS_SHARE_IMAGE: ShareImage = {
   alt: "A-OK LLM shirts: tees and a hoodie about how large language models work and fail, with each joke explained.",
 };
 
-/** The AI agent shirts page's card (/ai-agent-shirts), drawn by the same script. No price on it. */
+/**
+ * The AI agent shirts page's card (/ai-agent-shirts), drawn by the same script. No price on it. The "v" goes up when
+ * the picture changes, as on the site-wide card above.
+ */
 export const AGENT_SHIRTS_SHARE_IMAGE: ShareImage = {
-  url: "/images/share/agent-shirts.jpg",
+  url: "/images/share/agent-shirts.jpg?v=2",
   width: 1200,
   height: 630,
-  alt: "A-OK AI agent shirts: tees and hoodies about AI agents, for the people who build them, with each joke explained.",
+  alt: "A-OK AI agent shirts: a black hoodie with an ape climbing out of an ESC key. Tees and hoodies about AI agents, for the people who build them, with each joke explained.",
 };
 
 /** The gifts for data scientists page's card (/gifts-for-data-scientists), drawn by the same script. No price on it. */

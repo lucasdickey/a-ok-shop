@@ -235,7 +235,7 @@ test("product links from the page carry its visit tag, one of the shop's own", (
   assert.equal(sourceTagFromSearch(link.slice(link.indexOf("?"))), "data-scientists");
   const page = read("app/gifts-for-data-scientists/page.tsx");
   assert.match(page, /<DataScientistsTracker sourceTag=\{DATA_SCIENTISTS_SOURCE_TAG\}>/);
-  assert.match(page, /sourceTag=\{DATA_SCIENTISTS_SOURCE_TAG\}\s+\/>/);
+  assert.match(page, /<ProductGroups sections=\{sections\} sourceTag=\{DATA_SCIENTISTS_SOURCE_TAG\} /);
   assert.match(read("app/gifts-for-data-scientists/DataScientistsTracker.tsx"), /trackOnceStarted\('data_scientists_viewed', \{\}\)/);
 });
 

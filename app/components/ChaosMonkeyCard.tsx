@@ -18,6 +18,7 @@ export default function ChaosMonkeyCard({ monkey, detailed = false, priority = f
           alt={monkey.alt}
           fill
           priority={priority}
+          fetchPriority={priority ? "high" : undefined}
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
           className="object-cover"
         />

@@ -5,6 +5,9 @@ import Stripe from "stripe";
 import { NextRequest } from "next/server";
 import { getProductByHandle } from "../app/lib/catalog";
 import { addWorkingDays, isPublicHoliday } from "../app/lib/business-days";
+import { planPrintfulOrder, printfulSettings, type FulfilmentOrder } from "../app/lib/printful";
+import { giveNewPrintFile } from "./support/new-print-file";
+import { draftAsShown, type Shown } from "./support/draft-as-shown";
 
 /*
  * The daily reminder of paid orders still waiting for the owner (app/lib/waiting-orders.ts), run whole
@@ -66,6 +69,8 @@ const never = () => new Promise<never>(() => {});
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const tee = getProductByHandle("a-ok-key-rotation-tee")!.variants.edges.find(({ node }) => node.title === "Red / M")!.node;
+const cap = getProductByHandle("a-ok-cap")!.variants.edges[0].node;
+const sweatshirt = getProductByHandle("a-ok-blueprint-sweatshirt")!.variants.edges.find(({ node }) => node.title === "Team Royal / L")!.node;
 const sticker = getProductByHandle("a-ok-machine-payable-sticker", { includeArchived: true })!.variants.edges[0].node;
 
 type MadeUpOrder = {
@@ -82,6 +87,9 @@ type MadeUpOrder = {
   livemode?: boolean;
   source?: string;
   digital?: boolean;
+  /** The cap or the sweatshirt, beside the tee or instead of it. Their print sizes are on record, unless a test takes them away (giveNewPrintFile). */
+  unsized?: typeof cap;
+  withTee?: boolean;
   unpaid?: boolean;
   /** An agent's order: a payment with no Checkout Session. */
   agent?: boolean;
@@ -104,6 +112,10 @@ let emails: Array<{ to: string[]; from: string; subject: string; text: string; h
 let resendKeys: Set<string>;
 let resendAnswer: (() => Response) | null;
 let printfulCalls: string[];
+/** Printful's refusal of a confirm, with the status the order then has. Null: it confirms. */
+let confirmRefused: { message: string; status: string } | null;
+/** How a draft reads when it is looked at alone, spoiled by a test. Without it, no draft may be. */
+let spoilDraft: ((draft: Shown) => void) | null;
 let logs: string[];
 
 const seconds = (when: string) => Math.floor(Date.parse(when) / 1000);
@@ -142,12 +154,16 @@ async function stripeFetch(input: string | URL | Request, init: RequestInit = {}
   if (stripeDown) return Response.json({ error: { message: "No such key for ada@example.com" } }, { status: 401 });
   const lines = /^\/v1\/checkout\/sessions\/cs_(\w+)\/line_items$/.exec(url.pathname);
   if (lines) {
-    const variant = orders.find(({ id }) => id === lines[1])!.digital ? sticker : tee;
+    const order = orders.find(({ id }) => id === lines[1])!;
+    const variant = order.digital ? sticker : tee;
     const metadata = variant === tee ? { size: "M", color: "Red", variantId: tee.id, sku: tee.sku } : { variantId: sticker.id };
     return Response.json({
       object: "list",
       has_more: false,
-      data: [{ id: "li_1", description: "A-OK Key Rotation Tee - Red / M", quantity: 1, amount_total: 3000, price: { product: { id: "prod_1", metadata } } }],
+      data: [
+        ...(order.unsized && !order.withTee ? [] : [{ id: "li_1", description: "A-OK Key Rotation Tee - Red / M", quantity: 1, amount_total: 3000, price: { product: { id: "prod_1", metadata } } }]),
+        ...(order.unsized ? [{ id: "li_2", description: "No size yet", quantity: 1, amount_total: 3000, price: { product: { id: "prod_2", metadata: { ...(order.unsized === sweatshirt && { size: "L", color: "Team Royal" }), variantId: order.unsized.id, sku: order.unsized.sku } } } }] : []),
+      ],
     });
   }
   const one = orders.find(({ id }) => url.pathname === `/v1/checkout/sessions/cs_${id}`);
@@ -182,6 +198,19 @@ async function printfulFetch(url: URL, init: RequestInit): Promise<Response> {
   printfulCalls.push(path);
   await slowPrintful(path, String(init.method));
   if (printfulAnswer) return printfulAnswer();
+  const byNumber = /^\/orders\/(9\d{3})(\/confirm)?$/.exec(url.pathname);
+  if (byNumber && spoilDraft) {
+    const order = orders[Number(byNumber[1]) - 9001];
+    assert.equal(init.method, byNumber[2] ? "POST" : "GET");
+    if (byNumber[2] && confirmRefused) {
+      order.printful = confirmRefused.status;
+      return Response.json({ error: { message: confirmRefused.message } }, { status: 400 });
+    }
+    if (byNumber[2]) order.printful = "pending";
+    const shown = draftAsShown(requestFor(order), Number(byNumber[1]), order.printful);
+    spoilDraft(shown);
+    return Response.json({ result: shown });
+  }
   if (init.method === "POST") {
     assert.equal(url.pathname, "/orders");
     const { external_id } = JSON.parse(String(init.body)) as { external_id: string };
@@ -206,6 +235,29 @@ async function printfulFetch(url: URL, init: RequestInit): Promise<Response> {
   const limit = Number(url.searchParams.get("limit"));
   assert.ok(limit <= 100, "Printful gives 100 orders a page at most");
   return Response.json({ result: all.slice(offset, offset + limit), paging: { total: all.length, offset, limit } });
+}
+
+/** What the shop would send Printful for a made-up order. */
+function requestFor(order: MadeUpOrder) {
+  const plan = planPrintfulOrder(
+    {
+      sessionId: `cs_${order.id}`,
+      paymentIntentId: `pi_${order.id}`,
+      livemode: true,
+      customerName: "Ada Buyer",
+      customerEmail: "ada@example.com",
+      shippingName: "Ada Buyer",
+      shippingAddress: addressOf(order),
+      items: [
+        order.unsized
+          ? { name: "No size yet", quantity: 1, size: "L", color: "Team Royal", variantId: order.unsized.id, sku: order.unsized.sku ?? "", amountTotal: 3000 }
+          : { name: "A-OK Key Rotation Tee - Red / M", quantity: 1, size: "M", color: "Red", variantId: tee.id, sku: tee.sku ?? "", amountTotal: 3000 },
+      ],
+    } as FulfilmentOrder,
+    printfulSettings()
+  );
+  assert.ok(plan.kind === "order");
+  return plan.request;
 }
 
 const savedEnv = { ...process.env };
@@ -235,6 +287,8 @@ beforeEach(() => {
   resendKeys = new Set();
   resendAnswer = null;
   printfulCalls = [];
+  spoilDraft = null;
+  confirmRefused = null;
   logs = [];
   for (const method of ["log", "warn", "error"] as const) {
     mock.method(console, method, (...args: unknown[]) => void logs.push(args.join(" ")));
@@ -395,10 +449,10 @@ describe("when the owner is reminded", () => {
     assert.match(email.text, /should still arrive by Monday, December 21/);
   });
 
-  it("with automatic orders on, a draft still waiting is late at once", async () => {
+  it("with automatic orders on, the shop has the day it may take to check a draft", async () => {
     Object.assign(process.env, { PRINTFUL_AUTO_CONFIRM: "true", STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: "whsec_x" });
     orders = [DRAFT];
-    assert.match((await runOn("2026-12-08")).email.text, /LATE: the last day to confirm it in time was Monday, December 7/);
+    assert.match((await runOn("2026-12-08")).email.text, /Last day to confirm it: today, Tuesday, December 8/);
   });
 
   it("a second call on the same day sends nothing", async () => {
@@ -406,6 +460,243 @@ describe("when the owner is reminded", () => {
     assert.ok((await runOn("2026-12-08")).email);
     orders = [DRAFT, { ...DRAFT, id: "draft2" }];
     assert.equal((await runOn("2026-12-08")).email, undefined);
+  });
+});
+
+describe("the shop's second look at a draft it is to confirm", () => {
+  const claimed = (id: string) => redisData.set(`once:printful-draft-shop:cs_${id}`, "done");
+  const confirms = () => printfulCalls.filter((path) => path.endsWith("/confirm"));
+  /** The day it was paid: too young for a reminder. */
+  const SAME_DAY = "2026-12-07";
+  beforeEach(() => {
+    Object.assign(process.env, { PRINTFUL_AUTO_CONFIRM: "true", STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: "whsec_x" });
+    orders = [{ ...DRAFT }];
+    claimed(DRAFT.id);
+    spoilDraft = () => {};
+  });
+
+  it("confirms one that is right, even on the day it was paid, once, and writes to nobody", async () => {
+    assert.equal((await runOn(SAME_DAY)).email, undefined);
+    assert.deepEqual(confirms(), ["/orders/9001/confirm"]);
+    assert.equal((await runOn("2026-12-08")).email, undefined);
+    assert.equal(confirms().length, 1);
+  });
+
+  it("two runs at once confirm it once", async () => {
+    const { remindOwnerOfWaitingOrders } = await reminder;
+    const now = new Date(`${SAME_DAY}T10:00:00-05:00`);
+    await Promise.all([remindOwnerOfWaitingOrders(now, madeUpStripe()), remindOwnerOfWaitingOrders(now, madeUpStripe())]);
+    assert.equal(confirms().length, 1);
+  });
+
+  it("one that is wrong: the owner hears why the same day, and each reminder says so again", async () => {
+    spoilDraft = (draft) => void (draft.costs.total = "99.00");
+    for (const day of [SAME_DAY, "2026-12-08"]) {
+      const { email } = await runOn(day);
+      assert.match(email.text, /Printful draft #9001: the shop looked it over and didn't confirm it, because Printful's cost is \$99\.00, more than the \$30\.00 the buyer paid/);
+    }
+    spoilDraft = () => {};
+    const { email } = await runOn("2026-12-09");
+    assert.match(
+      email.text,
+      /Printful draft #9001 isn't confirmed\. The shop was interrupted while checking or confirming this order, or something was wrong with it before\. It finds nothing wrong now, so look it over and confirm it yourself\./,
+      "mended by the owner, so theirs to confirm"
+    );
+    assert.doesNotMatch(email.text, /Settle that|because/);
+    assert.deepEqual(confirms(), []);
+  });
+
+  it("one Printful refused to confirm: every later email keeps the reason, whether it stays a draft or is called failed", async () => {
+    for (const [status, first, later] of [
+      ["draft", /because Printful refused to confirm it: .*No payment method\. Settle that/, /because Printful refused to confirm it: .*No payment method \(at an earlier try; the shop finds nothing else wrong with it now\)\. Settle that before you confirm it/],
+      ["failed", null, /order #9001 failed: open it, fix what Printful asks for, and confirm it again\. When the shop tried to confirm it: Printful refused to confirm it: .*No payment method\n/],
+    ] as const) {
+      redisData.clear();
+      resendKeys.clear();
+      printfulCalls = [];
+      claimed(DRAFT.id);
+      orders = [{ ...DRAFT }];
+      confirmRefused = { message: "No payment method", status };
+      const { email } = await runOn(SAME_DAY);
+      if (first) assert.match(email.text, first);
+      for (const day of ["2026-12-08", "2026-12-09"]) assert.match((await runOn(day)).email.text, later);
+      assert.equal(confirms().length, 1);
+    }
+    // An order that failed for another reason, or while Redis is down, says no more than before.
+    const PLAIN = /failed: open it, fix what Printful asks for, and confirm it again\.\n/;
+    redisDown = true;
+    assert.match((await runOn("2026-12-10")).email.text, PLAIN);
+    redisDown = false;
+    redisData.clear();
+    assert.match((await runOn("2026-12-11")).email.text, PLAIN);
+  });
+
+  it("one the owner was asked to place by hand: never confirmed, and they are warned the same day", async () => {
+    redisData.set(`once:printful-handed-off:cs_${DRAFT.id}`, "done");
+    assert.match((await runOn(SAME_DAY)).email.text, /asked to place this order by hand[^]*made twice/);
+    assert.deepEqual(confirms(), []);
+  });
+
+  it("while Printful hangs on a draft: the run still ends, and says so", async () => {
+    slowPrintful = async (path) => {
+      if (path !== "/orders/9001") return;
+      mock.method(Date, "now", () => realNow() + 60_000);
+      throw new Error("aborted");
+    };
+    const realNow = Date.now;
+    const { email } = await runOn(SAME_DAY);
+    assert.match(email.text, /couldn't (read it in Printful|finish looking at it)/);
+    assert.deepEqual(confirms(), []);
+  });
+
+  it("one Printful still isn't done with: named, and confirmed on a later day", async () => {
+    spoilDraft = (draft) => void (draft.items[0].files[0].status = "waiting");
+    assert.match((await runOn(SAME_DAY)).email.text, /isn't confirmed yet, as far as the shop knows: Printful is still processing its pictures\. The shop looks again tomorrow/);
+    spoilDraft = () => {};
+    assert.equal((await runOn("2026-12-08")).email, undefined);
+    assert.equal(confirms().length, 1);
+  });
+
+  it("not one refunded or disputed", async () => {
+    for (const problem of [{ refunded: 3000 }, { refunded: 500 }, { disputed: true }]) {
+      orders = [{ ...DRAFT, ...problem }];
+      await runOn(SAME_DAY);
+    }
+    assert.deepEqual(confirms(), []);
+  });
+
+  it("not one from before the switch was on, one of the owner's, or any while it is off", async () => {
+    redisData.clear();
+    await runOn("2026-12-08");
+    claimed(DRAFT.id);
+    redisData.set(`once:printful-draft-owner:cs_${DRAFT.id}`, "done");
+    await runOn("2026-12-09");
+    redisData.clear();
+    claimed(DRAFT.id);
+    delete process.env.PRINTFUL_AUTO_CONFIRM;
+    await runOn("2026-12-10");
+    assert.deepEqual(confirms(), []);
+  });
+
+  it("never one whose buyer was to have it by now: looked at, and the owner gets the day with any other reason", async () => {
+    spoilDraft = (draft) => void (draft.items[0].files[0].status = "waiting");
+    const promised = "Tuesday, December 22";
+    assert.match((await runOn("2026-12-22")).email.text, /The shop looks again tomorrow/, "the last day itself still counts");
+    spoilDraft = () => {};
+    for (const day of ["2026-12-23", "2027-01-26"]) {
+      const { email } = await runOn(day);
+      assert.ok(email.text.includes(`didn't confirm it, because the buyer was to have it by ${promised}, so it may only be made if they still want it`), email.text);
+    }
+    spoilDraft = (draft) => void (draft.recipient.address1 = "9 Wrong St");
+    assert.match((await runOn("2027-01-27")).email.text, /if they still want it; the address differs from the buyer's \(street\)\. Settle that/);
+    assert.deepEqual(confirms(), []);
+  });
+
+  it("one with a print whose size isn't on record: no words of the shop's own look ask to confirm it either", async (t) => {
+    t.after(giveNewPrintFile("a-ok-blueprint-sweatshirt"));
+    // Said at once, also while Printful is still processing its picture.
+    const NO_RECORD = /didn't confirm it, because [^\n]*the shop has no record of how large No size yet is to be printed\. Settle that before you confirm it/;
+    const dontConfirm = async (day: string, says: RegExp) => {
+      const { text } = (await runOn(day)).email;
+      assert.match(text, /\nDON'T CONFIRM IT YET: how large to print this isn't worked out: 1 × [^\n]*Blueprint Sweatshirt[^\n]*\(front print\)\. [^\n]*\n(?:Last day|LATE)/, text);
+      assert.match(text, says);
+      assert.doesNotMatch(text.replace("Settle that before you confirm it", ""), /(?:to|and|then|you) confirm it|look it over and confirm|made sooner/, text);
+    };
+    orders = [{ ...DRAFT, unsized: sweatshirt }];
+    spoilDraft = (draft) => void (draft.items[0].files[0].status = "waiting");
+    await dontConfirm("2026-12-08", NO_RECORD);
+    orders = [{ ...DRAFT, printful: undefined, unsized: sweatshirt }];
+    redisData.set("lock:printful:pi_draft1", "webhook");
+    await dontConfirm("2026-12-09", /if it's a draft, leave it as one\. If it isn't there, look again tomorrow/);
+    redisData.delete("lock:printful:pi_draft1");
+    redisData.set(`once:printful-draft-owner:cs_${DRAFT.id}`, "done");
+    orders = [{ ...DRAFT, unsized: sweatshirt }];
+    spoilDraft = (draft) => void (draft.items[0].product.product_id = 145);
+    await dontConfirm("2026-12-10", NO_RECORD);
+    assert.deepEqual(confirms(), []);
+  });
+
+  it("a look that is cut off says how to have it made sooner only until the promised day has passed", async () => {
+    redisData.set("lock:printful:pi_draft1", "webhook");
+    const sooner = /couldn't finish looking at it\. The shop looks again tomorrow\. To have it made sooner, look it over and confirm it yourself/;
+    assert.match((await runOn("2026-12-22")).email.text, sooner, "the last day itself still counts");
+    const { email } = await runOn("2026-12-23");
+    assert.match(email.text, /Get their yes before you confirm it\.\n.*couldn't finish looking at it\. The shop looks again tomorrow\.\n/);
+    assert.doesNotMatch(email.text, /made sooner|confirm it yourself/);
+  });
+
+  it("says a draft is the owner's only when it knows that: made before the switch, or for now, while its payment has a problem", async () => {
+    const YOURS = /Printful draft #9001 isn't confirmed\. The shop won't confirm this one: it's yours\. Before you do anything with it, check the earlier emails/;
+    const UNKNOWN = /Printful draft #9001 isn't confirmed, and the shop has nothing new to say of it today\. Before you do/;
+    // Confirmed after all once Stripe shows no problem any more, so never "it's yours" for good.
+    for (const [problem, word] of [[{ refunded: 500 }, "refund"], [{ disputed: true }, "dispute"]] as const) {
+      resendKeys.clear();
+      orders = [{ ...DRAFT, ...problem }];
+      const { email } = await runOn("2026-12-08");
+      assert.ok(email.text.includes(`isn't confirmed. The shop won't confirm it while Stripe shows that ${word}, so for now it's yours. Before you`), email.text);
+      assert.doesNotMatch(email.text, YOURS);
+    }
+    orders = [{ ...DRAFT }];
+    // The shop may still confirm this one tomorrow: Redis, which knows whose it is, is down.
+    redisDown = true;
+    assert.match((await runOn("2026-12-09")).email.text, UNKNOWN);
+    redisDown = false;
+    // Another run has this one, and may be handing it back to the shop.
+    redisData.set(`once:printful-draft-owner:cs_${DRAFT.id}`, "done");
+    redisData.set("lock:printful:pi_draft1", "webhook");
+    assert.match((await runOn("2026-12-10")).email.text, UNKNOWN);
+    redisData.clear();
+    assert.match((await runOn("2026-12-11")).email.text, YOURS, "made before the switch was on");
+    assert.deepEqual(confirms(), []);
+  });
+
+  describe("when a day's look gives no result, a draft found wrong before never reads as one to confirm", () => {
+    const CAUTION = /check the earlier emails about this order\. Don't confirm it if one says something is wrong\./;
+    const busy = () => Response.json({ error: { message: "busy" } }, { status: 503 });
+    const cases: Array<[what: string, setUp: () => void]> = [
+      ["Printful can't be read", () => void (printfulAnswer = busy)],
+      ["the order is locked", () => void redisData.set("lock:printful:pi_draft1", "webhook")],
+      ["Redis is down", () => void (redisDown = true)],
+      ["Printful can't be read and Redis is down", () => ((printfulAnswer = busy), void (redisDown = true))],
+      ["the payment is disputed", () => void (orders = [{ ...DRAFT, disputed: true }])],
+      ["part of the payment was refunded", () => void (orders = [{ ...DRAFT, refunded: 500 }])],
+    ];
+    for (const [what, setUp] of cases) {
+      it(what, async () => {
+        spoilDraft = (draft) => void (draft.recipient.address1 = "9 Wrong St");
+        assert.match((await runOn(SAME_DAY)).email.text, /the address differs/);
+        setUp();
+        const { email } = await runOn("2026-12-08");
+        for (const body of [email.text, email.html.replace(/&#39;/g, "'")]) {
+          assert.match(body, CAUTION);
+          assert.doesNotMatch(body, /then confirm it|not confirmed yet, so it isn't being made/);
+        }
+        assert.deepEqual(confirms(), []);
+      });
+
+      it(`${what}, with the switch off: the email says to confirm it, once its picture is seen`, async () => {
+        delete process.env.PRINTFUL_AUTO_CONFIRM;
+        setUp();
+        const { email } = await runOn("2026-12-08");
+        assert.doesNotMatch(email.text, /earlier emails/);
+        assert.match(email.text, /a draft( there)?, see that each item shows its picture, then confirm it\.|not confirmed yet, so it isn't being made\. If Printful lacks/);
+      });
+    }
+
+    it("Stripe can't be read: the owner is told to look at the earlier emails, but only with the switch on", async () => {
+      stripeDown = true;
+      assert.match((await runOn("2026-12-08")).email.text, /drafts to confirm\. For each, check the earlier emails about that order first/);
+      redisData.clear();
+      delete process.env.PRINTFUL_AUTO_CONFIRM;
+      assert.match((await runOn("2026-12-09")).email.text, /drafts to confirm\. Before you confirm one, see that each item shows its picture, and that the email about that order doesn't say to wait\. The shop tries again every day/);
+    });
+  });
+
+  it("not one the webhook is working on", async () => {
+    redisData.set("lock:printful:pi_draft1", "webhook");
+    const { email } = await runOn(SAME_DAY);
+    assert.deepEqual(confirms(), []);
+    assert.match(email.text, /couldn't finish looking at it/);
   });
 });
 
@@ -417,16 +708,45 @@ describe("which orders count", () => {
     }
   });
 
-  it("not one refunded in full, unpaid, in test mode, a gift card or a download; a part refund still counts", async () => {
+  it("one refunded in full only while Printful would still make it: it is to be deleted or cancelled there", async () => {
+    for (const change of [{ printful: "draft" }, { printful: "failed" }, { printful: "onhold" }, { printful: "draft", agent: true }]) {
+      redisData.clear();
+      resendKeys.clear();
+      orders = [{ ...DRAFT, ...change, refunded: 3000 }];
+      const { email } = await runOn("2026-12-10");
+      assert.equal(email.subject, "Check Printful yourself: 1 paid A-OK order");
+      const toDo =
+        change.printful === "onhold"
+          ? "Printful has order #9001 on hold, and may still make it.* Cancel it there, or ask Printful's support to\\."
+          : `Printful still has order #9001 \\(status: ${change.printful}\\).* Delete it there\\.`;
+      assert.match(email.text, new RegExp(`REFUNDED IN FULL: it isn't to be made\\.\n${toDo}`));
+      assert.doesNotMatch(email.text, /LATE|Last day|running late|place it by hand/);
+      assert.ok((await runOn("2026-12-11")).email, "named again every day until it is deleted");
+    }
+    for (const printful of [undefined, "pending", "inprocess", "fulfilled", "canceled"]) {
+      redisData.clear();
+      resendKeys.clear();
+      orders = [{ ...DRAFT, printful, refunded: 3000 }];
+      assert.equal((await runOn("2026-12-10")).email, undefined, String(printful));
+    }
+    orders = [{ ...DRAFT, refunded: 3000 }];
+    printfulAnswer = () => new Response("down", { status: 503 });
+    assert.equal((await runOn("2026-12-10")).email, undefined, "with Printful unread, nobody is asked to look for a refunded order");
+  });
+
+  it("not one unpaid, in test mode, a gift card or a download; a part refund still counts", async () => {
     const none: Array<Partial<MadeUpOrder>> = [
-      { refunded: 3000 }, { unpaid: true }, { livemode: false }, { source: "a-ok-gift-card" }, { digital: true, printful: undefined },
+      { unpaid: true }, { livemode: false }, { source: "a-ok-gift-card" }, { digital: true, printful: undefined },
     ];
     for (const change of none) {
       orders = [{ ...DRAFT, ...change }];
       assert.equal((await runOn("2026-12-10")).email, undefined, JSON.stringify(change));
     }
-    orders = [{ ...DRAFT, refunded: 500 }];
-    assert.ok((await runOn("2026-12-10")).email);
+    for (const change of [{ refunded: 500 }, { disputed: true }]) {
+      resendKeys.clear();
+      orders = [{ ...DRAFT, ...change }];
+      assert.doesNotMatch((await runOn("2026-12-10")).email.text, /REFUNDED IN FULL|Delete it|Cancel it there/);
+    }
   });
 
   it("says when the buyer disputed the payment or got part of it back, as making it is then the owner's call", async () => {
@@ -436,6 +756,80 @@ describe("which orders count", () => {
     assert.match((await runOn("2026-12-09")).email.text, /\$10\.00 of the \$30\.00 paid was refunded, so leave out anything that was cancelled\. Printful draft/);
     orders = [DRAFT];
     assert.doesNotMatch((await runOn("2026-12-10")).email.text, /disputed|was refunded/);
+  });
+
+  it("a draft may lack a print file, so it says to look before confirming", async () => {
+    orders = [DRAFT];
+    assert.match((await runOn("2026-12-08")).email.text, /isn't being made\. If Printful lacks an item's print file, put in the one named in the email about this order, at the size given there, before you confirm it\./);
+  });
+
+  it("a print whose size isn't on record: never asks to confirm it, in the title and above the last day, wherever the order stands", async (t) => {
+    t.after(giveNewPrintFile("a-ok-cap"));
+    const DONT = /\nDON'T CONFIRM IT YET: how large to print this isn't worked out: 1 × A-OK Cap[^\n]*\(front embroidery\)\. Until that is settled, keep the whole order unconfirmed, as a draft in Printful\.\n(?:Last day|LATE)/;
+    const ASKS = /(?:to|and|then|you) confirm it|look it over and confirm/;
+    for (const switchedOn of [false, true]) {
+      if (switchedOn) process.env.PRINTFUL_AUTO_CONFIRM = "true";
+      for (const withTee of [false, true]) {
+        for (const more of [{ printful: "draft" }, { printful: "failed" }, { printful: undefined }, { printful: "draft", refunded: 500 }, { printful: "draft", disputed: true }]) {
+          for (const day of ["2026-12-08", "2026-12-10", "2027-01-20"]) {
+            redisData.clear();
+            resendKeys.clear();
+            orders = [{ ...DRAFT, ...more, unsized: cap, withTee }];
+            const { email } = await runOn(day);
+            const about = `${switchedOn} ${withTee} ${JSON.stringify(more)} ${day}\n${email.text}`;
+            assert.match(email.text, DONT, about);
+            assert.doesNotMatch(email.text, ASKS, about);
+            assert.match(email.text, /send it to be made/, about);
+            assert.match(email.subject, /1 paid A-OK order waiting for you, don't confirm it yet$/, about);
+            assert.match(email.html, /<h1[^>]*>[^<]*, don&#39;t confirm it yet<\/h1>[^]*<strong>DON&#39;T CONFIRM IT YET[^<]*<\/strong><\/p>\s*<p><strong>(?:Last day|LATE)/, about);
+          }
+        }
+        redisData.clear();
+        resendKeys.clear();
+        orders = [{ ...DRAFT, unsized: cap, withTee }];
+        printfulAnswer = () => new Response("", { status: 503 });
+        const { text, subject } = (await runOn("2026-12-08")).email;
+        printfulAnswer = null;
+        assert.equal(subject, "Check Printful yourself: 1 paid A-OK order, don't confirm it yet");
+        assert.match(text, DONT);
+        assert.match(text, /If it's a draft there, leave it as one\./);
+        assert.doesNotMatch(text, ASKS);
+      }
+    }
+  });
+
+  it("the title says how many of several aren't to be confirmed yet", async (t) => {
+    t.after(giveNewPrintFile("a-ok-cap"));
+    orders = [{ ...DRAFT, unsized: cap }, { ...DRAFT, id: "tee" }];
+    assert.equal((await runOn("2026-12-08")).email.subject, "Due by Wednesday, December 9: 2 paid A-OK orders waiting for you, don't confirm 1 of them yet");
+    orders = [{ ...DRAFT, unsized: cap }, { ...DRAFT, id: "two", unsized: cap }];
+    assert.match((await runOn("2026-12-09")).email.subject, /2 paid A-OK orders waiting for you, don't confirm them yet$/);
+    orders = [{ ...DRAFT, unsized: cap, printful: "new_state" }];
+    assert.match((await runOn("2026-12-10")).email.text, /DON'T CONFIRM IT YET[^\n]*\nLast day to send it to be made, if it still needs that/);
+  });
+
+  it("the sweatshirt and the cap, whose sizes are on record, don't wait: the cap's own line says what to look at", async () => {
+    for (const [item, day] of [[sweatshirt, "2026-12-08"], [cap, "2026-12-09"]] as const) {
+      for (const printful of ["draft", undefined]) {
+        redisData.clear();
+        resendKeys.clear();
+        orders = [{ ...DRAFT, printful, unsized: item }];
+        const { subject, text } = (await runOn(day)).email;
+        assert.doesNotMatch(`${subject}\n${text}`, /don't confirm|worked out/i);
+        assert.match(text, printful ? /to confirm it/ : /to place it/);
+        assert.equal(/\nLOOK AT THE EMBROIDERY BEFORE YOU HAVE THIS MADE: 1 × A-OK Cap[^\n]*2\.81 in wide and 0\.95 in tall/.test(text), item === cap, text);
+      }
+    }
+    orders = [{ ...DRAFT, printful: "pending", unsized: cap }];
+    assert.doesNotMatch((await runOn("2027-01-05")).email.text, /EMBROIDERY/);
+  });
+
+  it("nor does it say so of an order that is being made, or refunded", async (t) => {
+    t.after(giveNewPrintFile("a-ok-cap"));
+    orders = [{ ...DRAFT, printful: "pending", unsized: cap }, { ...DRAFT, id: "back", refunded: 3000, unsized: cap }];
+    const { email } = await runOn("2027-01-05");
+    assert.match(email.text, /NOT SHIPPED[^]*REFUNDED IN FULL|REFUNDED IN FULL[^]*NOT SHIPPED/);
+    assert.doesNotMatch(email.text, /DON'T CONFIRM/);
   });
 
   it("not a draft that no paid order made", async () => {
@@ -878,6 +1272,25 @@ describe("when something can't be read or sent", () => {
     assert.doesNotMatch(emails[emails.length - 1].text, /LATE|refund/, "it may well be confirmed, so it isn't called late");
     printfulAnswer = null;
     assert.match((await runOn("2026-12-15")).email.text, /Printful draft #9001/, "back to every day once Printful answers");
+  });
+
+  it("Printful's reason is logged with the shared masking, and the email gives it whole", async () => {
+    const said = "Ada Buyer, 1 Main St, Portland 97201 can't be read";
+    const refused = () => Response.json({ error: { message: said } }, { status: 400 });
+    orders = [{ ...DRAFT, printful: undefined }];
+    printfulAnswer = refused;
+    assert.ok((await runOn("2026-12-10")).email.text.includes(said));
+    assert.ok(logs.some((line) => line.endsWith("GET /orders: 400 [name], [address], [address] [address] can't be read")), logs.join("\n"));
+
+    // The list can be read, but not the one order as the shop makes sure of it.
+    redisData.clear();
+    resendKeys.clear();
+    logs.length = 0;
+    printfulAnswer = null;
+    slowPrintful = async (path) => void (printfulAnswer = path.startsWith("/orders/@") ? refused : null);
+    assert.ok((await runOn("2026-12-10")).email);
+    assert.ok(logs.some((line) => line.includes("[name], [address], [address] [address] can't be read")), logs.join("\n"));
+    for (const line of logs) assert.doesNotMatch(line, /Ada|Buyer|Main St|Portland|97201/);
   });
 
   it("Printful failing: an order whose time is up has most likely arrived, so it isn't named", async () => {

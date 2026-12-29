@@ -1,7 +1,7 @@
 /**
  * Business days an order can wait before it is placed with Printful by hand: the thank-you page
  * promises the order is placed within this many business days (app/checkout/success/page.tsx).
- * Keep it at the hand-placing wait. app/lib/placing-days.ts drops it from an order's delivery time
+ * Keep it at the hand-placing wait. app/lib/placing-days.ts puts CHECKING_BUSINESS_DAYS in its place
  * once that order goes to Printful by itself, worked out from the shop's own settings, so nobody
  * edits this number when automatic orders are switched on.
  *
@@ -15,9 +15,15 @@
 export const PLACING_BUSINESS_DAYS = 2;
 
 /**
- * The wait to allow for placing an order to Europe: 0 once automatic Printful orders are fully on
- * and every product and color that may ship to Europe goes to Printful by itself, otherwise
- * PLACING_BUSINESS_DAYS.
+ * The wait while the shop confirms orders itself: it looks at each Printful draft when the order is paid,
+ * and, if Printful isn't done with it by then, again on its next daily run (app/lib/draft-check.ts).
+ */
+export const CHECKING_BUSINESS_DAYS = 1;
+
+/**
+ * The wait to allow for placing an order to Europe: 0 if the build says that none is needed, otherwise
+ * PLACING_BUSINESS_DAYS. While the shop checks its own drafts the build says CHECKING_BUSINESS_DAYS at best,
+ * so Europe keeps the longer wait.
  *
  * The browser can't read the Printful settings, so the site works this out once, when it is built
  * (next.config.js runs scripts/europe-placing-days.ts, which asks europePlacingDays in

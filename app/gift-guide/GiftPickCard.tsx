@@ -7,13 +7,15 @@ import ProductLink from '@/app/components/product/ProductLink';
 import { CanadaSizesNote } from '@/app/components/ShippingNotice';
 import { useCart } from '@/app/components/cart/CartProvider';
 import { cartLineFor, lineInputs, quickAddOptions } from '@/app/lib/cart-line';
+import { useChoiceOfVisit } from '@/app/lib/product-choice';
 import { rememberSourceTagIfNone } from '@/app/lib/source-tag';
 
 /*
  * A gift guide card with its own Add: pick a colour (where there is more than one) and a size, and add
  * without leaving the guide. The size starts empty, never a preset M: there are no returns or
  * exchanges, and a gift buyer should choose it. The line is built as the product page builds it (app/lib/cart-line.ts), so
- * the cart merges an add from either. The product page, with the size chart, is one tap away.
+ * the cart merges an add from either. The product page, with the size chart, is one tap away,
+ * and opens on the colour and size picked here.
  */
 export default function GiftPickCard({
   product,
@@ -42,14 +44,19 @@ export default function GiftPickCard({
   // The cart line the last "Added" message is about: once it leaves the cart, the message goes too.
   const [addedLine, setAddedLine] = useState<string | null>(null);
   const sizeRef = useRef<HTMLSelectElement>(null);
+  const sizes = options?.sizesIn(color) ?? [];
+  const chosenSize = sizes.includes(size) ? size : '';
+  // Back or Forward to this visit brings back what the card showed; a fresh visit starts anew.
+  useChoiceOfVisit(product.handle, { color, size: chosenSize || null }, options?.colors ?? [], options?.sizesIn ?? (() => []), (seen) => {
+    if (seen?.color) setColor(seen.color);
+    if (seen) setSize(seen.size ?? '');
+  });
 
   const card = (
-    <ProductCard product={product} index={index} priority={priority} color={color ?? undefined} />
+    <ProductCard product={product} index={index} priority={priority} color={color ?? undefined} size={chosenSize} />
   );
   if (!options) return card;
 
-  const sizes = options.sizesIn(color);
-  const chosenSize = sizes.includes(size) ? size : '';
   const id = `gift-${product.handle}`;
 
   const add = () => {
@@ -153,7 +160,7 @@ export default function GiftPickCard({
           {shownMessage}
         </p>
       </div>
-      <ProductLink handle={product.handle} color={color} className="text-link text-sm">
+      <ProductLink handle={product.handle} color={color} size={chosenSize} className="text-link text-sm">
         {options.colors.length === 1 && color ? `In ${color}. ` : ''}Size chart and details
       </ProductLink>
     </div>

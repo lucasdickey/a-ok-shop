@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
 import { REDRAW_AFTER_BACK_SCRIPT } from "@/app/lib/redraw-after-back";
 
-const SCHEDULER = readFileSync("node_modules/next/dist/compiled/scheduler/cjs/scheduler.production.min.js", "utf8");
+const SCHEDULER = readFileSync("node_modules/next/dist/compiled/scheduler/cjs/scheduler.production.js", "utf8");
 
 type Scheduler = { unstable_scheduleCallback: (priority: number, work: () => void) => void };
 

@@ -1,11 +1,13 @@
 import { AGENT_SHIRTS_GROUPS } from "@/app/lib/agent-shirts";
+import { aiPhotoCaption, isAiMadePhoto, showsAiPerson } from "@/app/lib/ai-photo";
 import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
 import { DATA_SCIENTISTS_GROUPS } from "@/app/lib/data-scientist-gifts";
+import { isDrawnMockup } from "@/app/lib/drawn-mockup";
 import { garmentFor } from "@/app/lib/fair-made";
 import { GIFT_GUIDE_GROUPS, sectionsFromGroups, type GiftGuideGroup, type GiftGuideSection } from "@/app/lib/gift-guide";
 import { LLM_SHIRTS_GROUPS } from "@/app/lib/llm-shirts";
 import { MAKERS } from "@/app/lib/product-questions";
-import { OTHER_COMPANY_MARK_HANDLES } from "@/app/lib/wallpapers";
+import { WALLPAPERS_LEFT_OUT } from "@/app/lib/wallpapers";
 
 /*
  * The press page (/press): one page for writers, newsletter authors and podcasters who hear about
@@ -52,30 +54,8 @@ export function pressPhotoLabel(product: SimpleProduct, index: number): string {
 /** How the page says a photo is AI-made. */
 export const AI_MADE_WORDS = "made by an image model";
 
-/** A made-up person wears it: the design tool's model photos, which the catalog describes this way (all-over prints: "… on a model"). */
-const ON_AI_PERSON = /, (worn by a model|[^,]* on a model)$/;
-
-/** The garment on its own, with no person: made with AI, the print laid on it. The words may be followed by what the print shows. */
-const ON_ITS_OWN = /, on its own(:|$)/;
-
-/**
- * Whether an image model made this photo, read from the catalog's own description of it: a made-up person wearing the
- * garment, or the garment on its own. The same photos carry IPTC's mark for AI-made pictures in their files, which
- * tests/press.test.ts checks this against.
- */
-export function isAiMadePhoto(photo: { altText?: string | null }): boolean {
-  return ON_AI_PERSON.test(photo.altText ?? "") || ON_ITS_OWN.test(photo.altText ?? "");
-}
-
-/**
- * What a product page says under a photo an image model made, or null for any other. Not "made by an image model"
- * there: right after the caption's "worn by a model", readers stopped at the second "model". Only a picture with a
- * person in it says the person isn't real.
- */
-export function aiPhotoCaption(photo: { altText?: string | null }): string | null {
-  if (!isAiMadePhoto(photo)) return null;
-  return ON_AI_PERSON.test(photo.altText ?? "") ? "AI-made picture. The person isn't real." : "AI-made picture.";
-}
+/** Which photos those are, and what a product page says under one (app/lib/ai-photo.ts). */
+export { aiPhotoCaption, isAiMadePhoto };
 
 /** "2", "1 and 4" or "1, 3 and 4". */
 const inWords = (numbers: number[]) => (numbers.length < 2 ? numbers.join() : `${numbers.slice(0, -1).join(", ")} and ${numbers[numbers.length - 1]}`);
@@ -89,7 +69,7 @@ export function pressAiPhotoNote(product: SimpleProduct): string | null {
   const numbersOf = (test: (photo: { altText?: string | null }) => boolean) => edges.flatMap(({ node }, i) => (test(node) ? [i + 1] : []));
   const made = numbersOf(isAiMadePhoto);
   if (made.length === 0) return null;
-  const people = numbersOf((photo) => ON_AI_PERSON.test(photo.altText ?? ""));
+  const people = numbersOf(showsAiPerson);
   let note: string;
   if (made.length === edges.length) note = made.length === 1 ? `This photo is ${AI_MADE_WORDS}.` : `All ${AI_MADE_WORDS}.`;
   else note = made.length === 1 ? `Photo ${made[0]} is ${AI_MADE_WORDS}.` : `Photos ${inWords(made)} are ${AI_MADE_WORDS}.`;
@@ -107,11 +87,10 @@ export function topicLineFor(handle: string): string {
 }
 
 /**
- * Products the page never features: the page offers its photos for coverage, so none may show another
- * company's mark. The wallpapers page's list (OTHER_COMPANY_MARK_HANDLES), and Long Context, whose photos
- * show a red pointed patch on each sneaker's side, close to a streetwear brand's side star.
+ * Products the page never features: the wallpapers page's list (WALLPAPERS_LEFT_OUT), and Long Context. The
+ * page offers its photos for coverage, so judge every photo against BRAND.md before removing one.
  */
-export const PRESS_LEFT_OUT: readonly string[] = [...OTHER_COMPANY_MARK_HANDLES, "a-ok-long-context-tee"];
+export const PRESS_LEFT_OUT: readonly string[] = [...WALLPAPERS_LEFT_OUT, "a-ok-long-context-tee"];
 
 /** The handles the page features, in its order. */
 export const PRESS_PICK_HANDLES: readonly string[] = [
@@ -142,9 +121,9 @@ export const PRESS_GROUPS: readonly GiftGuideGroup[] = [
  */
 export const PRESS_UNRECORDED_PHOTOS: ReadonlySet<string> = new Set<string>([]);
 
-/** `product` with only the photos the page offers: its card and full-size links show no other. */
+/** `product` with only the photos the page offers, and no drawn mockup: its card and full-size links show no other. */
 export function withPressPhotos(product: SimpleProduct): SimpleProduct {
-  const edges = product.images.edges.filter(({ node }) => !PRESS_UNRECORDED_PHOTOS.has(node.url));
+  const edges = product.images.edges.filter(({ node }) => !PRESS_UNRECORDED_PHOTOS.has(node.url) && !isDrawnMockup(node));
   return edges.length === product.images.edges.length ? product : { ...product, images: { ...product.images, edges } };
 }
 

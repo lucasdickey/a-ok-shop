@@ -5,12 +5,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type Stripe from "stripe";
 import sitemap from "@/app/sitemap";
+import { toCardProduct } from "@/app/lib/card-product";
+import { cartLineFor, lineInputs, quickAddOptions } from "@/app/lib/cart-line";
 import { getAllProducts } from "@/app/lib/catalog";
 import { buildCheckoutLabels } from "@/app/lib/checkout-labels";
 import { christmasOrderByLine, NO_DELIVERY_TIME } from "@/app/lib/christmas-delivery";
-import { GIFT_GUIDE_GROUPS, giftGuideShippingNote } from "@/app/lib/gift-guide";
+import { GIFT_GUIDE_GROUPS, giftGuideSections, giftGuideShippingNote } from "@/app/lib/gift-guide";
 import { itemListJsonLd, jsonLdText } from "@/app/lib/item-list";
 import {
+  AGENT_SHIRTS_COLORS,
   AGENT_SHIRTS_DESCRIPTION,
   AGENT_SHIRTS_GROUPS,
   AGENT_SHIRTS_PATH,
@@ -62,10 +65,51 @@ test("the page shows every pick from the catalog, at the catalog's price, with n
       section.items.map((item) => item.product.handle),
       AGENT_SHIRTS_GROUPS[i].picks.map((pick) => pick.handle)
     );
-    for (const item of section.items) assert.deepEqual(item.product, onSale.get(item.product.handle));
+    // The catalog's own record, but for the order of its photos (AGENT_SHIRTS_COLORS).
+    for (const { product } of section.items) {
+      const own = onSale.get(product.handle)!;
+      assert.deepEqual({ ...product, images: null }, { ...own, images: null });
+      assert.deepEqual(new Set(product.images.edges), new Set(own.images.edges), product.handle);
+      assert.equal(product.images.edges.length, own.images.edges.length, product.handle);
+    }
   });
   assert.doesNotMatch(read("app/lib/agent-shirts.ts"), /\$\d/);
   assert.doesNotMatch(read("app/ai-agent-shirts/page.tsx"), /\$\d/);
+});
+
+test("a card's picture, links and Add agree on its color, and no three cards in a row share one", () => {
+  const cards = agentShirtsSections().flatMap((section) => section.items.map((item) => toCardProduct(item.product)));
+  const shown = cards.map((card) => {
+    const { startColor, sizesIn } = quickAddOptions(card)!;
+    // The first photo is the one the card draws, and its color is the one the links open (ProductCard).
+    const photo = card.images.edges.find(({ node }) => node.color === startColor)!.node;
+    assert.equal(photo, card.images.edges[0].node, card.handle);
+    const picked = AGENT_SHIRTS_COLORS[card.handle];
+    if (picked) assert.equal(startColor, picked, `${card.handle} is not on sale in ${picked}: see AGENT_SHIRTS_COLORS`);
+    // Add puts that color in the cart, in every size it offers, on the line the product page makes.
+    for (const size of sizesIn(startColor)) {
+      const { line, variant } = cartLineFor({ product: card, ...lineInputs(card), color: startColor, size });
+      assert.deepEqual(
+        variant?.selectedOptions?.map((option) => option.value).sort(),
+        [size, startColor].sort(),
+        card.handle
+      );
+      assert.equal(line.image, photo.url);
+      const own = onSale.get(card.handle)!;
+      assert.deepEqual(line, cartLineFor({ product: own, ...lineInputs(own), color: startColor, size }).line);
+    }
+    return startColor;
+  });
+  shown.forEach((color, i) => assert.ok(!(color === shown[i + 1] && color === shown[i + 2]), `three ${color} from place ${i + 1}`));
+  for (const handle of Object.keys(AGENT_SHIRTS_COLORS)) assert.ok(picks.some((pick) => pick.handle === handle), handle);
+});
+
+test("the page's colors stay on this page: the gift guide shows the same tee in the catalog's first color", () => {
+  const guide = giftGuideSections().flatMap((section) => section.items.map((item) => item.product));
+  const both = guide.filter((product) => AGENT_SHIRTS_COLORS[product.handle]);
+  assert.ok(both.length > 0);
+  agentShirtsSections();
+  for (const product of both) assert.deepEqual(product, onSale.get(product.handle));
 });
 
 test("a product taken off sale drops out, and an empty group with it", () => {
@@ -169,7 +213,7 @@ test("its own search title, description, address and share card", () => {
     /path: AGENT_SHIRTS_PATH,\s+title: AGENT_SHIRTS_TITLE,\s+description: AGENT_SHIRTS_DESCRIPTION,\s+image: AGENT_SHIRTS_SHARE_IMAGE,/
   );
 
-  const file = path.join(root, "public", AGENT_SHIRTS_SHARE_IMAGE.url);
+  const file = path.join(root, "public", AGENT_SHIRTS_SHARE_IMAGE.url.split("?")[0]);
   assert.ok(existsSync(file), "run `npm run share-cards -- agent-shirts`");
   const jpeg = readFileSync(file);
   assert.ok(jpeg.length < 1024 * 1024);
@@ -226,7 +270,7 @@ test("product links from the page carry its visit tag, one of the shop's own", (
   assert.equal(sourceTagFromSearch(link.slice(link.indexOf("?"))), "agent-shirts");
   const page = read("app/ai-agent-shirts/page.tsx");
   assert.match(page, /<AgentShirtsTracker sourceTag=\{AGENT_SHIRTS_SOURCE_TAG\}>/);
-  assert.match(page, /sourceTag=\{AGENT_SHIRTS_SOURCE_TAG\}\s+\/>/);
+  assert.match(page, /<ProductGroups sections=\{sections\} sourceTag=\{AGENT_SHIRTS_SOURCE_TAG\} /);
 });
 
 test("the page's tag never takes a post's or ad's credit, on a click or a reload", () => {

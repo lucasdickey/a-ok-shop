@@ -13,7 +13,7 @@ import { chatGptFeedItems } from "@/app/lib/chatgpt-feed";
 import { buildGoogleFeedXml } from "@/app/lib/google-feed";
 import { imageSitemapXml, productImageEntries } from "@/app/lib/image-sitemap";
 import { MONTHLY_DEAL } from "@/app/lib/monthly-deal";
-import { productPagePhotoOrder } from "@/app/lib/product-photo";
+import { isPrintCloseUp, productPagePhotoOrder } from "@/app/lib/product-photo";
 import { PAGE_CARDS } from "@/scripts/share-page-cards";
 
 /*
@@ -38,7 +38,7 @@ const ALONE_BY_SIGHT: ReadonlySet<string> = new Set(
 const isAlone = (photo: { url: string; altText?: string | null }) =>
   ALONE_BY_SIGHT.has(photo.url) || /, on its own(:|$)/.test(photo.altText ?? "") || /^Drawn mockup\b/.test(photo.altText ?? "");
 const isCloseUp = (photo: { altText?: string | null; presentation?: string }) =>
-  photo.presentation === "chest-detail" || /\bclose-up\b|\bup close\b|'s print\b/i.test(photo.altText ?? "");
+  isPrintCloseUp({ alt: photo.altText, presentation: photo.presentation });
 const showsPerson = (photo: { altText?: string | null }) => /\b(worn|wearing|on a model|person)\b/i.test(photo.altText ?? "");
 
 const garments = getAllProducts().filter((product) => /shirt|hoodie/i.test(product.productType));

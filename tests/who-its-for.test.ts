@@ -25,7 +25,7 @@ test("the home page and the press page say who the shop is for, in the same plai
   assert.match(home, /Tees and hoodies with jokes for people who build with AI\./);
   assert.match(press, /Apes On Keys makes tees and hoodies with jokes for people who build with AI\./);
   // On the home page it comes before the jokes about it, in the first screen.
-  assert.ok(home.indexOf("people who build with AI") < home.indexOf("For the confidently incorrect."));
+  assert.ok(home.indexOf("people who build with AI") < home.indexOf("{heroJokes}"));
 });
 
 test("the fair-made line counts the catalog with the shared rule, and names only the makers it passes", () => {

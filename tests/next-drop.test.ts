@@ -59,7 +59,15 @@ const colorsOnSale = (item: (typeof DROP)[number]) =>
  * Colours shown in a realistic picture of the garment on its own, with the print file's own art on it. The others keep
  * their drawn mockups.
  */
-const REALISTIC_PICTURES = new Set(["a-ok-refusal-tee Green"]);
+const REALISTIC_PICTURES = new Set([
+  "a-ok-refusal-tee Green",
+  "a-ok-distilled-tee Red",
+  "a-ok-distilled-tee Green",
+  "a-ok-distilled-tee White",
+  "a-ok-backprop-tee White",
+  "a-ok-bubble-hoodie Bone",
+  "a-ok-bubble-hoodie White",
+]);
 const TEE = ["XS", "S", "M", "L", "XL", "2XL"];
 const HOODIE = ["S", "M", "L", "XL", "2XL"];
 

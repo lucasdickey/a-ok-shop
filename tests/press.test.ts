@@ -32,7 +32,7 @@ import { LABOUR_GROUPS, MAKERS } from "@/app/lib/product-questions";
 import { isDrawnMockup } from "@/app/lib/google-feed";
 import { sizesOnSale } from "@/app/lib/sizes";
 import { SITE_LEGAL_NAME } from "@/app/lib/site-jsonld";
-import { OTHER_COMPANY_MARK_HANDLES, wallpapersOnSale } from "@/app/lib/wallpapers";
+import { WALLPAPERS_LEFT_OUT, wallpapersOnSale } from "@/app/lib/wallpapers";
 import { SITE_SHARE_IMAGE, shareMetadata } from "@/app/lib/share";
 import { SITE_URL } from "@/app/lib/site";
 import { paceClaimInSource } from "./support/pace-claims";
@@ -74,13 +74,13 @@ test("every shirt is on sale today, with a delivery time on record, and none app
   assert.deepEqual(shown, [...PRESS_PICK_HANDLES], "every pick shows today, in order");
 });
 
-test("no featured shirt's photos show another company's mark: writers are told they may use them", () => {
-  // The wallpapers page's list of designs with another company's shoe or staging, plus the press page's own.
-  for (const handle of OTHER_COMPANY_MARK_HANDLES) assert.ok(PRESS_LEFT_OUT.includes(handle), `${handle} is left out`);
+test("the page features no product on its left-out list: writers are told they may use its photos", () => {
+  // The wallpapers page's list, plus the press page's own.
+  for (const handle of WALLPAPERS_LEFT_OUT) assert.ok(PRESS_LEFT_OUT.includes(handle), `${handle} is left out`);
   for (const handle of ["a-ok-transformer-unit-exploded-view-tee", "a-ok-temperature-zero-tee", "a-ok-sovereign-tee", "a-ok-long-context-tee"]) {
     assert.ok(PRESS_LEFT_OUT.includes(handle), `${handle} is left out`);
   }
-  for (const handle of PRESS_PICK_HANDLES) assert.ok(!PRESS_LEFT_OUT.includes(handle), `${handle} shows another company's mark: replace it`);
+  for (const handle of PRESS_PICK_HANDLES) assert.ok(!PRESS_LEFT_OUT.includes(handle), `${handle} is on the left-out list: replace it`);
   const shown = pressSections().flatMap((section) => section.items.map((item) => item.product.handle));
   for (const handle of shown) assert.ok(!PRESS_LEFT_OUT.includes(handle), handle);
 });
@@ -106,7 +106,11 @@ test("every product shown is on sale in at least one size, and every photo it sh
   for (const handle of PRESS_PICK_HANDLES) {
     const product = onSale.get(handle);
     assert.ok(product, `${handle} is not on sale`);
-    assert.ok(product.images.edges.every(({ node }) => !isDrawnMockup(node)), `${handle} has a drawn mockup`);
+    // The page leaves out a drawing, such as a close-up of the print, so each colour needs a real photo of its own.
+    for (const color of product.options?.find((option) => option.name === "Color")?.values ?? []) {
+      const hasPhoto = product.images.edges.some(({ node }) => node.color === color && !isDrawnMockup(node));
+      assert.ok(hasPhoto, `${handle} has no real photo of its own in ${color}`);
+    }
   }
   // The check itself: a drawn mockup's own description is caught.
   assert.ok(isDrawnMockup({ altText: "Drawn mockup of the Red A-OK Refusal Tee, not a photo" }));

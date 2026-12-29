@@ -94,7 +94,7 @@ test("the gift card starts with no size, credits the guide on an add, and links 
   // 16px text in both boxes, so an iPhone doesn't zoom the page when one is tapped.
   assert.equal(card.match(/font-mono text-base/g)?.length, 2);
   const page = read("app/gift-guide/page.tsx");
-  assert.match(page, /<GiftPickCard[\s\S]*?sourceTag=\{GIFT_GUIDE_SOURCE_TAG\}/);
+  assert.match(page, /<ProductGroups sections=\{sections\} sourceTag=\{GIFT_GUIDE_SOURCE_TAG\} /);
   assert.equal(GIFT_GUIDE_SOURCE_TAG, "gift-guide");
 });
 
@@ -137,7 +137,7 @@ test("the product page keeps the shopper's colour and size for the tab, and give
 test("the product page opens on the saved choice unless its address names a colour, and saves only after", () => {
   const page = read("app/products/[handle]/ProductPageClient.tsx");
   assert.match(page, /restoreChoice=\{!\(requestedColor && colorOptions\?\.includes\(requestedColor\)\)\}/);
-  assert.match(page, /if \(restoreChoice\) \{\s+const saved = savedChoice\(/);
+  assert.match(page, /const saved = seen \?\? \(restoreChoice \? savedChoice\(/);
   assert.match(page, /if \(choiceRestored\) saveChoice\(choiceStorage\(\), product\.handle, \{ color: selectedColor, size: chosenSize \}\)/);
   // Stripe's Back address is the page's plain path, which names no colour, so the saved one is used.
   assert.equal(cartReturnUrl("https://a-ok.ai", "/products/a-ok-sovereign-tee"), "https://a-ok.ai/products/a-ok-sovereign-tee?cart=open");
@@ -145,13 +145,27 @@ test("the product page opens on the saved choice unless its address names a colo
 
 // --- 3. The bar at the bottom ---------------------------------------------------------------------------
 
-test("the bottom bar gives the colour its own line, so a quantity of 2 or more can't cut it off", () => {
+/** The bar, and its line with the total and the quantity. */
+function pinnedBar(): { pinned: string; priceLine: string } {
   const bar = read("app/components/product/AddToCartButton.tsx");
   const pinned = bar.slice(bar.indexOf("{showPinnedBar && ("));
-  const priceLine = pinned.slice(pinned.indexOf('<p className="truncate font-mono text-sm">'), pinned.indexOf("</p>", pinned.indexOf('<p className="truncate font-mono text-sm">')));
+  const priceLine = pinned.match(/<p className="[^"]*font-mono text-sm">[\s\S]*?<\/p>/)?.[0] ?? "";
+  assert.match(priceLine, /toFixed\(2\)[\s\S]*\{itemQuantity\}/, "the bar has a line with the total and the quantity");
+  return { pinned, priceLine };
+}
+
+test("the bottom bar gives the colour its own line, so a quantity of 2 or more can't cut it off", () => {
+  const { pinned, priceLine } = pinnedBar();
   assert.doesNotMatch(priceLine, /barLabel/, "the colour isn't on the price line");
-  assert.match(priceLine, /· × \{itemQuantity\}/);
   assert.match(pinned, /\{barLabel\?\.color && <p className="truncate[^"]*">\{barLabel\.color\}<\/p>\}/);
+});
+
+test("on a narrow phone the bottom bar's price line wraps, so the quantity is never cut to \"×…\"", () => {
+  const { priceLine } = pinnedBar();
+  // Either class keeps the line in one piece and cuts its end, which is the quantity.
+  assert.doesNotMatch(priceLine, /truncate|whitespace-nowrap/);
+  // A no-break space: the line may break before "×", never between it and the number.
+  assert.match(priceLine, / · ×&nbsp;\{itemQuantity\}/);
 });
 
 // --- 4. The Chaser hoodie's note ------------------------------------------------------------------------

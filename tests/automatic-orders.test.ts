@@ -211,7 +211,9 @@ describe("automatic Printful orders, from checkout to Printful's order", () => {
             const tee: ReturnType<typeof teePrint> = product.productType === "T-Shirts" ? teePrint(design.files[color]) : null;
             assert.equal(path, tee ? tee.path : design.files[color], `${label}: print file is the colour's`);
             assert.ok(verifyPrintFilePath(path, link.searchParams.get("sig") ?? "", SETTINGS.printFilesToken!), `${label}: link signature`);
-            assert.deepEqual(file.position, tee ? { ...tee.position, limit_to_print_area: true } : undefined, `${label}: position`);
+            // So does the sweatshirt's, drawn at that size. The rest go without a position.
+            const wholeArea = { area_width: 1800, area_height: 2400, width: 1800, height: 2400, top: 0, left: 0, limit_to_print_area: true };
+            assert.deepEqual(file.position, tee || product.productType === "Sweatshirts" ? wholeArea : undefined, `${label}: position`);
             if (back) {
               // A design printed on the back too: that colour's back file, as Printful's "back" placement.
               const backFile = item.files![1];
@@ -221,6 +223,7 @@ describe("automatic Printful orders, from checkout to Printful's order", () => {
               assert.equal(`${backLink.origin}${backLink.pathname}`, "https://a-ok.ai/api/printful/print-file", `${label}: back link`);
               const backPath = backLink.searchParams.get("path") ?? "";
               assert.equal(backPath, back[color], `${label}: back print file is the colour's`);
+              assert.deepEqual(backFile.position, wholeArea, `${label}: back position`);
               assert.ok(verifyPrintFilePath(backPath, backLink.searchParams.get("sig") ?? "", SETTINGS.printFilesToken!), `${label}: back link signature`);
             }
           }
@@ -325,6 +328,10 @@ describe("print files the automatic orders point at", { skip: printFilesDir ? fa
     });
   }
 
+  /** A file sent with the size of the whole 12 x 16 inch area has its shape, or Printful would stretch or refuse it. */
+  const assertFillsArea = ({ facts }: ReturnType<typeof checkPrintFile>, path: string) =>
+    assert.deepEqual([facts.width, facts.height], [3600, 4800], `${path} isn't 12 x 16 inches at 300 pixels an inch`);
+
   for (const [path, types] of Array.from(files.entries())) {
     for (const type of Array.from(types)) {
       it(`${path} prints on ${type}`, () => {
@@ -336,6 +343,7 @@ describe("print files the automatic orders point at", { skip: printFilesDir ? fa
         assert.ok(existsSync(full), `${sent} is not in the archive`);
         const report = checkPrintFile(full, type);
         assert.deepEqual(report.problems, [], `${sent}: ${report.problems.join("; ")}`);
+        if (type === "Sweatshirts") assertFillsArea(report, path);
         if (type !== "T-Shirts") return;
         assert.ok(Math.abs((report.facts.dpi ?? 0) - report.facts.width / 12) <= 1, `${sent} doesn't say it is 12 inches wide`);
         // Printful's product page gives a smaller area for XS to M, 11.5 x 13.8 inches: the art keeps inside it.
@@ -352,6 +360,7 @@ describe("print files the automatic orders point at", { skip: printFilesDir ? fa
         assert.ok(existsSync(full), `${path} is not in the archive`);
         const report = checkPrintFile(full, type, "back");
         assert.deepEqual(report.problems, [], `${path}: ${report.problems.join("; ")}`);
+        assertFillsArea(report, path);
       });
     }
   }
