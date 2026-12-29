@@ -89,7 +89,7 @@ export default function GiftPickCard({
     // section's bottom margin is that much smaller. Here and on the list item, sm:grid-cols-1 keeps the
     // one column at its share of the row: a grid's default column grows to fit the Color/Size/Add line,
     // which would make a card with a Color picker wider, its photo taller, than the card beside it.
-    <div className="flex flex-col sm:row-span-4 sm:grid sm:grid-cols-1 sm:grid-rows-subgrid">
+    <div data-early-card className="flex flex-col sm:row-span-4 sm:grid sm:grid-cols-1 sm:grid-rows-subgrid">
       {card}
       {/* A card narrower than 16.5rem (four across from 1024 to about 1366 px, two across near 640 px,
           the narrowest phones) has too little room left for a colour name beside Size and Add: the
@@ -101,6 +101,7 @@ export default function GiftPickCard({
             <span className="micro block">Color</span>
             <select
               id={`${id}-color`}
+              data-early-tap="color"
               value={color ?? ''}
               onChange={(e) => {
                 setColor(e.target.value);
@@ -127,6 +128,7 @@ export default function GiftPickCard({
           <select
             ref={sizeRef}
             id={`${id}-size`}
+            data-early-tap="size"
             value={chosenSize}
             onChange={(e) => {
               setSize(e.target.value);
@@ -146,6 +148,9 @@ export default function GiftPickCard({
         </label>
         <button
           type="button"
+          data-early-tap="add"
+          data-early-color={color ?? undefined}
+          data-early-size={chosenSize || undefined}
           onClick={add}
           aria-describedby={`${id}-status`}
           className="btn btn-primary min-h-[48px] shrink-0 px-4"
