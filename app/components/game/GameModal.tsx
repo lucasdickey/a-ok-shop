@@ -82,8 +82,8 @@ export default function GameModal() {
   return (
     <div className="fixed inset-0 z-[60]">
       <div className="absolute inset-0 bg-club-blue-dark/70" aria-hidden="true" onClick={() => setOpen(false)} />
-      {/* 5% of the screen on every side. */}
-      <div className="page-enter absolute inset-[5vh_5vw]">
+      {/* 5% of the screen on every side; none on a sideways phone, where the board needs all the height. */}
+      <div className="page-enter absolute inset-[5vh_5vw] sideways:inset-0">
         <div
           ref={panelRef}
           role="dialog"
@@ -91,7 +91,7 @@ export default function GameModal() {
           aria-labelledby="game-title"
           className="flex h-full flex-col overflow-hidden border-2 border-dark bg-dark shadow-[10px_10px_0_#22221E]"
         >
-          <div className="flex shrink-0 items-center gap-4 border-b-2 border-dark bg-club-yellow px-4 py-2 sm:px-6">
+          <div className="flex shrink-0 items-center gap-4 border-b-2 border-dark bg-club-yellow px-4 py-2 sideways:py-0 sm:px-6">
             <p className="micro hidden sm:block">Bonus item / a little detour</p>
             <h2 id="game-title" className="display-heading text-2xl sm:text-3xl">
               Run, Human, Run!
@@ -106,8 +106,9 @@ export default function GameModal() {
             </button>
           </div>
           {/* translateZ keeps the game's full-screen layers inside this area, below the title bar. */}
-          <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto [transform:translateZ(0)]">
-            <div className="w-full max-w-4xl">
+          <div className="relative flex min-h-0 flex-1 overflow-auto [transform:translateZ(0)]">
+            {/* m-auto, not items-center: centered that way, a card taller than this area loses its top. */}
+            <div className="m-auto w-full max-w-4xl">
               <GamePlayer />
             </div>
           </div>

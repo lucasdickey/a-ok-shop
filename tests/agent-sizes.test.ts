@@ -95,7 +95,7 @@ test("the add_to_cart size check refuses a size missing in the chosen color, and
   });
 });
 
-test("product pages for agents list sizes by color, and say every size is available only when no color is short", () => {
+test("product pages for agents list sizes by color, and say every size is available only when their table agrees", () => {
   const tee = buildProductMarkdown(TEE);
   assert.ok(tee);
   // The sizes line itself follows main's wording (tests/sizes-on-sale-text.test.ts).
@@ -105,13 +105,13 @@ test("product pages for agents list sizes by color, and say every size is availa
 
   const vm = buildProductMarkdown(WHITE_ONLY);
   assert.ok(vm);
-  assert.match(vm, /^- Sizes: S, M, L, XL, 2XL \(printed to order, so every size is available\)$/m);
+  assert.match(vm, /^- Sizes: S, M, L, XL, 2XL \(printed to order; XS is not available\)$/m);
   // White is its only color, so its sizes are the product's: no extra line.
   assert.doesNotMatch(vm, /comes in/);
 
   for (const product of getAllProducts()) {
     const page = buildProductMarkdown(product.handle) ?? "";
-    if (/^- Sizes: /m.test(page)) assert.equal(/every size is available/.test(page), !/ comes in .* only \(/.test(page), product.handle);
+    if (/^- Sizes: /m.test(page)) assert.equal(/every size is available/.test(page), !/\| no \|/.test(page), product.handle);
     const { sizes, sizesByColor, variants } = describeProduct(product);
     for (const [color, inColor] of Object.entries(sizesByColor)) {
       for (const size of inColor) {
@@ -126,7 +126,12 @@ test("product pages for agents list sizes by color, and say every size is availa
 });
 
 test("the two older hoodies are sold S-2XL, like the shop's other Gildan-style hoodies", () => {
-  for (const handle of ["1984-ape", "ape-ocalypse-drip-dress-for-the-unknown"]) {
+  // The drip hoodie's table lists XS, off sale, so its page says so; 1984 Ape's lists no XS.
+  const notes = {
+    "1984-ape": "printed to order, so every size is available",
+    "ape-ocalypse-drip-dress-for-the-unknown": "printed to order; XS is not available",
+  };
+  for (const [handle, note] of Object.entries(notes)) {
     const product = getProductByHandle(handle);
     assert.ok(product, handle);
     assert.deepEqual([...getClothingSizes(product)], ["S", "M", "L", "XL", "2XL"], handle);
@@ -136,7 +141,7 @@ test("the two older hoodies are sold S-2XL, like the shop's other Gildan-style h
     );
     assert.ok("error" in quote, `${handle} XS is refused`);
     const page = buildProductMarkdown(handle) ?? "";
-    assert.match(page, /^- Sizes: S, M, L, XL, 2XL \(printed to order, so every size is available\)$/m, handle);
+    assert.ok(page.includes(`\n- Sizes: S, M, L, XL, 2XL (${note})\n`), handle);
   }
 });
 

@@ -16,6 +16,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { heldBackPhotos } from "@/app/lib/catalog";
 import { googleFeedItems } from "@/app/lib/google-feed";
 
 export const GOOGLE_FEED_PHOTO_RECORD = "app/data/google-feed-photos.json";
@@ -26,10 +27,14 @@ export type GoogleFeedPhotoRecord = { replaced: string[]; photos: Record<string,
 const sha256 = (file: string) => createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 const photoFile = (root: string, photo: string) => path.join(root, "public", photo);
 
-/** Every photo Google's feed links (main and additional), by path, sorted. */
+/**
+ * Every photo Google's feed links (main and additional), by path, sorted. Those the shop holds back (heldBackPhotos)
+ * count too, so the record still knows which of them were replaced if they are shown again.
+ */
 export function googleFeedPhotoPaths(): string[] {
   const urls = googleFeedItems().flatMap((item) => [item.imageLink, ...item.additionalImageLinks]);
-  return Array.from(new Set(urls.map((url) => new URL(url).pathname))).sort();
+  const paths = [...urls.map((url) => new URL(url).pathname), ...heldBackPhotos().map(({ url }) => url)];
+  return Array.from(new Set(paths)).sort();
 }
 
 function readRecord(root: string): GoogleFeedPhotoRecord {

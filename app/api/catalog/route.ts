@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { aiMadeImages } from "@/app/lib/ai-photo";
 import { getAllProducts, getProductsByCategory } from "@/app/lib/catalog";
 import { listedForAgents } from "@/app/lib/fair-made";
 import { withSizesOnSale } from "@/app/lib/sizes";
@@ -13,7 +14,10 @@ export async function GET(request: NextRequest) {
     // Nothing on the site calls this list, so whoever reads it is an agent or a script: it lists only
     // fair-made products, like every other agent list (listedForAgents in app/lib/fair-made.ts).
     // Only the sizes checkout sells (sizes.ts, withSizesOnSale), not the catalog's raw size list.
-    const products = listedForAgents(category ? getProductsByCategory(category) : getAllProducts()).map(withSizesOnSale);
+    const products = listedForAgents(category ? getProductsByCategory(category) : getAllProducts()).map((product) => ({
+      ...withSizesOnSale(product),
+      ai_made_images: aiMadeImages(product.images.edges.map(({ node }) => node)),
+    }));
 
     return NextResponse.json({
       products,

@@ -172,10 +172,11 @@ export default function AddToCartButton({
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-bold leading-tight">{barLabel?.name ?? product.title}</p>
             {/* About 130px wide on a 375px phone: the colour gets its own line, so a quantity of 2 or more
-                never pushes it out of view, and the total stays short ("$60.00 · × 2"). */}
-            <p className="truncate font-mono text-sm">
+                never pushes it out of view, and the total stays short ("$60.00 · × 2"). On a narrower phone the
+                line wraps rather than cut the quantity; the no-break space keeps "×" and its number together. */}
+            <p className="overflow-hidden text-ellipsis font-mono text-sm">
               ${(product.price * itemQuantity).toFixed(2)}
-              {itemQuantity > 1 && <span className="text-dark-light"> · × {itemQuantity}</span>}
+              {itemQuantity > 1 && <span className="text-dark-light"> · ×&nbsp;{itemQuantity}</span>}
             </p>
             {barLabel?.color && <p className="truncate text-xs leading-tight text-dark-light">{barLabel.color}</p>}
           </div>

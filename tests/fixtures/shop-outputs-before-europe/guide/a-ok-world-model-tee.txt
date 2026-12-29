@@ -18,11 +18,6 @@ A pixel-art ape steps onto ground that a world model is drawing just one tile ah
 ![Green A-OK World Model Tee, on its own](https://a-ok.ai/images/products/a-ok-world-model-tee-green-alone.webp) (Green)
 ![Black A-OK World Model Tee, on its own](https://a-ok.ai/images/products/a-ok-world-model-tee-black-alone.webp) (Black)
 ![White A-OK World Model Tee, on its own](https://a-ok.ai/images/products/a-ok-world-model-tee-white-alone.webp) (White)
-![Red A-OK World Model Tee, worn by a model](https://a-ok.ai/images/products/a-ok-world-model-tee-red.webp) (Red)
-![Yellow A-OK World Model Tee, worn by a model](https://a-ok.ai/images/products/a-ok-world-model-tee-yellow.webp) (Yellow)
-![Green A-OK World Model Tee, worn by a model](https://a-ok.ai/images/products/a-ok-world-model-tee-green.webp) (Green)
-![Black A-OK World Model Tee, worn by a model](https://a-ok.ai/images/products/a-ok-world-model-tee-black.webp) (Black)
-![White A-OK World Model Tee, worn by a model](https://a-ok.ai/images/products/a-ok-world-model-tee-white.webp) (White)
 
 ## How to buy
 

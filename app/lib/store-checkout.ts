@@ -159,12 +159,15 @@ function resolveVariant(
     size = item.size;
   }
 
-  // A sold-out variant is never swapped for another one, unless the shopper's color
-  // points elsewhere (the id is then only a stale pointer from the product page).
+  // A sold-out variant is never swapped for another one, unless the shopper's color or size
+  // points elsewhere (the id is then only a stale pointer, from the product page or from a cart
+  // saved before each size had a variant of its own). That size is on sale: checked above.
+  const requestedSize = requested && getOption(requested, "size");
   if (
     requested &&
     !requested.availableForSale &&
-    (!item.color || getOption(requested, "color") === item.color)
+    (!item.color || getOption(requested, "color") === item.color) &&
+    (!size || !requestedSize || requestedSize === size)
   ) {
     return null;
   }

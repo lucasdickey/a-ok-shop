@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { aiMadeImages } from "@/app/lib/ai-photo";
 import { getAllProducts } from "@/app/lib/catalog";
 import { getCorsHeaders } from "@/app/lib/cors";
 import { listedForAgents } from "@/app/lib/fair-made";
@@ -81,6 +82,7 @@ function mapProduct(product: CatalogProduct) {
     options,
     variants,
     media,
+    ai_made_images: aiMadeImages(media),
     defaultPrice: {
       currency: product.priceRange.minVariantPrice.currencyCode,
       amount: parseFloat(product.priceRange.minVariantPrice.amount),

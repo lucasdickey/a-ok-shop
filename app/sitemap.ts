@@ -24,7 +24,8 @@ import { CATEGORY_FILTERS, categorySearchPage } from "@/app/products/categories"
 export const TOPIC_PAGES_REWORDED = "2026-12-12";
 
 /**
- * The day every product page's search data last changed: on 16 December 2026 each page with Google feed
+ * The day every product page's search data last changed: on 27 December 2026 the sizes that ship to the US
+ * only (XS in most colours) stopped naming Canada. On 16 December each page with Google feed
  * items began listing them as its colour and size variants, with the feed's ids and links. On 14 December
  * the offers' shipping options took their current form (#288, #298) and each product kept one plain
  * address (#302). Before
@@ -35,7 +36,7 @@ export const TOPIC_PAGES_REWORDED = "2026-12-12";
  * change to the product pages' search data (buildProductJsonLd in app/lib/agent-docs.ts) goes live,
  * and only then: a fixed day, never the build time, as for TOPIC_PAGES_REWORDED above.
  */
-export const PRODUCT_SEARCH_DATA_CHANGED = "2026-12-16";
+export const PRODUCT_SEARCH_DATA_CHANGED = "2026-12-27";
 
 /**
  * A product page's date: the day its own catalog record last changed (productChangedDay, stored in
@@ -74,7 +75,8 @@ export const LIST_CHANGED: Readonly<Record<string, { day: string; fingerprint: s
   "/gift-guide": { day: "2026-12-14", fingerprint: "3bf62cac5d84" },
   "/llm-shirts": { day: "2026-12-14", fingerprint: "6fbd1771c16d" },
   // Then the Off By One tee took the March of the Agents tee's place in "Many agents at once", and its line was reworded.
-  "/ai-agent-shirts": { day: "2026-12-23", fingerprint: "22472f09893c" },
+  // Then the Escape Key hoodie moved to the front of "While the agent works".
+  "/ai-agent-shirts": { day: "2026-12-27", fingerprint: "5149f510d7f4" },
   // Then the Backprop tee's Bone went off sale (too slow even to the US), so its "Bone ships to the US
   // only" note left these two.
   "/gifts-for-data-scientists": { day: "2026-12-14", fingerprint: "9edd1acc6733" },

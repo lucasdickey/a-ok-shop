@@ -62,7 +62,7 @@ const shippingSchema = {
         line1: text,
         line2: text,
         city: text,
-        state: { ...text, description: "Required for the US and Canada." },
+        state: { ...text, description: "Two-letter code of the state or province, like TX or ON. Required for the US and Canada." },
         postal_code: text,
         country: { ...text, description: "Two-letter country code: US or CA." },
       },

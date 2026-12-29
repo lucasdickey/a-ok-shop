@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useCart, type CartItem } from './CartProvider';
 import DrawnMockupBadge from '@/app/components/product/DrawnMockupBadge';
 import { useVisitorCountry } from '@/app/components/ShippingNotice';
+import { aiPhotoCaption } from '@/app/lib/ai-photo';
 import { track } from '@/app/lib/analytics';
 import { goesWithInCart } from '@/app/lib/cart-suggestion';
 import {
@@ -132,6 +133,8 @@ function GoesWithRow({
 }) {
   const color = pickColor(pick, preferredColors);
   const image = pickImage(pick, color);
+  // An AI-made picture says so beside the reason, in the product cards' words and size.
+  const aiCaption = image ? aiPhotoCaption({ altText: image.alt }) : null;
   const needsSize = pick.sizes.length > 0;
   // Only the sizes sold in this color (White XS can be off sale while other colors keep it).
   const sizes = sizesInColor(pick.sizes, pick.variants ?? [], color);
@@ -171,7 +174,10 @@ function GoesWithRow({
         {image && <DrawnMockupBadge photo={{ url: image.url, altText: image.alt }} placement="below" />}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="micro text-[10px] text-primary">{describeReason(pick.reason)}</p>
+        <p className="flex flex-wrap items-baseline justify-between gap-x-2">
+          <span className="micro text-[10px] text-primary">{describeReason(pick.reason)}</span>
+          {aiCaption && <span className="text-[11px] leading-[1.6]">{aiCaption}</span>}
+        </p>
         <div className="flex justify-between gap-2">
           <Link
             href={href}

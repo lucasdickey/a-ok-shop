@@ -19,6 +19,7 @@ import { parseShipTo } from "@/app/lib/europe";
 import { cartReturnUrl } from "@/app/lib/cart-open";
 import { agentCheckoutAnswer, checkAgentCheckout } from "@/app/lib/agent-checkout";
 import { refuseExtraCheckout } from "@/app/lib/checkout-limit";
+import { priceChange } from "@/app/lib/cart-prices-server";
 
 function getBaseUrl(request: NextRequest): string {
   if (process.env.SITE_URL) return process.env.SITE_URL;
@@ -76,6 +77,10 @@ export async function POST(request: NextRequest) {
       }
       return NextResponse.json(quote);
     }
+
+    // The shopper pays the price their cart showed, or sees the new one first.
+    const change = priceChange(body?.items);
+    if (change) return NextResponse.json(change, { status: 409 });
 
     // An AI agent's checkout opens only for a country this cart ships to.
     const channel = parseBrowserChannel(body?.channel);

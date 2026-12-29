@@ -141,7 +141,8 @@ test("a card product keeps what the card shows and drops the rest", () => {
 });
 
 test("list pages hand cards a card product, not the whole record", () => {
-  assert.match(read("app/gift-guide/page.tsx"), /product=\{toCardProduct\(item\.product\)\}/);
+  // The gift guide and the topic pages draw their cards here.
+  assert.match(read("app/components/ProductGroups.tsx"), /product=\{toCardProduct\(item\.product\)\}/);
   assert.match(read("app/team-orders/page.tsx"), /product=\{toCardProduct\(item\.product\)\}/);
   assert.match(read("app/page.tsx"), /product=\{toCardProduct\(product\)\}/);
   assert.match(read("app/products/page.tsx"), /products=\{products\.map\(toCardProduct\)\}/);

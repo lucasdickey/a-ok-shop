@@ -6,9 +6,7 @@
   "url": "https://a-ok.ai/products/a-ok-drag-and-drop-tee",
   "image": [
     "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-black-alone.webp",
-    "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy-alone.webp",
-    "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-black.webp",
-    "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy.webp"
+    "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy-alone.webp"
   ],
   "brand": {
     "@type": "Brand",
@@ -26,8 +24,7 @@
       "inProductGroupWithID": "8940000000032",
       "name": "A-OK Drag and Drop Tee (Black, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "XS",
@@ -174,8 +171,7 @@
       "inProductGroupWithID": "8940000000032",
       "name": "A-OK Drag and Drop Tee (Black, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "S",
@@ -322,8 +318,7 @@
       "inProductGroupWithID": "8940000000032",
       "name": "A-OK Drag and Drop Tee (Black, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "M",
@@ -470,8 +465,7 @@
       "inProductGroupWithID": "8940000000032",
       "name": "A-OK Drag and Drop Tee (Black, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "L",
@@ -618,8 +612,7 @@
       "inProductGroupWithID": "8940000000032",
       "name": "A-OK Drag and Drop Tee (Black, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "XL",
@@ -766,8 +759,7 @@
       "inProductGroupWithID": "8940000000032",
       "name": "A-OK Drag and Drop Tee (Black, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-black-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-black.webp"
+        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-black-alone.webp"
       ],
       "color": "Black",
       "size": "2XL",
@@ -914,8 +906,7 @@
       "inProductGroupWithID": "8940000000032",
       "name": "A-OK Drag and Drop Tee (Navy, XS)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "XS",
@@ -970,45 +961,6 @@
             "@type": "OfferShippingDetails",
             "shippingRate": {
               "@type": "MonetaryAmount",
-              "value": "9.99",
-              "currency": "USD"
-            },
-            "shippingDestination": [
-              {
-                "@type": "DefinedRegion",
-                "addressCountry": "CA"
-              }
-            ],
-            "deliveryTime": {
-              "@type": "ShippingDeliveryTime",
-              "businessDays": {
-                "@type": "OpeningHoursSpecification",
-                "dayOfWeek": [
-                  "https://schema.org/Monday",
-                  "https://schema.org/Tuesday",
-                  "https://schema.org/Wednesday",
-                  "https://schema.org/Thursday",
-                  "https://schema.org/Friday"
-                ]
-              },
-              "handlingTime": {
-                "@type": "QuantitativeValue",
-                "minValue": 1,
-                "maxValue": 2,
-                "unitCode": "DAY"
-              },
-              "transitTime": {
-                "@type": "QuantitativeValue",
-                "minValue": 6,
-                "maxValue": 9,
-                "unitCode": "DAY"
-              }
-            }
-          },
-          {
-            "@type": "OfferShippingDetails",
-            "shippingRate": {
-              "@type": "MonetaryAmount",
               "value": "12.99",
               "currency": "USD"
             },
@@ -1048,8 +1000,7 @@
         "hasMerchantReturnPolicy": {
           "@type": "MerchantReturnPolicy",
           "applicableCountry": [
-            "US",
-            "CA"
+            "US"
           ],
           "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted",
           "url": "https://a-ok.ai/returns"
@@ -1062,8 +1013,7 @@
       "inProductGroupWithID": "8940000000032",
       "name": "A-OK Drag and Drop Tee (Navy, S)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "S",
@@ -1210,8 +1160,7 @@
       "inProductGroupWithID": "8940000000032",
       "name": "A-OK Drag and Drop Tee (Navy, M)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "M",
@@ -1358,8 +1307,7 @@
       "inProductGroupWithID": "8940000000032",
       "name": "A-OK Drag and Drop Tee (Navy, L)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "L",
@@ -1506,8 +1454,7 @@
       "inProductGroupWithID": "8940000000032",
       "name": "A-OK Drag and Drop Tee (Navy, XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "XL",
@@ -1654,8 +1601,7 @@
       "inProductGroupWithID": "8940000000032",
       "name": "A-OK Drag and Drop Tee (Navy, 2XL)",
       "image": [
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy-alone.webp",
-        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy.webp"
+        "https://a-ok.ai/images/products/a-ok-drag-and-drop-tee-navy-alone.webp"
       ],
       "color": "Navy",
       "size": "2XL",

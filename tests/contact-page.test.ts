@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sitemap from "@/app/sitemap";
+import { RETURNS_EMAIL } from "@/app/lib/returns";
 import { SITE_URL } from "@/app/lib/site";
 import { CONTACT_PATH, SITE_CONTACT_EMAIL, SITE_LEGAL_NAME } from "@/app/lib/site-jsonld";
 
@@ -13,6 +14,8 @@ import { CONTACT_PATH, SITE_CONTACT_EMAIL, SITE_LEGAL_NAME } from "@/app/lib/sit
 
 const root = path.resolve(fileURLToPath(import.meta.url), "../..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
+/** A page's code with the returns address it takes from app/lib/returns.ts written out, as a visitor sees it. */
+const withReturnsEmail = (code: string) => code.replaceAll("{RETURNS_EMAIL}", RETURNS_EMAIL);
 const page = read("app/contact/page.tsx");
 // The page's code with its comments set aside, for checks on what it says.
 const shown = page.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
@@ -37,8 +40,9 @@ test("the footer, which shows on every page with the site's header, still carrie
 test("every address on the page is one the site already publishes on its policy pages", () => {
   const published = ["app/terms/page.tsx", "app/returns/page.tsx", "app/privacy/page.tsx", "app/shipping/page.tsx"]
     .map(read)
+    .map(withReturnsEmail)
     .join("\n");
-  const addresses = Array.from(new Set(Array.from(page.matchAll(/[a-z]+@a-ok\.ai/g), (match) => match[0])));
+  const addresses = Array.from(new Set(Array.from(withReturnsEmail(page).matchAll(/[a-z]+@a-ok\.ai/g), (match) => match[0])));
   assert.equal(SITE_CONTACT_EMAIL, "info@a-ok.ai");
   assert.ok(page.includes("mailto:${SITE_CONTACT_EMAIL}"));
   for (const address of addresses.concat(SITE_CONTACT_EMAIL)) assert.ok(published.includes(address), address);
@@ -72,7 +76,7 @@ test("every page and component gives shoppers only the addresses the policy page
   walk(path.join(root, "app"));
   const shownAddresses = new Set<string>();
   for (const file of files) {
-    for (const match of Array.from(readFileSync(file, "utf8").matchAll(/[a-z0-9._-]+@a-ok\.ai/g))) shownAddresses.add(match[0]);
+    for (const match of Array.from(withReturnsEmail(readFileSync(file, "utf8")).matchAll(/[a-z0-9._-]+@a-ok\.ai/g))) shownAddresses.add(match[0]);
   }
   assert.deepEqual(Array.from(shownAddresses).sort(), ["info@a-ok.ai", "privacy@a-ok.ai", "returns@a-ok.ai"]);
   assert.match(read("app/monthly-deals/success/page.tsx"), /href=\{`mailto:\$\{SITE_CONTACT_EMAIL\}`\}/);

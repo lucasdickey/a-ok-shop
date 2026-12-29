@@ -149,6 +149,16 @@ export function productPagePhotoFit(
 }
 
 /**
+ * Whether a photo shows a garment's print up close rather than the whole garment: marked "chest-detail", or described
+ * as the garment's print or a close-up ("Drawn mockup of the Red A-OK Scaled Up Tee's print up close, not a photo").
+ * It has the color it was drawn or taken on, but looking at it chooses no color: the product page keeps the shopper's.
+ * tests/print-close-ups.test.ts fails when a close-up's description doesn't say so.
+ */
+export function isPrintCloseUp(photo: { alt?: string | null; presentation?: string }): boolean {
+  return photo.presentation === "chest-detail" || /['’]s print\b|\bclose-up\b|\bup close\b/i.test(photo.alt ?? "");
+}
+
+/**
  * The product page's photos in its own order: one marked "opens-page" comes before the other photos of its
  * color, so the page opens on it. The catalog lists it last, so a shop tile, the cart, checkout, a gift note,
  * the feeds and the share card, which take a product's or a color's first photo, keep the whole garment.

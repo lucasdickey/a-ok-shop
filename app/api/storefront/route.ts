@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { aiPhotoCaption } from "@/app/lib/ai-photo";
 import { getAllProducts, getProductsByCategory } from "@/app/lib/catalog";
 import { getChaosMonkeys } from "@/app/lib/chaos-monkeys";
 import { listedForAgents } from "@/app/lib/fair-made";
@@ -35,6 +36,11 @@ export async function GET() {
     const colorOption = product.options?.find((o) => o.name.toLowerCase() === "color")?.values ?? [];
     const sellableColors = colorOption.filter((color) => variants.some((v) => v.color === color && v.available));
     const images = product.images.edges.map(({ node }) => node);
+    // A picture and, when an image model made it, what the product page says under it.
+    const picture = (image: (typeof images)[number] | undefined) => ({
+      image: image?.url ?? null,
+      imageNote: image ? aiPhotoCaption(image) : null,
+    });
     // The blank's sizes, less those off sale in a color (White XS, for one): the same rule as the
     // product page and every checkout (sizes.ts, sizesInColor), so an agent is never offered a
     // size checkout would refuse.
@@ -49,11 +55,11 @@ export async function GET() {
       price: Number(product.priceRange.minVariantPrice.amount),
       currency: product.priceRange.minVariantPrice.currencyCode,
       description: product.description.slice(0, 400),
-      image: images[0]?.url ?? null,
+      ...picture(images[0]),
       colors: sellableColors.map((name) => ({
         name,
         swatch: product.swatches?.[name] ?? null,
-        image: images.find((image) => image.color === name)?.url ?? null,
+        ...picture(images.find((image) => image.color === name)),
         sizes: sizesFor(name),
       })),
       // In any color; each color's own list is under colors.

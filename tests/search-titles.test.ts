@@ -166,7 +166,7 @@ test("the home page's title, description and first plain line spell out the A-OK
   assert.match(SITE_DESCRIPTION, /^The A-OK shop by Apes On Keys: /);
   const home = read("app/page.tsx");
   assert.match(home, /A-OK is the Apes On Keys shop\. Tees and hoodies with jokes for people who build with AI\./);
-  assert.ok(home.indexOf("A-OK is the Apes On Keys shop.") < home.indexOf("For the confidently incorrect."));
+  assert.ok(home.indexOf("A-OK is the Apes On Keys shop.") < home.indexOf("{heroJokes}"));
 });
 
 test("the hoodies list has its own search title, address and intro line; other categories stay the shop page", () => {

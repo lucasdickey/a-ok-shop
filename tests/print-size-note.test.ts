@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { getAllProducts } from "@/app/lib/catalog";
+import { getAllProducts, heldBackPhotos } from "@/app/lib/catalog";
 import { PRINT_SHOWN_TOO_WIDE, printSizeNote } from "@/app/lib/print-size-note";
 
 const read = (file: string) => readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", file), "utf8");
@@ -17,9 +17,10 @@ function babyApePosition(): { width: number; area_width: number } {
 }
 const photos = getAllProducts().flatMap((product) => product.images.edges.map(({ node }) => node.url));
 
-test("only the pictures on the list say that the real print is smaller, and each is still in the shop", () => {
-  const noted = photos.filter((url) => printSizeNote({ url }) !== null);
-  assert.deepEqual(noted.sort(), Array.from(PRINT_SHOWN_TOO_WIDE.keys()).sort());
+test("only the pictures on the list say that the real print is smaller, and the shop holds all of them back today", () => {
+  const noted = (urls: string[]) => urls.filter((url) => printSizeNote({ url }) !== null).sort();
+  assert.deepEqual(noted(photos), [], "no picture on sale carries the line");
+  assert.deepEqual(noted(heldBackPhotos().map(({ url }) => url)), Array.from(PRINT_SHOWN_TOO_WIDE.keys()).sort());
 });
 
 test("each says how wide the print really is: March 10 inches, Hallucination Club 8.4, Baby Ape no more than its file", () => {

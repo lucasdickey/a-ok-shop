@@ -58,13 +58,13 @@ const PRINT_CSS = `
 
 type SearchParams = { session_id?: string | string[] };
 
-export default async function GiftCardThanksPage({ searchParams }: { searchParams: SearchParams }) {
-  const sessionId = searchParams.session_id;
+export default async function GiftCardThanksPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const sessionId = (await searchParams).session_id;
   if (!isCheckoutSessionId(sessionId)) notFound();
   const stripe = getStripeClient();
   if (!stripe) notFound();
   // Checked before the lookup, so this answer says nothing about whether the checkout exists.
-  if (!(await giftCardLookupAllowed(headers()))) {
+  if (!(await giftCardLookupAllowed(await headers()))) {
     return <Notice title="Please hold.">Too many lookups from here lately. Wait a few minutes, then reload this page.</Notice>;
   }
 

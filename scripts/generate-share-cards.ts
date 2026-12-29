@@ -15,14 +15,14 @@
  * product page shows the site-wide card, and `npm test` says which cards are out of date. A first photo
  * replaced under the same file name counts too: the record keeps a fingerprint of the photo's bytes.
  * The same goes for a page card: `npm test` fails when its words or its photo's bytes change, until it is redrawn.
- * Uses the image tools that ship inside Next.js (no extra packages). Fonts come from Google
+ * Uses the card renderer that ships inside Next.js, and sharp for the photos. Fonts come from Google
  * Fonts, like the site's own, and are kept in node_modules/.cache/share-cards.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import React from "react";
+import sharp from "sharp";
 import { ImageResponse } from "next/dist/compiled/@vercel/og/index.node.js";
 import { findCatalogVariant, getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
 import {
@@ -34,14 +34,8 @@ import {
   type ShareCardRecord,
 } from "@/app/lib/share";
 
-import { PAGE_CARDS, pageCardRecord, type PageCardRecord } from "@/scripts/share-page-cards";
+import { PAGE_CARDS, pageCardRecord, type PageCardRecord, type PhotoCrop } from "@/scripts/share-page-cards";
 import { readPublicPhoto, sharePhotoHash } from "@/scripts/share-photo-hash";
-
-const require = createRequire(import.meta.url);
-// Next's own image codecs (WebP in, PNG and JPEG out); the card renderer can't read WebP.
-const { processBuffer } = require("next/dist/server/lib/squoosh/main.js") as {
-  processBuffer: (buffer: Buffer, operations: Array<{ type: "resize"; width: number }>, encoding: "png" | "jpeg", quality: number) => Promise<Buffer>;
-};
 
 const root = path.resolve(fileURLToPath(import.meta.url), "../..");
 const MANIFEST = path.join(root, "app/data/share-cards.json");
@@ -76,9 +70,19 @@ async function photoBytes(url: string): Promise<Buffer> {
   return url.startsWith("/") ? readPublicPhoto(url) : Buffer.from(await (await fetch(url)).arrayBuffer());
 }
 
-/** A photo as a PNG data address, at a width the card can use. */
-async function pngData(source: Buffer): Promise<string> {
-  const png = await processBuffer(source, [{ type: "resize", width: 640 }], "png", 100);
+/** A photo, or a part of it, as a PNG data address, at a width the card can use; the card renderer can't read WebP. */
+async function pngData(source: Buffer, crop?: PhotoCrop): Promise<string> {
+  const photo = sharp(source);
+  if (crop) {
+    const { width, height } = await photo.metadata();
+    photo.extract({
+      left: Math.round(crop.left * width),
+      top: Math.round(crop.top * height),
+      width: Math.round(crop.width * width),
+      height: Math.round(crop.height * height),
+    });
+  }
+  const png = await photo.resize({ width: 640 }).png().toBuffer();
   return `data:image/png;base64,${png.toString("base64")}`;
 }
 
@@ -203,7 +207,7 @@ async function main() {
 
   const draw = async (spec: CardSpec, file: string) => {
     const image = new ImageResponse(card(spec), { ...SHARE_CARD_SIZE, fonts });
-    const jpeg = await processBuffer(Buffer.from(await image.arrayBuffer()), [], "jpeg", 84);
+    const jpeg = await sharp(Buffer.from(await image.arrayBuffer())).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
     writeFileSync(path.join(root, "public", file), jpeg);
     return jpeg;
   };
@@ -211,7 +215,7 @@ async function main() {
   for (const page of pages) {
     // The record keeps the words drawn and a fingerprint of the very photo bytes drawn.
     const source = await photoBytes(page.photo);
-    await draw({ ...page, photo: await pngData(source) }, page.file);
+    await draw({ ...page, photo: await pngData(source, page.crop) }, page.file);
     pageRecords[page.id] = pageCardRecord(page, sharePhotoHash(source));
     console.log(`${page.file}  the ${page.id} page`);
   }
@@ -261,7 +265,7 @@ async function main() {
 }
 
 main().then(
-  () => process.exit(0), // Next's codecs keep worker threads open.
+  () => process.exit(0),
   (error) => {
     console.error(error);
     process.exit(1);
