@@ -53,8 +53,8 @@ async function served(): Promise<Record<string, string>> {
     "/openapi.json": await (await openapiRoute.GET()).text(),
   };
   for (const product of getAllProducts()) {
-    const response = productRoute.GET(new Request(`https://a-ok.ai/md/products/${product.handle}`), {
-      params: { handle: product.handle },
+    const response = await productRoute.GET(new Request(`https://a-ok.ai/md/products/${product.handle}`), {
+      params: Promise.resolve({ handle: product.handle }),
     });
     pages[`/products/${product.handle}.md`] = await response.text();
   }

@@ -21,7 +21,7 @@ const root = process.cwd();
 
 test("a product's .md copy and llms.txt tell search engines not to list them", async () => {
   const handle = getAllProducts()[0].handle;
-  const copy = productMarkdownRoute.GET(new Request(`https://a-ok.ai/products/${handle}.md`), { params: { handle } });
+  const copy = await productMarkdownRoute.GET(new Request(`https://a-ok.ai/products/${handle}.md`), { params: Promise.resolve({ handle }) });
   assert.equal(copy.status, 200);
   assert.equal(copy.headers.get("x-robots-tag"), "noindex");
   assert.equal(copy.headers.get("content-type"), "text/markdown; charset=utf-8");

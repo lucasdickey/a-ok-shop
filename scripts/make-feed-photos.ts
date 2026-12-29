@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 import { heldBackPhotos } from "@/app/lib/catalog";
 import { chatGptFeedItems } from "@/app/lib/chatgpt-feed";
 import catalog from "@/product-catalog.json";
-import { AI_EDITED, AI_GENERATED, digitalSourceType, markJpeg, type AiSource } from "./chaos-monkeys/lib/ai-photo";
+import { digitalSourceType, isAiSource, markJpeg } from "./chaos-monkeys/lib/ai-photo";
 
 export const PHOTO_DIR = "public/images/products";
 export const FEED_PHOTO_DIR = "public/images/feed-photos";
@@ -39,12 +39,25 @@ export const KEPT_COPIES: ReadonlySet<string> = new Set(
   [
     "1984-ape-black-front.jpg",
     "1984-ape-white-front.jpg",
+    "a-ok-backprop-tee-white.jpg",
+    "a-ok-black-box-tee-black.jpg",
+    "a-ok-black-box-tee-white.jpg",
+    "a-ok-bubble-hoodie-bone.jpg",
+    "a-ok-bubble-hoodie-white.jpg",
+    "a-ok-distilled-tee-green.jpg",
+    "a-ok-distilled-tee-red.jpg",
+    "a-ok-distilled-tee-white.jpg",
     "a-ok-embodied-tee-black.jpg",
     "a-ok-embodied-tee-red.jpg",
     "a-ok-for-america-black-front.jpg",
     "a-ok-neural-net-tee-white.jpg",
     "a-ok-neural-net-tee-yellow.jpg",
     "a-ok-refusal-tee-green.jpg",
+    "a-ok-self-replicating-tee-black.jpg",
+    "a-ok-self-replicating-tee-white.jpg",
+    "a-ok-shape-mismatch-tee-black.jpg",
+    "a-ok-shape-mismatch-tee-navy.jpg",
+    "a-ok-shape-mismatch-tee-white.jpg",
     "a-ok-temperature-zero-tee-black.jpg",
     "a-ok-the-typewriter-beige-front.jpg",
     "a-ok-the-typewriter-brown-front.jpg",
@@ -134,7 +147,7 @@ export async function jpegCopy(source: Buffer): Promise<Buffer> {
   const sharp = (await import("sharp")).default;
   const copy = await sharp(source).flatten({ background: "#ffffff" }).toColourspace("srgb").jpeg({ quality: QUALITY, mozjpeg: true }).toBuffer();
   const mark = digitalSourceType(source);
-  return mark === AI_GENERATED || mark === AI_EDITED ? markJpeg(copy, mark as AiSource) : copy;
+  return isAiSource(mark) ? markJpeg(copy, mark) : copy;
 }
 
 export type MadeFeedPhotos = { photos: number; made: string[]; removed: string[] };

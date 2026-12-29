@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import type Stripe from "stripe";
 import { findCatalogVariant, getAgentProducts, getProductByHandle } from "@/app/lib/catalog";
 import { PLACING_BUSINESS_DAYS } from "@/app/lib/christmas-delivery";
+import { CHECKING_BUSINESS_DAYS } from "@/app/lib/placing";
 import {
   agentDeliveryLines,
   checkoutDeliveryNote,
@@ -15,6 +16,7 @@ import {
   thankYouDeliverySteps,
 } from "@/app/lib/delivery-time";
 import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE, monthlyDealVariantId } from "@/app/lib/monthly-deal";
+import { giveNewPrintFile } from "./support/new-print-file";
 import { planPrintfulOrder, printfulSettings, type FulfilmentOrder } from "@/app/lib/printful";
 import { fetchOrderDelivery } from "@/app/lib/order-ships-to";
 import { loadOrderSummary } from "@/app/lib/order-summary";
@@ -33,8 +35,8 @@ import { createStoreCheckoutSession, type CartItemInput } from "@/app/lib/store-
 
 /*
  * The wait to place an order with Printful follows the shop's own settings (app/lib/placing-days.ts):
- * it drops out of every delivery time only when automatic Printful orders are fully on and the order
- * can go to Printful by itself. Until then, the wording is today's, word for word.
+ * it drops to a day in every delivery time only when automatic Printful orders are fully on, and the order
+ * can go to Printful, and be checked and confirmed, by itself. Until then, the wording is today's, word for word.
  */
 
 /** Every setting the automatic order path needs, with made-up values that must never be printed. */
@@ -79,6 +81,9 @@ function frontPrintVariant(handle = "a-ok-all-angles-tee", color = "White") {
   assert.ok(variant, `${handle} sells ${color} in M`);
   return variant;
 }
+
+/** Products whose drafts the shop can't judge, so the owner confirms them. */
+const CONFIRMED_BY_HAND = ["a-ok-baby-ape-little-operator", "a-ok-cap"];
 
 /** Puts back the print files handPlacedVariant() took away, after each test. */
 let restoreHandPlaced: (() => void) | null = null;
@@ -131,16 +136,15 @@ const TODAY = {
   ],
 };
 
-// With nobody placing the order: Printful's own time alone.
-const AUTOMATIC = {
-  deliveryTime: "Delivery takes about 7-10 business days in the US and 6-9 in Canada.",
-  usOnly: "Delivery takes about 7-10 business days in the US.",
-  thankYou: ["Delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included"],
-  agents: [
-    "Each piece is made for your order.",
-    "Delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included.",
-  ],
-};
+// With nobody placing the order: Printful's own time, and the day the shop's own check can take.
+const AUTOMATIC = Object.fromEntries(
+  Object.entries(TODAY).map(([name, text]) => [
+    name,
+    JSON.parse(
+      JSON.stringify(text).replace(/within 1-2 business days/g, "within 1 business day").replace("up to 12", "up to 11").replace("11 in Canada", "10 in Canada")
+    ),
+  ])
+) as typeof TODAY;
 
 /** Every shared delivery line, for a wait. */
 function wording(placingDays: number) {
@@ -155,9 +159,9 @@ function wording(placingDays: number) {
 }
 
 describe("with every setting on", () => {
-  it("an order the shop can send by itself has no wait: 7-10 in the US, 6-9 in Canada", () => {
+  it("an order the shop can send by itself waits a day at most: 7-10 from then in the US, 6-9 in Canada", () => {
     const days = placingBusinessDays([frontPrintVariant().id], ALL_ON);
-    assert.equal(days, 0);
+    assert.equal(days, CHECKING_BUSINESS_DAYS);
     const lines = wording(days);
     assert.equal(lines.deliveryTime, AUTOMATIC.deliveryTime);
     assert.equal(lines.usOnly, AUTOMATIC.usOnly);
@@ -166,17 +170,17 @@ describe("with every setting on", () => {
     assert.deepEqual(lines.thankYou, AUTOMATIC.thankYou);
     assert.deepEqual(lines.agents, AUTOMATIC.agents);
     for (const text of [lines.deliveryTime, lines.checkout, lines.email, ...lines.thankYou, ...lines.agents]) {
-      assert.doesNotMatch(text, /place|1-2|12 business days|11 in Canada/i, text);
+      assert.doesNotMatch(text, /1-2|12 business days|11 in Canada/i, text);
     }
   });
 
   it("either print-file source will do, and any one of the three webhook secrets", () => {
     const variant = [frontPrintVariant().id];
     const fileBase = { ...without(["PRINT_FILES_GITHUB_TOKEN"]), PRINTFUL_FILE_BASE_URL: "https://files.example" };
-    assert.equal(placingBusinessDays(variant, fileBase), 0);
+    assert.equal(placingBusinessDays(variant, fileBase), CHECKING_BUSINESS_DAYS);
     for (const name of ["STRIPE_WEBHOOK_SECRET_1", "STRIPE_WEBHOOK_SECRET_2", "STRIPE_WEBHOOK_SECRET"]) {
       const env = { ...without(["STRIPE_WEBHOOK_SECRET_1"]), [name]: "whsec_x" };
-      assert.equal(placingBusinessDays(variant, env), 0, name);
+      assert.equal(placingBusinessDays(variant, env), CHECKING_BUSINESS_DAYS, name);
     }
   });
 
@@ -198,7 +202,7 @@ describe("with every setting on", () => {
       for (const color of MONTHLY_DEAL.colors) {
         const deal = monthlyDealVariantId(size, color);
         assert.equal(sendsByItself(deal), true, `${color} ${size}`);
-        assert.equal(placingBusinessDays([deal, frontPrintVariant().id], ALL_ON), 0, `${color} ${size}`);
+        assert.equal(placingBusinessDays([deal, frontPrintVariant().id], ALL_ON), CHECKING_BUSINESS_DAYS, `${color} ${size}`);
       }
     }
     for (const id of [monthlyDealVariantId("XS", "Black"), monthlyDealVariantId("M", "Purple"), monthlyDealVariantId("3XL", "Navy")]) {
@@ -212,14 +216,27 @@ describe("with every setting on", () => {
 
   it("a page about no particular order checks every product on sale, so it keeps the wait while any is placed by hand", () => {
     // Since 14 December 2026 everything on sale goes by itself: the Drip hoodie's Gray was linked, then the
-    // monthly deal. So with every setting on, a page about no order drops the wait. The Terms page still
-    // calls deliveryTime() with today's wait, on purpose: its wording is left to the owner.
-    assert.deepEqual(productsPlacedByHand(), []);
-    assert.equal(placingBusinessDays(undefined, ALL_ON), 0);
-    // Should anything on sale go by hand again (the stand-in), the page keeps the wait and the list names it.
+    // monthly deal. But the owner still confirms two: the shop can't judge the cap's stitching, nor see the
+    // size of the Baby Ape's picture in a draft (app/lib/draft-check.ts). So a page about no order keeps the wait.
+    assert.deepEqual(productsPlacedByHand().sort(), CONFIRMED_BY_HAND);
+    // Should anything else on sale go by hand again (the stand-in), the list names it.
     handPlacedVariant();
-    assert.deepEqual(productsPlacedByHand(), ["ape-ocalypse-drip-dress-for-the-unknown"]);
+    assert.deepEqual(productsPlacedByHand().sort(), [...CONFIRMED_BY_HAND, "ape-ocalypse-drip-dress-for-the-unknown"].sort());
     assert.equal(placingBusinessDays(undefined, ALL_ON), PLACING_BUSINESS_DAYS);
+  });
+});
+
+describe("a print whose size isn't on record", () => {
+  it("keeps the wait, as the shop won't confirm it: with its size it goes by itself", () => {
+    const handle = "a-ok-blueprint-sweatshirt";
+    const { id } = getProductByHandle(handle)!.variants.edges.find(({ node }) => node.availableForSale)!.node;
+    assert.equal(sendsByItself(id), true);
+    const restore = giveNewPrintFile(handle);
+    try {
+      assert.equal(sendsByItself(id), false);
+    } finally {
+      restore();
+    }
   });
 });
 
@@ -255,16 +272,16 @@ describe("an agent order is judged as it will really be placed", () => {
 
   it("the Red XS variant sent with size S keeps the wait, as the planner sends it to the owner", () => {
     const xs = worldModelRed("XS");
-    assert.equal(placingBusinessDays([xs], ALL_ON), 0, "the variant alone can go by itself");
+    assert.equal(placingBusinessDays([xs], ALL_ON), CHECKING_BUSINESS_DAYS, "the variant alone can go by itself");
     assert.equal(plannerSendsIt(xs, "S", "Red"), false, "the planner refuses the mismatch");
     assert.equal(sendsByItself({ variantId: xs, size: "S", color: "Red" }), false);
     assert.equal(placingBusinessDays([{ variantId: xs, size: "S", color: "Red" }], ALL_ON), PLACING_BUSINESS_DAYS);
     assert.deepEqual(wording(placingBusinessDays([{ variantId: xs, size: "S", color: "Red" }], ALL_ON)), wording(PLACING_BUSINESS_DAYS));
   });
 
-  it("the same variant sent with its own size still has no wait", () => {
+  it("the same variant sent with its own size still waits a day at most", () => {
     const xs = worldModelRed("XS");
-    assert.equal(placingBusinessDays([{ variantId: xs, size: "XS", color: "Red" }], ALL_ON), 0);
+    assert.equal(placingBusinessDays([{ variantId: xs, size: "XS", color: "Red" }], ALL_ON), CHECKING_BUSINESS_DAYS);
   });
 
   it("a colour that differs from the variant's keeps the wait too", () => {
@@ -281,7 +298,7 @@ describe("an agent order is judged as it will really be placed", () => {
   it("for every size sent with the Red XS variant, the promise agrees with the planner", () => {
     const xs = worldModelRed("XS");
     for (const size of ["XS", "S", "M", "L", "XL", "2XL", ""]) {
-      const expected = plannerSendsIt(xs, size, "Red") ? 0 : PLACING_BUSINESS_DAYS;
+      const expected = plannerSendsIt(xs, size, "Red") ? CHECKING_BUSINESS_DAYS : PLACING_BUSINESS_DAYS;
       assert.equal(placingBusinessDays([{ variantId: xs, size, color: "Red" }], ALL_ON), expected, size || "(no size)");
     }
   });
@@ -307,10 +324,10 @@ describe("a paid order is judged on its own address and shipping, not a made-up 
   const COMPLETE = { line1: "1 Main St", city: "Portland", state: "OR", postal_code: "97201", country: "US" };
   const plannerSendsIt = (order: FulfilmentOrder) => planPrintfulOrder(order, printfulSettings(ALL_ON)).kind === "order";
 
-  it("a complete US address, every setting on: no wait, as the planner sends it", () => {
+  it("a complete US address, every setting on: a day at most, as the planner sends it", () => {
     const order = paidOrder(COMPLETE);
     assert.equal(plannerSendsIt(order), true);
-    assert.equal(orderPlacingDays(order, ALL_ON), 0);
+    assert.equal(orderPlacingDays(order, ALL_ON), CHECKING_BUSINESS_DAYS);
   });
 
   it("an incomplete address keeps the wait, as the planner hands the order to the owner", () => {
@@ -327,7 +344,7 @@ describe("a paid order is judged on its own address and shipping, not a made-up 
       assert.equal(plannerSendsIt(order), false, `${label}: the planner sends it by hand`);
       assert.equal(orderPlacingDays(order, ALL_ON), PLACING_BUSINESS_DAYS, label);
       // The item alone could go by itself: the old judgement, on a made-up address, dropped the wait.
-      assert.equal(placingBusinessDays(order.items.map((item) => item.variantId), ALL_ON), 0, label);
+      assert.equal(placingBusinessDays(order.items.map((item) => item.variantId), ALL_ON), CHECKING_BUSINESS_DAYS, label);
     }
     assert.deepEqual(wording(orderPlacingDays(paidOrder(null), ALL_ON)), wording(PLACING_BUSINESS_DAYS));
   });
@@ -347,7 +364,7 @@ describe("a paid order is judged on its own address and shipping, not a made-up 
   it("checkout: express always keeps the wait; any other cart is judged item by item", () => {
     const front = frontPrintVariant().id;
     assert.equal(checkoutPlacingDays([front], true, ALL_ON), PLACING_BUSINESS_DAYS);
-    assert.equal(checkoutPlacingDays([front], false, ALL_ON), 0);
+    assert.equal(checkoutPlacingDays([front], false, ALL_ON), CHECKING_BUSINESS_DAYS);
     assert.equal(checkoutPlacingDays([front, handPlacedVariant().id], false, ALL_ON), PLACING_BUSINESS_DAYS);
     assert.equal(checkoutPlacingDays([front], false, {}), PLACING_BUSINESS_DAYS);
   });
@@ -415,16 +432,16 @@ describe("with every setting on, but a print-files key that may not work", () =>
     }
   });
 
-  it("drops the wait until the day the key ends, and no longer", () => {
+  it("shortens the wait until the day the key ends, and no longer", () => {
     process.env[KEY_ENDS] = new Date(Date.now() + 60_000).toISOString();
-    assert.equal(placingBusinessDays(front(), ALL_ON), 0);
+    assert.equal(placingBusinessDays(front(), ALL_ON), CHECKING_BUSINESS_DAYS);
     process.env[KEY_ENDS] = new Date(Date.now() - 60_000).toISOString();
     assert.equal(placingBusinessDays(front(), ALL_ON), PLACING_BUSINESS_DAYS);
   });
 
   it("doesn't need the key when print files come from PRINTFUL_FILE_BASE_URL", () => {
     process.env[KEY_ENDS] = "";
-    assert.equal(placingBusinessDays(front(), { ...ALL_ON, PRINTFUL_FILE_BASE_URL: "https://files.example" }), 0);
+    assert.equal(placingBusinessDays(front(), { ...ALL_ON, PRINTFUL_FILE_BASE_URL: "https://files.example" }), CHECKING_BUSINESS_DAYS);
   });
 
   it("the build log says so, and doesn't call the key missing", () => {
@@ -456,20 +473,19 @@ describe("the build log line", () => {
   });
 
   it("with every setting on, says on, and names what is still placed by hand", () => {
-    assert.equal(
-      automaticOrdersLine(ALL_ON),
-      "Automatic Printful orders: on for everything on sale; delivery times no longer allow days to place an order."
-    );
+    const today = automaticOrdersLine(ALL_ON);
+    for (const handle of CONFIRMED_BY_HAND) assert.ok(today.includes(handle), handle);
+    assert.doesNotMatch(today, /ape-ocalypse/);
     handPlacedVariant();
     const line = automaticOrdersLine(ALL_ON);
-    assert.match(line, /^Automatic Printful orders: on\. Orders with these items are still placed by hand/);
+    assert.match(line, /^Automatic Printful orders: on\. Orders with these items are still placed or confirmed by hand/);
     assert.match(line, /ape-ocalypse-drip-dress-for-the-unknown/);
     assert.doesNotMatch(line, /the monthly deal/);
   });
 
   it("runs before the build, and a failure can't stop it", () => {
     const scripts = JSON.parse(readFileSync("package.json", "utf8")).scripts as Record<string, string>;
-    assert.match(scripts["vercel-build"], /npm run --silent automatic-orders-line && npm run --silent check:phone-photos && next build$/);
+    assert.match(scripts["vercel-build"], /npm run --silent automatic-orders-line && npm run --silent check:phone-photos && next build --webpack$/);
     assert.match(scripts.prebuild, /npm run --silent automatic-orders-line/);
     assert.match(scripts["automatic-orders-line"], / \|\| echo "Automatic Printful orders: couldn't check at build time\."$/);
   });
@@ -522,15 +538,15 @@ describe("each delivery line takes the figure for its own order", () => {
     color: colorOf(variant),
   });
 
-  it("the Pay note: no wait for a cart that can go by itself once every setting is on", async () => {
+  it("the Pay note: a day at most for a cart that can go by itself once every setting is on", async () => {
     const before = await payNote([line(frontPrintVariant())]);
     assert.equal(before.note, checkoutDeliveryNote(PLACING_BUSINESS_DAYS, before.countries));
     assert.match(before.note ?? "", /within 1-2 business days/);
 
     Object.assign(process.env, ALL_ON);
     const after = await payNote([line(frontPrintVariant())]);
-    assert.equal(after.note, checkoutDeliveryNote(0, after.countries));
-    assert.match(after.note ?? "", /^Made to order\. Delivery takes about 7-10 business days in the US/);
+    assert.equal(after.note, checkoutDeliveryNote(CHECKING_BUSINESS_DAYS, after.countries));
+    assert.match(after.note ?? "", /^Made to order\. We place your order with our print partner within 1 business day; from then, delivery takes about 7-10 business days in the US/);
 
     // A cart with an item still placed by hand keeps the wait.
     const mixed = await payNote([line(frontPrintVariant()), line(handPlacedVariant())]);
@@ -565,12 +581,8 @@ describe("each delivery line takes the figure for its own order", () => {
     assert.equal(after.longest, 10);
     assert.match(after.note ?? "", /within 1-2 business days/);
 
-    // No item placed by hand today offers express: the Ape-ocalypse hoodie's Gray, the last one, goes by itself
-    // since 14 December 2026, and the monthly deal is on the no-express or no-delivery-time list
-    // (app/lib/delivery-time.ts), so a cart holding it is refused. Should a colour of an express product go
-    // by hand again (the stand-in below), its express checkout keeps the wait, as the carts above do.
-    const placedByHand = productsPlacedByHand().map((handle) => (handle === "the monthly deal" ? MONTHLY_DEAL_HANDLE : handle));
-    assert.deepEqual(placedByHand.filter((handle) => expressFor([handle])), []);
+    // Should a colour of an express product go by hand again (the stand-in below), its express checkout keeps
+    // the wait, as the carts above do.
     const mixed = await expressCheckout([line(frontPrintVariant()), line(handPlacedVariant())]);
     assert.equal(mixed.note, checkoutDeliveryNote(PLACING_BUSINESS_DAYS, ["US"], true));
     assert.equal(mixed.longest, expressLongestBusinessDays(PLACING_BUSINESS_DAYS));
@@ -610,10 +622,10 @@ describe("each delivery line takes the figure for its own order", () => {
     const front = frontPrintVariant().id;
     assert.equal((await loadOrderSummary(lookupStripe([front]), REF))?.placingDays, PLACING_BUSINESS_DAYS);
     Object.assign(process.env, ALL_ON);
-    assert.equal((await loadOrderSummary(lookupStripe([front]), REF))?.placingDays, 0);
+    assert.equal((await loadOrderSummary(lookupStripe([front]), REF))?.placingDays, CHECKING_BUSINESS_DAYS);
     // The monthly deal goes by itself too since 14 December 2026; an item placed by hand keeps the wait.
     const deal = monthlyDealVariantId(MONTHLY_DEAL.sizes[0], MONTHLY_DEAL.colors[0]);
-    assert.equal((await loadOrderSummary(lookupStripe([deal]), REF))?.placingDays, 0);
+    assert.equal((await loadOrderSummary(lookupStripe([deal]), REF))?.placingDays, CHECKING_BUSINESS_DAYS);
     assert.equal((await loadOrderSummary(lookupStripe([deal, handPlacedVariant().id]), REF))?.placingDays, PLACING_BUSINESS_DAYS);
   });
 

@@ -31,7 +31,12 @@ export type PageCardWords = {
   big: string;
   /** "contain" shows the whole photo; "cover" fills the frame. */
   fit: "contain" | "cover";
+  /** The part of the photo to draw, when the whole garment leaves its print too small to read on a phone. */
+  crop?: PhotoCrop;
 };
+
+/** A part of a photo, as shares (0 to 1) of its width and height. */
+export type PhotoCrop = { left: number; top: number; width: number; height: number };
 
 export type PageCard = PageCardWords & {
   /** The card's key in the record, and the word that draws it alone: `npm run share-cards -- <id>`. */
@@ -108,17 +113,19 @@ export const PAGE_CARDS: readonly PageCard[] = [
     fit: "contain",
   },
   {
-    // app/ai-agent-shirts; the photo is the Long-Running Tee, one of the page's picks.
+    // app/ai-agent-shirts; the photo is the Escape Key Hoodie, one of the page's picks, cropped to its print.
     id: "agent-shirts",
-    file: AGENT_SHIRTS_SHARE_IMAGE.url,
+    // The file itself, without the "?v=" its address carries.
+    file: AGENT_SHIRTS_SHARE_IMAGE.url.split("?")[0],
     kind: "AI agent shirts",
     name: "AI agent shirts",
     line: "For people who build agents.",
     slipTop: ["Printed to order", "a-ok.ai/ai-agent-shirts"],
     slipBottom: "Each joke explained",
     big: "A–OK",
-    photo: "/images/products/a-ok-long-running-tee-black-alone.webp",
-    fit: "contain",
+    photo: "/images/products/a-ok-escape-key-hoodie-black-alone.webp",
+    fit: "cover",
+    crop: { left: 0.15, top: 0.11, width: 0.7, height: 0.65 },
   },
   {
     // app/gifts-for-data-scientists; the photo is the Out of Distribution Tee, one of the page's picks.
@@ -165,8 +172,8 @@ export const PAGE_CARDS: readonly PageCard[] = [
 
 /** The words part of a card or record, in one fixed order, for comparing. */
 function wordsOf(card: PageCardWords): PageCardWords {
-  const { kind, name, line, slipTop, slipBottom, big, fit } = card;
-  return { kind, name, line, slipTop: [slipTop[0], slipTop[1]], slipBottom, big, fit };
+  const { kind, name, line, slipTop, slipBottom, big, fit, crop } = card;
+  return { kind, name, line, slipTop: [slipTop[0], slipTop[1]], slipBottom, big, fit, ...(crop && { crop }) };
 }
 
 /** What the record keeps of a card just drawn from these photo bytes. */

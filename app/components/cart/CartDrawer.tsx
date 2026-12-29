@@ -6,6 +6,7 @@ import GoesWithCart from './GoesWithCart';
 import { MAX_QUANTITY_PER_ITEM, useCart } from './CartProvider';
 import { CLOTHING_SIZES } from '@/app/lib/sizes';
 import { linePriceText } from '@/app/lib/cart-line';
+import { priceChangeLine } from '@/app/lib/cart-prices';
 import { cartSetLine } from '@/app/lib/sets';
 import { returnsLines } from '@/app/lib/returns';
 import { getAnalyticsId, track } from '@/app/lib/analytics';
@@ -17,9 +18,11 @@ import FreeShippingPick from './FreeShippingPick';
 import { cartOfferField } from '@/app/lib/cap-offer';
 import { checkoutProblem } from '@/app/lib/checkout-message';
 import { CART_TAB_STOPS, cartTabTarget } from '@/app/lib/cart-focus';
+import { isStrayPress } from '@/app/lib/cart-open';
 import { cartSuggestion, type SuggestionState } from '@/app/lib/cart-suggestion';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
-import { isUsOnly, usOnlyItem, usOnlyNote } from '@/app/lib/us-only';
+import { expressGoneNote } from '@/app/lib/express-gone';
+import { isUsOnly, usOnlyItem, usOnlyNote, usOnlyPlace } from '@/app/lib/us-only';
 import { MONTHLY_DEAL, MONTHLY_DEAL_HANDLE, cartLineHandle } from '@/app/lib/monthly-deal';
 import {
   EUROPE,
@@ -38,9 +41,16 @@ import { cartTotal, expressCartShippingLine, formatCents, toCents } from '@/app/
 const EUROPE_OPEN = openEuropeCountries();
 
 export default function CartDrawer() {
-  const { cart, isOpen, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded, noteCheckout } =
+  const { cart, isOpen, openedByAdd, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded, noteCheckout, takeLinesNow } =
     useCart();
   const drawerRef = useRef<HTMLDivElement>(null);
+  // The drawer and the dark area beside it.
+  const layerRef = useRef<HTMLDivElement>(null);
+  // When an add opened the cart, for isStrayPress; null while the shopper opened it, or it is shut.
+  const openedAt = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    openedAt.current = isOpen && openedByAdd ? performance.now() : null;
+  }, [isOpen, openedByAdd]);
   
   // A cart holding the hoodie deal goes to the deal's own checkout, from any page: the store's doesn't sell the deal,
   // while the deal's prices every other line as the store's does (app/api/monthly-deals/create-checkout-session).
@@ -63,6 +73,10 @@ export default function CartDrawer() {
   // True from the Checkout press until Stripe's page opens, so a second press
   // doesn't open a second checkout.
   const [checkingOut, setCheckingOut] = useState(false);
+  // Why the last Checkout press failed, in words for the shopper, and the order it was about (`contents`).
+  const [refused, setRefused] = useState<{ reason: string; contents: string } | null>(null);
+  // Stripe's page that the browser was sent to, for which order and when; null while the shop's server is still asked.
+  const sentTo = useRef<{ url: string; order: string; at: number } | null>(null);
 
   // Where the order goes, once a European country is open (app/lib/europe.ts): '' is the US and
   // Canada, as always. It starts on the visitor's own country when that one is open, until the
@@ -84,6 +98,13 @@ export default function CartDrawer() {
   // Express goes to the US only, never with a European destination or the monthly deal's own checkout.
   const offerExpress = cartExpress && !destination && !isMonthlyDeals;
   const express = offerExpress && expressPicked;
+  // An order that can go to US addresses only, for a line in it or for Express: said beside the total, in view with Checkout.
+  const orderUsOnly = !destination && !downloadsOnly && (express || usOnlyLines.length > 0);
+  // Express was ticked, and something added or picked since took it away: said there too, so its price doesn't vanish unexplained.
+  const expressGone =
+    expressPicked && !offerExpress && !downloadsOnly
+      ? expressGoneNote(cart.map((item) => ({ ...item, handle: cartLineHandle(item) })), destination)
+      : '';
   // What the order costs, as checkout will charge it (app/lib/free-shipping.ts): standard shipping, or express
   // when ticked. A promotion code is entered on Stripe's page, after this.
   const totals = cartTotal(
@@ -94,6 +115,19 @@ export default function CartDrawer() {
         ? expressCartCents(cart.map((item) => ({ handle: cartLineHandle(item), quantity: item.quantity })))
         : undefined
   );
+  const total = formatCents(totals.totalCents);
+  // What the shopper can change about the order. Prices are left out: a refused checkout may bring in today's
+  // (takeLinesNow), and its reason has to stay then.
+  const contents = JSON.stringify([cart.map(({ id, size, quantity }) => [id, size, quantity]), destination, express]);
+  const problem = refused?.contents === contents ? refused.reason : '';
+  // Forgotten, not just hidden, once the order changes or the cart is shut: an old reason mustn't come back over a
+  // Checkout that works. One that comes while the cart is shut stays for the next opening.
+  useEffect(() => {
+    if (refused && refused.contents !== contents) setRefused(null);
+  }, [refused, contents]);
+  useEffect(() => {
+    if (!isOpen) setRefused(null);
+  }, [isOpen]);
   // The cart shows one suggestion at a time (app/lib/cart-suggestion.ts): the cap's line or the free-shipping
   // pick where one fits, else one "goes with" pick. Both lines report here; neither shows with a European destination.
   const [capOfferState, setCapOfferState] = useState<SuggestionState>('pending');
@@ -114,13 +148,24 @@ export default function CartDrawer() {
     : [];
 
   // Coming back from Stripe with the Back button can restore this page as it was left,
-  // button still busy: free it again.
+  // button still busy: free it again. Back or Forward pressed while Stripe's page loads needs the same: Chrome
+  // then stays in the shop, with this drawer still on the page. While the shop's server is still being asked,
+  // the button stays busy, as Stripe's page is yet to open.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) setCheckingOut(false);
+      if (!event.persisted) return;
+      sentTo.current = null;
+      setCheckingOut(false);
+    };
+    const onPopState = () => {
+      if (sentTo.current) setCheckingOut(false);
     };
     window.addEventListener('pageshow', onPageShow);
-    return () => window.removeEventListener('pageshow', onPageShow);
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('pageshow', onPageShow);
+      window.removeEventListener('popstate', onPopState);
+    };
   }, []);
 
   // Handle click outside to close
@@ -129,6 +174,8 @@ export default function CartDrawer() {
       const target = event.target as HTMLElement;
       // The header's cart button toggles the drawer itself.
       if (target.closest('[data-cart-toggle]')) return;
+      // The second tap of a double tap on Add to Cart lands beside the drawer while it slides in.
+      if (layerRef.current?.contains(target) && isStrayPress(event, openedAt.current)) return;
       if (drawerRef.current && !drawerRef.current.contains(target)) {
         closeCart();
       }
@@ -204,12 +251,15 @@ export default function CartDrawer() {
   // Prevent scrolling when drawer is open
   useEffect(() => {
     if (isOpen) {
+      // As wide as the scrollbar that goes away, so the header doesn't shift sideways.
+      document.body.style.paddingRight = `${window.innerWidth - document.documentElement.clientWidth}px`;
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = 'unset';
     }
 
     return () => {
+      document.body.style.paddingRight = '';
       document.body.style.overflow = 'unset';
     };
   }, [isOpen]);
@@ -217,6 +267,7 @@ export default function CartDrawer() {
   const handleCheckout = async () => {
     if (cart.length === 0 || checkingOut) return;
     setCheckingOut(true);
+    setRefused(null);
 
     const flow = isMonthlyDeals ? 'monthly_deals' : 'catalog';
     track('checkout_started', {
@@ -224,6 +275,17 @@ export default function CartDrawer() {
       subtotal,
       flow,
     });
+
+    // Pressed again right after Back or Forward: on to the same page of Stripe's. Safari may still be loading it,
+    // and until then it fails whatever the shop's server is asked.
+    const order = JSON.stringify([cart, destination, express]);
+    const last = sentTo.current;
+    if (last?.order === order && Date.now() - last.at < 60_000) {
+      closeCart();
+      window.location.href = last.url;
+      return;
+    }
+    sentTo.current = null;
 
     try {
       // Use Stripe checkout for all products
@@ -253,7 +315,9 @@ export default function CartDrawer() {
 
       if (!response.ok) {
         // Show the server's reason (e.g. "Choose a size for …") so the shopper knows what to fix.
-        const { error } = await response.json().catch(() => ({ error: undefined }));
+        const { error, lines } = await response.json().catch(() => ({ error: undefined }));
+        // A price changed while this page was open: the cart takes today's, to be looked at before paying.
+        if (Array.isArray(lines)) takeLinesNow(cart, lines);
         throw new Error(typeof error === "string" ? error : "Failed to create checkout session");
       }
 
@@ -264,12 +328,15 @@ export default function CartDrawer() {
       closeCart();
 
       // Redirect to Stripe Checkout
+      sentTo.current = { url, order, at: Date.now() };
       window.location.href = url;
     } catch (error) {
       console.error('Error creating checkout:', error);
       const reason = error instanceof Error ? error.message : '';
       track('checkout_failed', { reason: reason || 'unknown', flow });
       setCheckingOut(false);
+      // In the cart as well as in a message box: some apps' own browsers hide those without a word.
+      setRefused({ reason: checkoutProblem(error), contents });
       alert(checkoutProblem(error));
     }
   };
@@ -302,6 +369,13 @@ export default function CartDrawer() {
       </div>
     )}
     <div
+      ref={layerRef}
+      // Before anything in the cart hears it: Checkout, Express, Remove and the rest.
+      onClickCapture={(event) => {
+        if (!isStrayPress(event, openedAt.current)) return;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
       style={{ top }}
       className={`fixed inset-x-0 bottom-0 z-[35] motion-reduce:[transition:none] ${
         isOpen ? 'visible [transition:visibility_0s]' : 'pointer-events-none invisible [transition:visibility_0s_linear_300ms]'
@@ -320,23 +394,35 @@ export default function CartDrawer() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="cart-title"
+        // Read out as the cart opens, for an item added while it was shut; its own live region speaks while it is open.
+        aria-describedby={expressGone ? 'cart-express-gone' : undefined}
         tabIndex={-1}
         // One scrolling panel, with Checkout pinned at its foot: on a phone, a small scroll box inside a
         // tall fixed footer cut lines and picks off. What takes the focus stops above that foot (about 290px), not
-        // under it, with room for "Pick a size first." below a size box.
-        className={`absolute bottom-0 right-0 top-0 flex w-full flex-col overflow-y-auto overscroll-contain scroll-pb-[330px] border-l-2 border-dark bg-club-slip px-5 pt-5 shadow-[-10px_0_0_#22221E] outline-none transition-transform duration-300 motion-reduce:transition-none max-w-md sm:w-[420px] sm:px-6 sm:pt-6 ${
+        // under it, with room for "Pick a size first." below a size box. On a phone held sideways (shallow) only the
+        // Checkout button and one line above it are pinned, about 80px.
+        className={`absolute bottom-0 right-0 top-0 flex w-full flex-col overflow-y-auto overscroll-contain scroll-pb-[330px] shallow:scroll-pb-[120px] border-l-2 border-dark bg-club-slip px-5 pt-5 shadow-[-10px_0_0_#22221E] outline-none transition-transform duration-300 motion-reduce:transition-none max-w-md sm:w-[420px] sm:px-6 sm:pt-6 shallow:!pt-2 ${
           isOpen ? 'translate-x-0 ease-out' : 'translate-x-[calc(100%+12px)] ease-in'
         }`}
       >
-        <div className="border-b-2 border-dashed border-dark pb-4">
+        <div className="border-b-2 border-dashed border-dark pb-4 shallow:pb-1">
           <div>
-            <p className="micro">A–OK / Store receipt</p>
-            <h2 id="cart-title" className="display-heading mt-1 text-4xl sm:text-5xl">
+            <p className="micro shallow:hidden">A–OK / Store receipt</p>
+            <h2 id="cart-title" className="display-heading mt-1 text-4xl sm:text-5xl shallow:mt-0 shallow:!text-2xl/none">
               Your cart
             </h2>
           </div>
         </div>
 
+        {/* Said by a screen reader after +, − and Remove, or when a price changes. It stays here while its words
+            change, also when the cart empties: a line that comes with its words already in it isn't always read. */}
+        <p role="status" className="sr-only">
+          {itemCount === 0
+            ? 'Your cart is empty.'
+            : `${itemCount} item${itemCount === 1 ? '' : 's'} in your cart. ${
+                destination ? `Subtotal ${formatCents(totals.subtotalCents)}` : `Total ${total}`
+              }.`}
+        </p>
         {cart.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center pb-5 text-center">
             <svg
@@ -366,7 +452,7 @@ export default function CartDrawer() {
           </div>
         ) : (
           <>
-            <div className="flex-1 py-2">
+            <div className="flex-1 py-2 shallow:pt-0">
               {cart.map((item) => (
                 <div key={item.id} className="flex border-b border-dashed border-dark py-3 text-sm">
                   <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden border-2 border-dark bg-club-yellow">
@@ -411,8 +497,9 @@ export default function CartDrawer() {
                       )}
                       {item.color && <span>Color: {item.color}</span>}
                     </div>
-                    {/* As on the deal's page: every photo of it shows one colour. */}
-                    {cartLineHandle(item) === MONTHLY_DEAL_HANDLE && item.color !== MONTHLY_DEAL.photoColor && (
+                    {priceChangeLine(item) && <p className="mt-0.5 text-xs">{priceChangeLine(item)}</p>}
+                    {/* As on the deal's page: its photo shows one colour. A line saved with an older photo shows another. */}
+                    {item.image === MONTHLY_DEAL.images[0] && cartLineHandle(item) === MONTHLY_DEAL_HANDLE && item.color !== MONTHLY_DEAL.photoColor && (
                       <p className="mt-0.5 text-[11px] text-dark-light">Shown in {MONTHLY_DEAL.photoColor}.</p>
                     )}
                     <div className="mt-2 flex items-center justify-between">
@@ -420,7 +507,7 @@ export default function CartDrawer() {
                         <button
                           onClick={() => updateQuantity(item.id, item.quantity - 1)}
                           className="min-h-[40px] min-w-[40px] text-xs hover:bg-club-yellow"
-                          aria-label="Decrease quantity"
+                          aria-label={`Decrease quantity, ${item.title}`}
                         >
                           -
                         </button>
@@ -429,13 +516,14 @@ export default function CartDrawer() {
                           onClick={() => updateQuantity(item.id, item.quantity + 1)}
                           disabled={item.quantity >= MAX_QUANTITY_PER_ITEM}
                           className="min-h-[40px] min-w-[40px] text-xs hover:bg-club-yellow disabled:cursor-not-allowed disabled:opacity-40"
-                          aria-label="Increase quantity"
+                          aria-label={`Increase quantity, ${item.title}`}
                         >
                           +
                         </button>
                       </div>
                       <button
                         onClick={() => removeFromCart(item.id)}
+                        aria-label={`Remove ${item.title}`}
                         className="min-h-[44px] px-1 font-mono text-[11px] uppercase text-primary underline underline-offset-4 hover:text-primary-dark"
                       >
                         Remove
@@ -509,7 +597,8 @@ export default function CartDrawer() {
                       className="mt-1"
                       countries={usOnlyLines.length > 0 ? ['US'] : undefined}
                       alsoTo={cartAlsoTo}
-                      limit={usOnlyLines.length > 0 ? usOnlyNote(usOnlyLines) : undefined}
+                      limit={usOnlyLines.length > 0 ? usOnlyNote(usOnlyLines, { saysOrder: false }) : undefined}
+                      saysPlace={!orderUsOnly}
                     />
                     {/* Paid express, chosen here, where this cart can go express (expressFor). */}
                     {offerExpress && (
@@ -537,9 +626,10 @@ export default function CartDrawer() {
                 )}
               </div>
             </div>
-            {/* On a phone held sideways this foot covers nearly the whole cart, so it lets go while a size is asked for:
-                "Pick a size first." would be hidden under it. */}
-            <div className="sticky bottom-0 [@media(orientation:landscape)_and_(max-height:480px)]:[#cart-drawer:has([aria-invalid=true])_&]:static -mx-5 border-t-2 border-dashed border-dark bg-club-slip px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
+            {/* On a phone held sideways (shallow) this foot would cover the whole cart, items and all. There its box goes
+                (contents), and of what it holds only the Checkout button stays pinned, with the total on it and the return
+                rule in short above it. */}
+            <div className="sticky bottom-0 shallow:contents -mx-5 border-t-2 border-dashed border-dark bg-club-slip px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
               {/* Sets (app/lib/sets.ts): what two tees, or a tee and the cap, take off. The subtotal below includes it. */}
               {setSaving.cents > 0 && (
                 <div className="mb-1 flex justify-between text-sm">
@@ -560,31 +650,53 @@ export default function CartDrawer() {
                     <dd className="font-mono">{formatCents(totals.subtotalCents)}</dd>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <dt>{express ? 'Express shipping' : 'Shipping'}</dt>
+                    <dt className={orderUsOnly ? 'font-semibold' : undefined}>
+                      {orderUsOnly ? `${express ? 'Ships Express' : 'Ships'} to ${usOnlyPlace()}` : 'Shipping'}
+                    </dt>
                     <dd className="font-mono">
                       {downloadsOnly ? 'None' : totals.shippingCents === 0 ? 'Free' : formatCents(totals.shippingCents)}
                     </dd>
                   </div>
                   <div className="mt-1 flex justify-between text-lg font-bold">
                     <dt>TOTAL</dt>
-                    <dd className="font-mono">{formatCents(totals.totalCents)}</dd>
+                    <dd className="font-mono">{total}</dd>
                   </div>
                 </dl>
               )}
+              {/* Always here, so a screen reader hears Express go. */}
+              <p id="cart-express-gone" role="status" className="text-xs font-semibold">
+                {expressGone && <span className="mt-1 block">{expressGone}</span>}
+              </p>
               {/* The return rule, for lines added without a product page's size box in view (the gift guide, a pick). */}
               {!downloadsOnly && (
                 <p className="mt-2 text-xs">
                   {returns.rule} {returns.refund}
                 </p>
               )}
-              <div className="mt-3">
+              <div className="mt-3 shallow:sticky shallow:bottom-0 shallow:border-t-2 shallow:border-dashed shallow:border-dark shallow:bg-club-slip shallow:pb-2 shallow:pt-1">
+                {/* Sideways the return rule above scrolls out of view, so its short form stays with the button. A screen
+                    reader has just read the full one. */}
+                {!downloadsOnly && (
+                  <p aria-hidden="true" className="hidden text-xs shallow:mb-1 shallow:block">
+                    {returns.short}
+                  </p>
+                )}
+                {/* Always here, so a screen reader hears the reason arrive. */}
+                <p role="alert" className="text-sm font-semibold text-primary">
+                  {problem && <span className="mb-2 block shallow:mb-1">{problem}</span>}
+                </p>
                 {/* aria-disabled rather than disabled, so focus stays on the button while it works. */}
                 <button
                   onClick={handleCheckout}
                   aria-disabled={checkingOut}
-                  className="btn btn-primary min-h-[52px] w-full justify-between aria-disabled:cursor-wait aria-disabled:opacity-60"
+                  className="btn btn-primary min-h-[52px] shallow:min-h-[44px] w-full justify-between aria-disabled:cursor-wait aria-disabled:opacity-60"
                 >
-                  {checkingOut ? 'Opening checkout…' : 'Checkout'} <span aria-hidden="true">↗</span>
+                  <span>
+                    {checkingOut ? 'Opening checkout…' : 'Checkout'}
+                    {/* As in the TOTAL line, which scrolls there. A European order's line gives only a subtotal. */}
+                    {!checkingOut && !destination && <span className="hidden shallow:inline"> {total}</span>}
+                  </span>{' '}
+                  <span aria-hidden="true">↗</span>
                 </button>
                 <span role="status" className="sr-only">
                   {checkingOut ? 'Opening checkout' : ''}

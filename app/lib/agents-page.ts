@@ -1,9 +1,11 @@
+import { AI_PHOTO_RULE } from "@/app/lib/ai-photo";
 import { canadaSizesSentence, productMarkdownUrl, productUrl } from "@/app/lib/agent-docs";
 import { getAllProducts } from "@/app/lib/catalog";
 import { christmasOrderByLine } from "@/app/lib/christmas-delivery";
 import { agentDeliveryLines } from "@/app/lib/delivery-time";
 import { placingBusinessDays } from "@/app/lib/placing-days";
 import { formatCents } from "@/app/lib/free-shipping";
+import { RETURNS_EMAIL } from "@/app/lib/returns";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
 import { europeAlsoSentence, europeNames, openEuropeCountries } from "@/app/lib/europe";
 import { europeShortLine } from "@/app/lib/delivery-time";
@@ -120,7 +122,7 @@ export function buildAgentsGuide(now: Date): string {
     ...AGENTS_DELIVERY_LINES,
     agentsShippingLine(),
     ...(christmas ? [`Christmas: ${christmas}`] : []),
-    `Because each piece is made to order, there are no returns or exchanges; if it arrives damaged, misprinted or wrong, the buyer emails a photo of it for a refund (${SITE_URL}/returns).`,
+    `Because each piece is made to order, there are no returns or exchanges; if it arrives damaged, misprinted or wrong, the buyer emails a photo of it to ${RETURNS_EMAIL} for a refund (${SITE_URL}/returns).`,
   ];
 
   return `# Buying from A-OK for a person
@@ -136,7 +138,7 @@ The person chooses and pays. You find, explain and open the checkout. If you can
 - All of it as JSON: ${SITE_URL}/api/feed/products.json
 - One line per color and size on sale, in OpenAI's product feed format: ${SITE_URL}/api/feed/chatgpt.jsonl
 
-Show the person three or four designs, each with a picture link and the price. Some pictures are drawings, not photos: when a picture's label on the product page says "Drawn mockup", tell the person. Each product's description explains its joke.
+Show the person three or four designs, each with a picture link and the price. Some pictures are drawings, not photos: when a picture's label on the product page says "Drawn mockup", tell the person. ${AI_PHOTO_RULE} Each product's description explains its joke.
 
 ## 2. Ask, don't guess
 

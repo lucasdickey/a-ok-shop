@@ -55,10 +55,13 @@ const stripe = {
 mockModule("@/app/lib/stripe-client", { namedExports: { getStripeClient: () => stripe } });
 
 // Order store stand-in: Redis on or off.
-const store = { redis: true, orders: new Map<string, unknown>(), saves: 0 };
+const store = { redis: true, orders: new Map<string, unknown>(), saves: 0, lastAsked: "" };
 mockModule("@/app/lib/mpp-order-store", {
   namedExports: {
-    getOrder: async (orderId: string) => (store.redis ? store.orders.get(orderId) ?? null : null),
+    getOrder: async (orderId: string) => {
+      store.lastAsked = orderId;
+      return store.redis ? store.orders.get(orderId) ?? null : null;
+    },
     saveOrder: async (order: { orderId: string }) => {
       store.saves++;
       if (store.redis) store.orders.set(order.orderId, order);
@@ -824,4 +827,79 @@ test("US-only: a fast color named in the item ships to Canada", async () => {
   const paid = await POST(post(order({ shipping: canada }, { ...fastColor, color: "red" }), credential("spt_canada_red_named")));
   assert.equal(paid.status, 200);
   assert.equal(stripe.charges, 1);
+});
+
+// --- the state or province as its code ---
+
+const inState = (state: string, country = "US") => ({ shipping: { ...address, address: { ...address.address, state, country } } });
+
+test("state: a name in place of the two-letter code is refused before any charge, and the answer says what to send", async () => {
+  for (const [state, country] of [["Texas", "US"], ["Tex.", "US"], ["US-TX", "US"], ["Ontario", "CA"], ["Québec", "CA"]]) {
+    for (const [authorization, extra] of [[undefined, {}], [undefined, { dry_run: true }], [credential("spt_state"), {}]] as const) {
+      const refused = await POST(post(order({ ...inState(state, country), ...extra }), authorization));
+      assert.equal(refused.status, 400, state);
+      assert.match((await refused.json()).error, /`shipping\.address\.state` must be the two-letter code .* not its name: "TX" for Texas, "ON" for Ontario/);
+    }
+  }
+  assert.equal(stripe.calls, 0);
+});
+
+test("state: every state, DC, territory, military address and province is taken, in small letters too", async () => {
+  const us =
+    "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC PR GU VI AS MP AA AE AP tx";
+  const canada = "AB BC MB NB NL NS NT NU ON PE QC SK YT on";
+  for (const [country, states] of [["US", us], ["CA", canada]]) {
+    for (const state of states.split(" ")) {
+      assert.equal((await POST(post(order({ ...inState(` ${state} `, country), dry_run: true })))).status, 200, `${country} ${state}`);
+    }
+  }
+});
+
+test("state: a download needs no address, so a state's name on one doesn't stop it", async () => {
+  const sticker = forSale("a-ok-machine-payable-sticker");
+  const item = { handle: "a-ok-machine-payable-sticker", variantId: sticker.variant.id };
+  assert.equal((await POST(post(order({ ...inState("Texas"), dry_run: true }, item)))).status, 200);
+});
+
+test("state: small letters stay as sent in the order's id, so an order paid before is still found and not charged again", async () => {
+  const idFor = async (state: string) =>
+    (await (await POST(post(order({ ...inState(state), dry_run: true }), credential("spt_state")))).json()).payment.order_id;
+  assert.notEqual(await idFor("tx"), await idFor("TX"));
+  assert.equal(await idFor(" tx "), await idFor("tx"));
+});
+
+test("state: an order paid while a state's name was still taken is given back to a repeat, never refused into a second payment", async () => {
+  const texas = order(inState("Texas"));
+  for (const challengeId of [undefined, "pi_mpp_paid_before"]) {
+    const pay = () => POST(post(texas, credential("spt_again", challengeId)));
+    // Not paid before: refused, and the refusal comes only after a look for the order.
+    store.lastAsked = "";
+    assert.equal((await pay()).status, 400);
+    const orderId = store.lastAsked;
+    assert.match(orderId, /^mpp_/);
+
+    // Paid before, on Stripe's record only, then in the order store only.
+    const payment = { id: "pi_before", status: "succeeded", amount: 4000, currency: "usd", created: Math.floor(Date.now() / 1000) - 60, metadata: { orderId } };
+    const kept = { orderId, paymentIntentId: "pi_before", amount: 4000, status: "completed", createdAt: new Date().toISOString() };
+    for (const record of [() => stripe.paid.push(payment), () => store.orders.set(orderId, kept)]) {
+      record();
+      const again = await pay();
+      assert.equal(again.status, 200);
+      const body = await again.json();
+      assert.deepEqual([body.orderId, body.paymentId, body.repeat], [orderId, "pi_before", true]);
+      stripe.paid.length = 0;
+      store.orders.clear();
+    }
+  }
+  assert.equal(stripe.calls, 0);
+});
+
+test("state: while Stripe can't say whether the order was paid, a state's name isn't refused: the agent is told not to pay again", async (t) => {
+  const down = async () => { throw new Error("no answer"); };
+  t.mock.method(stripe.paymentIntents, "search", down);
+  t.mock.method(stripe.paymentIntents, "list", async function* () { await down(); });
+  const unclear = await POST(post(order(inState("Texas")), credential("spt_unread")));
+  assert.equal(unclear.status, 503);
+  assert.match((await unclear.json()).error, /Don't pay again/);
+  assert.equal(stripe.calls, 0);
 });

@@ -37,7 +37,8 @@ export async function load(url, context, nextLoad) {
     const source = readFileSync(fileURLToPath(url), "utf8");
     return { format: "module", source: `export default ${source};`, shortCircuit: true };
   }
-  if (url.startsWith("file:") && (url.endsWith(".ts") || url.endsWith(".tsx"))) {
+  // A module that a test stands in for (mock.module) comes with a query after its name.
+  if (url.startsWith("file:") && /\.tsx?(\?|$)/.test(url)) {
     return nextLoad(url, { ...context, format: "module-typescript" });
   }
   return nextLoad(url, context);

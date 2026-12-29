@@ -24,6 +24,7 @@ import {
 import { siteJsonLd, storeShippingJsonLd } from "@/app/lib/site-jsonld";
 import { SITE_URL } from "@/app/lib/site";
 import { productShareMetadata } from "@/app/lib/share";
+import { quoteStoreCheckout } from "@/app/lib/store-checkout";
 import { offSaleProductPath } from "@/app/products/categories";
 import sitemap, { PRODUCT_SEARCH_DATA_CHANGED, productLastModified } from "@/app/sitemap";
 import { soldInstead } from "./support/sold-instead";
@@ -45,8 +46,9 @@ type Detail = {
 
 /** Every offer on a product's page: its one, or one per colour and size (a ProductGroup's variants). */
 const offersOf = (handle: string): ProductOfferJsonLd[] => productJsonLdOffers(buildProductJsonLd(getProductByHandle(soldInstead(handle))!));
-/** The first offer's shipping options. */
-const detailsOf = (handle: string): Detail[] => offersOf(handle)[0].shippingDetails as Detail[];
+/** The shipping options of the first size M offer, or of a product's only one. XS goes to fewer places. */
+const detailsOf = (handle: string): Detail[] =>
+  (offersOf(handle).find(({ url }) => url.endsWith("size=M")) ?? offersOf(handle)[0]).shippingDetails as Detail[];
 
 const OFF_SALE = [
   "a-ok-multithreaded-hoodie",
@@ -170,6 +172,33 @@ test("every product page's offer carries the no-returns policy, for exactly the 
     const shipsTo = new Set((offers.shippingDetails as Detail[]).map((d) => d.shippingDestination[0].addressCountry));
     assert.deepEqual([...policy.applicableCountry].sort(), Array.from(shipsTo).sort(), `${product.handle}: policy countries`);
   }
+});
+
+/*
+ * Until 27 December 2026 the page gave each size the places its colour ships to, so 66 XS variants named
+ * Canada where checkout takes US addresses only (US_ONLY_SIZES in app/lib/us-only.ts).
+ */
+test("each colour and size names Canada exactly when checkout ships it there", () => {
+  const namesCanada = new Map<string, boolean>();
+  for (const product of getAllProducts()) {
+    const data = buildProductJsonLd(product);
+    if (data["@type"] !== "ProductGroup") continue;
+    const items = new Map(googleFeedItems([product]).map((item) => [item.id, item.checkout]));
+    for (const { sku, color, size, offers } of data.hasVariant) {
+      const at = `${product.handle} in ${color}, ${size}`;
+      const quote = quoteStoreCheckout([{ ...items.get(sku)!, quantity: 1 }], { country: "CA" });
+      assert.ok(!("error" in quote), at);
+      const shipsTo = new Set((offers.shippingDetails as Detail[]).map((d) => d.shippingDestination[0].addressCountry));
+      assert.deepEqual(Array.from(shipsTo), quote.shipping_countries, at);
+      namesCanada.set(at, shipsTo.has("CA"));
+    }
+  }
+  // Said by name too, so a change to the rule itself shows here.
+  const tee = "a-ok-local-minimum-tee";
+  assert.deepEqual(
+    ["Navy, XS", "Navy, S", "Black, XS", "Black, S"].map((variant) => namesCanada.get(`${tee} in ${variant}`)),
+    [false, true, true, true]
+  );
 });
 
 test("every product that ships gives a shipping option and delivery time for each place it ships to", () => {

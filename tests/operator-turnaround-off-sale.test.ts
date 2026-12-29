@@ -24,12 +24,12 @@ import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
 import { POST as mppPurchase } from "@/app/api/mpp/purchase/route";
 
 /*
- * The Operator Turnaround hoodie's art shows a red swoosh on one shoe that reads as another company's
- * mark, and the original art to redraw it from is out of reach. It is off sale until clean art exists:
- * archived in product-catalog.json, its record, photos and rules (sizes, no express, US only) kept.
+ * The Operator Turnaround hoodie is off sale: archived in product-catalog.json, its record, photos and
+ * rules (sizes, no express, US only) kept.
  *
- * To bring it back, delete its `"archived": true` (or revert the pull request that added it, which also
- * puts back its topic page pick and its saved shop outputs), and delete this test.
+ * Before bringing it back, judge its art against scripts/chaos-monkeys/BRAND.md. Then delete its
+ * `"archived": true` (or revert the pull request that added it, which also puts back its topic page pick
+ * and its saved shop outputs), and delete this test.
  */
 
 const HANDLE = "a-ok-operator-turnaround-hoodie";

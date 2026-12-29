@@ -103,10 +103,11 @@ test("no agent catalog, feed, sitemap or Markdown page lists either", async () =
 test("their own agent addresses answer not found", async () => {
   const mdHandles = productMdParams().map((params: { handle: string }) => params.handle);
   for (const handle of RETIRED) {
-    const one = await quietly(() => catalogOne(get(`https://a-ok.ai/api/catalog/${handle}`), { params: { handle } }));
+    const one = await quietly(() => catalogOne(get(`https://a-ok.ai/api/catalog/${handle}`), { params: Promise.resolve({ handle }) }));
     assert.equal(one.status, 404, `/api/catalog/${handle}`);
     assert.ok(!mdHandles.includes(handle), `/md/products/${handle} is not built`);
-    assert.equal(productMd(new Request(`https://a-ok.ai/md/products/${handle}`), { params: { handle } }).status, 404);
+    const md = await productMd(new Request(`https://a-ok.ai/md/products/${handle}`), { params: Promise.resolve({ handle }) });
+    assert.equal(md.status, 404);
   }
 });
 

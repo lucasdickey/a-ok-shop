@@ -27,7 +27,7 @@ This repository is the shop itself. Its code is open, and much of it was written
 
 ## The A-OK Shop code (for developers)
 
-A custom storefront for [Apes on Keys](https://www.apesonkeys.com), built with Next.js 14, TypeScript, and Tailwind CSS. Products come from a bundled catalog (`product-catalog.json`) and checkout runs on Stripe.
+A custom storefront for [Apes on Keys](https://www.apesonkeys.com), built with Next.js 16, TypeScript, and Tailwind CSS. Products come from a bundled catalog (`product-catalog.json`) and checkout runs on Stripe.
 
 Catalog garments may specify `supportedSizes` when their blank differs from the default XS–2XL range. Product pages, checkout, agent purchases, agent descriptions and Stripe synchronization use that restriction. The Cotton Heritage M2480 sweatshirts and the Gildan 18500 hoodies offer S–2XL.
 
@@ -58,7 +58,7 @@ Our products are designed for AI enthusiasts, tech professionals, and anyone who
 
 ## Features
 
-- 🚀 Built with Next.js 14 App Router
+- 🚀 Built with Next.js 16 App Router
 - 🔒 TypeScript for type safety
 - 💅 Responsive design with Tailwind CSS
 - 🛍️ Stripe Checkout, with prices checked against the catalog on the server

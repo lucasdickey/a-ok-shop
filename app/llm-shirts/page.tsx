@@ -1,10 +1,9 @@
 import Link from "next/link";
 import MoreByTopic from "@/app/components/MoreByTopic";
 import ChristmasOrderBy from "@/app/components/ChristmasOrderBy";
+import ProductGroups from "@/app/components/ProductGroups";
 import ChristmasLateNote from "@/app/gift-guide/ChristmasLateNote";
-import GiftPickCard from "@/app/gift-guide/GiftPickCard";
 import { canadaSizesSentence } from "@/app/lib/agent-docs";
-import { toCardProduct } from "@/app/lib/card-product";
 import { deliveryTime, europeAlsoLines } from "@/app/lib/delivery-time";
 import { openEuropeCountries } from "@/app/lib/europe";
 import { formatCents } from "@/app/lib/free-shipping";
@@ -39,60 +38,36 @@ export default function LlmShirtsPage() {
   // The Christmas line reads every product on the page, as the cart reads its lines.
   const lines = sections.flatMap((section) => section.items.map((item) => ({ handle: item.product.handle })));
   const listed = sections.flatMap((section) => section.items.map((item) => item.product));
-  let position = 0;
+  // Shown under the heading from sm, and after the first product on phones (ProductGroups).
+  const about = (
+    <>
+      <p className="max-w-xl text-lg leading-relaxed">
+        T-shirts and a hoodie about large language models, for people who talk to one all day. Each takes a real idea (a
+        context window, a temperature setting, a hallucination) and has the ape live through it.
+      </p>
+      <p className="mt-4 max-w-xl text-lg leading-relaxed">
+        One line under each says what it&apos;s about. Everything is printed when you order.
+      </p>
+    </>
+  );
 
   return (
     <LlmShirtsTracker sourceTag={LLM_SHIRTS_SOURCE_TAG}>
-      <div className="px-5 py-10 sm:px-8 lg:px-[4vw] lg:py-16">
+      <div className="px-5 pb-10 pt-5 sm:px-8 sm:pt-10 lg:px-[4vw] lg:py-16">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: jsonLdText(itemListJsonLd("LLM joke t-shirts", LLM_SHIRTS_PATH, listed)) }}
         />
-        <header className="mb-12 max-w-3xl">
+        <header className="mb-5 max-w-3xl sm:mb-12">
           <p className="micro">A–OK / LLM joke t-shirts</p>
-          <h1 className="display-heading mt-4 text-[clamp(56px,8vw,112px)]">
+          <h1 className="display-heading mt-2 text-[min(11.5vw,56px)] sm:mt-4 sm:text-[clamp(56px,8vw,112px)]">
             LLM joke <span className="text-primary">t-shirts.</span>
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed">
-            T-shirts and a hoodie about large language models, for people who talk to one all day. Each takes a real idea (a
-            context window, a temperature setting, a hallucination) and has the ape live through it.
-          </p>
-          <p className="mt-4 max-w-xl text-lg leading-relaxed">
-            One line under each says what it&apos;s about. Everything is printed when you order.
-          </p>
+          <div className="mt-6 hidden sm:block">{about}</div>
           <ChristmasOrderBy placement="llm_shirts" lines={lines} className="mt-6 max-w-xl" />
         </header>
 
-        {sections.map((section) => (
-          <section key={section.id} aria-labelledby={`group-${section.id}`} className="mb-16 sm:mb-6">
-            <h2
-              id={`group-${section.id}`}
-              className="display-heading scroll-mt-24 border-y-2 border-dashed border-dark py-3 text-3xl md:text-4xl"
-            >
-              {section.title}
-            </h2>
-            <p className="mb-8 mt-4 max-w-2xl leading-relaxed">{section.intro}</p>
-            <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 sm:gap-y-0 lg:grid-cols-4">
-              {section.items.map((item) => {
-                const index = position++;
-                return (
-                  <li key={item.product.id} className="flex flex-col sm:row-span-6 sm:grid sm:grid-cols-1 sm:grid-rows-subgrid sm:pb-10">
-                    {/* As on the gift guide: colour, size and Add on the card. No card is in a phone's
-                        first screen, so none of their photos is fetched ahead of the page. */}
-                    <GiftPickCard
-                      product={toCardProduct(item.product)}
-                      index={index}
-                      priority={false}
-                      sourceTag={LLM_SHIRTS_SOURCE_TAG}
-                    />
-                    <p className="mt-4 text-sm leading-relaxed">{item.joke}</p>
-                    {item.shippingNote ? <p className="mt-2 text-xs text-dark-light">{item.shippingNote}</p> : null}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+        <ProductGroups sections={sections} sourceTag={LLM_SHIRTS_SOURCE_TAG} about={about} />
 
         <section aria-labelledby="before-you-order" className="receipt-slip max-w-3xl">
           <h2 id="before-you-order" className="micro border-b border-dashed border-dark pb-3">

@@ -110,6 +110,10 @@ page, the garment makers, the delivery, shipping and express lines the shipping 
 links to the catalog feeds and the press page (tests/llms-txt.test.ts). Only llms.txt changed.
 1 value; nothing else.
 
+Refreshed again when agent guides stopped saying "every size is available" where XS is off sale in every
+color: ten guides now say "XS is not available" (tests/sizes-on-sale-text.test.ts). 10 values, one line
+each; nothing else.
+
 Refreshed again when the delivery wording stopped saying every piece is printed, since the cap is
 embroidered: "Made to order" above Stripe's Pay button and in the order email, "made for your order"
 and "printing or embroidery included" in the delivery lines. Only the 180 Stripe sessions, the 24
@@ -119,6 +123,9 @@ or product text.
 Refreshed again when the agents guide's opening line said the shop's pieces are "made when it's
 ordered", not "printed", since the cap is embroidered. Only the agents guide changed. 1 value;
 nothing else.
+
+Refreshed again when Baby Ape's six pictures, made with an image tool, were described the way the shop describes
+its other AI-made pictures: only that product's agent guide changed, in those pictures' descriptions; nothing else.
 
 Refreshed again when checkout began offering paid express to US addresses beside standard shipping
 (app/lib/shipping.ts): each Stripe session whose items all have a Printful delivery time on record,

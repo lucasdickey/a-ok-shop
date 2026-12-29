@@ -154,3 +154,19 @@ test("the home page uses these hints for its hero and club photos", () => {
   assert.match(page, /sizes=\{clubPhotoSizes\(clubImage\.url\)\}/);
   assert.doesNotMatch(page, /sizes="\(max-width: 1024px\) 90vw/);
 });
+
+test("a phone's first screen has the first shirt: the jokes and the small line follow its ticket below 640px", () => {
+  const page = readFileSync("app/page.tsx", "utf8");
+  const hero = page.slice(page.indexOf("{/* Hero */}"), page.indexOf("{/* Ticker */}"));
+  // Written once each, and shown in one place at any width: around the button from sm, after the ticket below it.
+  for (const text of ["For the confidently incorrect.", "No login. No secret handshake."]) assert.equal(page.split(text).length, 2, text);
+  for (const name of ["heroJokes", "heroSmallLine"]) {
+    assert.equal(hero.split(`<div className="hidden sm:block">{${name}}</div>`).length, 2, name);
+    assert.equal(hero.split(`{${name}}`).length, 3, name);
+  }
+  assert.match(hero, /Choose your options[\s\S]*<\/Link>[\s\S]*<div className="[^"]*\bsm:hidden">\s*\{heroJokes\}\s*\{heroSmallLine\}\s*<\/div>\s*<\/section>/);
+  // The headline takes two lines on phones and four from sm; what the shop is, and the button, stay above the photo.
+  assert.equal(hero.match(/<br className="hidden sm:inline" \/>/g)?.length, 2);
+  const order = ["</h1>", "A-OK is the Apes On Keys shop.", "Shop the collection.", "<ProductPhoto"].map((text) => hero.indexOf(text));
+  assert.ok(order.every((at, i) => at > (order[i - 1] ?? 0)), String(order));
+});

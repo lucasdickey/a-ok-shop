@@ -6,11 +6,22 @@
  * against that page.
  */
 
-/** The rule and the refund. `sized`: something here is sold in sizes; `chart`: its size chart is on the page. */
-export function returnsLines({ sized, chart = false }: { sized: boolean; chart?: boolean }): { rule: string; refund: string } {
-  const rule = `Made for your order, so no returns or exchanges${sized ? ", even for size" : ""}.`;
+/**
+ * Where a buyer sends the photo. Every page and guide that tells buyers to email one takes the address from here;
+ * tests/returns-address.test.ts checks that none types it by hand.
+ */
+export const RETURNS_EMAIL = "returns@a-ok.ai";
+
+/**
+ * The rule and the refund, and the rule alone in `short`, where there is room for one line. `sized`: something here
+ * is sold in sizes; `chart`: its size chart is on the page.
+ */
+export function returnsLines({ sized, chart = false }: { sized: boolean; chart?: boolean }): { rule: string; short: string; refund: string } {
+  const size = sized ? ", even for size" : "";
+  const rule = `Made for your order, so no returns or exchanges${size}.`;
   return {
     rule: sized && chart ? `${rule} Check the size chart first.` : rule,
+    short: `No returns or exchanges${size}.`,
     refund: "Damaged, misprinted or wrong item? Send a photo and we'll refund it.",
   };
 }

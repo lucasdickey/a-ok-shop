@@ -34,8 +34,10 @@ type StoreProduct = {
   currency: string;
   description: string;
   image: string | null;
+  /** What the product page says under that picture when it's AI-made (app/lib/ai-photo.ts); null for any other. */
+  imageNote: string | null;
   /** sizes: the ones sold in this color (a size can be off sale in one color only). */
-  colors: Array<{ name: string; swatch: string | null; image: string | null; sizes?: string[] }>;
+  colors: Array<{ name: string; swatch: string | null; image: string | null; imageNote: string | null; sizes?: string[] }>;
   /** Sizes sold in any color. */
   sizes: string[];
   variants: Array<{ id: string; color?: string; size?: string; available: boolean }>;
@@ -90,6 +92,8 @@ function summary(product: StoreProduct) {
 
 /** The cart for an agent. `subtotal` is after sets (app/lib/sets.ts), as the drawer and checkout show it. */
 function cartView({ cart, subtotal, setSaving }: Pick<ReturnType<typeof useCart>, "cart" | "subtotal" | "setSaving">) {
+  // Standard shipping would be charged on a subtotal of nothing, so an empty cart gets no total at all.
+  if (cart.length === 0) return { items: [], item_count: 0, note: "The cart is empty, so there is no total." };
   const items = cart.map((item) => ({
     line_id: item.id,
     title: item.title,
@@ -193,7 +197,7 @@ export default function WebMcpTools() {
         name: "get_product",
         title: "Product details",
         description:
-          "Full details for one product: description, price, the colors and sizes it's sold in, and a photo for each color. Each color lists its own sizes: pick a size from the chosen color's list. Each color also lists the countries it ships to, and in us_only_sizes any sizes that ship to the US but not Canada.",
+          "Full details for one product: description, price, the colors and sizes it's sold in, and a photo for each color, with a photo_note to pass on when the photo is AI-made. Each color lists its own sizes: pick a size from the chosen color's list. Each color also lists the countries it ships to, and in us_only_sizes any sizes that ship to the US but not Canada.",
         inputSchema: {
           type: "object",
           properties: { handle: { type: "string", description: "The product's handle from search_products." } },
@@ -210,6 +214,7 @@ export default function WebMcpTools() {
               name: c.name,
               swatch: c.swatch,
               photo: absolute(c.image),
+              photo_note: c.imageNote,
               sizes: c.sizes ?? product.sizes,
               // Some colors can't reach Canada within two weeks, so they ship to the US only. Open
               // European countries (app/lib/europe.ts) follow for the colors that may go there.
@@ -221,6 +226,7 @@ export default function WebMcpTools() {
               us_only_sizes: usOnlySizes(product.handle, c.name, c.sizes ?? product.sizes),
             })),
             photo: absolute(product.image),
+            photo_note: product.imageNote,
             printed_on_demand: product.sizes.length > 0,
             ...(!product.listed && {
               in_search: false,
@@ -358,7 +364,7 @@ export default function WebMcpTools() {
         },
         annotations: { consequentialHint: true },
         execute: async ({ dry_run, ship_to, delivery_country } = {}) => {
-          const { cart, subtotal, closeCart, noteCheckout } = live.current.cartApi;
+          const { cart, subtotal, closeCart, noteCheckout, takeLinesNow } = live.current.cartApi;
           if (cart.length === 0) return { error: "The cart is empty." };
           // Read the flag as the server does, so "true" never opens a real checkout.
           const dryRun = isDryRun(dry_run);
@@ -383,8 +389,10 @@ export default function WebMcpTools() {
                 ...(typeof delivery_country === "string" ? { delivery_country } : {}),
               }),
             });
-            const data = (await response.json().catch(() => ({}))) as { url?: string; error?: unknown; ships_to?: unknown };
+            const data = (await response.json().catch(() => ({}))) as { url?: string; error?: unknown; ships_to?: unknown; lines?: unknown };
             if (!response.ok) {
+              // A price changed while this page was open: view_cart gives today's from here on.
+              if (Array.isArray(data.lines)) takeLinesNow(cart, data.lines);
               return {
                 error: typeof data.error === "string" ? data.error : "Checkout couldn't start. Try again.",
                 ...(Array.isArray(data.ships_to) && { ships_to: data.ships_to }),

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { track } from "@/app/lib/analytics";
 import { DebugRecorder, frameStep, type InputSource } from "../debug";
@@ -29,6 +29,9 @@ const WIDTH = COLS * CELL;
 const HEIGHT = ROWS * CELL;
 // How far a finger travels before it counts as a swipe.
 const SWIPE_PX = 24;
+// The receipt opens where the direction pad was. Taps meant for the pad mustn't start a new round and lose the code,
+// so Play again waits this long, and after a win it waits until there has been no tap for this long.
+const LATE_TAP_MS = 800;
 
 // Club Receipt colors (tailwind.config.js `club`).
 const COLOR = {
@@ -234,6 +237,8 @@ export default function RunHumanRun() {
   const gameRef = useRef<GameState | null>(null);
   const ticketRef = useRef<Promise<string | null>>(Promise.resolve(null)); // this round's run ticket
   const swipeFrom = useRef<Point | null>(null);
+  const quietMs = useRef(0); // how long the receipt has been up, after a win without a tap
+  const startedAtScroll = useRef<number | null>(null); // where the page stood when Start was pressed
   const [recorder] = useState(() => (isDebug() ? new DebugRecorder() : null));
   const recentFrames = useRef<number[]>([]); // raw frame lengths, newest last (debug only)
   const pausedRef = useRef(false); // debug only: frozen while a mark's note is written
@@ -353,10 +358,29 @@ export default function RunHumanRun() {
     swipeFrom.current = null;
   };
 
+  /** Is this tap too soon after the end? After a win the wait then starts again; a loss has no code to lose. */
+  const isLateTap = () => {
+    if (quietMs.current >= LATE_TAP_MS) return false;
+    if (gameRef.current?.phase === "won") quietMs.current = 0;
+    return true;
+  };
+  const playAgain = () => {
+    if (!isLateTap()) newRound();
+  };
+
   const start = () => {
+    startedAtScroll.current = window.scrollY;
     newRound();
     setPlaying(true);
   };
+
+  // The start card leaves the page during play, so the page gets shorter and the browser moves it. After
+  // Quit, go back to where Start was pressed: on /game, phones ended up at the mailing-list form.
+  useLayoutEffect(() => {
+    if (playing || startedAtScroll.current === null) return;
+    window.scrollTo(0, startedAtScroll.current);
+    startedAtScroll.current = null;
+  }, [playing]);
 
   // The game loop: runs while the board is on screen.
   useEffect(() => {
@@ -382,11 +406,14 @@ export default function RunHumanRun() {
       } else if (game) {
         const raw = now - last;
         const events = update(game, frameStep(raw));
+        // No frame counts for much: taps made while the page is stuck all arrive after it, as if after a pause.
+        quietMs.current += Math.min(raw, LATE_TAP_MS / 4);
         if (recorder) {
           recorder.frame(raw, events, game);
           recentFrames.current.push(raw);
           if (recentFrames.current.length > 240) recentFrames.current.shift();
         }
+        if (events.includes("won") || events.includes("lost")) quietMs.current = 0;
         if (events.includes("won")) {
           track("game_won", { tokens_collected: game.creditsCollected });
           claimReward();
@@ -449,19 +476,23 @@ export default function RunHumanRun() {
 
   if (!playing) {
     return (
-      <div className="border-2 border-dark bg-club-blue p-5 text-club-paper shadow-hard sm:p-8">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8">
-          <div className="w-[96px] shrink-0 -rotate-6 border-2 border-dark shadow-hard sm:w-[150px]">
+      <div className="border-2 border-dark bg-club-blue p-5 text-club-paper shadow-hard sideways:!pt-4 sm:p-8">
+        <div className="flex flex-col gap-6 sideways:flex-row sideways:items-center sm:flex-row sm:items-center sm:gap-8">
+          {/* Smaller on the shortest phones, to leave room for the prize in the sentence below. */}
+          <div className="w-[96px] shrink-0 -rotate-6 border-2 border-dark shadow-hard sideways:!w-[96px] sm:w-[150px] max-sm:[@media(max-height:600px)]:w-[60px]">
             <Image src="/images/a-ok-8bit-retro.png" alt="Pixel-art A-OK ape" width={160} height={160} />
           </div>
           <div>
-            <p className="micro">Bonus item / a little detour</p>
-            <h2 className="display-heading my-3 text-[44px] sm:text-[64px]">
+            <p className="micro sideways:hidden">Bonus item / a little detour</p>
+            <h2 className="display-heading my-3 text-[44px] sideways:my-2 sideways:!text-[44px] sm:text-[64px]">
               Touch grass.
               <br />
               Or dodge agents.
             </h2>
-            <p className="text-sm">The apes are on the keys. Grab the credits before they grab you.</p>
+            {/* The prize is named here because the Prize line below is out of sight on short phones. */}
+            <p className="text-sm">
+              The apes are on the keys. Grab {target} credits, get <b>25% off</b>.
+            </p>
           </div>
         </div>
 
@@ -489,9 +520,13 @@ export default function RunHumanRun() {
           </p>
         </div>
 
-        <button type="button" onClick={start} className="btn btn-secondary mt-10 min-h-[52px] w-full justify-between sm:w-auto">
-          Start running <span aria-hidden="true">↗</span>
-        </button>
+        {/* Stays at the foot of the screen (or the game modal) while a card too tall for it scrolls behind.
+            One pixel past the edge: Safari rounds, and a hairline of the rules showed below it. */}
+        <div className="sticky -bottom-px -mx-5 -mb-5 mt-7 bg-club-blue px-5 pb-5 pt-3 sm:-mx-8 sm:-mb-8 sm:px-8 sm:pb-8">
+          <button type="button" onClick={start} className="btn btn-secondary min-h-[52px] w-full justify-between sm:w-auto">
+            Start running <span aria-hidden="true">↗</span>
+          </button>
+        </div>
         {debugPanel}
       </div>
     );
@@ -500,9 +535,10 @@ export default function RunHumanRun() {
   const ended = hud.phase === "won" || hud.phase === "lost";
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-3 bg-club-blue-dark/95 p-3 sm:p-6">
+    // On a sideways phone the board has the left side to itself, with the ticker above the direction pad on the right.
+    <div className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-3 bg-club-blue-dark/95 p-3 sideways:grid sideways:grid-cols-[1fr_auto] sideways:grid-rows-[auto_1fr] sideways:!p-2 sm:p-6">
       {/* The ticker: credits, lives and Touch Grass time. */}
-      <div className="micro flex w-full max-w-[800px] items-center gap-4 border-2 border-dark bg-club-red px-3 py-1 text-club-paper sm:gap-6">
+      <div className="micro flex w-full max-w-[800px] items-center gap-4 border-2 border-dark bg-club-red px-3 py-1 text-club-paper sideways:col-start-2 sideways:w-[184px] sideways:flex-wrap sideways:!gap-x-4 sideways:!gap-y-0 sm:gap-6">
         <span>
           UBI credits <b className="text-base">{String(hud.credits).padStart(2, "0")}/{target}</b>
         </span>
@@ -514,7 +550,7 @@ export default function RunHumanRun() {
           </b>
         </span>
         {hud.powerSeconds > 0 && (
-          <span className="text-club-yellow">
+          <span className="text-club-yellow sideways:order-last">
             {/* Lowercase s: the uppercase micro font makes "7S" read as 75. */}
             Touch grass <b className="text-base normal-case">{hud.powerSeconds}s</b>
           </span>
@@ -534,7 +570,7 @@ export default function RunHumanRun() {
       </div>
 
       <div
-        className="relative flex min-h-0 w-full max-w-[800px] flex-1 touch-none items-center justify-center"
+        className="relative flex min-h-0 w-full max-w-[800px] flex-1 touch-none items-center justify-center sideways:col-start-1 sideways:row-span-2 sideways:row-start-1 sideways:h-full"
         onPointerDown={onSwipeStart}
         onPointerMove={onSwipeMove}
         onPointerUp={onSwipeEnd}
@@ -592,37 +628,28 @@ export default function RunHumanRun() {
         )}
 
         {ended && (
-          <div className="absolute inset-0 flex items-center justify-center overflow-auto bg-club-blue-dark/60 p-4">
-            <div className="receipt-slip w-full max-w-sm text-dark" role="dialog" aria-modal="false" aria-labelledby="run-result">
-              <p className="micro border-b border-dashed border-dark pb-3 text-center">A–OK · UBI credit receipt</p>
-              <h3 id="run-result" className="display-heading mt-4 text-5xl">
+          // m-auto on the receipt, not items-center here: centered that way, a receipt too tall for a phone loses its top.
+          // Late taps can land anywhere on it: the receipt moves when the code arrives. A finger that scrolls it sends no pointerup.
+          <div className="absolute inset-0 flex overflow-auto bg-club-blue-dark/60 p-2 sideways:!p-2 sm:p-4" onPointerUp={isLateTap}>
+            <div className="receipt-slip m-auto w-full max-w-sm text-dark sideways:p-3" role="dialog" aria-modal="false" aria-labelledby="run-result">
+              <p className="micro border-b border-dashed border-dark pb-3 text-center sideways:hidden">A–OK · UBI credit receipt</p>
+              <h3 id="run-result" className="display-heading mt-4 text-[40px] sideways:mt-0 sideways:!text-4xl sm:text-5xl">
                 {hud.phase === "won" ? "You got out." : "Caught."}
               </h3>
-              <p className="receipt-line">
-                <span>UBI credits</span>
-                <span>
-                  {hud.credits}/{target}
-                </span>
-              </p>
-              <p className="receipt-line">
-                <span>Lives left</span>
-                <span>{hud.lives}</span>
-              </p>
-
+              {/* The prize, its code and Copy code come first, so a short phone shows them without a scroll. */}
               {hud.phase === "won" ? (
                 <>
-                  <p className="mt-4 flex items-baseline justify-between border-t-2 border-dashed border-dark pt-3 font-bold">
-                    <span>Total</span>
+                  <p className="mt-4 flex items-baseline justify-between border-t-2 sideways:mt-2 border-dashed border-dark pt-3 font-bold">
+                    <span>Prize</span>
                     <span className="display-heading text-3xl text-primary">25% off</span>
                   </p>
                   {reward.status === "ready" && (
-                    <div className="mt-4">
-                      <div className="barcode h-10 w-full" aria-hidden="true" />
+                    <div className="mb-3 mt-2">
                       {/* ph-no-capture keeps the code out of PostHog's automatic click capture. */}
-                      <code className="ph-no-capture mt-2 block text-center font-mono text-lg tracking-widest">
+                      <code className="ph-no-capture block break-all text-center font-mono text-lg tracking-widest">
                         {reward.code}
                       </code>
-                      <button type="button" onClick={copyCode} className="btn btn-primary mt-4 w-full justify-between">
+                      <button type="button" onClick={copyCode} className="btn btn-primary mt-3 w-full justify-between">
                         {copied ? "Copied" : "Copy code"} <span aria-hidden="true">⧉</span>
                       </button>
                     </div>
@@ -648,7 +675,20 @@ export default function RunHumanRun() {
                 </p>
               )}
 
-              <button type="button" onClick={newRound} className="btn btn-outline mt-3 w-full justify-between">
+              <p className="receipt-line">
+                <span>UBI credits</span>
+                <span>
+                  {hud.credits}/{target}
+                </span>
+              </p>
+              <p className="receipt-line">
+                <span>Lives left</span>
+                <span>{hud.lives}</span>
+              </p>
+
+              {reward.status === "ready" && hud.phase === "won" && <div className="barcode mt-4 h-10 w-full" aria-hidden="true" />}
+
+              <button type="button" onClick={playAgain} className="btn btn-outline mt-3 w-full justify-between">
                 {hud.phase === "won" ? "Play again" : "Run it back"} <span aria-hidden="true">↺</span>
               </button>
               <p className="micro mt-3 text-center">or press space</p>
@@ -657,14 +697,15 @@ export default function RunHumanRun() {
         )}
       </div>
 
-      {/* D-pad for touch screens. pointerdown, not click, so a tap turns at once. */}
-      <div className="hidden shrink-0 grid-cols-3 gap-2 [@media(pointer:coarse)]:grid" aria-label="Direction pad">
+      {/* D-pad for touch screens. pointerdown, not click, so a tap turns at once.
+          Hidden once a round ends: it steers nothing then, and the receipt needs the room. */}
+      <div className={`hidden shrink-0 grid-cols-3 gap-2 sideways:col-start-2 sideways:row-start-2 sideways:self-end ${ended ? "" : "[@media(pointer:coarse)]:grid"}`} aria-label="Direction pad">
         {(
           [
             ["up", "↑", "col-start-2"],
             ["left", "←", "col-start-1 row-start-2"],
             ["right", "→", "col-start-3 row-start-2"],
-            ["down", "↓", "col-start-2 row-start-3"],
+            ["down", "↓", "col-start-2 row-start-3 sideways:row-start-2"],
           ] as const
         ).map(([direction, arrow, place]) => (
           <button
@@ -675,7 +716,7 @@ export default function RunHumanRun() {
               event.preventDefault();
               steer(direction, "pad");
             }}
-            className={`${place} flex h-14 w-14 touch-none select-none items-center justify-center border-2 border-dark bg-club-yellow text-2xl font-bold text-dark shadow-hard-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none`}
+            className={`${place} flex h-14 w-14 touch-none sideways:h-[clamp(44px,17dvh,56px)] select-none items-center justify-center border-2 border-dark bg-club-yellow text-2xl font-bold text-dark shadow-hard-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none`}
           >
             {arrow}
           </button>
