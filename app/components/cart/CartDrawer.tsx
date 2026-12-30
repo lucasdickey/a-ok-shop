@@ -33,7 +33,7 @@ import {
   shipsToEurope,
   type EuropeCountry,
 } from '@/app/lib/europe';
-import { deliveryTime, expressCartLine, expressFor } from '@/app/lib/delivery-time';
+import { deliveryTime, expressCartLine, expressFor, standardCartLine } from '@/app/lib/delivery-time';
 import { DOWNLOAD_CART_NOTE, cartShipsNothing, expressCartCents, isDownloadHandle } from '@/app/lib/shipping';
 import { cartTotal, expressCartShippingLine, formatCents, toCents } from '@/app/lib/free-shipping';
 
@@ -600,6 +600,8 @@ export default function CartDrawer() {
                       limit={usOnlyLines.length > 0 ? usOnlyNote(usOnlyLines, { saysOrder: false }) : undefined}
                       saysPlace={!orderUsOnly}
                     />
+                    {/* The usual time to the US, beside Express's. With Express ticked, its own line gives the time. */}
+                    {!express && <p className="mt-1 text-xs text-dark-light">{standardCartLine()}</p>}
                     {/* Paid express, chosen here, where this cart can go express (expressFor). */}
                     {offerExpress && (
                       <label className="mt-2 flex items-start gap-2 text-xs text-dark-light">
@@ -689,7 +691,10 @@ export default function CartDrawer() {
                 <button
                   onClick={handleCheckout}
                   aria-disabled={checkingOut}
-                  className="btn btn-primary min-h-[52px] shallow:min-h-[44px] w-full justify-between aria-disabled:cursor-wait aria-disabled:opacity-60"
+                  // Faded while a cart that an add opened still ignores taps (OPENING_PAUSE_MS), so the wait can be seen.
+                  className={`btn btn-primary min-h-[52px] shallow:min-h-[44px] w-full justify-between aria-disabled:cursor-wait aria-disabled:opacity-60 ${
+                    isOpen && openedByAdd ? 'cart-pause' : ''
+                  }`}
                 >
                   <span>
                     {checkingOut ? 'Opening checkout…' : 'Checkout'}

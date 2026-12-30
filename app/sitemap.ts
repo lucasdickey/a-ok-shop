@@ -24,7 +24,8 @@ import { CATEGORY_FILTERS, categorySearchPage } from "@/app/products/categories"
 export const TOPIC_PAGES_REWORDED = "2026-12-12";
 
 /**
- * The day every product page's search data last changed: on 27 December 2026 the sizes that ship to the US
+ * The day every product page's search data last changed: on 30 December 2026 each garment's description
+ * came to say where it is made. On 27 December the sizes that ship to the US
  * only (XS in most colours) stopped naming Canada. On 16 December each page with Google feed
  * items began listing them as its colour and size variants, with the feed's ids and links. On 14 December
  * the offers' shipping options took their current form (#288, #298) and each product kept one plain
@@ -36,7 +37,7 @@ export const TOPIC_PAGES_REWORDED = "2026-12-12";
  * change to the product pages' search data (buildProductJsonLd in app/lib/agent-docs.ts) goes live,
  * and only then: a fixed day, never the build time, as for TOPIC_PAGES_REWORDED above.
  */
-export const PRODUCT_SEARCH_DATA_CHANGED = "2026-12-27";
+export const PRODUCT_SEARCH_DATA_CHANGED = "2026-12-30";
 
 /**
  * A product page's date: the day its own catalog record last changed (productChangedDay, stored in
@@ -72,17 +73,17 @@ export const LIST_PAGES: ReadonlyArray<{ path: string; sections: () => GiftGuide
 export const LIST_CHANGED: Readonly<Record<string, { day: string; fingerprint: string }>> = {
   // The next drop came in: the Refusal tee and Bubble hoodie on the gift guide, and the Refusal,
   // Distilled, Backprop and Bubble designs on the five topic pages below.
-  "/gift-guide": { day: "2026-12-14", fingerprint: "3bf62cac5d84" },
-  "/llm-shirts": { day: "2026-12-14", fingerprint: "6fbd1771c16d" },
+  "/gift-guide": { day: "2026-12-29", fingerprint: "e85c9b5eaf1b" },
+  "/llm-shirts": { day: "2026-12-29", fingerprint: "adfba5744f7d" },
   // Then the Off By One tee took the March of the Agents tee's place in "Many agents at once", and its line was reworded.
   // Then the Escape Key hoodie moved to the front of "While the agent works".
-  "/ai-agent-shirts": { day: "2026-12-27", fingerprint: "5149f510d7f4" },
+  "/ai-agent-shirts": { day: "2026-12-29", fingerprint: "9ef8c6894584" },
   // Then the Backprop tee's Bone went off sale (too slow even to the US), so its "Bone ships to the US
   // only" note left these two.
-  "/gifts-for-data-scientists": { day: "2026-12-14", fingerprint: "9edd1acc6733" },
-  "/machine-learning-shirts": { day: "2026-12-14", fingerprint: "f784c44aad6e" },
+  "/gifts-for-data-scientists": { day: "2026-12-29", fingerprint: "00b152f6122d" },
+  "/machine-learning-shirts": { day: "2026-12-29", fingerprint: "5846687d3d01" },
   // The Black Box tee took the All Angles tee's place in "Looking inside".
-  "/ai-researcher-shirts": { day: "2026-12-23", fingerprint: "cb5353e41e18" },
+  "/ai-researcher-shirts": { day: "2026-12-30", fingerprint: "25dcac7c6353" },
   // The Off By One tee took the Pinned tee's place in "Keeping it running", and "Where the code runs"
   // was put in a new order.
   "/software-engineer-shirts": { day: "2026-12-23", fingerprint: "538664b91436" },

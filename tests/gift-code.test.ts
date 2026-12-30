@@ -907,7 +907,6 @@ test("the thank-you page shows a paid card's code whatever the switch, and asks 
   assert.match(thanks, /export const dynamic = "force-dynamic";/);
   assert.match(thanks, /robots: \{ index: false, follow: false \}/);
   assert.match(thanks, /referrer: "no-referrer"/);
-  assert.match(read("next.config.js"), /'\/checkout\/gift-card'/, "and the address goes no further as a referrer");
   assert.match(thanks, /className=\{`ph-no-capture /, "the code stays out of analytics");
 });
 

@@ -7,6 +7,7 @@ import { printSizeNote } from "@/app/lib/print-size-note";
 import { offSaleProductPath } from "@/app/products/categories";
 import { keepSourceTag } from "@/app/lib/source-tag";
 import { productAddressRedirect } from "@/app/lib/product-link";
+import { goneProductPath } from "@/app/lib/gone-products";
 import { productShareMetadata } from "@/app/lib/share";
 import { pickGoesWith, toGoesWithCard } from "@/app/lib/goes-with";
 import { CLOTHING_SIZES, getClothingSizes, isClothing, sizesInColor } from "@/app/lib/sizes";
@@ -47,6 +48,9 @@ export default async function ProductPage(props: {
   const product = await getProductByHandle(params.handle, { anyCapitals: true });
 
   if (!product) {
+    // An old address of a product no longer in the catalog moves for good too, with a post's or ad's tag.
+    const gonePath = goneProductPath(params.handle);
+    if (gonePath) permanentRedirect(keepSourceTag(gonePath, searchParams));
     // An off-sale product's page moves for good to its category, so search engines drop the old address.
     const offSale = getProductByHandle(params.handle, { includeArchived: true, anyCapitals: true });
     // A post's or ad's tag (?src=x01) goes along, so an old post's link still credits it.
