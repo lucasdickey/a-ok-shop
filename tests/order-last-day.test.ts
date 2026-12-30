@@ -11,7 +11,7 @@ import { giveNewPrintFile } from "./support/new-print-file";
 /*
  * The last safe day in the owner's first email about an order: named near the top where the owner has something
  * to do by then, and nowhere else. tests/waiting-orders.test.ts shows that the webhook passes it on, and that the
- * daily reminder names the same day.
+ * daily reminder names the same day. And the box that heads an express order's email, which names it there.
  */
 
 const tee = getProductByHandle("a-ok-key-rotation-tee")!.variants.edges.find(({ node }) => node.title === "Red / M")!.node;
@@ -186,5 +186,96 @@ describe("the last safe day", () => {
     const isShorter = SLOWEST_BUSINESS_DAYS.CA < 10;
     assert.equal(actBy, isShorter ? "2027-01-04" : "2027-01-05");
     assert.ok(line.startsWith(`Last day to confirm it: ${isShorter ? "Monday, January 4" : "Tuesday, January 5"}. `), line);
+  });
+});
+
+describe("the box that heads an express order's email", () => {
+  const PAID_FOR = "EXPRESS SHIPPING: the buyer paid $9.99 for Express.";
+  const TOLD = "ARRIVE BY Friday, January 15: checkout told the buyer to allow up to 10 business days.";
+  const FACTS = [PAID_FOR, TOLD];
+  /** The whole box where the order is to go ahead, by what there is to do. */
+  const goAhead = (toDo = "Place it with Printful") => [
+    `${PAID_FOR} Ship it with Printful's Express method, not standard.`,
+    `${TOLD} ${toDo} by Tuesday, January 5, as Printful's Express takes up to 8 business days from then.`,
+    "IF PRINTFUL OFFERS NO EXPRESS for this order, standard takes up to 10 business days and would arrive after Friday, January 15. Pick Printful's fastest rate that still arrives by then. If none does, the buyer paid for a time Printful can't meet: decide what to tell them before placing it.",
+  ];
+  const express = (more: Partial<Order> = {}) => order({ express: true, customerPhone: "5035550123", ...more });
+  const retryUntil = new Date("2027-01-01T02:00:00Z");
+  const gaveUp = (result: FulfilmentResult, about = express()) => printfulGaveUpEmail(about, result, retryUntil, works, daysOf(about, "2026-12-31"));
+
+  /** The lines above the email's heading, the same in both versions. */
+  function box({ text, html }: OwnerEmail): string[] {
+    const lines = text.split("\n");
+    const above = lines.slice(0, lines.findIndex((line) => /^(New paid order|This order reached|The shop stopped|Check this order)/.test(line)));
+    const shown = /background: #ffe14d[^>]*>(.*?)<\/p>/.exec(html)?.[1].replaceAll("&#39;", "'").split("<br/>") ?? [];
+    assert.deepEqual(shown, above);
+    return above;
+  }
+
+  it("says to place it, word for word as before, where the order is to go ahead", () => {
+    for (const result of [sent(), sent({ printfulStatus: "failed" }), sent({ check: { kind: "owner", reasons: [] } }), off, byHand, failed(false)]) {
+      const email = firstEmail(result, express());
+      assert.deepEqual(box(email), goAhead(), JSON.stringify(result));
+      assert.match(email.subject, /^EXPRESS: /);
+    }
+    // Confirmed, but Printful can't fetch its files: the email asks to confirm it again.
+    assert.deepEqual(box(firstEmail(sent({ printfulStatus: "pending" }), express(), refused)), goAhead());
+    assert.deepEqual(box(printfulRecoveredEmail(express(), sent(), retryUntil, works)), goAhead());
+    // The shop has stopped trying.
+    for (const result of [failed(true), off, byHand, { status: "nothing-to-ship" } as FulfilmentResult]) assert.deepEqual(box(gaveUp(result)), goAhead(), JSON.stringify(result));
+  });
+
+  it("puts what is to be settled before the day", () => {
+    for (const [result, act] of [
+      [sent({ check: { kind: "owner", reasons: ["the address differs from the buyer's (street)"] } }), "confirm it"],
+      [sent({ paymentUnread: true }), "confirm it"],
+      [held(partRefunded, there("draft")), "confirm it"],
+      [held(partRefunded, "none"), "place it"],
+      [failed(false, PAYMENT_UNREAD_REASON), "place it"],
+    ] as const) {
+      assert.deepEqual(box(firstEmail(result, express())), goAhead(`Settle what's below and ${act}`), JSON.stringify(result));
+    }
+  });
+
+  it("only says what the buyer paid for and was told, where nothing is to be placed or confirmed", (t) => {
+    for (const result of [
+      failed(true), // "Don't place it by hand yet"
+      sent({ check: { kind: "later", why: "Printful is still processing its pictures" } }),
+      sent({ printfulStatus: "pending", check: { kind: "confirmed", costCents: 1787, paidCents: 3600 } }),
+      ...["pending", "inprocess", "fulfilled", "canceled"].map((printfulStatus) => sent({ printfulStatus })),
+      ...["none", "unknown", there("draft"), there("pending"), there("canceled")].map((printful) => held({ kind: "disputed" }, printful)),
+      held(partRefunded, there("pending")),
+    ]) {
+      const email = firstEmail(result, express());
+      assert.deepEqual(box(email), FACTS, JSON.stringify(result));
+      assert.match(email.subject, /^EXPRESS: /);
+    }
+    assert.deepEqual(box(gaveUp(held({ kind: "disputed" }, "none"))), FACTS);
+    const abroad = express({ customerPhone: "", country: "CA" } as Partial<Order>);
+    assert.deepEqual(box(firstEmail(held({ kind: "disputed" }, "none"), abroad)), [
+      PAID_FOR,
+      "NOT A US ADDRESS: this express order goes to CA, but express is priced for US addresses.",
+      "The buyer gave no phone number, which Printful's Express needs.",
+      TOLD,
+    ]);
+
+    // A print whose size isn't worked out: "don't confirm it yet", in every title too.
+    t.after(giveNewPrintFile("a-ok-cap"));
+    const unsized = express({ items: [{ name: "A-OK Cap - Ivory", quantity: 1, size: "", color: "Ivory", variantId: cap.id, sku: cap.sku ?? "", amountTotal: 3000 }] });
+    for (const email of [firstEmail(sent(), unsized), firstEmail(off, unsized), gaveUp(failed(true), unsized), gaveUp(held(partRefunded, there("draft")), unsized)]) {
+      assert.deepEqual(box(email), FACTS, email.subject);
+      assert.match(email.subject, /don't confirm it yet/);
+    }
+  });
+
+  it("is gone once the payment was refunded in full, from the title too", () => {
+    for (const printful of ["none", "unknown", there("draft"), there("pending"), there("canceled")]) {
+      const result = held({ kind: "refunded" }, printful);
+      for (const email of [firstEmail(result, express()), gaveUp(result)]) {
+        assert.deepEqual(box(email), [], email.subject);
+        assert.match(email.subject, /^(New|Check) A-OK order: .*refunded|^A-OK order stopped: refunded/);
+        assert.doesNotMatch(email.text, /EXPRESS|ARRIVE BY/);
+      }
+    }
   });
 });

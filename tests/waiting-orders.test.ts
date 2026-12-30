@@ -749,11 +749,11 @@ describe("which orders count", () => {
     }
   });
 
-  it("says when the buyer disputed the payment or got part of it back, as making it is then the owner's call", async () => {
+  it("says when the buyer disputed the payment or got part of it back, before the last day, as making it is then the owner's call", async () => {
     orders = [{ ...DRAFT, disputed: true, printful: undefined }];
-    assert.match((await runOn("2026-12-08")).email.text, /has disputed this payment with their bank, so first decide whether you still want it made\. Printful has no order/);
+    assert.match((await runOn("2026-12-08")).email.text, /has disputed this payment with their bank, so first decide whether you still want it made\.\nLast day to place it: .*\nPrintful has no order/);
     orders = [{ ...DRAFT, refunded: 1000, agent: true }];
-    assert.match((await runOn("2026-12-09")).email.text, /\$10\.00 of the \$30\.00 paid was refunded, so leave out anything that was cancelled\. Printful draft/);
+    assert.match((await runOn("2026-12-09")).email.text, /\$10\.00 of the \$30\.00 paid was refunded, so leave out anything that was cancelled\.\nLast day to confirm it: .*\nPrintful draft/);
     orders = [DRAFT];
     assert.doesNotMatch((await runOn("2026-12-10")).email.text, /disputed|was refunded/);
   });

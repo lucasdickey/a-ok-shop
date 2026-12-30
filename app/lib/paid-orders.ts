@@ -447,8 +447,11 @@ function giftNoteHtml(message: string): string {
  * for Printful's express to make that. An order goes to the owner by hand when Printful offers it no
  * Express rate (app/lib/printful.ts, sendToPrintful), and placed at standard speed it could arrive after
  * that day, so the email says so plainly.
+ *
+ * `toDo` starts the sentence with that day, and fits what the rest of the email asks. Null when the email
+ * asks for nothing yet, or leaves it open: then the box only says what the buyer paid for and was told.
  */
-export function expressLines(order: Order): string[] {
+export function expressLines(order: Order, toDo: string | null = "Place it with Printful"): string[] {
   if (!order.express) return [];
   // Express checkouts take US addresses only since 11 December 2026; one opened before then could take
   // a Canadian address, and express is priced for the US.
@@ -457,15 +460,19 @@ export function expressLines(order: Order): string[] {
   const placeBy = dayWords(addWorkingDays(paidDay, PLACING_BUSINESS_DAYS));
   const arriveBy = dayWords(addWorkingDays(paidDay, expressLongestBusinessDays(PLACING_BUSINESS_DAYS)));
   return [
-    `EXPRESS SHIPPING: the buyer paid ${formatAmount(order.amountShipping)} for Express. Ship it with Printful's Express method, not standard.`,
+    `EXPRESS SHIPPING: the buyer paid ${formatAmount(order.amountShipping)} for Express.${toDo ? " Ship it with Printful's Express method, not standard." : ""}`,
     ...(country && country !== EXPRESS_COUNTRY
       ? [
-          `NOT A US ADDRESS: this express order goes to ${country}, but express is priced for US addresses. Check Printful's express price there before placing it.`,
+          `NOT A US ADDRESS: this express order goes to ${country}, but express is priced for US addresses.${toDo ? " Check Printful's express price there before placing it." : ""}`,
         ]
       : []),
     ...(order.customerPhone ? [] : ["The buyer gave no phone number, which Printful's Express needs."]),
-    `ARRIVE BY ${arriveBy}: checkout told the buyer to allow up to ${expressLongestBusinessDays(PLACING_BUSINESS_DAYS)} business days. Place it with Printful by ${placeBy}, as Printful's Express takes up to ${EXPRESS_BUSINESS_DAYS.slowest} business days from then.`,
-    `IF PRINTFUL OFFERS NO EXPRESS for this order, standard takes up to ${SLOWEST_BUSINESS_DAYS.US} business days and would arrive after ${arriveBy}. Pick Printful's fastest rate that still arrives by then. If none does, the buyer paid for a time Printful can't meet: decide what to tell them before placing it.`,
+    `ARRIVE BY ${arriveBy}: checkout told the buyer to allow up to ${expressLongestBusinessDays(PLACING_BUSINESS_DAYS)} business days.${toDo ? ` ${toDo} by ${placeBy}, as Printful's Express takes up to ${EXPRESS_BUSINESS_DAYS.slowest} business days from then.` : ""}`,
+    ...(toDo
+      ? [
+          `IF PRINTFUL OFFERS NO EXPRESS for this order, standard takes up to ${SLOWEST_BUSINESS_DAYS.US} business days and would arrive after ${arriveBy}. Pick Printful's fastest rate that still arrives by then. If none does, the buyer paid for a time Printful can't meet: decide what to tell them before placing it.`,
+        ]
+      : []),
   ];
 }
 
@@ -769,11 +776,11 @@ function orderEmail(
   subject: string,
   heading: string,
   actionLines: ActionLine[],
-  detail: PrintFilesDetail = "none",
-  dueLine: string | null = null
+  detail: PrintFilesDetail,
+  dueLine: string | null,
+  express: string[]
 ): OwnerEmail {
-  const testPrefix = `${order.livemode ? "" : "[TEST] "}${order.express ? "EXPRESS: " : ""}`;
-  const express = expressLines(order);
+  const testPrefix = `${order.livemode ? "" : "[TEST] "}${express.length ? "EXPRESS: " : ""}`;
   const addressLines = formatAddressLines(order.shippingName, order.shippingAddress);
   const itemLines = order.items.map(formatItemLine);
   const printFiles = detail === "none" ? [] : order.items.map((item) => itemPrintFiles(item));
@@ -863,14 +870,15 @@ export function ownerAlertEmail(
   archiveKey?: ArchiveKeyCheck,
   lastDay?: LastDay
 ): OwnerEmail {
-  const { headline, warnings, lines, detail, dueLine } = printfulPart(order, result, retryUntil, now, archiveKey, lastDay);
+  const { headline, warnings, lines, detail, dueLine, express } = printfulPart(order, result, retryUntil, now, archiveKey, lastDay);
   return orderEmail(
     order,
     `New A-OK order: ${headline} — ${formatAmount(order.amountTotal)} — ${who(order)}`,
     `New paid order — ${headline}`,
     withDownloadsAndKey(order, [...warnings, ...lines], now, archiveKey),
     detail,
-    dueLine
+    dueLine,
+    express
   );
 }
 
@@ -907,7 +915,7 @@ function printfulPart(
   now: Date,
   archiveKey: ArchiveKeyCheck | undefined,
   lastDay: LastDay | undefined
-): { headline: string; warnings: string[]; lines: ActionLine[]; detail: PrintFilesDetail; dueLine: string | null } {
+): { headline: string; warnings: string[]; lines: ActionLine[]; detail: PrintFilesDetail; dueLine: string | null; express: string[] } {
   const lacksFiles = mayStillLackFiles(result) && printfulLacksFiles(order, archiveKey);
   const isMissing = lacksFiles === "surely" && result.status === "sent";
   // A draft the shop looks at again is confirmed only once its pictures are seen to be there.
@@ -919,15 +927,15 @@ function printfulPart(
   const embroidery = isOwners && !unsized ? embroideryLine(order, true) : null;
   const dontConfirm = waitsForSize || (unsized && result.status === "sent" && result.check?.kind === "later");
   const needsPictures = isMissing || mayLackPictures;
-  // An express order's day is in the lines above everything else (expressLines).
-  const act = order.express || dontConfirm ? null : ownerAct(result, retryUntil, now, isMissing);
+  const toDo = dontConfirm ? null : ownerAct(result, retryUntil, now, isMissing);
+  const isRefunded = result.status === "held" && result.problem.kind === "refunded";
 
   const { headline, lines } = isMissing
     ? printFilesMissing(result, unsized)
     : describeFulfilment(result, retryUntil, now, { mayLackPictures, unsized: dontConfirm });
   const detail = needsPictures ? "full" : printFilesDetail(result, retryUntil, now);
   return {
-    headline: `${headline}${waitsForSize ? ", don't confirm it yet" : ""}`,
+    headline: `${headline}${waitsForSize ? DONT_CONFIRM_YET : ""}`,
     warnings: [
       ...(waitsForSize ? [dontConfirmLine(prints, order.items.length)] : []),
       ...(embroidery ? [embroidery] : []),
@@ -937,16 +945,19 @@ function printfulPart(
     lines: [...lines, ...orderLink(result, needsPictures, dontConfirm), ...(needsPictures && !unsized ? PICTURE_STEPS : [])],
     // With its items named one by one, so that the print without a size is marked there too, and an embroidery's size given.
     detail: (waitsForSize || embroidery) && detail === "none" ? "short" : detail,
-    dueLine: act && lastDay ? lastDayLine(act, lastDay) : null,
+    // An express order's day is in the box above everything else instead. One refunded in full needs no box.
+    dueLine: toDo && lastDay && !order.express ? lastDayLine(toDo.settleFirst ? `settle what's below and ${toDo.act}` : toDo.act, lastDay) : null,
+    express: isRefunded ? [] : expressLines(order, toDo && (toDo.settleFirst ? `Settle what's below and ${toDo.act}` : undefined)),
   };
 }
 
 /**
- * What the owner has to do for the order to be made, for the line that names its last day. Null when it is
- * nothing, or not yet, or not surely: the shop retries or looks again itself, or the payment was refunded in
- * full or is disputed. `isMissing`: Printful can't fetch its files, so even a confirmed one is to be confirmed again.
+ * What the owner has to do for the order to be made, for the line that names its last day and an express order's
+ * box, and whether the email has something to settle before that. Null when it is nothing, or not yet, or not
+ * surely: the shop retries or looks again itself, or the payment was refunded in full or is disputed.
+ * `isMissing`: Printful can't fetch its files, so even a confirmed one is to be confirmed again.
  */
-function ownerAct(result: FulfilmentResult, retryUntil: Date, now: Date, isMissing: boolean): string | null {
+function ownerAct(result: FulfilmentResult, retryUntil: Date, now: Date, isMissing: boolean): { act: string; settleFirst: boolean } | null {
   const isHeld = result.status === "held";
   if (isHeld && result.problem.kind !== "part-refunded") return null;
   if (result.status === "sent" && result.check?.kind === "later") return null;
@@ -961,7 +972,7 @@ function ownerAct(result: FulfilmentResult, retryUntil: Date, now: Date, isMissi
     isHeld ||
     (result.status === "sent" && (Boolean(result.paymentUnread) || (result.check?.kind === "owner" && result.check.reasons.length > 0))) ||
     (result.status === "failed" && result.reason === PAYMENT_UNREAD_REASON);
-  return act && settleFirst ? `settle what's below and ${act}` : act;
+  return act ? { act, settleFirst } : null;
 }
 
 /**
@@ -1011,6 +1022,9 @@ function isLeftToOwner(result: FulfilmentResult): boolean {
   if (result.status === "held") return result.problem.kind !== "refunded" && typeof result.printful === "object" && waits(result.printful.status);
   return result.status === "sent" && waits(result.printfulStatus) && result.check?.kind !== "later";
 }
+
+/** Ends the title of an email with dontConfirmLine. */
+const DONT_CONFIRM_YET = ", don't confirm it yet";
 
 const dontConfirmLine = (prints: string[], itemCount: number) =>
   `DON'T CONFIRM THIS ORDER YET: how large to print this isn't worked out: ${prints.join("; ")}. Printful would make it, and charge for it, at whatever size it gets. Until that is settled, keep the whole order${
@@ -1075,14 +1089,15 @@ export function printfulRecoveredEmail(
   lastDay?: LastDay
 ): OwnerEmail {
   const now = new Date();
-  const { headline, warnings, lines, detail, dueLine } = printfulPart(order, result, retryUntil, now, archiveKey, lastDay);
+  const { headline, warnings, lines, detail, dueLine, express } = printfulPart(order, result, retryUntil, now, archiveKey, lastDay);
   return orderEmail(
     order,
     `A-OK order now with Printful: ${headline} — ${who(order)}`,
     "This order reached Printful on a retry",
     withDownloadsAndKey(order, [...warnings, ...lines], now, archiveKey),
     detail,
-    dueLine
+    dueLine,
+    express
   );
 }
 
@@ -1114,7 +1129,7 @@ export function printfulGaveUpEmail(
   archiveKey?: ArchiveKeyCheck,
   lastDay?: LastDay
 ): OwnerEmail {
-  const { headline, warnings, lines: described, detail, dueLine } = printfulPart(order, result, retryUntil, retryUntil, archiveKey, lastDay);
+  const { headline, warnings, lines: described, detail, dueLine, express } = printfulPart(order, result, retryUntil, retryUntil, archiveKey, lastDay);
   if (result.status === "held") {
     const isThere = typeof result.printful === "object";
     return orderEmail(
@@ -1123,7 +1138,8 @@ export function printfulGaveUpEmail(
       `${isThere ? "Check this order" : "The shop stopped trying to send this order to Printful"} — ${headline}`,
       [...warnings, ...described],
       detail,
-      dueLine
+      dueLine,
+      express
     );
   }
   const lines =
@@ -1141,11 +1157,12 @@ export function printfulGaveUpEmail(
         ];
   return orderEmail(
     order,
-    `Place A-OK order by hand: Printful didn't take it — ${who(order)}`,
+    `Place A-OK order by hand${headline.endsWith(DONT_CONFIRM_YET) ? DONT_CONFIRM_YET : ""}: Printful didn't take it — ${who(order)}`,
     "The shop stopped trying to send this order to Printful",
     [...warnings, ...lines],
     // Every outcome of this email is "place it by hand".
     "full",
-    dueLine
+    dueLine,
+    result.status === "nothing-to-ship" ? expressLines(order) : express
   );
 }
