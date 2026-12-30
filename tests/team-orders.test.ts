@@ -14,6 +14,8 @@ import { formatCents } from "@/app/lib/free-shipping";
 import { ownerAlertEmail, toOrder } from "@/app/lib/paid-orders";
 import { FLAT_SHIPPING_CENTS, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_REGION } from "@/app/lib/shipping";
 import { CLOTHING_SIZES, getClothingSizes } from "@/app/lib/sizes";
+import { SET_PERCENT_OFF } from "@/app/lib/sets";
+import { agentSetLine, setKindOf } from "@/app/lib/sets-server";
 import { cartLineFor, lineInputs } from "@/app/lib/cart-line";
 import { SITE_URL } from "@/app/lib/site";
 import {
@@ -221,16 +223,42 @@ test("the Christmas line is the shop's own: on 9 December 2026 it says it may no
 test("the page promises no team price, invoice, custom print or split shipping, and says so once", () => {
   assert.match(TEAM_ORDER_LIMITS, /no team price, no invoice, no custom print and no shipping to several addresses/);
   const page = read("app/team-orders/page.tsx");
-  const words = [page, TEAM_ORDER_STEPS.join("\n"), TEAM_ORDERS_TITLE, TEAM_ORDERS_DESCRIPTION, teamShippingLine()].join("\n");
+  const words = [page, TEAM_ORDER_STEPS.join("\n"), TEAM_ORDERS_TITLE, TEAM_ORDERS_DESCRIPTION, teamShippingLine(), agentSetLine()].join("\n");
   for (const promise of [/discount/i, /% off/i, /\bbulk\b/i, /\binvoice/i, /custom logo/i, /\bwholesale/i, /\bquote\b/i]) {
     assert.equal(promise.test(words), false, `found ${promise} on the page`);
+  }
+});
+
+test("beside \"no team price\" the page says what tees cost in pairs, and checkout charges its own designs that", () => {
+  const page = read("app/team-orders/page.tsx");
+  assert.match(page, /const sets = agentSetLine\(\);[\s\S]*\{TEAM_ORDER_LIMITS\}<\/p>\s*\{sets && <p [^>]*>\{sets\}<\/p>\}/);
+  const line = agentSetLine();
+  assert.ok(line);
+  assert.match(line, new RegExp(`^Two tees in one order .* cost ${SET_PERCENT_OFF}% less each, taken off at checkout`));
+
+  /** What checkout charges for this many of a design, and one at its full price, in cents. */
+  const charged = (product: SimpleProduct, quantity: number) => {
+    const variant = variantIn(product, "Black")!;
+    const priced = priceStoreCart([{ variantId: variant.id, color: "Black", size: "M", quantity }]);
+    assert.ok(!("error" in priced), "error" in priced ? priced.error : "");
+    const cents = priced.lineItems.reduce((sum, item) => sum + (item.price_data?.unit_amount ?? 0) * (item.quantity ?? 0), 0);
+    return { cents, full: Math.round(parseFloat(variant.price.amount) * 100) };
+  };
+  for (const { product } of teamItems()) {
+    const isTee = product.handle.endsWith("-tee");
+    // The sentence speaks of tees and the cap, so every tee here counts and the hoodie doesn't.
+    assert.equal(setKindOf(product), isTee ? "tee" : null, product.handle);
+    const { cents, full } = charged(product, 2);
+    assert.equal(cents, isTee ? (2 * full * (100 - SET_PERCENT_OFF)) / 100 : 2 * full, product.handle);
+    // "An item left over, like a third tee, keeps its full price."
+    assert.equal(charged(product, 3).cents, cents + full, product.handle);
   }
 });
 
 test("the page's words stay calm: no hype or pressure", () => {
   const page = read("app/team-orders/page.tsx");
   const items = teamItems().map((item) => item.joke);
-  const words = [page, ...items, ...TEAM_ORDER_STEPS, TEAM_ORDER_LIMITS, TEAM_ORDERS_TITLE, TEAM_ORDERS_DESCRIPTION].join("\n");
+  const words = [page, ...items, ...TEAM_ORDER_STEPS, TEAM_ORDER_LIMITS, agentSetLine(), TEAM_ORDERS_TITLE, TEAM_ORDERS_DESCRIPTION].join("\n");
   for (const hype of [
     /!/,
     /\bamazing\b/i,

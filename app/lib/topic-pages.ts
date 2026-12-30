@@ -415,7 +415,7 @@ export function topicPageQuestions(
     {
       id: "gift",
       question: "Can I send one as a gift?",
-      answer: `Yes. Checkout has an optional "${GIFT_MESSAGE_LABEL}", up to ${GIFT_MESSAGE_MAX_LENGTH} characters. It goes in the box on the packing slip, which shows no prices on US orders.`,
+      answer: `Yes. Checkout has an optional "${GIFT_MESSAGE_LABEL}", up to ${GIFT_MESSAGE_MAX_LENGTH} characters. We ask our print partner to print it on the packing slip, which shows no prices on US orders. They can't always do that, so once you've paid there's also a gift note you can print yourself.`,
     },
   ];
 }

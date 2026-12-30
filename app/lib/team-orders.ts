@@ -14,7 +14,9 @@ import { isUsOnly } from "@/app/lib/us-only";
  * Team orders (/team-orders): for someone buying shirts for a whole team, a lab or an offsite.
  * It says how to put several designs, colors and sizes in one cart, as the cart works today, and
  * promises nothing more: there is no team price, invoice, custom print or split shipping, and the
- * page says so plainly rather than leave a buyer to assume one.
+ * page says so plainly rather than leave a buyer to assume one. Tees in pairs do cost less, as in
+ * any order, so the page gives that price too, in the shop's own sentence (agentSetLine,
+ * app/lib/sets-server.ts).
  *
  * Every fact comes from the rule checkout itself uses: the most of one line (MAX_QUANTITY_PER_ITEM,
  * app/lib/store-checkout.ts), the sizes each color is sold in (getClothingSizes and sizesInColor,

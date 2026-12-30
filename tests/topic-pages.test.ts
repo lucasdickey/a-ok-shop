@@ -249,6 +249,14 @@ for (const page of TOPIC_PAGES) {
     // The gift note checkout offers, in its own words and length.
     assert.ok(byId.get("gift")!.includes(`"${GIFT_MESSAGE_LABEL}"`));
     assert.ok(byId.get("gift")!.includes(`up to ${GIFT_MESSAGE_MAX_LENGTH} characters`));
+    // Printful's backup sites can't print it, so the answer asks rather than promises, and names the note the
+    // buyer can print after paying, as the thank-you page does.
+    assert.doesNotMatch(byId.get("gift")!, /in the box/);
+    assert.match(byId.get("gift")!, /We ask our print partner to print it on the packing slip, which shows no prices on US orders\./);
+    assert.match(byId.get("gift")!, /They can't always do that, so once you've paid there's also a gift note you can print yourself\.$/);
+    const thankYou = readFileSync(path.join(root, "app/checkout/success/page.tsx"), "utf8");
+    assert.match(thankYou, /we ask our print partner to print it on the packing slip/);
+    assert.match(thankYou, /<Link href=\{giftCardPath\(sessionId\)\}[^>]*>\s*Print a gift note/);
     // No answer makes a delivery promise of its own: that is the shop's delivery sentence's job.
     for (const answer of Array.from(byId.values())) {
       assert.doesNotMatch(answer, /business days|weeks|arrives? by|in time for|guarantee/i, answer);
