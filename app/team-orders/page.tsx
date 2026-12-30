@@ -2,6 +2,7 @@ import Link from "next/link";
 import ChristmasOrderBy from "@/app/components/ChristmasOrderBy";
 import ProductCard from "@/app/components/product/ProductCard";
 import { toCardProduct } from "@/app/lib/card-product";
+import { agentSetLine } from "@/app/lib/sets-server";
 import { shareMetadata } from "@/app/lib/share";
 import {
   TEAM_DELIVERY_LINES,
@@ -32,6 +33,7 @@ const LINK = "underline underline-offset-2";
 
 export default function TeamOrdersPage() {
   const items = teamItems();
+  const sets = agentSetLine();
   // The Christmas line reads every product on the page, as the cart reads its lines.
   const lines = items.map((item) => ({ handle: item.product.handle }));
 
@@ -50,6 +52,7 @@ export default function TeamOrdersPage() {
             as you need, and one checkout.
           </p>
           <p className="mt-4 max-w-xl text-lg leading-relaxed">{TEAM_ORDER_LIMITS}</p>
+          {sets && <p className="mt-4 max-w-xl text-lg leading-relaxed">{sets}</p>}
         </header>
 
         <section aria-labelledby="how-to-order" className="mb-16 max-w-3xl">
