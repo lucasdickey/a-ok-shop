@@ -766,6 +766,7 @@ export async function createStoreCheckoutSession(
   // The shop's name, badge and colours on Stripe's page, added after the fingerprint so how the page
   // looks doesn't change which open checkout a cart reuses. Opens without them if Stripe refuses them.
   const refusedAt = promotionsRefusedAt.get(stripe);
+  let refusedWithBox = false;
   if (consentParams && (refusedAt === undefined || Date.now() - refusedAt >= ASK_AGAIN_AFTER_MS)) {
     try {
       const session = await createBrandedCheckoutSession(
@@ -777,25 +778,31 @@ export async function createStoreCheckoutSession(
       return { session, reused: false };
     } catch (error) {
       // If Stripe won't offer the box on this account, sell without it rather than fail checkout.
-      if (!isConsentParamError(error)) throw error;
-      promotionsRefusedAt.set(stripe, Date.now());
-      console.error("Checkout: Stripe refused the marketing consent box; continuing without it:", errorForLog(error));
+      if (!mayBeConsentRefusal(error)) throw error;
+      refusedWithBox = true;
+      console.error("Checkout: Stripe refused a checkout with the marketing consent box; trying once without it:", errorForLog(error));
     }
   }
 
   const session = await createBrandedCheckoutSession(stripe, params, options.idempotencyKey);
+  // It opened without the box, so the box was what Stripe refused.
+  if (refusedWithBox) promotionsRefusedAt.set(stripe, Date.now());
 
   return { session, reused: false };
 }
 
 /**
- * True when Stripe refused the opt-in box. Some refusals name the field in `param`; the one for an
- * account that hasn't accepted Stripe's terms for the box ("To set `consent_collection.promotions`,
- * please visit … to agree to the Terms of Service.") names no param, only the field in its message.
+ * True when Stripe turned down a request that asked for the opt-in box, so it is worth one try without
+ * it. The message isn't read: Stripe may reword it, and the refusal for an account that hasn't accepted
+ * the box's terms names no `param`. Only the second try can tell what was refused: any other refusal
+ * comes back then, and stops checkout.
+ *
+ * Status 400 is Stripe turning the request down. After a network fault, or a clash with an earlier copy
+ * of the same request (409), a checkout may be open already, so those never lead to a second one.
  */
-function isConsentParamError(error: unknown): boolean {
+function mayBeConsentRefusal(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
-  const { type, param, message } = error as { type?: unknown; param?: unknown; message?: unknown };
-  if (typeof param === "string") return param.startsWith("consent_collection");
-  return type === "StripeInvalidRequestError" && typeof message === "string" && message.includes("consent_collection");
+  const { type, statusCode, param } = error as { type?: unknown; statusCode?: unknown; param?: unknown };
+  if (typeof param === "string" && param.startsWith("consent_collection")) return true;
+  return type === "StripeInvalidRequestError" && statusCode === 400;
 }

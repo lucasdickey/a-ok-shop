@@ -208,3 +208,130 @@ test("without the setting, as for agent checkout, no box is asked for", async ()
   assert.equal(fake.created[0].consent_collection, undefined);
   assert.equal(fake.created[0].metadata?.channel, "agent_api");
 });
+
+type Answer = { status: number; error: Record<string, unknown> } | "network fault" | "opens";
+
+/**
+ * Stripe's own package with a stand-in for the network, so its real sorting of errors is what is
+ * tested. `answer` decides each request to open a checkout; `asked` records whether each wanted the
+ * box, and its idempotency key.
+ */
+function stripeAnswering(answer: (withBox: boolean) => Answer) {
+  const asked: { box: boolean; key: string | null }[] = [];
+  let opened = 0;
+  const network = async (_url: unknown, init?: RequestInit) => {
+    if (init?.method !== "POST") return Response.json({ object: "list", data: [], has_more: false });
+    const box = new URLSearchParams(String(init.body)).has("consent_collection[promotions]");
+    asked.push({ box, key: new Headers(init.headers).get("idempotency-key") });
+    const reply = answer(box);
+    if (reply === "network fault") throw new TypeError("fetch failed");
+    if (reply !== "opens") return Response.json({ error: reply.error }, { status: reply.status });
+    opened += 1;
+    return Response.json({ id: `cs_test_${opened}`, object: "checkout.session", status: "open", url: `https://checkout.stripe.com/c/pay/cs_test_${opened}` });
+  };
+  const stripe = new Stripe("sk_test_stand_in", {
+    httpClient: Stripe.createFetchHttpClient(network as typeof fetch),
+    maxNetworkRetries: 0,
+    telemetry: false,
+  });
+  return { stripe, asked, opened: () => opened };
+}
+
+const refusal = (message: string, more: Record<string, unknown> = {}): Answer => ({
+  status: 400,
+  error: { type: "invalid_request_error", message, ...more },
+});
+
+/** Opens a checkout that asks for the box, and returns what was logged and thrown along the way. */
+async function buyWithBox(stripe: Stripe, visitor: string, idempotencyKey?: string) {
+  const logged: string[] = [];
+  const errors = console.error;
+  console.error = (...parts: unknown[]) => void logged.push(parts.join(" "));
+  try {
+    const result = await createStoreCheckoutSession(stripe, oneTee(), {
+      ...options,
+      reuseKey: visitor,
+      collectPromotionsConsent: true,
+      idempotencyKey,
+    });
+    assert.ok(!("error" in result));
+    return { url: result.session.url, thrown: undefined, log: logged.join("\n") };
+  } catch (thrown) {
+    return { url: null, thrown: thrown as Stripe.errors.StripeError, log: logged.join("\n") };
+  } finally {
+    console.error = errors;
+  }
+}
+
+for (const [wording, answer] of [
+  ["words that don't name the field", refusal("To collect promotions consent, please visit https://dashboard.stripe.com/settings/checkout.")],
+  ["no words at all", refusal("")],
+  ["another field named", refusal("Accept the terms first.", { param: "promotions", code: "terms_not_accepted" })],
+] as const) {
+  test(`if Stripe refuses the box with ${wording}, one checkout opens without it and the refusal is logged`, async () => {
+    const fake = stripeAnswering((withBox) => (withBox ? answer : "opens"));
+    const first = await buyWithBox(fake.stripe, "visitor-1", "cart-1");
+    assert.match(first.url ?? "", /^https:\/\/checkout\.stripe\.com\//);
+    assert.equal(fake.opened(), 1);
+    // Each try has its own idempotency key, or Stripe would refuse the second as a changed request.
+    assert.deepEqual(fake.asked, [{ box: true, key: "cart-1:consent" }, { box: false, key: "cart-1" }]);
+    assert.match(first.log, /marketing consent box/);
+    if (answer !== "opens" && answer !== "network fault") assert.ok(first.log.includes(String(answer.error.message)));
+
+    // The next visitor's checkout opens without asking again.
+    await buyWithBox(fake.stripe, "visitor-2");
+    assert.deepEqual(fake.asked.slice(2).map(({ box }) => box), [false]);
+  });
+}
+
+test("a refusal that has nothing to do with the box stops checkout, and isn't taken for a refusal of the box", async () => {
+  let broken = true;
+  const fake = stripeAnswering(() => (broken ? refusal("Invalid currency: xyz", { param: "line_items[0][price_data][currency]" }) : "opens"));
+  const { thrown } = await buyWithBox(fake.stripe, "visitor-1");
+  assert.ok(thrown instanceof Stripe.errors.StripeInvalidRequestError);
+  assert.equal(thrown.message, "Invalid currency: xyz");
+  assert.equal(fake.opened(), 0);
+
+  // Once that is mended, the box is asked for as before.
+  broken = false;
+  await buyWithBox(fake.stripe, "visitor-2");
+  assert.equal(fake.asked.at(-1)?.box, true);
+  assert.equal(fake.opened(), 1);
+});
+
+test("a refused box isn't remembered when the try without it fails too; both reasons are kept", async () => {
+  let down = true;
+  const fake = stripeAnswering((withBox) => (withBox ? refusal(TERMS_REFUSAL) : down ? "network fault" : "opens"));
+  const { thrown, log } = await buyWithBox(fake.stripe, "visitor-1");
+  assert.ok(thrown instanceof Stripe.errors.StripeConnectionError);
+  assert.ok(log.includes(TERMS_REFUSAL));
+
+  down = false;
+  await buyWithBox(fake.stripe, "visitor-2");
+  assert.deepEqual(fake.asked.map(({ box }) => box), [true, false, true, false]);
+  assert.equal(fake.opened(), 1);
+});
+
+// In each of these Stripe hasn't said no to the request itself. After a network fault or a clash with
+// an earlier copy of the request, a checkout may even be open already: a second try could open another.
+for (const [name, answer, kind] of [
+  ["a network fault", "network fault", Stripe.errors.StripeConnectionError],
+  ["a wrong key", { status: 401, error: { type: "invalid_request_error", message: "Invalid API Key provided" } }, Stripe.errors.StripeAuthenticationError],
+  ["a key without the right", { status: 403, error: { type: "invalid_request_error", message: "The provided key does not have the required permissions" } }, Stripe.errors.StripePermissionError],
+  ["a clash with the same request still under way", { status: 409, error: { type: "invalid_request_error", code: "idempotency_key_in_use", message: "There is currently another in-progress request" } }, Stripe.errors.StripeInvalidRequestError],
+  ["a reused idempotency key", { status: 400, error: { type: "idempotency_error", message: "Keys for idempotent requests can only be used with the same parameters" } }, Stripe.errors.StripeIdempotencyError],
+  ["a rate limit", { status: 429, error: { type: "invalid_request_error", code: "rate_limit", message: "Too many requests" } }, Stripe.errors.StripeRateLimitError],
+  ["a fault at Stripe", { status: 500, error: { type: "api_error", message: "Something went wrong" } }, Stripe.errors.StripeAPIError],
+] as const) {
+  test(`${name} isn't a refusal of the box: no second try, and nothing is remembered`, async () => {
+    let failing = true;
+    const fake = stripeAnswering(() => (failing ? answer : "opens"));
+    const { thrown } = await buyWithBox(fake.stripe, "visitor-1");
+    assert.ok(thrown instanceof kind, `got ${thrown?.type}`);
+    assert.equal(fake.asked.length, 1);
+
+    failing = false;
+    await buyWithBox(fake.stripe, "visitor-2");
+    assert.equal(fake.asked.at(-1)?.box, true);
+  });
+}
