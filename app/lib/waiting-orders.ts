@@ -15,8 +15,10 @@ import {
   embroideryLine,
   escapeHtml,
   formatAmount,
+  lastDayLine,
   listAllLineItems,
   missingOwnerEmailSettings,
+  OWNER_ACTS,
   ownerEmailRecipients,
   paymentDashboardUrl,
   toOrder,
@@ -114,6 +116,14 @@ const ANSWER_BUSINESS_DAYS = 3;
  * the time the buyer is given, what is left after placing it and these days is the slowest shipping.
  */
 const MAKING_BUSINESS_DAYS = 5;
+
+/**
+ * Printful's slowest standard time to a country, printing included, by its newest reading: Canada 7-10 business
+ * days (28 December 2026), but 10-12 for four choices of tee (Black, Blue and Yellow in L, Navy in XL), which this
+ * leaves out. Where the time buyers are given counts fewer (SLOWEST_BUSINESS_DAYS in christmas-delivery.ts), the
+ * owner has that many days fewer to act. Where it counts as many, this changes nothing.
+ */
+const SLOWEST_NOW: Readonly<Record<string, number>> = { CA: 10 };
 
 /**
  * The hours, in UTC, a call does anything: from vercel.json's hour, in which Vercel may call at any
@@ -264,20 +274,23 @@ type WaitingOrder = Days & {
 /** Whether the order is at least a business day old, so that the owner is reminded of it. */
 const isDue = ({ today, paidDay }: Days) => today >= addWorkingDays(paidDay, 1);
 
-function daysOf(order: Order, today: string, env: Env): Days {
+/** The days that matter for one order: the reminder and the webhook's order emails both go by these. */
+export function daysOf(order: Order, today: string, env: Env = process.env): Days {
   const paidDay = shopToday(order.createdAt);
-  const country = order.shippingAddress?.country?.toUpperCase();
-  const slowest = order.express
-    ? EXPRESS_BUSINESS_DAYS.slowest
-    : longestBusinessDays(country === "CA" || isEuropeCountry(country) ? country : "US", 0);
-  const actBy = addWorkingDays(paidDay, orderPlacingDays(order, env));
+  const shipsTo = order.shippingAddress?.country?.toUpperCase();
+  const country = shipsTo === "CA" || isEuropeCountry(shipsTo) ? shipsTo : "US";
+  // Printful's slowest time, as the buyer was told it and as it is.
+  const told = order.express ? EXPRESS_BUSINESS_DAYS.slowest : longestBusinessDays(country, 0);
+  const slowest = order.express ? told : Math.max(told, SLOWEST_NOW[country] ?? 0);
+  const placing = orderPlacingDays(order, env);
+  const actBy = addWorkingDays(paidDay, Math.max(0, placing - (slowest - told)));
   const answerBy = addWorkingDays(today, ANSWER_BUSINESS_DAYS);
   return {
     today,
     paidDay,
     actBy,
     shipBy: addWorkingDays(actBy, MAKING_BUSINESS_DAYS),
-    promisedBy: addWorkingDays(actBy, slowest),
+    promisedBy: addWorkingDays(paidDay, placing + told),
     arrivesBy: addWorkingDays(today, slowest),
     answerBy,
     arrivesAfterYes: addWorkingDays(answerBy, slowest),
@@ -319,12 +332,7 @@ function waitsFor(
 /* ------------------------------------------------------------------ the email */
 
 /** What the owner does about an order that surely waits for them, for the sentences with dates. */
-const ACT: Readonly<Partial<Record<Waits, string>>> = {
-  draft: "confirm it",
-  failed: "fix it",
-  onhold: "sort it out",
-  "by-hand": "place it",
-};
+const ACT: Readonly<Partial<Record<Waits, string>>> = OWNER_ACTS;
 
 /** The same for an order that isn't to be confirmed until the size of a print is worked out. */
 const SEND_IT = "send it to be made";
@@ -428,12 +436,11 @@ function dueLine(entry: WaitingOrder): string {
   const act = ACT[waits] && unsized ? SEND_IT : ACT[waits];
   if (!act) return `Last day to ${unsized ? SEND_IT : "confirm it"}, if it still needs that: ${dayWords(actBy)}.`;
   if (stage === "late") {
-    const told = `LATE: the last day to ${act} in time was ${dayWords(actBy)}. The buyer was told to expect it by ${dayWords(promisedBy)}.`;
+    const told = lastDayLine(act, entry);
     if (mustRefundUntold(entry)) return `${told} If you didn't write to them about the delay in time, cancel it and refund them in full. If you did, get their yes before you ${act}.`;
     return needsYes(entry) ? `${told} Get their yes before you ${act}.` : `${told} If you ${act} today, it should arrive by ${dayWords(arrivesBy)}.`;
   }
-  const day = stage === "last-day" ? `today, ${dayWords(actBy)}` : dayWords(actBy);
-  return `Last day to ${act}: ${day}. Then it should still arrive by ${dayWords(promisedBy)}, in the time the buyer was given.`;
+  return lastDayLine(act, entry);
 }
 
 /*
