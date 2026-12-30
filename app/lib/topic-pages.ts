@@ -105,7 +105,7 @@ export const MACHINE_LEARNING_SHIRTS: TopicPage = {
       picks: [
         {
           handle: "a-ok-local-minimum-tee",
-          joke: "Gradient descent rolls downhill toward the lowest error it can find. The ape stopped in the first comfortable dip; a deeper bowl sits next door.",
+          joke: "Gradient descent rolls downhill toward the lowest error it can find. The ape keeps skating the first comfortable dip; a deeper bowl sits next door.",
         },
         {
           handle: "a-ok-backprop-tee",
@@ -185,7 +185,7 @@ export const AI_RESEARCHER_SHIRTS: TopicPage = {
         },
         {
           handle: "mixture-of-apes-finetuned-personalities-tee",
-          joke: "A mixture of experts splits a model into specialists and sends each input to a few of them. Here the experts are apes, each tuned to a different personality.",
+          joke: "A mixture-of-experts model keeps several experts in some of its layers, and a router sends each token to a few of them. Here the experts are seven apes, and one never gets routed to.",
         },
         {
           handle: "a-ok-long-context-tee",
@@ -197,7 +197,7 @@ export const AI_RESEARCHER_SHIRTS: TopicPage = {
         },
         {
           handle: "a-ok-scaled-up-tee",
-          joke: "A good part of recent progress came from making models bigger. A three-frame power-up: the ape triples in size, and the cap stays the same.",
+          joke: "A good part of recent progress came from making models bigger. A three-frame power-up: the ape gets bigger each time, and the tiny cap on its head can't keep up.",
         },
         {
           handle: "a-ok-distilled-tee",
@@ -218,7 +218,7 @@ export const AI_RESEARCHER_SHIRTS: TopicPage = {
         // { handle: "a-ok-operator-turnaround-hoodie", joke: "A turnaround sheet shows a character from every side. The ape, documented front, side and back, and his reasoning still nowhere in view." },
         {
           handle: "a-ok-deepfake-hoodie",
-          joke: "Some evaluations ask whether anyone can tell a model's output from the real thing. The ape holds up a mask of his own face on a stick, and the two are hard to tell apart.",
+          joke: "Some evaluations ask whether anyone can tell a model's output from the real thing. The ape holds up a mask of his own face on a stick, and the two faces are hard to tell apart.",
         },
         {
           // In place of the Embodied tee, so that fewer than half of this page's picks are also the gift guide's.

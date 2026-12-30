@@ -181,7 +181,8 @@ const line = (start: string) => logs.find((text) => text.startsWith(start)) ?? a
 const MASKED = "[name], [address], [address], [address], [address] [address], [phone], [email]";
 
 function assertOnlyMasked() {
-  for (const text of logs) assert.doesNotMatch(text, DETAILS);
+  // Node starts its own warnings with this process's number, which can hold "742" or "555" by chance.
+  for (const text of logs) assert.doesNotMatch(text.replace(`(node:${process.pid})`, "(node)"), DETAILS);
 }
 
 describe("an order's log lines give the reason with the shared masking, and the owner's email gives it whole", () => {

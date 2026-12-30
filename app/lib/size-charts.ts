@@ -30,6 +30,8 @@ type Garment = {
   /** Where the sleeve is measured from; each garment differs, so they can't be compared. */
   sleeveFrom?: string;
   sizes: Readonly<Record<string, SizeRow>>;
+  /** Where it is made: the last line of its products' descriptions. The cap has none. */
+  origin?: string;
 };
 
 const BLANK_TOLERANCE = "Printful says a garment can differ from these figures by up to 2 in (5 cm).";
@@ -46,6 +48,7 @@ const GILDAN_18500: Garment["sizes"] = {
 export const GARMENTS: Readonly<Record<GarmentKey, Garment>> = {
   bc3001: {
     name: "Bella + Canvas 3001 tee",
+    origin: "Made in U.S.A. or imported.",
     fit: "Regular fit",
     tolerance: BLANK_TOLERANCE,
     sizes: {
@@ -59,6 +62,7 @@ export const GARMENTS: Readonly<Record<GarmentKey, Garment>> = {
   },
   gildan18500: {
     name: "Gildan 18500 hoodie",
+    origin: "Imported.",
     fit: "Regular fit",
     tolerance: BLANK_TOLERANCE,
     sleeveFrom: "the centre back of the collar, over the shoulder, to the cuff",
@@ -68,6 +72,7 @@ export const GARMENTS: Readonly<Record<GarmentKey, Garment>> = {
     // Printful's size guide for its product 145 (catalog data, read 14 December 2026) gives the same
     // length, width and sleeve (from the centre back of the collar) as the Gildan 18500, size for size.
     name: "Gildan 18000 crewneck sweatshirt",
+    origin: "Imported.",
     fit: "Regular fit",
     tolerance: BLANK_TOLERANCE,
     sleeveFrom: "the centre back of the collar, over the shoulder, to the cuff",

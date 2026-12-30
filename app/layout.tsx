@@ -10,6 +10,7 @@ import { GiftCardsOnProvider } from "./components/GiftCardOffer";
 import { giftCardsOn } from "./lib/gift-code";
 import GameModal from "./components/game/GameModal";
 import WebMcpTools from "./components/WebMcpTools";
+import EarlyTaps from "./components/EarlyTaps";
 import { SITE_URL } from "./lib/site";
 import { setKindsByHandle } from "./lib/sets-server";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_SHARE_DESCRIPTION, SITE_SHARE_IMAGE, SITE_SHARE_TITLE, SITE_TITLE } from "./lib/share";
@@ -17,6 +18,7 @@ import PostHogInit from "./components/analytics/PostHogInit";
 import SourceTagInit from "./components/analytics/SourceTagInit";
 import { KEEP_SERVER_PAGE_SCRIPT } from "./lib/keep-server-page";
 import { REDRAW_AFTER_BACK_SCRIPT } from "./lib/redraw-after-back";
+import { EARLY_TAPS_SCRIPT } from "./lib/early-taps";
 import { NEWS_FEED_PATH, NEWS_FEED_TITLE } from "./lib/news-feed";
 
 const spaceGrotesk = Space_Grotesk({ 
@@ -80,6 +82,9 @@ export default function RootLayout({
         {/* After the browser's Back from Stripe, Safari's engine can leave links dead without this
             (app/lib/redraw-after-back.ts). It has to run before React. */}
         <script dangerouslySetInnerHTML={{ __html: REDRAW_AFTER_BACK_SCRIPT }} />
+        {/* Keeps a tap on a size, a color, Add to Cart, the cart or the menu made before the buttons work
+            (app/lib/early-taps.ts). It has to run before React. */}
+        <script dangerouslySetInnerHTML={{ __html: EARLY_TAPS_SCRIPT }} />
         {/* Fonts come from next/font above, served from this site. No Google Fonts stylesheet here:
             it blocked the first paint on phones (about 0.7 s) and loaded Space Grotesk a second time. */}
         {WEBMCP_TRIAL_TOKENS.map((token) => (
@@ -100,6 +105,8 @@ export default function RootLayout({
             <WebMcpTools />
           </CartProvider>
         </GiftCardsOnProvider>
+        {/* After the cart, so that the saved cart is back before an early tap adds to it. */}
+        <EarlyTaps />
         <PostHogInit />
         <SourceTagInit />
         <Analytics />

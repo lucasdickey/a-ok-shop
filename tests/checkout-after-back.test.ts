@@ -2,8 +2,14 @@ import { before, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as jsxRuntime from "react/jsx-runtime";
+import type Stripe from "stripe";
 import ts from "typescript";
+import { getProductByHandle } from "@/app/lib/catalog";
 import { OPENING_PAUSE_MS } from "@/app/lib/cart-open";
+import { standardCartLine, standardShortLine } from "@/app/lib/delivery-time";
+import { MONTHLY_DEAL_HANDLE } from "@/app/lib/monthly-deal";
+import { DOWNLOAD_HANDLES } from "@/app/lib/shipping";
+import { createStoreCheckoutSession } from "@/app/lib/store-checkout";
 
 /*
  * A shopper pressed Checkout, then Back while Stripe's page was loading. Chrome stayed in the shop, and the cart's
@@ -433,4 +439,112 @@ test("held sideways, and only there, the return rule and the total stay on scree
   // The cap has no size to speak of.
   cartApi.cart = [{ ...CART[0], title: "A-OK Cap", size: undefined }];
   assert.equal(pinned()[0][0], "No returns or exchanges.");
+});
+
+test("Checkout is faded for as long as it ignores taps, and only then", () => {
+  const faded = () => /(^| )cart-pause( |$)/.test(button().props.className);
+  assert.equal(faded(), false, "a cart that the shopper opened");
+  Object.assign(cartApi, { isOpen: false, openedByAdd: true });
+  assert.equal(faded(), false, "shut");
+  cartApi.isOpen = true;
+  assert.equal(faded(), true, "opened by an add");
+  const seconds = readFileSync("app/globals.css", "utf8").match(/\.cart-pause \{\s+animation: cart-pause ([\d.]+)s step-end;/)?.[1];
+  assert.equal(Number(seconds) * 1000, OPENING_PAUSE_MS);
+});
+
+test("an answer that can't be read is told like a lost connection, not in the browser's words", async () => {
+  const unreadable = [
+    () => JSON.parse("<!DOCTYPE html>"),
+    // Safari's own error for it, which isn't a SyntaxError by class.
+    () => {
+      throw new DOMException("The string did not match the expected pattern.", "SyntaxError");
+    },
+  ];
+  for (const read of unreadable) {
+    told = [];
+    press();
+    await answer({ ok: true, json: async () => read() });
+    assert.equal(problem(), "There was an error processing your order. Please try again.");
+    assert.deepEqual([says(), told, sentTo.length], ["Checkout", [problem()], 0]);
+  }
+});
+
+/** A line as the cart keeps it, for a product on sale. */
+function lineOf(handle: string, size?: string, color?: string): Props {
+  const product = getProductByHandle(handle)!;
+  const option = (node: (typeof product.variants.edges)[number]["node"], name: string) =>
+    node.selectedOptions?.find((o) => o.name.toLowerCase() === name)?.value;
+  const { node } = product.variants.edges.find(
+    ({ node }) => node.availableForSale && (!size || option(node, "size") === size) && (!color || option(node, "color") === color)
+  )!;
+  return { ...CART[0], id: node.id, variantId: node.id, title: product.title, handle, size: option(node, "size"), color: option(node, "color") };
+}
+
+/** The cart's words on standard delivery, or undefined where it has none. */
+const standardLine = () => text(settle()).match(/Standard delivery[^.]*\./)?.[0];
+
+/** The note above Pay on Stripe's page, for the cart as it is. */
+async function noteAtStripe(express = false): Promise<string> {
+  const asked: Stripe.Checkout.SessionCreateParams[] = [];
+  const create = async (params: Stripe.Checkout.SessionCreateParams) => {
+    asked.push(params);
+    return { id: "cs_test_1", url: STRIPE, status: "open" };
+  };
+  const stripe = { checkout: { sessions: { create, list: async () => ({ data: [] }) } } } as unknown as Stripe;
+  const items = cartApi.cart.map(({ variantId, quantity, size, color }) => ({ variantId, quantity, size, color }));
+  const result = await createStoreCheckoutSession(stripe, items, { baseUrl: "https://a-ok.ai", giftMessage: true, express });
+  assert.ok(!("error" in result), JSON.stringify(result));
+  return (asked[0].custom_text?.submit as { message: string }).message;
+}
+
+const TEE = "a-ok-world-model-tee";
+
+test("the cart gives the US time that the item's page and Stripe's page give, and no other country's", async () => {
+  const carts: Array<[string, Props[]]> = [
+    ["a tee", [lineOf(TEE, "M", "Black")]],
+    ["two different items", [lineOf(TEE, "M", "Black"), lineOf("a-ok-escape-key-hoodie", "M", "Navy")]],
+    // One item, or one size, that goes to the US only keeps the whole order there.
+    ["a tee and the cap", [lineOf(TEE, "M", "Black"), lineOf("a-ok-cap")]],
+    ["a size that goes to the US only", [lineOf(TEE, "M", "Black"), lineOf(TEE, "XS", "Green")]],
+  ];
+  for (const [name, cart] of carts) {
+    cartApi.cart = cart;
+    const line = standardLine();
+    assert.equal(line, standardCartLine(), name);
+    const time = line!.match(/allow up to \d+ business days/)![0];
+    for (const said of [standardShortLine(), standardShortLine(["US"]), await noteAtStripe()]) {
+      assert.ok(said.includes(`${time} in the US`), `${name}: ${line} / ${said}`);
+    }
+    assert.doesNotMatch(text(settle()), /\d+ in Canada/, name);
+  }
+  // The monthly deal has a checkout of its own, to the US only (tests/monthly-deal-delivery.test.ts).
+  cartApi.cart = [{ ...CART[0], handle: MONTHLY_DEAL_HANDLE }];
+  assert.equal(standardLine(), standardCartLine());
+});
+
+test("the cart gives no standard time with Express ticked, for downloads alone, or when it is empty", async () => {
+  cartApi.cart = [lineOf(TEE, "M", "Black")];
+  const tickExpress = (checked: boolean) =>
+    nodes(settle()).find((e) => e.type === "input" && e.props.type === "checkbox")!.props.onChange({ target: { checked } });
+  tickExpress(true);
+  assert.equal(standardLine(), undefined);
+  assert.match(await noteAtStripe(true), /With express, /);
+  tickExpress(false);
+  assert.equal(standardLine(), standardCartLine());
+
+  // A made-up download, as the shop may sell none.
+  const downloads = DOWNLOAD_HANDLES as Set<string>;
+  downloads.add("a-download");
+  try {
+    cartApi.cart = [{ ...CART[0], handle: "a-download", size: undefined, color: undefined }];
+    assert.equal(standardLine(), undefined);
+    // Beside a download, what ships still has its time.
+    cartApi.cart = [...cartApi.cart, lineOf(TEE, "M", "Black")];
+    assert.equal(standardLine(), standardCartLine());
+  } finally {
+    downloads.delete("a-download");
+  }
+
+  cartApi.cart = [];
+  assert.equal(standardLine(), undefined);
 });

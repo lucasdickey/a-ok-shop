@@ -99,6 +99,7 @@ export function SizeSelector({
       <select
         ref={selectRef}
         id="size-select"
+        data-early-tap="size"
         value={selectedSize}
         onChange={handleSizeChange}
         aria-invalid={needed || undefined}
@@ -169,6 +170,8 @@ export function ColorSelector({
           <button
             type="button"
             key={color}
+            data-early-tap="color"
+            value={color}
             onClick={() => onColorSelect(color)}
             aria-pressed={selectedColor === color}
             style={swatches?.[color] ? { backgroundColor: swatches[color] } : undefined}
@@ -608,10 +611,12 @@ export function ProductPageContent({
 
   // A photo of the whole garment chooses its color. A close-up of the print doesn't, nor does the artwork, which has
   // none: a shopper who only looks at the print keeps the color they chose.
+  const colorChosenBy = (image: ProductImage) =>
+    image.color && colorOptions?.includes(image.color) && !isPrintCloseUp(image) ? image.color : null;
   const showImage = (index: number) => {
     setSelectedImageIndex(index);
-    const image = images[index];
-    if (image?.color && colorOptions?.includes(image.color) && !isPrintCloseUp(image)) setSelectedColor(image.color);
+    const color = images[index] && colorChosenBy(images[index]);
+    if (color) setSelectedColor(color);
   };
   const closeUpInAnotherColor =
     selectedImage?.color && selectedImage.color !== selectedColor && isPrintCloseUp(selectedImage);
@@ -659,6 +664,8 @@ export function ProductPageContent({
                   key={index}
                   aria-label={`Show ${image.alt || `photo ${index + 1} of ${images.length}`}`}
                   aria-pressed={selectedImageIndex === index}
+                  data-early-tap={colorChosenBy(image) ? 'color' : undefined}
+                  value={colorChosenBy(image) ?? undefined}
                   // The chosen photo's offset takes its shirt color; photos without one stay red.
                   style={
                     selectedImageIndex === index && image.color && product.swatches?.[image.color]

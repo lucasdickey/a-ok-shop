@@ -240,15 +240,12 @@ test("the server answers with picks alone, never cached, after the shape check a
 });
 
 test("the thank-you pages still send only the site's address as a referrer", async () => {
-  // Reads the header rules themselves, so other pages added to the same rule don't break it.
   const config = createRequire(import.meta.url)(path.join(root, "next.config.js")) as {
     headers: () => Promise<{ source: string; headers: { key: string; value: string }[] }[]>;
   };
   const rules = await config.headers();
-  for (const source of ["/checkout/success", "/monthly-deals/success"]) {
-    const policies = rules
-      .filter((rule) => rule.source === source)
-      .flatMap((rule) => rule.headers.filter((header) => header.key === "Referrer-Policy"));
-    assert.deepEqual(policies, [{ key: "Referrer-Policy", value: "strict-origin" }], `referrer rule for ${source}`);
-  }
+  const policies = rules.flatMap((rule) =>
+    rule.headers.filter((header) => header.key === "Referrer-Policy").map((header) => [rule.source, header.value])
+  );
+  assert.deepEqual(policies, [["/:path*", "strict-origin"]], "the referrer rule covers every page");
 });
