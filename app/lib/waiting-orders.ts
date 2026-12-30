@@ -563,11 +563,11 @@ function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerE
     return {
       title: `${order.express ? "EXPRESS. " : ""}Paid ${dayWords(entry.paidDay)}${buyer ? ` by ${buyer}` : ""}`,
       items: itemLines(order),
-      warning: sizeLine(entry),
+      // Both come before the last day, so that it isn't followed first.
+      warnings: [paymentLine(entry), sizeLine(entry)].filter((line) => line !== null),
       due: dueLine(entry),
       status: [
         sizeLine(entry) === null && mayBeToDo(entry) ? embroideryLine(order, false) : null,
-        paymentLine(entry),
         statusLine(entry),
       ]
         .filter(Boolean)
@@ -588,7 +588,7 @@ function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerE
       [
         block.title,
         ...block.items.map((item) => `- ${item}`),
-        ...(block.warning ? [block.warning] : []),
+        ...block.warnings,
         block.due,
         block.status,
         ...block.links.map(({ label, url }) => `${label}: ${url}`),
@@ -610,7 +610,7 @@ function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerE
       ${blocks
         .map(
           (block) => `<h2 style="font-size: 16px; margin-top: 24px;">${escapeHtml(block.title)}</h2>
-      <ul>${block.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>${block.warning ? `\n      <p><strong>${escapeHtml(block.warning)}</strong></p>` : ""}
+      <ul>${block.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>${block.warnings.map((line) => `\n      <p><strong>${escapeHtml(line)}</strong></p>`).join("")}
       <p><strong>${escapeHtml(block.due)}</strong></p>
       <p>${escapeHtml(block.status)}</p>
       <p>${block.links.map(({ label, url }) => `<a href="${escapeHtml(url)}">${escapeHtml(label)}</a>`).join(" · ")}</p>
