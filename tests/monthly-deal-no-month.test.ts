@@ -30,8 +30,8 @@ test("the checks catch the wording that went stale", () => {
   assert.match("Save $25.00 (33% off) - October 2025 Only", MONTH_AND_YEAR);
   assert.match("Sept. 2026", MONTH_AND_YEAR);
   assert.match("December only", MONTH_ONLY);
-  assert.doesNotMatch("THE DEAL: Save $25.00 (33% off)", MONTH_AND_YEAR);
-  assert.doesNotMatch("THE DEAL: Save $25.00 (33% off)", MONTH_ONLY);
+  assert.doesNotMatch("THE DEAL: $50.00 in any size", MONTH_AND_YEAR);
+  assert.doesNotMatch("THE DEAL: $50.00 in any size", MONTH_ONLY);
 });
 
 test("the monthly deal page names no month", () => {
@@ -55,7 +55,7 @@ const MONTHLY_PROMISE = /\b(?:every|each)\s+month\b|\bmonthly\s+(?:release|drop|
 test("the checks catch the promise that went stale", () => {
   assert.match("Exclusive limited-time offers. New design every month.", MONTHLY_PROMISE);
   assert.match("Limited monthly release", MONTHLY_PROMISE);
-  assert.doesNotMatch("One hoodie. Marked down. Same ape.", MONTHLY_PROMISE);
+  assert.doesNotMatch("One hoodie. One price. Same ape.", MONTHLY_PROMISE);
 });
 
 test("the deal page and the deal's own words promise no monthly schedule", () => {
@@ -75,7 +75,7 @@ test("the checks catch a deal called monthly", () => {
   for (const said of ["THIS MONTH&apos;S DEAL:", "MONTHLY DEALS", "Shop More Monthly Deals", "Monthly deal: Day 2 Monkey Hoodie · A-OK", "Deal of the Month"]) {
     assert.match(said, CALLED_MONTHLY);
   }
-  for (const fine of ["THE HOODIE DEAL", "THE DEAL: Save $25.00 (33% off)", '<Link href="/monthly-deals">', "export default function MonthlyDealsPage() {"]) {
+  for (const fine of ["THE HOODIE DEAL", "THE DEAL: $50.00 in any size", '<Link href="/monthly-deals">', "export default function MonthlyDealsPage() {"]) {
     assert.doesNotMatch(fine, CALLED_MONTHLY);
   }
 });
@@ -93,4 +93,21 @@ test("the deal photo shows no test label", () => {
   const page = read("app/monthly-deals/page.tsx");
   assert.doesNotMatch(page, />\s*Image\s*\{/, "the page shows an \"Image <n>\" label");
   assert.doesNotMatch(page, /Debug info/i, "the page keeps a debug overlay");
+});
+
+/* The deal has one price, and the page shows it plainly: no older price beside it, and no words about a saving. */
+const PRICE_COMPARISON = /line-through|<(?:s|del|strike)\b|\bsav(?:e|ings?)\b|\bmark(?:ed)?[ -]?downs?\b|\bon sale\b|\boriginal(?:ly|Price)\b|\bwas \$|%\s*off|\breduced\b/i;
+
+test("the checks catch a price comparison", () => {
+  for (const said of ["Save $25.00 (33% off)", "One hoodie. Marked down.", '<span className="line-through">', "MONTHLY_DEAL.originalPrice", "Was $75"]) {
+    assert.match(said, PRICE_COMPARISON);
+  }
+});
+
+test("the deal page shows its price with no older one beside it", () => {
+  const page = read("app/monthly-deals/page.tsx");
+  assert.doesNotMatch(page, PRICE_COMPARISON);
+  assert.match(page, /\$\{MONTHLY_DEAL\.price\.toFixed\(2\)\} in any size/);
+  const shown = [MONTHLY_DEAL_TITLE, MONTHLY_DEAL_DESCRIPTION, MONTHLY_DEAL.title, MONTHLY_DEAL.description, ...MONTHLY_DEAL.features];
+  for (const text of shown) assert.doesNotMatch(text, PRICE_COMPARISON, `"${text}" compares prices`);
 });
