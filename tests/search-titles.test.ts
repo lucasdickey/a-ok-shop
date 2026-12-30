@@ -125,7 +125,6 @@ test("the monthly deal's page has its own title and address, built from the deal
   assert.ok(MONTHLY_DEAL_DESCRIPTION.includes(monthlyDealName(MONTHLY_DEAL.title)));
   // No price comparison in search: no dollar figure, no "down from", "was", "off" or "save".
   assert.doesNotMatch(MONTHLY_DEAL_DESCRIPTION, /\$/);
-  assert.ok(!MONTHLY_DEAL_DESCRIPTION.includes(String(MONTHLY_DEAL.originalPrice)));
   assert.doesNotMatch(MONTHLY_DEAL_DESCRIPTION, /down from|\bwas\b|\boff\b|\bsave/i);
   for (const color of MONTHLY_DEAL.colors) assert.ok(MONTHLY_DEAL_DESCRIPTION.includes(color), color);
   assert.ok(MONTHLY_DEAL_TITLE.length <= 60);

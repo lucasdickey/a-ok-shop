@@ -491,7 +491,7 @@ export default function RunHumanRun() {
             </h2>
             {/* The prize is named here because the Prize line below is out of sight on short phones. */}
             <p className="text-sm">
-              The apes are on the keys. Grab {target} credits, get <b>25% off</b>.
+              The apes are on the keys. Grab {target} credits, get <b>25% off one order</b>.
             </p>
           </div>
         </div>
@@ -517,6 +517,10 @@ export default function RunHumanRun() {
           <p className="mt-4 flex justify-between border-t-2 border-dashed border-dark pt-3 font-bold">
             <span>Prize</span>
             <span>25% off</span>
+          </p>
+          {/* The code's limits, as app/api/discount/route.ts sets them (tests/game-short-phones.test.ts compares). */}
+          <p className="mt-2 text-xs" data-testid="code-limits">
+            One code per win. It works once, on one order, within 30 days. Up to 3 a day per connection, 200 a day in all.
           </p>
         </div>
 
@@ -639,17 +643,20 @@ export default function RunHumanRun() {
               {/* The prize, its code and Copy code come first, so a short phone shows them without a scroll. */}
               {hud.phase === "won" ? (
                 <>
-                  <p className="mt-4 flex items-baseline justify-between border-t-2 sideways:mt-2 border-dashed border-dark pt-3 font-bold">
+                  <p className="mt-4 flex items-baseline justify-between border-t-2 sideways:mt-2 border-dashed border-dark pt-3 font-bold sideways:pt-2">
                     <span>Prize</span>
                     <span className="display-heading text-3xl text-primary">25% off</span>
                   </p>
                   {reward.status === "ready" && (
-                    <div className="mb-3 mt-2">
+                    <div className="mb-3 mt-2 sideways:mt-0">
                       {/* ph-no-capture keeps the code out of PostHog's automatic click capture. */}
                       <code className="ph-no-capture block break-all text-center font-mono text-lg tracking-widest">
                         {reward.code}
                       </code>
-                      <button type="button" onClick={copyCode} className="btn btn-primary mt-3 w-full justify-between">
+                      <p className="mt-1 text-center text-xs sideways:mt-0" data-testid="code-limits">
+                        Works once, on one order, within 30 days.
+                      </p>
+                      <button type="button" onClick={copyCode} className="btn btn-primary mt-3 w-full sideways:mt-1 justify-between">
                         {copied ? "Copied" : "Copy code"} <span aria-hidden="true">⧉</span>
                       </button>
                     </div>

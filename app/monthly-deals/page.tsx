@@ -96,9 +96,6 @@ export default function MonthlyDealsPage() {
     }
   };
 
-  const savings = MONTHLY_DEAL.originalPrice - MONTHLY_DEAL.price;
-  const savingsPercent = Math.round((savings / MONTHLY_DEAL.originalPrice) * 100);
-
   // The deal is a US-only offer (app/lib/us-only.ts): the page says where it ships and gives no reason,
   // as it isn't slow to Canada. Checkout enforces it.
   const countries = isUsOnly(MONTHLY_DEAL_HANDLE, selectedColor) ? ["US"] : undefined;
@@ -112,7 +109,7 @@ export default function MonthlyDealsPage() {
           THE HOODIE DEAL
         </h1>
         <p className="text-lg text-gray-600 max-w-xl mx-auto mb-4">
-          One hoodie. Marked down. Same ape.
+          One hoodie. One price. Same ape.
         </p>
         {/* Inline Deal Banner. It names no month: this page is built ahead of time, so a typed or
             computed month goes stale, as a typed one did for over a year. Nor does the page call
@@ -120,7 +117,7 @@ export default function MonthlyDealsPage() {
             tests/monthly-deal-no-month.test.ts keeps it that way. */}
         <div className="bg-gradient-to-r from-red-600 to-red-700 text-white rounded-lg py-3 px-6 inline-block">
           <span className="font-bebas-neue text-lg mr-2">THE DEAL:</span>
-          <span className="text-base">Save ${savings.toFixed(2)} ({savingsPercent}% off)</span>
+          <span className="text-base">${MONTHLY_DEAL.price.toFixed(2)} in any size</span>
         </div>
       </div>
 
@@ -185,17 +182,7 @@ export default function MonthlyDealsPage() {
           </div>
 
           {/* Pricing */}
-          <div className="flex items-center gap-4">
-            <span className="text-3xl font-bebas-neue text-[#8B1E24]">
-              ${MONTHLY_DEAL.price.toFixed(2)}
-            </span>
-            <span className="text-xl text-gray-400 line-through">
-              ${MONTHLY_DEAL.originalPrice.toFixed(2)}
-            </span>
-            <span className="bg-red-100 text-red-800 px-3 py-1 rounded-full text-sm font-medium">
-              Save {savingsPercent}%
-            </span>
-          </div>
+          <p className="text-3xl font-bebas-neue text-[#8B1E24]">${MONTHLY_DEAL.price.toFixed(2)}</p>
           {/* Where it ships, what that costs, how long it takes and the Christmas line: each from the code a
               catalog product page reads (app/products/[handle]/ProductPageClient.tsx), so they change together. */}
           <div>

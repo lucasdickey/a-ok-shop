@@ -27,12 +27,12 @@ const FILES = {
   "./engine": "app/modules/game/engine.ts",
 };
 
-type Shown = { startShown: boolean; prize: string; prizeShown: boolean; cardTop: number; scroll: number };
+type Shown = { startShown: boolean; prize: string; prizeShown: boolean; limits: string; cardTop: number; scroll: number };
 type Popup = { opened: Shown; quit: Shown; focus: string; closed: boolean; focusAfter: string };
 type Page = { before: Shown; playing: boolean; quit: Shown };
 
 type Play = { board: number[]; boardShown: boolean; arrows: Record<string, { size: number; shown: boolean }> };
-type Won = { padBefore: boolean; padAfter: boolean; top: number; code: string; codeShown: boolean; copyShown: boolean };
+type Won = { padBefore: boolean; padAfter: boolean; top: number; code: string; codeShown: boolean; copyShown: boolean; limits: string; limitsShown: boolean };
 type Win = { play: Play; won: Won };
 type Late = { lostAfter: number; again: boolean };
 type Walk = "popup" | "page" | "win" | "late";
@@ -70,6 +70,7 @@ async function walk(name: Walk) {
       startShown: start.top >= area().top && start.bottom <= area().bottom,
       prize: prize.textContent!,
       prizeShown: top >= area().top && bottom <= start.top,
+      limits: document.querySelector("[data-testid=code-limits]")!.textContent!,
       // The picture is the first thing on the card; below 0, some of it is cut off.
       cardTop: Math.round(document.querySelector("img")!.getBoundingClientRect().top - area().top),
       scroll: Math.round(scrollY),
@@ -155,6 +156,8 @@ async function walk(name: Walk) {
       code: code.textContent!,
       codeShown: shown(code),
       copyShown: shown(button("Copy code")),
+      limits: document.querySelector("[data-testid=code-limits]")!.textContent!,
+      limitsShown: shown(document.querySelector("[data-testid=code-limits]")!),
     };
     return { play, won };
   }
@@ -318,7 +321,7 @@ test("the sentence under the heading names the prize, truthfully, and shows abov
   const seen = await walkAt<Popup>("popup", ["320x568", "375x548", "375x667", "390x664", "568x320", "667x375", "740x280", "844x390"]);
   for (const [size, { opened }] of Object.entries(seen)) {
     // 10 credits win everywhere but on a local dev server (creditsToWin).
-    assert.match(opened.prize, new RegExp(`\\b10 credits, get ${percent}% off\\.`), size);
+    assert.match(opened.prize, new RegExp(`\\b10 credits, get ${percent}% off one order\\.`), size);
     assert.ok(opened.prizeShown, `${size}: the prize is out of sight`);
   }
 });
@@ -335,8 +338,29 @@ test("the win receipt shows its top, the code and Copy code at once on a phone",
     assert.equal(won.code, "AOK0123456789AB", size);
     assert.ok(won.codeShown, `${size}: the code is out of sight`);
     assert.ok(won.copyShown, `${size}: Copy code is out of sight`);
+    assert.ok(won.limitsShown, `${size}: the code's limits are out of sight`);
     assert.ok(!won.padAfter, `${size}: the direction pad takes the receipt's room`);
   }
+});
+
+test("the start card and the win receipt say the code's limits, as the code route sets them", { skip }, async () => {
+  const route = readFileSync("app/api/discount/route.ts", "utf8");
+  const limit = (pattern: RegExp) => {
+    const found = pattern.exec(route)?.[1];
+    assert.ok(found, `the code route no longer has ${pattern}: update this test`);
+    return found;
+  };
+  assert.equal(limit(/max_redemptions: (\d+)/), "1", "a code works once");
+  const days = limit(/Date\.now\(\) \+ (\d+) \* DAY_SECONDS/);
+  const each = limit(/CODES_PER_IP_PER_DAY = (\d+)/);
+  const all = limit(/CODES_PER_DAY = (\d+)/);
+  const { opened } = (await walkAt<Popup>("popup", ["390x844"]))["390x844"];
+  assert.equal(
+    opened.limits,
+    `One code per win. It works once, on one order, within ${days} days. Up to ${each} a day per connection, ${all} a day in all.`
+  );
+  const { won } = (await walkAt<Win>("win", ["390x844"]))["390x844"];
+  assert.equal(won.limits, `Works once, on one order, within ${days} days.`);
 });
 
 test("tapping on after a win doesn't lose the code, and after a pause one press plays again", { skip }, async () => {

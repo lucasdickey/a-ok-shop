@@ -39,7 +39,6 @@ export const MONTHLY_DEAL = {
   title: "A-OK Day 2 Monkey Hoodie",
   description: "The A-OK ape redrawn as a simple round badge: cap, headphones, wide eyes and open mouth in red, black and cream. A new interface on the same weights, and he looks slightly shocked to be self-aware.",
   price: 50.0,
-  originalPrice: 75.0,
   // Only photos of a colour the deal sells, all in photoColor. The catalog's Day 2 Monkey hoodie (same art and blank)
   // has one: Black, front. Its other photos, and the deal's own older ones, show Beige (Sand), which the deal doesn't
   // sell. No photo of Navy or Heather Grey exists yet; the page says "Shown in Black" when one of those is picked.

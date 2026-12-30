@@ -99,7 +99,6 @@ const MONTHLY_DEAL = {
   title: "February 2025 - New Product",
   description: "...",
   price: 65.00,
-  originalPrice: 85.00,
   image: "/images/new-product.jpg",  // Add image to public/images/
   sizes: ["S", "M", "L", "XL", "2XL"],
   colors: ["Black", "Navy", "Charcoal"],
