@@ -140,9 +140,9 @@ describe("the first email names the last day", () => {
     }
   });
 
-  it("an express order's stays in the box above everything else, and isn't said twice", () => {
+  it("an express order's is in the box above everything else, and isn't said twice", () => {
     const email = firstEmail(sent(), order({ express: true, customerPhone: "5035550123" }));
-    assert.match(email.text, /^ARRIVE BY Friday, January 15: .* Place it with Printful by Tuesday, January 5,/m);
+    assert.match(email.text, /^ARRIVE BY Friday, January 15: .* Confirm it by Tuesday, January 5,/m);
     assert.deepEqual(lastDays(email), []);
   });
 
@@ -193,12 +193,16 @@ describe("the box that heads an express order's email", () => {
   const PAID_FOR = "EXPRESS SHIPPING: the buyer paid $9.99 for Express.";
   const TOLD = "ARRIVE BY Friday, January 15: checkout told the buyer to allow up to 10 business days.";
   const FACTS = [PAID_FOR, TOLD];
-  /** The whole box where the order is to go ahead, by what there is to do. */
-  const goAhead = (toDo = "Place it with Printful") => [
-    `${PAID_FOR} Ship it with Printful's Express method, not standard.`,
+  /** The whole box where the order is to go ahead. */
+  const goAhead = (toDo: string, ship: string, before: string) => [
+    `${PAID_FOR} ${ship} with Printful's Express method, not standard.`,
     `${TOLD} ${toDo} by Tuesday, January 5, as Printful's Express takes up to 8 business days from then.`,
-    "IF PRINTFUL OFFERS NO EXPRESS for this order, standard takes up to 10 business days and would arrive after Friday, January 15. Pick Printful's fastest rate that still arrives by then. If none does, the buyer paid for a time Printful can't meet: decide what to tell them before placing it.",
+    `IF PRINTFUL OFFERS NO EXPRESS for this order, standard takes up to 10 business days and would arrive after Friday, January 15. Pick Printful's fastest rate that still arrives by then. If none does, the buyer paid for a time Printful can't meet: decide what to tell them ${before}.`,
   ];
+  /** Where Printful doesn't have it, and where it does. */
+  const toPlace = (toDo = "Place it with Printful") => goAhead(toDo, "Ship it", "before placing it");
+  const atPrintful = (toDo: string) => goAhead(toDo, "See that it ships", "before confirming it");
+  const LOOK_FIRST = "Search Printful for reference pi_last_day first. If it isn't there, and you haven't placed it by hand already, place it with Printful";
   const express = (more: Partial<Order> = {}) => order({ express: true, customerPhone: "5035550123", ...more });
   const retryUntil = new Date("2027-01-01T02:00:00Z");
   const gaveUp = (result: FulfilmentResult, about = express()) => printfulGaveUpEmail(about, result, retryUntil, works, daysOf(about, "2026-12-31"));
@@ -212,28 +216,53 @@ describe("the box that heads an express order's email", () => {
     return above;
   }
 
-  it("says to place it, word for word as before, where the order is to go ahead", () => {
-    for (const result of [sent(), sent({ printfulStatus: "failed" }), sent({ check: { kind: "owner", reasons: [] } }), off, byHand, failed(false)]) {
+  it("says to place it, word for word as before, where Printful surely doesn't have it", () => {
+    for (const result of [off, byHand]) {
       const email = firstEmail(result, express());
-      assert.deepEqual(box(email), goAhead(), JSON.stringify(result));
+      assert.deepEqual(box(email), toPlace(), JSON.stringify(result));
       assert.match(email.subject, /^EXPRESS: /);
     }
-    // Confirmed, but Printful can't fetch its files: the email asks to confirm it again.
-    assert.deepEqual(box(firstEmail(sent({ printfulStatus: "pending" }), express(), refused)), goAhead());
-    assert.deepEqual(box(printfulRecoveredEmail(express(), sent(), retryUntil, works)), goAhead());
-    // The shop has stopped trying.
-    for (const result of [failed(true), off, byHand, { status: "nothing-to-ship" } as FulfilmentResult]) assert.deepEqual(box(gaveUp(result)), goAhead(), JSON.stringify(result));
+  });
+
+  it("never says to place one that Printful has: it says what the email asks for there", () => {
+    for (const [result, act, key] of [
+      [sent(), "Confirm it", works],
+      [sent(), "Confirm it", refused], // its print files are to be added first
+      [sent({ check: { kind: "owner", reasons: [] } }), "Confirm it", works],
+      [sent({ printfulStatus: "pending" }), "Confirm it", refused], // confirmed, but Printful can't fetch its files
+      [sent({ printfulStatus: "failed" }), "Fix it", works],
+      [sent({ printfulStatus: "onhold" }), "Sort it out", works],
+      [sent({ check: { kind: "owner", reasons: ["the address differs from the buyer's (street)"] } }), "Settle what's below and confirm it", works],
+      [sent({ paymentUnread: true }), "Settle what's below and confirm it", works],
+      [held(partRefunded, there("draft")), "Settle what's below and confirm it", works],
+    ] as const) {
+      assert.deepEqual(box(firstEmail(result, express(), key)), atPrintful(act), JSON.stringify(result));
+      const later = result.status === "sent" ? printfulRecoveredEmail(express(), result, retryUntil, key) : gaveUp(result);
+      assert.deepEqual(box(later), atPrintful(act), JSON.stringify(result));
+    }
+  });
+
+  it("says to look in Printful first where the shop can't tell whether it is there", () => {
+    const again: FulfilmentResult = { status: "by-hand", reasons: ["an earlier attempt stopped"], externalId: "pi_last_day" };
+    for (const result of [failed(false), again]) assert.deepEqual(box(firstEmail(result, express())), toPlace(LOOK_FIRST), JSON.stringify(result));
+    // The shop has stopped trying: each of its attempts may have got through.
+    for (const result of [failed(true), off, byHand, again, { status: "nothing-to-ship" } as FulfilmentResult]) {
+      assert.deepEqual(box(gaveUp(result)), toPlace(LOOK_FIRST), JSON.stringify(result));
+    }
+    for (const result of [failed(false, PAYMENT_UNREAD_REASON), held(partRefunded, "unknown")]) {
+      assert.deepEqual(box(firstEmail(result, express())), toPlace(LOOK_FIRST.replace("Search", "Settle what's below and search")), JSON.stringify(result));
+    }
   });
 
   it("puts what is to be settled before the day", () => {
-    for (const [result, act] of [
-      [sent({ check: { kind: "owner", reasons: ["the address differs from the buyer's (street)"] } }), "confirm it"],
-      [sent({ paymentUnread: true }), "confirm it"],
-      [held(partRefunded, there("draft")), "confirm it"],
-      [held(partRefunded, "none"), "place it"],
-      [failed(false, PAYMENT_UNREAD_REASON), "place it"],
-    ] as const) {
-      assert.deepEqual(box(firstEmail(result, express())), goAhead(`Settle what's below and ${act}`), JSON.stringify(result));
+    const unread = `${PAYMENT_UNREAD_REASON}. Check the payment in Stripe before you place it`;
+    for (const result of [
+      held(partRefunded, "none"),
+      { status: "by-hand", reasons: ["no Printful product on record", unread] },
+      { status: "off", reason: `PRINTFUL_API_TOKEN isn't set. ${unread}` },
+    ] as FulfilmentResult[]) {
+      assert.deepEqual(box(firstEmail(result, express())), toPlace("Settle what's below and place it"), JSON.stringify(result));
+      assert.deepEqual(lastDays(firstEmail(result)), [DAY.replace("confirm it", "settle what's below and place it")]);
     }
   });
 
