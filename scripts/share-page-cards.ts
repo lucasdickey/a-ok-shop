@@ -121,7 +121,7 @@ export const PAGE_CARDS: readonly PageCard[] = [
     name: "AI agent shirts",
     line: "For people who build agents.",
     slipTop: ["Printed to order", "a-ok.ai/ai-agent-shirts"],
-    slipBottom: "Each joke explained",
+    slipBottom: "Tees and hoodies",
     big: "A–OK",
     photo: "/images/products/a-ok-escape-key-hoodie-black-alone.webp",
     fit: "cover",

@@ -54,6 +54,7 @@ export const MONTHLY_DEAL = {
     "Simplified A-OK mascot on front",
     "Classic hoodie fit",
     "Printed for your order on a Gildan 18500 hoodie",
+    "Imported.",
   ],
 };
 
