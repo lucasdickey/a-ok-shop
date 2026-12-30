@@ -856,7 +856,7 @@
           "publishedAt": "2025-04-19T23:52:35Z",
           "seo": {
             "title": "A-OK Hallucinated Keystrokes Tee | Typewriter AI Satire",
-            "description": "A vintage typewriter prints A-OK over and over, every copy confident and slightly wrong. Monochrome AI-satire tee in Black, Beige or Brown."
+            "description": "A vintage typewriter gets A-OK right once, then fills the page with confident near misses. Monochrome AI-satire tee in Black, Beige or Brown."
           },
           "stripeProductId": "prod_TPh68gR6Xj33XS",
           "swatches": {
@@ -4754,7 +4754,7 @@
           "publishedAt": "2025-05-15T17:27:03Z",
           "seo": {
             "title": "A-OK Mixture of Apes Tee | Mixture of Experts Satire",
-            "description": "A lineup of A-OK apes, one per expert: logical, policy-aligned, mid-hallucination, next-token, oddly thrilled. Tee in Yellow, Gray, Red or Green."
+            "description": "Seven A-OK apes as the experts in a model: logical, policy-aligned, mid-hallucination, thrilled, or never routed to. Tee in Yellow, Gray, Red or Green."
           },
           "stripeProductId": "prod_TPh6J2wOzgyHXV",
           "swatches": {
@@ -5906,8 +5906,8 @@
           "id": "gid://a-ok/Product/8931317999999",
           "handle": "a-ok-machine-payable-sticker",
           "title": "A-OK Machine-Payable Sticker",
-          "description": "A fifty-cent digital sticker that exists so machines can buy something. It is the cheapest thing in the shop on purpose: fifty cents is the smallest card payment Stripe takes, so a real Machine Payments Protocol settlement costs next to nothing, so the 402 handshake can be demonstrated end to end against live rails without spending real money on merchandise. Delivered as a download — nothing is printed, packed, or shipped.",
-          "descriptionHtml": "<p>A fifty-cent digital sticker that exists so machines can buy something.</p>\n<p>It is the cheapest thing in the shop on purpose: fifty cents is the smallest card payment Stripe takes, so a real Machine Payments Protocol settlement costs next to nothing, so the 402 handshake can be demonstrated end to end against live rails without spending real money on merchandise.</p>\n<p>Delivered as a download — nothing is printed, packed, or shipped.</p>",
+          "description": "A fifty-cent digital sticker that exists so machines can buy something. It is the cheapest thing in the shop on purpose: fifty cents is the smallest card payment Stripe takes, so a real Machine Payments Protocol payment, 402 handshake included, can be tested from end to end for next to nothing. Delivered as a download — nothing is printed, packed, or shipped.",
+          "descriptionHtml": "<p>A fifty-cent digital sticker that exists so machines can buy something.</p>\n<p>It is the cheapest thing in the shop on purpose: fifty cents is the smallest card payment Stripe takes, so a real Machine Payments Protocol payment, 402 handshake included, can be tested from end to end for next to nothing.</p>\n<p>Delivered as a download — nothing is printed, packed, or shipped.</p>",
           "productType": "Stickers",
           "vendor": "My Store",
           "tags": [
