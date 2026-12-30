@@ -24,7 +24,8 @@ import { CATEGORY_FILTERS, categorySearchPage } from "@/app/products/categories"
 export const TOPIC_PAGES_REWORDED = "2026-12-12";
 
 /**
- * The day every product page's search data last changed: on 27 December 2026 the sizes that ship to the US
+ * The day every product page's search data last changed: on 30 December 2026 each garment's description
+ * came to say where it is made. On 27 December the sizes that ship to the US
  * only (XS in most colours) stopped naming Canada. On 16 December each page with Google feed
  * items began listing them as its colour and size variants, with the feed's ids and links. On 14 December
  * the offers' shipping options took their current form (#288, #298) and each product kept one plain
@@ -36,7 +37,7 @@ export const TOPIC_PAGES_REWORDED = "2026-12-12";
  * change to the product pages' search data (buildProductJsonLd in app/lib/agent-docs.ts) goes live,
  * and only then: a fixed day, never the build time, as for TOPIC_PAGES_REWORDED above.
  */
-export const PRODUCT_SEARCH_DATA_CHANGED = "2026-12-27";
+export const PRODUCT_SEARCH_DATA_CHANGED = "2026-12-30";
 
 /**
  * A product page's date: the day its own catalog record last changed (productChangedDay, stored in
