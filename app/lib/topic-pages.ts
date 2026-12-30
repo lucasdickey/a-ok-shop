@@ -185,7 +185,7 @@ export const AI_RESEARCHER_SHIRTS: TopicPage = {
         },
         {
           handle: "mixture-of-apes-finetuned-personalities-tee",
-          joke: "A mixture of experts splits a model into specialists and sends each input to a few of them. Here the experts are apes, each tuned to a different personality.",
+          joke: "A mixture-of-experts model keeps several experts in some of its layers, and a router sends each token to a few of them. Here the experts are seven apes, and one never gets routed to.",
         },
         {
           handle: "a-ok-long-context-tee",
