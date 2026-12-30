@@ -82,7 +82,7 @@ export const LIST_CHANGED: Readonly<Record<string, { day: string; fingerprint: s
   "/gifts-for-data-scientists": { day: "2026-12-29", fingerprint: "00b152f6122d" },
   "/machine-learning-shirts": { day: "2026-12-29", fingerprint: "5846687d3d01" },
   // The Black Box tee took the All Angles tee's place in "Looking inside".
-  "/ai-researcher-shirts": { day: "2026-12-29", fingerprint: "2433cb460b5d" },
+  "/ai-researcher-shirts": { day: "2026-12-30", fingerprint: "25dcac7c6353" },
   // The Off By One tee took the Pinned tee's place in "Keeping it running", and "Where the code runs"
   // was put in a new order.
   "/software-engineer-shirts": { day: "2026-12-23", fingerprint: "538664b91436" },

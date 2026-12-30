@@ -37,7 +37,7 @@ export const MONTHLY_DEAL = {
   id: "monthly-deal-2025-01",
   month: "2025-01",
   title: "A-OK Day 2 Monkey Hoodie",
-  description: "Simplified. Streamlined. Still A Little Scary. A hoodie designed to reflect the clean, evolving interfaces of modern LLMs with a focus on comfort and style. New look. Same depth. Fully backward compatible.",
+  description: "The A-OK ape redrawn as a simple round badge: cap, headphones, wide eyes and open mouth in red, black and cream. A new interface on the same weights, and he looks slightly shocked to be self-aware.",
   price: 50.0,
   originalPrice: 75.0,
   // Only photos of a colour the deal sells, all in photoColor. The catalog's Day 2 Monkey hoodie (same art and blank)
@@ -53,7 +53,7 @@ export const MONTHLY_DEAL = {
     "Cozy fleece interior",
     "Simplified A-OK mascot on front",
     "Classic hoodie fit",
-    "Designed for prompt engineers & digital therapists",
+    "Printed for your order on a Gildan 18500 hoodie",
   ],
 };
 
