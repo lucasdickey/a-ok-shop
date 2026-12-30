@@ -19,7 +19,7 @@ import {
   type OwnerEmail,
 } from "@/app/lib/paid-orders";
 import { draftCheck, type DraftCheck } from "@/app/lib/draft-check";
-import { passedPromise } from "@/app/lib/waiting-orders";
+import { daysOf, passedPromise } from "@/app/lib/waiting-orders";
 import { maskPrintfulSecrets, printfulHandOffKey, printfulLockKey, printfulSettings, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
 import { errorForLog, orderTextForLog } from "@/app/lib/log-safe";
 import { describeErrorForLog, normalizeEmail, STRIPE_CONSENT_TEXT, STRIPE_CONSENT_VERSION } from "@/app/lib/newsletter";
@@ -28,6 +28,7 @@ import type { MPPItem } from "@/app/types/mpp";
 import { agentItemsFromMetadata } from "@/app/lib/mpp-items-metadata";
 import { giftCardEmailLine, paymentProblem } from "@/app/lib/gift-card";
 import { isGiftCardSession, issueGiftCode, recheckGiftCodeOfPayment } from "@/app/lib/gift-code";
+import { shopToday } from "@/app/lib/christmas-delivery";
 import { orderEmailDeliveryLine } from "@/app/lib/delivery-time";
 import { orderPlacingDays } from "@/app/lib/placing-days";
 import { PLACING_BUSINESS_DAYS } from "@/app/lib/placing";
@@ -275,6 +276,7 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
   // One clock reading for the rest of the run, so what the email says and what the run does agree.
   const now = new Date();
   const retrying = result.status === "failed" && result.retry && now < retryUntil;
+  const days = daysOf(order, shopToday(now));
 
   // Remember, before the email that says so, that the owner may be told "retrying", so a later
   // run sends the outcome even if this one stops halfway.
@@ -284,7 +286,7 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
   if (tellsOwnerToPlaceByHand(result, retryUntil, now)) await recordHandOff(order);
 
   await runOnce(`order-alert:${order.sessionId}`, () =>
-    sendOwnerEmail(ownerAlertEmail(order, result, retryUntil, now, archiveKey), `order-alert-${order.sessionId}`, order, order.customerEmail)
+    sendOwnerEmail(ownerAlertEmail(order, result, retryUntil, now, archiveKey, days), `order-alert-${order.sessionId}`, order, order.customerEmail)
   );
 
   if (retrying) {
@@ -297,14 +299,14 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
   const followUp = printfulFollowUp(result, toldRetrying);
   if (followUp === "recovered") {
     await runOnce(`printful-recovered:${order.sessionId}`, () =>
-      sendOwnerEmail(printfulRecoveredEmail(order, result, retryUntil, archiveKey), `printful-recovered-${order.sessionId}`, order)
+      sendOwnerEmail(printfulRecoveredEmail(order, result, retryUntil, archiveKey, days), `printful-recovered-${order.sessionId}`, order)
     );
   }
   if (followUp === "gave-up") {
     // One Printful has stays there: a later run must find it again, should this email fail.
     if (!(result.status === "held" && typeof result.printful === "object")) await recordHandOff(order);
     await runOnce(`printful-gave-up:${order.sessionId}`, () =>
-      sendOwnerEmail(printfulGaveUpEmail(order, result, retryUntil, archiveKey), `printful-gave-up-${order.sessionId}`, order)
+      sendOwnerEmail(printfulGaveUpEmail(order, result, retryUntil, archiveKey, days), `printful-gave-up-${order.sessionId}`, order)
     );
   }
 }

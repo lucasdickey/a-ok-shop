@@ -938,6 +938,33 @@ async function deliverPayment(id: string) {
   return response.status;
 }
 
+describe("the order email and the next business day's reminder", () => {
+  const LAST_DAY = /^Last day to confirm it: (?:today, )?.*$/m;
+
+  it("name the same last day, over a holiday and a weekend too, to the US and to Canada", async () => {
+    for (const [paid, next] of [["2026-12-07T12:00:00-05:00", "2026-12-08"], ["2026-12-31T15:00:00-05:00", "2027-01-04"]]) {
+      for (const country of ["US", "CA"]) {
+        orders = [{ id: "same", paid, country }];
+        redisData.clear();
+        resendKeys.clear();
+        emails = [];
+        mock.timers.enable({ apis: ["Date"], now: new Date(paid) });
+        try {
+          assert.equal(await deliverPayment("same"), 200);
+        } finally {
+          mock.timers.reset();
+        }
+        const [first] = emails;
+        assert.match(first.subject, /^New A-OK order: Printful draft #9500 to confirm/);
+        const { email } = await runOn(next);
+        const [said, reminded] = [first, email].map(({ text }) => LAST_DAY.exec(text)?.[0].replace("today, ", ""));
+        assert.ok(said, first.text);
+        assert.equal(said, reminded, `${paid}, ${country}`);
+      }
+    }
+  });
+});
+
 describe("an order the webhook never got to, and Stripe's late delivery of its payment", () => {
   const MISSED: MadeUpOrder = { ...DRAFT, id: "missed", printful: undefined };
   const BY_HAND = /\(pi_missed\), so it is yours to place by hand/;
