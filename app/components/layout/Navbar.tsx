@@ -106,6 +106,7 @@ export default function Navbar() {
             className="min-h-[44px] whitespace-nowrap px-2 text-sm font-semibold lg:hidden"
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
+            data-early-tap="open"
             onClick={() => setMenuOpen((open) => !open)}
           >
             {menuOpen ? "Close −" : "Menu +"}

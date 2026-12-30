@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 export const metadata: Metadata = {
   title: "Thanks for your order · A-OK",
   robots: { index: false, follow: false },
+  // No referrer, as on the gift pages (app/checkout/gift-card).
+  referrer: "no-referrer",
 };
 
 export default function MonthlyDealSuccessLayout({ children }: { children: ReactNode }) {
