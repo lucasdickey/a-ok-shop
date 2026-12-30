@@ -84,10 +84,10 @@ export const LLM_SHIRTS_SHARE_IMAGE: ShareImage = {
  * the picture changes, as on the site-wide card above.
  */
 export const AGENT_SHIRTS_SHARE_IMAGE: ShareImage = {
-  url: "/images/share/agent-shirts.jpg?v=2",
+  url: "/images/share/agent-shirts.jpg?v=3",
   width: 1200,
   height: 630,
-  alt: "A-OK AI agent shirts: a black hoodie with an ape climbing out of an ESC key. Tees and hoodies about AI agents, for the people who build them, with each joke explained.",
+  alt: "A-OK AI agent shirts: a black hoodie with an ape climbing out of an ESC key. Tees and hoodies about AI agents, for the people who build them.",
 };
 
 /** The gifts for data scientists page's card (/gifts-for-data-scientists), drawn by the same script. No price on it. */
