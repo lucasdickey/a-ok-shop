@@ -1,5 +1,6 @@
 import catalogData from "../../product-catalog.json";
 import { absoluteUrl } from "./site";
+import { GARMENTS, garmentOf } from "./size-charts";
 import { isAgentOnly } from "./agent-only";
 
 // Types reflecting the static product catalog JSON bundled with the app
@@ -280,6 +281,19 @@ export function heldBackPhotos(): Array<{ handle: string; url: string }> {
     );
 }
 
+/** A product's description, ending with where its garment is made (origin in app/lib/size-charts.ts) where that is on record. */
+function describedWithOrigin(product: Product, all: readonly Product[]): Pick<SimpleProduct, "description" | "descriptionHtml"> {
+  const { description, descriptionHtml } = product;
+  const garment = garmentOf(product, all, (p) => p.printful?.placement);
+  const origin = garment && GARMENTS[garment].origin;
+  if (!origin) return { description, descriptionHtml };
+  return {
+    description: `${description.trim()} ${origin}`,
+    // The line break keeps the words apart where a feed drops the tags.
+    descriptionHtml: descriptionHtml && `${descriptionHtml}\n<p>${origin}</p>`,
+  };
+}
+
 // Every product, agent-only and archived ones included, sorted newest first.
 function loadMappedProducts(): SimpleProduct[] {
   const products = [...loadProducts()].sort(
@@ -290,8 +304,7 @@ function loadMappedProducts(): SimpleProduct[] {
     id: product.id,
     handle: product.handle,
     title: product.title,
-    description: product.description,
-    descriptionHtml: product.descriptionHtml,
+    ...describedWithOrigin(product, products),
     createdAt: product.createdAt,
     updatedAt: product.updatedAt,
     stripeProductId: product.stripeProductId,
