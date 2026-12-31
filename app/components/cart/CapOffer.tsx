@@ -33,13 +33,16 @@ function loadCapOffer(): Promise<CapOfferProduct | null> {
  * Above the cart's subtotal, for a US cart under the free-shipping mark that the cap would take
  * past it (app/lib/cap-offer.ts): one plain line offering the cap, with a colour and an Add button.
  * No timers, no pressure; nothing for Canada or for a cart that already ships free. `onState` tells the
- * cart whether it shows, so the cart shows one suggestion at a time (app/lib/cart-suggestion.ts).
+ * cart whether it could show, and `showing` is the cart's answer: one suggestion at a time, a matching tee
+ * before the cap (app/lib/cart-suggestion.ts).
  */
 export default function CapOffer({
   hidden = false,
+  showing,
   onState,
 }: {
   hidden?: boolean;
+  showing: boolean;
   onState?: (state: SuggestionState) => void;
 }) {
   const { cart, subtotal, isOpen, addToCart, setKinds } = useCart();
@@ -76,7 +79,7 @@ export default function CapOffer({
   useLayoutEffect(() => {
     onState?.(state);
   }, [state, onState]);
-  const shown = isOpen && state === 'shown';
+  const shown = showing && isOpen && state === 'shown';
 
   // One "shown" per open drawer and subtotal.
   const shownKey = useRef('');

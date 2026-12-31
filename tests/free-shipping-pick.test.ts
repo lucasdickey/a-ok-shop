@@ -4,10 +4,13 @@ import { getAllProducts, getProductByHandle, type SimpleProduct } from "@/app/li
 import { CAP_OFFER_HANDLE, showsCapOffer } from "@/app/lib/cap-offer";
 import { getCapOffer } from "@/app/lib/cap-offer-server";
 import { isFairMade } from "@/app/lib/fair-made";
-import { FREE_SHIPPING_THRESHOLD_CENTS, showsFreeShippingPick } from "@/app/lib/free-shipping";
+import { FREE_SHIPPING_THRESHOLD_CENTS, formatCents, secondTeeLine, showsFreeShippingPick } from "@/app/lib/free-shipping";
 import { pickFreeShippingAddOn, type FreeShippingPick } from "@/app/lib/free-shipping-pick";
 import { colorsOf, garmentOf, isPickable, pickGoesWithCart } from "@/app/lib/goes-with";
 import { sizesOnSale } from "@/app/lib/sizes";
+import { addingToSets } from "@/app/lib/sets";
+import { setKindOf } from "@/app/lib/sets-server";
+import { quoteStoreCheckout } from "@/app/lib/store-checkout";
 import { isUsOnly } from "@/app/lib/us-only";
 
 // The cart's free-shipping pick (app/components/cart/FreeShippingPick.tsx, chosen by app/lib/free-shipping-pick.ts):
@@ -81,15 +84,59 @@ test("a Canadian one-tee cart, $20 short, gets one tee that closes the gap and s
   assert.notEqual(pick.handle, CAP_OFFER_HANDLE);
 });
 
-test("a US one-tee cart is left to the cap's own line; nothing shows twice", () => {
+test("a US one-tee cart gets a matching tee, though the cap fits; with no tee to add it is left to the cap's own line", () => {
   const capOffer = getCapOffer();
   assert.ok(capOffer, "the cap is on sale");
   assert.ok(showsCapOffer({ country: "US", subtotalCents: 3000, lines: [{ handle: tee.handle }], capPriceCents: capOffer.priceCents }));
-  assert.equal(pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country: "US", catalog, capOffer }), null);
-  // With the cap off sale, the pick takes over.
-  const pick = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country: "US", catalog, capOffer: null });
+  const pick = pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country: "US", catalog, capOffer });
   assert.ok(pick);
   assertFits(pick, [tee], "US");
+  assert.equal(garmentOf(product(pick.handle)), "tee");
+  assert.equal(pick.closesGap, true);
+  // The cap changes nothing about which tee it is.
+  assert.equal(pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country: "US", catalog, capOffer: null })?.handle, pick.handle);
+  // No other tee on sale: a hoodie doesn't go before the cap, but shows where the cap isn't sold.
+  const noTees = [tee, ...catalog.filter((p) => garmentOf(p) !== "tee")];
+  assert.equal(pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country: "US", catalog: noTees, capOffer }), null);
+  assert.ok(pickFreeShippingAddOn({ inCart: [tee], subtotalCents: 3000, country: "US", catalog: noTees, capOffer: null }));
+});
+
+test("what a second tee adds: the difference between the two totals checkout charges, in every US one-tee cart", () => {
+  const line = (p: SimpleProduct, variantId: string) => {
+    const node = p.variants.edges.find((edge) => edge.node.id === variantId)!.node;
+    const option = (name: string) => node.selectedOptions?.find((o) => o.name.toLowerCase() === name)?.value;
+    return { variantId, quantity: 1, size: option("size") ?? sizesOnSale(p)[0], color: option("color") };
+  };
+  let said = 0;
+  for (const item of catalog.filter((p) => isPickable(p) && setKindOf(p) === "tee" && cents(p) < FREE_SHIPPING_THRESHOLD_CENTS)) {
+    const pick = pickFreeShippingAddOn({ inCart: [item], subtotalCents: cents(item), country: "US", catalog });
+    assert.ok(pick, item.handle);
+    const first = line(item, item.variants.edges.find((edge) => edge.node.availableForSale)!.node.id);
+    const alone = quoteStoreCheckout([first], { country: "US" });
+    const pair = quoteStoreCheckout([first, line(product(pick.handle), pick.variants![0].id)], { country: "US" });
+    assert.ok(!("error" in alone) && !("error" in pair), `${item.handle} + ${pick.handle}`);
+    // As the cart works it out (app/components/cart/FreeShippingPick.tsx).
+    const { savingCents, partner } = addingToSets([{ kind: "tee", unitCents: cents(item), quantity: 1 }], "tee", pick.priceCents);
+    assert.equal(partner, "tee");
+    const more = pair.subtotal_cents + pair.shipping_cents - alone.subtotal_cents - alone.shipping_cents;
+    assert.equal(
+      secondTeeLine("US", cents(item), cents(item) + pick.priceCents - savingCents),
+      `In all, ${formatCents(more)} more, before any tax.`,
+      `${item.handle} + ${pick.handle}`
+    );
+    said++;
+  }
+  // None once every tee ships free on its own; no such cart gets this pick then.
+  assert.ok(said > 20 || FREE_SHIPPING_THRESHOLD_CENTS <= 3000, `${said} carts`);
+});
+
+test("what a second tee adds is said only in the US, and only when the tee is what makes shipping free", () => {
+  const under = FREE_SHIPPING_THRESHOLD_CENTS - 2000;
+  assert.equal(secondTeeLine("US", under, under + 2400), "In all, $14.01 more, before any tax.");
+  assert.equal(secondTeeLine("CA", under, under + 2400), null);
+  assert.equal(secondTeeLine(null, under, under + 2400), null);
+  assert.equal(secondTeeLine("US", FREE_SHIPPING_THRESHOLD_CENTS, FREE_SHIPPING_THRESHOLD_CENTS + 2400), null, "ships free already");
+  assert.equal(secondTeeLine("US", under, under + 1000), null, "still pays for shipping");
 });
 
 test("a US cart holding only the cap gets a tee that closes its gap", () => {
@@ -114,11 +161,6 @@ test("every one-item cart under the mark, in the US and in Canada, gets a fittin
   for (const item of catalog.filter((p) => isPickable(p) && cents(p) < FREE_SHIPPING_THRESHOLD_CENTS)) {
     for (const country of ["US", "CA"]) {
       const pick = pickFreeShippingAddOn({ inCart: [item], subtotalCents: cents(item), country, catalog });
-      const capLine = country === "US" && item.handle !== CAP_OFFER_HANDLE;
-      if (capLine) {
-        assert.equal(pick, null, `${item.handle} in the US gets the cap's line`);
-        continue;
-      }
       assert.ok(pick, `${item.handle} in ${country} gets a pick`);
       assertFits(pick, [item], country);
       assert.equal(pick.closesGap, true, `${item.handle} in ${country}: ${pick.handle} closes the gap`);

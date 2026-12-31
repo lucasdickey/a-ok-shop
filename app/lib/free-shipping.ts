@@ -74,6 +74,20 @@ export function cartTotal(subtotalCents: number, expressCents?: number): CartTot
   return { subtotalCents: subtotal, shippingCents, totalCents: subtotal + shippingCents };
 }
 
+/**
+ * What a second tee adds to a US cart's total, for the suggestion that offers it: "In all, $14.01 more, before
+ * any tax." Worked out from the two totals checkout charges, the one now and the one with the tee in at set
+ * prices, so it holds the shipping saved. Null when the cart doesn't pay for shipping now or still would, as
+ * the sum then says nothing the price doesn't.
+ */
+export function secondTeeLine(country: string | null | undefined, subtotalCents: number, withTeeCents: number): string | null {
+  if (normaliseCountry(country) !== "US") return null;
+  const now = cartTotal(subtotalCents);
+  const after = cartTotal(withTeeCents);
+  if (now.shippingCents === 0 || after.shippingCents > 0) return null;
+  return `In all, ${formatCents(after.totalCents - now.totalCents)} more, before any tax.`;
+}
+
 /** "$20.00" */
 export function formatCents(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
