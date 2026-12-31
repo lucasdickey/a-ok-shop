@@ -2,7 +2,8 @@ import { FREE_SHIPPING_THRESHOLD_CENTS, normaliseCountry } from "@/app/lib/shipp
 
 /*
  * The cart's cap offer (app/components/cart/CapOffer.tsx): one plain line offering the A-OK cap to a
- * US cart that is under the free-shipping mark and would reach it with the cap. No timer, no
+ * US cart that is under the free-shipping mark and would reach it with the cap. A matching tee goes
+ * before it (app/lib/cart-suggestion.ts), so it shows where there is none to offer. No timer, no
  * pressure, nothing for Canada (the cap ships to the US only, app/lib/us-only.ts) or for a cart
  * that already ships free. A checkout holding a cap added from that line is tagged on its Stripe
  * record (`cart_offer: "cap"`, app/lib/checkout-labels.ts), so sales from it can be counted.
@@ -29,7 +30,7 @@ export type CapOfferProduct = {
 };
 
 /**
- * Whether the cart shows the offer: a US visitor, a cart with something in it and no cap, under the
+ * Whether the offer fits the cart: a US visitor, a cart with something in it and no cap, under the
  * free-shipping mark, and over it once the cap is added (so the line's promise holds). A visitor
  * whose country is unknown, and a line whose product isn't known yet, get no offer.
  */

@@ -127,8 +127,8 @@ export default function CartDrawer() {
   useEffect(() => {
     if (!isOpen) setRefused(null);
   }, [isOpen]);
-  // The cart shows one suggestion at a time (app/lib/cart-suggestion.ts): the cap's line or the free-shipping
-  // pick where one fits, else one "goes with" pick. Both lines report here; neither shows with a European destination.
+  // The cart shows one suggestion at a time (app/lib/cart-suggestion.ts): the free-shipping pick or the cap's
+  // line where one fits, else one "goes with" pick. Both lines report here; neither shows with a European destination.
   const [capOfferState, setCapOfferState] = useState<SuggestionState>('pending');
   const [freeShippingPickState, setFreeShippingPickState] = useState<SuggestionState>('pending');
   const suggestion = cartSuggestion({
@@ -555,13 +555,18 @@ export default function CartDrawer() {
                   </label>
                 )}
                 {/* The cap ships to the US only, and the monthly deal has its own checkout, so neither gets the offer.
-                    Express is charged on every order, so with it ticked neither line suggests anything for free shipping;
-                    the pick covers the carts under the mark that the cap's line doesn't (Canada, a cart holding the cap).
-                    The cap's line wins if both ever fit, so the cart never shows two. */}
-                {!destination && <CapOffer hidden={isMonthlyDeals || express || downloadsOnly} onState={setCapOfferState} />}
+                    Express is charged on every order, so with it ticked neither line suggests anything for free shipping.
+                    The pick goes first where both fit, so the cart never shows two. */}
+                {!destination && (
+                  <CapOffer
+                    hidden={isMonthlyDeals || express || downloadsOnly}
+                    showing={suggestion === 'cap-offer'}
+                    onState={setCapOfferState}
+                  />
+                )}
                 {!destination && (
                   <FreeShippingPick
-                    hidden={isMonthlyDeals || downloadsOnly || suggestion === 'cap-offer'}
+                    hidden={isMonthlyDeals || downloadsOnly}
                     express={express}
                     onState={setFreeShippingPickState}
                   />

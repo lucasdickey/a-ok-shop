@@ -11,8 +11,8 @@ import { sizesOnSale } from "@/app/lib/sizes";
 /*
  * The cart's free-shipping pick (app/components/cart/FreeShippingPick.tsx): one item that takes a cart under
  * the free-shipping mark past it, with a one-tap add. It shows the gap closing, at the shop's own prices: no
- * discount, nothing given away. The cap has its own line (app/lib/cap-offer.ts) for the US carts it fits, so
- * this pick is for every other cart under the mark: Canada, a cart that already holds the cap.
+ * discount, nothing given away. The cap has its own line (app/lib/cap-offer.ts), which a US cart it fits
+ * shows only when this gives no tee.
  *
  * Only an item a shopper in that country can buy today: on sale to people, fair-made (app/lib/fair-made.ts),
  * not already in the cart, in a colour that ships there (app/lib/us-only.ts), in the sizes it is on sale in
@@ -77,7 +77,8 @@ function toPick(
 
 /**
  * The one item to suggest for this cart, or null: none for an empty cart, one that already ships free, a
- * visitor outside the US and Canada or of unknown country, or a US cart the cap's own line covers.
+ * visitor outside the US and Canada or of unknown country, or a US cart with no tee to add that the cap's
+ * own line covers.
  * `inCart` is the cart's catalog products; `subtotalCents` its subtotal, as the cart's gap line reads it.
  */
 export function pickFreeShippingAddOn(input: {
@@ -94,12 +95,9 @@ export function pickFreeShippingAddOn(input: {
 
   const cap = input.capOffer === undefined ? getCapOffer() : input.capOffer;
   const handles = inCart.map((product) => product.handle);
-  if (
-    cap &&
-    showsCapOffer({ country, subtotalCents, lines: handles.map((handle) => ({ handle })), capPriceCents: cap.priceCents })
-  ) {
-    return null;
-  }
+  const capFits =
+    cap !== null &&
+    showsCapOffer({ country, subtotalCents, lines: handles.map((handle) => ({ handle })), capPriceCents: cap.priceCents });
 
   const catalog = [...(input.catalog ?? getAllProducts())];
   const gapCents = FREE_SHIPPING_THRESHOLD_CENTS - subtotalCents;
@@ -130,5 +128,9 @@ export function pickFreeShippingAddOn(input: {
       (order.get(a.pick.handle) ?? 0) - (order.get(b.pick.handle) ?? 0)
   );
 
-  return candidates[0]?.pick ?? null;
+  const best = candidates[0];
+  if (!best) return null;
+  // Where the cap would take the cart to free shipping, only a tee that does so too goes before it.
+  if (capFits && !(garmentOf(best.product) === "tee" && best.pick.closesGap)) return null;
+  return best.pick;
 }

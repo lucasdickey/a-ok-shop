@@ -18,8 +18,8 @@ import { colorsOf, garmentOf, isPickable, pickGoesWithCart, toGoesWithCard } fro
 import { pickForCountry, type GoesWithCard } from "@/app/lib/goes-with-card";
 import { isUsOnly } from "@/app/lib/us-only";
 
-// The cart shows one suggestion at a time (app/lib/cart-suggestion.ts): the cap's line or the free-shipping
-// pick where one fits, else the best "goes with" pick. Before, a Canadian one-tee cart showed three $30 tees.
+// The cart shows one suggestion at a time (app/lib/cart-suggestion.ts): the free-shipping pick or the cap's
+// line where one fits, else the best "goes with" pick. Before, a Canadian one-tee cart showed three $30 tees.
 
 const catalog = getAllProducts();
 const product = (handle: string): SimpleProduct => {
@@ -44,7 +44,12 @@ type Shown = { kind: CartSuggestion; handle: string };
  * out, the pick as /api/free-shipping-pick answers, and the "goes with" picks as /api/goes-with answers and
  * GoesWithCart narrows them for the visitor's country.
  */
-function cartView(inCart: SimpleProduct[], country: string, express = false): { suggestion: CartSuggestion | null; shown: Shown[] } {
+function cartView(
+  inCart: SimpleProduct[],
+  country: string,
+  express = false,
+  sold: SimpleProduct[] = catalog
+): { suggestion: CartSuggestion | null; shown: Shown[] } {
   const subtotalCents = inCart.reduce((sum, p) => sum + cents(p), 0);
   const lines = inCart.map((p) => ({ handle: p.handle }));
   const capState = capOfferState({
@@ -58,11 +63,10 @@ function cartView(inCart: SimpleProduct[], country: string, express = false): { 
   });
   const answer =
     inCart.length > 0 && subtotalCents < FREE_SHIPPING_THRESHOLD_CENTS
-      ? pickFreeShippingAddOn({ inCart, subtotalCents, country, catalog })
+      ? pickFreeShippingAddOn({ inCart, subtotalCents, country, catalog: sold })
       : null;
   const pickState = freeShippingPickState({
-    // The drawer hides the pick while the cap's line shows.
-    hidden: capState === "shown",
+    hidden: false,
     express,
     countryKnown: true,
     country,
@@ -74,7 +78,8 @@ function cartView(inCart: SimpleProduct[], country: string, express = false): { 
   const suggestion = cartSuggestion({ capOffer: capState, freeShippingPick: pickState });
 
   const shown: Shown[] = [];
-  if (capState === "shown") shown.push({ kind: "cap-offer", handle: CAP_OFFER_HANDLE });
+  // The drawer shows the cap's line only when it is the one suggestion; the others show by their own state.
+  if (capState === "shown" && suggestion === "cap-offer") shown.push({ kind: "cap-offer", handle: CAP_OFFER_HANDLE });
   if (pickState === "shown" && answer) shown.push({ kind: "free-shipping-pick", handle: answer.handle });
   if (suggestion === "goes-with" && inCart.length > 0) {
     const cards = pickGoesWithCart(inCart, catalog)
@@ -102,8 +107,15 @@ test("a Canadian one-tee cart shows one suggestion: a tee that reaches free ship
   assert.equal(garmentOf(product(shown[0].handle)), "tee");
 });
 
-test("a US one-tee cart shows the cap's line alone, with no tee under it", () => {
+test("a US one-tee cart shows one matching tee, and not the cap", () => {
   const { suggestion, shown } = cartView([tee], "US");
+  assert.equal(suggestion, "free-shipping-pick");
+  assert.equal(shown.length, 1);
+  assert.equal(tees(shown).length, 1);
+});
+
+test("a US one-tee cart with no other tee on sale shows the cap's line alone", () => {
+  const { suggestion, shown } = cartView([tee], "US", false, [tee, hoodie, cap]);
   assert.equal(suggestion, "cap-offer");
   assert.deepEqual(shown, [{ kind: "cap-offer", handle: CAP_OFFER_HANDLE }]);
   assert.equal(tees(shown).length, 0);
@@ -177,6 +189,8 @@ test("while a free-shipping line is loading, nothing shows, so a 'goes with' pic
   assert.equal(freeShippingPickState({ ...pickBase, countryKnown: false, country: null, answer: undefined }), "pending");
   assert.equal(cartSuggestion({ capOffer: "pending", freeShippingPick: "none" }), null);
   assert.equal(cartSuggestion({ capOffer: "none", freeShippingPick: "pending" }), null);
+  // The cap has loaded and the tee hasn't: the cap waits, so it doesn't flash up before the tee.
+  assert.equal(cartSuggestion({ capOffer: "shown", freeShippingPick: "pending" }), null);
   // A US visitor while the cap loads; a Canadian one while the pick loads.
   assert.equal(capOfferState({ ...base, countryKnown: true, country: "US" }), "pending");
   assert.equal(freeShippingPickState({ ...pickBase, countryKnown: true, country: "CA", answer: undefined }), "pending");
@@ -187,9 +201,10 @@ test("while a free-shipping line is loading, nothing shows, so a 'goes with' pic
   assert.equal(cartSuggestion({ capOffer: "none", freeShippingPick: "none" }), "goes-with");
 });
 
-test("the cap's line wins if both lines ever fit, and a pick already in the cart doesn't show", () => {
-  assert.equal(cartSuggestion({ capOffer: "shown", freeShippingPick: "shown" }), "cap-offer");
-  assert.equal(cartSuggestion({ capOffer: "shown", freeShippingPick: "pending" }), "cap-offer");
+test("the pick goes first where both lines fit, the cap's line where there is no pick, and a pick already in the cart doesn't show", () => {
+  assert.equal(cartSuggestion({ capOffer: "shown", freeShippingPick: "shown" }), "free-shipping-pick");
+  assert.equal(cartSuggestion({ capOffer: "pending", freeShippingPick: "shown" }), "free-shipping-pick");
+  assert.equal(cartSuggestion({ capOffer: "shown", freeShippingPick: "none" }), "cap-offer");
   assert.equal(cartSuggestion({ capOffer: "none", freeShippingPick: "shown" }), "free-shipping-pick");
   const state = freeShippingPickState({
     hidden: false,

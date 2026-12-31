@@ -3,12 +3,12 @@ import { FREE_SHIPPING_THRESHOLD_CENTS, showsFreeShippingPick } from "@/app/lib/
 import { normaliseCountry } from "@/app/lib/shipping";
 
 /*
- * The cart's one suggestion. The cart can suggest an item three ways: the cap's line (app/lib/cap-offer.ts)
- * for a US cart the cap takes to free shipping, the free-shipping pick (app/lib/free-shipping-pick.ts) for
- * the other carts under the mark, and "goes with your cart" (app/lib/goes-with.ts). It shows one at a
- * time, never a stack of them: a line that takes the cart to free shipping first, as it gives a reason,
- * else the best "goes with" pick. While a free-shipping line is still loading, none shows, so a "goes
- * with" pick doesn't come up and vanish again.
+ * The cart's one suggestion. The cart can suggest an item three ways: the free-shipping pick
+ * (app/lib/free-shipping-pick.ts), a matching tee for a cart under the mark; the cap's line
+ * (app/lib/cap-offer.ts), for a US cart the cap takes to free shipping when there is no such tee; and
+ * "goes with your cart" (app/lib/goes-with.ts). It shows one at a time, never a stack of them: a line that
+ * takes the cart to free shipping first, as it gives a reason, else the best "goes with" pick. While a
+ * line that would go first is still loading, none shows, so another doesn't come up and vanish again.
  *
  * Each line keeps its own rules (who gets it, sizes on sale, colours that ship there, nothing for free
  * shipping while express is ticked); this only chooses among the ones that pass them.
@@ -24,19 +24,20 @@ export type CartSuggestion = "cap-offer" | "free-shipping-pick" | "goes-with";
 /** "Goes with your cart" picks the cart shows: the best one. */
 export const MAX_GOES_WITH_IN_CART = 1;
 
-/** Which one suggestion the cart shows; null while a free-shipping line is still loading. */
+/** Which one suggestion the cart shows; null while a line that would go before it is still loading. */
 export function cartSuggestion(input: {
   capOffer: SuggestionState;
   freeShippingPick: SuggestionState;
 }): CartSuggestion | null {
-  if (input.capOffer === "shown") return "cap-offer";
   if (input.freeShippingPick === "shown") return "free-shipping-pick";
-  if (input.capOffer === "pending" || input.freeShippingPick === "pending") return null;
+  if (input.freeShippingPick === "pending") return null;
+  if (input.capOffer === "shown") return "cap-offer";
+  if (input.capOffer === "pending") return null;
   return "goes-with";
 }
 
 /**
- * The cap's line (app/components/cart/CapOffer.tsx). It waits only where it could still show: a cart
+ * The cap's line (app/components/cart/CapOffer.tsx): whether it could show, were no pick to go first. It waits only where it could still show: a cart
  * under the mark whose visitor's country isn't known yet, or a US one while the cap is loading.
  */
 export function capOfferState(input: {

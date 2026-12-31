@@ -9,7 +9,7 @@ import { useVisitorCountryLookup } from '@/app/components/ShippingNotice';
 import { aiPhotoCaption } from '@/app/lib/ai-photo';
 import { track } from '@/app/lib/analytics';
 import { freeShippingPickState, type SuggestionState } from '@/app/lib/cart-suggestion';
-import { formatCents, freeShippingProgress, showsFreeShippingPick, toCents } from '@/app/lib/free-shipping';
+import { formatCents, freeShippingProgress, secondTeeLine, showsFreeShippingPick, toCents } from '@/app/lib/free-shipping';
 import type { FreeShippingPick as Pick } from '@/app/lib/free-shipping-pick';
 import {
   describeReason,
@@ -46,8 +46,8 @@ function loadPick(query: string): Promise<Pick | null> {
 
 /**
  * Above the cart's subtotal, under the free-shipping mark: one item that takes the cart past it
- * (app/lib/free-shipping-pick.ts), with its price, a size where it takes one, and an Add button. For the
- * carts the cap's own line doesn't cover (Canada, a cart that already holds the cap). No timers, no
+ * (app/lib/free-shipping-pick.ts), with its price, a size where it takes one, and an Add button. A US cart
+ * holding a tee also sees what a second one adds to its total (secondTeeLine). No timers, no
  * pressure, and nothing while express is ticked, as express is charged on every order. `onState` tells the
  * cart whether it shows, so the cart shows one suggestion at a time (app/lib/cart-suggestion.ts).
  */
@@ -155,7 +155,9 @@ export default function FreeShippingPick({
       )
     : null;
   const addedSavingCents = sets ? sets.savingCents - setSaving.cents : 0;
-  const left = freeShippingProgress(subtotalCents + pick.priceCents - addedSavingCents).remainingCents;
+  const withPickCents = subtotalCents + pick.priceCents - addedSavingCents;
+  const left = freeShippingProgress(withPickCents).remainingCents;
+  const moreLine = pickKind === 'tee' && sets?.partner === 'tee' ? secondTeeLine(country, subtotalCents, withPickCents) : null;
 
   const add = () => {
     if (!variant || !canAdd) return;
@@ -199,6 +201,7 @@ export default function FreeShippingPick({
           (<span className="font-mono">{price}</span>)
           {left === 0 ? ' and this order ships free.' : ` and you are ${formatCents(left)} from free shipping.`}
           {sets?.partner && ` ${setOfferLine(sets.partner)}`}
+          {moreLine && ` ${moreLine}`}
         </p>
         <div className="mt-1.5 flex items-center gap-2">
           {needsSize && (
