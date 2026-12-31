@@ -83,3 +83,23 @@ export const OPENING_PAUSE_MS = 1_000;
 export function isStrayPress(press: Pick<UIEvent, "detail" | "timeStamp">, openedAt: number | null): boolean {
   return openedAt !== null && press.detail > 0 && press.timeStamp - openedAt < OPENING_PAUSE_MS;
 }
+
+/** A press in the open cart: where on the screen and when, and how many lines the cart held then. */
+export type CartPress = Pick<MouseEvent, "clientX" | "clientY" | "timeStamp"> & { lines: number };
+
+/** How far apart the two taps of a double tap can land, in pixels: about a fingertip, or one of the cart's Add buttons. */
+const SAME_SPOT_PX = 60;
+
+/**
+ * Whether a tap or click is the second of a double tap on Add in the cart's own suggestion. The first one put a line in
+ * the cart, which moves what is around it, so the second would land on something else, paid Express for one. Only the
+ * same spot counts, so a quick press on Checkout or + goes through; and a key always does, as in isStrayPress.
+ */
+export function isRepeatedAdd(press: CartPress & Pick<UIEvent, "detail">, last: CartPress | null): boolean {
+  return (
+    last !== null &&
+    press.lines > last.lines &&
+    isStrayPress(press, last.timeStamp) &&
+    Math.hypot(press.clientX - last.clientX, press.clientY - last.clientY) < SAME_SPOT_PX
+  );
+}

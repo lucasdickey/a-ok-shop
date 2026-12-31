@@ -18,7 +18,7 @@ import FreeShippingPick from './FreeShippingPick';
 import { cartOfferField } from '@/app/lib/cap-offer';
 import { checkoutProblem } from '@/app/lib/checkout-message';
 import { CART_TAB_STOPS, cartTabTarget } from '@/app/lib/cart-focus';
-import { isStrayPress } from '@/app/lib/cart-open';
+import { isRepeatedAdd, isStrayPress, type CartPress } from '@/app/lib/cart-open';
 import { cartSuggestion, type SuggestionState } from '@/app/lib/cart-suggestion';
 import ChristmasOrderBy from '@/app/components/ChristmasOrderBy';
 import { expressGoneNote } from '@/app/lib/express-gone';
@@ -51,6 +51,8 @@ export default function CartDrawer() {
   useLayoutEffect(() => {
     openedAt.current = isOpen && openedByAdd ? performance.now() : null;
   }, [isOpen, openedByAdd]);
+  // The last press in the cart that wasn't ignored, for isRepeatedAdd.
+  const lastPress = useRef<CartPress | null>(null);
   
   // A cart holding the hoodie deal goes to the deal's own checkout, from any page: the store's doesn't sell the deal,
   // while the deal's prices every other line as the store's does (app/api/monthly-deals/create-checkout-session).
@@ -371,7 +373,12 @@ export default function CartDrawer() {
       ref={layerRef}
       // Before anything in the cart hears it: Checkout, Express, Remove and the rest.
       onClickCapture={(event) => {
-        if (!isStrayPress(event, openedAt.current)) return;
+        const { clientX, clientY, timeStamp, detail } = event;
+        const press = { clientX, clientY, timeStamp, detail, lines: cart.length };
+        if (!isStrayPress(event, openedAt.current) && !isRepeatedAdd(press, lastPress.current)) {
+          lastPress.current = press;
+          return;
+        }
         event.preventDefault();
         event.stopPropagation();
       }}
