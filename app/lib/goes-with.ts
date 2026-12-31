@@ -6,8 +6,8 @@ export { describeReason, type GoesWithCard, type GoesWithReason, type GoesWithRe
 
 /*
  * "Goes with" picks: a few other products that suit the one a shopper is looking at, or what is
- * already in their cart. Chosen by rules from the catalog's own fields, never a hand-kept list, so
- * new products join on their own. The shop has no sales history, so nothing here claims that other
+ * already in their cart. Chosen by rules from the catalog's own fields, not a hand-kept list of pairs,
+ * so new products join on their own. The shop has no sales history, so nothing here claims that other
  * people bought these together. In order of strength:
  *
  *   1. Same series: titles that share a series name ("HALLUCINATION CLUB v0.0 — …", "… v1.0 — …").
@@ -20,13 +20,22 @@ export { describeReason, type GoesWithCard, type GoesWithReason, type GoesWithRe
  *
  * Off-sale, archived and agent-only products are never picked, a product never picks itself, and
  * one design shows once. Ties go to the closer colour match, then the newer product, then the handle,
- * so the same catalog always gives the same picks.
+ * so the same catalog always gives the same picks. A product in SUGGESTED_LAST comes after the other
+ * picks of the same strength.
  */
 
 export const MAX_PRODUCT_PICKS = 4;
 export const MAX_CART_PICKS = 2;
 /** Fewer than this, and colour matches fill in. */
 const MIN_PICKS = 2;
+/**
+ * Products suggested last: after every other pick of the same strength (series, theme, colour…).
+ * Still picked when there is room.
+ */
+export const SUGGESTED_LAST: ReadonlySet<string> = new Set([
+  "a-ok-serverless-tee",
+  "a-ok-transformer-unit-exploded-view-tee",
+]);
 /** A word on more than this share of the catalog tells two products apart from nothing. */
 const COMMON_SHARE = 0.25;
 /** Below this, a shared theme is too thin to call one (one fairly rare word is about 2 to 3). */
@@ -170,11 +179,13 @@ function scorePair(
   return reason ? { product: candidate, reason, tier: TIER[reason.kind], theme, colour } : null;
 }
 
+const suggestedLast = (product: SimpleProduct) => Number(SUGGESTED_LAST.has(product.handle));
 const created = (product: SimpleProduct) => Date.parse(product.createdAt) || 0;
 
 function byStrength(a: Scored, b: Scored): number {
   return (
     b.tier - a.tier ||
+    suggestedLast(a.product) - suggestedLast(b.product) ||
     b.theme - a.theme ||
     b.colour - a.colour ||
     created(b.product) - created(a.product) ||
