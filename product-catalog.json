@@ -6083,7 +6083,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000026",
                   "url": "/images/products/a-ok-all-angles-tee-white-front.webp",
-                  "altText": "White A-OK All Angles Tee, front",
+                  "altText": "White A-OK All Angles Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "White"
@@ -6093,7 +6093,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89500000000027",
                   "url": "/images/products/a-ok-all-angles-tee-natural-front.webp",
-                  "altText": "Natural A-OK All Angles Tee, front",
+                  "altText": "Natural A-OK All Angles Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Natural"
@@ -6646,7 +6646,7 @@
                 "node": {
                   "id": "gid://a-ok/ProductImage/89400000000020",
                   "url": "/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp",
-                  "altText": "Black A-OK Transformer Unit — Exploded View Tee: a diagram of a red-hoodie ape taken apart, with cream component labels and mechanical parts",
+                  "altText": "Black A-OK Transformer Unit — Exploded View Tee, on its own: a diagram of a red-hoodie ape taken apart, with cream component labels and mechanical parts",
                   "width": 1122,
                   "height": 1402,
                   "color": "Black"
@@ -19482,7 +19482,7 @@
           "handle": "a-ok-drift-hoodie",
           "title": "A-OK Drift Hoodie",
           "description": "Our Apes on Keys operator sits cross-legged on a keyboard adrift on black waves, eyes wide: same weights, new world. A 10-inch chest print on a Gildan 18500 Heavy Blend Hoodie in Red, Yellow, Green or White.",
-          "descriptionHtml": "<p><strong>Same weights. New world.</strong></p><p>Nothing about him changed. That's the problem.</p><p>The <strong>Drift Hoodie</strong> sits our Apes on Keys operator cross-legged on a full-size keyboard, riding a slow black current. A-OK cap. Red headphones. Eyes wide, mouth open. He has just noticed the shoreline is not the one he was trained on.</p><p>Model drift is what happens when the model stays exactly the same and the world quietly moves on without it. Same ape. Same keyboard. Gentle current.</p><p><strong>Trained once. Still floating. A-OK.</strong></p><ul><li>Ape adrift on a keyboard over stencil-style waves, about 10 inches wide, centered on the chest.</li><li>Black, cream and red artwork with spray speckle, a paint drip, and A-OK and Apes on Keys details.</li><li>Gildan 18500 Unisex Heavy Blend Hoodie.</li><li>Catalog colorways: Red, Yellow, Green and White.</li></ul>",
+          "descriptionHtml": "<p><strong>Same weights. New world.</strong></p><p>Nothing about him changed. That's the problem.</p><p>The <strong>Drift Hoodie</strong> sits our Apes on Keys operator cross-legged on a full-size keyboard, riding a slow black current. A-OK cap. Red headphones. Eyes wide, mouth open. He has just noticed the shoreline is not the one he was trained on.</p><p>Model drift is what happens when the model stays exactly the same and the world quietly moves on without it. Same ape. Same keyboard. Gentle current.</p><p><strong>Trained once. Still floating. A-OK.</strong></p><ul><li>Ape adrift on a keyboard over stencil-style waves, about 10 inches wide, centered on the chest.</li><li>Black, cream and red artwork with spray speckle, a paint drip, and A-OK and Apes on Keys details.</li><li>The small gaps in the outline and the sprayed edge are part of the stencil design.</li><li>Gildan 18500 Unisex Heavy Blend Hoodie.</li><li>Catalog colorways: Red, Yellow, Green and White.</li></ul>",
           "productType": "Hoodies",
           "vendor": "A-OK Shop",
           "tags": [
@@ -36325,9 +36325,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000180",
-                  "url": "/images/products/a-ok-refusal-tee-red.webp",
-                  "altText": "Drawn mockup of the Red A-OK Refusal Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002216",
+                  "url": "/images/products/a-ok-refusal-tee-red-alone.webp",
+                  "altText": "Red A-OK Refusal Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Red"
@@ -36335,9 +36335,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000181",
-                  "url": "/images/products/a-ok-refusal-tee-black.webp",
-                  "altText": "Drawn mockup of the Black A-OK Refusal Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002217",
+                  "url": "/images/products/a-ok-refusal-tee-black-alone.webp",
+                  "altText": "Black A-OK Refusal Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Black"
@@ -36345,9 +36345,9 @@
               },
               {
                 "node": {
-                  "id": "gid://a-ok/ProductImage/89500000000182",
-                  "url": "/images/products/a-ok-refusal-tee-navy.webp",
-                  "altText": "Drawn mockup of the Navy A-OK Refusal Tee, not a photo",
+                  "id": "gid://a-ok/ProductImage/89500000002218",
+                  "url": "/images/products/a-ok-refusal-tee-navy-alone.webp",
+                  "altText": "Navy A-OK Refusal Tee, on its own",
                   "width": 1122,
                   "height": 1402,
                   "color": "Navy"

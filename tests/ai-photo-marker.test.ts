@@ -20,8 +20,8 @@ import { copyPath, jpegCopy } from "../scripts/make-feed-photos";
  *   garment with the real print laid on it, so it carries IPTC's mark for a composite with an AI-made part, which
  *   Google's page names. Those of 23 December 2026 (EDITED_ALONE_UNTIL) carry the mark for a picture edited with AI
  *   instead. One `chaos print` has GPT-6-Astra draw whole carries the mark for an AI-made picture.
- * - AI_GENERATED_PHOTOS and AI_EDITED_PHOTOS below: older photos an image model made or changed, each with the record
- *   that says so.
+ * - AI_GENERATED_PHOTOS, AI_EDITED_PHOTOS and AI_COMPOSITE_PHOTOS below: older photos an image model made or changed, or
+ *   an AI-made garment with the shop's print laid on it, each with the record that says so.
  * Older photos (Printful renders, recoloured photos, photos from before the design tool) have no such record and stay
  * unmarked; a photo found to be AI-made goes in the list with its record.
  */
@@ -33,6 +33,12 @@ const AI_GENERATED_PHOTOS: Record<string, string> = Object.fromEntries(
 const AI_EDITED_PHOTOS: Record<string, string> = {
   // artwork/all-angles-yellow/README.md: "Generated with the built-in imagegen tool from the existing white-front mockup".
   "/images/products/a-ok-all-angles-tee-yellow-front.webp": "artwork/all-angles-yellow/README.md",
+};
+// The shirts were made with an image tool; the shop's own print was laid on them later.
+const AI_COMPOSITE_PHOTOS: Record<string, string> = {
+  "/images/products/a-ok-all-angles-tee-white-front.webp": "the same shirt as the Baby Ape tee's white picture (#43)",
+  "/images/products/a-ok-all-angles-tee-natural-front.webp": "the same shirt as the Baby Ape tee's natural picture (#43)",
+  "/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp": "the notes kept with the design's artwork (#406)",
 };
 
 /** The catalog's picture ids count up. The "-alone.webp" pictures up to this one, all of 23 December 2026, carry AI_EDITED. */
@@ -51,6 +57,7 @@ const ON_ITS_OWN = /, on its own(:|$)/;
 function expectedMark(product: CatalogNode, image: CatalogImage): string | null {
   if (AI_GENERATED_PHOTOS[image.url]) return AI_GENERATED;
   if (AI_EDITED_PHOTOS[image.url]) return AI_EDITED;
+  if (AI_COMPOSITE_PHOTOS[image.url]) return AI_COMPOSITE;
   if (ON_ITS_OWN.test(image.altText ?? "")) {
     if (!image.url.endsWith("-alone.webp")) return AI_GENERATED;
     return Number(image.id.split("/").pop()) <= EDITED_ALONE_UNTIL ? AI_EDITED : AI_COMPOSITE;
