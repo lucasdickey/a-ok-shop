@@ -321,10 +321,10 @@ test("a reason goes when the cart is shut; one that comes while it is shut waits
 
 /** The part of the page the cart covers, and what a press there does: whether the cart lets it through to its button. */
 const layer = () => nodes(settle()).find((e) => e.props.onClickCapture)!;
-function getsThrough(detail: number, timeStamp: number) {
+function getsThrough(detail: number, timeStamp: number, [clientX, clientY] = [0, 0]) {
   let stopped = 0;
   const stop = () => void stopped++;
-  layer().props.onClickCapture({ detail, timeStamp, preventDefault: stop, stopPropagation: stop });
+  layer().props.onClickCapture({ detail, timeStamp, clientX, clientY, preventDefault: stop, stopPropagation: stop });
   assert.ok(stopped === 0 || stopped === 2, "neither the button nor a checkbox's own tick");
   return stopped === 0;
 }
@@ -347,6 +347,30 @@ test("a cart that the shopper opened takes every press at once", () => {
   settle();
   cartApi.isOpen = true;
   assert.equal(getsThrough(1, 5001), true);
+});
+
+test("in an open cart, the second tap of a double tap on a suggestion's Add does nothing, wherever the new line moved things", () => {
+  const ADD: [number, number] = [330, 260];
+  const add = (at: number) => {
+    cartApi.cart = CART;
+    assert.equal(getsThrough(1, at, ADD), true, "Add itself");
+    cartApi.cart = [...CART, { ...CART[0], id: "2" }];
+  };
+  add(5000);
+  assert.deepEqual([5120, 5300, 5999].map((at) => getsThrough(1, at, [336, 251])), [false, false, false]);
+  assert.equal(getsThrough(0, 5300, ADD), true, "Enter, Space");
+  add(10_000);
+  assert.equal(getsThrough(1, 10_200, [190, 500]), true, "Checkout, or anything else that is meant");
+  add(20_000);
+  assert.equal(getsThrough(1, 20_000 + OPENING_PAUSE_MS, ADD), true, "a second later");
+});
+
+test("in an open cart, quick presses that add no line all count: +, − and Remove", () => {
+  assert.deepEqual([5000, 5100, 5200].map((at) => getsThrough(1, at, [120, 200])), [true, true, true]);
+  cartApi.cart = [{ ...CART[0], quantity: 2 }];
+  assert.equal(getsThrough(1, 5300, [120, 200]), true);
+  cartApi.cart = [];
+  assert.equal(getsThrough(1, 5400, [120, 200]), true);
 });
 
 test("in that second, a press beside the cart doesn't shut it, while the header stays in use", () => {
