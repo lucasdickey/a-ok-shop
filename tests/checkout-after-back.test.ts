@@ -59,7 +59,7 @@ const react = {
 };
 
 const CART = [{ id: "1", title: "A-OK World Model Tee", price: 30, quantity: 1, image: "/tee.png", variantId: "1", size: "M", color: "Black" }];
-const cartApi = { cart: CART as Props[], isOpen: true, openedByAdd: false, subtotal: 30, setSaving: { cents: 0 }, added: null, closeCart() {}, noteCheckout() {}, takeLinesNow() {} };
+const cartApi = { cart: CART as Props[], isOpen: true, openedByAdd: false, subtotal: 30, setSaving: { cents: 0 }, added: null, closeCart() {}, noteCheckout() {}, takeLinesNow() {}, expressPicked: false, pickExpress: (picked: boolean) => void (cartApi.expressPicked = picked) };
 const windowStandIn = {
   innerWidth: 1280,
   location: {
@@ -134,7 +134,7 @@ const OPENS = opens(STRIPE);
 /** Opens a page with this component on it. */
 function open(file: string) {
   [slots, listeners, waiting, sentTo, told, now, cartApi.cart] = [[], [], [], [], [], 0, CART];
-  Object.assign(cartApi, { isOpen: true, openedByAdd: false, subtotal: 30, closeCart() {} });
+  Object.assign(cartApi, { isOpen: true, openedByAdd: false, subtotal: 30, closeCart() {}, expressPicked: false });
   documentStandIn.body.style = {};
   const exports: Record<string, any> = {};
   new Function("require", "exports", "window", "document", "fetch", "alert", "console", "Date", "performance", code.get(file)!)(

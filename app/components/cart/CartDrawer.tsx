@@ -41,7 +41,7 @@ import { cartTotal, expressCartShippingLine, formatCents, toCents } from '@/app/
 const EUROPE_OPEN = openEuropeCountries();
 
 export default function CartDrawer() {
-  const { cart, isOpen, openedByAdd, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded, noteCheckout, takeLinesNow } =
+  const { cart, isOpen, openedByAdd, openCart, closeCart, removeFromCart, updateQuantity, updateSize, subtotal, setSaving, added, dismissAdded, noteCheckout, takeLinesNow, expressPicked, pickExpress } =
     useCart();
   const drawerRef = useRef<HTMLDivElement>(null);
   // The drawer and the dark area beside it.
@@ -66,10 +66,9 @@ export default function CartDrawer() {
   const shippedLines = cart.filter((item) => !isDownloadHandle(cartLineHandle(item)));
   const returns = returnsLines({ sized: shippedLines.some((item) => item.size) });
   // Whether this cart can go express: not with the cap or the Operator Turnaround hoodie in it.
+  // Stripe's page can't offer a rate to the US alone, so Express is chosen here (expressPicked), and checkout
+  // then takes US addresses only and asks for a phone number (app/lib/store-checkout.ts).
   const cartExpress = expressFor(cart.map((item) => cartLineHandle(item)));
-  // The shopper's Express choice. Stripe's page can't offer a rate to the US alone, so it is made here,
-  // and checkout then takes US addresses only and asks for a phone number (app/lib/store-checkout.ts).
-  const [expressPicked, setExpressPicked] = useState(false);
   // True from the Checkout press until Stripe's page opens, so a second press
   // doesn't open a second checkout.
   const [checkingOut, setCheckingOut] = useState(false);
@@ -401,14 +400,15 @@ export default function CartDrawer() {
         // tall fixed footer cut lines and picks off. What takes the focus stops above that foot (about 290px), not
         // under it, with room for "Pick a size first." below a size box. On a phone held sideways (shallow) only the
         // Checkout button and one line above it are pinned, about 80px.
-        className={`absolute bottom-0 right-0 top-0 flex w-full flex-col overflow-y-auto overscroll-contain scroll-pb-[330px] shallow:scroll-pb-[120px] border-l-2 border-dark bg-club-slip px-5 pt-5 shadow-[-10px_0_0_#22221E] outline-none transition-transform duration-300 motion-reduce:transition-none max-w-md sm:w-[420px] sm:px-6 sm:pt-6 shallow:!pt-2 ${
+        className={`absolute bottom-0 right-0 top-0 flex w-full flex-col overflow-y-auto overscroll-contain scroll-pb-[330px] shallow:scroll-pb-[120px] border-l-2 border-dark bg-club-slip px-5 pt-5 [@media(max-height:600px)]:!pt-2 shadow-[-10px_0_0_#22221E] outline-none transition-transform duration-300 motion-reduce:transition-none max-w-md sm:w-[420px] sm:px-6 sm:pt-6 ${
           isOpen ? 'translate-x-0 ease-out' : 'translate-x-[calc(100%+12px)] ease-in'
         }`}
       >
-        <div className="border-b-2 border-dashed border-dark pb-4 shallow:pb-1">
+        {/* On a short phone this shrinks, so the first item's − and + stay in view when the set's line makes the foot taller. */}
+        <div className="border-b-2 border-dashed border-dark pb-4 [@media(max-height:600px)]:pb-1">
           <div>
-            <p className="micro shallow:hidden">A–OK / Store receipt</p>
-            <h2 id="cart-title" className="display-heading mt-1 text-4xl sm:text-5xl shallow:mt-0 shallow:!text-2xl/none">
+            <p className="micro [@media(max-height:600px)]:hidden">A–OK / Store receipt</p>
+            <h2 id="cart-title" className="display-heading mt-1 text-4xl sm:text-5xl [@media(max-height:600px)]:mt-0 [@media(max-height:600px)]:!text-2xl/none">
               Your cart
             </h2>
           </div>
@@ -467,15 +467,7 @@ export default function CartDrawer() {
                   <div className="ml-3 flex min-w-0 flex-1 flex-col">
                     <div className="flex justify-between gap-2 text-sm font-semibold">
                       <h3 className="truncate text-sm font-semibold">{item.title}</h3>
-                      {/* The line's total; from 2 on, the single price under it. */}
-                      <p className="shrink-0 text-right font-mono text-sm">
-                        {linePriceText(item.price, item.quantity).total}
-                        {item.quantity > 1 && (
-                          <span className="block text-[11px] font-normal text-dark-light">
-                            {linePriceText(item.price, item.quantity).each}
-                          </span>
-                        )}
-                      </p>
+                      <p className="shrink-0 text-right font-mono text-sm">{linePriceText(item.price, item.quantity).total}</p>
                     </div>
                     <div className="mt-0.5 flex flex-wrap gap-x-3 font-mono text-[11px] uppercase text-dark-light">
                       {item.size && CLOTHING_SIZES.includes(item.size) && <span>Size: {item.size}</span>}
@@ -521,6 +513,12 @@ export default function CartDrawer() {
                           +
                         </button>
                       </div>
+                      {/* From 2 on, the single price: in this row, so + adds no line that would move + itself. */}
+                      {item.quantity > 1 && (
+                        <span className="flex-1 px-2 font-mono text-[11px] text-dark-light">
+                          {linePriceText(item.price, item.quantity).each}
+                        </span>
+                      )}
                       <button
                         onClick={() => removeFromCart(item.id)}
                         aria-label={`Remove ${item.title}`}
@@ -609,7 +607,7 @@ export default function CartDrawer() {
                           type="checkbox"
                           className="mt-0.5"
                           checked={expressPicked}
-                          onChange={(event) => setExpressPicked(event.target.checked)}
+                          onChange={(event) => pickExpress(event.target.checked)}
                         />
                         <span>
                           <span className="font-bold text-dark">Express to a US address</span>: {expressCartLine()}
