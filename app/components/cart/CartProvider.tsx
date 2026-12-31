@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { trackOnceStarted } from '@/app/lib/analytics';
-import { noteCheckout, sharedCart, type DeviceStorage } from '@/app/lib/saved-cart';
+import { keepExpress, keptExpress, noteCheckout, sharedCart, type DeviceStorage } from '@/app/lib/saved-cart';
 import { withHandles } from '@/app/lib/goes-with-card';
 import { loadLinesNow, withLinesNow, type LineNow } from '@/app/lib/cart-prices';
 import type { CartOfferTag } from '@/app/lib/cap-offer';
@@ -57,6 +57,9 @@ type CartContextType = {
   totalItems: number;
   /** What checkout charges for the items, in dollars: the lines' prices less what sets take off. */
   subtotal: number;
+  /** The shopper ticked Express in this visit. Whether the cart can go express is the cart's to say (CartDrawer). */
+  expressPicked: boolean;
+  pickExpress: (picked: boolean) => void;
   /** Which products go in a set, by handle (app/lib/sets.ts), from the server. */
   setKinds: Readonly<Record<string, SetKind>>;
   /** How many items are priced as sets, and what that takes off, in cents. Checkout works it out again on the server. */
@@ -90,9 +93,23 @@ export default function CartProvider({
 }) {
   // The cart saved on this device, which every open tab shares (app/lib/saved-cart.ts), and the copy on the page.
   const [saved] = useState(() => sharedCart(() => window.localStorage));
-  const [cart, showCart] = useState<CartItem[]>([]);
+  const [cart, drawCart] = useState<CartItem[]>([]);
+  // Express, kept for this tab, so it is still ticked after a look at Stripe's page.
+  const [expressPicked, drawExpress] = useState(false);
+  const pickExpress = useCallback((picked: boolean) => {
+    keepExpress(picked, tabStorage);
+    drawExpress(picked);
+  }, []);
+  // An emptied cart, whichever tab emptied it, forgets Express: the next order starts afresh.
+  const showCart = useCallback(
+    (lines: CartItem[]) => {
+      drawCart(lines);
+      if (lines.length === 0) pickExpress(false);
+    },
+    [pickExpress]
+  );
   // Every change goes through the saved cart, so it adds to what another tab did. Stable, for effects.
-  const setCart = useCallback((change: (cart: CartItem[]) => CartItem[]) => showCart(saved.change(change)), [saved]);
+  const setCart = useCallback((change: (cart: CartItem[]) => CartItem[]) => showCart(saved.change(change)), [saved, showCart]);
   const [isOpen, setIsOpen] = useState(false);
   const [openedByAdd, setOpenedByAdd] = useState(false);
   const [added, setAdded] = useState<CartAddedNote | null>(null);
@@ -103,6 +120,7 @@ export default function CartProvider({
   useEffect(() => {
     const restored = saved.catchUp();
     showCart(restored);
+    drawExpress(keptExpress(tabStorage));
     // Back from Stripe's checkout (app/lib/cart-open.ts): show the cart again, and tidy the address.
     const { open, search } = takeCartOpenParam(window.location.search);
     if (open) {
@@ -110,7 +128,16 @@ export default function CartProvider({
       if (restored.length > 0) setIsOpen(true);
     }
     return saved.watch(window, document, showCart);
-  }, [saved]);
+  }, [saved, showCart]);
+
+  // A page the browser kept whole and brings back with Back: an order may have been paid, or an hour gone by, since.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) drawExpress(keptExpress(tabStorage));
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
 
   const openCart = () => {
     setAdded(null);
@@ -229,8 +256,11 @@ export default function CartProvider({
 
   // Stable too, for the thank-you page's effect.
   const clearCart = useCallback(
-    (paidOrder?: string) => showCart(paidOrder ? saved.paid(paidOrder, tabStorage) : saved.change(() => [])),
-    [saved]
+    (paidOrder?: string) => {
+      showCart(paidOrder ? saved.paid(paidOrder, tabStorage) : saved.change(() => []));
+      pickExpress(false);
+    },
+    [saved, showCart, pickExpress]
   );
 
   const totalItems = cart.reduce((total, item) => total + item.quantity, 0);
@@ -267,6 +297,8 @@ export default function CartProvider({
         clearCart,
         totalItems,
         subtotal,
+        expressPicked,
+        pickExpress,
         setKinds,
         setSaving,
       }}

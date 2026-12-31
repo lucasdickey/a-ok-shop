@@ -361,6 +361,15 @@ test("the visit's first add opens the cart; later adds show a short note and lea
   assert.match(drawer, /onClick=\{openCart\}[\s\S]*?View cart \(\{itemCount\}\)/);
 });
 
+test("on a short phone, + in the cart moves neither itself nor under the pinned totals", () => {
+  const drawer = read("app/components/cart/CartDrawer.tsx");
+  // The single price, there from two on, shares the row with − and +, so it adds no line above them.
+  assert.equal(drawer.split(").each}").length, 2);
+  assert.match(drawer, /aria-label=\{`Increase quantity, [\s\S]*?\{item\.quantity > 1 && \([\s\S]*?\.each\}[\s\S]*?onClick=\{\(\) => removeFromCart/);
+  // The set's line makes the foot taller, so the heading leaves room for it.
+  assert.match(drawer, /<p className="micro \[@media\(max-height:600px\)\]:hidden">/);
+});
+
 test("the cart scrolls as one panel with Checkout pinned at its foot", () => {
   const drawer = read("app/components/cart/CartDrawer.tsx");
   assert.match(drawer, /flex w-full flex-col overflow-y-auto/);

@@ -331,8 +331,9 @@ test("the shop's cart is the shared one: every change goes through it, and it wa
   const provider = readFileSync("app/components/cart/CartProvider.tsx", "utf8");
   assert.match(provider, /const setCart = useCallback\(.*showCart\(saved\.change\(change\)\)/);
   assert.match(provider, /return saved\.watch\(window, document, showCart\);/);
-  // Nothing else sets the page's copy: its first reading, the changes, a paid order and the watch.
-  assert.equal(provider.match(/\bshowCart\b/g)?.length, 5);
+  // Nothing else sets the page's copy: its first reading, the changes, a paid order (and the watch, above).
+  assert.equal(provider.match(/\bshowCart\(/g)?.length, 3);
+  assert.equal(provider.match(/\bdrawCart\(/g)?.length, 1);
 });
 
 test("pages and components name localStorage only to hand it to a guard", () => {

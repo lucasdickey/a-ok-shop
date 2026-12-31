@@ -13,6 +13,10 @@ export type DeviceStorage = () => Pick<Storage, "getItem" | "setItem" | "removeI
 
 const CART_KEY = "cart";
 const CHECKOUT_KEY = "a-ok-checkout";
+const EXPRESS_KEY = "a-ok-express";
+
+/** How long a tick on Express counts: a look at Stripe's page and back, not a tab opened again another day. */
+export const EXPRESS_KEPT_MS = 60 * 60 * 1000;
 
 /** What checkout charges a line for (parseCartItems, app/lib/store-checkout.ts): each color is a variant of its own. */
 const shirt = (line: CartItem) => `${line.variantId}:${line.size ?? ""}`;
@@ -37,6 +41,29 @@ function notedShirts(order: string, tab: DeviceStorage): string[] | null {
     return noted?.order === order && Array.isArray(noted.shirts) ? noted.shirts : null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Keeps the shopper's tick on Express for the tab alone (sessionStorage), as the time it was made, or forgets it.
+ * The cart itself is kept for days and shared between tabs, so the choice isn't kept with it.
+ */
+export function keepExpress(picked: boolean, tab: DeviceStorage, now: number = Date.now()): void {
+  try {
+    if (picked) tab()?.setItem(EXPRESS_KEY, String(now));
+    else tab()?.removeItem(EXPRESS_KEY);
+  } catch {
+    // Not kept: the tick lasts until the page is left.
+  }
+}
+
+/** Whether Express was ticked in this tab within EXPRESS_KEPT_MS. Never on a guess: anything unreadable is a no. */
+export function keptExpress(tab: DeviceStorage, now: number = Date.now()): boolean {
+  try {
+    const at = Number(tab()?.getItem(EXPRESS_KEY) ?? NaN);
+    return at <= now && now - at < EXPRESS_KEPT_MS;
+  } catch {
+    return false;
   }
 }
 
