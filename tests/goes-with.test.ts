@@ -4,6 +4,7 @@ import { getAllProducts, type SimpleProduct } from "../app/lib/catalog";
 import {
   MAX_CART_PICKS,
   MAX_PRODUCT_PICKS,
+  SUGGESTED_LAST,
   garmentOf,
   isPickable,
   pickGoesWith,
@@ -117,6 +118,31 @@ describe("goes-with picks on a product page", () => {
     for (const pick of pickGoesWith(byHandle("a-ok-serverless-tee"), catalog)) {
       assert.equal(pick.reason.kind, "theme");
     }
+  });
+
+  it("puts the products suggested last after the others of the same strength, without leaving them out", () => {
+    for (const handle of Array.from(SUGGESTED_LAST)) assert.ok(isPickable(byHandle(handle)), `${handle} is on sale`);
+    const strength = { series: 3, "other-garment": 2, theme: 1, colour: 0, garment: -1 };
+    const everyPick = new Set<string>();
+    for (const product of catalog) {
+      // Every match, not only the few a page shows.
+      const picks = pickGoesWith(product, catalog, catalog.length);
+      picks.forEach((pick, index) => {
+        everyPick.add(pick.product.handle);
+        if (!SUGGESTED_LAST.has(pick.product.handle)) return;
+        for (const later of picks.slice(index + 1)) {
+          assert.ok(
+            SUGGESTED_LAST.has(later.product.handle) || strength[later.reason.kind] < strength[pick.reason.kind],
+            `${product.handle}: ${pick.product.handle} comes before ${later.product.handle}`
+          );
+        }
+      });
+    }
+    for (const handle of Array.from(SUGGESTED_LAST)) assert.ok(everyPick.has(handle), `${handle} is still picked`);
+    // The Mechanical Tee has four other theme matches, so none of its four picks is one suggested last.
+    const mechanical = handles(pickGoesWith(byHandle("a-ok-mechanical-tee"), catalog));
+    assert.equal(mechanical.length, MAX_PRODUCT_PICKS);
+    assert.ok(!mechanical.some((handle) => SUGGESTED_LAST.has(handle)), mechanical.join(", "));
   });
 
   it("ignores tags that only describe a garment, like the ape's red hoodie", () => {
