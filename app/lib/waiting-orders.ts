@@ -3,7 +3,7 @@ import { addWorkingDays } from "@/app/lib/business-days";
 import { findCatalogVariant } from "@/app/lib/catalog";
 import { shopToday } from "@/app/lib/christmas-delivery";
 import { EXPRESS_BUSINESS_DAYS, longestBusinessDays } from "@/app/lib/delivery-time";
-import { draftCheck, isShopsDraft, whyTryFailed, type DraftCheck } from "@/app/lib/draft-check";
+import { draftCheck, extendClaim, isShopsDraft, whyTryFailed, type DraftCheck } from "@/app/lib/draft-check";
 import { isEuropeCountry } from "@/app/lib/europe";
 import { paymentProblem, problemOf } from "@/app/lib/gift-card";
 import { isGiftCardSession } from "@/app/lib/gift-code";
@@ -70,7 +70,9 @@ import { getStripeClient } from "@/app/lib/stripe-client";
  * An order it tells the owner to place by hand is handed off as in the webhook, so that a late delivery of
  * the payment doesn't also send it to Printful. The hand-off is recorded before the email, under the order's
  * Printful lock (claimForOwner). If the email then fails, the order still isn't lost: a late delivery makes
- * the webhook ask the owner to place it, and the next day's reminder names it again.
+ * the webhook ask the owner to place it, and the next day's reminder names it again. One case can't be recorded:
+ * while Redis is away, the email still asks for an order the shop can't make sure of. So with automatic confirming
+ * on, the shop confirms no draft once a reminder may have asked for its order (reminderMayHaveAsked).
  *
  * How often: an order seen waiting in Printful is in every day's email until it is confirmed or cancelled
  * there (one refunded in full: until it is gone from there), or REMIND_FOR_DAYS pass. The shop can't see an
@@ -138,6 +140,23 @@ const SLOWEST_NOW: Readonly<Record<string, number>> = { CA: 10 };
  * keeps retrying an order paid the day before.
  */
 export const REMINDER_HOURS_UTC: readonly number[] = [14, 15];
+/** The hours of `at`'s day, in UTC, in which the reminder may go out. */
+function reminderHours(at: Date): { from: Date; until: Date } {
+  const hour = (hour: number) => new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate(), hour));
+  return { from: hour(REMINDER_HOURS_UTC[0]), until: hour(REMINDER_HOURS_UTC[REMINDER_HOURS_UTC.length - 1] + 1) };
+}
+
+/**
+ * Whether a daily reminder may have asked the owner to place this order by hand between these two moments. It goes
+ * by the clock alone, as the email that isn't on record is the one sent while Redis was away: every reminder that
+ * could have named the order counts, whatever it said.
+ */
+export function reminderMayHaveAsked(order: Order, since: Date, now: Date): boolean {
+  const today = reminderHours(now);
+  const last = now < today.from ? reminderHours(new Date(now.getTime() - DAY_SECONDS * 1000)) : today;
+  return last.until > since && isDue({ today: shopToday(last.from), paidDay: shopToday(order.createdAt) });
+}
+
 /** Runs a day that may read Stripe and Printful: more than one, so a failed run can be tried again. */
 const RUNS_A_DAY = 3;
 
@@ -416,7 +435,7 @@ function statusLine(entry: WaitingOrder): string {
     case "by-hand":
       return `Printful has no order with this one's reference (${printfulExternalId(order)}), so it is yours to place by hand. The shop can't see orders you place by hand: if you've placed this one, there's nothing to do.`;
     case "unread":
-      return `Look for reference ${printfulExternalId(order)} in Printful. If it's a draft there, ${unsized ? "leave it as one." : notLookedAt ? SEE_EARLIER_EMAILS : LOOK_THEN_CONFIRM} If it isn't there, place it by hand, unless you already have.`;
+      return `Look for reference ${printfulExternalId(order)} in Printful. If you've already placed this order by hand, delete any draft with that reference, or there will be two. Otherwise, if it's a draft there, ${unsized ? "leave it as one." : notLookedAt ? SEE_EARLIER_EMAILS : LOOK_THEN_CONFIRM} If it isn't there, place it by hand, unless you already have.`;
     case "unsure":
       return `The shop may be sending this order to Printful right now. Look for reference ${printfulExternalId(order)} there: if it's a draft, ${unsized ? "leave it as one." : notLookedAt ? SEE_EARLIER_EMAILS : LOOK_THEN_CONFIRM} If it isn't there, ${
         entry.stage === "soon" ? "look again tomorrow before you place it by hand" : "place it by hand today, unless you already have"
@@ -773,29 +792,33 @@ async function lookAtDrafts(
   inPrintful: Map<string, ListedPrintfulOrder>,
   settings: PrintfulSettings,
   stripe: Stripe,
-  today: string
+  now: Date
 ): Promise<{ left: Map<string, DraftCheck>; owners: Set<string> }> {
   const left = new Map<string, DraftCheck>();
   const owners = new Set<string>();
   const deadline = Date.now() + LIMIT_MS.drafts;
+  // This day's reminder is the one being written, so it doesn't count against the drafts seen here.
+  const { from, until } = reminderHours(now);
+  const beforeThisOne = new Date(from.getTime() - 1);
   for (const order of orders) {
     const externalId = printfulExternalId(order);
     const listed = inPrintful.get(externalId);
     if (listed?.status !== "draft") continue;
-    if (order.problem) {
-      owners.add(order.sessionId);
-      continue;
-    }
+    if (order.problem) owners.add(order.sessionId);
+    const mayHaveAsked = (since: Date) => reminderMayHaveAsked(order, since, beforeThisOne);
     let release = async () => {};
     let isShops = false;
     const look = async () => {
-      isShops = await isShopsDraft(order);
+      await extendClaim(order, { mayHaveAsked }, until);
+      if (order.problem) return;
+      isShops = await isShopsDraft(order, { mayHaveAsked });
       release = await takeLock(printfulLockKey(order), LOCK_SECONDS);
       const looked = await draftCheck(order, {
         settings,
         looks: 1,
         paymentProblem: () => paymentProblem(stripe, order.paymentIntentId),
-        passedPromise: passedPromise(order, today),
+        passedPromise: passedPromise(order, shopToday(now)),
+        mayHaveAsked,
       }).look(
         { ...listed, external_id: externalId },
         (end) => (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(Math.max(0, Math.min(LIMIT_MS.printful, end - Date.now()))) }),
@@ -819,9 +842,10 @@ async function lookAtDrafts(
   return { left, owners };
 }
 
-/** Without a Printful key nothing is sent there, so every order is placed by hand. */
+/** Without a key the shop can't look either: an order it sent while it had one may be there. */
 async function readPrintful(orders: Order[], settings: PrintfulSettings): Promise<Map<string, ListedPrintfulOrder>> {
-  return settings.token ? findPrintfulOrders(orders.map(printfulExternalId), settings) : new Map();
+  if (!settings.token) throw new Error("PRINTFUL_API_TOKEN isn't set");
+  return findPrintfulOrders(orders.map(printfulExternalId), settings);
 }
 
 /** One look at every paid order, and the email about those that need the owner. Throws when the email can't be sent. */
@@ -869,7 +893,7 @@ export async function remindOwnerOfWaitingOrders(
 
   const looks =
     settings.autoConfirm && inPrintful && stripe
-      ? await lookAtDrafts(dated.map(({ order }) => order), inPrintful, settings, stripe, today)
+      ? await lookAtDrafts(dated.map(({ order }) => order), inPrintful, settings, stripe, now)
       : null;
   const waiting = dated.flatMap((entry): WaitingOrder[] => {
     const { sessionId } = entry.order;

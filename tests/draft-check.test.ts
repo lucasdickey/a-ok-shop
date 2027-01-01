@@ -320,11 +320,15 @@ beforeEach(() => {
   onConfirm = confirmIt;
   onRead = () => {};
   problem = () => null;
+  mayHaveAsked = false;
 });
 afterEach(() => {
   if (savedRedis === undefined) delete process.env.REDIS_URL;
   else process.env.REDIS_URL = savedRedis;
 });
+
+/** Whether a reminder may have asked the owner to place the order by hand since the shop claimed it. */
+let mayHaveAsked = false;
 
 async function send(order = paid(), settings = SETTINGS, passedPromise: string | null = null) {
   const [{ draftCheck }, { sendToPrintful }, { withLock }] = await modules;
@@ -332,7 +336,7 @@ async function send(order = paid(), settings = SETTINGS, passedPromise: string |
     settings,
     fetch: printful,
     lock: (key, step) => withLock(key, 60, step),
-    draftCheck: draftCheck(order, { settings, paymentProblem: async () => problem(), passedPromise, betweenLooksMs: 1 }),
+    draftCheck: draftCheck(order, { settings, paymentProblem: async () => problem(), passedPromise, mayHaveAsked: () => mayHaveAsked, betweenLooksMs: 1 }),
   });
   assert.equal(result.status, "sent", JSON.stringify(result));
   return result as { printfulStatus: string; check?: DraftCheck };
@@ -434,9 +438,18 @@ describe("with automatic confirming on", () => {
     assert.equal(confirms(), 0);
   });
 
+  it("never confirms an order a reminder may have asked for by hand, for good, and the draft's email says why", async () => {
+    const reasons = ["a reminder may have asked you to place this order by hand before this draft turned up, so if you did, delete the draft or the order is made twice"];
+    mayHaveAsked = true;
+    for (let run = 0; run < 2; run++) assert.deepEqual((await send()).check, { kind: "owner", reasons });
+    mayHaveAsked = false;
+    assert.equal((await send()).printfulStatus, "draft");
+    assert.equal(confirms(), 0);
+  });
+
   it("doesn't look at all while Redis can't note whose draft it is, so nothing found wrong is confirmed later", async () => {
     const [{ draftCheck }] = await modules;
-    const check = draftCheck(paid(), { settings: SETTINGS, paymentProblem: async () => null, passedPromise: null });
+    const check = draftCheck(paid(), { settings: SETTINGS, paymentProblem: async () => null, passedPromise: null, mayHaveAsked: () => false });
     await check.claim();
     draft = null;
     await printful("https://api.printful.com/orders", { method: "POST", body: JSON.stringify(await requestOf(paid())) });
@@ -528,7 +541,7 @@ describe("with automatic confirming on", () => {
 describe("with little time left", () => {
   async function lookWith(msLeft: number, paymentProblem = async (): Promise<PaymentProblem | null> => null) {
     const [{ draftCheck }] = await modules;
-    const check = draftCheck(paid(), { settings: SETTINGS, paymentProblem, passedPromise: null, betweenLooksMs: 1 });
+    const check = draftCheck(paid(), { settings: SETTINGS, paymentProblem, passedPromise: null, mayHaveAsked: () => false, betweenLooksMs: 1 });
     await check.claim();
     await printful("https://api.printful.com/orders", { method: "POST", body: JSON.stringify(await requestOf(paid())) });
     const ends: number[] = [];
@@ -684,7 +697,7 @@ describe("when confirming gets no clear yes", () => {
     });
     onConfirm = () => ((refused = true), failure(400, "No payment method on file"));
     assert.match(JSON.stringify((await send(order)).check), /Printful refused to confirm it: .*No payment method/);
-    assert.ok(!Array.from(redisData.keys()).some((key) => key.startsWith("note:")));
+    assert.ok(!redisData.has("note:printful-draft-tried:cs_live_draft"));
     assert.match(String(log.mock.calls[0].arguments[1]), /no masking/);
     log.mock.restore();
   });
