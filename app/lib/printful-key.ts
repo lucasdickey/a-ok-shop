@@ -55,10 +55,10 @@ export function refusedKeyEmail(): OwnerEmail {
     "To fix it:",
   ];
   const steps = [
-    "Sign in at https://developers.printful.com and open Your tokens. If the shop's token is still there and hasn't ended, and you haven't just changed it in Vercel, leave everything as it is: Printful may have had a passing fault.",
+    "Sign in at https://developers.printful.com and open Your tokens. If the shop's token is still there, its end date (if it has one) is after today, and you haven't just changed it in Vercel, leave everything as it is: Printful may have had a passing fault.",
     "Otherwise make a new token with the same access and rights as the old one, and the latest end date offered. Copy it at once, as Printful shows it only one time.",
     "In Vercel, open the shop's project, then Environment Variables. Edit PRINTFUL_API_TOKEN, paste the new token as its value, and save.",
-    "Still in Vercel, open Deployments and press Redeploy in the menu of the newest production one. The shop uses the new key once that is done.",
+    "Still in Vercel, open Deployments and press Redeploy in the menu of the newest production one, then Redeploy again in the window that opens. The shop uses the new key once that is done.",
   ];
   const end = "The shop looks again every day. While Printful refuses this same key, it writes about it once a week at most.";
   const paragraph = (line: string) => `<p>${escapeHtml(line)}</p>`;
