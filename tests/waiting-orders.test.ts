@@ -112,6 +112,9 @@ let emails: Array<{ to: string[]; from: string; subject: string; text: string; h
 let resendKeys: Set<string>;
 let resendAnswer: (() => Response) | null;
 let printfulCalls: string[];
+/** Printful's answer when the daily run asks whether it takes the shop's key, and how often it was asked. */
+let keyAnswer: () => Response | Promise<Response>;
+let keyLooks: number;
 /** Printful's refusal of a confirm, with the status the order then has. Null: it confirms. */
 let confirmRefused: { message: string; status: string } | null;
 /** How a draft reads when it is looked at alone, spoiled by a test. Without it, no draft may be. */
@@ -195,6 +198,12 @@ const sessionOf = (order: MadeUpOrder) => ({
 
 async function printfulFetch(url: URL, init: RequestInit): Promise<Response> {
   const path = `${url.pathname}${url.search}`;
+  if (path === "/stores") {
+    assert.equal(init.method, "GET", "the look at the key changes nothing");
+    assert.equal(new Headers(init.headers).get("Authorization"), `Bearer ${process.env.PRINTFUL_API_TOKEN}`);
+    keyLooks++;
+    return keyAnswer();
+  }
   printfulCalls.push(path);
   await slowPrintful(path, String(init.method));
   if (printfulAnswer) return printfulAnswer();
@@ -287,6 +296,8 @@ beforeEach(() => {
   resendKeys = new Set();
   resendAnswer = null;
   printfulCalls = [];
+  keyAnswer = () => Response.json({ code: 200, result: [{ id: 1, type: "native", name: "Shop" }] });
+  keyLooks = 0;
   spoilDraft = null;
   confirmRefused = null;
   logs = [];
@@ -1233,7 +1244,26 @@ describe("a service that is slow", () => {
     assert.match(emails[0].text, /Look for reference pi_byhand there/);
   });
 
+  it("Printful never answers about the key: the reminder goes out, and no email blames the key", async () => {
+    keyAnswer = never;
+    inTime(await secondsOfARun());
+    assert.deepEqual(named(), ["Due by Wednesday, December 9: 2 paid A-OK orders waiting for you"]);
+    assert.ok(logs.some((line) => line.startsWith("Printful key check failed: Error: Asking Printful about the key took longer than 5 seconds")));
+  });
+
+  it("a refused key while Redis never answers: the owner hears of both all the same", async () => {
+    keyAnswer = () => new Response("", { status: 401 });
+    redisHangs = true;
+    inTime(await secondsOfARun());
+    assert.equal(emails.length, 2);
+    assert.ok(named().some((subject) => subject.startsWith("Printful refused the shop's key")), named().join("\n"));
+  });
+
   it("everything is as slow as it may be at once: it still ends in time", async () => {
+    keyAnswer = async () => {
+      await wait(4_900);
+      return new Response("", { status: 401 });
+    };
     pageSize = 100;
     slowStripe = (path) => wait(path.endsWith("line_items") ? 6_500 : 6_900);
     slowPrintful = (path) => (path.startsWith("/orders/@") ? never() : wait(9_900));
@@ -1359,6 +1389,110 @@ describe("when something can't be read or sent", () => {
     await assert.rejects(runOn("2026-12-10"), /^Error: Resend answered 500$/);
     resendAnswer = null;
     assert.ok((await runOn("2026-12-11")).email);
+  });
+});
+
+describe("the daily look at the shop's Printful key", () => {
+  const SUBJECT = "Printful refused the shop's key: orders can't go through by themselves";
+  const refuses = () => Response.json({ code: 401, result: "Bad key test-printful-token" }, { status: 401 });
+  /** One whole daily run, as Vercel's call makes it: the subjects of the emails it sent. */
+  async function dailyRun(day: string): Promise<string[]> {
+    const { runDailyReminder } = await reminder;
+    const before = emails.length;
+    await runDailyReminder(new Date(`${day}T14:20:00Z`), madeUpStripe());
+    for (const { to } of emails.slice(before)) assert.deepEqual(to, ["owner@example.com"], "only the owner is written to");
+    return emails.slice(before).map(({ subject }) => subject);
+  }
+  /** A week later, Redis has dropped what it was to keep for seven days. */
+  const aWeekPasses = () => {
+    for (const key of Array.from(redisData.keys())) if (key.startsWith("rate:")) redisData.delete(key);
+  };
+  const keyLog = () => logs.filter((line) => line.startsWith("Printful key"));
+
+  it("a key that works: no email, and the log says so", async () => {
+    assert.deepEqual(await dailyRun("2026-12-08"), []);
+    assert.equal(keyLooks, 1);
+    assert.deepEqual(keyLog(), ["Printful key (PRINTFUL_API_TOKEN): works."]);
+  });
+
+  it("a refused key: the owner hears that day with no order waiting, then once a week", async () => {
+    keyAnswer = refuses;
+    assert.deepEqual(await dailyRun("2026-12-08"), [SUBJECT]);
+    const [{ text, html }] = emails;
+    for (const body of [text, html]) {
+      assert.match(body, /Buyers can still pay\./);
+      assert.match(body, /it emails you each one to place by hand/);
+      assert.match(body, /https:\/\/developers\.printful\.com/);
+      assert.match(body, /Edit PRINTFUL_API_TOKEN/);
+    }
+    for (const said of [text, html, ...logs, ...Array.from(redisData.keys())]) assert.doesNotMatch(said, /test-printful-token/);
+    for (const day of ["2026-12-08", "2026-12-09", "2026-12-14"]) assert.deepEqual(await dailyRun(day), [], day);
+    aWeekPasses();
+    assert.deepEqual(await dailyRun("2026-12-15"), [SUBJECT]);
+  });
+
+  it("a new key that is refused too: the owner hears at once", async () => {
+    keyAnswer = refuses;
+    await dailyRun("2026-12-08");
+    process.env.PRINTFUL_API_TOKEN = "another-printful-token";
+    assert.deepEqual(await dailyRun("2026-12-09"), [SUBJECT]);
+  });
+
+  it("Printful busy, down, unreachable or answering anything but a refusal: no email", async () => {
+    const answers: Array<[() => Response | Promise<Response>, string]> = [
+      ...[302, 400, 403, 404, 408, 429, 500, 502, 503].map((status): [() => Response, string] => [
+        () => new Response(status === 302 ? null : "{}", { status }),
+        `couldn't tell, Printful answered ${status}`,
+      ]),
+      [() => Promise.reject(new TypeError("no route for test-printful-token")), "couldn't tell, Printful gave no answer"],
+    ];
+    for (const [answer, words] of answers) {
+      redisData.clear();
+      logs.length = 0;
+      keyAnswer = answer;
+      assert.deepEqual(await dailyRun("2026-12-08"), [], words);
+      assert.deepEqual(keyLog(), [`Printful key (PRINTFUL_API_TOKEN): ${words}.`]);
+      for (const line of logs) assert.doesNotMatch(line, /test-printful-token/);
+    }
+  });
+
+  it("the day's reminder of waiting orders still goes out beside it", async () => {
+    orders = [DRAFT];
+    keyAnswer = refuses;
+    assert.deepEqual((await dailyRun("2026-12-08")).sort(), ["Due by Wednesday, December 9: 1 paid A-OK order waiting for you", SUBJECT]);
+  });
+
+  it("is told of even when the reminder itself fails", async () => {
+    orders = [DRAFT];
+    keyAnswer = async () => {
+      await wait(50);
+      return refuses();
+    };
+    let sends = 0;
+    // The reminder's two tries fail; the email about the key comes after them.
+    slowResend = async () => void (resendAnswer = ++sends <= 2 ? () => new Response("", { status: 500 }) : null);
+    assert.deepEqual(await dailyRun("2026-12-08"), [SUBJECT]);
+    assert.ok(logs.some((line) => line.startsWith("Waiting orders check failed: Error: Resend answered 500")));
+  });
+
+  it("an email that fails is tried again the next day", async () => {
+    keyAnswer = refuses;
+    resendAnswer = () => new Response("", { status: 500 });
+    assert.deepEqual(await dailyRun("2026-12-08"), []);
+    assert.ok(logs.some((line) => line.startsWith("Printful key check failed: Error: Resend answered 500")));
+    resendAnswer = null;
+    assert.deepEqual(await dailyRun("2026-12-09"), [SUBJECT]);
+  });
+
+  it("isn't asked about when there is no key, no Redis or on a preview build", async () => {
+    keyAnswer = refuses;
+    for (const [name, value] of [["PRINTFUL_API_TOKEN", ""], ["REDIS_URL", ""], ["VERCEL_ENV", "preview"]]) {
+      const before = process.env[name];
+      process.env[name] = value;
+      assert.deepEqual(await dailyRun("2026-12-08"), [], name);
+      process.env[name] = before ?? "";
+    }
+    assert.equal(keyLooks, 0);
   });
 });
 
