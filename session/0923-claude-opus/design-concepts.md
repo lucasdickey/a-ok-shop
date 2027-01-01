@@ -27,7 +27,7 @@ These come from the catalog data and the checkout code, not from taste.
 
 From the 24 catalog descriptions, the homepage theorem, and the footer:
 
-- **Specific and a bit too much.** It names its targets: Orwell and Apple's 1984 ad, Suno and Udio, MAGA, *12 Monkeys*, Kafka, "the guy at OpenAI who won't stop quoting GPT-3."
+- **Specific and a bit too much.** The descriptions say outright what they are joking about, and pile on the details.
 - **A fixed structure, repeated across the catalog:**
   - a three-part opener: "8 Arms. 1 Prompt. 0 Chill."
   - a short story about the ape
