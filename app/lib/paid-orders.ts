@@ -307,8 +307,8 @@ export function describeFulfilment(
           headline: `${unread ? "Stripe didn't answer" : "Printful failed"}, retrying`,
           lines: [
             why,
-            `Don't place it by hand yet: the shop tries again automatically until ${formatTime(retryUntil)}.`,
-            `When it goes through, it shows up in Printful with reference ${result.externalId}. If it still hasn't by then, you'll get an email telling you to place it by hand.`,
+            "Don't place it by hand yet, however late it gets: wait for an email that says to. The shop may still send it, and then there would be two.",
+            `The shop tries again automatically until ${formatTime(retryUntil)}, and may once more after that. When it goes through, you'll get an email, and it shows up in Printful with reference ${result.externalId}. If it doesn't, the email telling you to place it by hand should come by the next business morning.`,
           ],
         };
       }
@@ -1105,6 +1105,23 @@ function printFilesMissing(result: SentResult, unsized: boolean): { headline: st
   };
 }
 
+/**
+ * For an order the owner was told the shop was retrying, which Printful now has: they may have placed it by hand
+ * all the same, and the shop can't see that. By whose turn it is: `owners` to confirm, `shops` while the shop may
+ * still confirm it itself, and `confirmed` already.
+ */
+export const IF_ALREADY_PLACED = {
+  owners: "If you already placed this order by hand, don't confirm this one: there would be two.",
+  shops: "If you already placed this order by hand, delete this draft now, or the shop may confirm it too.",
+  confirmed: "If you already placed this order by hand, there are two now: cancel one of them in Printful at once.",
+} as const;
+
+function ifAlreadyPlaced(result: FulfilmentResult): string[] {
+  if (result.status !== "sent" || result.printfulStatus === "canceled") return [];
+  if (CONFIRMED_STATUSES.has(result.printfulStatus)) return [IF_ALREADY_PLACED.confirmed];
+  return [result.check?.kind === "later" ? IF_ALREADY_PLACED.shops : IF_ALREADY_PLACED.owners];
+}
+
 /** Sent when an order that failed at first reaches Printful on a retry. */
 export function printfulRecoveredEmail(
   order: Order,
@@ -1119,7 +1136,7 @@ export function printfulRecoveredEmail(
     order,
     `A-OK order now with Printful: ${headline} — ${who(order)}`,
     "This order reached Printful on a retry",
-    withDownloadsAndKey(order, [...warnings, ...lines], now, archiveKey),
+    withDownloadsAndKey(order, [...warnings, ...ifAlreadyPlaced(result), ...lines], now, archiveKey),
     detail,
     dueLine,
     express

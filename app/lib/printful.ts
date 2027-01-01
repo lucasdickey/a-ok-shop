@@ -155,6 +155,11 @@ export function printfulHandOffKey(order: Pick<FulfilmentOrder, "sessionId">): s
   return `printful-handed-off:${order.sessionId}`;
 }
 
+/** Remembers (runOnce) that the owner was told that the shop is retrying this order, before the email that says so. */
+export function printfulRetryingKey(order: Pick<FulfilmentOrder, "sessionId">): string {
+  return `printful-retrying:${order.sessionId}`;
+}
+
 /* ------------------------------------------------------------------ print-file links */
 
 /** A print file's path in the archive: merch/<run>/<file>.png or .jpg, nothing else. */

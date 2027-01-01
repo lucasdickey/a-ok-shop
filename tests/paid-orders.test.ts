@@ -10,6 +10,8 @@ import {
   ownerEmailRecipients,
   printfulFollowUp,
   printfulGaveUpEmail,
+  printfulRecoveredEmail,
+  IF_ALREADY_PLACED,
   tellsOwnerToPlaceByHand,
   toOrder,
 } from "../app/lib/paid-orders";
@@ -108,6 +110,34 @@ describe("the owner's email says what to do", () => {
     const late = describeFulfilment(failed, retryUntil, after);
     assert.match(late.headline, /place it by hand/);
     assert.match(late.lines.join(" "), /search Printful for reference pi_1/);
+  });
+
+  it("names no hour while retries go on without saying that it may still be sent after it", () => {
+    const failed: FulfilmentResult = { status: "failed", externalId: "pi_1", reason: "Printful POST /orders: 503", retry: true };
+    const said = describeFulfilment(failed, retryUntil, before).lines.join(" ");
+    assert.match(said, /yet, however late it gets: wait for an email that says to\. The shop may still send it, and then there would be two\./);
+    assert.match(said, /UTC, and may once more after that\./);
+  });
+
+  it("on a retry that got through, says what to do if the owner placed it by hand all the same", async () => {
+    const order = toOrder(session, await listAllLineItems(fakeStripe(1), session.id));
+    const sent: FulfilmentResult = { status: "sent", externalId: "pi_1", printfulId: 77, printfulStatus: "draft", alreadyThere: false };
+    const said = (result: FulfilmentResult) => {
+      const { text, html } = printfulRecoveredEmail(order, result, retryUntil);
+      const lines = text.split("\n").filter((line) => line.startsWith("If you already placed this order by hand"));
+      const body = text.split("\n");
+      const order77 = body.findIndex((line) => /Printful order #77/.test(line));
+      assert.ok(order77 > 0, text);
+      if (lines.length) assert.ok(body.indexOf(lines[0]) < order77, "before what to do with the order in Printful");
+      for (const line of lines) assert.ok(html.includes(line.replace(/'/g, "&#39;")) || html.includes(line), html);
+      return lines;
+    };
+    assert.deepEqual(said(sent), [IF_ALREADY_PLACED.owners]);
+    assert.deepEqual(said({ ...sent, printfulStatus: "failed" }), [IF_ALREADY_PLACED.owners]);
+    assert.deepEqual(said({ ...sent, check: { kind: "later", why: "a picture is being processed" } }), [IF_ALREADY_PLACED.shops]);
+    assert.deepEqual(said({ ...sent, printfulStatus: "pending" }), [IF_ALREADY_PLACED.confirmed]);
+    assert.deepEqual(said({ ...sent, printfulStatus: "canceled" }), []);
+    assert.doesNotMatch(ownerAlertEmail(order, sent, retryUntil, before).text, /If you already placed this order by hand/, "nobody was told of a retry");
   });
 
   it("says to place it by hand right away when Printful refused it", () => {

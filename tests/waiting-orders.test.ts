@@ -618,7 +618,7 @@ describe("the shop's second look at a draft it is to confirm", () => {
     await dontConfirm("2026-12-08", NO_RECORD);
     orders = [{ ...DRAFT, printful: undefined, unsized: sweatshirt }];
     redisData.set("lock:printful:pi_draft1", "webhook");
-    await dontConfirm("2026-12-09", /if it's a draft, leave it as one\. If it isn't there, look again tomorrow/);
+    await dontConfirm("2026-12-09", /if it's a draft, leave it as one\. If it isn't there, don't place it by hand until/);
     redisData.delete("lock:printful:pi_draft1");
     redisData.set(`once:printful-draft-owner:cs_${DRAFT.id}`, "done");
     orders = [{ ...DRAFT, unsized: sweatshirt }];
@@ -907,6 +907,29 @@ describe("orders the owner places by hand", () => {
     assert.deepEqual(later, ["14", "15"], "on the last day, then once when late");
   });
 
+  it("a draft that came after a \"retrying\" email: says first what to do if they placed it by hand, and no other draft's email does", async () => {
+    const line = /If you already placed this order by hand, (.*)/;
+    for (const printful of ["draft", "failed", "onhold"]) {
+      orders = [{ ...DRAFT, printful }];
+      resendKeys.clear();
+      assert.doesNotMatch((await runOn("2026-12-08")).email.text, line);
+      resendKeys.clear();
+      redisData.set("once:printful-retrying:cs_draft1", "done");
+      const { email } = await runOn("2026-12-08");
+      assert.equal(line.exec(email.text)?.[1], "don't confirm this one: there would be two.", printful);
+      assert.ok(email.text.search(line) < email.text.indexOf("Last day to"), "before the day it asks to act by");
+      assert.match(email.html, /If you already placed this order by hand/);
+      redisData.clear();
+    }
+    process.env.PRINTFUL_AUTO_CONFIRM = "true";
+    redisData.set("once:printful-retrying:cs_draft1", "done");
+    redisData.set("lock:printful:pi_draft1", "a webhook run");
+    orders = [DRAFT];
+    resendKeys.clear();
+    const { email } = await runOn("2026-12-08");
+    assert.equal(line.exec(email.text)?.[1], "delete this draft now, or the shop may confirm it too.", email.text);
+  });
+
   it("without a Printful key, every order is one", async () => {
     delete process.env.PRINTFUL_API_TOKEN;
     orders = [{ ...DRAFT, printful: undefined }];
@@ -917,9 +940,10 @@ describe("orders the owner places by hand", () => {
   it("with Redis down, they are named anyway", async () => {
     orders = [{ ...DRAFT, printful: undefined }];
     redisDown = true;
-    for (const day of ["2026-12-10", "2026-12-11"]) {
+    for (const [day, next] of [["2026-12-08", "."], ["2026-12-09", ", which is after the last day above."], ["2026-12-10", ", which is after the last day above."]]) {
       const { email } = await runOn(day);
-      assert.match(email.text, /Look for reference pi_draft1 there: .* look again tomorrow before you place it by hand/);
+      assert.match(email.text, /Look for reference pi_draft1 there: .* don't place it by hand until an email from the shop says to\./);
+      assert.ok(email.text.includes(`The shop looks again tomorrow morning${next}`), email.text);
     }
   });
 
@@ -1127,11 +1151,24 @@ describe("an order the webhook never got to, and Stripe's late delivery of its p
     assert.deepEqual(created, []);
   });
 
+  it("while the hand-off can't be recorded, a late delivery may still make the order, so no email gives a day to place it", async () => {
+    orders = [MISSED];
+    slowPrintful = async (path) => void (redisDown = path.startsWith("/orders/@"));
+    const { email } = await runOn("2026-12-08");
+    assert.match(email.text, /don't place it by hand until an email from the shop says to\./);
+    slowPrintful = async () => {};
+    redisDown = false;
+    redisData.delete("lock:printful:pi_missed"); // it has run out
+    assert.equal(await deliverPayment("missed"), 200);
+    assert.deepEqual(created, ["pi_missed"], "the shop sends it after all");
+    assert.match((await runOn("2026-12-09")).email.text, /Printful draft #9001: not confirmed yet/);
+  });
+
   it("if the hand-off can't be recorded, the email doesn't ask for it by hand until the next day", async () => {
     orders = [{ ...MISSED, paid: "2026-12-10T12:00:00-05:00" }]; // a Thursday: named on Friday, then on Monday
     slowPrintful = async (path) => void (redisDown = path.startsWith("/orders/@"));
     const { email } = await runOn("2026-12-11");
-    assert.match(email.text, /If it isn't there, look again tomorrow before you place it by hand/);
+    assert.match(email.text, /If it isn't there, don't place it by hand until an email from the shop says to\./);
     assert.doesNotMatch(email.text, BY_HAND);
     slowPrintful = async () => {};
     redisDown = false;
