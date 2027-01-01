@@ -248,7 +248,6 @@ export const EUROPE_COLORS: Readonly<Record<string, readonly string[]>> = {
   "a-ok-deepfake-hoodie": ["Red", "Green", "Black", "White", "Navy"],
   "a-ok-drag-and-drop-tee": ["Black", "Navy"],
   "a-ok-deep-learning-tee": ["Red", "Yellow", "Green", "White"],
-  "a-ok-pinned-tee": ["Red", "Yellow", "Green", "Black", "White"],
   "a-ok-neural-net-tee": ["Yellow", "White"],
   "a-ok-mechanical-tee": ["Red", "Blue", "Green"],
   "a-ok-similarity-search-tee": ["Yellow", "Black", "White"],

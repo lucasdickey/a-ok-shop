@@ -527,7 +527,6 @@ const NOT_AI_TITLED_HANDLES = [
   "a-ok-march-of-the-agents-tee",
   "a-ok-mechanical-tee",
   "a-ok-neural-net-tee",
-  "a-ok-pinned-tee",
   "a-ok-scaled-up-tee",
   "a-ok-self-replicating-tee",
   "a-ok-serverless-tee",

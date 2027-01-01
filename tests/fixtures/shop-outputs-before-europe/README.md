@@ -162,6 +162,11 @@ llms.txt changed, dropping only its name from the express line's "isn't offered 
 never listed there, its maker being on no labour list). 1 value changed, 4 left; nothing else. When it
 returns, save the outputs again: the same 4 come back and llms.txt takes its name back.
 
+Refreshed again when the Pinned tee was archived (taken off sale): its 12 values (a quote and a Stripe
+session for each of its five colors, its agent guide and its search data) left, and llms.txt changed,
+dropping only its line. 1 value changed, 12 left; nothing else. When it returns, save the outputs again:
+the same 12 come back and llms.txt takes its line back.
+
 Refreshed again when the Refusal tee's Green took the design tool's model photo in place of its drawn
 mockup, so Google's feed lists it: only its agent guide changed, the Green photo's description now
 "Green A-OK Refusal Tee, worn by a model"; nothing else.
