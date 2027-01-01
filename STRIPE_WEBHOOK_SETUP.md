@@ -128,7 +128,8 @@ through MPP), `app/api/stripe/webhook/route.ts`:
    Embroidered caps, designs saved in Printful, and garments the shop has no print area on record for
    (`PRINT_AREAS`) always wait for the owner. So do drafts from before the setting was on. (Turning it off for a
    while and on again can hand back a draft made in between, if the shop had already begun that order.) So does an
-   order whose buyer was to have it by now. Before this code is ever taken out again, turn the setting off and
+   order whose buyer was to have it by now, and one that a daily reminder may have asked the owner to place by hand
+   (the shop goes by the clock here, so it also holds when Redis was away). Before this code is ever taken out again, turn the setting off and
    redeploy: the code before it confirms every order unseen. The shop can't judge how a print looks.
 5. **Emails the owner once** through Resend with what happened: a Printful draft to confirm, an
    order already confirmed, or "place it by hand" with the reason, plus the address and items.

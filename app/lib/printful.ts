@@ -866,8 +866,8 @@ function rateWords(rate: PrintfulRate): string {
 /* ------------------------------------------------------------------ sending */
 
 export type FulfilmentResult =
-  /** Not sent: Printful isn't set up, or a Stripe test order. */
-  | { status: "off"; reason: string }
+  /** Not sent: Printful isn't set up, or a Stripe test order. `externalId` as below: it may have been set up before. */
+  | { status: "off"; reason: string; externalId?: string }
   | { status: "nothing-to-ship" }
   /**
    * Not sent: something in the order can't be mapped, or an earlier run handed it to the owner.
@@ -1005,7 +1005,7 @@ export async function sendToPrintful(order: FulfilmentOrder, options: SendOption
       return { status: "by-hand", reasons: [...why, HANDED_OFF_REASON, ...unread], externalId };
     }
     return result.status === "off"
-      ? { ...result, reason: [result.reason, ...unread].join(". ") }
+      ? { ...result, reason: [result.reason, ...unread].join(". "), externalId }
       : { ...result, reasons: [...result.reasons, ...unread] };
   };
 

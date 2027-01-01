@@ -211,7 +211,8 @@ async function printfulFetch(url: URL, init: RequestInit): Promise<Response> {
   if (printfulAnswer) return printfulAnswer();
   const byNumber = /^\/orders\/(9\d{3})(\/confirm)?$/.exec(url.pathname);
   if (byNumber && spoilDraft) {
-    const order = orders[Number(byNumber[1]) - 9001];
+    // 9500: the one the webhook made last.
+    const order = byNumber[1] === "9500" ? orders.find(({ id }) => `pi_${id}` === created.at(-1))! : orders[Number(byNumber[1]) - 9001];
     assert.equal(init.method, byNumber[2] ? "POST" : "GET");
     if (byNumber[2] && confirmRefused) {
       order.printful = confirmRefused.status;
@@ -477,7 +478,8 @@ describe("when the owner is reminded", () => {
 });
 
 describe("the shop's second look at a draft it is to confirm", () => {
-  const claimed = (id: string) => redisData.set(`once:printful-draft-shop:cs_${id}`, "done");
+  /** As the shop notes it before it makes a draft, and again in each daily run that sees it. */
+  const claimed = (id: string, notAskedUntil = DRAFT.paid) => redisData.set(`note:printful-draft-shop:cs_${id}`, String(Date.parse(notAskedUntil)));
   const confirms = () => printfulCalls.filter((path) => path.endsWith("/confirm"));
   /** The day it was paid: too young for a reminder. */
   const SAME_DAY = "2026-12-07";
@@ -594,9 +596,11 @@ describe("the shop's second look at a draft it is to confirm", () => {
   it("never one whose buyer was to have it by now: looked at, and the owner gets the day with any other reason", async () => {
     spoilDraft = (draft) => void (draft.items[0].files[0].status = "waiting");
     const promised = "Tuesday, December 22";
+    claimed(DRAFT.id, "2026-12-21T16:00:00Z");
     assert.match((await runOn("2026-12-22")).email.text, /The shop looks again tomorrow/, "the last day itself still counts");
     spoilDraft = () => {};
     for (const day of ["2026-12-23", "2027-01-26"]) {
+      if (day === "2027-01-26") claimed(DRAFT.id, "2027-01-25T16:00:00Z");
       const { email } = await runOn(day);
       assert.ok(email.text.includes(`didn't confirm it, because the buyer was to have it by ${promised}, so it may only be made if they still want it`), email.text);
     }
@@ -631,6 +635,7 @@ describe("the shop's second look at a draft it is to confirm", () => {
 
   it("a look that is cut off says how to have it made sooner only until the promised day has passed", async () => {
     redisData.set("lock:printful:pi_draft1", "webhook");
+    claimed(DRAFT.id, "2026-12-21T16:00:00Z");
     const sooner = /couldn't finish looking at it\. The shop looks again tomorrow\. To have it made sooner, look it over and confirm it yourself/;
     assert.match((await runOn("2026-12-22")).email.text, sooner, "the last day itself still counts");
     const { email } = await runOn("2026-12-23");
@@ -805,7 +810,7 @@ describe("which orders count", () => {
         printfulAnswer = null;
         assert.equal(subject, "Check Printful yourself: 1 paid A-OK order, don't confirm it yet");
         assert.match(text, DONT);
-        assert.match(text, /If it's a draft there, leave it as one\./);
+        assert.match(text, /if it's a draft there, leave it as one\./);
         assert.doesNotMatch(text, ASKS);
       }
     }
@@ -946,10 +951,19 @@ describe("orders the owner places by hand", () => {
     }
   });
 
-  it("without a Printful key, every order is one", async () => {
+  it("without a Printful key, the shop can't look: the email says so, and never that Printful has no such order", async () => {
     delete process.env.PRINTFUL_API_TOKEN;
-    orders = [{ ...DRAFT, printful: undefined }];
-    assert.match((await runOn("2026-12-08")).email.text, /yours to place by hand/);
+    for (const printful of ["pending", "draft", undefined]) {
+      orders = [{ ...DRAFT, printful }];
+      redisData.clear();
+      resendKeys.clear();
+      const { email } = await runOn("2026-12-08");
+      assert.equal(email.subject, "Check Printful yourself: 1 paid A-OK order");
+      assert.match(email.text, /Why it couldn't read Printful: PRINTFUL_API_TOKEN isn't set/);
+      assert.match(email.text, /Look for reference pi_draft1 in Printful\. If you've already placed this order by hand, delete any draft with that reference, or there will be two\.[^\n]* If it isn't there, place it by hand, unless you already have\./);
+      assert.doesNotMatch(email.text, /has no order|yours to place/);
+      assert.equal(redisData.get("once:printful-handed-off:cs_draft1"), "done");
+    }
     assert.deepEqual(printfulCalls, []);
   });
 
@@ -1034,6 +1048,148 @@ describe("the order email and the next business day's reminder", () => {
   });
 });
 
+describe("with automatic confirming on, an order the owner may have placed by hand meanwhile", () => {
+  const AGAIN = "a reminder may have asked you to place this order by hand before this draft turned up, so if you did, delete the draft or the order is made twice";
+  const confirms = () => printfulCalls.filter((path) => path.endsWith("/confirm")).length;
+  /** Runs this step at this moment, by every clock. */
+  async function at<T>(when: string, step: () => Promise<T>): Promise<T> {
+    mock.timers.enable({ apis: ["Date"], now: new Date(when) });
+    try {
+      return await step();
+    } finally {
+      mock.timers.reset();
+    }
+  }
+  /** Stripe delivers the payment of Monday 7 December, noon Eastern, at this moment. */
+  const deliverAt = (when: string) => at(when, () => deliverPayment("late"));
+  const remindOn = (day: string) => at(`${day}T10:00:00-05:00`, () => runOn(day));
+  const processing = (draft: Shown) => void (draft.items[0].files[0].status = "waiting");
+
+  beforeEach(() => {
+    process.env.PRINTFUL_AUTO_CONFIRM = "true";
+    orders = [{ ...DRAFT, id: "late", printful: undefined }];
+    spoilDraft = () => {};
+  });
+
+  it("confirms an ordinary order at once, and one that only gets through on a later try before the first reminder", async () => {
+    for (const through of ["2026-12-07T12:01:00-05:00", "2026-12-07T17:00:00-05:00", "2026-12-08T08:59:00-05:00"]) {
+      redisData.clear();
+      printfulCalls = [];
+      orders = [{ ...DRAFT, id: "late", printful: undefined }];
+      if (!through.includes("12:01")) {
+        redisDown = true;
+        assert.equal(await deliverAt("2026-12-07T12:01:00-05:00"), 500);
+        redisDown = false;
+      }
+      assert.equal(await deliverAt(through), 200);
+      assert.equal(confirms(), 1, through);
+    }
+  });
+
+  it("counts from the payment: a reminder between the checkout's opening and its payment can't have asked", async () => {
+    orders = [{ ...DRAFT, id: "late", paid: "2026-12-04T17:00:00-05:00", printful: undefined }];
+    assert.equal(await deliverAt("2026-12-07T12:01:00-05:00"), 200);
+    assert.equal(confirms(), 1);
+  });
+
+  it("leaves the draft to the owner once a reminder that couldn't be noted has asked, whoever delivers it and however often", async () => {
+    redisDown = true;
+    assert.equal(await deliverAt("2026-12-07T12:01:00-05:00"), 500);
+    for (const day of ["2026-12-08", "2026-12-09"]) assert.match((await remindOn(day)).email.text, /If it isn't there, .*place it by hand/);
+    redisDown = false;
+    assert.equal(await deliverAt("2026-12-09T12:00:00-05:00"), 200);
+    assert.deepEqual(created, ["pi_late"]);
+    const email = emails.at(-1)!;
+    assert.match(email.subject, /^New A-OK order: Printful draft #9500 needs a look/);
+    assert.ok(email.text.includes(AGAIN), email.text);
+    assert.ok(email.html.includes(AGAIN));
+    assert.equal(await deliverAt("2026-12-09T13:00:00-05:00"), 200);
+    for (const day of ["2026-12-10", "2026-12-11"]) assert.ok((await remindOn(day)).email.text.includes(AGAIN), day);
+    assert.equal(await deliverAt("2026-12-20T12:00:00-05:00"), 200);
+    assert.equal(confirms(), 0);
+  });
+
+  it("nor does the same day's reminder confirm what a delivery just before it left to the owner", async () => {
+    redisDown = true;
+    assert.equal(await deliverAt("2026-12-07T12:01:00-05:00"), 500);
+    redisDown = false;
+    assert.equal(await deliverAt("2026-12-08T09:10:00-05:00"), 200);
+    assert.ok(emails.at(-1)!.text.includes(AGAIN));
+    await remindOn("2026-12-08");
+    assert.equal(confirms(), 0);
+  });
+
+  it("doesn't confirm an order made anew after the owner deleted its draft", async () => {
+    spoilDraft = processing;
+    assert.equal(await deliverAt("2026-12-07T12:01:00-05:00"), 200);
+    await remindOn("2026-12-08");
+    orders = [{ ...DRAFT, id: "late", printful: undefined }];
+    spoilDraft = () => {};
+    assert.equal(await deliverAt("2026-12-08T12:00:00-05:00"), 200);
+    assert.equal(created.length, 2);
+    assert.ok((await remindOn("2026-12-09")).email.text.includes(AGAIN));
+    assert.equal(confirms(), 0);
+  });
+
+  it("still confirms a draft that every reminder has seen, however long Printful takes over its pictures", async () => {
+    spoilDraft = processing;
+    assert.equal(await deliverAt("2026-12-07T12:01:00-05:00"), 200);
+    for (const day of ["2026-12-08", "2026-12-09"]) assert.match((await remindOn(day)).email.text, /The shop looks again tomorrow/);
+    spoilDraft = () => {};
+    assert.equal((await remindOn("2026-12-10")).email, undefined);
+    assert.equal(confirms(), 1);
+  });
+
+  it("doesn't confirm a draft made since the day's reminder hours began: an earlier run that day may have asked for it", async () => {
+    for (const [made, confirmed] of [["2026-12-08T08:59:00-05:00", 1], ["2026-12-08T09:05:00-05:00", 0]] as const) {
+      redisData.clear();
+      resendKeys.clear();
+      printfulCalls = [];
+      orders = [{ ...DRAFT, id: "late", made }];
+      redisData.set("note:printful-draft-shop:cs_late", String(Date.parse(DRAFT.paid)));
+      const { email } = await remindOn("2026-12-08");
+      assert.equal(confirms(), confirmed, made);
+      if (!confirmed) assert.ok(email.text.includes(AGAIN));
+    }
+  });
+
+  it("but not if the shop can't tell what one of them said", async () => {
+    spoilDraft = processing;
+    assert.equal(await deliverAt("2026-12-07T12:01:00-05:00"), 200);
+    redisDown = true;
+    await remindOn("2026-12-08");
+    redisDown = false;
+    spoilDraft = () => {};
+    assert.ok((await remindOn("2026-12-09")).email.text.includes(AGAIN));
+    assert.equal(confirms(), 0);
+  });
+
+  it("goes by each reminder that could have named the order since", async () => {
+    const { reminderMayHaveAsked } = await reminder;
+    const cases: Array<[opened: string, since: string, now: string, mayHave: boolean]> = [
+      // Paid on a Monday: Tuesday's reminder, at 14:00 UTC at the earliest, is the first to name it.
+      ["2026-12-07T17:00:00Z", "2026-12-07T17:00:00Z", "2026-12-08T13:59:59Z", false],
+      ["2026-12-07T17:00:00Z", "2026-12-07T17:00:00Z", "2026-12-08T14:00:00Z", true],
+      ["2026-12-07T17:00:00Z", "2026-12-07T17:00:00Z", "2026-12-09T03:00:00Z", true],
+      // Paid on a Friday, or before a holiday: no reminder names it until the next business day.
+      ["2026-12-11T17:00:00Z", "2026-12-11T17:00:00Z", "2026-12-14T13:59:59Z", false],
+      ["2026-12-11T17:00:00Z", "2026-12-11T17:00:00Z", "2026-12-14T14:00:00Z", true],
+      ["2026-12-31T20:00:00Z", "2026-12-31T20:00:00Z", "2027-01-04T13:00:00Z", false],
+      // Opened on a Monday and paid on Tuesday: before, during and after that day's reminder.
+      ["2026-12-07T20:00:00Z", "2026-12-08T13:00:00Z", "2026-12-08T13:00:10Z", false],
+      ["2026-12-07T20:00:00Z", "2026-12-08T14:30:00Z", "2026-12-08T14:30:10Z", true],
+      ["2026-12-07T20:00:00Z", "2026-12-08T17:00:00Z", "2026-12-08T17:00:10Z", false],
+      ["2026-12-07T20:00:00Z", "2026-12-08T17:00:00Z", "2026-12-09T14:00:00Z", true],
+      // Seen as a draft by Tuesday's reminder.
+      ["2026-12-07T17:00:00Z", "2026-12-08T16:00:00Z", "2026-12-09T13:00:00Z", false],
+    ];
+    for (const [opened, since, now, mayHave] of cases) {
+      const order = { createdAt: new Date(opened) } as Parameters<typeof reminderMayHaveAsked>[0];
+      assert.equal(reminderMayHaveAsked(order, new Date(since), new Date(now)), mayHave, `${opened}, ${since}, ${now}`);
+    }
+  });
+});
+
 describe("an order the webhook never got to, and Stripe's late delivery of its payment", () => {
   const MISSED: MadeUpOrder = { ...DRAFT, id: "missed", printful: undefined };
   const BY_HAND = /\(pi_missed\), so it is yours to place by hand/;
@@ -1058,6 +1214,15 @@ describe("an order the webhook never got to, and Stripe's late delivery of its p
     const [, webhooks] = ownerEmails();
     assert.match(webhooks.subject, /place it by hand, unless you already have/);
     assert.match(webhooks.text, /Automatic Printful orders are off: PRINTFUL_API_TOKEN isn't set/);
+  });
+
+  it("the key taken out after the shop sent the order: the webhook's first email says to search Printful before placing it", async () => {
+    orders = [{ ...MISSED, printful: "pending", express: true }];
+    delete process.env.PRINTFUL_API_TOKEN;
+    assert.equal(await deliverPayment("missed"), 200);
+    const [{ text }] = ownerEmails();
+    assert.match(text, /^Place it with Printful by hand\. Automatic Printful orders are off: PRINTFUL_API_TOKEN isn't set\.\nFirst search Printful for reference pi_missed, in case an earlier attempt got through\. If it's a draft there, and you haven't placed it by hand already, check it against this email and confirm it instead\.$/m);
+    assert.match(text, /Search Printful for reference pi_missed first\. If it isn't there, and you haven't placed it by hand already, place it with Printful/, "an express order's box too");
   });
 
   it("the delivery first: the shop sends it, and the email asks to confirm the draft", async () => {

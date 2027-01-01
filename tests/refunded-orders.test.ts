@@ -240,7 +240,7 @@ describe("a payment refunded in full", () => {
     assert.equal(await deliver(), 500);
     printfulDown = false;
     atPrintful.set(PAYMENT, { id: 1000, external_id: PAYMENT, status: "draft" });
-    redisData.set(`once:printful-draft-shop:${PAYMENT}`, "done");
+    redisData.set(`note:printful-draft-shop:${PAYMENT}`, String(Date.now()));
     // The third read of the payment is the one just after the look.
     let left = 2;
     standInPayment(() => (left-- > 0 ? GOOD_CHARGE : REFUNDED));

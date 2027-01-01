@@ -30,7 +30,9 @@ import {
  *
  * Whose draft it is:
  * - The shop's, from just before it is made (claim), so no draft from before the switch was on, which the owner
- *   was asked to confirm, is ever confirmed behind their back.
+ *   was asked to confirm, is ever confirmed behind their back. The claim holds until a daily reminder may have
+ *   asked the owner to place the order by hand (mayHaveAsked), however the order then comes back: tried again,
+ *   delivered by another Stripe destination or much later, or made anew after the owner deleted its draft.
  * - The owner's, for good, once a look finds something wrong: they are told what, and may be mending it. The shop
  *   still looks when asked, so that every email about the draft says what is wrong, but never confirms it. The same
  *   goes for an order the owner was asked to place by hand, whose draft turned up after all, and for one whose buyer
@@ -278,7 +280,7 @@ export function judgeDraft(order: PaidOrder, draft: unknown, settings: PrintfulS
 
 /* ------------------------------------------------------------------ whose draft it is */
 
-/** Remembers (runOnce) that the shop said it looks at this order's draft itself. */
+/** Keeps that the shop said it looks at this order's draft itself: the moment, in ms, up to which no email is known to have asked for the order by hand. */
 const claimKey = (order: Pick<FulfilmentOrder, "sessionId">) => `printful-draft-shop:${order.sessionId}`;
 /** Remembers that the draft is the owner's to confirm, so the shop never does it any more. */
 const ownerKey = (order: Pick<FulfilmentOrder, "sessionId">) => `printful-draft-owner:${order.sessionId}`;
@@ -316,9 +318,23 @@ export const whyTryFailed = (order: Pick<FulfilmentOrder, "sessionId">): Promise
 /** Whether the owner was asked to place this order by hand. Unknown counts as yes. */
 const wasHandedOff = async (order: Pick<FulfilmentOrder, "sessionId">) => (await hasRunOnce(printfulHandOffKey(order))) !== false;
 
+/** The moment kept with the shop's claim on this draft, or null when it never said that it looks at it. */
+async function claimedAt(order: Pick<FulfilmentOrder, "sessionId">): Promise<Date | null> {
+  const kept = await readNote(claimKey(order));
+  return kept === null ? null : new Date(Number(kept));
+}
+const keepClaim = (order: Pick<FulfilmentOrder, "sessionId">, notAskedUntil: Date) => keepNote(claimKey(order), String(notAskedUntil.getTime()));
+
+/** The daily run sees the draft, so its email doesn't ask for the order by hand: a claim that held before it holds until then. */
+export async function extendClaim(order: Pick<FulfilmentOrder, "sessionId">, { mayHaveAsked }: Pick<DraftDeps, "mayHaveAsked">, until: Date): Promise<void> {
+  const claimed = await claimedAt(order);
+  if (claimed !== null && claimed < until && !mayHaveAsked(claimed)) await keepClaim(order, until);
+}
+
 /** Whether the shop may still confirm this order's draft. Unknown counts as no. */
-export async function isShopsDraft(order: Pick<FulfilmentOrder, "sessionId">): Promise<boolean> {
-  return (await hasRunOnce(claimKey(order))) === true && (await hasRunOnce(ownerKey(order))) === false && !(await wasHandedOff(order));
+export async function isShopsDraft(order: Pick<FulfilmentOrder, "sessionId">, { mayHaveAsked }: Pick<DraftDeps, "mayHaveAsked">): Promise<boolean> {
+  const claimed = await claimedAt(order);
+  return claimed !== null && !mayHaveAsked(claimed) && (await hasRunOnce(ownerKey(order))) === false && !(await wasHandedOff(order));
 }
 
 /* ------------------------------------------------------------------ looking and confirming */
@@ -348,6 +364,10 @@ export type DraftDeps = {
   paymentProblem: () => Promise<PaymentProblem | null>;
   /** The day the buyer was to have the order by, in words, if it has passed (passedPromise in app/lib/waiting-orders.ts). */
   passedPromise: string | null;
+  /** Whether a daily reminder may have asked the owner, since this moment, to place the order by hand (reminderMayHaveAsked in app/lib/waiting-orders.ts). */
+  mayHaveAsked: (since: Date) => boolean;
+  /** For the claim, before which nobody can have been asked. Without it, every reminder may have. */
+  paidAt?: Date;
   settings?: PrintfulSettings;
   /** Looks in a row while Printful isn't finished, and the wait between them. */
   looks?: number;
@@ -358,19 +378,22 @@ export type DraftDeps = {
 export function draftCheck(order: PaidOrder, deps: DraftDeps): NonNullable<SendOptions["draftCheck"]> {
   const settings = deps.settings ?? printfulSettings();
   return {
-    claim: () => runOnce(claimKey(order), async () => {}),
+    // From the payment each time: if the shop makes a draft anew, the owner deleted the one that reminders saw.
+    claim: () => keepClaim(order, deps.paidAt ?? new Date(0)),
     look: async (draft, callUntil, deadline) => {
       // The switch and the live payment are asked again here, as this is where money is spent.
-      if (!settings.autoConfirm || !order.livemode || (await hasRunOnce(claimKey(order))) !== true) return { status: draft.status };
-      const isShops = await isShopsDraft(order);
+      const claimed = settings.autoConfirm && order.livemode ? await claimedAt(order) : null;
+      if (claimed === null) return { status: draft.status };
+      const isShops = await isShopsDraft(order, deps);
       // Before the look, so that nothing is confirmed later that this one finds wrong. If it can't be noted, no look.
-      if (isShops) await runOnce(ownerKey(order), async () => {});
+      await runOnce(ownerKey(order), async () => {});
       const mayConfirm = isShops && !deps.passedPromise;
       const looked = await lookAndConfirm(order, draft, { ...deps, settings, ...(mayConfirm ? {} : { looks: 1 }) }, callUntil, deadline, mayConfirm);
       if (!mayConfirm) {
         return forOwner(looked, {
           isShops,
           handedOff: await wasHandedOff(order),
+          mayHaveAsked: deps.mayHaveAsked(claimed),
           passedPromise: deps.passedPromise,
           tryFailed: await whyTryFailed(order),
         });
@@ -388,21 +411,23 @@ export function draftCheck(order: PaidOrder, deps: DraftDeps): NonNullable<SendO
  * What to say of a draft the shop doesn't confirm whatever it looks like. It reads as one for the owner to confirm
  * only when nothing is wrong with it and nothing else stands in the way: then there are no reasons.
  * `isShops`: it was still the shop's until this look, so only the passed promise is in the way.
+ * `handedOff`: an email surely asked the owner to place the order by hand. `mayHaveAsked`: a daily reminder may have.
  * `tryFailed`: why the shop's own try to confirm it didn't work (whyTryFailed).
  */
 function forOwner(
   { status, check }: { status: string; check?: DraftCheck },
-  { isShops, handedOff, passedPromise, tryFailed }: { isShops: boolean; handedOff: boolean; passedPromise: string | null; tryFailed: string | null }
+  { isShops, handedOff, mayHaveAsked, passedPromise, tryFailed }: { isShops: boolean; handedOff: boolean; mayHaveAsked: boolean; passedPromise: string | null; tryFailed: string | null }
 ): { status: string; check?: DraftCheck } {
   if (status !== "draft") return { status };
   const reasons: string[] = [];
   if (passedPromise) reasons.push(`the buyer was to have it by ${passedPromise}, so it may only be made if they still want it`);
-  if (handedOff) {
-    reasons.push("you were asked to place this order by hand before this draft turned up, so if you did, delete the draft or the order is made twice");
+  if (handedOff || mayHaveAsked) {
+    const asked = handedOff ? "you were asked" : "a reminder may have asked you";
+    reasons.push(`${asked} to place this order by hand before this draft turned up, so if you did, delete the draft or the order is made twice`);
   }
   if (check?.kind === "owner") reasons.push(...check.reasons);
   if (tryFailed) reasons.push(`${tryFailed} (at an earlier try${check ? "" : "; the shop finds nothing else wrong with it now"})`);
-  else if (check?.kind !== "owner" && !isShops && !handedOff && (check || passedPromise)) {
+  else if (check?.kind !== "owner" && !isShops && !handedOff && !mayHaveAsked && (check || passedPromise)) {
     reasons.push(`an earlier look or try to confirm it went wrong${check ? "" : ", though the shop finds nothing else wrong with it now"}`);
   }
   if (check?.kind === "later") reasons.push(check.why);

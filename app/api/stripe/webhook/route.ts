@@ -19,7 +19,7 @@ import {
   type OwnerEmail,
 } from "@/app/lib/paid-orders";
 import { draftCheck, type DraftCheck } from "@/app/lib/draft-check";
-import { daysOf, passedPromise } from "@/app/lib/waiting-orders";
+import { daysOf, passedPromise, reminderMayHaveAsked } from "@/app/lib/waiting-orders";
 import { maskPrintfulSecrets, printfulHandOffKey, printfulLockKey, printfulRetryingKey, printfulSettings, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
 import { errorForLog, orderTextForLog } from "@/app/lib/log-safe";
 import { describeErrorForLog, normalizeEmail, STRIPE_CONSENT_TEXT, STRIPE_CONSENT_VERSION } from "@/app/lib/newsletter";
@@ -266,7 +266,12 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
       handedOff: async () => (await hasRunOnce(handedOffKey(order))) === true,
       paymentProblem: () => readPaymentProblem(order),
       fileVersion: (path) => archiveFileVersion(path),
-      draftCheck: draftCheck(order, { paymentProblem: () => readPaymentProblem(order), passedPromise: passedPromise(order) }),
+      draftCheck: draftCheck(order, {
+        paymentProblem: () => readPaymentProblem(order),
+        passedPromise: passedPromise(order),
+        mayHaveAsked: (since) => reminderMayHaveAsked(order, since, new Date()),
+        paidAt,
+      }),
     }),
     checkArchiveKey().catch((): ArchiveKeyCheck => ({ kind: "no-answer", why: "unreachable" })),
   ]);

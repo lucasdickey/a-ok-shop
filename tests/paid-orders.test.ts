@@ -251,6 +251,8 @@ describe("the follow-up email after a run that ends the retries", () => {
       assert.ok(email.text.includes("1 Main St"));
     }
     assert.match(printfulGaveUpEmail(order, off, retryUntil).text, /Automatic Printful orders are off: PRINTFUL_API_TOKEN isn't set/);
+    const withReference = printfulGaveUpEmail(order, { ...off, externalId: "pi_1" }, retryUntil).text;
+    assert.deepEqual(withReference.match(/First search Printful for [^,]*/g), ["First search Printful for reference pi_1"], "said once");
     assert.match(printfulGaveUpEmail(order, byHand, retryUntil).text, /Tee: no print file/);
     assert.match(printfulGaveUpEmail(order, nothing, retryUntil).text, /place by hand whatever needs making/);
   });
@@ -321,6 +323,13 @@ describe("which alerts hand the order to the owner", () => {
 
   it("says why Printful is off without Redis", () => {
     assert.match(describeFulfilment(off, retryUntil, before).lines.join(" "), /Automatic Printful orders are off: REDIS_URL isn't set/);
+  });
+
+  it("with Printful off, says what to do with an earlier draft, unless a print's size isn't on record", () => {
+    const lines = (unsized: boolean) => describeFulfilment({ ...off, externalId: "pi_1" }, retryUntil, before, { unsized }).lines.join(" ");
+    for (const unsized of [false, true]) assert.match(lines(unsized), /First search Printful for reference pi_1, in case an earlier attempt got through\./);
+    assert.match(lines(false), /If it's a draft there, and you haven't placed it by hand already, check it against this email and confirm it instead\./);
+    assert.doesNotMatch(lines(true), /confirm/);
   });
 });
 
