@@ -319,7 +319,9 @@ export function describeFulfilment(
         headline: `place it by hand (${unread ? "Stripe didn't answer" : "Printful failed"})`,
         lines: [
           why,
-          `${firstSearch(result.externalId)} If it isn't there, ${unread ? "check the payment in Stripe, and if it wasn't refunded, " : ""}place it with Printful by hand.`,
+          unread
+            ? `${firstSearch(result.externalId)} Whether it's there or not, check the payment in Stripe before you do anything else. If it isn't there, and the payment wasn't refunded, place it with Printful by hand.`
+            : `${firstSearch(result.externalId)} If it isn't there, place it with Printful by hand.`,
         ],
       };
     }
@@ -336,7 +338,8 @@ export function describeFulfilment(
       };
     }
     case "off": {
-      const draft = unsized ? "" : " If it's a draft there, and you haven't placed it by hand already, check it against this email, see that each item shows its picture, then confirm it instead.";
+      const checkIt = result.reason.includes(PAYMENT_UNREAD_REASON) ? "check the payment in Stripe, and if it wasn't refunded, check the draft" : "check it";
+      const draft = unsized ? "" : ` If it's a draft there, and you haven't placed it by hand already, ${checkIt} against this email, see that each item shows its picture, then confirm it instead.`;
       return {
         headline: "place it by hand",
         lines: [

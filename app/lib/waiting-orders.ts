@@ -538,20 +538,18 @@ function buyerTexts(entry: WaitingOrder): BuyerText[] {
     waits === "unshipped"
       ? "The date below allows for Printful starting today. If Printful gives you a sooner one, use that."
       : "The text below is true if you act today, so send it today too.";
-  const onlyIf =
-    waits === "unread" || waits === "unsure"
-      ? "Send this only if the order was still waiting today, not if it had been confirmed or placed by hand before. "
-      : "";
+  // What the shop can't see. The second letter would cancel such an order while it is being made, so both say it.
+  const mayBe = waits === "by-hand" ? "placed by hand" : waits === "unread" || waits === "unsure" ? "confirmed or placed by hand" : null;
   return [
     {
-      advice: `${onlyIf}US rules (the FTC's) expect you to tell a buyer when an order will be late, and to refund them in full if they'd rather not wait. ${trueToday}${paysAnyway}`,
+      advice: `${mayBe ? `Send this only if the order was still waiting today, not if it had been ${mayBe} before. ` : ""}US rules (the FTC's) expect you to tell a buyer when an order will be late, and to refund them in full if they'd rather not wait. ${trueToday}${paysAnyway}`,
       text: letter(
         `We now expect it to reach you by ${dayWords(arrivesBy)}. If that's fine, there's nothing to do: if we don't hear from you, we'll take it that you're happy to wait.`,
         "If you'd rather not wait, just reply to this email and we'll cancel it and refund you in full."
       ),
     },
     {
-      advice: "Only if you've already given this buyer a later date: then silence no longer counts as a yes, so send this instead.",
+      advice: `Only if ${mayBe ? "the order was still waiting today and " : ""}you've already given this buyer a later date: then silence no longer counts as a yes, so send this instead.`,
       text: askForYes,
     },
   ];

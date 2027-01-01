@@ -914,6 +914,19 @@ describe("orders the owner places by hand", () => {
     assert.deepEqual(later, ["14", "15"], "on the last day, then once when late");
   });
 
+  it("late: both letters to the buyer say not to send them if it was placed before", async () => {
+    orders = [{ ...DRAFT, printful: undefined }];
+    const { email } = await runOn("2026-12-10");
+    assert.equal(email.subject, "Late: 1 paid A-OK order waiting for you");
+    const FIRST = "Send this only if the order was still waiting today, not if it had been placed by hand before. US rules";
+    const SECOND = "Only if the order was still waiting today and you've already given this buyer a later date: then silence no longer counts as a yes, so send this instead.";
+    for (const words of [FIRST, SECOND]) {
+      assert.equal(email.text.split(`\n${words}`).length, 2, words);
+      assert.ok(email.html.replaceAll("&#39;", "'").includes(`<p>${words}`), words);
+    }
+    assert.equal(email.text.match(/is running late/g)?.length, 2, "no letter without one");
+  });
+
   it("one that reached Printful after a \"retrying\" email, or after the first reminder: says first what to do if they placed it too", async () => {
     const line = /^If you (?:already|also) placed this as a separate order, .*$/m;
     const said = async (order: MadeUpOrder) => {
@@ -1610,19 +1623,21 @@ describe("when something can't be read or sent", () => {
       redisDown = false;
       assert.equal(email.subject, "Late if not confirmed yet: check Printful yourself for 2 paid A-OK orders", how);
       assert.match(email.text, LETTER, how);
+      assert.match(email.text, /\nOnly if the order was still waiting today and you've already given this buyer a later date: then silence no longer counts as a yes, so send this instead\.\nTo: ada@example\.com\n/, how);
       assert.equal(email.text.match(/is running late/g)?.length, 2, "the first letter and the one for a second delay, of the late order alone");
       assert.ok(email.text.lastIndexOf("is running late") < email.text.indexOf("Paid Wednesday, December 9"), how);
       assert.match(email.html, /<p>Send this only if the order was still waiting[^]*<a href="mailto:ada%40example\.com/);
     }
   });
 
-  it("Printful answering: a late order's title and letter put no such condition", async () => {
-    for (const printful of ["draft", undefined]) {
+  it("Printful answering: a late order there is surely not confirmed, so its title and letters put no such condition", async () => {
+    for (const printful of ["draft", "failed", "onhold"]) {
       orders = [{ ...DRAFT, printful }];
       resendKeys.clear();
       const { email } = await runOn("2026-12-10");
       assert.equal(email.subject, "Late: 1 paid A-OK order waiting for you");
-      assert.doesNotMatch(email.text, /Send this only if/);
+      assert.doesNotMatch(email.text, /Send this only if|still waiting today/, printful);
+      assert.match(email.text, /\nUS rules [^\n]*\nTo: [^]*\nOnly if you've already given this buyer a later date: /, printful);
     }
   });
 
