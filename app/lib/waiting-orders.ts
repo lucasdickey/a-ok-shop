@@ -35,7 +35,7 @@ import {
   findPrintfulOrder,
   findPrintfulOrders,
   maskPrintfulSecrets,
-  NOTHING_WRONG_NOW,
+  nothingWrongNow,
   planPrintfulOrder,
   printfulHandOffKey,
   printfulExternalId,
@@ -407,7 +407,7 @@ function statusLine(entry: WaitingOrder): string {
   switch (waits) {
     case "draft":
       if (check?.kind === "owner") {
-        if (check.reasons.length === 0) return `Printful draft #${printful!.id} isn't confirmed. ${NOTHING_WRONG_NOW}${unsized ? "." : CONFIRM_YOURSELF}`;
+        if (check.reasons.length === 0) return `Printful draft #${printful!.id} isn't confirmed. ${nothingWrongNow(check.why)}${unsized ? "." : CONFIRM_YOURSELF}`;
         return `Printful draft #${printful!.id}: the shop looked it over and didn't confirm it, because ${check.reasons.join("; ")}. Settle that before you confirm it: the shop won't confirm it for you.`;
       }
       if (check?.kind === "later") {
@@ -538,16 +538,18 @@ function buyerTexts(entry: WaitingOrder): BuyerText[] {
     waits === "unshipped"
       ? "The date below allows for Printful starting today. If Printful gives you a sooner one, use that."
       : "The text below is true if you act today, so send it today too.";
+  // What the shop can't see. The second letter would cancel such an order while it is being made, so both say it.
+  const mayBe = waits === "by-hand" ? "placed by hand" : waits === "unread" || waits === "unsure" ? "confirmed or placed by hand" : null;
   return [
     {
-      advice: `US rules (the FTC's) expect you to tell a buyer when an order will be late, and to refund them in full if they'd rather not wait. ${trueToday}${paysAnyway}`,
+      advice: `${mayBe ? `Send this only if the order was still waiting today, not if it had been ${mayBe} before. ` : ""}US rules (the FTC's) expect you to tell a buyer when an order will be late, and to refund them in full if they'd rather not wait. ${trueToday}${paysAnyway}`,
       text: letter(
         `We now expect it to reach you by ${dayWords(arrivesBy)}. If that's fine, there's nothing to do: if we don't hear from you, we'll take it that you're happy to wait.`,
         "If you'd rather not wait, just reply to this email and we'll cancel it and refund you in full."
       ),
     },
     {
-      advice: "Only if you've already given this buyer a later date: then silence no longer counts as a yes, so send this instead.",
+      advice: `Only if ${mayBe ? "the order was still waiting today and " : ""}you've already given this buyer a later date: then silence no longer counts as a yes, so send this instead.`,
       text: askForYes,
     },
   ];
@@ -576,7 +578,14 @@ function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerE
   if (toDo.length > 0) {
     // The first that surely waits for the owner says how urgent it is.
     const first = toDo.find(({ waits }) => ACT[waits]);
-    subject = first ? `${urgency(first)}: ${plural(toDo.length)} waiting for you` : `Check Printful yourself: ${plural(toDo.length)}`;
+    // With Printful unread none surely does: each may be confirmed, shipped or placed by hand by now, and nothing the
+    // shop keeps tells it so. So its title says "late" only of an order that isn't confirmed yet.
+    const mayBeLate = unreadWhy !== null && toDo[0].stage !== "soon";
+    subject = first
+      ? `${urgency(first)}: ${plural(toDo.length)} waiting for you`
+      : mayBeLate
+        ? `${urgency(toDo[0])} if not confirmed yet: check Printful yourself for ${plural(toDo.length)}`
+        : `Check Printful yourself: ${plural(toDo.length)}`;
     subject += dontConfirmYet(toDo);
     if (unshipped.length > 0) subject += `, and ${unshipped.length} not shipped in time`;
     const what = unreadWhy !== null ? "to check: the shop can't read Printful" : first ? "still waiting for you" : "to check in Printful";
@@ -610,7 +619,7 @@ function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerE
         ...(printful ? [{ label: "Open it in Printful", url: printful.url }] : []),
         ...(payment ? [{ label: "Payment in Stripe", url: payment }] : []),
       ],
-      texts: entry.waits === "unshipped" || (entry.stage === "late" && ACT[entry.waits]) ? buyerTexts(entry) : [],
+      texts: entry.waits === "unshipped" || (entry.stage === "late" && (ACT[entry.waits] || unreadWhy !== null)) ? buyerTexts(entry) : [],
       email: order.customerEmail,
     };
   });

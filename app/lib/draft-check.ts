@@ -56,8 +56,11 @@ export type DraftCheck =
   | { kind: "confirmed"; costCents: number; paidCents: number; refusal?: string }
   /** No answer yet: the shop looks again on its next daily run. */
   | { kind: "later"; why: string }
-  /** Something isn't right, so the owner decides. No reasons: only an earlier look went wrong (NOTHING_WRONG_NOW). */
-  | { kind: "owner"; reasons: string[] };
+  /**
+   * Something isn't right, so the owner decides. No reasons: nothing is wrong now, and it is theirs only since an
+   * earlier look (nothingWrongNow). `why`: what made it theirs then, if that is kept.
+   */
+  | { kind: "owner"; reasons: string[]; why?: string };
 
 /** A paid order with what the buyer paid, in cents. */
 export type PaidOrder = FulfilmentOrder & { amountTotal: number; amountTax: number };
@@ -291,6 +294,26 @@ const ownerKey = (order: Pick<FulfilmentOrder, "sessionId">) => `printful-draft-
  */
 const triedKey = (order: Pick<FulfilmentOrder, "sessionId">) => `printful-draft-tried:${order.sessionId}`;
 
+/** Keeps why a draft nobody had found anything wrong with became the owner's, as the next look may not show it any more. */
+const whyKey = (order: Pick<FulfilmentOrder, "sessionId">) => `printful-draft-why:${order.sessionId}`;
+
+/** Each such reason, in words for the owner. */
+const WHY_OWNERS = {
+  // Only the webhook can't tell, while the day's reminder may be going out (reminderMayHaveAsked in app/lib/waiting-orders.ts).
+  asked:
+    "a notice of its payment came from Stripe in the hours when the daily reminder goes out, and the shop couldn't be sure that no reminder had asked you to place the order by hand",
+  late: "the time its buyer was given was up",
+} as const;
+type WhyOwners = keyof typeof WHY_OWNERS;
+
+/** A note that can't be kept or read only makes the later emails say less, so neither stops a look. */
+const noteWhyOwners = (order: Pick<FulfilmentOrder, "sessionId">, why: WhyOwners): Promise<void> =>
+  keepNote(whyKey(order), why).catch((error) => console.error("Printful draft:", errorForLog(error)));
+async function whyOwners(order: Pick<FulfilmentOrder, "sessionId">): Promise<WhyOwners | null> {
+  const kept = await readNote(whyKey(order)).catch(() => null);
+  return kept === "asked" || kept === "late" ? kept : null;
+}
+
 /** The longest reason kept: Printful's own text has no limit. */
 const REASON_LENGTH = 300;
 const shortened = (text: string) => {
@@ -386,16 +409,20 @@ export function draftCheck(order: PaidOrder, deps: DraftDeps): NonNullable<SendO
       if (claimed === null) return { status: draft.status };
       const isShops = await isShopsDraft(order, deps);
       // Before the look, so that nothing is confirmed later that this one finds wrong. If it can't be noted, no look.
-      await runOnce(ownerKey(order), async () => {});
+      let isNewlyOwners = false;
+      await runOnce(ownerKey(order), async () => void (isNewlyOwners = true));
       const mayConfirm = isShops && !deps.passedPromise;
+      const mayHaveAsked = deps.mayHaveAsked(claimed);
+      if (isNewlyOwners && !mayConfirm && (mayHaveAsked || deps.passedPromise)) await noteWhyOwners(order, mayHaveAsked ? "asked" : "late");
       const looked = await lookAndConfirm(order, draft, { ...deps, settings, ...(mayConfirm ? {} : { looks: 1 }) }, callUntil, deadline, mayConfirm);
       if (!mayConfirm) {
         return forOwner(looked, {
           isShops,
           handedOff: await wasHandedOff(order),
-          mayHaveAsked: deps.mayHaveAsked(claimed),
+          mayHaveAsked,
           passedPromise: deps.passedPromise,
           tryFailed: await whyTryFailed(order),
+          why: await whyOwners(order),
         });
       }
       if (looked.check?.kind === "later") {
@@ -413,10 +440,11 @@ export function draftCheck(order: PaidOrder, deps: DraftDeps): NonNullable<SendO
  * `isShops`: it was still the shop's until this look, so only the passed promise is in the way.
  * `handedOff`: an email surely asked the owner to place the order by hand. `mayHaveAsked`: a daily reminder may have.
  * `tryFailed`: why the shop's own try to confirm it didn't work (whyTryFailed).
+ * `why`: what made it the owner's at an earlier look (WhyOwners), or null when that isn't kept.
  */
 function forOwner(
   { status, check }: { status: string; check?: DraftCheck },
-  { isShops, handedOff, mayHaveAsked, passedPromise, tryFailed }: { isShops: boolean; handedOff: boolean; mayHaveAsked: boolean; passedPromise: string | null; tryFailed: string | null }
+  { isShops, handedOff, mayHaveAsked, passedPromise, tryFailed, why }: { isShops: boolean; handedOff: boolean; mayHaveAsked: boolean; passedPromise: string | null; tryFailed: string | null; why: WhyOwners | null }
 ): { status: string; check?: DraftCheck } {
   if (status !== "draft") return { status };
   const reasons: string[] = [];
@@ -427,11 +455,13 @@ function forOwner(
   }
   if (check?.kind === "owner") reasons.push(...check.reasons);
   if (tryFailed) reasons.push(`${tryFailed} (at an earlier try${check ? "" : "; the shop finds nothing else wrong with it now"})`);
-  else if (check?.kind !== "owner" && !isShops && !handedOff && !mayHaveAsked && (check || passedPromise)) {
-    reasons.push(`an earlier look or try to confirm it went wrong${check ? "" : ", though the shop finds nothing else wrong with it now"}`);
+  // A passed promise is given above already, so one that made it theirs isn't given twice.
+  else if (check?.kind !== "owner" && !isShops && !handedOff && !mayHaveAsked && (check || passedPromise) && !(passedPromise && why === "late")) {
+    const earlier = why ? WHY_OWNERS[why] : "an earlier look or try to confirm it went wrong";
+    reasons.push(`${earlier}${check ? "" : ", though the shop finds nothing else wrong with it now"}`);
   }
   if (check?.kind === "later") reasons.push(check.why);
-  return { status, check: { kind: "owner", reasons } };
+  return { status, check: { kind: "owner", reasons, ...(reasons.length === 0 && why ? { why: WHY_OWNERS[why] } : {}) } };
 }
 
 async function lookAndConfirm(

@@ -15,6 +15,8 @@ import type { PaymentProblem, PrintfulOrderRequest, PrintfulSettings } from "../
 const redisData = new Map<string, string>();
 /** Redis still reads, but keeps nothing new. */
 let redisStuck = false;
+/** The one key Redis doesn't keep. */
+let redisRefuses: string | null = null;
 class FakeRedis {
   private write() {
     if (redisStuck) throw new Error("Redis is down");
@@ -24,6 +26,7 @@ class FakeRedis {
   }
   async set(key: string, value: string, ...options: unknown[]) {
     this.write();
+    if (key === redisRefuses) throw new Error("Redis is down");
     if (options.includes("NX") && redisData.has(key)) return null;
     redisData.set(key, value);
     return "OK";
@@ -343,6 +346,10 @@ async function send(order = paid(), settings = SETTINGS, passedPromise: string |
 }
 
 describe("with automatic confirming on", () => {
+  const WHY_KEY = "note:printful-draft-why:cs_live_draft";
+  const WHY_ASKED =
+    "a notice of its payment came from Stripe in the hours when the daily reminder goes out, and the shop couldn't be sure that no reminder had asked you to place the order by hand";
+
   it("makes a draft, reads it back, confirms it once, and does nothing more on a repeat", async () => {
     const result = await send();
     assert.deepEqual(calls, ["GET /orders/@pi_3Draft", "POST /orders?confirm=false", "GET /orders/1000", "POST /orders/1000/confirm"]);
@@ -443,7 +450,38 @@ describe("with automatic confirming on", () => {
     mayHaveAsked = true;
     for (let run = 0; run < 2; run++) assert.deepEqual((await send()).check, { kind: "owner", reasons });
     mayHaveAsked = false;
-    assert.equal((await send()).printfulStatus, "draft");
+    const later = await send();
+    assert.equal(later.printfulStatus, "draft");
+    assert.deepEqual(later.check, { kind: "owner", reasons: [], why: WHY_ASKED }, "nothing was ever wrong with it");
+    picture(draft!).status = "waiting";
+    assert.deepEqual((await send()).check, { kind: "owner", reasons: [WHY_ASKED, "Printful is still processing its pictures"] });
+    assert.equal(confirms(), 0);
+  });
+
+  it("gives a reminder as the reason only for a draft that this made the owner's, and only if that is on record", async () => {
+    // Something was wrong first, so the reminder came too late to be why.
+    spoil = (d) => void (d.items[0].quantity = 2);
+    await send();
+    draft!.items[0].quantity = 1;
+    mayHaveAsked = true;
+    await send();
+    mayHaveAsked = false;
+    assert.deepEqual((await send()).check, { kind: "owner", reasons: [] });
+
+    spoil = () => {};
+    const log = mock.method(console, "error", () => {});
+    for (const lost of ["can't be kept", "isn't one the shop knows"]) {
+      draft = null;
+      redisData.clear();
+      mayHaveAsked = true;
+      redisRefuses = lost === "can't be kept" ? WHY_KEY : null;
+      assert.match(JSON.stringify((await send()).check), /a reminder may have asked you/, "a note that fails doesn't stop the look");
+      redisRefuses = null;
+      if (lost !== "can't be kept") redisData.set(WHY_KEY, "constructor");
+      mayHaveAsked = false;
+      assert.deepEqual((await send()).check, { kind: "owner", reasons: [] }, lost);
+    }
+    log.mock.restore();
     assert.equal(confirms(), 0);
   });
 
@@ -493,9 +531,19 @@ describe("with automatic confirming on", () => {
     const reasonsOf = async () => ((await send(paid(), SETTINGS, day)).check as { reasons: string[] }).reasons;
     const late = `the buyer was to have it by ${day}, so it may only be made if they still want it`;
     assert.deepEqual(await reasonsOf(), [late]);
+    assert.deepEqual(await reasonsOf(), [late], "and no more on a later day, as nothing went wrong before");
+    picture(draft!).status = "waiting";
+    assert.deepEqual(await reasonsOf(), [late, "Printful is still processing its pictures"]);
+    picture(draft!).status = "ok";
     // For good, also if the promised day should ever read otherwise.
-    assert.deepEqual((await send()).check, { kind: "owner", reasons: [] });
-    // Looked at before: the day still comes first, so nothing says to simply confirm it.
+    assert.deepEqual((await send()).check, { kind: "owner", reasons: [], why: "the time its buyer was given was up" });
+    // The owner's since an earlier look went wrong: the day still comes first, so nothing says to simply confirm it.
+    draft = null;
+    redisData.clear();
+    spoil = (d) => void (d.items[0].quantity = 2);
+    await send();
+    draft!.items[0].quantity = 1;
+    spoil = () => {};
     const [first, second] = await reasonsOf();
     assert.equal(first, late);
     assert.match(second, /an earlier look or try to confirm it went wrong, though the shop finds nothing else wrong/);

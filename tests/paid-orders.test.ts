@@ -15,7 +15,7 @@ import {
   tellsOwnerToPlaceByHand,
   toOrder,
 } from "../app/lib/paid-orders";
-import { HANDED_OFF_REASON, type FulfilmentResult } from "../app/lib/printful";
+import { HANDED_OFF_REASON, PAYMENT_UNREAD_REASON, type FulfilmentResult } from "../app/lib/printful";
 
 function lineItem(n: number): Stripe.LineItem {
   return {
@@ -183,7 +183,10 @@ describe("the owner's email says what to do", () => {
 
   it("says to place it by hand right away when Printful refused it", () => {
     const refused: FulfilmentResult = { status: "failed", externalId: "pi_1", reason: "invalid zip", retry: false };
-    assert.match(describeFulfilment(refused, retryUntil, before).lines.join(" "), /Place it with Printful by hand/);
+    assert.match(
+      describeFulfilment(refused, retryUntil, before).lines.join("\n"),
+      /^First search Printful for reference pi_1, in case an earlier attempt got through\. If it isn't there, place it with Printful by hand\.$/m
+    );
   });
 
   it("lists why an order couldn't be sent", () => {
@@ -200,7 +203,7 @@ describe("the owner's email says what to do", () => {
     assert.match(email.subject, /Place A-OK order by hand/);
     assert.ok(email.text.includes("1 Main St"));
     assert.ok(email.text.includes("Tee number 2"));
-    assert.match(email.text, /Place it with Printful by hand/);
+    assert.match(email.text, /If it isn't there, place it with Printful by hand/);
   });
 
   it("escapes order text in the HTML", async () => {
@@ -321,6 +324,43 @@ describe("which alerts hand the order to the owner", () => {
     }
   });
 
+  it("never asks to place an order Printful may have before it says to search there, in the lines and in the whole email", async () => {
+    const order = toOrder(session, await listAllLineItems(fakeStripe(1), session.id));
+    const held = { status: "held", externalId: "pi_1", printful: "unknown" } as const;
+    const mayBeThere: FulfilmentResult[] = [
+      refused,
+      retryable,
+      { ...retryable, reason: PAYMENT_UNREAD_REASON },
+      { ...off, externalId: "pi_1" },
+      { ...byHand, externalId: "pi_1" },
+      { ...held, problem: { kind: "disputed" } },
+      { ...held, problem: { kind: "part-refunded", refundedCents: 500, paidCents: 3000 } },
+    ];
+    for (const result of mayBeThere) {
+      const printfulPart = (text: string) => text.slice(text.indexOf("\nPRINTFUL\n"));
+      const texts = [
+        describeFulfilment(result, retryUntil, after).lines.join("\n"),
+        printfulPart(ownerAlertEmail(order, result, retryUntil, after).text),
+        printfulPart(printfulGaveUpEmail(order, result, retryUntil).text),
+      ];
+      for (const text of texts) {
+        const [search, place] = [text.indexOf("First search Printful for reference pi_1"), text.search(/place it with Printful by hand/i)];
+        assert.ok(search >= 0 && search < place, text);
+        assert.equal(text.match(/First search Printful/g)?.length, 1, text);
+        assert.match(text, /If it isn't there, [^\n]*place it with Printful by hand/);
+      }
+    }
+  });
+
+  it("says nothing of a search when Printful can't have the order", () => {
+    const surelyNot: FulfilmentResult[] = [off, byHand, { status: "held", externalId: "pi_1", printful: "none", problem: { kind: "disputed" } }];
+    for (const result of surelyNot) {
+      const text = describeFulfilment(result, retryUntil, before).lines.join("\n");
+      assert.match(text, /^(?:Place|If you still want it made, place) it with Printful by hand\./m);
+      assert.doesNotMatch(text, /search|isn't there/i);
+    }
+  });
+
   it("says why Printful is off without Redis", () => {
     assert.match(describeFulfilment(off, retryUntil, before).lines.join(" "), /Automatic Printful orders are off: REDIS_URL isn't set/);
   });
@@ -328,7 +368,7 @@ describe("which alerts hand the order to the owner", () => {
   it("with Printful off, says what to do with an earlier draft, unless a print's size isn't on record", () => {
     const lines = (unsized: boolean) => describeFulfilment({ ...off, externalId: "pi_1" }, retryUntil, before, { unsized }).lines.join(" ");
     for (const unsized of [false, true]) assert.match(lines(unsized), /First search Printful for reference pi_1, in case an earlier attempt got through\./);
-    assert.match(lines(false), /If it's a draft there, and you haven't placed it by hand already, check it against this email and confirm it instead\./);
+    assert.match(lines(false), /If it's a draft there, and you haven't placed it by hand already, check it against this email, see that each item shows its picture, then confirm it instead\. If it isn't there, place it/);
     assert.doesNotMatch(lines(true), /confirm/);
   });
 });
