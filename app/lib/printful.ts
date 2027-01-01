@@ -155,6 +155,11 @@ export function printfulHandOffKey(order: Pick<FulfilmentOrder, "sessionId">): s
   return `printful-handed-off:${order.sessionId}`;
 }
 
+/** Remembers (runOnce) that the owner was told that the shop is retrying this order, before the email that says so. */
+export function printfulRetryingKey(order: Pick<FulfilmentOrder, "sessionId">): string {
+  return `printful-retrying:${order.sessionId}`;
+}
+
 /* ------------------------------------------------------------------ print-file links */
 
 /** A print file's path in the archive: merch/<run>/<file>.png or .jpg, nothing else. */
@@ -597,7 +602,7 @@ export function maskPrintfulSecrets(
 }
 
 /** `dashboard_url`: Printful's own link to the order, when it gives one, as given (printfulOrderUrl checks it). */
-export type PrintfulOrder = { id: number; external_id: string | null; status: string; dashboard_url?: string };
+export type PrintfulOrder = { id: number; external_id: string | null; status: string; dashboard_url?: string; /** When it was made, in Unix seconds. */ created?: number };
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -739,6 +744,8 @@ export function readOrder(result: unknown, call: string): PrintfulOrder {
     // The id shows the order is there; the owner's email asks for a look at any status it doesn't know.
     status: typeof order?.status === "string" ? order.status : "unknown",
     ...(typeof order?.dashboard_url === "string" ? { dashboard_url: order.dashboard_url } : {}),
+    // A number that can't be a time in seconds counts as none: the daily reminder must not fail over it.
+    ...(typeof order?.created === "number" && order.created > 0 && order.created < 1e11 ? { created: order.created } : {}),
   };
 }
 
@@ -758,7 +765,7 @@ export async function findPrintfulOrder(
 }
 
 /** One order in Printful's list, with the page to open it on. */
-export type ListedPrintfulOrder = { id: number; status: string; url: string };
+export type ListedPrintfulOrder = Pick<PrintfulOrder, "id" | "status" | "created"> & { url: string };
 
 const LIST_PAGE_SIZE = 100;
 
@@ -770,7 +777,7 @@ export function printfulOrderUrl({ id, dashboard_url: given }: Pick<PrintfulOrde
 
 /** An order from findPrintfulOrder, as findPrintfulOrders gives it. */
 export function asListed(order: PrintfulOrder): ListedPrintfulOrder {
-  return { id: order.id, status: order.status, url: printfulOrderUrl(order) };
+  return { id: order.id, status: order.status, created: order.created, url: printfulOrderUrl(order) };
 }
 
 /**

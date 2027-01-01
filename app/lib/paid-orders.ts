@@ -307,8 +307,8 @@ export function describeFulfilment(
           headline: `${unread ? "Stripe didn't answer" : "Printful failed"}, retrying`,
           lines: [
             why,
-            `Don't place it by hand yet: the shop tries again automatically until ${formatTime(retryUntil)}.`,
-            `When it goes through, it shows up in Printful with reference ${result.externalId}. If it still hasn't by then, you'll get an email telling you to place it by hand.`,
+            "Don't place it by hand yet, however late it gets: wait for an email that says to. The shop may still send it, and then there would be two.",
+            `The shop tries again automatically until ${formatTime(retryUntil)}, and may once more after that. When it goes through, you'll get an email, and it shows up in Printful with reference ${result.externalId}. If it doesn't, an email telling you what to do should come by the next business morning.`,
           ],
         };
       }
@@ -891,11 +891,12 @@ export function ownerAlertEmail(
   lastDay?: LastDay
 ): OwnerEmail {
   const { headline, warnings, lines, detail, dueLine, express } = printfulPart(order, result, retryUntil, now, archiveKey, lastDay);
+  const separately = result.status === "sent" && mayBePlaced(order, lastDay) ? ifPlacedSeparately(result.printfulStatus) : [];
   return orderEmail(
     order,
     `New A-OK order: ${headline} — ${formatAmount(order.amountTotal)} — ${who(order)}`,
     `New paid order — ${headline}`,
-    withDownloadsAndKey(order, [...warnings, ...lines], now, archiveKey),
+    withDownloadsAndKey(order, [...warnings, ...separately, ...lines], now, archiveKey),
     detail,
     dueLine,
     express
@@ -947,7 +948,9 @@ function printfulPart(
   const embroidery = isOwners && !unsized ? embroideryLine(order, true) : null;
   const dontConfirm = waitsForSize || (unsized && result.status === "sent" && result.check?.kind === "later");
   const needsPictures = isMissing || mayLackPictures;
-  const toDo = dontConfirm ? null : ownerAct(result, retryUntil, now, isMissing);
+  const asksAgain = tellsOwnerToPlaceByHand(result, retryUntil, now) && mayBePlaced(order, lastDay);
+  const act = dontConfirm ? null : ownerAct(result, retryUntil, now, isMissing);
+  const toDo = act && asksAgain ? { ...act, mayBeThere: true } : act;
   const isRefunded = result.status === "held" && result.problem.kind === "refunded";
 
   const { headline, lines } = isMissing
@@ -961,6 +964,7 @@ function printfulPart(
       ...(embroidery ? [embroidery] : []),
       ...(mayLackPictures ? [lookForPicturesLine(lacksFiles, unsized)] : []),
       ...(result.status === "sent" && isLeftToOwner(result) && result.paymentUnread ? [PAYMENT_UNREAD_LINE] : []),
+      ...(asksAgain ? [DONT_PLACE_AGAIN] : []),
     ],
     lines: [...lines, ...orderLink(result, needsPictures, dontConfirm), ...(needsPictures && !unsized ? PICTURE_STEPS : [])],
     // With its items named one by one, so that the print without a size is marked there too, and an embroidery's size given.
@@ -1105,6 +1109,27 @@ function printFilesMissing(result: SentResult, unsized: boolean): { headline: st
   };
 }
 
+/**
+ * For an order Printful has with this status: what to do if the owner has placed it too. That is a separate order
+ * without this one's reference, so the shop can't see it.
+ */
+export function ifPlacedSeparately(printfulStatus: string): string[] {
+  if (printfulStatus === "canceled") return [];
+  return printfulStatus === "draft" || printfulStatus === "failed"
+    ? ["If you already placed this as a separate order, delete this one, or there will be two."]
+    : ["If you also placed this as a separate order, cancel one of the two at once."];
+}
+
+/** Whether the daily reminder names an order paid on `paidDay` by `today`: from then on, the owner may have placed it. */
+export const isDue = ({ today, paidDay }: { today: string; paidDay: string }) => today >= addWorkingDays(paidDay, 1);
+
+/** Whether the daily reminder may have asked for this order already, so that the owner may have placed it. */
+const mayBePlaced = (order: Order, lastDay: LastDay | undefined) =>
+  lastDay !== undefined && isDue({ today: lastDay.today, paidDay: shopToday(order.createdAt) });
+
+/** In an email that asks to place an order by hand, when the daily reminder may have asked for it before. */
+const DONT_PLACE_AGAIN = "If you already placed this order by hand, don't place it again.";
+
 /** Sent when an order that failed at first reaches Printful on a retry. */
 export function printfulRecoveredEmail(
   order: Order,
@@ -1119,7 +1144,7 @@ export function printfulRecoveredEmail(
     order,
     `A-OK order now with Printful: ${headline} — ${who(order)}`,
     "This order reached Printful on a retry",
-    withDownloadsAndKey(order, [...warnings, ...lines], now, archiveKey),
+    withDownloadsAndKey(order, [...warnings, ...(result.status === "sent" ? ifPlacedSeparately(result.printfulStatus) : []), ...lines], now, archiveKey),
     detail,
     dueLine,
     express

@@ -15,6 +15,8 @@ import {
   embroideryLine,
   escapeHtml,
   formatAmount,
+  ifPlacedSeparately,
+  isDue,
   lastDayLine,
   listAllLineItems,
   missingOwnerEmailSettings,
@@ -38,6 +40,7 @@ import {
   printfulHandOffKey,
   printfulExternalId,
   printfulLockKey,
+  printfulRetryingKey,
   printfulSettings,
   type ListedPrintfulOrder,
   type PaymentProblem,
@@ -273,10 +276,9 @@ type WaitingOrder = Days & {
   isOwners: boolean;
   /** For an order Printful calls failed: why the shop's own try to confirm it didn't work, if that is known. */
   tryFailed?: string | null;
+  /** An email said that the shop was retrying this order, so the owner may have placed it by hand before it got through. */
+  toldRetrying?: boolean;
 };
-
-/** Whether the order is at least a business day old, so that the owner is reminded of it. */
-const isDue = ({ today, paidDay }: Days) => today >= addWorkingDays(paidDay, 1);
 
 /** The days that matter for one order: the reminder and the webhook's order emails both go by these. */
 export function daysOf(order: Order, today: string, env: Env = process.env): Days {
@@ -365,6 +367,13 @@ function sizeLine(entry: WaitingOrder): string | null {
     : null;
 }
 
+/** For an order that reached Printful late, or after a "retrying" email: what to do if the owner has placed it too. */
+function separateLines({ waits, toldRetrying, printful, paidDay }: WaitingOrder): string[] {
+  if (!printful || !WAITS_FOR_OWNER.some((status) => status === waits)) return [];
+  const cameLate = printful.created !== undefined && isDue({ today: shopToday(new Date(printful.created * 1000)), paidDay });
+  return toldRetrying || cameLate ? ifPlacedSeparately(printful.status) : [];
+}
+
 /** For the email's title: that some of these orders, or the only one, aren't to be confirmed yet. */
 function dontConfirmYet(entries: WaitingOrder[]): string {
   const count = entries.filter((entry) => sizeLine(entry) !== null).length;
@@ -409,7 +418,9 @@ function statusLine(entry: WaitingOrder): string {
     case "unread":
       return `Look for reference ${printfulExternalId(order)} in Printful. If it's a draft there, ${unsized ? "leave it as one." : notLookedAt ? SEE_EARLIER_EMAILS : LOOK_THEN_CONFIRM} If it isn't there, place it by hand, unless you already have.`;
     case "unsure":
-      return `The shop may be sending this order to Printful right now. Look for reference ${printfulExternalId(order)} there: if it's a draft, ${unsized ? "leave it as one." : notLookedAt ? SEE_EARLIER_EMAILS : LOOK_THEN_CONFIRM} If it isn't there, look again tomorrow before you place it by hand.`;
+      return `The shop may be sending this order to Printful right now. Look for reference ${printfulExternalId(order)} there: if it's a draft, ${unsized ? "leave it as one." : notLookedAt ? SEE_EARLIER_EMAILS : LOOK_THEN_CONFIRM} If it isn't there, ${
+        entry.stage === "soon" ? "look again tomorrow before you place it by hand" : "place it by hand today, unless you already have"
+      }. After you've placed it, delete any draft the shop still makes, or there will be two.`;
     case "unknown":
       return `Printful gives order #${printful!.id} the status "${printful!.status}", which the shop doesn't know. Open it to see whether it needs you.`;
     case "unshipped":
@@ -567,8 +578,8 @@ function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerE
     return {
       title: `${order.express ? "EXPRESS. " : ""}Paid ${dayWords(entry.paidDay)}${buyer ? ` by ${buyer}` : ""}`,
       items: itemLines(order),
-      // Both come before the last day, so that it isn't followed first.
-      warnings: [paymentLine(entry), sizeLine(entry)].filter((line) => line !== null),
+      // These come before the last day, so that it isn't followed first.
+      warnings: [...separateLines(entry), paymentLine(entry), sizeLine(entry)].filter((line) => line !== null),
       due: dueLine(entry),
       status: [
         sizeLine(entry) === null && mayBeToDo(entry) ? embroideryLine(order, false) : null,
@@ -696,6 +707,10 @@ async function isNews(entry: WaitingOrder): Promise<boolean> {
 
 /** Why the shop's own try to confirm this order didn't work, or null when there was none or Redis can't say. */
 const readWhyTryFailed = (order: Order) => inTime("Redis", LIMIT_MS.redis, whyTryFailed(order)).catch(() => null);
+
+/** Whether an email has said that the shop was retrying this order. Unknown (no Redis, or Redis down) counts as no. */
+const readToldRetrying = async ({ order }: WaitingOrder): Promise<boolean> =>
+  (await inTime("Redis", LIMIT_MS.redis, hasRunOnce(printfulRetryingKey(order))).catch(() => false)) === true;
 
 /** Whether the email tells the owner to place this order by hand, or to if it isn't at Printful. */
 const asksToPlace = ({ waits }: WaitingOrder) => waits === "by-hand" || waits === "unread";
@@ -862,11 +877,12 @@ export async function remindOwnerOfWaitingOrders(
     const waits = check || isDue(entry) ? waitsFor(inPrintful, entry.order, entry) : null;
     return waits ? [{ ...entry, ...waits, check, notLookedAt: settings.autoConfirm && !check, isOwners: looks?.owners.has(sessionId) ?? false }] : [];
   });
-  const [isNew, triesFailed] = await Promise.all([
+  const [isNew, triesFailed, toldRetrying] = await Promise.all([
     Promise.all(waiting.map(isNews)),
     Promise.all(waiting.map(({ order, waits }) => (settings.autoConfirm && waits === "failed" ? readWhyTryFailed(order) : null))),
+    Promise.all(waiting.map(readToldRetrying)),
   ]);
-  const news = waiting.map((entry, i) => ({ ...entry, tryFailed: triesFailed[i] })).filter((_, i) => isNew[i]);
+  const news = waiting.map((entry, i) => ({ ...entry, tryFailed: triesFailed[i], toldRetrying: toldRetrying[i] })).filter((_, i) => isNew[i]);
 
   const held: Array<() => Promise<void>> = [];
   try {

@@ -20,7 +20,7 @@ import {
 } from "@/app/lib/paid-orders";
 import { draftCheck, type DraftCheck } from "@/app/lib/draft-check";
 import { daysOf, passedPromise } from "@/app/lib/waiting-orders";
-import { maskPrintfulSecrets, printfulHandOffKey, printfulLockKey, printfulSettings, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
+import { maskPrintfulSecrets, printfulHandOffKey, printfulLockKey, printfulRetryingKey, printfulSettings, sendToPrintful, type FulfilmentResult } from "@/app/lib/printful";
 import { errorForLog, orderTextForLog } from "@/app/lib/log-safe";
 import { describeErrorForLog, normalizeEmail, STRIPE_CONSENT_TEXT, STRIPE_CONSENT_VERSION } from "@/app/lib/newsletter";
 import { newsletterStorageAvailable, recordConsent } from "@/app/lib/newsletter-store";
@@ -280,7 +280,7 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
 
   // Remember, before the email that says so, that the owner may be told "retrying", so a later
   // run sends the outcome even if this one stops halfway.
-  if (retrying) await runOnce(`printful-retrying:${order.sessionId}`, async () => {});
+  if (retrying) await runOnce(printfulRetryingKey(order), async () => {});
   // Likewise, remember before the email that it may say "place it by hand", so no later delivery of
   // this payment (a Stripe retry, duplicate or resend) sends the order to Printful as well.
   if (tellsOwnerToPlaceByHand(result, retryUntil, now)) await recordHandOff(order);
@@ -295,7 +295,7 @@ async function fulfilPaidOrder(order: Order, paidAt: Date) {
 
   // Whether an email may have said "failed, retrying". Unknown (null) without Redis. Once it has,
   // any outcome but "sent" ends in the give-up email, so a paid order never goes quiet.
-  const toldRetrying = await hasRunOnce(`printful-retrying:${order.sessionId}`);
+  const toldRetrying = await hasRunOnce(printfulRetryingKey(order));
   const followUp = printfulFollowUp(result, toldRetrying);
   if (followUp === "recovered") {
     await runOnce(`printful-recovered:${order.sessionId}`, () =>

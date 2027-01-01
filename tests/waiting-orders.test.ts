@@ -74,6 +74,8 @@ const sweatshirt = getProductByHandle("a-ok-blueprint-sweatshirt")!.variants.edg
 const sticker = getProductByHandle("a-ok-machine-payable-sticker", { includeArchived: true })!.variants.edges[0].node;
 
 type MadeUpOrder = {
+  /** When Printful made its order. */
+  made?: string;
   id: string;
   /** When it was paid, in the shop's time zone unless it says otherwise. */
   paid: string;
@@ -231,7 +233,7 @@ async function printfulFetch(url: URL, init: RequestInit): Promise<Response> {
   const all = [
     ...Array.from({ length: otherPrintfulOrders }, (_, i) => ({ id: i + 1, external_id: null, status: "draft", dashboard_url: undefined as string | undefined })),
     ...orders.flatMap((order, i) =>
-      order.printful ? [{ id: 9001 + i, external_id: `pi_${order.id}`, status: order.printful, dashboard_url: order.url }] : []
+      order.printful ? [{ id: 9001 + i, external_id: `pi_${order.id}`, status: order.printful, dashboard_url: order.url, created: order.made && Date.parse(order.made) / 1000 }] : []
     ),
   ];
   const one = /^\/orders\/@(.+)$/.exec(url.pathname);
@@ -618,7 +620,7 @@ describe("the shop's second look at a draft it is to confirm", () => {
     await dontConfirm("2026-12-08", NO_RECORD);
     orders = [{ ...DRAFT, printful: undefined, unsized: sweatshirt }];
     redisData.set("lock:printful:pi_draft1", "webhook");
-    await dontConfirm("2026-12-09", /if it's a draft, leave it as one\. If it isn't there, look again tomorrow/);
+    await dontConfirm("2026-12-09", /if it's a draft, leave it as one\. If it isn't there, place it by hand today/);
     redisData.delete("lock:printful:pi_draft1");
     redisData.set(`once:printful-draft-owner:cs_${DRAFT.id}`, "done");
     orders = [{ ...DRAFT, unsized: sweatshirt }];
@@ -907,6 +909,43 @@ describe("orders the owner places by hand", () => {
     assert.deepEqual(later, ["14", "15"], "on the last day, then once when late");
   });
 
+  it("one that reached Printful after a \"retrying\" email, or after the first reminder: says first what to do if they placed it too", async () => {
+    const line = /^If you (?:already|also) placed this as a separate order, .*$/m;
+    const said = async (order: MadeUpOrder) => {
+      orders = [order];
+      resendKeys.clear();
+      const { email } = await runOn("2026-12-09");
+      const found = line.exec(email.text)?.[0];
+      if (found) {
+        assert.ok(email.text.indexOf(found) < email.text.indexOf("ast day to"), "before the day it asks to act by");
+        assert.ok(email.html.includes(found));
+      }
+      return found;
+    };
+    const DELETE = "If you already placed this as a separate order, delete this one, or there will be two.";
+    const CANCEL = "If you also placed this as a separate order, cancel one of the two at once.";
+    for (const [printful, words] of [["draft", DELETE], ["failed", DELETE], ["onhold", CANCEL]]) {
+      const order = { ...DRAFT, printful };
+      assert.equal(await said(order), undefined, `${printful}, as usual`);
+      assert.equal(await said({ ...order, made: "2026-12-07T12:01:00-05:00" }), undefined, `${printful}, made at once`);
+      assert.equal(await said({ ...order, made: "2026-12-08T17:36:00-05:00" }), words, `${printful}, made a day later`);
+      redisData.set("once:printful-retrying:cs_draft1", "done");
+      assert.equal(await said({ ...order, made: "2026-12-07T14:36:00-05:00" }), words, `${printful}, after a retry`);
+      redisData.clear();
+    }
+  });
+
+  it("a time of making that can't be one doesn't stop the reminder", async () => {
+    for (const made of [1e300, 1e15, 1e11, 0, -1, "1796663760", "", null, {}]) {
+      orders = [{ ...DRAFT, printful: undefined }];
+      resendKeys.clear();
+      printfulAnswer = () => Response.json({ result: [{ id: 9001, external_id: "pi_draft1", status: "draft", created: made }] });
+      const { email } = await runOn("2026-12-09");
+      assert.match(email.text, /Printful draft #9001: not confirmed yet/, String(made));
+      assert.doesNotMatch(email.text, /as a separate order/, String(made));
+    }
+  });
+
   it("without a Printful key, every order is one", async () => {
     delete process.env.PRINTFUL_API_TOKEN;
     orders = [{ ...DRAFT, printful: undefined }];
@@ -917,9 +956,28 @@ describe("orders the owner places by hand", () => {
   it("with Redis down, they are named anyway", async () => {
     orders = [{ ...DRAFT, printful: undefined }];
     redisDown = true;
-    for (const day of ["2026-12-10", "2026-12-11"]) {
+    const SOON = /isn't there, look again tomorrow before you place it by hand\. After you've placed it, delete any draft the shop still makes, or there will be two\./;
+    const NOW = /isn't there, place it by hand today, unless you already have\. After you've placed it, delete any draft the shop still makes, or there will be two\./;
+    for (const [day, words] of [["2026-12-08", SOON], ["2026-12-09", NOW], ["2026-12-10", NOW]] as const) {
       const { email } = await runOn(day);
-      assert.match(email.text, /Look for reference pi_draft1 there: .* look again tomorrow before you place it by hand/);
+      assert.match(email.text, /Look for reference pi_draft1 there: /);
+      assert.match(email.text, words, day);
+    }
+  });
+
+  it("when it can't be made sure of for good, every email from the last day on says to place it that day", async () => {
+    for (const lasting of ["Redis", "the look-up of this order"]) {
+      orders = [{ ...DRAFT, printful: undefined }];
+      resendKeys.clear();
+      redisDown = lasting === "Redis";
+      slowPrintful = async (path) => {
+        if (lasting !== "Redis" && path.startsWith("/orders/@")) throw new Error("no answer");
+      };
+      for (const day of ["09", "10", "11", "12", "14", "18", "31"]) {
+        const { email } = await runOn(`2026-12-${day}`);
+        assert.match(email.text, /place it by hand today, unless you already have/, `${lasting}, ${day} December`);
+        assert.doesNotMatch(email.text, /tomorrow/, `${lasting}, ${day} December`);
+      }
     }
   });
 
@@ -1125,6 +1183,21 @@ describe("an order the webhook never got to, and Stripe's late delivery of its p
     printfulAnswer = null;
     assert.equal(await deliverPayment("missed"), 200);
     assert.deepEqual(created, []);
+  });
+
+  it("while the hand-off can't be recorded, a late delivery may still make the order, so the email says what to do with a draft that comes later", async () => {
+    orders = [MISSED];
+    slowPrintful = async (path) => void (redisDown = path.startsWith("/orders/@"));
+    const { email } = await runOn("2026-12-08");
+    assert.match(email.text, /look again tomorrow before you place it by hand\. After you've placed it, delete any draft the shop still makes/);
+    slowPrintful = async () => {};
+    redisDown = false;
+    redisData.delete("lock:printful:pi_missed"); // it has run out
+    assert.equal(await deliverPayment("missed"), 200);
+    assert.deepEqual(created, ["pi_missed"], "the shop sends it after all");
+    orders = [{ ...MISSED, printful: "draft", made: "2026-12-08T17:36:00-05:00" }];
+    const next = (await runOn("2026-12-09")).email.text;
+    assert.match(next, /already placed this as a separate order, delete this one[^]*Printful draft #9001: not confirmed yet/);
   });
 
   it("if the hand-off can't be recorded, the email doesn't ask for it by hand until the next day", async () => {
