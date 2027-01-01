@@ -223,6 +223,6 @@ test("the browser tool get_product lists the sizes of a color that don't reach C
   assert.match(tools, /us_only_sizes: usOnlySizes\(product\.handle, c\.name, c\.sizes \?\? product\.sizes\)/);
   assert.deepEqual(usOnlySizes("a-ok-out-of-distribution-tee", "Red", ["XS", "S", "M"]), ["XS"]);
   assert.deepEqual(usOnlySizes("a-ok-out-of-distribution-tee", "Black", ["XS", "S", "M"]), []);
-  // Natural ships to the US only in every size: ships_to says so already.
-  assert.deepEqual(usOnlySizes("a-ok-all-angles-tee", "Natural", ["XS", "S", "M"]), []);
+  // Oat ships to the US only in every size: ships_to says so already.
+  assert.deepEqual(usOnlySizes("hallucination-club-2026-edition", "Oat", ["XS", "S", "M"]), []);
 });

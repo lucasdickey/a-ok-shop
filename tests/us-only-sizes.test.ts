@@ -114,7 +114,7 @@ test("the rule names XS and Black alone, and takes any case", () => {
   assert.deepEqual(cartShippingCountries([{ handle: TEE, color: "Black", size: "XS" }]), ["US", "CA"]);
   assert.equal(usOnlyLineName("Tee", TEE, "Navy", "XS"), "Tee in Navy, size XS");
   // A colour that is slow in every size is named by colour alone.
-  assert.equal(usOnlyLineName("Tee", "a-ok-all-angles-tee", "Natural", "XS"), "Tee in Natural");
+  assert.equal(usOnlyLineName("Tee", "hallucination-club-2026-edition", "Oat", "XS"), "Tee in Oat");
   // A cart line's title already carries its size and color, so they aren't said twice ("A-OK Cap - Ivory in Ivory").
   assert.equal(usOnlyLineName("A-OK Cap - Ivory", "a-ok-cap", "Ivory"), "A-OK Cap in Ivory");
   assert.equal(usOnlyLineName("Tee - XS - Navy", TEE, "Navy", "XS"), "Tee in Navy, size XS");

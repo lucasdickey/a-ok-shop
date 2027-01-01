@@ -208,21 +208,21 @@ describe("the email to an agent buyer names the countries its cart could ship to
   });
 
   it("a colour sold to the US only: the US time alone; the same tee in another colour: both, as before", async () => {
-    assert.ok(isUsOnly("a-ok-all-angles-tee", "Natural"));
-    assert.ok(!isUsOnly("a-ok-all-angles-tee", "White"));
-    const natural = await buyerEmail([{ handle: "a-ok-all-angles-tee", variantId: variantIn("a-ok-all-angles-tee", "Natural") }]);
-    assert.ok(natural.text.includes(US_ONLY_LINE), natural.text);
-    assert.doesNotMatch(natural.text, /Canada/);
+    assert.ok(isUsOnly("hallucination-club-2026-edition", "Oat"));
+    assert.ok(!isUsOnly("hallucination-club-2026-edition", "Navy"));
+    const oat = await buyerEmail([{ handle: "hallucination-club-2026-edition", variantId: variantIn("hallucination-club-2026-edition", "Oat") }]);
+    assert.ok(oat.text.includes(US_ONLY_LINE), oat.text);
+    assert.doesNotMatch(oat.text, /Canada/);
 
     emails = [];
-    const white = await buyerEmail([{ handle: "a-ok-all-angles-tee", variantId: variantIn("a-ok-all-angles-tee", "White") }]);
-    assert.ok(white.text.includes(BOTH_LINE), white.text);
-    assert.ok(white.html.includes(`<p>${BOTH_LINE}</p>`), white.html);
+    const navy = await buyerEmail([{ handle: "hallucination-club-2026-edition", variantId: variantIn("hallucination-club-2026-edition", "Navy") }]);
+    assert.ok(navy.text.includes(BOTH_LINE), navy.text);
+    assert.ok(navy.html.includes(`<p>${BOTH_LINE}</p>`), navy.html);
   });
 
   it("a cart mixing a US-only item with one that reaches Canada: the US time alone", async () => {
     const buyer = await buyerEmail([
-      { handle: "a-ok-all-angles-tee", variantId: variantIn("a-ok-all-angles-tee", "White") },
+      { handle: "hallucination-club-2026-edition", variantId: variantIn("hallucination-club-2026-edition", "Navy") },
       { handle: "a-ok-caps-lock-tee", variantId: variantIn("a-ok-caps-lock-tee", "All-over") },
     ]);
     assert.ok(buyer.text.includes(US_ONLY_LINE), buyer.text);
