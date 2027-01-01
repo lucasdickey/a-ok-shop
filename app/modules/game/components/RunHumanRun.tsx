@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { track } from "@/app/lib/analytics";
 import { DebugRecorder, frameStep, type InputSource } from "../debug";
@@ -29,7 +29,7 @@ const WIDTH = COLS * CELL;
 const HEIGHT = ROWS * CELL;
 // How far a finger travels before it counts as a swipe.
 const SWIPE_PX = 24;
-// The receipt opens where the direction pad was. Taps meant for the pad mustn't start a new round and lose the code,
+// The receipt opens where the direction pad was. Taps meant for the pad mustn't start a new round and hide the code,
 // so Play again waits this long, and after a win it waits until there has been no tap for this long.
 const LATE_TAP_MS = 800;
 
@@ -226,14 +226,101 @@ async function requestTicket(): Promise<string | null> {
   }
 }
 
+// The codes won since the page was opened, newest first. They are kept here and not in the game's state, so that they
+// outlast a round and the game's pop-up. Keep them out of cookies and browser storage: the privacy page says what the shop stores.
+let wonCodes: readonly string[] = [];
+const wonCodesWatchers = new Set<() => void>();
+const readWonCodes = () => wonCodes;
+function watchWonCodes(onChange: () => void) {
+  wonCodesWatchers.add(onChange);
+  return () => {
+    wonCodesWatchers.delete(onChange);
+  };
+}
+function keepCode(code: string) {
+  wonCodes = [code, ...wonCodes];
+  wonCodesWatchers.forEach((onChange) => onChange());
+}
+
+/** A code with what it's good for and Copy code. */
+function PrintedCode({ code }: { code: string }) {
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "selected">("idle");
+  const codeRef = useRef<HTMLElement>(null);
+
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopyState("copied");
+      // Only "Copied" goes away by itself: a press refused meanwhile keeps its "Copy it by hand".
+      setTimeout(() => setCopyState((now) => (now === "copied" ? "idle" : now)), 2000);
+    } catch (error) {
+      console.error("Failed to copy discount code:", error);
+      // Select the code instead, so the winner can copy it by hand (as app/agents/CopyPrompt.tsx does).
+      if (codeRef.current) window.getSelection()?.selectAllChildren(codeRef.current);
+      setCopyState("selected");
+    }
+  };
+
+  return (
+    <div className="mb-3 mt-2 sideways:mt-0">
+      {/* ph-no-capture keeps the code out of PostHog's automatic click capture. */}
+      <code ref={codeRef} className="ph-no-capture block break-all text-center font-mono text-lg tracking-widest">
+        {code}
+      </code>
+      <p className="mt-1 text-center text-xs sideways:mt-0" data-testid="code-limits">
+        Enter it on the payment page. Works once, within 30 days.
+      </p>
+      <button type="button" onClick={copyCode} className="btn btn-primary mt-3 w-full sideways:mt-1 justify-between">
+        {{ idle: "Copy code", copied: "Copied", selected: "Copy it by hand" }[copyState]} <span aria-hidden="true">⧉</span>
+      </button>
+      {/* For screen readers. The button says it to everyone else: a short phone has no room for another line. */}
+      <p className="sr-only" role="status">
+        {copyState === "selected" ? "Couldn't copy it. The code is selected: copy it by hand." : null}
+      </p>
+    </div>
+  );
+}
+
+/** The codes won so far, for the start card. Both halves sit side by side where there is room, as on a phone held sideways. */
+function KeptCodes({ codes }: { codes: readonly string[] }) {
+  const several = codes.length > 1;
+  return (
+    <div className="receipt-slip mb-8 flex flex-wrap items-center gap-x-8 text-dark sideways:p-3">
+      <div className="flex-1 basis-48">
+        <p className="flex items-baseline justify-between font-bold">
+          <span>{several ? "Your codes" : "Your code"}</span>
+          <span className="display-heading text-3xl text-primary">25% off</span>
+        </p>
+        <p className="text-xs">
+          Copy {several ? "them" : "it"} now: this page forgets {several ? "them" : "it"} once closed or reloaded.
+        </p>
+      </div>
+      <div className="flex-[3] basis-48">
+        {codes.map((code) => (
+          <PrintedCode key={code} code={code} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The prize's line on the receipt that ends a round. */
+function PrizeLine({ label }: { label: string }) {
+  return (
+    <p className="mt-4 flex items-baseline justify-between border-t-2 sideways:mt-2 border-dashed border-dark pt-3 font-bold sideways:pt-2">
+      <span>{label}</span>
+      <span className="display-heading text-3xl text-primary">25% off</span>
+    </p>
+  );
+}
+
 /** Run, Human, Run!: collect UBI credits, dodge the agents, win 25% off. */
 export default function RunHumanRun() {
   const [target] = useState(creditsToWin);
   const [playing, setPlaying] = useState(false);
   const [hud, setHud] = useState<Hud>({ credits: 0, lives: START_LIVES, powerSeconds: 0, phase: "ready" });
   const [reward, setReward] = useState<Reward>(NO_REWARD);
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "selected">("idle");
-  const codeRef = useRef<HTMLElement>(null);
+  const keptCodes = useSyncExternalStore(watchWonCodes, readWonCodes);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gameRef = useRef<GameState | null>(null);
   const ticketRef = useRef<Promise<string | null>>(Promise.resolve(null)); // this round's run ticket
@@ -260,6 +347,7 @@ export default function RunHumanRun() {
       if (!response.ok || typeof data.code !== "string") {
         throw new Error(typeof data.error === "string" ? data.error : "Couldn't print your code. Try again.");
       }
+      keepCode(data.code);
       setReward({ status: "ready", code: data.code, error: "" });
       track("discount_code_issued", {});
     } catch (error) {
@@ -276,7 +364,6 @@ export default function RunHumanRun() {
     pausedRef.current = false;
     setMarkPrompt(null);
     setHud(hudOf(game));
-    setCopyState("idle");
   }, [target, recorder]);
 
   const steer = useCallback(
@@ -463,24 +550,13 @@ export default function RunHumanRun() {
     };
   }, [playing, claimReward, newRound, steer, markMoment, recorder]);
 
-  const copyCode = async () => {
-    try {
-      await navigator.clipboard.writeText(reward.code);
-      setCopyState("copied");
-      setTimeout(() => setCopyState("idle"), 2000);
-    } catch (error) {
-      console.error("Failed to copy discount code:", error);
-      // Select the code instead, so the winner can copy it by hand (as app/agents/CopyPrompt.tsx does).
-      if (codeRef.current) window.getSelection()?.selectAllChildren(codeRef.current);
-      setCopyState("selected");
-    }
-  };
-
   const debugPanel = recorder && <DebugPanel read={readStats} onMark={markMoment} onDownload={downloadLog} />;
 
   if (!playing) {
     return (
       <div className="border-2 border-dark bg-club-blue p-5 text-club-paper shadow-hard sideways:!pt-4 sm:p-8">
+        {/* First on the card, so a short phone shows it without a scroll. */}
+        {keptCodes.length > 0 && <KeptCodes codes={keptCodes} />}
         <div className="flex flex-col gap-6 sideways:flex-row sideways:items-center sm:flex-row sm:items-center sm:gap-8">
           {/* Smaller on the shortest phones, to leave room for the prize in the sentence below. */}
           <div className="w-[96px] shrink-0 -rotate-6 border-2 border-dark shadow-hard sideways:!w-[96px] sm:w-[150px] max-sm:[@media(max-height:600px)]:w-[60px]">
@@ -647,28 +723,8 @@ export default function RunHumanRun() {
               {/* The prize, its code and Copy code come first, so a short phone shows them without a scroll. */}
               {hud.phase === "won" ? (
                 <>
-                  <p className="mt-4 flex items-baseline justify-between border-t-2 sideways:mt-2 border-dashed border-dark pt-3 font-bold sideways:pt-2">
-                    <span>Prize</span>
-                    <span className="display-heading text-3xl text-primary">25% off</span>
-                  </p>
-                  {reward.status === "ready" && (
-                    <div className="mb-3 mt-2 sideways:mt-0">
-                      {/* ph-no-capture keeps the code out of PostHog's automatic click capture. */}
-                      <code ref={codeRef} className="ph-no-capture block break-all text-center font-mono text-lg tracking-widest">
-                        {reward.code}
-                      </code>
-                      <p className="mt-1 text-center text-xs sideways:mt-0" data-testid="code-limits">
-                        Enter it on the payment page. Works once, within 30 days.
-                      </p>
-                      <button type="button" onClick={copyCode} className="btn btn-primary mt-3 w-full sideways:mt-1 justify-between">
-                        {{ idle: "Copy code", copied: "Copied", selected: "Copy it by hand" }[copyState]} <span aria-hidden="true">⧉</span>
-                      </button>
-                      {/* For screen readers. The button says it to everyone else: a short phone has no room for another line. */}
-                      <p className="sr-only" role="status">
-                        {copyState === "selected" ? "Couldn't copy it. The code is selected: copy it by hand." : null}
-                      </p>
-                    </div>
-                  )}
+                  <PrizeLine label="Prize" />
+                  {reward.status === "ready" && <PrintedCode key={reward.code} code={reward.code} />}
                   {reward.status === "loading" && <p className="micro mt-4 text-center">Printing your code…</p>}
                   {reward.status === "error" && (
                     <div className="mt-4">
@@ -681,13 +737,22 @@ export default function RunHumanRun() {
                     </div>
                   )}
                 </>
-              ) : (
+              ) : keptCodes.length > 0 ? null : ( // no "Void" beside a code that is still good
                 <p
                   className="display-heading pointer-events-none absolute right-4 top-10 rotate-12 border-4 border-primary px-3 py-1 text-4xl text-primary"
                   aria-hidden="true"
                 >
                   Void
                 </p>
+              )}
+              {/* This round printed no code, but an earlier one did. */}
+              {(hud.phase === "lost" || reward.status === "error") && keptCodes.length > 0 && (
+                <>
+                  <PrizeLine label={keptCodes.length > 1 ? "Your codes" : "Your code"} />
+                  {keptCodes.map((code) => (
+                    <PrintedCode key={code} code={code} />
+                  ))}
+                </>
               )}
 
               <p className="receipt-line">

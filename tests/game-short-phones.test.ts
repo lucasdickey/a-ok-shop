@@ -36,7 +36,15 @@ type Won = { padBefore: boolean; padAfter: boolean; top: number; code: string; c
 type Refused = { before: string; spoken: string; label: string; labelShown: boolean; selected: string; codeShown: boolean };
 type Win = { play: Play; won: Won; refused: Refused };
 type Late = { lostAfter: number; again: boolean };
-type Walk = "popup" | "page" | "win" | "late";
+type Kept = { codes: string[]; newestShown: boolean; copyShown: boolean; startShown: boolean; stamp: boolean };
+type Keep = Record<"neverWon" | "lostFirst" | "quit" | "reopened" | "lostAfter" | "refusedCode" | "lateCode" | "wonTwice", Kept> & {
+  hidden: boolean; // from PostHog, every code on the start card
+  copied: string;
+  thenRefused: string;
+  twoSecondsOn: string;
+  stored: string;
+};
+type Walk = "popup" | "page" | "win" | "late" | "keep";
 
 /** Runs inside each phone-sized frame, so it can use nothing from this file. Presses as a person would and reports. */
 async function walk(name: Walk) {
@@ -176,6 +184,104 @@ async function walk(name: Walk) {
       codeShown: shown(code),
     };
     return { play, won, refused };
+  }
+  if (name === "keep") {
+    const engine = load("../engine");
+    const update = engine.update;
+    const printed = ["AOKFIRST0000001", "AOKSECOND000002"];
+    let answer = async () => new Response(JSON.stringify({ code: printed.shift() }));
+    window.fetch = async (address) => (String(address).endsWith("/ticket") ? new Response(JSON.stringify({ ticket: "ticket" })) : answer());
+    const open = async () => {
+      (await until(() => Array.from(document.querySelectorAll("a")).find((link) => link.textContent === "Play")))!.click();
+      await until(() => button("Start running"));
+    };
+    const close = async () => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      await until(() => !document.querySelector("[role=dialog]"));
+    };
+    const quit = async () => {
+      await press("Quit");
+      await until(() => button("Start running"));
+    };
+    /** A round that ends at its next step. */
+    const play = async (phase: "won" | "lost") => {
+      await press("Start running");
+      engine.update = (game: any) => {
+        engine.update = update;
+        game.phase = phase;
+        return [phase];
+      };
+      await until(receipt);
+    };
+    const codes = () => Array.from(document.querySelectorAll("code"));
+    const kept = () => {
+      const room = receipt()?.parentElement!.getBoundingClientRect() ?? area();
+      const foot = Math.min(room.bottom, button("Start running")?.getBoundingClientRect().top ?? Infinity);
+      const shown = (part?: Element) => !!part && part.getBoundingClientRect().top >= room.top && part.getBoundingClientRect().bottom <= foot;
+      return {
+        codes: codes().map((code) => code.textContent!),
+        newestShown: shown(codes()[0]),
+        copyShown: shown(button("Copy")),
+        startShown: !receipt() && look().startShown,
+        stamp: !!receipt()?.textContent!.includes("Void"),
+      };
+    };
+    await open();
+    const neverWon = kept();
+    await play("lost");
+    const lostFirst = kept();
+    await quit();
+    await play("won");
+    await until(() => codes().length);
+    await quit();
+    const afterQuit = kept();
+    await close();
+    await open();
+    const reopened = kept();
+    await play("lost");
+    const lostAfter = kept();
+    await quit();
+    // The next win gets no code: the day's limit, or no connection.
+    const print = answer;
+    answer = async () => new Response("{}", { status: 429 });
+    await play("won");
+    await until(() => button("Try again"));
+    const refusedCode = kept();
+    await quit();
+    // The one after gets its code late, when the winner has already closed the game and opened it again.
+    let arrive = () => {};
+    answer = () => new Promise<void>((resolve) => (arrive = resolve)).then(print);
+    await play("won");
+    await frames(5);
+    await close();
+    await open();
+    arrive();
+    await frames(5);
+    const lateCode = kept();
+    answer = print;
+    await close();
+    await open();
+    const wonTwice = kept();
+    const hidden = codes().every((code) => code.classList.contains("ph-no-capture"));
+    // The first press copies; the second, within 2 seconds, is refused. Ten times faster here, to keep the test short.
+    const { setTimeout } = window;
+    window.setTimeout = ((run: () => void, ms: number) => setTimeout(run, ms / 10)) as typeof window.setTimeout;
+    let clipboard = "";
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (text: string) => (clipboard ? Promise.reject(new Error("refused")) : void (clipboard = text)) },
+    });
+    // (Where no code is shown, this presses a button of its own, and the test says what is missing.)
+    const copy = button("Copy code") ?? document.createElement("button");
+    copy.click();
+    await frames(5);
+    const copied = clipboard;
+    copy.click();
+    await frames(5);
+    const thenRefused = copy.textContent!;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const twoSecondsOn = copy.textContent!;
+    const stored = document.cookie + JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage });
+    return { neverWon, lostFirst, quit: afterQuit, reopened, lostAfter, refusedCode, lateCode, wonTwice, hidden, copied, thenRefused, twoSecondsOn, stored };
   }
   if (name === "popup") {
     const link = (await until(() => document.querySelector("a")))!;
@@ -395,6 +501,34 @@ test("tapping on after a win doesn't lose the code, and after a pause one press 
   const { lostAfter, again } = (await walkAt<Late>("late", ["375x667"]))["375x667"];
   assert.equal(lostAfter, 0, `the taps started a new round ${lostAfter} ms after the win, and the code is gone`);
   assert.ok(again, "after a pause, one press on Play again should start a round");
+});
+
+test("a winner's code stays in view after Quit, a closed pop-up and another round, until the page closes", { skip }, async () => {
+  const [first, second] = ["AOKFIRST0000001", "AOKSECOND000002"];
+  const seen = await walkAt<Keep>("keep", ["320x568", "360x560", "390x664", "740x280"]);
+  for (const [size, { neverWon, lostFirst, quit, reopened, lostAfter, refusedCode, lateCode, wonTwice, ...rest }] of Object.entries(seen)) {
+    // Somebody who hasn't won sees no code, and the stamp as ever.
+    assert.deepEqual([neverWon.codes, neverWon.startShown, lostFirst.codes, lostFirst.stamp], [[], true, [], true], size);
+
+    for (const [when, at] of Object.entries({ quit, reopened, lostAfter, refusedCode })) {
+      assert.deepEqual(at.codes, [first], `${size}, ${when}`);
+      assert.ok(!at.stamp, `${size}, ${when}: "Void" beside a code that is still good`);
+    }
+    // After two wins both are good, and the newest comes first.
+    for (const [when, at] of Object.entries({ lateCode, wonTwice })) assert.deepEqual(at.codes, [second, first], `${size}, ${when}`);
+    for (const [when, at] of Object.entries({ quit, reopened, lostAfter, lateCode, wonTwice })) {
+      assert.ok(at.newestShown, `${size}, ${when}: the code is out of sight`);
+      assert.ok(at.copyShown, `${size}, ${when}: Copy code is out of sight`);
+      assert.equal(at.startShown, at !== lostAfter, `${size}, ${when}: Start running`);
+    }
+
+    assert.ok(rest.hidden, `${size}: PostHog can capture a code`);
+    assert.doesNotMatch(rest.stored, /AOK/, `${size}: the code is kept in the page's memory only`);
+
+    assert.equal(rest.copied, second, size);
+    assert.match(rest.thenRefused, /^Copy it by hand/, size);
+    assert.match(rest.twoSecondsOn, /^Copy it by hand/, `${size}: a refused press within 2 seconds of a copy loses its words`);
+  }
 });
 
 test("on a phone held sideways, the board and all four arrows are in view and big enough to play", { skip }, async () => {
