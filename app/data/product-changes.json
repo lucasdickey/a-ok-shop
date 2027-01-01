@@ -72,8 +72,8 @@
     "fingerprint": "5a3980e5a04d"
   },
   "a-ok-emergent-tee": {
-    "day": "2026-12-22",
-    "fingerprint": "b2ecbc4cb263"
+    "day": "2027-01-01",
+    "fingerprint": "78f23a1be38a"
   },
   "a-ok-escape-key-hoodie": {
     "day": "2026-12-23",
@@ -136,8 +136,8 @@
     "fingerprint": "417c9fcd618c"
   },
   "a-ok-off-by-one-tee": {
-    "day": "2026-12-23",
-    "fingerprint": "5e61d6a6a1d5"
+    "day": "2027-01-01",
+    "fingerprint": "5172e5b5bc0e"
   },
   "a-ok-out-of-distribution-tee": {
     "day": "2026-12-23",
@@ -168,16 +168,16 @@
     "fingerprint": "9948d6622f19"
   },
   "a-ok-self-replicating-tee": {
-    "day": "2026-12-26",
-    "fingerprint": "7dfe3ae5ad1e"
+    "day": "2027-01-01",
+    "fingerprint": "e2d7564560a9"
   },
   "a-ok-serverless-tee": {
     "day": "2026-12-23",
     "fingerprint": "8e4068c50c82"
   },
   "a-ok-shape-mismatch-tee": {
-    "day": "2026-12-29",
-    "fingerprint": "44f330bf4ced"
+    "day": "2027-01-01",
+    "fingerprint": "97d9b66c3da4"
   },
   "a-ok-sharded-tee": {
     "day": "2026-12-23",
