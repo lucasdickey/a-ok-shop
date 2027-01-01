@@ -222,7 +222,6 @@ export function isEuropeCountry(code: unknown): code is EuropeCountry {
 export const EUROPE_COLORS: Readonly<Record<string, readonly string[]>> = {
   "same-vibes-but-more": ["Black", "Beige"],
   "a-ok-recursive-monk-tee": ["Black"],
-  "a-ok-march-of-the-agents-tee": ["Red", "White", "Blue"],
   "hallucination-club-inference-error-edition": ["Green", "Red", "White"],
   "a-ok-for-america": ["Black", "Dark Chocolate"],
   "a-ok-all-angles-tee": ["White", "Natural", "Yellow"],

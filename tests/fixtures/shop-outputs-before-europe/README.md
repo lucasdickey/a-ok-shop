@@ -149,6 +149,11 @@ payment page (app/lib/checkout-branding.ts, tests/checkout-branding.test.ts): on
 sessions that open changed (the archived all-over cart opens none). With the branding taken off,
 every output matched the fingerprints before it exactly; nothing else changed.
 
+Refreshed again when the March of the Agents tee was archived (taken off sale): its 8 values (a quote and
+a Stripe session for each of its three colors, its agent guide and its search data) left, and llms.txt
+changed, dropping only its line. 1 value changed, 8 left; nothing else. When it returns, save the outputs
+again: the same 8 come back and llms.txt takes its line back.
+
 Refreshed again when the Operator Turnaround hoodie was archived (taken off sale) until its art is
 redrawn: its 4 values (quote, Stripe session, agent guide and search data) left, and llms.txt changed,
 dropping its line, "and Stanley/Stella (Fair Wear)" from the makers line (it was the only piece on a
