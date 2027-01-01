@@ -43,6 +43,7 @@ import {
   type PaymentProblem,
   type PrintfulSettings,
 } from "@/app/lib/printful";
+import { checkPrintfulKey, printfulKeyLine, printfulKeyName, refusedKeyEmail } from "@/app/lib/printful-key";
 import { getStripeClient } from "@/app/lib/stripe-client";
 
 /*
@@ -74,8 +75,11 @@ import { getStripeClient } from "@/app/lib/stripe-client";
  * being made or in a state the shop doesn't know: those are named once per stage.
  *
  * Anyone may call the address (CRON_SECRET is optional), so runDailyReminder leaves a stranger nothing to
- * gain: it acts only in the hours Vercel calls it, RUNS_A_DAY times at most, and sends one email a day. It can't
+ * gain: it acts only in the hours Vercel calls it, RUNS_A_DAY times at most, and sends one email a day on each subject. It can't
  * make the shop confirm a draft that its own look at it wouldn't.
+ *
+ * The same run also asks Printful whether it still takes the shop's key, and emails the owner if it doesn't
+ * (warnOfRefusedKey). That goes on beside the reminder, so it takes none of its time.
  */
 
 /** Paid orders older than this, in calendar days, are no longer looked at. */
@@ -87,7 +91,7 @@ const DAY_SECONDS = 86_400;
  * route's 120 seconds: Redis is waited for four times, and the email has two tries. `drafts` is for all the
  * drafts the shop looks at together, with automatic confirming on.
  */
-const LIMIT_MS = { redis: 3_000, stripe: 16_000, printful: 10_000, drafts: 45_000, claim: 5_000, email: 6_000 };
+const LIMIT_MS = { redis: 3_000, stripe: 16_000, printful: 10_000, drafts: 45_000, claim: 5_000, email: 6_000, key: 5_000 };
 /** So that a request to Stripe that hangs is made once more within its time. */
 const STRIPE_LIMITS = { timeout: 7_000, maxNetworkRetries: 1 };
 /** Orders whose items are read from Stripe at the same time. */
@@ -640,24 +644,24 @@ function stripeUnreadEmail(autoConfirm: boolean): OwnerEmail {
 }
 
 /**
- * Emails the owner, at the order alerts' address alone, once a day: Resend remembers the day's
+ * Emails the owner, at the order alerts' address alone, once a day on each subject: Resend remembers the day's
  * key for 24 hours and refuses a different email with it, which gives false here. A second try, for a
  * failure or no answer, sends the same email with the same key, so Resend never sends it twice.
  */
-async function sendToOwner(email: OwnerEmail, today: string): Promise<boolean> {
+async function sendToOwner(email: OwnerEmail, today: string, about: "waiting-orders" | "printful-key" = "waiting-orders"): Promise<boolean> {
   const missing = missingOwnerEmailSettings();
-  if (missing.length > 0) throw new Error(`Waiting-orders email not sent: ${missing.join(" and ")} must be set`);
-  const send = () => inTime("Sending the email", LIMIT_MS.email, sendWithResend(email, today));
+  if (missing.length > 0) throw new Error(`Email to the owner (${about}) not sent: ${missing.join(" and ")} must be set`);
+  const send = () => inTime("Sending the email", LIMIT_MS.email, sendWithResend(email, `${about}-${today}`));
   return send().catch(send);
 }
 
-async function sendWithResend(email: OwnerEmail, today: string): Promise<boolean> {
+async function sendWithResend(email: OwnerEmail, idempotencyKey: string): Promise<boolean> {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
       "Content-Type": "application/json",
-      "Idempotency-Key": `waiting-orders-${today}`,
+      "Idempotency-Key": idempotencyKey,
     },
     body: JSON.stringify({
       from: process.env.ORDER_EMAIL_FROM || "A-OK <orders@a-ok.ai>",
@@ -884,6 +888,31 @@ export async function remindOwnerOfWaitingOrders(
 }
 
 /**
+ * Asks Printful whether it still takes the shop's key, and emails the owner if it refuses it: once a week at most
+ * for the same key. Without the key or Redis the shop sends Printful nothing, so there is nothing to ask. Never throws.
+ */
+async function warnOfRefusedKey(now: Date): Promise<void> {
+  const settings = printfulSettings();
+  if (!settings.token || !settings.redis) return;
+  try {
+    const check = await inTime("Asking Printful about the key", LIMIT_MS.key, checkPrintfulKey(settings, LIMIT_MS.key));
+    console.log(printfulKeyLine(check));
+    if (check.kind !== "refused") return;
+    const key = `printful-key-refused:${printfulKeyName(settings.token)}`;
+    // A Redis that hangs may still count this one later, so the owner is told now and not in a week.
+    if (!(await inTime("Redis", LIMIT_MS.redis, takeRateLimit(key, 1, 7 * DAY_SECONDS)).catch(() => true))) return;
+    let emailed = false;
+    try {
+      emailed = await sendToOwner(refusedKeyEmail(), shopToday(now), "printful-key");
+    } finally {
+      if (!emailed) await settleInTime([releaseRateLimit(key)]);
+    }
+  } catch (error) {
+    console.error("Printful key check failed:", errorForLog(error));
+  }
+}
+
+/**
  * What the daily address does, whoever calls it (see the top). Never throws, and says nothing back: the
  * logs, which hold counts only, say how it went. Preview builds, which share the shop's keys, do nothing.
  */
@@ -893,7 +922,10 @@ export async function runDailyReminder(now: Date = new Date(), stripe: Stripe | 
     // A Redis that hangs must not cost the owner the email; one that fails is counted on this server instead.
     const mayRun = takeRateLimit(`waiting-orders-run:${shopToday(now)}`, RUNS_A_DAY, DAY_SECONDS);
     if (!(await inTime("Redis", LIMIT_MS.redis, mayRun).catch(() => true))) return;
-    const { waiting, emailed } = await remindOwnerOfWaitingOrders(now, stripe);
+    // Both are waited for, whatever becomes of the other: once this returns, the server may stop.
+    const [reminded] = await Promise.allSettled([remindOwnerOfWaitingOrders(now, stripe), warnOfRefusedKey(now)]);
+    if (reminded.status === "rejected") throw reminded.reason;
+    const { waiting, emailed } = reminded.value;
     console.log(`Waiting orders: ${waiting} to tell the owner of, ${emailed ? "email sent" : "no email sent"}`);
   } catch (error) {
     console.error("Waiting orders check failed:", errorForLog(error));

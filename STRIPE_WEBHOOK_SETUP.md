@@ -178,6 +178,11 @@ with `PRINTFUL_AUTO_CONFIRM=true` it first looks again at the drafts the shop is
 When the email says to place an order by hand, the shop remembers it once the email has gone out, and never
 sends that order to Printful, even if Stripe delivers its payment late.
 
+The same daily run asks Printful whether it still takes `PRINTFUL_API_TOKEN` (one read of the key's own list of
+stores). If Printful refuses the key (401), the owner gets an email saying so and how to replace it, once a week at
+most for the same key. Any other answer, or none, goes to the log alone. Printful's API doesn't say when a token
+ends, so the shop can't warn before that day: note the date when you make one.
+
 | Setting | What it does |
 |---|---|
 | `CRON_SECRET` | Optional: 16 or more random letters and numbers, which Vercel sends with the daily call. Once set, anyone else is refused. Without it, a stranger's call can at most make the day's one email go out within the hour or so it was due. |
