@@ -292,7 +292,7 @@ function KeptCodes({ codes }: { codes: readonly string[] }) {
           <span className="display-heading text-3xl text-primary">25% off</span>
         </p>
         <p className="text-xs">
-          Copy {several ? "them" : "it"} now: this page forgets {several ? "them" : "it"} once closed or reloaded.
+          Copy {several ? "them" : "it"} before you pay: leaving this page can lose {several ? "them" : "it"}.
         </p>
       </div>
       <div className="flex-[3] basis-48">
