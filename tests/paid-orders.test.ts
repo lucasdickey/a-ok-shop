@@ -11,7 +11,7 @@ import {
   printfulFollowUp,
   printfulGaveUpEmail,
   printfulRecoveredEmail,
-  IF_ALREADY_PLACED,
+  ifPlacedSeparately,
   tellsOwnerToPlaceByHand,
   toOrder,
 } from "../app/lib/paid-orders";
@@ -119,25 +119,31 @@ describe("the owner's email says what to do", () => {
     assert.match(said, /UTC, and may once more after that\./);
   });
 
-  it("on a retry that got through, says what to do if the owner placed it by hand all the same", async () => {
-    const order = toOrder(session, await listAllLineItems(fakeStripe(1), session.id));
+  it("on a retry that got through, or a first email a day late, says what to do if the owner placed it too", async () => {
+    const order = { ...toOrder(session, await listAllLineItems(fakeStripe(1), session.id)), createdAt: new Date("2026-12-07T17:00:00Z") }; // a Monday
     const sent: FulfilmentResult = { status: "sent", externalId: "pi_1", printfulId: 77, printfulStatus: "draft", alreadyThere: false };
-    const said = (result: FulfilmentResult) => {
-      const { text, html } = printfulRecoveredEmail(order, result, retryUntil);
-      const lines = text.split("\n").filter((line) => line.startsWith("If you already placed this order by hand"));
+    const DELETE = ["If you already placed this as a separate order, delete this one, or there will be two."];
+    const CANCEL = ["If you also placed this as a separate order, cancel one of the two at once."];
+    assert.deepEqual([ifPlacedSeparately("draft"), ifPlacedSeparately("pending")], [DELETE, CANCEL]);
+    const firstEmail = (today: string) => (result: FulfilmentResult) =>
+      ownerAlertEmail(order, result, retryUntil, before, undefined, { today, actBy: "2026-12-09", promisedBy: "2026-12-24" });
+    const said = ({ text, html }: { text: string; html: string }) => {
       const body = text.split("\n");
-      const order77 = body.findIndex((line) => /Printful order #77/.test(line));
-      assert.ok(order77 > 0, text);
-      if (lines.length) assert.ok(body.indexOf(lines[0]) < order77, "before what to do with the order in Printful");
-      for (const line of lines) assert.ok(html.includes(line.replace(/'/g, "&#39;")) || html.includes(line), html);
+      const lines = body.filter((line) => /as a separate order/.test(line));
+      assert.ok(body.some((line) => /Printful order #77/.test(line)), text);
+      if (lines.length) assert.ok(body.indexOf(lines[0]) < body.findIndex((line) => /Printful order #77/.test(line)), "before what to do with it");
+      for (const line of lines) assert.ok(html.includes(line), html);
       return lines;
     };
-    assert.deepEqual(said(sent), [IF_ALREADY_PLACED.owners]);
-    assert.deepEqual(said({ ...sent, printfulStatus: "failed" }), [IF_ALREADY_PLACED.owners]);
-    assert.deepEqual(said({ ...sent, check: { kind: "later", why: "a picture is being processed" } }), [IF_ALREADY_PLACED.shops]);
-    assert.deepEqual(said({ ...sent, printfulStatus: "pending" }), [IF_ALREADY_PLACED.confirmed]);
-    assert.deepEqual(said({ ...sent, printfulStatus: "canceled" }), []);
-    assert.doesNotMatch(ownerAlertEmail(order, sent, retryUntil, before).text, /If you already placed this order by hand/, "nobody was told of a retry");
+    for (const email of [(result: FulfilmentResult) => printfulRecoveredEmail(order, result, retryUntil), firstEmail("2026-12-08")]) {
+      assert.deepEqual(said(email(sent)), DELETE);
+      assert.deepEqual(said(email({ ...sent, printfulStatus: "failed" })), DELETE);
+      assert.deepEqual(said(email({ ...sent, check: { kind: "later", why: "a picture is being processed" } })), DELETE);
+      for (const printfulStatus of ["pending", "inprocess", "inreview", "onhold"]) assert.deepEqual(said(email({ ...sent, printfulStatus })), CANCEL, printfulStatus);
+      assert.deepEqual(said(email({ ...sent, printfulStatus: "canceled" })), []);
+    }
+    assert.deepEqual(said(firstEmail("2026-12-07")(sent)), [], "nobody can have asked for it yet");
+    assert.deepEqual(said(ownerAlertEmail(order, sent, retryUntil, before)), []);
   });
 
   it("says to place it by hand right away when Printful refused it", () => {

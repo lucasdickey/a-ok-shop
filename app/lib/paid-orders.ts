@@ -308,7 +308,7 @@ export function describeFulfilment(
           lines: [
             why,
             "Don't place it by hand yet, however late it gets: wait for an email that says to. The shop may still send it, and then there would be two.",
-            `The shop tries again automatically until ${formatTime(retryUntil)}, and may once more after that. When it goes through, you'll get an email, and it shows up in Printful with reference ${result.externalId}. If it doesn't, the email telling you to place it by hand should come by the next business morning.`,
+            `The shop tries again automatically until ${formatTime(retryUntil)}, and may once more after that. When it goes through, you'll get an email, and it shows up in Printful with reference ${result.externalId}. If it doesn't, an email telling you what to do should come by the next business morning.`,
           ],
         };
       }
@@ -891,11 +891,13 @@ export function ownerAlertEmail(
   lastDay?: LastDay
 ): OwnerEmail {
   const { headline, warnings, lines, detail, dueLine, express } = printfulPart(order, result, retryUntil, now, archiveKey, lastDay);
+  const mayBePlaced = lastDay && isDue({ today: lastDay.today, paidDay: shopToday(order.createdAt) });
+  const separately = result.status === "sent" && mayBePlaced ? ifPlacedSeparately(result.printfulStatus) : [];
   return orderEmail(
     order,
     `New A-OK order: ${headline} — ${formatAmount(order.amountTotal)} — ${who(order)}`,
     `New paid order — ${headline}`,
-    withDownloadsAndKey(order, [...warnings, ...lines], now, archiveKey),
+    withDownloadsAndKey(order, [...warnings, ...separately, ...lines], now, archiveKey),
     detail,
     dueLine,
     express
@@ -1106,21 +1108,18 @@ function printFilesMissing(result: SentResult, unsized: boolean): { headline: st
 }
 
 /**
- * For an order the owner was told the shop was retrying, which Printful now has: they may have placed it by hand
- * all the same, and the shop can't see that. By whose turn it is: `owners` to confirm, `shops` while the shop may
- * still confirm it itself, and `confirmed` already.
+ * For an order Printful has with this status: what to do if the owner has placed it too. That is a separate order
+ * without this one's reference, so the shop can't see it.
  */
-export const IF_ALREADY_PLACED = {
-  owners: "If you already placed this order by hand, don't confirm this one: there would be two.",
-  shops: "If you already placed this order by hand, delete this draft now, or the shop may confirm it too.",
-  confirmed: "If you already placed this order by hand, there are two now: cancel one of them in Printful at once.",
-} as const;
-
-function ifAlreadyPlaced(result: FulfilmentResult): string[] {
-  if (result.status !== "sent" || result.printfulStatus === "canceled") return [];
-  if (CONFIRMED_STATUSES.has(result.printfulStatus)) return [IF_ALREADY_PLACED.confirmed];
-  return [result.check?.kind === "later" ? IF_ALREADY_PLACED.shops : IF_ALREADY_PLACED.owners];
+export function ifPlacedSeparately(printfulStatus: string): string[] {
+  if (printfulStatus === "canceled") return [];
+  return printfulStatus === "draft" || printfulStatus === "failed"
+    ? ["If you already placed this as a separate order, delete this one, or there will be two."]
+    : ["If you also placed this as a separate order, cancel one of the two at once."];
 }
+
+/** Whether the daily reminder names an order paid on `paidDay` by `today`: from then on, the owner may have placed it. */
+export const isDue = ({ today, paidDay }: { today: string; paidDay: string }) => today >= addWorkingDays(paidDay, 1);
 
 /** Sent when an order that failed at first reaches Printful on a retry. */
 export function printfulRecoveredEmail(
@@ -1136,7 +1135,7 @@ export function printfulRecoveredEmail(
     order,
     `A-OK order now with Printful: ${headline} — ${who(order)}`,
     "This order reached Printful on a retry",
-    withDownloadsAndKey(order, [...warnings, ...ifAlreadyPlaced(result), ...lines], now, archiveKey),
+    withDownloadsAndKey(order, [...warnings, ...(result.status === "sent" ? ifPlacedSeparately(result.printfulStatus) : []), ...lines], now, archiveKey),
     detail,
     dueLine,
     express

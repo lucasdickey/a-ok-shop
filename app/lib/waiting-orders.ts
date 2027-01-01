@@ -15,7 +15,8 @@ import {
   embroideryLine,
   escapeHtml,
   formatAmount,
-  IF_ALREADY_PLACED,
+  ifPlacedSeparately,
+  isDue,
   lastDayLine,
   listAllLineItems,
   missingOwnerEmailSettings,
@@ -279,9 +280,6 @@ type WaitingOrder = Days & {
   toldRetrying?: boolean;
 };
 
-/** Whether the order is at least a business day old, so that the owner is reminded of it. */
-const isDue = ({ today, paidDay }: Days) => today >= addWorkingDays(paidDay, 1);
-
 /** The days that matter for one order: the reminder and the webhook's order emails both go by these. */
 export function daysOf(order: Order, today: string, env: Env = process.env): Days {
   const paidDay = shopToday(order.createdAt);
@@ -369,11 +367,11 @@ function sizeLine(entry: WaitingOrder): string | null {
     : null;
 }
 
-/** For an order Printful has after all, and that isn't confirmed: what to do if the owner has placed it by hand too. */
-function alreadyPlacedLine({ waits, toldRetrying, check, notLookedAt, isOwners }: WaitingOrder): string | null {
-  if (!toldRetrying || !WAITS_FOR_OWNER.some((status) => status === waits)) return null;
-  const mayShopConfirm = waits === "draft" && (check?.kind === "later" || (notLookedAt && !isOwners));
-  return mayShopConfirm ? IF_ALREADY_PLACED.shops : IF_ALREADY_PLACED.owners;
+/** For an order that reached Printful late, or after a "retrying" email: what to do if the owner has placed it too. */
+function separateLines({ waits, toldRetrying, printful, paidDay }: WaitingOrder): string[] {
+  if (!printful || !WAITS_FOR_OWNER.some((status) => status === waits)) return [];
+  const cameLate = printful.created !== undefined && isDue({ today: shopToday(new Date(printful.created * 1000)), paidDay });
+  return toldRetrying || cameLate ? ifPlacedSeparately(printful.status) : [];
 }
 
 /** For the email's title: that some of these orders, or the only one, aren't to be confirmed yet. */
@@ -420,7 +418,9 @@ function statusLine(entry: WaitingOrder): string {
     case "unread":
       return `Look for reference ${printfulExternalId(order)} in Printful. If it's a draft there, ${unsized ? "leave it as one." : notLookedAt ? SEE_EARLIER_EMAILS : LOOK_THEN_CONFIRM} If it isn't there, place it by hand, unless you already have.`;
     case "unsure":
-      return `The shop may be sending this order to Printful right now. Look for reference ${printfulExternalId(order)} there: if it's a draft, ${unsized ? "leave it as one." : notLookedAt ? SEE_EARLIER_EMAILS : LOOK_THEN_CONFIRM} If it isn't there, don't place it by hand until an email from the shop says to. The shop looks again tomorrow morning${entry.stage === "soon" ? "" : ", which is after the last day above"}.`;
+      return `The shop may be sending this order to Printful right now. Look for reference ${printfulExternalId(order)} there: if it's a draft, ${unsized ? "leave it as one." : notLookedAt ? SEE_EARLIER_EMAILS : LOOK_THEN_CONFIRM} If it isn't there, ${
+        entry.stage === "soon" ? "look again tomorrow before you place it by hand" : "place it by hand today, unless you already have"
+      }. After you've placed it, delete any draft the shop still makes, or there will be two.`;
     case "unknown":
       return `Printful gives order #${printful!.id} the status "${printful!.status}", which the shop doesn't know. Open it to see whether it needs you.`;
     case "unshipped":
@@ -579,7 +579,7 @@ function waitingEmail(waiting: WaitingOrder[], unreadWhy: string | null): OwnerE
       title: `${order.express ? "EXPRESS. " : ""}Paid ${dayWords(entry.paidDay)}${buyer ? ` by ${buyer}` : ""}`,
       items: itemLines(order),
       // These come before the last day, so that it isn't followed first.
-      warnings: [alreadyPlacedLine(entry), paymentLine(entry), sizeLine(entry)].filter((line) => line !== null),
+      warnings: [...separateLines(entry), paymentLine(entry), sizeLine(entry)].filter((line) => line !== null),
       due: dueLine(entry),
       status: [
         sizeLine(entry) === null && mayBeToDo(entry) ? embroideryLine(order, false) : null,
