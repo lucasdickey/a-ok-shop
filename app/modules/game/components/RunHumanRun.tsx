@@ -232,7 +232,8 @@ export default function RunHumanRun() {
   const [playing, setPlaying] = useState(false);
   const [hud, setHud] = useState<Hud>({ credits: 0, lives: START_LIVES, powerSeconds: 0, phase: "ready" });
   const [reward, setReward] = useState<Reward>(NO_REWARD);
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "selected">("idle");
+  const codeRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gameRef = useRef<GameState | null>(null);
   const ticketRef = useRef<Promise<string | null>>(Promise.resolve(null)); // this round's run ticket
@@ -275,7 +276,7 @@ export default function RunHumanRun() {
     pausedRef.current = false;
     setMarkPrompt(null);
     setHud(hudOf(game));
-    setCopied(false);
+    setCopyState("idle");
   }, [target, recorder]);
 
   const steer = useCallback(
@@ -465,10 +466,13 @@ export default function RunHumanRun() {
   const copyCode = async () => {
     try {
       await navigator.clipboard.writeText(reward.code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setCopyState("copied");
+      setTimeout(() => setCopyState("idle"), 2000);
     } catch (error) {
       console.error("Failed to copy discount code:", error);
+      // Select the code instead, so the winner can copy it by hand (as app/agents/CopyPrompt.tsx does).
+      if (codeRef.current) window.getSelection()?.selectAllChildren(codeRef.current);
+      setCopyState("selected");
     }
   };
 
@@ -650,15 +654,19 @@ export default function RunHumanRun() {
                   {reward.status === "ready" && (
                     <div className="mb-3 mt-2 sideways:mt-0">
                       {/* ph-no-capture keeps the code out of PostHog's automatic click capture. */}
-                      <code className="ph-no-capture block break-all text-center font-mono text-lg tracking-widest">
+                      <code ref={codeRef} className="ph-no-capture block break-all text-center font-mono text-lg tracking-widest">
                         {reward.code}
                       </code>
                       <p className="mt-1 text-center text-xs sideways:mt-0" data-testid="code-limits">
-                        Works once, on one order, within 30 days.
+                        Enter it on the payment page. Works once, within 30 days.
                       </p>
                       <button type="button" onClick={copyCode} className="btn btn-primary mt-3 w-full sideways:mt-1 justify-between">
-                        {copied ? "Copied" : "Copy code"} <span aria-hidden="true">⧉</span>
+                        {{ idle: "Copy code", copied: "Copied", selected: "Copy it by hand" }[copyState]} <span aria-hidden="true">⧉</span>
                       </button>
+                      {/* For screen readers. The button says it to everyone else: a short phone has no room for another line. */}
+                      <p className="sr-only" role="status">
+                        {copyState === "selected" ? "Couldn't copy it. The code is selected: copy it by hand." : null}
+                      </p>
                     </div>
                   )}
                   {reward.status === "loading" && <p className="micro mt-4 text-center">Printing your code…</p>}

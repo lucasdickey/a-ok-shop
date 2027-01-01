@@ -33,7 +33,8 @@ type Page = { before: Shown; playing: boolean; quit: Shown };
 
 type Play = { board: number[]; boardShown: boolean; arrows: Record<string, { size: number; shown: boolean }> };
 type Won = { padBefore: boolean; padAfter: boolean; top: number; code: string; codeShown: boolean; copyShown: boolean; limits: string; limitsShown: boolean };
-type Win = { play: Play; won: Won };
+type Refused = { before: string; spoken: string; label: string; labelShown: boolean; selected: string; codeShown: boolean };
+type Win = { play: Play; won: Won; refused: Refused };
 type Late = { lostAfter: number; again: boolean };
 type Walk = "popup" | "page" | "win" | "late";
 
@@ -159,7 +160,22 @@ async function walk(name: Walk) {
       limits: document.querySelector("[data-testid=code-limits]")!.textContent!,
       limitsShown: shown(document.querySelector("[data-testid=code-limits]")!),
     };
-    return { play, won };
+    // The browser refuses to copy, as some do inside other apps.
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("refused")) } });
+    const status = () => receipt()!.querySelector("[role=status]");
+    const before = status()?.textContent ?? "no status line"; // a screen reader only reads out a line that was there before
+    const copy = button("Copy code");
+    copy.click();
+    await frames(5);
+    const refused = {
+      before,
+      spoken: status()?.textContent ?? "",
+      label: copy.textContent!,
+      labelShown: shown(copy),
+      selected: String(getSelection()),
+      codeShown: shown(code),
+    };
+    return { play, won, refused };
   }
   if (name === "popup") {
     const link = (await until(() => document.querySelector("a")))!;
@@ -343,6 +359,18 @@ test("the win receipt shows its top, the code and Copy code at once on a phone",
   }
 });
 
+test("when the browser refuses to copy, the receipt selects the code and says so, in view on a phone", { skip }, async () => {
+  const seen = await walkAt<Win>("win", [...UPRIGHT, ...SIDEWAYS]);
+  for (const [size, { won, refused }] of Object.entries(seen)) {
+    assert.equal(refused.before, "", `${size}: the status line is there, and empty, before the press`);
+    assert.equal(refused.spoken, "Couldn't copy it. The code is selected: copy it by hand.", size);
+    assert.match(refused.label, /^Copy it by hand/, size);
+    assert.ok(refused.labelShown, `${size}: what to do is out of sight`);
+    assert.equal(refused.selected, won.code, size);
+    assert.ok(refused.codeShown, `${size}: the code is out of sight`);
+  }
+});
+
 test("the start card and the win receipt say the code's limits, as the code route sets them", { skip }, async () => {
   const route = readFileSync("app/api/discount/route.ts", "utf8");
   const limit = (pattern: RegExp) => {
@@ -360,7 +388,7 @@ test("the start card and the win receipt say the code's limits, as the code rout
     `One code per win. It works once, on one order, within ${days} days. Up to ${each} a day per connection, ${all} a day in all.`
   );
   const { won } = (await walkAt<Win>("win", ["390x844"]))["390x844"];
-  assert.equal(won.limits, `Works once, on one order, within ${days} days.`);
+  assert.equal(won.limits, `Enter it on the payment page. Works once, within ${days} days.`);
 });
 
 test("tapping on after a win doesn't lose the code, and after a pause one press plays again", { skip }, async () => {
