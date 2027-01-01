@@ -1140,6 +1140,19 @@ describe("with automatic confirming on, an order the owner may have placed by ha
     assert.equal(confirms(), 1);
   });
 
+  it("doesn't confirm a draft made since the day's reminder hours began: an earlier run that day may have asked for it", async () => {
+    for (const [made, confirmed] of [["2026-12-08T08:59:00-05:00", 1], ["2026-12-08T09:05:00-05:00", 0]] as const) {
+      redisData.clear();
+      resendKeys.clear();
+      printfulCalls = [];
+      orders = [{ ...DRAFT, id: "late", made }];
+      redisData.set("note:printful-draft-shop:cs_late", String(Date.parse(DRAFT.paid)));
+      const { email } = await remindOn("2026-12-08");
+      assert.equal(confirms(), confirmed, made);
+      if (!confirmed) assert.ok(email.text.includes(AGAIN));
+    }
+  });
+
   it("but not if the shop can't tell what one of them said", async () => {
     spoilDraft = processing;
     assert.equal(await deliverAt("2026-12-07T12:01:00-05:00"), 200);
@@ -1201,6 +1214,15 @@ describe("an order the webhook never got to, and Stripe's late delivery of its p
     const [, webhooks] = ownerEmails();
     assert.match(webhooks.subject, /place it by hand, unless you already have/);
     assert.match(webhooks.text, /Automatic Printful orders are off: PRINTFUL_API_TOKEN isn't set/);
+  });
+
+  it("the key taken out after the shop sent the order: the webhook's first email says to search Printful before placing it", async () => {
+    orders = [{ ...MISSED, printful: "pending", express: true }];
+    delete process.env.PRINTFUL_API_TOKEN;
+    assert.equal(await deliverPayment("missed"), 200);
+    const [{ text }] = ownerEmails();
+    assert.match(text, /^Place it with Printful by hand\. Automatic Printful orders are off: PRINTFUL_API_TOKEN isn't set\.\nFirst search Printful for reference pi_missed, in case an earlier attempt got through\. If it's a draft there, and you haven't placed it by hand already, check it against this email and confirm it instead\.$/m);
+    assert.match(text, /Search Printful for reference pi_missed first\. If it isn't there, and you haven't placed it by hand already, place it with Printful/, "an express order's box too");
   });
 
   it("the delivery first: the shop sends it, and the email asks to confirm the draft", async () => {

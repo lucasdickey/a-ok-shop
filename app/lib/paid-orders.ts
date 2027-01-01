@@ -334,11 +334,16 @@ export function describeFulfilment(
         ],
       };
     }
-    case "off":
+    case "off": {
+      const draft = unsized ? "" : " If it's a draft there, and you haven't placed it by hand already, check it against this email and confirm it instead.";
       return {
         headline: "place it by hand",
-        lines: [`Place it with Printful by hand. Automatic Printful orders are off: ${result.reason}.`],
+        lines: [
+          `Place it with Printful by hand. Automatic Printful orders are off: ${result.reason}.`,
+          ...(result.externalId ? [`First search Printful for reference ${result.externalId}, in case an earlier attempt got through.${draft}`] : []),
+        ],
       };
+    }
     case "held":
       return describeHeld(result);
     case "nothing-to-ship":
@@ -1000,7 +1005,9 @@ function ownerAct(result: FulfilmentResult, retryUntil: Date, now: Date, isMissi
     (result.status === "by-hand" && result.reasons.some((reason) => reason.startsWith(PAYMENT_UNREAD_REASON))) ||
     (result.status === "off" && result.reason.includes(PAYMENT_UNREAD_REASON));
   const mayBeThere =
-    result.status === "failed" || (result.status === "by-hand" && Boolean(result.externalId)) || (isHeld && result.printful === "unknown");
+    result.status === "failed" ||
+    ((result.status === "by-hand" || result.status === "off") && Boolean(result.externalId)) ||
+    (isHeld && result.printful === "unknown");
   return act ? { act, settleFirst, mayBeThere } : null;
 }
 
@@ -1197,8 +1204,8 @@ export function printfulGaveUpEmail(
       ? described
       : [
           "An earlier email said not to place this order by hand yet, as the shop was retrying Printful. It has stopped.",
-          // A handed-off result names the reference itself (describeFulfilment), so don't say it twice.
-          ...(result.status === "by-hand" && result.externalId
+          // A result with the reference names it itself (describeFulfilment), so don't say it twice.
+          ...((result.status === "by-hand" || result.status === "off") && result.externalId
             ? []
             : ["First search Printful for the reference in that email, in case an earlier attempt got through."]),
           ...(result.status === "nothing-to-ship"

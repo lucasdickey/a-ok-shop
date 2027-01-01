@@ -797,7 +797,8 @@ async function lookAtDrafts(
   const left = new Map<string, DraftCheck>();
   const owners = new Set<string>();
   const deadline = Date.now() + LIMIT_MS.drafts;
-  // This day's reminder is the one being written, so it doesn't count against the drafts seen here.
+  // This day's reminder is the one being written, so it doesn't count against the drafts seen here. But one made
+  // since its hours began wasn't there for an earlier run today, which may have asked for the order.
   const { from, until } = reminderHours(now);
   const beforeThisOne = new Date(from.getTime() - 1);
   for (const order of orders) {
@@ -805,7 +806,8 @@ async function lookAtDrafts(
     const listed = inPrintful.get(externalId);
     if (listed?.status !== "draft") continue;
     if (order.problem) owners.add(order.sessionId);
-    const mayHaveAsked = (since: Date) => reminderMayHaveAsked(order, since, beforeThisOne);
+    const isNewToday = listed.created !== undefined && listed.created * 1000 >= from.getTime();
+    const mayHaveAsked = (since: Date) => reminderMayHaveAsked(order, since, isNewToday ? now : beforeThisOne);
     let release = async () => {};
     let isShops = false;
     const look = async () => {
