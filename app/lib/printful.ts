@@ -952,11 +952,14 @@ export const PAYMENT_UNREAD_REASON =
   "Stripe didn't answer when the shop asked whether this payment had been refunded, and the shop sends nothing without knowing";
 
 /**
- * What the owner reads of a draft the shop looked at (draft-check.ts) with no reasons left against it. The shop doesn't know which of the two it was:
- * it notes a draft as the owner's before each look, not why. What came of a try to confirm it is kept, and told instead.
+ * What the owner reads of a draft the shop looked at (draft-check.ts) with no reasons left against it. `why`: why the
+ * shop left it to them, where that is kept. Otherwise it was one of two things, and the shop doesn't know which.
+ * What came of a try to confirm it is kept too, and told instead.
  */
-export const NOTHING_WRONG_NOW =
-  "The shop was interrupted while checking or confirming this order, or something was wrong with it before. It finds nothing wrong now";
+export const nothingWrongNow = (why?: string) =>
+  `${
+    why ? `The shop left this draft to you because ${why}` : "The shop was interrupted while checking or confirming this order, or something was wrong with it before"
+  }. It finds nothing wrong now`;
 export const CONFIRM_YOURSELF = ", so look it over and confirm it yourself.";
 
 /**

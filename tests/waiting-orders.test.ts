@@ -1153,6 +1153,30 @@ describe("with automatic confirming on, an order the owner may have placed by ha
     }
   });
 
+  it("a good draft left to them only because its payment came again in the reminder's hours: every reminder says so, and that nothing is wrong now", async () => {
+    const WHY = "a notice of its payment came from Stripe in the hours when the daily reminder goes out, and the shop couldn't be sure that no reminder had asked you to place the order by hand";
+    spoilDraft = processing;
+    assert.equal(await deliverAt("2026-12-07T12:01:00-05:00"), 200);
+    assert.equal(await deliverAt("2026-12-08T09:10:00-05:00"), 200);
+    assert.equal(emails.length, 1, "the second delivery writes nothing");
+    const { text } = (await remindOn("2026-12-08")).email;
+    assert.ok(text.includes(`didn't confirm it, because ${WHY}; Printful is still processing its pictures. Settle that`), text);
+
+    spoilDraft = () => {};
+    const ready = (why: string) => `Printful draft #9001 isn't confirmed. ${why}. It finds nothing wrong now, so look it over and confirm it yourself.`;
+    for (const day of ["2026-12-09", "2026-12-10"]) {
+      const { email } = await remindOn(day);
+      assert.ok(email.text.includes(ready(`The shop left this draft to you because ${WHY}`)), email.text);
+      assert.doesNotMatch(email.text, /interrupted|went wrong/);
+    }
+
+    // As for a draft that an earlier version left to the owner, which didn't keep why.
+    assert.ok(redisData.delete("note:printful-draft-why:cs_late"));
+    const { email } = await remindOn("2026-12-11");
+    assert.ok(email.text.includes(ready("The shop was interrupted while checking or confirming this order, or something was wrong with it before")), email.text);
+    assert.equal(confirms(), 0);
+  });
+
   it("but not if the shop can't tell what one of them said", async () => {
     spoilDraft = processing;
     assert.equal(await deliverAt("2026-12-07T12:01:00-05:00"), 200);
@@ -1203,7 +1227,7 @@ describe("an order the webhook never got to, and Stripe's late delivery of its p
     const [, webhooks] = ownerEmails();
     assert.match(webhooks.text, /won't send it now/, "the webhook's own email agrees");
     assert.match(webhooks.subject, /place it by hand, unless you already have/);
-    assert.match(webhooks.text, /Place it with Printful by hand, unless you already have\./);
+    assert.match(webhooks.text, /First search Printful for reference pi_missed, [^\n]*\nIf it isn't there, place it with Printful by hand, unless you already have\./);
   });
 
   it("the email first, for an order the shop can't send itself: the webhook's email allows for it being placed", async () => {
@@ -1221,7 +1245,7 @@ describe("an order the webhook never got to, and Stripe's late delivery of its p
     delete process.env.PRINTFUL_API_TOKEN;
     assert.equal(await deliverPayment("missed"), 200);
     const [{ text }] = ownerEmails();
-    assert.match(text, /^Place it with Printful by hand\. Automatic Printful orders are off: PRINTFUL_API_TOKEN isn't set\.\nFirst search Printful for reference pi_missed, in case an earlier attempt got through\. If it's a draft there, and you haven't placed it by hand already, check it against this email and confirm it instead\.$/m);
+    assert.match(text, /^First search Printful for reference pi_missed, in case an earlier attempt got through\. If it's a draft there, and you haven't placed it by hand already, check it against this email, see that each item shows its picture, then confirm it instead\.\nIf it isn't there, place it with Printful by hand\. Automatic Printful orders are off: PRINTFUL_API_TOKEN isn't set\.$/m);
     assert.match(text, /Search Printful for reference pi_missed first\. If it isn't there, and you haven't placed it by hand already, place it with Printful/, "an express order's box too");
   });
 
@@ -1564,9 +1588,42 @@ describe("when something can't be read or sent", () => {
     const later = [];
     for (const day of ["09", "10", "11", "12", "13", "14"]) if ((await runOn(`2026-12-${day}`)).email) later.push(day);
     assert.deepEqual(later, ["09", "10"]);
-    assert.doesNotMatch(emails[emails.length - 1].text, /LATE|refund/, "it may well be confirmed, so it isn't called late");
+    const [lastDay, late] = emails.slice(-2);
+    assert.equal(lastDay.subject, "Today is the last day if not confirmed yet: check Printful yourself for 1 paid A-OK order");
+    assert.doesNotMatch(lastDay.text, /running late|refund/);
+    assert.equal(late.subject, "Late if not confirmed yet: check Printful yourself for 1 paid A-OK order");
+    assert.doesNotMatch(late.text, /LATE|waiting for you/, "it may well be confirmed, so nothing says that it is late");
     printfulAnswer = null;
     assert.match((await runOn("2026-12-15")).email.text, /Printful draft #9001/, "back to every day once Printful answers");
+  });
+
+  it("Printful failing: a late order keeps its letter to the buyer, with when not to send it, and one that isn't late gets none", async () => {
+    const LETTER = /\nSend this only if the order was still waiting today, not if it had been confirmed or placed by hand before\. US rules [^\n]*\nTo: ada@example\.com\n\nHi,\n\nYour A-OK order from Monday, December 7 [^\n]* is running late, and we're sorry\.\n\nWe now expect it to reach you by Thursday, December 24\./;
+    for (const how of ["Printful down", "Redis down too", "no key"]) {
+      redisData.clear();
+      resendKeys.clear();
+      orders = [DRAFT, { ...DRAFT, id: "young", paid: "2026-12-09T12:00:00-05:00" }];
+      printfulAnswer = () => new Response("", { status: 503 });
+      redisDown = how === "Redis down too";
+      if (how === "no key") delete process.env.PRINTFUL_API_TOKEN;
+      const { email } = await runOn("2026-12-10");
+      redisDown = false;
+      assert.equal(email.subject, "Late if not confirmed yet: check Printful yourself for 2 paid A-OK orders", how);
+      assert.match(email.text, LETTER, how);
+      assert.equal(email.text.match(/is running late/g)?.length, 2, "the first letter and the one for a second delay, of the late order alone");
+      assert.ok(email.text.lastIndexOf("is running late") < email.text.indexOf("Paid Wednesday, December 9"), how);
+      assert.match(email.html, /<p>Send this only if the order was still waiting[^]*<a href="mailto:ada%40example\.com/);
+    }
+  });
+
+  it("Printful answering: a late order's title and letter put no such condition", async () => {
+    for (const printful of ["draft", undefined]) {
+      orders = [{ ...DRAFT, printful }];
+      resendKeys.clear();
+      const { email } = await runOn("2026-12-10");
+      assert.equal(email.subject, "Late: 1 paid A-OK order waiting for you");
+      assert.doesNotMatch(email.text, /Send this only if/);
+    }
   });
 
   it("Printful's reason is logged with the shared masking, and the email gives it whole", async () => {

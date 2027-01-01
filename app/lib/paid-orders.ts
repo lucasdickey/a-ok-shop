@@ -1,5 +1,5 @@
 import type Stripe from "stripe";
-import { CONFIRM_YOURSELF, isPrintFilePath, NOTHING_WRONG_NOW, PAYMENT_UNREAD_REASON, printfulExternalId, printfulOrderUrl, printfulThreadColors, type FulfilmentResult, type PaymentProblem } from "@/app/lib/printful";
+import { CONFIRM_YOURSELF, isPrintFilePath, nothingWrongNow, PAYMENT_UNREAD_REASON, printfulExternalId, printfulOrderUrl, printfulThreadColors, type FulfilmentResult, type PaymentProblem } from "@/app/lib/printful";
 import { findCatalogVariant, type PrintfulDesign } from "@/app/lib/catalog";
 import { MONTHLY_DEAL, MONTHLY_DEAL_PRINTFUL, isMonthlyDealVariant } from "@/app/lib/monthly-deal";
 import { parseSourceTag } from "@/app/lib/source-tag";
@@ -222,6 +222,9 @@ function formatTime(date: Date) {
   return `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 }
 
+/** Comes before any words that ask to place an order Printful may have already, so that those aren't followed first. */
+const firstSearch = (externalId: string) => `First search Printful for reference ${externalId}, in case an earlier attempt got through.`;
+
 /**
  * What happened with Printful, in a short subject phrase and the lines of the email's Printful section.
  * `mayLackPictures`: the email warns of that (printfulPart), so nothing here may read as if all were well.
@@ -254,7 +257,7 @@ export function describeFulfilment(
       if (result.printfulStatus === "draft" && result.check?.kind === "owner") {
         const headline = `Printful draft #${result.printfulId} needs a look`;
         if (result.check.reasons.length === 0) {
-          return { headline, lines: [`${ref} is waiting as a draft.${earlier}`, `${NOTHING_WRONG_NOW}${unsized ? "." : CONFIRM_YOURSELF}`, `Printful doesn't charge for it or make it until ${unsized ? "it's confirmed" : "you do"}.`] };
+          return { headline, lines: [`${ref} is waiting as a draft.${earlier}`, `${nothingWrongNow(result.check.why)}${unsized ? "." : CONFIRM_YOURSELF}`, `Printful doesn't charge for it or make it until ${unsized ? "it's confirmed" : "you do"}.`] };
         }
         return {
           headline,
@@ -316,7 +319,7 @@ export function describeFulfilment(
         headline: `place it by hand (${unread ? "Stripe didn't answer" : "Printful failed"})`,
         lines: [
           why,
-          `${unread ? "Check the payment in Stripe, and if it wasn't refunded, place" : "Place"} it with Printful by hand. First search Printful for reference ${result.externalId}, in case an earlier attempt got through.`,
+          `${firstSearch(result.externalId)} If it isn't there, ${unread ? "check the payment in Stripe, and if it wasn't refunded, " : ""}place it with Printful by hand.`,
         ],
       };
     }
@@ -326,21 +329,19 @@ export function describeFulfilment(
       return {
         headline: `place it by hand${again}`,
         lines: [
-          `Place it with Printful by hand${again}. It wasn't sent automatically because:`,
+          ...(result.externalId ? [firstSearch(result.externalId)] : []),
+          `${result.externalId ? "If it isn't there, place" : "Place"} it with Printful by hand${again}. It wasn't sent automatically because:`,
           ...result.reasons.map((reason) => `- ${reason}`),
-          ...(result.externalId
-            ? [`First search Printful for reference ${result.externalId}, in case an earlier attempt got through.`]
-            : []),
         ],
       };
     }
     case "off": {
-      const draft = unsized ? "" : " If it's a draft there, and you haven't placed it by hand already, check it against this email and confirm it instead.";
+      const draft = unsized ? "" : " If it's a draft there, and you haven't placed it by hand already, check it against this email, see that each item shows its picture, then confirm it instead.";
       return {
         headline: "place it by hand",
         lines: [
-          `Place it with Printful by hand. Automatic Printful orders are off: ${result.reason}.`,
-          ...(result.externalId ? [`First search Printful for reference ${result.externalId}, in case an earlier attempt got through.${draft}`] : []),
+          ...(result.externalId ? [`${firstSearch(result.externalId)}${draft}`] : []),
+          `${result.externalId ? "If it isn't there, place" : "Place"} it with Printful by hand. Automatic Printful orders are off: ${result.reason}.`,
         ],
       };
     }
@@ -400,11 +401,11 @@ function describeHeld({ problem, externalId, printful }: Extract<FulfilmentResul
         : ["This payment was refunded in full. The shop didn't send the order to Printful, and won't.", "There's nothing to do."],
     };
   }
-  const placeIt = `place it with Printful by hand${unsure ? `, unless you already have. First search Printful for reference ${externalId}, in case an earlier attempt got through` : ""}.`;
+  const placeIt = `place it with Printful by hand${unsure ? ", unless you already have" : ""}.`;
   const wontSend = "The shop won't send it to Printful.";
   return problem.kind === "disputed"
-    ? { headline: "payment disputed, your call", lines: [DISPUTED_LINE, wontSend, `If you still want it made, ${placeIt}`] }
-    : { headline: "part refunded, your call", lines: [partRefundedLine(problem), wontSend, `Leave out anything that was cancelled, and ${placeIt}`] };
+    ? { headline: "payment disputed, your call", lines: [DISPUTED_LINE, wontSend, `${unsure ? `${firstSearch(externalId)} If it isn't there, and you` : "If you"} still want it made, ${placeIt}`] }
+    : { headline: "part refunded, your call", lines: [partRefundedLine(problem), wontSend, `${unsure ? `${firstSearch(externalId)} If it isn't there, leave` : "Leave"} out anything that was cancelled, and ${placeIt}`] };
 }
 
 const DISPUTED_LINE = "The buyer has disputed this payment with their bank: see the payment in Stripe.";

@@ -392,14 +392,14 @@ describe("while Stripe can't be read", () => {
     assert.equal(await deliver(7), 200);
     assert.equal(atPrintful.size, 0);
     assert.match(lastEmail().subject, /^Place A-OK order by hand/);
-    assert.match(lastEmail().text, /Check the payment in Stripe, and if it wasn't refunded, place it with Printful by hand/);
+    assert.match(lastEmail().text, /First search Printful for reference [^\n]*\. If it isn't there, check the payment in Stripe, and if it wasn't refunded, place it with Printful by hand/);
   });
 
   it("with automatic orders off: the owner places it, with a word to check the payment first", async () => {
     charge = null;
     delete process.env.PRINTFUL_API_TOKEN;
     assert.equal(await deliver(), 200);
-    assert.match(lastEmail().text, /Place it with Printful by hand[\s\S]*Check the payment in Stripe before you place it/);
+    assert.match(lastEmail().text, /If it isn't there, place it with Printful by hand[\s\S]*Check the payment in Stripe before you place it/);
   });
 
   it("a draft Printful already has isn't confirmed, and the shop looks at it again", async () => {
