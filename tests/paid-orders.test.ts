@@ -146,6 +146,41 @@ describe("the owner's email says what to do", () => {
     assert.deepEqual(said(ownerAlertEmail(order, sent, retryUntil, before)), []);
   });
 
+  it("asks to place it by hand a business day late or more: says first not to place it again", async () => {
+    const order = { ...toOrder(session, await listAllLineItems(fakeStripe(1), session.id)), createdAt: new Date("2026-12-07T17:00:00Z") }; // a Monday
+    const AGAIN = /If you already placed this order by hand, don(?:'|&#39;)t place it again\./;
+    const emails = (result: FulfilmentResult, today: string, of = order) => {
+      const day = { today, actBy: "2026-12-09", promisedBy: "2026-12-24" };
+      return [ownerAlertEmail(of, result, retryUntil, before, undefined, day), printfulGaveUpEmail(of, result, retryUntil, undefined, day)];
+    };
+    const notSent = { status: "held", externalId: "pi_1", printful: "none" } as const;
+    const asking: FulfilmentResult[] = [
+      { status: "failed", externalId: "pi_1", reason: "invalid zip", retry: false },
+      { status: "by-hand", reasons: ["no print file"] },
+      { status: "off", reason: "REDIS_URL isn't set" },
+      { ...notSent, problem: { kind: "part-refunded", refundedCents: 1000, paidCents: 36000 } },
+      { ...notSent, problem: { kind: "disputed" } },
+    ];
+    for (const result of asking) {
+      for (const { text, html } of emails(result, "2026-12-08")) {
+        const ask = text.search(/place it with Printful by hand/i);
+        assert.ok(ask > 0 && text.search(AGAIN) > 0 && text.search(AGAIN) < ask, text);
+        assert.match(html, AGAIN);
+      }
+      for (const { text } of emails(result, "2026-12-07")) assert.doesNotMatch(text, AGAIN, "nobody can have asked for it yet");
+      // An express order's box stands above all of that, so it says so itself.
+      for (const { text } of emails(result, "2026-12-08", { ...order, express: true, items: [{ ...order.items[0], variantId: "gid://a-ok/ProductVariant/47200000000818" }] })) {
+        const isLeftOpen = result.status === "held" && result.problem.kind === "disputed";
+        const box = /If it isn't there, and you haven't placed it by hand already, place it with Printful by/;
+        assert.equal(box.test(text), !isLeftOpen, text);
+        assert.doesNotMatch(text, /Place it with Printful by [A-Z]/);
+      }
+    }
+    for (const result of [{ status: "failed", externalId: "pi_1", reason: "503", retry: true }, { ...notSent, problem: { kind: "refunded" } }] as FulfilmentResult[]) {
+      assert.doesNotMatch(emails(result, "2026-12-08")[0].text, AGAIN, "nothing to place");
+    }
+  });
+
   it("says to place it by hand right away when Printful refused it", () => {
     const refused: FulfilmentResult = { status: "failed", externalId: "pi_1", reason: "invalid zip", retry: false };
     assert.match(describeFulfilment(refused, retryUntil, before).lines.join(" "), /Place it with Printful by hand/);

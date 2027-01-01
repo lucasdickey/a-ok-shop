@@ -744,7 +744,8 @@ export function readOrder(result: unknown, call: string): PrintfulOrder {
     // The id shows the order is there; the owner's email asks for a look at any status it doesn't know.
     status: typeof order?.status === "string" ? order.status : "unknown",
     ...(typeof order?.dashboard_url === "string" ? { dashboard_url: order.dashboard_url } : {}),
-    ...(typeof order?.created === "number" ? { created: order.created } : {}),
+    // A number that can't be a time in seconds counts as none: the daily reminder must not fail over it.
+    ...(typeof order?.created === "number" && order.created > 0 && order.created < 1e11 ? { created: order.created } : {}),
   };
 }
 

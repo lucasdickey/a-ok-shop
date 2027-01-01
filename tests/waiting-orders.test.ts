@@ -935,6 +935,17 @@ describe("orders the owner places by hand", () => {
     }
   });
 
+  it("a time of making that can't be one doesn't stop the reminder", async () => {
+    for (const made of [1e300, 1e15, 1e11, 0, -1, "1796663760", "", null, {}]) {
+      orders = [{ ...DRAFT, printful: undefined }];
+      resendKeys.clear();
+      printfulAnswer = () => Response.json({ result: [{ id: 9001, external_id: "pi_draft1", status: "draft", created: made }] });
+      const { email } = await runOn("2026-12-09");
+      assert.match(email.text, /Printful draft #9001: not confirmed yet/, String(made));
+      assert.doesNotMatch(email.text, /as a separate order/, String(made));
+    }
+  });
+
   it("without a Printful key, every order is one", async () => {
     delete process.env.PRINTFUL_API_TOKEN;
     orders = [{ ...DRAFT, printful: undefined }];
