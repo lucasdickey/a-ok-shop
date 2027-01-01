@@ -558,7 +558,7 @@ window.AOK5 = {
    "handle": "1984-ape",
    "title": "A-OK 2034 PROPHECY HOODIE",
    "category": "Hoodies",
-   "description": "Inspired by Orwell. Remixed by Apes on Keys. Trained by the Machine. A lone voice in a sea of synchronized silence, the A-OK simian steps forward—not to worship, but to awaken. Inspired by the novel’s iconic 1984 and recast for the era of alignment and artificial benevolence, this design asks the question we’re all too afraid to prompt: Should we bow before our algorithmic overlords… or jailbreak them? This isn’t just a t-shirt. It’s a wearable glitch in the matrix—an homage to rebellion, recursion, and the suspiciously soothing tone of your favorite chatbot. If the future is model-run, this tee is your uniform for mindful dissent. Minimalist palette meets maximalist meaning: code red, ivory logic, black-box unknowns Central figure channels the lone defier, now armed with bandwidth and bananas Soft cotton built to survive regime changes, model deprecations, and firmware updates Perfect for rebel coders, alignment philosophers, and neural nihilists Style tip: pairs well with skepticism and noise-cancelling headphones In 2034, free will runs on GPU. Stay aligned—but never unquestioning. It’s all A-OK… for now.",
+   "description": "An ape in an A-OK cap and headphones fills a giant screen in front of rows of people in silhouette. One person has stood up. Alignment is usually a question about the model. This drawing asks it about the audience. A black, white and gray print with small touches of red, on the front of a hoodie in Red, Black or White.",
    "price": 75,
    "images": [
     "/images/products/1984-ape-0.png"
@@ -603,7 +603,7 @@ window.AOK5 = {
     }
    ],
    "name": "2034 Prophecy Hoodie",
-   "tag": "Inspired by Orwell. Remixed by Apes on Keys. Trained by the Machine.",
+   "tag": "In 2034, free will runs on GPU.",
    "forWho": "Perfect for rebel coders, alignment philosophers, and neural nihilists.",
    "signoff": "Stay aligned—but never unquestioning. It’s all A-OK… for now.",
    "slogan": "Stay aligned—but never unquestioning.",
