@@ -77,7 +77,7 @@ export default function ShippingPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="text-2xl font-semibold mb-4">Returns and damaged items</h2>
+          <h2 className="text-2xl font-semibold mb-4">Returns, damaged and lost items</h2>
           <p className="mb-4">
             See our <Link href="/returns">Return Policy</Link>.
           </p>
