@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getStripeClient } from "@/app/lib/stripe-client";
 import { isOrderRef, loadPaidOrderLines } from "@/app/lib/gift-card";
 import { giftCardLookupAllowed } from "@/app/lib/gift-card-limit";
+import { pickInOwnColor } from "@/app/lib/goes-with-card";
 import { errorForLog } from "@/app/lib/log-safe";
 import { orderedProducts, pickForOrder } from "@/app/lib/order-picks";
 
@@ -36,7 +37,10 @@ export async function POST(request: NextRequest) {
   try {
     const order = await loadPaidOrderLines(stripe, ref);
     if (!order) return none();
-    return NextResponse.json({ picks: pickForOrder(orderedProducts(order.lines), order.country) }, { headers: NO_STORE });
+    // A pick labelled by color names the one that was bought, as in the cart.
+    const colors = order.lines.map((line) => line.color);
+    const picks = pickForOrder(orderedProducts(order.lines), order.country).map((pick) => pickInOwnColor(pick, colors, order.country));
+    return NextResponse.json({ picks }, { headers: NO_STORE });
   } catch (error) {
     // The thank-you page simply shows no picks; the order itself is fine.
     console.error("Order picks unavailable", errorForLog(error));

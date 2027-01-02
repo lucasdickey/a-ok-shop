@@ -1,18 +1,19 @@
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { NextRequest } from "next/server";
 import type Stripe from "stripe";
 import { getAllProducts, type SimpleProduct } from "@/app/lib/catalog";
 import { designOf } from "@/app/lib/catalog";
-import { isPickable } from "@/app/lib/goes-with";
+import { colorsOf, isPickable } from "@/app/lib/goes-with";
 import { loadPaidOrderLines } from "@/app/lib/gift-card";
 import { MONTHLY_DEAL, monthlyDealVariantId } from "@/app/lib/monthly-deal";
 import { MAX_ORDER_PICKS, MIN_ORDER_PICKS, orderedProducts, pickForOrder } from "@/app/lib/order-picks";
 import { isUsOnly } from "@/app/lib/us-only";
-import { pickColor, pickImage, pickPageHref } from "@/app/lib/goes-with-card";
+import { pickColor, pickImage, pickPageHref, type GoesWithCard } from "@/app/lib/goes-with-card";
 
 /*
  * "Goes with" picks on the thank-you pages (app/components/OrderPicks.tsx, app/api/order-picks,
@@ -198,6 +199,35 @@ test("a pick labelled by colour (\"Also in Black\") shows and links to that colo
   assert.ok(vibesCa?.reason.kind === "colour" && vibesCa.reason.colour !== "Beige", "a Canada order is told of Beige");
 });
 
+test("a pick labelled by colour names the one that was bought, where it sells in it and ships it", async () => {
+  // @types/node 20 doesn't describe mock.module yet (Node 22.3+, --experimental-test-module-mocks).
+  const mocks = mock as unknown as { module: (name: string, options: { namedExports: object }) => void };
+  let stripe: object;
+  mocks.module("@/app/lib/stripe-client", { namedExports: { getStripeClient: () => stripe } });
+  mocks.module("@/app/lib/gift-card-limit", { namedExports: { giftCardLookupAllowed: async () => true } });
+  const { POST } = await import("@/app/api/order-picks/route");
+
+  let renamed = 0;
+  for (const country of ["US", "CA", null]) {
+    for (const product of catalog.filter(isPickable)) {
+      const before = pickForOrder([product], country);
+      for (const bought of colorsOf(product)) {
+        stripe = fakeStripe(paid(country), [lineItem({ variantId: firstVariant(product).id, color: bought })]);
+        const request = new NextRequest("https://a-ok.ai/api/order-picks", { method: "POST", body: JSON.stringify({ ref: SESSION_ID }) });
+        const { picks } = (await (await POST(request)).json()) as { picks: GoesWithCard[] };
+        const expected = before.map((pick) => {
+          const sends = pick.colors.includes(bought) && (country === "US" || !isUsOnly(pick.handle, bought));
+          if (pick.reason.kind !== "colour" || !sends || pick.reason.colour === bought) return pick;
+          renamed += 1;
+          return { ...pick, reason: { kind: "colour", colour: bought } };
+        });
+        assert.deepEqual(picks, JSON.parse(JSON.stringify(expected)), `${product.handle} in ${bought} (${country})`);
+      }
+    }
+  }
+  assert.ok(renamed > 50, `only ${renamed} picks were renamed`);
+});
+
 test("both thank-you pages show the picks for their own order, below the receipt", () => {
   for (const file of ["app/checkout/success/page.tsx", "app/monthly-deals/success/page.tsx"]) {
     const page = read(file);
@@ -231,7 +261,8 @@ test("the server answers with picks alone, never cached, after the shape check a
   assert.match(route, /export async function POST/);
   assert.doesNotMatch(route, /export async function GET/, "a reference must not be sent in an address");
   assert.match(route, /"Cache-Control": "private, no-store"/);
-  assert.match(route, /NextResponse\.json\(\{ picks: pickForOrder\(orderedProducts\(order\.lines\), order\.country\) \}/);
+  assert.match(route, /const picks = pickForOrder\(orderedProducts\(order\.lines\), order\.country\)\.map\(/);
+  assert.match(route, /NextResponse\.json\(\{ picks \}, \{ headers: NO_STORE \}\)/);
   assert.doesNotMatch(route, /country:|lines:|customer|shipping_details|amount|email/, "the answer carries order details");
   const shape = route.indexOf("if (!isOrderRef(ref)) return none(400);");
   const limit = route.indexOf("if (!(await giftCardLookupAllowed(request.headers))) return none(429);");
