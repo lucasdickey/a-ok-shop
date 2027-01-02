@@ -588,3 +588,16 @@ test("the cart gives no standard time with Express ticked, for downloads alone, 
   cartApi.cart = [];
   assert.equal(standardTime(), undefined);
 });
+
+test("a cart that can't go express says why, once, where the Express choice would stand", () => {
+  const reasons = () => nodes(settle()).filter((e) => e.type === "p" && /^No Express with /.test(text(e))).map(text);
+  const choice = () => nodes(settle()).some((e) => e.type === "input" && e.props.type === "checkbox");
+  const why = "No Express with the A-OK Cap, so this ships standard.";
+  cartApi.cart = [lineOf(TEE, "M", "Black")];
+  assert.deepEqual([choice(), reasons()], [true, []]);
+  cartApi.cart = [...cartApi.cart, lineOf("a-ok-cap")];
+  assert.deepEqual([choice(), reasons()], [false, [why]]);
+  // Ticked before the cap came: the reason stands beside the total (tests/cart-delivery-words.test.ts), and only there.
+  cartApi.expressPicked = true;
+  assert.deepEqual([choice(), reasons()], [false, [why]]);
+});

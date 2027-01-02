@@ -610,7 +610,13 @@ export default function CartDrawer() {
                       limit={usOnlyLines.length > 0 ? usOnlyNote(usOnlyLines, { saysOrder: false }) : undefined}
                       saysPlace={!orderUsOnly}
                     />
-                    {/* Paid express, chosen here, where this cart can go express (expressFor). */}
+                    {/* Paid express, chosen here, where this cart can go express (expressFor). Where it can't, the reason:
+                        the other items' pages say that Express is chosen in the cart. */}
+                    {!offerExpress && !expressPicked && (
+                      <p className="mt-1 text-xs text-dark-light">
+                        {expressGoneNote(cart.map((item) => ({ ...item, handle: cartLineHandle(item) })))}
+                      </p>
+                    )}
                     {offerExpress && (
                       <label className="mt-2 flex items-start gap-2 text-xs text-dark-light">
                         <input
