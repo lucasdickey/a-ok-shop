@@ -35,7 +35,7 @@ function line(handle: string, color: string, size = "M"): CartItemInput {
   return { variantId: variantIn(handle, color).variant.id, quantity: 1, size, color };
 }
 
-// All Angles: White reaches Canada in 6-9 business days, Natural takes 10-12.
+// All Angles: White reaches Canada in time, Natural takes 10-12.
 const slow = line("a-ok-all-angles-tee", "Natural");
 const fast = line("a-ok-all-angles-tee", "White");
 const otherFast = line("a-ok-sovereign-tee", "Red");

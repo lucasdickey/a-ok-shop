@@ -122,17 +122,17 @@ function handPlacedVariant() {
 const TODAY = {
   deliveryTime:
     "We place your order with our print partner within 1-2 business days; from then, delivery takes about " +
-    "7-10 business days in the US and 6-9 in Canada. In all, allow up to 12 business days in the US and 11 in Canada.",
+    "7-10 business days in the US and 6-10 in Canada. In all, allow up to 12 business days in the US and 12 in Canada.",
   usOnly:
     "We place your order with our print partner within 1-2 business days; from then, delivery takes about " +
     "7-10 business days in the US. In all, allow up to 12 business days in the US.",
   thankYou: [
     "We place your order with our print partner within 1-2 business days",
-    "From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included",
+    "From then, delivery takes about 7-10 business days in the US and 6-10 in Canada, printing or embroidery included",
   ],
   agents: [
     "Each piece is made for your order. We place it with our print partner within 1-2 business days.",
-    "From then, delivery takes about 7-10 business days in the US and 6-9 in Canada, printing or embroidery included.",
+    "From then, delivery takes about 7-10 business days in the US and 6-10 in Canada, printing or embroidery included.",
   ],
 };
 
@@ -141,7 +141,7 @@ const AUTOMATIC = Object.fromEntries(
   Object.entries(TODAY).map(([name, text]) => [
     name,
     JSON.parse(
-      JSON.stringify(text).replace(/within 1-2 business days/g, "within 1 business day").replace("up to 12", "up to 11").replace("11 in Canada", "10 in Canada")
+      JSON.stringify(text).replace(/within 1-2 business days/g, "within 1 business day").replace("up to 12", "up to 11").replace("12 in Canada", "11 in Canada")
     ),
   ])
 ) as typeof TODAY;
@@ -159,7 +159,7 @@ function wording(placingDays: number) {
 }
 
 describe("with every setting on", () => {
-  it("an order the shop can send by itself waits a day at most: 7-10 from then in the US, 6-9 in Canada", () => {
+  it("an order the shop can send by itself waits a day at most: 7-10 from then in the US, 6-10 in Canada", () => {
     const days = placingBusinessDays([frontPrintVariant().id], ALL_ON);
     assert.equal(days, CHECKING_BUSINESS_DAYS);
     const lines = wording(days);
@@ -170,7 +170,7 @@ describe("with every setting on", () => {
     assert.deepEqual(lines.thankYou, AUTOMATIC.thankYou);
     assert.deepEqual(lines.agents, AUTOMATIC.agents);
     for (const text of [lines.deliveryTime, lines.checkout, lines.email, ...lines.thankYou, ...lines.agents]) {
-      assert.doesNotMatch(text, /1-2|12 business days|11 in Canada/i, text);
+      assert.doesNotMatch(text, /1-2|12 business days|12 in Canada/i, text);
     }
   });
 

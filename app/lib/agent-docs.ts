@@ -127,7 +127,7 @@ function usOnlyWords(handle: string, colors: readonly string[]): string | null {
 const soldSizes = (product: SimpleProduct) => ({ handle: product.handle, sizesByColor: describeProduct(product).sizesByColor });
 
 /**
- * Which sizes reach Canada in some colors only, for everything on sale, as a sentence with a space before it:
+ * Which sizes reach Canada in some colors only, for everything on sale, as a sentence for each, with a space before it:
  * " Size XS ships to Canada in Black only." or "". The assistants' pages and the shop's own pages both say it.
  */
 export function canadaSizesSentence(): string {
@@ -418,7 +418,7 @@ ${monkeys.map(monkeyBlock).join("\n\n")}
 /**
  * Where a product ships, by the US-only rule (app/lib/us-only.ts) that every checkout applies,
  * naming the colors that go to the US only, and any size that reaches Canada in fewer colors than
- * the others (XS), so an agent can pick one that reaches the buyer.
+ * the others (such as XS), so an agent can pick one that reaches the buyer.
  */
 function shipsToLine(product: SimpleProduct, colors: readonly string[]): string {
   const { handle } = product;

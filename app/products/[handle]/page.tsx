@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
-import { buildProductJsonLd, productMarkdownUrl } from "@/app/lib/agent-docs";
+import { buildProductJsonLd, describeProduct, productMarkdownUrl } from "@/app/lib/agent-docs";
 import { findCatalogVariant, getAllProducts, getProductByHandle, isShopOnlyDownload } from "@/app/lib/catalog";
 import { aiPhotoCaption } from "@/app/lib/press";
 import { printSizeNote } from "@/app/lib/print-size-note";
@@ -401,6 +401,7 @@ export default async function ProductPage(props: {
           handle: product.handle,
           priceCents: Math.round(price * 100),
           colors: colorValues,
+          sizesByColor: describeProduct(product).sizesByColor,
           isClothing: isClothingItem,
           garment,
           sizeChart,

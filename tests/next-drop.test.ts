@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getAllProducts, getProductByHandle } from "@/app/lib/catalog";
+import { SLOWEST_BUSINESS_DAYS } from "@/app/lib/christmas-delivery";
 import { googleFeedItems } from "@/app/lib/google-feed";
 import { planPrintfulOrder, type FulfilmentOrder, type PrintfulSettings } from "@/app/lib/printful";
 import { getClothingSizes } from "@/app/lib/sizes";
@@ -14,7 +15,7 @@ import { isUsOnly } from "@/app/lib/us-only";
 /*
  * The next drop (December 2026): Refusal, Distilled and Backprop tees and the Bubble hoodie. A paid
  * order must reach Printful as exactly the blank, colour and size the buyer picked, with that design's
- * print file, and a colour that takes over 9 business days to Canada must ship to the US only.
+ * print file, and a colour that takes over 10 business days to Canada must ship to the US only.
  */
 
 const root = path.resolve(fileURLToPath(import.meta.url), "../..");
@@ -34,10 +35,11 @@ const PRINTFUL: Record<string, Record<string, number>> = {
   "18500 Sand": { S: 12997, M: 12998, L: 12999, XL: 13000, "2XL": 13001 },
 };
 
-// Slowest business days to Canada, Printful's colour-by-colour readings of 8 Dec 2026, making included.
+// Slowest business days to Canada in most sizes, making included: read colour by colour on Printful, 8 Dec 2026 (Heather
+// Natural and Sand) and 28 Dec 2026 (the rest; the few slower sizes are in tests/slow-tee-sizes.test.ts).
 const CANADA_DAYS: Record<string, number> = {
-  "3001 Kelly": 9, "3001 Red": 9, "3001 Black": 9, "3001 Navy": 9, "3001 White": 9,
-  "3001 Heather Natural": 18, "18500 White": 9, "18500 Sand": 12,
+  "3001 Kelly": 10, "3001 Red": 10, "3001 Black": 10, "3001 Navy": 10, "3001 White": 10,
+  "3001 Heather Natural": 18, "18500 White": 10, "18500 Sand": 12,
 };
 
 // Printful is out of the 3001 in White XS (variant 9526), so that size is off sale in White, as on
@@ -214,9 +216,9 @@ describe("next drop: Refusal, Distilled, Backprop and Bubble", () => {
         assert.ok("error" in priced);
       });
 
-      it("ships a colour to the US only exactly when Printful takes over 9 business days to Canada", () => {
+      it("ships a colour to the US only exactly when Printful takes over 10 business days to Canada", () => {
         for (const [shopColor, printfulColor] of Object.entries(item.colors)) {
-          const slow = CANADA_DAYS[`${item.blank} ${printfulColor}`] > 9;
+          const slow = CANADA_DAYS[`${item.blank} ${printfulColor}`] > SLOWEST_BUSINESS_DAYS.CA;
           assert.equal(isUsOnly(item.handle, shopColor), slow, `${shopColor} (${printfulColor})`);
           if (!colorOnSale(item.blank, printfulColor)) continue;
           const variant = onSaleIn(product!.variants.edges.map((e) => e.node), shopColor);

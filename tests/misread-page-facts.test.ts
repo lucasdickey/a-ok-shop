@@ -11,6 +11,7 @@ import { BUSINESS_DAYS_LINE } from "@/app/lib/delivery-time";
 import { PRESS_UNRECORDED_PHOTOS, aiPhotoCaption } from "@/app/lib/press";
 import { dollarsNote } from "@/app/lib/shipping";
 import { canadaSizesNote, isUsOnly } from "@/app/lib/us-only";
+import { sizeClaims } from "./support/size-claims";
 
 /*
  * Facts that people reading the shop's pages for the first time got wrong (22 December 2026), because our own
@@ -43,15 +44,10 @@ test("beside a size menu, the note for Canada is true of that product in every c
     const { colors, sizesByColor } = describeProduct(product);
     const note = canadaSizesNote([{ handle, sizesByColor }]);
     if (note) noted += 1;
-    const claims = new Map(
-      Array.from(note.matchAll(/Size (\w+) ships to (?:Canada in (.+?) only|the US only)\./g), ([, size, named]) => [
-        size,
-        named ? named.split(/, | and /) : [],
-      ])
-    );
+    const claims = sizeClaims(note);
     for (const color of colors.filter((name) => !isUsOnly(handle, name))) {
       for (const size of sizesByColor[color]) {
-        const saysCanada = claims.get(size)?.includes(color) ?? true;
+        const saysCanada = claims.get(size)?.(color, true) ?? true;
         assert.equal(saysCanada, !isUsOnly(handle, color, size), `${handle} in ${color}, ${size}: ${note}`);
       }
     }

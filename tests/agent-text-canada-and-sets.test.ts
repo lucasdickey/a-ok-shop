@@ -11,6 +11,7 @@ import { getAllProducts, getProductsByCategory, type SimpleProduct } from "@/app
 import { SET_PERCENT_OFF } from "@/app/lib/sets";
 import { machinePaymentSetLine, setKindOf } from "@/app/lib/sets-server";
 import { isUsOnly, usOnlySizes } from "@/app/lib/us-only";
+import { sizeClaims } from "./support/size-claims";
 
 /*
  * What the shop's plain-text pages tell an AI assistant about two things it once got wrong for a
@@ -46,6 +47,8 @@ function sold(product: SimpleProduct): Sold[] {
 /** What comes in sizes: not the one-size cap, nor a download, which ships nothing. */
 const garments = products.filter((product) => sold(product).length > 0);
 
+const isTee = (product: SimpleProduct) => product.productType === "T-Shirts";
+
 type Quote = { subtotal_cents: number; shipping_countries: string[] };
 
 /** What a checkout route answers to a dry run, with Stripe's key unset, so nothing can be opened. */
@@ -73,15 +76,6 @@ async function dryRun(route: typeof agentCheckout | typeof machinePurchase, body
 
 const names = (list: string) => list.split(/, | and /);
 
-/** The sizes a text says reach Canada only in some colors, each with those colors (none: the US only). */
-function sizeClaims(text: string): Map<string, string[]> {
-  const claims = new Map<string, string[]>();
-  for (const [, size, colors] of Array.from(text.matchAll(/\b[Ss]ize ([A-Z0-9]+) ships to (?:Canada in ([^.;()]+?) only|the US only)/g))) {
-    claims.set(size, colors ? names(colors) : []);
-  }
-  return claims;
-}
-
 const shipsToLine = (product: SimpleProduct): string => {
   const line = buildProductMarkdown(product.handle)?.split("\n").find((text) => text.startsWith("- Ships to: "));
   assert.ok(line, `${product.handle}'s page has a "Ships to" line`);
@@ -89,12 +83,11 @@ const shipsToLine = (product: SimpleProduct): string => {
 };
 
 /** Whether a product page's "Ships to" line says this color and size reaches Canada. */
-function saysCanada(line: string, color: string, size: string): boolean {
+function saysCanada(line: string, color: string, size: string, tee: boolean): boolean {
   if (line.startsWith("- Ships to: the US only")) return false;
   const usOnly = line.match(/, but (.+?) ships? to the US only/);
   if (usOnly && names(usOnly[1]).includes(color)) return false;
-  const claimed = sizeClaims(line).get(size);
-  return !claimed || claimed.includes(color);
+  return sizeClaims(line).get(size)?.(color, tee) ?? true;
 }
 
 test("each product page says Canada for a color and size exactly when checkout ships it there", async () => {
@@ -103,7 +96,7 @@ test("each product page says Canada for a color and size exactly when checkout s
     const line = shipsToLine(product);
     for (const { color, size, variantId } of sold(product)) {
       const where = `${product.handle} in ${color}, ${size}: ${line}`;
-      assert.equal(saysCanada(line, color, size), !isUsOnly(product.handle, color, size), where);
+      assert.equal(saysCanada(line, color, size, isTee(product)), !isUsOnly(product.handle, color, size), where);
       if (usOnlySizes(product.handle, color, [size]).length === 0) continue;
       // The pairs the pages once got wrong: ask the checkout itself.
       keptToUs += 1;
@@ -131,7 +124,7 @@ test("the guide, llms.txt and the terminal catalog say which sizes reach Canada 
     const claims = sizeClaims(text);
     assert.deepEqual(Array.from(claims.keys()).sort(), Array.from(short).sort(), name);
     for (const { product, color, size } of rest) {
-      const says = !claims.has(size) || claims.get(size)!.includes(color);
+      const says = claims.get(size)?.(color, isTee(product)) ?? true;
       assert.equal(says, !isUsOnly(product.handle, color, size), `${name}: ${product.handle} in ${color}, ${size}`);
     }
   }

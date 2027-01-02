@@ -27,7 +27,7 @@ function dealLine(color: string, size = "M"): CartItemInput {
   return { variantId: monthlyDealVariantId(size, color), quantity: 1, size, color };
 }
 
-/** All Angles in White: a catalog color that reaches Canada in 6-9 business days. */
+/** All Angles in White: a catalog color that reaches Canada within two weeks. */
 function fastCatalogLine(): CartItemInput {
   const product = getProductByHandle("a-ok-all-angles-tee");
   assert.ok(product);

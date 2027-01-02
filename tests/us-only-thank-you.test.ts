@@ -43,7 +43,7 @@ test("a two-country order reads exactly as before, however its countries are giv
       assert.equal(orderEmailDeliveryLine(placing, countries), before.email, `${placing} ${countries}`);
     }
   }
-  assert.match(thankYouDeliverySteps().join(" "), /7-10 business days in the US and 6-9 in Canada/);
+  assert.match(thankYouDeliverySteps().join(" "), /7-10 business days in the US and 6-10 in Canada/);
 });
 
 describe("the thank-you page learns where the order could ship", () => {

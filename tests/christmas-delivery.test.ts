@@ -147,7 +147,7 @@ test("each country gets its own date, only where the item can ship", () => {
   const early = new Date("2026-12-01T15:00:00Z");
   assert.equal(
     christmasOrderByLine([TEE], early, { rules: BOTH }),
-    "Order by 7 December for delivery by Christmas in the US, or by 9 December in Canada."
+    "Order by 7 December for delivery by Christmas in the US, or by 8 December in Canada."
   );
   // A US-only colour, alone or in a cart: the US only.
   const natural = { handle: ALL_ANGLES, color: "Natural" };
@@ -167,12 +167,12 @@ test("each country gets its own date, only where the item can ship", () => {
   // After the US date: Canada's date, and the US named as one that may not make it.
   assert.equal(
     christmasOrderByLine([TEE], new Date("2026-12-08T15:00:00Z"), { rules: BOTH }),
-    "Order by 9 December for delivery by Christmas in Canada. Ordered now, this may not arrive by Christmas in the US."
+    "Order by 8 December for delivery by Christmas in Canada. Ordered now, this may not arrive by Christmas in the US."
   );
   // On a page that ships to the US only, the US is all there is to say.
   assert.equal(christmasOrderByLine([TEE], new Date("2026-12-08T15:00:00Z"), { rules: BOTH, countries: ["US"] }), LATE);
   // After both dates: no country named.
-  assert.equal(christmasOrderByLine([TEE], new Date("2026-12-10T05:00:00Z"), { rules: BOTH }), LATE);
+  assert.equal(christmasOrderByLine([TEE], new Date("2026-12-09T05:00:00Z"), { rules: BOTH }), LATE);
   // The same day for both: one date. (Printful's 9 December in both, with no wait to place.)
   const sameDay = { 2026: { deliverBy: "2026-12-24", printfulDeadline: { US: "2026-12-09", CA: "2026-12-09" } } };
   assert.equal(
@@ -221,13 +221,13 @@ test("never silent between a country's date and Christmas: every December day of
 test("a country with no date on record: late from the day after the earliest known date, or its own worst case", () => {
   const rule = CHRISTMAS_RULES[2026];
   assert.equal(christmasLateFrom("US", rule), "2026-12-08"); // the day after its own 7 December
-  // Canada: its worst case is 9 December (2 + 9 business days back from the 24th), the US date is
+  // Canada: its worst case is 8 December (2 + 10 business days back from the 24th), the US date is
   // the 7th; the earlier wins.
   assert.equal(christmasLateFrom("CA", rule), "2026-12-08");
   // With no deadline for anyone, each country's own worst case.
   const none: ChristmasRule = { deliverBy: "2026-12-24", printfulDeadline: {} };
   assert.equal(christmasLateFrom("US", none), "2026-12-09");
-  assert.equal(christmasLateFrom("CA", none), "2026-12-10");
+  assert.equal(christmasLateFrom("CA", none), "2026-12-09");
   // A Canada-only view in 2026 (Canada's date unknown) still says it plainly.
   assert.equal(christmasOrderByLine([TEE], new Date("2026-12-07T17:00:00Z"), { countries: ["CA"] }), null);
   assert.equal(christmasOrderByLine([TEE], new Date("2026-12-08T17:00:00Z"), { countries: ["CA"] }), LATE);
@@ -238,12 +238,8 @@ test("a year with no rule: no date, and the plain line once the worst case has p
   assert.equal(christmasRule(2026), CHRISTMAS_RULES[2026]);
   // 24 December 2027 is a Friday: 12 business days back is Wednesday 8 December.
   assert.equal(christmasOrderByLine([TEE], new Date("2027-12-08T17:00:00Z")), null);
-  // The US worst case ends on the 8th; Canada's (11 days) on the 9th, so Canada is named alone on the 9th.
-  assert.equal(
-    christmasOrderByLine([TEE], new Date("2027-12-09T17:00:00Z")),
-    "Ordered now, this may not arrive by Christmas in the US."
-  );
-  assert.equal(christmasOrderByLine([TEE], new Date("2027-12-10T17:00:00Z")), LATE);
+  // The US and Canada share that worst case (12 days), so neither is named from the 9th.
+  assert.equal(christmasOrderByLine([TEE], new Date("2027-12-09T17:00:00Z")), LATE);
   assert.equal(christmasOrderByLine([TEE], new Date("2027-12-26T17:00:00Z")), null);
 });
 
@@ -297,12 +293,12 @@ test("the figures match the shop's own records", () => {
   const thanks = thankYouDeliverySteps().join(" ");
   assert.match(thanks, /within 1-2 business days/);
   assert.equal(PLACING_BUSINESS_DAYS, 2);
-  // Printful's slowest times as the shop states them: "7-10 business days in the US and 6-9 in Canada".
-  assert.match(thanks, /7-10 business days in the US and 6-9 in Canada/);
-  assert.deepEqual(SLOWEST_BUSINESS_DAYS, { US: 10, CA: 9 });
+  // Printful's slowest times as the shop states them: "7-10 business days in the US and 6-10 in Canada".
+  assert.match(thanks, /7-10 business days in the US and 6-10 in Canada/);
+  assert.deepEqual(SLOWEST_BUSINESS_DAYS, { US: 10, CA: 10 });
   // Every colour closed to Canada is closed because it is slower than Canada's figure here.
   for (const [handle, rule] of Object.entries(US_ONLY)) {
-    // Judged by Printful's slow end, as the figures above are: the cap's 9-11 starts at Canada's 9.
+    // Judged by Printful's slow end, as the figures above are: the cap's 9-11 starts below Canada's 10.
     const canada = /(\d+)-(\d+) business days to Canada/.exec(rule.why);
     if (canada) assert.ok(Number(canada[2]) > SLOWEST_BUSINESS_DAYS.CA, handle);
     // A color whose Canada time is unread is closed to Canada, so it is only ever promised the US time.

@@ -34,7 +34,10 @@ import {
  * Kept free of catalog imports so the browser can read it.
  */
 
-/** Printful's fastest published time, in business days with printing included (read 8 December 2026). */
+/**
+ * Printful's fastest published time, in business days with printing included (read 8 December 2026). On
+ * 28 December nothing read to Canada was under 7; its 6 stays, as the soonest an order there has been able to arrive.
+ */
 export const FASTEST_BUSINESS_DAYS: Readonly<Record<ShippingCountry, number>> = { US: 7, CA: 6 };
 
 /** What a business day is, for the shipping page: said once, beside the times that count them. */
@@ -71,7 +74,7 @@ function namedCountries(countries: readonly string[]): DeliveryCountry[] {
   return named.length > 0 ? named : [...SHIPPING_COUNTRIES];
 }
 
-/** "12 business days in the US and 11 in Canada": the unit said once, after the first figure. */
+/** "12 business days in the US and 12 in Canada": the unit said once, after the first figure. */
 function perCountry(countries: readonly string[], figure: (country: DeliveryCountry) => string): string {
   const parts = namedCountries(countries).map(
     (country, i) => `${figure(country)}${i === 0 ? " business days" : ""} in ${placeName(country)}`
@@ -79,7 +82,7 @@ function perCountry(countries: readonly string[], figure: (country: DeliveryCoun
   return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }
 
-/** "about 7-10 business days in the US and 6-9 in Canada", or "about 7-10 business days in the US" */
+/** "about 7-10 business days in the US and 6-10 in Canada", or "about 7-10 business days in the US" */
 export function printfulTime(countries: readonly string[] = SHIPPING_COUNTRIES): string {
   return `about ${perCountry(countries, (country) => `${fastestDays(country)}-${slowestDays(country)}`)}`;
 }
@@ -114,8 +117,8 @@ export function europeAlsoLines(open: readonly EuropeCountry[] = openEuropeCount
 /**
  * The delivery time in plain sentences, with the sum done for the buyer:
  * "We place your order with our print partner within 1-2 business days; from then, delivery takes
- * about 7-10 business days in the US and 6-9 in Canada. In all, allow up to 12 business days in
- * the US and 11 in Canada." For an order that ships to the US only, pass ["US"]: "... delivery takes
+ * about 7-10 business days in the US and 6-10 in Canada. In all, allow up to 12 business days in
+ * the US and 12 in Canada." For an order that ships to the US only, pass ["US"]: "... delivery takes
  * about 7-10 business days in the US. In all, allow up to 12 business days in the US."
  */
 export function deliveryTime(
@@ -270,7 +273,7 @@ export function expressShortLine(placingDays: number = PLACING_BUSINESS_DAYS): s
   )} business days in all.`;
 }
 
-/** Standard delivery in one short line for a product page, beside express's: "Standard delivery: allow up to 12 business days in the US and 11 in Canada." */
+/** Standard delivery in one short line for a product page, beside express's: "Standard delivery: allow up to 12 business days in the US and 12 in Canada." */
 export function standardShortLine(
   countries: readonly string[] = SHIPPING_COUNTRIES,
   placingDays: number = PLACING_BUSINESS_DAYS

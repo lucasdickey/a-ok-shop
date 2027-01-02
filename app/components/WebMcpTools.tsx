@@ -222,7 +222,7 @@ export default function WebMcpTools() {
                 ...(isUsOnly(product.handle, c.name) ? ["US"] : SHIPPING_COUNTRIES),
                 ...europeCountriesFor(product.handle, c.name),
               ],
-              // Sizes of this color that don't reach Canada in time, though its other sizes do (XS).
+              // Sizes of this color that don't reach Canada in time, though its other sizes do (such as XS).
               us_only_sizes: usOnlySizes(product.handle, c.name, c.sizes ?? product.sizes),
             })),
             photo: absolute(product.image),

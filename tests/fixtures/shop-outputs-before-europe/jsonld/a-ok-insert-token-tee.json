@@ -220,7 +220,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -367,7 +367,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -514,7 +514,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -661,7 +661,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -808,7 +808,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -955,7 +955,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -1102,7 +1102,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -1219,45 +1219,6 @@
             "@type": "OfferShippingDetails",
             "shippingRate": {
               "@type": "MonetaryAmount",
-              "value": "9.99",
-              "currency": "USD"
-            },
-            "shippingDestination": [
-              {
-                "@type": "DefinedRegion",
-                "addressCountry": "CA"
-              }
-            ],
-            "deliveryTime": {
-              "@type": "ShippingDeliveryTime",
-              "businessDays": {
-                "@type": "OpeningHoursSpecification",
-                "dayOfWeek": [
-                  "https://schema.org/Monday",
-                  "https://schema.org/Tuesday",
-                  "https://schema.org/Wednesday",
-                  "https://schema.org/Thursday",
-                  "https://schema.org/Friday"
-                ]
-              },
-              "handlingTime": {
-                "@type": "QuantitativeValue",
-                "minValue": 1,
-                "maxValue": 2,
-                "unitCode": "DAY"
-              },
-              "transitTime": {
-                "@type": "QuantitativeValue",
-                "minValue": 6,
-                "maxValue": 9,
-                "unitCode": "DAY"
-              }
-            }
-          },
-          {
-            "@type": "OfferShippingDetails",
-            "shippingRate": {
-              "@type": "MonetaryAmount",
               "value": "12.99",
               "currency": "USD"
             },
@@ -1297,8 +1258,7 @@
         "hasMerchantReturnPolicy": {
           "@type": "MerchantReturnPolicy",
           "applicableCountry": [
-            "US",
-            "CA"
+            "US"
           ],
           "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted",
           "url": "https://a-ok.ai/returns"
@@ -1396,7 +1356,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -1543,7 +1503,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -1797,7 +1757,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -1944,7 +1904,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -2091,7 +2051,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -2238,7 +2198,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -2385,7 +2345,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -2532,7 +2492,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -2679,7 +2639,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -2826,7 +2786,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -2943,45 +2903,6 @@
             "@type": "OfferShippingDetails",
             "shippingRate": {
               "@type": "MonetaryAmount",
-              "value": "9.99",
-              "currency": "USD"
-            },
-            "shippingDestination": [
-              {
-                "@type": "DefinedRegion",
-                "addressCountry": "CA"
-              }
-            ],
-            "deliveryTime": {
-              "@type": "ShippingDeliveryTime",
-              "businessDays": {
-                "@type": "OpeningHoursSpecification",
-                "dayOfWeek": [
-                  "https://schema.org/Monday",
-                  "https://schema.org/Tuesday",
-                  "https://schema.org/Wednesday",
-                  "https://schema.org/Thursday",
-                  "https://schema.org/Friday"
-                ]
-              },
-              "handlingTime": {
-                "@type": "QuantitativeValue",
-                "minValue": 1,
-                "maxValue": 2,
-                "unitCode": "DAY"
-              },
-              "transitTime": {
-                "@type": "QuantitativeValue",
-                "minValue": 6,
-                "maxValue": 9,
-                "unitCode": "DAY"
-              }
-            }
-          },
-          {
-            "@type": "OfferShippingDetails",
-            "shippingRate": {
-              "@type": "MonetaryAmount",
               "value": "12.99",
               "currency": "USD"
             },
@@ -3021,8 +2942,7 @@
         "hasMerchantReturnPolicy": {
           "@type": "MerchantReturnPolicy",
           "applicableCountry": [
-            "US",
-            "CA"
+            "US"
           ],
           "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted",
           "url": "https://a-ok.ai/returns"
@@ -3120,7 +3040,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -3267,7 +3187,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -3521,7 +3441,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -3668,7 +3588,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -3815,7 +3735,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }
@@ -3932,45 +3852,6 @@
             "@type": "OfferShippingDetails",
             "shippingRate": {
               "@type": "MonetaryAmount",
-              "value": "9.99",
-              "currency": "USD"
-            },
-            "shippingDestination": [
-              {
-                "@type": "DefinedRegion",
-                "addressCountry": "CA"
-              }
-            ],
-            "deliveryTime": {
-              "@type": "ShippingDeliveryTime",
-              "businessDays": {
-                "@type": "OpeningHoursSpecification",
-                "dayOfWeek": [
-                  "https://schema.org/Monday",
-                  "https://schema.org/Tuesday",
-                  "https://schema.org/Wednesday",
-                  "https://schema.org/Thursday",
-                  "https://schema.org/Friday"
-                ]
-              },
-              "handlingTime": {
-                "@type": "QuantitativeValue",
-                "minValue": 1,
-                "maxValue": 2,
-                "unitCode": "DAY"
-              },
-              "transitTime": {
-                "@type": "QuantitativeValue",
-                "minValue": 6,
-                "maxValue": 9,
-                "unitCode": "DAY"
-              }
-            }
-          },
-          {
-            "@type": "OfferShippingDetails",
-            "shippingRate": {
-              "@type": "MonetaryAmount",
               "value": "12.99",
               "currency": "USD"
             },
@@ -4010,8 +3891,7 @@
         "hasMerchantReturnPolicy": {
           "@type": "MerchantReturnPolicy",
           "applicableCountry": [
-            "US",
-            "CA"
+            "US"
           ],
           "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted",
           "url": "https://a-ok.ai/returns"
@@ -4109,7 +3989,7 @@
               "transitTime": {
                 "@type": "QuantitativeValue",
                 "minValue": 6,
-                "maxValue": 9,
+                "maxValue": 10,
                 "unitCode": "DAY"
               }
             }

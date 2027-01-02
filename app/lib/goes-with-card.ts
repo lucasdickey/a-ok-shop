@@ -97,7 +97,7 @@ export function pickForCountry(pick: GoesWithCard, country: string | null | unde
 
 /**
  * Whether the cart says "Ships to the US only." on a pick before it is added: for its colour, or for the size
- * chosen so far (XS in most colours). A US visitor isn't told about the size, which reaches them like any other.
+ * chosen so far (such as XS in most colours). A US visitor isn't told about the size, which reaches them like any other.
  */
 export function pickIsUsOnly(
   pick: Pick<GoesWithCard, "handle">,

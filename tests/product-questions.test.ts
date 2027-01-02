@@ -97,6 +97,14 @@ test("a product with one slow color names it, and keeps Canada's time for the re
   assert.doesNotMatch(prophecy, /US only/);
 });
 
+test("a size that doesn't reach Canada in some color is named beside the time there", () => {
+  const sizesByColor = { Black: ["XS", "S"], Red: ["XS", "S"] };
+  const arrive = answer(inputFor("a-ok-local-minimum-tee", { sizesByColor }), "arrive")!;
+  assert.match(arrive, /12 in Canada\. Size XS ships to Canada in Black only\./);
+  // The page hands them over as it sells them.
+  assert.match(readFileSync("app/products/[handle]/page.tsx", "utf8"), /sizesByColor: describeProduct\(product\)\.sizesByColor/);
+});
+
 test("a product that ships to the US and Canada says nothing of US only", () => {
   const arrive = answer(inputFor("a-ok-local-minimum-tee"), "arrive")!;
   assert.doesNotMatch(arrive, /US only/);
