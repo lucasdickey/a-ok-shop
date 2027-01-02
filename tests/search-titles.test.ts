@@ -71,7 +71,7 @@ test("each category list names itself in the browser tab, on a fresh load and on
   const lists = CATEGORY_FILTERS.filter((filter) => filter.category);
   const titles = lists.map((filter) => categoryPageTitle(filter.category));
   assert.equal(new Set([SHOP_PAGE_TITLE, ...titles]).size, lists.length + 1, `every list its own title: ${titles.join(" | ")}`);
-  for (const [index, title] of titles.entries()) {
+  for (const [index, title] of Array.from(titles.entries())) {
     assert.ok(title.length <= 60, `${title} is ${title.length} characters`);
     assert.match(title, / · A-OK$/);
     assert.doesNotMatch(title, /!|best\b|ultimate|funny/i);

@@ -243,7 +243,7 @@ const servedFile = (url: string) => `public${new URL(url).pathname}`;
 
 test("every photo is a JPEG or PNG, the formats OpenAI names, and the file it links is that format", async () => {
   const files = new Set(rows.flatMap((row) => [row.image_url, ...row.additional_image_urls]).map(servedFile));
-  for (const file of files) {
+  for (const file of Array.from(files)) {
     assert.match(file, /\.(jpg|png)$/, `${file}: JPEG or PNG`);
     assert.ok(fs.existsSync(file), `${file}: the file is there`);
     const { format } = await sharp(file).metadata();
@@ -255,7 +255,7 @@ test("each WebP photo is shown as its own JPEG copy, at the size Google's feed g
   const items = chatGptFeedItems();
   assert.equal(items.length, rows.length);
   const checked = new Set<string>();
-  for (const [index, row] of rows.entries()) {
+  for (const [index, row] of Array.from(rows.entries())) {
     const item = items[index];
     const pairs = [[item.imageLink, row.image_url], ...item.additionalImageLinks.map((url, i) => [url, row.additional_image_urls[i]])];
     assert.equal(row.additional_image_urls.length, item.additionalImageLinks.length, `${row.title}: same number of photos`);

@@ -177,7 +177,7 @@ function otherBrandIn(written: string, extra?: RegExp): string | undefined {
   const name =
     text.match(NAMES)?.[0] ?? text.match(TITLED_NAMES)?.[0] ?? (extra ? text.match(extra)?.[0] : undefined);
   if (name) return name;
-  for (const match of text.matchAll(EVERYDAY_WORD_NAMES)) {
+  for (const match of Array.from(text.matchAll(EVERYDAY_WORD_NAMES))) {
     const before = text.slice(Math.max(0, match.index - 20), match.index);
     if (!SENTENCE_START.test(before)) return match[0];
   }

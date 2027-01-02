@@ -288,11 +288,11 @@ test("no photo in Google's feed is a drawn mockup: a colour shown only in them w
   assert.ok(drawnUrls.size > 0, "the catalog has drawn mockups to leave out");
   for (const item of items) {
     for (const link of [item.imageLink, ...item.additionalImageLinks]) {
-      assert.ok(![...drawnUrls].some((url) => link.endsWith(url)), `${item.title}: ${link} is a drawn mockup`);
+      assert.ok(!Array.from(drawnUrls).some((url) => link.endsWith(url)), `${item.title}: ${link} is a drawn mockup`);
     }
   }
   const xml = buildGoogleFeedXml();
-  for (const url of drawnUrls) assert.ok(!xml.includes(url), `${url} is not in the XML`);
+  for (const url of Array.from(drawnUrls)) assert.ok(!xml.includes(url), `${url} is not in the XML`);
   // The labelled drop colours and the drawn cap are on sale, and leave Google's feed only.
   const left = withMockups.filter((item) => !items.some((listed) => listed.id === item.id));
   assert.ok(left.length > 0);
