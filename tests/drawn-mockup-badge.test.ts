@@ -23,8 +23,8 @@ test("the cap's drawings, which carry no stamp, get the badge in every colour", 
 });
 
 test("a stamped drawing gets no second label, and a photo gets none", () => {
-  const stamped = photos.find((photo) => photo.url === "/images/products/a-ok-refusal-tee-red.webp");
-  assert.ok(stamped && isDrawnMockup(stamped), "the Red Refusal tee is a stamped drawing");
+  const stamped = photos.find((photo) => photo.url === "/images/products/a-ok-emergent-tee-black.webp");
+  assert.ok(stamped && isDrawnMockup(stamped), "the Black Emergent tee is a stamped drawing");
   assert.equal(needsDrawnMockupBadge(stamped), false);
 
   const photo = photos.find((p) => p.url === "/images/products/a-ok-refusal-tee-green-alone.webp");
