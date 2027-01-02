@@ -782,9 +782,9 @@ export function asListed(order: PrintfulOrder): ListedPrintfulOrder {
 
 /**
  * The orders Printful has for these external ids, by external id: read only, page by page until each is
- * found or the list ends. An order can slip between two pages while the list is read, so ask for one that
- * wasn't found by its id (findPrintfulOrder) before calling it missing. Throws a PrintfulError when
- * Printful can't be read.
+ * found or the list ends. Where several have the same one, a canceled order gives way to any other. An order
+ * can slip between two pages while the list is read, so ask for one that wasn't found by its id
+ * (findPrintfulOrder) before calling it missing. Throws a PrintfulError when Printful can't be read.
  */
 export async function findPrintfulOrders(
   externalIds: readonly string[],
@@ -798,8 +798,10 @@ export async function findPrintfulOrders(
     if (!Array.isArray(result)) throw unreadableAnswer("GET /orders");
     for (const listed of result) {
       const order = readOrder(listed, "GET /orders");
-      if (!order.external_id || !missing.delete(order.external_id)) continue;
+      if (!order.external_id || !missing.has(order.external_id)) continue;
       found.set(order.external_id, asListed(order));
+      // Another order with the same number may still be made, so a canceled one doesn't end the search for it.
+      if (order.status !== "canceled") missing.delete(order.external_id);
     }
     if (result.length < LIST_PAGE_SIZE) break;
   }

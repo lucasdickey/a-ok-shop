@@ -100,6 +100,8 @@ type MadeUpOrder = {
 let orders: MadeUpOrder[];
 /** Orders in Printful that the shop never sent, listed before the shop's own. */
 let otherPrintfulOrders: number;
+/** Orders at Printful that carry a payment's number too, listed after the shop's own. */
+let morePrintfulOrders: Array<{ id: number; external_id: string; status: string }>;
 let printfulAnswer: (() => Response) | null;
 /** Orders made at Printful, by external id. Only the webhook may make one. */
 let created: string[];
@@ -236,6 +238,7 @@ async function printfulFetch(url: URL, init: RequestInit): Promise<Response> {
     ...orders.flatMap((order, i) =>
       order.printful ? [{ id: 9001 + i, external_id: `pi_${order.id}`, status: order.printful, dashboard_url: order.url, created: order.made && Date.parse(order.made) / 1000 }] : []
     ),
+    ...morePrintfulOrders,
   ];
   const one = /^\/orders\/@(.+)$/.exec(url.pathname);
   if (one) {
@@ -293,6 +296,7 @@ beforeEach(() => {
   pageSize = 2;
   orders = [];
   otherPrintfulOrders = 0;
+  morePrintfulOrders = [];
   printfulAnswer = null;
   stripeDown = false;
   emails = [];
@@ -719,8 +723,8 @@ describe("the shop's second look at a draft it is to confirm", () => {
 });
 
 describe("which orders count", () => {
-  it("not one Printful is making, has made or cancelled", async () => {
-    for (const printful of ["pending", "inreview", "inprocess", "partial", "fulfilled", "canceled", "archived"]) {
+  it("not one Printful is making or has made", async () => {
+    for (const printful of ["pending", "inreview", "inprocess", "partial", "fulfilled", "archived"]) {
       orders = [{ ...DRAFT, printful }];
       assert.deepEqual((await runOn("2026-12-10")).outcome, { waiting: 0, emailed: false }, printful);
     }
@@ -770,10 +774,14 @@ describe("which orders count", () => {
   it("says when the buyer disputed the payment or got part of it back, before the last day, as making it is then the owner's call", async () => {
     orders = [{ ...DRAFT, disputed: true, printful: undefined }];
     assert.match((await runOn("2026-12-08")).email.text, /has disputed this payment with their bank, so first decide whether you still want it made\.\nLast day to place it: .*\nPrintful has no order/);
+    assert.equal(emails.at(-1)!.subject, "Due by Wednesday, December 9: 1 paid A-OK order waiting for you, payment disputed");
+    assert.match(emails.at(-1)!.text, /^1 paid A-OK order still waiting for you, payment disputed\n/);
     orders = [{ ...DRAFT, refunded: 1000, agent: true }];
     assert.match((await runOn("2026-12-09")).email.text, /\$10\.00 of the \$30\.00 paid was refunded, so leave out anything that was cancelled\.\nLast day to confirm it: .*\nPrintful draft/);
     orders = [DRAFT];
     assert.doesNotMatch((await runOn("2026-12-10")).email.text, /disputed|was refunded/);
+    orders = [{ ...DRAFT, disputed: true }, { ...DRAFT, id: "fine" }, { ...DRAFT, id: "made", printful: "inprocess", paid: "2026-11-23T12:00:00-05:00", disputed: true }];
+    assert.equal((await runOn("2026-12-11")).email.subject, "Late: 2 paid A-OK orders waiting for you, 1 payment disputed, and 1 not shipped in time, payment disputed");
   });
 
   it("a draft may lack a print file, so it says to look before confirming", async () => {
@@ -788,7 +796,7 @@ describe("which orders count", () => {
     for (const switchedOn of [false, true]) {
       if (switchedOn) process.env.PRINTFUL_AUTO_CONFIRM = "true";
       for (const withTee of [false, true]) {
-        for (const more of [{ printful: "draft" }, { printful: "failed" }, { printful: undefined }, { printful: "draft", refunded: 500 }, { printful: "draft", disputed: true }]) {
+        for (const more of [{ printful: "draft" }, { printful: "failed" }, { printful: undefined }, { printful: "canceled" }, { printful: "draft", refunded: 500 }, { printful: "draft", disputed: true }]) {
           for (const day of ["2026-12-08", "2026-12-10", "2027-01-20"]) {
             redisData.clear();
             resendKeys.clear();
@@ -798,7 +806,8 @@ describe("which orders count", () => {
             assert.match(email.text, DONT, about);
             assert.doesNotMatch(email.text, ASKS, about);
             assert.match(email.text, /send it to be made/, about);
-            assert.match(email.subject, /1 paid A-OK order waiting for you, don't confirm it yet$/, about);
+            const note = "disputed" in more ? ", payment disputed" : more.printful === "canceled" ? ", canceled at Printful" : "";
+            assert.ok(email.subject.endsWith(`1 paid A-OK order waiting for you${note}, don't confirm it yet`), about);
             assert.match(email.html, /<h1[^>]*>[^<]*, don&#39;t confirm it yet<\/h1>[^]*<strong>DON&#39;T CONFIRM IT YET[^<]*<\/strong><\/p>\s*<p><strong>(?:Last day|LATE)/, about);
           }
         }
@@ -903,12 +912,124 @@ describe("which orders count", () => {
   });
 });
 
+describe("an order that was paid, and then canceled at Printful", () => {
+  const CANCELED: MadeUpOrder = { ...DRAFT, printful: "canceled" }; // paid on Monday, December 7
+  const LOOK = "CANCELED AT PRINTFUL: nothing is being made for this order, and the buyer hasn't been refunded in full. First look in Printful for another order to the same person with any of these items, even in another size or color, among the confirmed and shipped ones too: the shop can't see one you placed by hand. If one was made for this payment and isn't canceled, don't place another. Confirmed or shipped, there's nothing more to place. Otherwise go on with that one, by all that this email says.";
+  const CHOICE = "Printful order #9001 is canceled. If you find no other order for it, open the canceled one to see why it was canceled. Then either place it again by hand, as a new order, or give the buyer a full refund in Stripe.";
+
+  it("confirmed in time and canceled three days later: the owner hears, first to look for another order, then to place it again or refund it", async () => {
+    orders = [{ ...DRAFT, printful: "pending" }];
+    for (const day of ["2026-12-08", "2026-12-09", "2026-12-10"]) assert.equal((await runOn(day)).email, undefined);
+    orders = [CANCELED];
+    const { email } = await runOn("2026-12-11");
+    assert.equal(email.subject, "Late: 1 paid A-OK order waiting for you, canceled at Printful");
+    const at = [LOOK, "LATE: the last day to place it again in time was Wednesday, December 9.", CHOICE].map((words) => email.text.indexOf(`\n${words}`));
+    assert.ok(at.every((place, i) => place > (at[i - 1] ?? 0)), `each is there, in this order: ${at}`);
+    assert.match(email.text, /If you place it again today, it should arrive by Monday, December 28\. If you've already given them a later date, get their yes first\./);
+    const html = email.html.replaceAll("&#39;", "'");
+    assert.ok(html.includes(`<strong>${LOOK}</strong>`));
+    assert.ok(html.includes(CHOICE));
+    assert.match(email.text, /printful\.com\/dashboard\?order_id=9001/);
+    assert.match(email.text, /dashboard\.stripe\.com\/payments\/pi_draft1/);
+  });
+
+  it("is named once per stage, as the shop can't see what was done about it, then on the last day it could ship in time and when the buyer's time is up", async () => {
+    orders = [{ ...CANCELED, paid: "2026-12-10T12:00:00-05:00" }]; // a Thursday, promised by Tuesday, December 29
+    const named = [];
+    for (let day = Date.UTC(2026, 11, 11); day <= Date.UTC(2027, 1, 20); day += 86_400_000) {
+      const on = new Date(day).toISOString().slice(0, 10);
+      if ((await runOn(on)).email) named.push(on);
+    }
+    assert.deepEqual(named, ["2026-12-11", "2026-12-14", "2026-12-15", "2026-12-21", "2026-12-30"]);
+    assert.match(emails[0].text, /Last day to place it again: Monday, December 14\. /);
+    assert.equal(emails[0].subject, "Due by Monday, December 14: 1 paid A-OK order waiting for you, canceled at Printful");
+    assert.doesNotMatch(emails[0].text, /running late/);
+  });
+
+  it("says nothing once the buyer has all their money back", async () => {
+    for (const agent of [false, true]) {
+      orders = [{ ...CANCELED, agent, refunded: 3000 }];
+      for (const day of ["2026-12-08", "2026-12-10", "2026-12-24", "2027-01-07"]) assert.equal((await runOn(day)).email, undefined);
+    }
+  });
+
+  it("says nothing of it while another order with the payment's number is being made or shipped, wherever it is listed", async () => {
+    for (const status of ["pending", "inprocess", "fulfilled"]) {
+      for (const isFirst of [true, false]) {
+        orders = [{ ...DRAFT, printful: isFirst ? status : "canceled" }];
+        morePrintfulOrders = [
+          ...Array.from({ length: 120 }, (_, i) => ({ id: 100 + i, external_id: `pi_other${i}`, status: "fulfilled" })),
+          { id: 9400, external_id: "pi_draft1", status: isFirst ? "canceled" : status },
+        ];
+        assert.deepEqual((await runOn("2026-12-10")).outcome, { waiting: 0, emailed: false }, `${status}, ${isFirst ? "first" : "last"}`);
+      }
+    }
+    orders = [CANCELED];
+    morePrintfulOrders = [{ id: 9400, external_id: "pi_draft1", status: "draft" }];
+    const { email } = await runOn("2026-12-10");
+    assert.match(email.text, /Printful draft #9400/);
+    assert.doesNotMatch(email.text, /canceled/i, "a draft of it is finished, not placed again");
+  });
+
+  it("late: the letters to the buyer are only for an order that is placed again", async () => {
+    orders = [CANCELED];
+    const { email } = await runOn("2026-12-10");
+    assert.match(email.text, /\nSend this only if you place it again today, or did so after Wednesday, December 9 and haven't written to them since, not if you refund it\. US rules /);
+    assert.match(email.text, /\nOnly if no other order was placed for it and you've already given this buyer a later date: then silence no longer counts as a yes, so send this instead\. Don't confirm or place it before they say yes\.\n/);
+    redisData.clear();
+    const { email: afterwards } = await runOn("2026-12-24");
+    assert.match(afterwards.text, /Get their yes before you place it again\./);
+    assert.match(afterwards.text, /\nSend this only if no other order was placed for it\. The time the buyer was given is up, [^\n]* refund them in full\. Don't confirm or place it before they say yes\.\n/);
+    assert.equal(afterwards.text.match(/is running late/g)?.length, 1);
+    redisData.clear();
+    assert.match((await runOn("2027-01-07")).email.text, /If you didn't write to them about the delay in time, refund them in full\. If you did, get their yes before you place it again\./);
+  });
+
+  it("refunded in part: still named, with what to leave out", async () => {
+    orders = [{ ...CANCELED, refunded: 1000 }];
+    const { email } = await runOn("2026-12-10");
+    assert.ok(email.text.includes(`${LOOK}\n$10.00 of the $30.00 paid was refunded, so leave out anything that was cancelled.\nLATE: `));
+    assert.ok(email.text.includes(CHOICE));
+  });
+
+  it("disputed after it was named: named again at once", async () => {
+    orders = [CANCELED];
+    assert.ok((await runOn("2026-12-10")).email);
+    orders = [{ ...CANCELED, disputed: true }];
+    assert.match((await runOn("2026-12-11")).email.text, /don't place this again while the dispute is open/);
+    assert.equal((await runOn("2026-12-12")).email, undefined);
+  });
+
+  it("disputed: named, but never to be placed again or written about while the dispute is open", async () => {
+    orders = [{ ...CANCELED, disputed: true }];
+    const { email } = await runOn("2026-12-10");
+    assert.equal(email.subject, "Check Printful yourself: 1 paid A-OK order, canceled at Printful, payment disputed");
+    assert.ok(email.text.includes(`${LOOK.split(" First look")[0]}\nDISPUTED: the buyer has disputed this payment with their bank. Answer that in Stripe, and don't place this again while the dispute is open.\nPrintful order #9001 is canceled. `));
+    assert.doesNotMatch(email.text, /LATE|[Ll]ast day|running late|either place|you still want it made|finish it|PRINT FILES/);
+  });
+
+  it("with others: the title counts them", async () => {
+    orders = [CANCELED, { ...DRAFT, id: "draft2" }];
+    assert.equal((await runOn("2026-12-10")).email.subject, "Late: 2 paid A-OK orders waiting for you, 1 canceled at Printful");
+  });
+
+  it("the payment's late delivery makes no second order, and its email says to look first too", async () => {
+    orders = [CANCELED];
+    await runOn("2026-12-10");
+    assert.equal(await deliverPayment("draft1"), 200);
+    assert.deepEqual(created, []);
+    const { subject, text } = emails.at(-1)!;
+    assert.match(subject, /^New A-OK order: Printful #9001 is canceled — /);
+    assert.match(text, /is canceled, so nothing is being made for it\. [^\n]*\nFirst look in Printful for another order [^\n]*\nIf you find no other order for it, [^\n]* full refund in Stripe\.\nOpen it in Printful: [^]*PRINT FILES\n[^]*Front print: merch\//);
+  });
+});
+
 describe("orders the owner places by hand", () => {
   it("are named once per stage, since the shop can't see them placed", async () => {
     orders = [{ ...DRAFT, paid: "2026-12-10T12:00:00-05:00", printful: undefined }]; // a Thursday
     const { email } = await runOn("2026-12-11");
     assert.match(email.text, /Last day to place it: Monday, December 14/);
-    assert.match(email.text, /\(pi_draft1\), so it is yours to place by hand\. .* if you've placed this one, there's nothing to do/);
+    assert.match(email.text, /\(pi_draft1\), so it is yours to place by hand\. .* if you've placed this one, there's nothing more to place/);
     const later = [];
     for (const day of ["12", "13", "14", "15", "16", "17"]) if ((await runOn(`2026-12-${day}`)).email) later.push(day);
     assert.deepEqual(later, ["14", "15"], "on the last day, then once when late");
@@ -918,13 +1039,34 @@ describe("orders the owner places by hand", () => {
     orders = [{ ...DRAFT, printful: undefined }];
     const { email } = await runOn("2026-12-10");
     assert.equal(email.subject, "Late: 1 paid A-OK order waiting for you");
-    const FIRST = "Send this only if the order was still waiting today, not if it had been placed by hand before. US rules";
-    const SECOND = "Only if the order was still waiting today and you've already given this buyer a later date: then silence no longer counts as a yes, so send this instead.";
+    const FIRST = "Send this only if the order was still waiting today, or was placed by hand after Wednesday, December 9 and you haven't written to them since. US rules";
+    const SECOND = "Only if the order was still waiting today and you've already given this buyer a later date: then silence no longer counts as a yes, so send this instead. Don't confirm or place it before they say yes.";
     for (const words of [FIRST, SECOND]) {
       assert.equal(email.text.split(`\n${words}`).length, 2, words);
       assert.ok(email.html.replaceAll("&#39;", "'").includes(`<p>${words}`), words);
     }
     assert.equal(email.text.match(/is running late/g)?.length, 2, "no letter without one");
+  });
+
+  it("names the print files of each, as a \"retrying\" email has none and a canceled order's may have none", async () => {
+    const FILE = /PRINT FILES\n[^]*Front print: merch\/[^\n]*\n\s+https:\/\/github\.com\//;
+    const said = async (change: Partial<MadeUpOrder>, toldRetrying = false) => {
+      redisData.clear();
+      resendKeys.clear();
+      if (toldRetrying) redisData.set("once:printful-retrying:cs_draft1", "done");
+      orders = [{ ...DRAFT, ...change }];
+      const { email } = await runOn("2026-12-08");
+      assert.equal(FILE.test(email.text), email.html.includes("Print files</h2>"));
+      return FILE.test(email.text);
+    };
+    assert.equal(await said({ printful: undefined }, true), true, "only a retrying email came");
+    assert.equal(await said({ printful: undefined }), true, "no email may have come at all");
+    assert.equal(await said({ printful: "canceled" }), true);
+    assert.equal(await said({}, true), false, "a draft: the email that said it got through has them");
+    assert.match(emails.at(-1)!.text, /The email sent when an order is paid has its address, and its print files unless they're named below\./);
+    printfulAnswer = () => new Response("", { status: 503 });
+    assert.equal(await said({}, true), true, "Printful unread after a retrying email");
+    assert.equal(await said({}), false, "Printful unread: the order's own email has them");
   });
 
   it("one that reached Printful after a \"retrying\" email, or after the first reminder: says first what to do if they placed it too", async () => {
@@ -1611,7 +1753,7 @@ describe("when something can't be read or sent", () => {
   });
 
   it("Printful failing: a late order keeps its letter to the buyer, with when not to send it, and one that isn't late gets none", async () => {
-    const LETTER = /\nSend this only if the order was still waiting today, not if it had been confirmed or placed by hand before\. US rules [^\n]*\nTo: ada@example\.com\n\nHi,\n\nYour A-OK order from Monday, December 7 [^\n]* is running late, and we're sorry\.\n\nWe now expect it to reach you by Thursday, December 24\./;
+    const LETTER = /\nSend this only if the order was still waiting today, or was confirmed or placed by hand after Wednesday, December 9 and you haven't written to them since\. US rules [^\n]*\nTo: ada@example\.com\n\nHi,\n\nYour A-OK order from Monday, December 7 [^\n]* is running late, and we're sorry\.\n\nWe now expect it to reach you by Thursday, December 24\./;
     for (const how of ["Printful down", "Redis down too", "no key"]) {
       redisData.clear();
       resendKeys.clear();
@@ -1623,7 +1765,7 @@ describe("when something can't be read or sent", () => {
       redisDown = false;
       assert.equal(email.subject, "Late if not confirmed yet: check Printful yourself for 2 paid A-OK orders", how);
       assert.match(email.text, LETTER, how);
-      assert.match(email.text, /\nOnly if the order was still waiting today and you've already given this buyer a later date: then silence no longer counts as a yes, so send this instead\.\nTo: ada@example\.com\n/, how);
+      assert.match(email.text, /\nOnly if the order was still waiting today and you've already given this buyer a later date: then silence no longer counts as a yes, so send this instead\. Don't confirm or place it before they say yes\.\nTo: ada@example\.com\n/, how);
       assert.equal(email.text.match(/is running late/g)?.length, 2, "the first letter and the one for a second delay, of the late order alone");
       assert.ok(email.text.lastIndexOf("is running late") < email.text.indexOf("Paid Wednesday, December 9"), how);
       assert.match(email.html, /<p>Send this only if the order was still waiting[^]*<a href="mailto:ada%40example\.com/);

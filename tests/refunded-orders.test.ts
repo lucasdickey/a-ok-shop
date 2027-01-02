@@ -279,6 +279,21 @@ describe("a payment refunded in full", () => {
   });
 });
 
+it("refunded in part and canceled at Printful: the email never says there's nothing to do, and first has the owner look for another order", async () => {
+  charge = PART_REFUNDED;
+  atPrintful.set(PAYMENT, { id: 1000, external_id: PAYMENT, status: "canceled" });
+  assert.equal(await deliver(), 200);
+  assert.equal(atPrintful.size, 1);
+  assert.match(lastEmail().text, /status: canceled\)\. It's canceled there, so nothing is being made\.\nFirst look in Printful for another order [^\n]*\nIf you find no other order for it, [^\n]* full refund in Stripe\.\nOpen it in Printful: [^]*PRINT FILES\n/);
+  for (const [settled, words] of [[REFUNDED, /so there's nothing to do\.\n/], [DISPUTED, /so nothing is being made\.\n/]] as const) {
+    redisData.clear();
+    charge = settled;
+    assert.equal(await deliver(), 200);
+    assert.match(lastEmail().text, words);
+    assert.doesNotMatch(lastEmail().text, /place it again|PRINT FILES|Open it in Printful/);
+  }
+});
+
 for (const [what, broken, subject, text] of [
   ["refunded in part", PART_REFUNDED, /part refunded, your call/, /\$10\.00 of the \$36\.00 paid was refunded, and the shop can't tell what for\./],
   ["disputed", DISPUTED, /payment disputed, your call/, /The buyer has disputed this payment with their bank/],
