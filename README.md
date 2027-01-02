@@ -1,23 +1,23 @@
 # Apes On Keys
 
-Nerdwear for people who work with AI, from [a-ok.ai](https://a-ok.ai). Its ape is a little overwhelmed by the future, and doing his best.
+Nerdwear for people who work with AI, from [a-ok.ai](https://a-ok.ai/?src=github). Its ape is a little overwhelmed by the future, and doing his best.
 
 Each piece is printed or embroidered on demand when you order it. The six below are made on garments from Fair Labor Association member companies: Bella + Canvas tees, a Gildan hoodie, and a Comfort Colors cap (a Gildan brand). The shop ships to the US and Canada; the cap ships to the US only.
 
 <table>
   <tr>
-    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-transformer-unit-exploded-view-tee"><img src="public/images/products/a-ok-transformer-unit-exploded-view-tee-0.webp" width="200" alt="Black A-OK Transformer Unit — Exploded View Tee"></a><br><a href="https://a-ok.ai/products/a-ok-transformer-unit-exploded-view-tee">Transformer Unit — Exploded View Tee</a></td>
-    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-sovereign-tee"><img src="public/images/products/a-ok-sovereign-tee-yellow-alone.webp" width="200" alt="Yellow A-OK Sovereign Tee"></a><br><a href="https://a-ok.ai/products/a-ok-sovereign-tee">Sovereign Tee</a></td>
-    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-full-pads-tee"><img src="public/images/products/a-ok-full-pads-tee-green-alone.webp" width="200" alt="Green A-OK Full Pads Tee"></a><br><a href="https://a-ok.ai/products/a-ok-full-pads-tee">Full Pads Tee</a></td>
+    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-local-minimum-tee?src=github"><img src="public/images/products/a-ok-local-minimum-tee-blue-alone.webp" width="200" alt="Blue A-OK Local Minimum Tee"></a><br><a href="https://a-ok.ai/products/a-ok-local-minimum-tee?src=github">Local Minimum Tee</a></td>
+    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-inpainting-tee?src=github"><img src="public/images/products/a-ok-inpainting-tee-yellow-alone.webp" width="200" alt="Yellow A-OK Inpainting Tee"></a><br><a href="https://a-ok.ai/products/a-ok-inpainting-tee?src=github">Inpainting Tee</a></td>
+    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-full-pads-tee?src=github"><img src="public/images/products/a-ok-full-pads-tee-green-alone.webp" width="200" alt="Green A-OK Full Pads Tee"></a><br><a href="https://a-ok.ai/products/a-ok-full-pads-tee?src=github">Full Pads Tee</a></td>
   </tr>
   <tr>
-    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-long-running-tee"><img src="public/images/products/a-ok-long-running-tee-red-alone.webp" width="200" alt="Red A-OK Long-Running Tee"></a><br><a href="https://a-ok.ai/products/a-ok-long-running-tee">Long-Running Tee</a></td>
-    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-deepfake-hoodie"><img src="public/images/products/a-ok-deepfake-hoodie-black-alone.webp" width="200" alt="Black A-OK Deepfake Hoodie"></a><br><a href="https://a-ok.ai/products/a-ok-deepfake-hoodie">Deepfake Hoodie</a></td>
-    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-cap"><img src="public/images/products/a-ok-cap-ivory.webp" width="200" alt="Ivory A-OK Cap, a drawn mockup"></a><br><a href="https://a-ok.ai/products/a-ok-cap">A-OK Cap</a></td>
+    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-long-running-tee?src=github"><img src="public/images/products/a-ok-long-running-tee-red-alone.webp" width="200" alt="Red A-OK Long-Running Tee"></a><br><a href="https://a-ok.ai/products/a-ok-long-running-tee?src=github">Long-Running Tee</a></td>
+    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-deepfake-hoodie?src=github"><img src="public/images/products/a-ok-deepfake-hoodie-black-alone.webp" width="200" alt="Black A-OK Deepfake Hoodie"></a><br><a href="https://a-ok.ai/products/a-ok-deepfake-hoodie?src=github">Deepfake Hoodie</a></td>
+    <td align="center" width="33%"><a href="https://a-ok.ai/products/a-ok-cap?src=github"><img src="public/images/products/a-ok-cap-ivory.webp" width="200" alt="Ivory A-OK Cap, a drawn mockup"></a><br><a href="https://a-ok.ai/products/a-ok-cap?src=github">A-OK Cap</a></td>
   </tr>
 </table>
 
-**[See everything at a-ok.ai](https://a-ok.ai/products)**
+**[See everything at a-ok.ai](https://a-ok.ai/products?src=github)**
 
 Or from a terminal: `curl -L a-ok.ai` prints the catalog as plain text.
 
@@ -165,6 +165,8 @@ Each round of Run, Human, Run! starts by asking `/api/discount/ticket` for a sig
 
 The storefront takes orders from agents over HTTP through its own draft checkout, using Stripe's hosted checkout page for payment. It is not the published Agentic Commerce Protocol (ACP) flow; "ACP" stays in the addresses and fields that agents already use. All endpoints live under `/api/acp/*` and share the existing `STRIPE_SECRET_KEY` configuration. Product metadata is served directly from the bundled `product-catalog.json` snapshot.
 
+Building a shopping agent? The shop's page for developers, [A real store to test agent checkout against](https://a-ok.ai/agents/developers?src=github), has the addresses, sample requests, and how to test an order without paying.
+
 | Endpoint | Method | Description |
 | --- | --- | --- |
 | `/api/acp/catalog` | `GET` | Returns the full ACP product catalog including variants, media, pricing, and sizing metadata. |
@@ -202,7 +204,7 @@ POST /api/acp/checkout
 {
   "cart": {
     "items": [
-      { "variantId": "gid://a-ok/ProductVariant/47200000000932", "quantity": 2, "size": "M", "color": "Red" }
+      { "variantId": "gid://a-ok/ProductVariant/47200000000290", "quantity": 2, "size": "M", "color": "Red" }
     ]
   },
   "success_url": "https://example.com/success",
