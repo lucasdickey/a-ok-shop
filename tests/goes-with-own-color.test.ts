@@ -30,10 +30,17 @@ const product = (handle: string): SimpleProduct => {
 const cents = (p: SimpleProduct) => Math.round(parseFloat(p.priceRange.minVariantPrice.amount) * 100);
 
 /** The cart's "goes with" picks as the server sends them, and as the cart shows them (GoesWithCart.tsx). */
-const cartPicks = (inCart: SimpleProduct[], own: string[], country: string | null) =>
-  pickGoesWithCart(inCart, catalog)
+const cartPicks = (inCart: SimpleProduct[], own: string[], country: string | null, max?: number) =>
+  pickGoesWithCart(inCart, catalog, max)
     .map((pick) => toGoesWithCard(pick.product, pick.reason, { withVariants: true }))
     .map((card) => ({ card, shown: pickForCountry(pickInOwnColor(card, own, country), country) }));
+
+/** One product among everything that goes with a cart, wherever it comes: a newer product can take the first place. */
+function pickOf(handle: string, inCart: SimpleProduct, own: string, country: string) {
+  const found = cartPicks([inCart], [own], country, catalog.length).find(({ card }) => card.handle === handle);
+  assert.ok(found, `${handle} goes with ${inCart.handle}`);
+  return found;
+}
 
 /** The label, photo, address and cart line of a pick all name this colour. */
 function assertAllIn(pick: GoesWithCard, color: string, own: string[], at: string) {
@@ -52,9 +59,10 @@ function assertAllIn(pick: GoesWithCard, color: string, own: string[], at: strin
 
 test("a Navy Ape-ocalypse hoodie is offered the Shape Mismatch Tee in Navy, in the US and Canada", () => {
   for (const country of ["US", "CA"]) {
-    const { shown } = cartPicks([product("ape-ocalypse-drip-dress-for-the-unknown")], ["Navy"], country)[0];
+    const hoodie = product("ape-ocalypse-drip-dress-for-the-unknown");
+    const { card, shown } = pickOf("a-ok-shape-mismatch-tee", hoodie, "Navy", country);
+    assert.deepEqual(card.reason, { kind: "colour", colour: "White" });
     assert.ok(shown, country);
-    assert.equal(shown.handle, "a-ok-shape-mismatch-tee");
     assertAllIn(shown, "Navy", ["Navy"], country);
   }
 });
@@ -101,12 +109,13 @@ test("with several colours in the cart, the first one added that the pick sells 
 });
 
 test("outside the US, no pick is offered in a colour that ships to the US only", () => {
-  const card = toGoesWithCard(product("a-ok-all-angles-tee"), { kind: "colour", colour: "White" }, { withVariants: true });
-  assert.ok(isUsOnly(card.handle, "Natural"));
-  assert.equal(describeReason(pickInOwnColor(card, ["Natural"], "US").reason), "Also in Natural");
+  const club = product("hallucination-club-2026-edition");
+  const card = toGoesWithCard(club, { kind: "colour", colour: "Navy" }, { withVariants: true });
+  assert.ok(isUsOnly(card.handle, "Oat"));
+  assert.equal(describeReason(pickInOwnColor(card, ["Oat"], "US").reason), "Also in Oat");
   for (const country of ["CA", null]) {
-    assert.equal(describeReason(pickInOwnColor(card, ["Natural"], country).reason), "Also in White");
-    assert.equal(describeReason(pickInOwnColor(card, ["Natural", "Yellow"], country).reason), "Also in Yellow");
+    assert.equal(describeReason(pickInOwnColor(card, ["Oat"], country).reason), "Also in Navy");
+    assert.equal(describeReason(pickInOwnColor(card, ["Oat", "Green"], country).reason), "Also in Green");
     for (const base of onSale) {
       for (const own of colorsOf(base)) {
         for (const { shown } of cartPicks([base], [own], country)) {
@@ -121,14 +130,13 @@ test("outside the US, no pick is offered in a colour that ships to the US only",
 
 test("a pick whose first shared colour is US only stays in Canada when the shopper's own ships there", () => {
   const typewriter = product("a-ok-the-typewriter");
-  const { card, shown } = cartPicks([typewriter], ["Black"], "CA")[0];
-  assert.equal(card.handle, "same-vibes-but-more");
+  const { card, shown } = pickOf("same-vibes-but-more", typewriter, "Black", "CA");
   assert.deepEqual(card.reason, { kind: "colour", colour: "Beige" });
   assert.equal(pickForCountry(card, "CA"), null, "dropped for its label alone");
   assert.ok(shown);
   assertAllIn(shown, "Black", ["Black"], "Canada");
   // With Beige or Brown in the cart there is no such colour, so it still goes.
-  for (const own of ["Beige", "Brown"]) assert.equal(cartPicks([typewriter], [own], "CA")[0].shown, null, own);
+  for (const own of ["Beige", "Brown"]) assert.equal(pickOf("same-vibes-but-more", typewriter, own, "CA").shown, null, own);
 });
 
 test("both cart suggestions and the product page show it", () => {
