@@ -59,6 +59,26 @@ export function pickColor(pick: GoesWithCard, preferred: ReadonlyArray<string | 
 }
 
 /**
+ * A pick labelled by colour ("Also in White"), labelled by the shopper's own colour instead when it sells in that
+ * one too, so the label, photo, link and cart line all show the colour they chose. `own` is the colour picked on the
+ * product page, or the cart's colours in the order they were added: the first one the pick sells in counts, as in
+ * pickColor. A colour that doesn't ship to this visitor is passed over (app/lib/us-only.ts), and with none left the
+ * label stays. Goes before pickForCountry, which drops a pick labelled by a colour it can't send there.
+ */
+export function pickInOwnColor(
+  pick: GoesWithCard,
+  own: ReadonlyArray<string | null | undefined>,
+  country: string | null | undefined
+): GoesWithCard {
+  if (pick.reason.kind !== "colour") return pick;
+  const toUs = normaliseCountry(country) === "US";
+  const colour = own.find(
+    (color): color is string => Boolean(color) && pick.colors.includes(color as string) && (toUs || !isUsOnly(pick.handle, color))
+  );
+  return colour ? { ...pick, reason: { kind: "colour", colour } } : pick;
+}
+
+/**
  * A pick as a visitor from this country may buy it. A visitor not known to be in the US (Canada, or a
  * country not yet read) isn't offered colours that ship to the US only (app/lib/us-only.ts), the same
  * rule the cart's cap offer follows. A pick left with no colour, or labelled by a colour it lost, is

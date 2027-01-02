@@ -15,6 +15,7 @@ import {
   pickColor,
   pickForCountry,
   pickImage,
+  pickInOwnColor,
   pickIsUsOnly,
   type GoesWithCard,
 } from '@/app/lib/goes-with-card';
@@ -81,10 +82,11 @@ export default function GoesWithCart({ showPicks = true }: {
   // Picks for an earlier cart stay up until the new ones arrive, minus anything now in the cart, and
   // minus US-only colours for a visitor not known to be in the US (the cap, for one).
   const inCart = new Set(cart.map((item) => item.variantId));
+  const cartColors = cart.map((item) => item.color);
   const picks = goesWithInCart(
     (result?.picks ?? [])
       .filter((pick) => !pick.variants?.some((variant) => inCart.has(variant.id)))
-      .map((pick) => pickForCountry(pick, country))
+      .map((pick) => pickForCountry(pickInOwnColor(pick, cartColors, country), country))
       .filter((pick): pick is GoesWithCard => pick !== null)
   );
   if (!showPicks || cart.length === 0 || picks.length === 0) return null;
@@ -102,7 +104,7 @@ export default function GoesWithCart({ showPicks = true }: {
             key={pick.handle}
             pick={pick}
             position={index + 1}
-            preferredColors={cart.map((item) => item.color)}
+            preferredColors={cartColors}
             from={from}
             country={country}
             onAdd={addToCart}

@@ -16,6 +16,7 @@ import {
   pickCartLine,
   pickColor,
   pickImage,
+  pickInOwnColor,
   pickIsUsOnly,
   pickPageHref,
 } from '@/app/lib/goes-with-card';
@@ -125,7 +126,9 @@ export default function FreeShippingPick({
   const sizeRef = useRef<HTMLSelectElement>(null);
   if (!shown || !pick) return null;
 
-  const color = pickColor(pick, cart.map((item) => item.color));
+  const cartColors = cart.map((item) => item.color);
+  const { reason } = pickInOwnColor(pick, cartColors, country);
+  const color = pickColor({ ...pick, reason }, cartColors);
   const image = pickImage(pick, color);
   // An AI-made picture says so above the offer, in the product cards' words and size.
   const aiCaption = image ? aiPhotoCaption({ altText: image.alt }) : null;
@@ -189,7 +192,7 @@ export default function FreeShippingPick({
       <div className="min-w-0 flex-1">
         {(pick.matched || aiCaption) && (
           <p className="flex flex-wrap items-baseline justify-between gap-x-2">
-            {pick.matched && <span className="micro text-[10px] text-primary">{describeReason(pick.reason)}</span>}
+            {pick.matched && <span className="micro text-[10px] text-primary">{describeReason(reason)}</span>}
             {aiCaption && <span className="text-[11px] leading-[1.6]">{aiCaption}</span>}
           </p>
         )}
