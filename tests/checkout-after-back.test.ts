@@ -504,21 +504,41 @@ function lineOf(handle: string, size?: string, color?: string): Props {
   return { ...CART[0], id: node.id, variantId: node.id, title: product.title, handle, size: option(node, "size"), color: option(node, "color") };
 }
 
+/** A cart where the time doesn't fit beside "Shipping" on one line, for the size of its letters (measured in a browser). */
+const NARROW = "[@container(max-width:19.8rem)]";
+
+/** What a cart shows of an element, narrower than that or not: what the other one hides is left out. */
+function onScreen(node: any, narrow: boolean): any {
+  if (Array.isArray(node)) return node.map((child) => onScreen(child, narrow));
+  if (!node?.props) return node;
+  const classes = String(node.props.className ?? "").split(" ");
+  const hidden = narrow ? classes.includes(`${NARROW}:hidden`) : classes.includes("hidden") && classes.includes(`${NARROW}:block`);
+  return hidden ? null : { ...node, props: { ...node.props, children: onScreen(node.props.children, narrow) } };
+}
+
 /**
  * The cart's words on standard delivery, or undefined where it has none. They stand in the Shipping row, in the foot
  * that stays in view with Checkout (until 2 January 2027 they were in the part that scrolls, out of sight on most
- * phones), and nowhere else in the cart.
+ * phones), and nowhere else in the cart. In a narrow cart, or one with large letters, that row has no room for them:
+ * there they stand once in the part that scrolls, so that the foot is no taller and covers no item's buttons.
  */
 function standardTime(): string | undefined {
-  const cart = settle();
   const time = /up to \d+ business days(?: to the US)?(?! in all)/g;
-  const all = text(cart).match(time) ?? [];
-  const foot = nodes(cart).find((e) => /(^| )sticky bottom-0( |$)/.test(e.props.className));
-  const rows = foot ? nodes(foot).filter((e) => e.type === "dt").map(text) : [];
-  const beside = rows.filter((row) => /^(Shipping|Ships )/.test(row)).flatMap((row) => row.match(time) ?? []);
-  assert.deepEqual(all, beside, "said once, beside what shipping costs");
-  assert.ok(all.length <= 1, all.join(" / "));
-  return all[0];
+  const [wide, narrow] = [false, true].map((isNarrow) => {
+    const cart = onScreen(settle(), isNarrow);
+    const foot = nodes(cart).find((e) => /(^| )sticky bottom-0( |$)/.test(e.props.className));
+    const rows = foot ? nodes(foot).filter((e) => e.type === "dt").map(text) : [];
+    const beside = rows.filter((row) => /^(Shipping|Ships )/.test(row)).flatMap((row) => row.match(time) ?? []);
+    return { all: text(cart).match(time) ?? [], beside, inFoot: (foot && text(foot).match(time)) ?? [] };
+  });
+  assert.deepEqual(wide.all, wide.beside, "said once, beside what shipping costs");
+  assert.ok(wide.all.length <= 1, wide.all.join(" / "));
+  assert.deepEqual(narrow.inFoot, [], "in a narrow cart the foot has no room for it");
+  assert.deepEqual(narrow.all, wide.all.map(() => standardCartTime(false)), "in a narrow cart, once, where it scrolls");
+  // The cart's own width decides, not the screen's: on a computer the cart is 420 wide however large the letters.
+  const panel = nodes(settle()).find((e) => e.props.id === "cart-drawer")!;
+  assert.match(panel.props.className, /(^| )\[container-type:inline-size\]( |$)/);
+  return wide.all[0];
 }
 
 /** The note above Pay on Stripe's page, for the cart as it is. */
@@ -600,4 +620,15 @@ test("a cart that can't go express says why, once, where the Express choice woul
   // Ticked before the cap came: the reason stands beside the total (tests/cart-delivery-words.test.ts), and only there.
   cartApi.expressPicked = true;
   assert.deepEqual([choice(), reasons()], [false, [why]]);
+  cartApi.expressPicked = false;
+
+  // A tee saved before the cart kept each item's handle, until GoesWithCart has looked it up: it can go express, so
+  // it isn't named, and neither is the cap until every item is known.
+  const old = { ...lineOf(TEE, "M", "Black"), handle: undefined };
+  for (const lines of [[old], [old, lineOf("a-ok-cap")]]) {
+    cartApi.cart = lines;
+    assert.deepEqual([choice(), reasons()], [false, []]);
+  }
+  cartApi.cart = [{ ...old, handle: TEE }, lineOf("a-ok-cap")];
+  assert.deepEqual(reasons(), [why]);
 });
