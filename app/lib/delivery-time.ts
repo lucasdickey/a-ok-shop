@@ -286,9 +286,12 @@ export function expressCartLine(placingDays: number = PLACING_BUSINESS_DAYS): st
   );
 }
 
-/** The cart's line on standard delivery, beside its Express choice: the US time alone, "Standard delivery to the US: allow up to 12 business days." */
-export function standardCartLine(placingDays: number = PLACING_BUSINESS_DAYS): string {
-  return `Standard delivery to the US: allow up to ${longestBusinessDays("US", placingDays)} business days.`;
+/**
+ * The cart's words on standard delivery, in its Shipping row, in view with Checkout: the US time alone, "up to 12
+ * business days to the US", or without the place after "Ships to the US only". Short, to keep that row to one line.
+ */
+export function standardCartTime(usOnly: boolean, placingDays: number = PLACING_BUSINESS_DAYS): string {
+  return `up to ${longestBusinessDays("US", placingDays)} business days${usOnly ? "" : " to the US"}`;
 }
 
 /* ------------------------------------------------------- search data (schema.org) */

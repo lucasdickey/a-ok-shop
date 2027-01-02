@@ -6,7 +6,7 @@ import type Stripe from "stripe";
 import ts from "typescript";
 import { getProductByHandle } from "@/app/lib/catalog";
 import { OPENING_PAUSE_MS } from "@/app/lib/cart-open";
-import { standardCartLine, standardShortLine } from "@/app/lib/delivery-time";
+import { standardCartTime, standardShortLine } from "@/app/lib/delivery-time";
 import { MONTHLY_DEAL_HANDLE } from "@/app/lib/monthly-deal";
 import { DOWNLOAD_HANDLES } from "@/app/lib/shipping";
 import { createStoreCheckoutSession } from "@/app/lib/store-checkout";
@@ -504,8 +504,42 @@ function lineOf(handle: string, size?: string, color?: string): Props {
   return { ...CART[0], id: node.id, variantId: node.id, title: product.title, handle, size: option(node, "size"), color: option(node, "color") };
 }
 
-/** The cart's words on standard delivery, or undefined where it has none. */
-const standardLine = () => text(settle()).match(/Standard delivery[^.]*\./)?.[0];
+/** A cart where the time doesn't fit beside "Shipping" on one line, for the size of its letters (measured in a browser). */
+const NARROW = "[@container(max-width:19.8rem)]";
+
+/** What a cart shows of an element, narrower than that or not: what the other one hides is left out. */
+function onScreen(node: any, narrow: boolean): any {
+  if (Array.isArray(node)) return node.map((child) => onScreen(child, narrow));
+  if (!node?.props) return node;
+  const classes = String(node.props.className ?? "").split(" ");
+  const hidden = narrow ? classes.includes(`${NARROW}:hidden`) : classes.includes("hidden") && classes.includes(`${NARROW}:block`);
+  return hidden ? null : { ...node, props: { ...node.props, children: onScreen(node.props.children, narrow) } };
+}
+
+/**
+ * The cart's words on standard delivery, or undefined where it has none. They stand in the Shipping row, in the foot
+ * that stays in view with Checkout (until 2 January 2027 they were in the part that scrolls, out of sight on most
+ * phones), and nowhere else in the cart. In a narrow cart, or one with large letters, that row has no room for them:
+ * there they stand once in the part that scrolls, so that the foot is no taller and covers no item's buttons.
+ */
+function standardTime(): string | undefined {
+  const time = /up to \d+ business days(?: to the US)?(?! in all)/g;
+  const [wide, narrow] = [false, true].map((isNarrow) => {
+    const cart = onScreen(settle(), isNarrow);
+    const foot = nodes(cart).find((e) => /(^| )sticky bottom-0( |$)/.test(e.props.className));
+    const rows = foot ? nodes(foot).filter((e) => e.type === "dt").map(text) : [];
+    const beside = rows.filter((row) => /^(Shipping|Ships )/.test(row)).flatMap((row) => row.match(time) ?? []);
+    return { all: text(cart).match(time) ?? [], beside, inFoot: (foot && text(foot).match(time)) ?? [] };
+  });
+  assert.deepEqual(wide.all, wide.beside, "said once, beside what shipping costs");
+  assert.ok(wide.all.length <= 1, wide.all.join(" / "));
+  assert.deepEqual(narrow.inFoot, [], "in a narrow cart the foot has no room for it");
+  assert.deepEqual(narrow.all, wide.all.map(() => standardCartTime(false)), "in a narrow cart, once, where it scrolls");
+  // The cart's own width decides, not the screen's: on a computer the cart is 420 wide however large the letters.
+  const panel = nodes(settle()).find((e) => e.props.id === "cart-drawer")!;
+  assert.match(panel.props.className, /(^| )\[container-type:inline-size\]( |$)/);
+  return wide.all[0];
+}
 
 /** The note above Pay on Stripe's page, for the cart as it is. */
 async function noteAtStripe(express = false): Promise<string> {
@@ -524,18 +558,20 @@ async function noteAtStripe(express = false): Promise<string> {
 const TEE = "a-ok-world-model-tee";
 
 test("the cart gives the US time that the item's page and Stripe's page give, and no other country's", async () => {
-  const carts: Array<[string, Props[]]> = [
-    ["a tee", [lineOf(TEE, "M", "Black")]],
-    ["two different items", [lineOf(TEE, "M", "Black"), lineOf("a-ok-escape-key-hoodie", "M", "Navy")]],
+  // With whether the order goes to the US only: then the row has said so, and the time leaves the place out.
+  const carts: Array<[string, Props[], boolean]> = [
+    ["a tee", [lineOf(TEE, "M", "Black")], false],
+    ["two different items", [lineOf(TEE, "M", "Black"), lineOf("a-ok-escape-key-hoodie", "M", "Navy")], false],
     // One item, or one size, that goes to the US only keeps the whole order there.
-    ["a tee and the cap", [lineOf(TEE, "M", "Black"), lineOf("a-ok-cap")]],
-    ["a size that goes to the US only", [lineOf(TEE, "M", "Black"), lineOf(TEE, "XS", "Green")]],
+    ["a tee and the cap", [lineOf(TEE, "M", "Black"), lineOf("a-ok-cap")], true],
+    ["a size that goes to the US only", [lineOf(TEE, "M", "Black"), lineOf(TEE, "XS", "Green")], true],
   ];
-  for (const [name, cart] of carts) {
+  for (const [name, cart, usOnly] of carts) {
     cartApi.cart = cart;
-    const line = standardLine();
-    assert.equal(line, standardCartLine(), name);
-    const time = line!.match(/allow up to \d+ business days/)![0];
+    const line = standardTime();
+    assert.equal(line, standardCartTime(usOnly), name);
+    assert.ok(text(settle()).includes(`${usOnly ? "Ships to the US only" : "Shipping"}, ${line}`), name);
+    const time = `allow ${line!.match(/up to \d+ business days/)![0]}`;
     for (const said of [standardShortLine(), standardShortLine(["US"]), await noteAtStripe()]) {
       assert.ok(said.includes(`${time} in the US`), `${name}: ${line} / ${said}`);
     }
@@ -543,7 +579,7 @@ test("the cart gives the US time that the item's page and Stripe's page give, an
   }
   // The monthly deal has a checkout of its own, to the US only (tests/monthly-deal-delivery.test.ts).
   cartApi.cart = [{ ...CART[0], handle: MONTHLY_DEAL_HANDLE }];
-  assert.equal(standardLine(), standardCartLine());
+  assert.equal(standardTime(), standardCartTime(true));
 });
 
 test("the cart gives no standard time with Express ticked, for downloads alone, or when it is empty", async () => {
@@ -551,24 +587,48 @@ test("the cart gives no standard time with Express ticked, for downloads alone, 
   const tickExpress = (checked: boolean) =>
     nodes(settle()).find((e) => e.type === "input" && e.props.type === "checkbox")!.props.onChange({ target: { checked } });
   tickExpress(true);
-  assert.equal(standardLine(), undefined);
+  assert.equal(standardTime(), undefined);
   assert.match(await noteAtStripe(true), /With express, /);
   tickExpress(false);
-  assert.equal(standardLine(), standardCartLine());
+  assert.equal(standardTime(), standardCartTime(false));
 
   // A made-up download, as the shop may sell none.
   const downloads = DOWNLOAD_HANDLES as Set<string>;
   downloads.add("a-download");
   try {
     cartApi.cart = [{ ...CART[0], handle: "a-download", size: undefined, color: undefined }];
-    assert.equal(standardLine(), undefined);
+    assert.equal(standardTime(), undefined);
     // Beside a download, what ships still has its time.
     cartApi.cart = [...cartApi.cart, lineOf(TEE, "M", "Black")];
-    assert.equal(standardLine(), standardCartLine());
+    assert.equal(standardTime(), standardCartTime(false));
   } finally {
     downloads.delete("a-download");
   }
 
   cartApi.cart = [];
-  assert.equal(standardLine(), undefined);
+  assert.equal(standardTime(), undefined);
+});
+
+test("a cart that can't go express says why, once, where the Express choice would stand", () => {
+  const reasons = () => nodes(settle()).filter((e) => e.type === "p" && /^No Express with /.test(text(e))).map(text);
+  const choice = () => nodes(settle()).some((e) => e.type === "input" && e.props.type === "checkbox");
+  const why = "No Express with the A-OK Cap, so this ships standard.";
+  cartApi.cart = [lineOf(TEE, "M", "Black")];
+  assert.deepEqual([choice(), reasons()], [true, []]);
+  cartApi.cart = [...cartApi.cart, lineOf("a-ok-cap")];
+  assert.deepEqual([choice(), reasons()], [false, [why]]);
+  // Ticked before the cap came: the reason stands beside the total (tests/cart-delivery-words.test.ts), and only there.
+  cartApi.expressPicked = true;
+  assert.deepEqual([choice(), reasons()], [false, [why]]);
+  cartApi.expressPicked = false;
+
+  // A tee saved before the cart kept each item's handle, until GoesWithCart has looked it up: it can go express, so
+  // it isn't named, and neither is the cap until every item is known.
+  const old = { ...lineOf(TEE, "M", "Black"), handle: undefined };
+  for (const lines of [[old], [old, lineOf("a-ok-cap")]]) {
+    cartApi.cart = lines;
+    assert.deepEqual([choice(), reasons()], [false, []]);
+  }
+  cartApi.cart = [{ ...old, handle: TEE }, lineOf("a-ok-cap")];
+  assert.deepEqual(reasons(), [why]);
 });

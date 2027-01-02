@@ -5,10 +5,10 @@ import { isDownloadHandle } from "@/app/lib/shipping";
 import { bareLineTitle, inWords } from "@/app/lib/us-only";
 
 /**
- * Why a cart whose shopper ticked Express can't have it now, said beside the cart's total: "No Express with
- * the A-OK Cap, so this ships standard." It names each line that expressFor turns down, the monthly deal
- * as the deal, since a hoodie of the same name can go express; past two, the first and how many more. An
- * order to Europe can't go express whatever it holds. "" for a cart that can.
+ * Why a cart can't have Express: "No Express with the A-OK Cap, so this ships standard." Said beside the cart's
+ * total to a shopper who had ticked it, and to anyone else where the choice would stand. It names each line that
+ * expressFor turns down, the monthly deal as the deal, since a hoodie of the same name can go express; past two,
+ * the first and how many more. An order to Europe can't go express whatever it holds. "" for a cart that can.
  */
 export function expressGoneNote(
   lines: readonly { title: string; handle?: string | null; color?: string | null; size?: string | null }[],
