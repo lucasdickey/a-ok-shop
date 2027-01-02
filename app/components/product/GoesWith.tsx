@@ -3,9 +3,10 @@
 import ProductPhoto from '@/app/components/ProductPhoto';
 import ProductLink from '@/app/components/product/ProductLink';
 import DrawnMockupBadge from '@/app/components/product/DrawnMockupBadge';
+import { useVisitorCountry } from '@/app/components/ShippingNotice';
 import { aiPhotoCaption } from '@/app/lib/ai-photo';
 import { track } from '@/app/lib/analytics';
-import { describeReason, pickColor, pickImage, type GoesWithCard } from '@/app/lib/goes-with-card';
+import { describeReason, pickColor, pickImage, pickInOwnColor, type GoesWithCard } from '@/app/lib/goes-with-card';
 
 // Photo panel colors rotate through the Club Receipt palette, as on the shop's product cards.
 const PHOTO_BACKGROUNDS = ['bg-club-yellow', 'bg-club-sky', 'bg-club-gold'];
@@ -24,6 +25,7 @@ export default function GoesWith({
   from: string;
   selectedColor: string | null;
 }) {
+  const country = useVisitorCountry();
   if (picks.length === 0) return null;
 
   return (
@@ -33,7 +35,8 @@ export default function GoesWith({
         Goes with
       </h2>
       <ul className="mt-6 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
-        {picks.map((pick, index) => {
+        {picks.map((listed, index) => {
+          const pick = pickInOwnColor(listed, [selectedColor], country);
           const color = pickColor(pick, [selectedColor]);
           const image = pickImage(pick, color);
           // An AI-made picture says so beside the reason, in the product cards' words and size.
