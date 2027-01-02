@@ -294,6 +294,12 @@ export function describeFulfilment(
           ],
         };
       }
+      if (result.printfulStatus === "canceled") {
+        return {
+          headline: `Printful #${result.printfulId} is canceled`,
+          lines: [`${ref} is canceled, so nothing is being made for it.${earlier}`, CANCELED_LOOK_FIRST, CANCELED_CHOICE],
+        };
+      }
       return {
         headline: `Printful #${result.printfulId} needs a look`,
         lines: [
@@ -355,12 +361,21 @@ export function describeFulfilment(
   }
 }
 
+/**
+ * For an order canceled at Printful whose buyer hasn't had all their money back, here and in the daily reminder. The
+ * owner may have placed it again by hand, which the shop can't see, so the look comes before anything else.
+ */
+export const CANCELED_LOOK_FIRST =
+  "First look in Printful for another order to the same person with any of these items, even in another size or color, among the confirmed and shipped ones too: the shop can't see one you placed by hand. If one was made for this payment and isn't canceled, don't place another. Confirmed or shipped, there's nothing more to place. Otherwise go on with that one, by all that this email says.";
+export const CANCELED_CHOICE =
+  "If you find no other order for it, open the canceled one to see why it was canceled. Then either place it again by hand, as a new order, or give the buyer a full refund in Stripe.";
+
 /** An order whose payment was refunded or disputed: what the shop did, and what is left for the owner. */
 function describeHeld({ problem, externalId, printful }: Extract<FulfilmentResult, { status: "held" }>): { headline: string; lines: string[] } {
   if (typeof printful === "object") {
     const { id, status } = printful;
     const has = `Printful already has it as order #${id} (reference ${externalId}, status: ${status}).`;
-    const canceled = status === "canceled" && "It's canceled there, so there's nothing to do.";
+    const canceled = status === "canceled";
     const cancelIt = "cancel it there if Printful still lets you: a confirmed order is made and charged.";
     const isDraft = status === "draft";
     switch (problem.kind) {
@@ -369,7 +384,7 @@ function describeHeld({ problem, externalId, printful }: Extract<FulfilmentResul
           headline: `refunded, but Printful has #${id}`,
           lines: [
             "This payment was refunded in full.",
-            `${has} ${canceled || (isDraft ? "Delete that draft, so that nobody confirms it." : `Unless it was already made, ${cancelIt}`)}`,
+            `${has} ${canceled ? "It's canceled there, so there's nothing to do." : isDraft ? "Delete that draft, so that nobody confirms it." : `Unless it was already made, ${cancelIt}`}`,
           ],
         };
       case "disputed":
@@ -377,7 +392,7 @@ function describeHeld({ problem, externalId, printful }: Extract<FulfilmentResul
           headline: `disputed, check Printful #${id}`,
           lines: [
             DISPUTED_LINE,
-            `${has} ${canceled || (isDraft ? "It isn't made until you confirm it there. If you don't want it made, delete that draft." : `If you don't want it made, ${cancelIt}`)}`,
+            `${has} ${canceled ? "It's canceled there, so nothing is being made." : isDraft ? "It isn't made until you confirm it there. If you don't want it made, delete that draft." : `If you don't want it made, ${cancelIt}`}`,
           ],
         };
       case "part-refunded":
@@ -385,7 +400,9 @@ function describeHeld({ problem, externalId, printful }: Extract<FulfilmentResul
           headline: `part refunded, check Printful #${id}`,
           lines: [
             partRefundedLine(problem),
-            `${has} ${canceled || `It holds every item: if one was cancelled, change the order there before it's made.${isDraft ? " It isn't made until you confirm it there." : ""}`}`,
+            ...(canceled
+              ? [`${has} It's canceled there, so nothing is being made.`, CANCELED_LOOK_FIRST, CANCELED_CHOICE]
+              : [`${has} It holds every item: if one was cancelled, change the order there before it's made.${isDraft ? " It isn't made until you confirm it there." : ""}`]),
           ],
         };
     }
@@ -674,11 +691,17 @@ export function embroideryLine(order: Pick<Order, "items">, isBelow: boolean): s
   }`;
 }
 
+/** Whether Printful canceled it and the email leaves the owner the choice of CANCELED_CHOICE. */
+function mayNeedPlacingAgain(result: FulfilmentResult): boolean {
+  if (result.status === "sent") return result.printfulStatus === "canceled";
+  return result.status === "held" && result.problem.kind === "part-refunded" && typeof result.printful === "object" && result.printful.status === "canceled";
+}
+
 /** How much the owner's email says about print files: all of it to place by hand, a reminder on a Printful order, or nothing. */
 export type PrintFilesDetail = "full" | "short" | "none";
 
 export function printFilesDetail(result: FulfilmentResult, retryUntil: Date, now: Date): PrintFilesDetail {
-  if (tellsOwnerToPlaceByHand(result, retryUntil, now)) return "full";
+  if (tellsOwnerToPlaceByHand(result, retryUntil, now) || mayNeedPlacingAgain(result)) return "full";
   // A draft the shop looked at and didn't confirm: its files may be what is wrong.
   if (result.status === "sent" && result.check && result.check.kind !== "confirmed") return "full";
   // A draft, or an order Printful holds for a look: the files are in it, and the owner opens it there.
@@ -732,7 +755,7 @@ function shortItemLine({ heading, lines }: ItemPrintFiles): string {
   return `${heading}: ${note}${lines.some((line) => line.size === "unknown") ? ` ${SIZE_UNKNOWN}` : ""}`;
 }
 
-function printFilesText(items: ItemPrintFiles[], detail: PrintFilesDetail): string[] {
+export function printFilesText(items: ItemPrintFiles[], detail: PrintFilesDetail): string[] {
   if (detail === "none" || items.length === 0) return [];
   if (detail === "short") {
     return ["PRINT FILES", PRINT_FILES_SHORT_INTRO, ...items.map((item) => `- ${shortItemLine(item)}`), ...pictureSizeText(items), ""];
@@ -755,7 +778,7 @@ function printFilesText(items: ItemPrintFiles[], detail: PrintFilesDetail): stri
   ];
 }
 
-function printFilesHtml(items: ItemPrintFiles[], detail: PrintFilesDetail): string {
+export function printFilesHtml(items: ItemPrintFiles[], detail: PrintFilesDetail): string {
   if (detail === "none" || items.length === 0) return "";
   if (detail === "short") {
     return `<h2 style="font-size: 16px;">Print files</h2>
@@ -1021,7 +1044,7 @@ function ownerAct(result: FulfilmentResult, retryUntil: Date, now: Date, isMissi
  */
 function orderLink(result: FulfilmentResult, needsPictures: boolean, dontConfirm: boolean): ActionLine[] {
   const label = dontConfirm ? "See it in Printful, but don't confirm it yet" : "Open it in Printful";
-  if (result.status === "held" && typeof result.printful === "object" && result.printful.status !== "canceled") {
+  if (result.status === "held" && typeof result.printful === "object" && (result.printful.status !== "canceled" || mayNeedPlacingAgain(result))) {
     return [{ label, url: printfulOrderUrl(result.printful) }];
   }
   if (result.status === "sent" && (needsPictures || !CONFIRMED_STATUSES.has(result.printfulStatus))) {
