@@ -6,6 +6,7 @@ import {
   GIFT_CARD_AMOUNTS_CENTS,
   GIFT_CARD_PATH,
   GIFT_CARD_TERMS,
+  GIFT_CARD_TERMS_PATH,
   giftCardAmountsText,
   giftCardDollars,
   giftCardsOn,
@@ -62,6 +63,9 @@ export default function GiftCardPage() {
             <li key={line}>{line}</li>
           ))}
         </ul>
+        <p className="mt-4 text-sm leading-relaxed">
+          The full terms are on our <Link href={GIFT_CARD_TERMS_PATH}>Terms page</Link>.
+        </p>
       </section>
     </div>
   );

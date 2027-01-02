@@ -52,6 +52,8 @@ export type GiftCardCents = (typeof GIFT_CARD_AMOUNTS_CENTS)[number];
 /** The buying page and the thank-you page's paths. */
 export const GIFT_CARD_PATH = "/gift-card";
 export const GIFT_CARD_THANKS_PATH = "/checkout/gift-card";
+/** Where the card's full terms are: their own section of the Terms page. */
+export const GIFT_CARD_TERMS_PATH = "/terms#gift-cards";
 
 /** Marks a Stripe checkout and payment as a gift card, so the webhook never sends it to Printful. */
 export const GIFT_CARD_SOURCE = "a-ok-gift-card";
