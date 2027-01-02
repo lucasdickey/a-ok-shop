@@ -13,7 +13,7 @@ import type { MPPItem } from "@/app/types/mpp";
  * instead of falling back to a hand order ("the catalog variant is size M, the order says L").
  */
 
-const TEE = "a-ok-sovereign-tee";
+const TEE = "a-ok-world-model-tee";
 
 const SETTINGS: PrintfulSettings = {
   token: "test-printful-token",

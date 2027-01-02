@@ -35,7 +35,7 @@ The body names what to buy and where it goes:
 ```json
 {
   "items": [
-    { "handle": "a-ok-sovereign-tee", "variantId": "gid://a-ok/ProductVariant/47200000000932", "quantity": 1, "size": "M" }
+    { "handle": "a-ok-world-model-tee", "variantId": "gid://a-ok/ProductVariant/47200000000290", "quantity": 1, "size": "M" }
   ],
   "shipping": {
     "name": "Ada Lovelace",
@@ -100,7 +100,7 @@ The flow follows the HTTP 402 pattern:
      "currency": "USD",
      "paymentMethod": "stripe-spt",
      "paymentId": "pi_...",
-     "items": [ { "handle": "a-ok-sovereign-tee", "variantId": "gid://a-ok/ProductVariant/47200000000932", "quantity": 1, "size": "M" } ],
+     "items": [ { "handle": "a-ok-world-model-tee", "variantId": "gid://a-ok/ProductVariant/47200000000290", "quantity": 1, "size": "M" } ],
      "message": "Order completed successfully"
    }
    ```

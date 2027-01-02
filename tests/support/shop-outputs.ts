@@ -24,6 +24,7 @@ import { POST as catalogCheckout } from "@/app/api/catalog/checkout/route";
 import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
 import { POST as mppPurchase } from "@/app/api/mpp/purchase/route";
 import { GET as visitorCountry } from "@/app/api/visitor-country/route";
+import { soldInstead } from "./sold-instead";
 
 /*
  * Everything a shopper or an agent is told or charged, gathered in one place, so a test can check
@@ -164,7 +165,7 @@ export async function shopOutputs(): Promise<Record<string, string>> {
   // Mixed carts: two tees over the free-shipping line, a tee with a US-only colour, a tee and a hoodie.
   // Archived products too: the all-over cart below holds one, which checkout refuses since 10 December 2026.
   const line = (handle: string, color: string, size = "M", quantity = 1): CartItemInput => {
-    const product = getProductByHandle(handle, { includeArchived: true })!;
+    const product = getProductByHandle(soldInstead(handle), { includeArchived: true })!;
     const variant = product.variants.edges.map((e) => e.node).find((n) => n.availableForSale && optionOf(n, "color") === color)!;
     return { variantId: variant.id, quantity, size, color };
   };
@@ -209,7 +210,8 @@ export async function shopOutputs(): Promise<Record<string, string>> {
 
   // The agent payment route's first answer: what it would charge, or why it refuses.
   await withEnv({ STRIPE_SECRET_KEY: "sk_test_outputs", STRIPE_NETWORK_ID: "net_outputs" }, async () => {
-    const mppLine = (handle: string, color: string, quantity = 1) => {
+    const mppLine = (named: string, color: string, quantity = 1) => {
+      const handle = soldInstead(named);
       const product = getProductByHandle(handle)!;
       const variant = product.variants.edges.map((e) => e.node).find((n) => n.availableForSale && optionOf(n, "color") === color)!;
       return { handle, variantId: variant.id, quantity, size: "M" };

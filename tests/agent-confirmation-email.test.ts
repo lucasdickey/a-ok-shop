@@ -51,7 +51,7 @@ mockModule("@/app/lib/stripe-client", {
 const route = import("@/app/api/stripe/webhook/route");
 const POST = async (request: NextRequest) => (await route).POST(request);
 
-const tee = getProductByHandle("a-ok-sovereign-tee");
+const tee = getProductByHandle("a-ok-world-model-tee");
 assert.ok(tee);
 const variantId = tee.variants.edges[0].node.id;
 
@@ -73,7 +73,7 @@ const paymentIntent = {
     orderId: "mpp_test",
     customerEmail: "buyer@example.com",
     itemCount: "1",
-    items: JSON.stringify([{ handle: "a-ok-sovereign-tee", variantId, quantity: 1, size: "M" }]),
+    items: JSON.stringify([{ handle: "a-ok-world-model-tee", variantId, quantity: 1, size: "M" }]),
   },
 };
 

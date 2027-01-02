@@ -13,10 +13,10 @@ import { POST as agentCheckout } from "@/app/api/acp/checkout/route";
 import { setUnitCents } from "@/app/lib/sets";
 
 // A real tee from the catalog, so the tests price it the way checkout does.
-const tee = getProductByHandle("a-ok-sovereign-tee");
-assert.ok(tee, "the Sovereign Tee is in the catalog");
+const tee = getProductByHandle("a-ok-world-model-tee");
+assert.ok(tee, "the World Model Tee is in the catalog");
 const variant = tee.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale);
-assert.ok(variant, "the Sovereign Tee has a variant for sale");
+assert.ok(variant, "the World Model Tee has a variant for sale");
 const color = variant.selectedOptions?.find((option) => option.name.toLowerCase() === "color")?.value;
 const unitCents = Math.round(parseFloat(variant.price.amount) * 100);
 const oneTee = (quantity = 1): CartItemInput[] => [{ variantId: variant.id, quantity, size: "M", color }];
@@ -258,7 +258,7 @@ test("the agent checkout API refuses a field it doesn't read, naming it, and ope
     { body: { cart, dryRun: true }, field: "dryRun" },
     { body: { cart, preview: true, dry_run: true }, field: "preview" },
     { body: { cart: { ...cart, test: true } }, field: "cart.test" },
-    { body: { cart: { items: [{ ...oneTee()[0], handle: "a-ok-sovereign-tee" }] } }, field: "cart.items[0].handle" },
+    { body: { cart: { items: [{ ...oneTee()[0], handle: "a-ok-world-model-tee" }] } }, field: "cart.items[0].handle" },
     { body: { cart, customer: { email: "buyer@example.com", sandbox: true } }, field: "customer.sandbox" },
     // The real ACP spec's top-level items: refused by name, not with a vaguer error.
     { body: { items: oneTee() }, field: "items" },

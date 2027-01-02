@@ -44,8 +44,8 @@ beforeEach(() => {
 });
 
 const sticker = getProductByHandle("a-ok-machine-payable-sticker")!.variants.edges[0].node;
-const tee = getProductByHandle("a-ok-sovereign-tee")!;
-const teeItem = { handle: "a-ok-sovereign-tee", variantId: tee.variants.edges[0].node.id, quantity: 1, size: "M" };
+const tee = getProductByHandle("a-ok-world-model-tee")!;
+const teeItem = { handle: "a-ok-world-model-tee", variantId: tee.variants.edges[0].node.id, quantity: 1, size: "M" };
 const address = { name: "Test Buyer", address: { line1: "1 Test St", city: "Portland", state: "OR", postal_code: "97201", country: "US" } };
 const stickerOrder = { items: [{ handle: "a-ok-machine-payable-sticker", variantId: sticker.id, quantity: 1 }], email: "buyer@example.com" };
 const teeOrder = { items: [teeItem], email: "buyer@example.com", shipping: address };

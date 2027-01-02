@@ -50,7 +50,7 @@ function deal(quantity = 1, color = "Navy", size = "M"): Line {
   return { handle: MONTHLY_DEAL_HANDLE, variantId: monthlyDealVariantId(size, color), size, color, price: MONTHLY_DEAL.price, quantity };
 }
 
-const TEE = "a-ok-sovereign-tee";
+const TEE = "a-ok-world-model-tee";
 const HOODIE = "a-ok-escape-key-hoodie";
 const savedWithoutHandle: Line = { ...deal(), handle: undefined };
 

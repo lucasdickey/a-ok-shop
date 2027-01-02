@@ -44,10 +44,10 @@ const root = path.resolve(fileURLToPath(import.meta.url), "../..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 
 // A real tee from the catalog, as an agent would pick it from its markdown page.
-const tee = getProductByHandle("a-ok-sovereign-tee");
-assert.ok(tee, "the Sovereign Tee is in the catalog");
+const tee = getProductByHandle("a-ok-world-model-tee");
+assert.ok(tee, "the World Model Tee is in the catalog");
 const variant = tee.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale);
-assert.ok(variant, "the Sovereign Tee has a variant for sale");
+assert.ok(variant, "the World Model Tee has a variant for sale");
 const color = variant.selectedOptions?.find((option) => option.name.toLowerCase() === "color")?.value;
 assert.ok(color);
 

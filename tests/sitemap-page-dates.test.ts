@@ -59,7 +59,7 @@ test("today's dates: every page from its own last list change, newer than the ne
     "/gifts-for-data-scientists": "2026-12-29",
     "/machine-learning-shirts": "2026-12-29",
     "/ai-researcher-shirts": "2026-12-30",
-    "/software-engineer-shirts": "2026-12-23",
+    "/software-engineer-shirts": "2026-12-29",
   };
   for (const address of ADDRESSES) {
     assert.equal(dates[`${SITE_URL}${address}`], ownDay[address], address);

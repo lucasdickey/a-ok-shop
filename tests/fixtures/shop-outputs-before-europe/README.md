@@ -134,6 +134,12 @@ and the express time above the Pay button. Only those 167 Stripe sessions change
 the cap and of the three products with no delivery time on record, and every quote, page, guide and
 delivery line, are as before.
 
+Refreshed again when the Sovereign tee was archived (taken off sale): its 10 values (a quote and a Stripe
+session for each of its four colors, its agent guide and its search data) left, and llms.txt and the
+agents' home page changed, each dropping only its line. The World Model tee, at the same price and in
+the same red, takes its place in the three carts that held it (twoTees, usOnlyMix, teeAndHoodie), so their
+18 values changed too. 20 values changed, 10 left; nothing else. When it returns, save the outputs again.
+
 Refreshed again when express moved into the cart (a tick box that opens a checkout for US addresses
 only, with Stripe's required phone field): a checkout without it offers standard shipping alone, as
 before express. The same 167 Stripe sessions changed, each back to its fingerprint from before

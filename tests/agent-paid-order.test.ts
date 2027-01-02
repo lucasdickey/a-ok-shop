@@ -121,9 +121,9 @@ after(() => {
   silent.close();
 });
 
-const teeVariants = getProductByHandle("a-ok-sovereign-tee")!.variants.edges.map((edge) => findCatalogVariant(edge.node.id)!.variant);
+const teeVariants = getProductByHandle("a-ok-world-model-tee")!.variants.edges.map((edge) => findCatalogVariant(edge.node.id)!.variant);
 const order = {
-  items: [{ handle: "a-ok-sovereign-tee", variantId: teeVariants[0].id, quantity: 1, size: "M" }],
+  items: [{ handle: "a-ok-world-model-tee", variantId: teeVariants[0].id, quantity: 1, size: "M" }],
   email: "buyer@example.com",
   shipping: { name: "Test Buyer", address: { line1: "1 Test St", city: "Portland", state: "OR", postal_code: "97201", country: "US" } },
 };

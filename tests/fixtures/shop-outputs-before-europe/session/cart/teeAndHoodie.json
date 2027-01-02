@@ -4,14 +4,14 @@
       "price_data": {
         "currency": "usd",
         "product_data": {
-          "name": "A-OK Sovereign Tee - Red / M",
+          "name": "A-OK World Model Tee - Red / M",
           "images": [
-            "https://a-ok.ai/images/products/a-ok-sovereign-tee-red-alone.webp"
+            "https://a-ok.ai/images/products/a-ok-world-model-tee-red-alone.webp"
           ],
           "metadata": {
             "size": "M",
             "color": "Red",
-            "variantId": "gid://a-ok/ProductVariant/47200000000932",
+            "variantId": "gid://a-ok/ProductVariant/47200000000290",
             "sku": "printful-4142"
           }
         },

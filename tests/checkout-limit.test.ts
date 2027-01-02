@@ -65,9 +65,9 @@ const routes = Promise.all([
 ]);
 const limit = import("@/app/lib/checkout-limit");
 
-const tee = getProductByHandle("a-ok-sovereign-tee");
+const tee = getProductByHandle("a-ok-world-model-tee");
 const variant = tee?.variants.edges.map((edge) => edge.node).find((node) => node.availableForSale);
-assert.ok(tee && variant, "the Sovereign Tee is on sale");
+assert.ok(tee && variant, "the World Model Tee is on sale");
 const line = { variantId: variant.id, quantity: 1, size: "M" };
 const dealSize = "M";
 const dealLine = {
@@ -78,7 +78,7 @@ const dealLine = {
   color: MONTHLY_DEAL.colors[0],
 };
 const agentOrder = {
-  items: [{ handle: "a-ok-sovereign-tee", ...line }],
+  items: [{ handle: "a-ok-world-model-tee", ...line }],
   email: "buyer@example.com",
   agentId: "test-agent",
   shipping: {
@@ -224,8 +224,8 @@ test("the shopper reads the wait as it is, and is told to change the cart only w
   const { TOO_MANY_CHECKOUTS } = await limit;
   assert.equal(checkoutProblem(new Error(TOO_MANY_CHECKOUTS)), TOO_MANY_CHECKOUTS);
   assert.equal(
-    checkoutProblem(new Error("Choose a size for the Sovereign Tee.")),
-    "Choose a size for the Sovereign Tee. Please update your cart and try again."
+    checkoutProblem(new Error("Choose a size for the World Model Tee.")),
+    "Choose a size for the World Model Tee. Please update your cart and try again."
   );
   // An item taken off sale (priceStoreCart, app/lib/store-checkout.ts): what to do is said once.
   const retired = "Multithreaded Tee is no longer available. Remove it from your cart.";
