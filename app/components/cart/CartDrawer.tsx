@@ -33,7 +33,7 @@ import {
   shipsToEurope,
   type EuropeCountry,
 } from '@/app/lib/europe';
-import { deliveryTime, expressCartLine, expressFor, standardCartLine } from '@/app/lib/delivery-time';
+import { deliveryTime, expressCartLine, expressFor, standardCartTime } from '@/app/lib/delivery-time';
 import { DOWNLOAD_CART_NOTE, cartShipsNothing, expressCartCents, isDownloadHandle } from '@/app/lib/shipping';
 import { cartTotal, expressCartShippingLine, formatCents, toCents } from '@/app/lib/free-shipping';
 
@@ -610,8 +610,6 @@ export default function CartDrawer() {
                       limit={usOnlyLines.length > 0 ? usOnlyNote(usOnlyLines, { saysOrder: false }) : undefined}
                       saysPlace={!orderUsOnly}
                     />
-                    {/* The usual time to the US, beside Express's. With Express ticked, its own line gives the time. */}
-                    {!express && <p className="mt-1 text-xs text-dark-light">{standardCartLine()}</p>}
                     {/* Paid express, chosen here, where this cart can go express (expressFor). */}
                     {offerExpress && (
                       <label className="mt-2 flex items-start gap-2 text-xs text-dark-light">
@@ -664,6 +662,11 @@ export default function CartDrawer() {
                   <div className="flex justify-between text-sm">
                     <dt className={orderUsOnly ? 'font-semibold' : undefined}>
                       {orderUsOnly ? `${express ? 'Ships Express' : 'Ships'} to ${usOnlyPlace()}` : 'Shipping'}
+                      {/* The usual time to the US, here so it is in view with Checkout: one line on a phone 360 wide, so
+                          this foot hides no more of the items. With Express ticked, its own line gives the time. */}
+                      {!express && !downloadsOnly && (
+                        <span className="text-xs font-normal tracking-tight">, {standardCartTime(orderUsOnly)}</span>
+                      )}
                     </dt>
                     <dd className="font-mono">
                       {downloadsOnly ? 'None' : totals.shippingCents === 0 ? 'Free' : formatCents(totals.shippingCents)}
